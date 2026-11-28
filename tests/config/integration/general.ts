@@ -94,6 +94,20 @@ END $$;
 `;
 
 // sql misreads
+export const INTO_GAP_SQL = `CREATE FUNCTION app.find(p_id UUID)
+RETURNS UUID
+LANGUAGE plpgsql
+STABLE
+SET search_path = ''
+AS $$
+DECLARE
+    v_id UUID;
+BEGIN
+    SELECT x.id INTO v_id FROM app.items AS x WHERE x.id = p_id;
+    RETURN v_id;
+END
+$$;
+`;
 export const ROWS_FROM_SQL = `SELECT
     o.id,
     r.variant_id,

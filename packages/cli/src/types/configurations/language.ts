@@ -1,8 +1,8 @@
 import type { z } from 'zod';
 import type { CST } from 'yaml';
 import type { Node } from 'web-tree-sitter';
-import type { Files } from '#cli/types/system.ts';
 import type { CheckFinding } from '#cli/types/engine/run.ts';
+import type { Files, TextRange } from '#cli/types/system.ts';
 import type { FENCE_GRAMMARS } from '#cli/config/parsers/code.ts';
 import type { ScriptSyntax, ParsedTsconfig } from '#cli/types/parsers.ts';
 import type { DOCSTRING_STYLES } from '#cli/config/configurations/shared.ts';
@@ -83,3 +83,7 @@ export type RowsFromClause = {
     alias: string;
     statement: { start: number; end: number };
 };
+
+// The function bodies of a file as the copy places them: the offset where each file line starts, and the source text
+// that the placed queries leave blank, such as an INTO target.
+export type CopiedBodies = { starts: number[]; gaps: TextRange[] };

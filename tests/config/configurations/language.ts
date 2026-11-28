@@ -115,6 +115,15 @@ const count = ;
 ] as const;
 
 // sql checks
+// The INTO target in the middle of the query leaves a gap in the copy, at column 16.
+export const INTO_GAP_FUNCTION = `CREATE FUNCTION app.find(p_id uuid) RETURNS uuid LANGUAGE plpgsql AS $$
+DECLARE
+    v_id uuid;
+BEGIN
+    SELECT x.id INTO v_id FROM app.items AS x WHERE x.id = p_id;
+    RETURN v_id;
+END $$;
+`;
 export const BODY_LINT_COPY_LINE = '    update app.items set seen = true where id = NEW.id;';
 export const BODY_LINT_FUNCTION = `CREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

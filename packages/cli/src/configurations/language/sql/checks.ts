@@ -12,12 +12,16 @@ import { findText, readText } from '#cli/system/files/reads.ts';
 import { listBodyStatements } from '#cli/parsers/code/plpgsql.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
-import type { SqlfluffSource } from '#cli/types/configurations/language.ts';
 import { POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
 import { mergeCheckResults, restoreCommandPaths } from '#cli/engine/results.ts';
+import type { CopiedBodies, SqlfluffSource } from '#cli/types/configurations/language.ts';
 import type { Finding, CheckCode, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
-import { readSqlfluffSource, keepsSqlfluffFinding } from '#cli/configurations/language/sql/misreads.ts';
 
+import {
+    keepsCopyFinding,
+    readSqlfluffSource,
+    keepsSqlfluffFinding,
+} from '#cli/configurations/language/sql/misreads.ts';
 import {
     LEADING_WORD,
     PLPGSQL_ROW_NAMES,
@@ -25,7 +29,7 @@ import {
     SQLFLUFF_IDENTIFIER_RULE,
 } from '#cli/config/configurations/language.ts';
 
-type BodyCopy = { file: TrackedFile; copy: string };
+type BodyCopy = { file: TrackedFile; copy: string; bodies: CopiedBodies };
 
 /**
 Build a copy of a SQL file that holds only the SQL statements of its function bodies, each at its line and column in
@@ -59,7 +63,9 @@ async function listBodyCopies(session: CheckSession, planned: PlannedCheck): Pro
                 ),
             );
             const body = placed.flat();
-            return body.length === 0 ? [] : [{ file, copy: buildBodyCopy(source, body) }];
+            if (body.length === 0) return [];
+            const bodies = { starts: readSqlfluffSource(source).starts, gaps: body.flatMap(({ blanked }) => blanked) };
+            return [{ file, copy: buildBodyCopy(source, body), bodies }];
         }),
     );
     return copies.flat();
@@ -116,11 +122,16 @@ async function checkSqlfluff(session: CheckSession, planned: PlannedCheck): Prom
     const checked = await runCommandCheck({ ...session, root: folder.path }, { ...planned, files });
     const texts = new Map(copies.map(({ file, copy }) => [file.path, copy]));
     const copySources = new Map(copies.map(({ file, copy }) => [file.path, readSqlfluffSource(copy)]));
+    const copiedBodies = new Map(copies.map(({ file, bodies }) => [file.path, bodies]));
     return mergeCheckResults(result, {
         ...restoreCommandPaths(checked, folder.path, session.root),
         findings: checked.findings
             .filter((finding) => keepsBodyFinding(finding, texts))
-            .filter((finding) => keepsSqlfluffFinding(finding, copySources.get(finding.file) ?? readSqlfluffSource('')))
+            .filter((finding) => {
+                const source = copySources.get(finding.file) ?? readSqlfluffSource('');
+                const bodies = copiedBodies.get(finding.file) ?? { starts: [], gaps: [] };
+                return keepsSqlfluffFinding(finding, source) && keepsCopyFinding(finding, source.lines, bodies);
+            })
             .map((finding) => ({ ...finding, fixable: false })),
     });
 }

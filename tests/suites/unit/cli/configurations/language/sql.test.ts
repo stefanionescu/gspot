@@ -16,6 +16,7 @@ import { readSqlfluffSource, keepsSqlfluffFinding } from '#cli/configurations/la
 import { fakeToolExecutables, buildPythonToolFiles, buildVenvExecutablePath } from '#tests/setup/cli/tools.ts';
 
 import {
+    INTO_GAP_FUNCTION,
     BODY_LINT_FUNCTION,
     BODY_LINT_COPY_LINE,
     SQLFLUFF_MISREAD_CASES,
@@ -81,6 +82,16 @@ test('sql/sqlfluff lints a copy that holds the SQL of each Postgres function bod
         { rule: 'CP01', line: 3, fixable: false },
         { rule: 'CP02', line: 3, fixable: false },
     ]);
+});
+
+test('sql/sqlfluff drops LT01 on the gap of an INTO target and keeps it elsewhere', async () => {
+    await using sandbox = await createGitSandbox({});
+    await writeSqlProject(sandbox.path, 'postgres', INTO_GAP_FUNCTION);
+    const { findings } = await runFakeSqlfluff(sandbox.path, [
+        { code: 'LT01', line: 5, column: 16 },
+        { code: 'LT01', line: 5, column: 46 },
+    ]);
+    expect(findings).toStrictEqual([{ rule: 'LT01', line: 5, fixable: false }]);
 });
 
 test.each([

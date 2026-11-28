@@ -1,7 +1,8 @@
+import type { TextRange } from '#cli/types/system.ts';
 import { escapeRegExp } from '#cli/system/patterns.ts';
 import type { Finding } from '#cli/types/engine/run.ts';
 import { maskSqlText, findClosingBracket } from '#cli/parsers/code/sql.ts';
-import type { RowsFromClause, SqlfluffSource } from '#cli/types/configurations/language.ts';
+import type { CopiedBodies, RowsFromClause, SqlfluffSource } from '#cli/types/configurations/language.ts';
 
 import {
     ROWS_FROM,
@@ -10,6 +11,7 @@ import {
     ROWS_FROM_ALIAS,
     STATEMENT_ALIAS,
     KEYWORD_CALL_END,
+    SQLFLUFF_SPACE_RULE,
     OPENING_BRACKET_NEXT,
     SQLFLUFF_SPACING_RULES,
     SQLFLUFF_SUBQUERY_RULE,
@@ -91,6 +93,15 @@ const MISREADS: ReadonlyArray<(place: FindingPlace) => boolean> = [
         ),
 ];
 
+/**
+Find the run of spaces of a line around a column: the offsets in the line where it starts and ends.
+*/
+function findSpaceRun(text: string, index: number): TextRange {
+    const before = text.slice(0, index);
+    const after = text.slice(index);
+    return { start: before.trimEnd().length, end: index + after.length - after.trimStart().length };
+}
+
 export function readSqlfluffSource(text: string): SqlfluffSource {
     const lines = text.split('\n');
     const starts: number[] = [];
@@ -111,4 +122,16 @@ export function keepsSqlfluffFinding(finding: Finding, source: SqlfluffSource): 
     const offset = (source.starts[line - 1] ?? 0) + column - 1;
     const place = { rule, line: source.lines[line - 1] ?? '', lineNumber: line, column, offset, source };
     return !MISREADS.some((misread) => misread(place));
+}
+
+/**
+Keep a finding of the copy of function bodies unless the copy causes it: LT01 on a run of spaces that holds source text
+that the copy leaves blank, such as the target of an INTO in the middle of a query.
+*/
+export function keepsCopyFinding(finding: Finding, lines: readonly string[], bodies: CopiedBodies): boolean {
+    const { rule = '', line = 1, column = 1 } = finding;
+    if (rule !== SQLFLUFF_SPACE_RULE) return true;
+    const run = findSpaceRun(lines[line - 1] ?? '', column - 1);
+    const lineStart = bodies.starts[line - 1] ?? 0;
+    return !bodies.gaps.some(({ start, end }) => start < lineStart + run.end && end > lineStart + run.start);
 }

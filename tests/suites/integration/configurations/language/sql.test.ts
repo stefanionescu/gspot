@@ -7,6 +7,7 @@ import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 import {
+    INTO_GAP_SQL,
     ROWS_FROM_SQL,
     KEYWORD_CALLS_SQL,
     BODY_QUERY_SOURCE,
@@ -167,4 +168,16 @@ test('SQLFluff reports nothing that its misreading of ROWS FROM causes', async (
     });
     const checked = await spawnGspot(root, ['check', 'rows.sql', '--only', 'sql/sqlfluff', '--json']);
     expect(checked.code, checked.stdout + checked.stderr).toBe(0);
+});
+
+test('SQLFluff reports no spacing at the gap that the INTO target of a body query leaves', async () => {
+    const { root } = installedSandbox();
+    await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
+        files: {
+            'gspot.toml': buildSandboxSettings(['sql'], { tables: '[sql]\ndialect = "postgres"\n' }),
+            'find.sql': INTO_GAP_SQL,
+        },
+    });
+    const checked = parseCheckReport(await spawnGspot(root, ['check', 'find.sql', '--only', 'sql/sqlfluff', '--json']));
+    expect(listFindingRows(checked.report).filter(({ rule }) => rule === 'LT01')).toStrictEqual([]);
 });
