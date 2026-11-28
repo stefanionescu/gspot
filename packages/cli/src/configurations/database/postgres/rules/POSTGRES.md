@@ -116,8 +116,8 @@ three comment lines:
   default, or a generated column.
 - A trigger function goes under Trigger functions, a function that clients call under RPC functions, and any other
   function under Internal functions.
-- In Row Level Security, enable row level security on every table first, then write the policies, both in the order
-  that the migration creates the tables.
+- In Row Level Security, enable row level security on every table first, then write the policies. The lines that
+  enable it, and the policies of each role, keep the order in which the migration creates the tables.
 - Order the Grants section as schema grants, table grants, function revokes, then function grants. Grant the
   privileges of a table in the order `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, and
   list granted columns in the order of the table.

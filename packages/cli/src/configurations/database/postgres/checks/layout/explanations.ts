@@ -75,7 +75,7 @@ export const SECTION_EXPLANATIONS = {
     },
     [SECTION_RULES.checkFunction]: {
         description:
-            'A function sits above Tables, under Check functions, only when a table of the migration calls it in a check, a default, or a generated column.',
+            'A function sits above Tables, under Check functions, only when a table of the migration calls it in a check, a default, or a generated column, or when such a check function calls it.',
         why: 'Postgres needs such a function before the table, and the section tells the reader why the function comes first.',
         fix: 'Move the function to Internal functions, or call it from the table that needs it.',
         example:
@@ -90,7 +90,7 @@ export const SECTION_EXPLANATIONS = {
     },
     [SECTION_RULES.rowSecurity]: {
         description:
-            'Row Level Security turns on row level security for every table first, then holds the policies, both in the order that the migration creates the tables.',
+            'Row Level Security turns on row level security for every table first, then holds the policies. The lines that turn it on, and the policies of each role, keep the order in which the migration creates the tables.',
         why: 'A reader then sees at once which tables are protected, and finds the policies of a table where its creation order puts them.',
         fix: 'Move the `ENABLE ROW LEVEL SECURITY` lines above the first policy, and order both by table.',
         example: '`ENABLE ROW LEVEL SECURITY` after a `CREATE POLICY` reports `row-security-order`.',
