@@ -72,3 +72,6 @@ export type TsconfigProject = { path: string; parsed: ParsedTsconfig };
 export type YamlFinding = { offset: number; rule: string; message: string };
 
 export type YamlAnchorToken = Pick<CST.SourceToken, 'offset' | 'source'>;
+
+// The text that SQLFluff read, split into lines with the offset where each starts, and masked as maskSqlText masks it.
+export type SqlfluffSource = { lines: string[]; starts: number[]; masked: string };

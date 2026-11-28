@@ -148,6 +148,24 @@ export const SQLFLUFF_MISREAD_CASES = [
         finding: { rule: 'LT01', line: 1, column: 1 },
         kept: true,
     },
+    {
+        name: 'no ST05 on a LATERAL subquery that reads the row before it through a nested CTE',
+        text: 'SELECT o.id, l.n\nFROM app.orders AS o\nLEFT JOIN LATERAL (\n    WITH x AS (SELECT k.n FROM app.pick(o.id) AS k)\n    SELECT x.n FROM x\n) AS l ON TRUE;',
+        finding: { rule: 'ST05', line: 3, column: 11 },
+        kept: false,
+    },
+    {
+        name: 'ST05 on a LATERAL subquery that reads only a parameter',
+        text: 'SELECT o.id, l.n\nFROM app.orders AS o\nLEFT JOIN LATERAL (SELECT i.n FROM app.items AS i WHERE i.id = p_id) AS l ON TRUE;',
+        finding: { rule: 'ST05', line: 3, column: 11 },
+        kept: true,
+    },
+    {
+        name: 'ST05 on a subquery that is not LATERAL',
+        text: 'SELECT o.id, c.n\nFROM app.orders AS o\nCROSS JOIN (SELECT 1 AS n) AS c;',
+        finding: { rule: 'ST05', line: 3, column: 12 },
+        kept: true,
+    },
 ] as const;
 
 // tsc

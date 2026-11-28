@@ -74,7 +74,10 @@ export const SCHEMA_CHECK_NOTES = ['# The other selected tools check files witho
 export const SQLFLUFF_KEYWORD_CALLS = ['ANY', 'ARRAY', 'EXISTS', 'ALL', 'SOME'] as const;
 export const KEYWORD_CALL_END = new RegExp(String.raw`\b(?:${SQLFLUFF_KEYWORD_CALLS.join('|')})\s*$`, 'iu');
 export const LEADING_WORD = /^\w+/u;
+export const LATERAL_WORD = /^LATERAL\b/iu;
 export const OPENING_BRACKET_NEXT = /^\s*\(/u;
+// An alias that a statement defines for a table, a subquery, or a function in its FROM clause.
+export const STATEMENT_ALIAS = /\bAS\s+(\w+)/giu;
 // PL/pgSQL writes its row variables in upper case, so a SQL statement in a body names them that way.
 export const PLPGSQL_ROW_NAMES: ReadonlySet<string> = new Set(['new', 'old']);
 // In a function body, indentation follows the PL/pgSQL blocks, the blanked copy starts and ends the file, and PL/pgSQL
@@ -91,6 +94,7 @@ export const SQLFLUFF_BODY_RULES_OFF: ReadonlySet<string> = new Set([
 ]);
 export const SQLFLUFF_IDENTIFIER_RULE = 'CP02';
 export const SQLFLUFF_SPACING_RULES: ReadonlySet<string> = new Set(['LT01', 'LT06']);
+export const SQLFLUFF_SUBQUERY_RULE = 'ST05';
 
 // sql generated config
 export const SQLFLUFF_CAPITALISATION = {

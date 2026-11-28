@@ -184,6 +184,10 @@ export const UNDECLARED_LOOP_SQL =
     'CREATE FUNCTION app.broken() RETURNS void LANGUAGE plpgsql AS $$ BEGIN FOR r IN SELECT 1 LOOP END LOOP; END $$;\n';
 export const SQL_LANGUAGE_FUNCTION = 'CREATE FUNCTION app.one() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;\n';
 
+// sql masks
+export const MASKED_SQL = "SELECT 'a (b' AS t -- c (d\nFROM f($$ (e $$);";
+export const MASKED_SQL_RESULT = 'SELECT        AS t        \nFROM f(        );';
+
 // swift tags
 export const SWIFT_TAG_CASES = [
     {

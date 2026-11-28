@@ -5,7 +5,13 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
-import { KEYWORD_CALLS_SQL, BODY_QUERY_SOURCE, BODY_QUERY_FINDINGS } from '#tests/config/integration/general.ts';
+
+import {
+    KEYWORD_CALLS_SQL,
+    BODY_QUERY_SOURCE,
+    BODY_QUERY_FINDINGS,
+    CORRELATED_LATERAL_SQL,
+} from '#tests/config/integration/general.ts';
 
 const SQL_SANDBOX = {
     configurations: ['sql'],
@@ -135,5 +141,17 @@ test('SQLFluff reads ANY and EXISTS before a bracket as keywords', async () => {
         },
     });
     const checked = await spawnGspot(root, ['check', 'keywords.sql', '--only', 'sql/sqlfluff', '--json']);
+    expect(checked.code, checked.stdout + checked.stderr).toBe(0);
+});
+
+test('SQLFluff leaves ST05 off a LATERAL subquery that reads the row before it through a nested CTE', async () => {
+    const { root } = installedSandbox();
+    await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
+        files: {
+            'gspot.toml': buildSandboxSettings(['sql'], { level: 'all', tables: '[sql]\ndialect = "postgres"\n' }),
+            'lateral.sql': CORRELATED_LATERAL_SQL,
+        },
+    });
+    const checked = await spawnGspot(root, ['check', 'lateral.sql', '--only', 'sql/sqlfluff', '--json']);
     expect(checked.code, checked.stdout + checked.stderr).toBe(0);
 });

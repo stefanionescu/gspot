@@ -94,6 +94,20 @@ END $$;
 `;
 
 // sql misreads
+export const CORRELATED_LATERAL_SQL = `SELECT
+    o.id,
+    l.n
+FROM app.orders AS o
+LEFT JOIN LATERAL (
+    WITH picks AS (
+        SELECT k.n
+        FROM app.pick(o.id) AS k
+    )
+
+    SELECT picks.n
+    FROM picks
+) AS l ON TRUE;
+`;
 export const KEYWORD_CALLS_SQL = `SELECT t.id
 FROM app.items AS t
 WHERE

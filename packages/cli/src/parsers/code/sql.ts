@@ -1,8 +1,8 @@
 import { remember } from '#cli/system/cache.ts';
 import { isTable } from '#cli/system/tables.ts';
 import type { Node, ParseResult } from '@pgsql/types';
-import { getPosition } from '#cli/system/text/positions.ts';
 import type { RunCache, TextRange } from '#cli/types/system.ts';
+import { blankText, getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import { WORD_CHARACTER, IDENTIFIER_START, DOLLAR_TAG_BLOCKER } from '#cli/config/parsers/code.ts';
 
 import type {
@@ -186,6 +186,27 @@ export function* walkSqlNodes(value: unknown): Generator<[string, Record<string,
         if (isTable(fields)) yield [key, fields];
         yield* walkSqlNodes(fields);
     }
+}
+
+/**
+Blank the strings, quoted names, comments, and dollar bodies of SQL text, so that their brackets, commas, and words
+count for nothing. Line breaks stay, so offsets and lines match the text.
+*/
+export function maskSqlText(text: string): string {
+    return replaceRanges(text, blankText(text), listSqlTokens(text).toArray());
+}
+
+/**
+Find the bracket that closes the one at an offset of masked SQL text, or -1 when none does.
+*/
+export function findClosingBracket(masked: string, open: number): number {
+    let depth = 0;
+    for (const [index, character] of masked.slice(open).split('').entries()) {
+        if (character === '(') depth += 1;
+        else if (character === ')') depth -= 1;
+        if (depth === 0) return open + index;
+    }
+    return -1;
 }
 
 export function parseSqlFile(text: string, cache: RunCache): Promise<SqlFile> {

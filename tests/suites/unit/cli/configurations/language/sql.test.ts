@@ -11,8 +11,8 @@ import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { keepsSqlfluffFinding } from '#cli/configurations/language/sql/misreads.ts';
 import { getManifestTarget, buildGeneratedFile } from '#tests/setup/cli/generated-files.ts';
+import { readSqlfluffSource, keepsSqlfluffFinding } from '#cli/configurations/language/sql/misreads.ts';
 import { fakeToolExecutables, buildPythonToolFiles, buildVenvExecutablePath } from '#tests/setup/cli/tools.ts';
 
 import {
@@ -95,7 +95,7 @@ test.each([
 
 test.each([...SQLFLUFF_MISREAD_CASES])('sql/sqlfluff keeps $name: $kept', ({ text, finding, kept }) => {
     const reported = { check: 'sql/sqlfluff', file: 'query.sql', message: 'finding', fixable: false, ...finding };
-    expect(keepsSqlfluffFinding(reported, text.split('\n'))).toBe(kept);
+    expect(keepsSqlfluffFinding(reported, readSqlfluffSource(text))).toBe(kept);
 });
 
 test('sqlfluff.cfg reads ANY, ARRAY, EXISTS, ALL, and SOME as keywords, not functions', async () => {

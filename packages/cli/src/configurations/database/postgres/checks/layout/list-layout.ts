@@ -1,12 +1,12 @@
 import type { Session } from '#cli/types/tools.ts';
 import type { TextRange } from '#cli/types/system.ts';
 import { selectFormat } from '#cli/settings/tables.ts';
-import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
+import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { SQL_FILES } from '#cli/config/configurations/language.ts';
+import { maskSqlText, listSqlTokens } from '#cli/parsers/code/sql.ts';
 import type { Migration } from '#cli/types/configurations/database.ts';
-import { blankText, getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { rewriteMigration } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import { LIST_LAYOUT_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
@@ -26,18 +26,6 @@ import {
 type SqlList = { open: number; close: number; entries: TextRange[] };
 
 type ListFormat = { width: number; unit: string };
-
-/**
-Blank the strings, quoted names, comments, and dollar bodies of a statement, so that their parentheses and commas
-count for nothing.
-*/
-function maskStatement(text: string): { masked: string; comments: TextRange[] } {
-    const tokens = listSqlTokens(text).toArray();
-    return {
-        masked: replaceRanges(text, blankText(text), tokens),
-        comments: tokens.filter(({ kind }) => COMMENT_TOKENS.has(kind)),
-    };
-}
 
 /**
 List the top-level parentheses of a masked statement as pairs of offsets.
@@ -83,7 +71,10 @@ function listStatementLists(text: string, statement: SqlStatement): SqlList[] {
     const choice = LIST_PARENTHESES[statement.kind];
     if (choice === undefined || (statement.kind === 'InsertStmt' && statement.fields.cols === undefined)) return [];
     const source = text.slice(statement.start, statement.end);
-    const { masked, comments } = maskStatement(source);
+    const masked = maskSqlText(source);
+    const comments = listSqlTokens(source)
+        .filter(({ kind }) => COMMENT_TOKENS.has(kind))
+        .toArray();
     const pairs = listTopParentheses(masked);
     return (choice === 'first' ? pairs.slice(0, 1) : pairs).flatMap(([open, close]) => {
         const entries = splitEntries(source, masked, open, close);

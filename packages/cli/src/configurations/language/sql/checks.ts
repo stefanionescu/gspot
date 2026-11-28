@@ -12,10 +12,11 @@ import { findText, readText } from '#cli/system/files/reads.ts';
 import { listBodyStatements } from '#cli/parsers/code/plpgsql.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
+import type { SqlfluffSource } from '#cli/types/configurations/language.ts';
 import { POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
 import { mergeCheckResults, restoreCommandPaths } from '#cli/engine/results.ts';
-import { keepsSqlfluffFinding } from '#cli/configurations/language/sql/misreads.ts';
 import type { Finding, CheckCode, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
+import { readSqlfluffSource, keepsSqlfluffFinding } from '#cli/configurations/language/sql/misreads.ts';
 
 import {
     LEADING_WORD,
@@ -94,15 +95,15 @@ finding inside a body has no fix.
 */
 async function checkSqlfluff(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
     const ran = await runCommandCheck(session, planned);
-    const fileLines = new Map<string, string[]>();
-    const readLines = (path: string): string[] => {
-        const lines = fileLines.get(path) ?? findText(session.cache, path)?.split('\n') ?? [];
-        fileLines.set(path, lines);
-        return lines;
+    const sources = new Map<string, SqlfluffSource>();
+    const readSource = (path: string): SqlfluffSource => {
+        const source = sources.get(path) ?? readSqlfluffSource(findText(session.cache, path) ?? '');
+        sources.set(path, source);
+        return source;
     };
     const result = {
         ...ran,
-        findings: ran.findings.filter((finding) => keepsSqlfluffFinding(finding, readLines(finding.file))),
+        findings: ran.findings.filter((finding) => keepsSqlfluffFinding(finding, readSource(finding.file))),
     };
     const { dialect } = getTable(planned.scope.settings, 'sql');
     if (!RAN_STATUSES.has(result.status) || !POSTGRES_PARSER_DIALECTS.has(dialect)) return result;
@@ -114,12 +115,12 @@ async function checkSqlfluff(session: CheckSession, planned: PlannedCheck): Prom
     const files = copies.map(({ file }) => file);
     const checked = await runCommandCheck({ ...session, root: folder.path }, { ...planned, files });
     const texts = new Map(copies.map(({ file, copy }) => [file.path, copy]));
-    const copyLines = new Map(copies.map(({ file, copy }) => [file.path, copy.split('\n')]));
+    const copySources = new Map(copies.map(({ file, copy }) => [file.path, readSqlfluffSource(copy)]));
     return mergeCheckResults(result, {
         ...restoreCommandPaths(checked, folder.path, session.root),
         findings: checked.findings
             .filter((finding) => keepsBodyFinding(finding, texts))
-            .filter((finding) => keepsSqlfluffFinding(finding, copyLines.get(finding.file) ?? []))
+            .filter((finding) => keepsSqlfluffFinding(finding, copySources.get(finding.file) ?? readSqlfluffSource('')))
             .map((finding) => ({ ...finding, fixable: false })),
     });
 }
