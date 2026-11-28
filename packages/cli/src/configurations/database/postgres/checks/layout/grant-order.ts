@@ -1,7 +1,6 @@
 import type { Session } from '#cli/types/tools.ts';
 import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
-import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { Migration } from '#cli/types/configurations/database.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
@@ -13,6 +12,7 @@ import { GRANT_ORDER_EXPLANATIONS } from '#cli/configurations/database/postgres/
 
 import {
     readParsedMigrations,
+    buildStatementFinding,
     listUnfrozenMigrations,
 } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import {
@@ -29,10 +29,6 @@ import {
 } from '#cli/config/configurations/postgres.ts';
 
 type GrantStatement = SqlStatement<'GrantStmt'>;
-
-function buildFinding(migration: Migration, statement: SqlStatement, rule: string, message: string): CheckFinding {
-    return { file: migration.path, ...getPosition(migration.text, statement.start), rule, message };
-}
 
 /**
 Read the group of a statement in the Grants section: schema grants and default privileges, table grants, function
@@ -56,7 +52,7 @@ function listGroupFindings(migration: Migration, statements: readonly SqlStateme
         furthest = Math.max(furthest, group);
         if (group >= reached) return [];
         const message = `Move this ${GRANT_GROUPS[group] ?? ''} above the ${GRANT_GROUPS[reached] ?? ''}s.`;
-        return [buildFinding(migration, statement, GRANT_ORDER_RULES.order, message)];
+        return [buildStatementFinding(migration, statement, GRANT_ORDER_RULES.order, message)];
     });
 }
 
@@ -92,7 +88,7 @@ function listPrivilegeFindings(migration: Migration, statements: readonly SqlSta
     return statements.flatMap((statement) => {
         if (statement.kind !== 'GrantStmt' || !TABLE_GRANT_KINDS.has(statement.fields.objtype ?? '')) return [];
         if (!breaksPrivilegeOrder(statement, reached)) return [];
-        return [buildFinding(migration, statement, GRANT_ORDER_RULES.privileges, PRIVILEGE_ORDER_MESSAGE)];
+        return [buildStatementFinding(migration, statement, GRANT_ORDER_RULES.privileges, PRIVILEGE_ORDER_MESSAGE)];
     });
 }
 
@@ -118,7 +114,7 @@ function listColumnFindings(
             const order = columns.get(table);
             if (order === undefined || !breaksColumnOrder(statement, order)) return [];
             const message = `List the columns in the order ${table} defines them.`;
-            return [buildFinding(migration, statement, GRANT_ORDER_RULES.columns, message)];
+            return [buildStatementFinding(migration, statement, GRANT_ORDER_RULES.columns, message)];
         });
     });
 }
@@ -161,7 +157,9 @@ function listLengthFindings(migration: Migration, statements: readonly SqlStatem
             if (measureStatement(migration.text, statement) >= measureStatement(migration.text, previous)) return [];
             const kind = statement.kind === 'GrantStmt' && statement.fields.is_grant === true ? 'GRANT' : 'REVOKE';
             const message = `Sort this run of ${kind} statements by length, shortest first.`;
-            return [{ ...buildFinding(migration, statement, GRANT_ORDER_RULES.length, message), fixable: true }];
+            return [
+                { ...buildStatementFinding(migration, statement, GRANT_ORDER_RULES.length, message), fixable: true },
+            ];
         }),
     );
 }

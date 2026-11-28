@@ -5,13 +5,15 @@ import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
+import type { SqlStatement } from '#cli/types/parsers.ts';
 import { listCheckFiles } from '#cli/engine/plan/files.ts';
-import type { CheckSession } from '#cli/types/engine/run.ts';
+import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
 import { SQL_EXTENSION } from '#cli/config/configurations/shared.ts';
 import { parseSqlFile, listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { FROZEN_ALL, FROZEN_NONE } from '#cli/config/settings/tables.ts';
+import type { CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { readHead, readCommittedTexts } from '#cli/repository/revisions/files.ts';
 import type { Migration, MigrationRead } from '#cli/types/configurations/database.ts';
 
@@ -125,6 +127,15 @@ export function listUnfrozenMigrations(migrations: Migration[], planned: Planned
         getTable(planned.scope.settings, 'postgres').frozen_through,
     );
     return migrations.filter(({ path }) => !frozen.has(path));
+}
+
+export function buildStatementFinding(
+    migration: Migration,
+    statement: SqlStatement,
+    rule: string,
+    message: string,
+): CheckFinding {
+    return { file: migration.path, ...getPosition(migration.text, statement.start), rule, message };
 }
 
 export function extractForwardText(text: string): string {

@@ -1,11 +1,11 @@
 import type { Node, RangeVar } from '@pgsql/types';
 import { escapeRegExp } from '#cli/system/patterns.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
-import { getPosition } from '#cli/system/text/positions.ts';
 import type { CheckFinding } from '#cli/types/engine/run.ts';
 import { walkSqlNodes, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { Migration, MigrationLayout } from '#cli/types/configurations/database.ts';
 import { qualifyName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import { buildStatementFinding } from '#cli/configurations/database/postgres/checks/migrations.ts';
 
 import {
     SECTION_RULES,
@@ -20,10 +20,6 @@ type TableCalls = { qualified: Set<string>; bare: Set<string> };
 
 function qualifyTable(relation: RangeVar | undefined): string {
     return qualifyName(relation?.schemaname, relation?.relname);
-}
-
-function buildFinding(migration: Migration, statement: SqlStatement, rule: string, message: string): CheckFinding {
-    return { file: migration.path, ...getPosition(migration.text, statement.start), rule, message };
 }
 
 /**
@@ -94,7 +90,7 @@ function listCheckFunctionFindings(migration: Migration, layout: MigrationLayout
         .filter((checkFunction) => !required.has(checkFunction))
         .map(({ statement, qualified }) => {
             const message = `No table in this migration needs ${qualified}. Move it to Internal functions.`;
-            return buildFinding(migration, statement, SECTION_RULES.checkFunction, message);
+            return buildStatementFinding(migration, statement, SECTION_RULES.checkFunction, message);
         });
 }
 
@@ -105,7 +101,7 @@ function listAlterationFindings(migration: Migration, created: ReadonlySet<strin
         const commands = listNodeFields(statement.fields.cmds, 'AlterTableCmd');
         if (!created.has(table) || commands.every(({ subtype }) => ROW_SECURITY_SUBTYPES.has(subtype ?? ''))) return [];
         const message = `This migration creates ${table}, so put this change in its CREATE TABLE statement.`;
-        return [buildFinding(migration, statement, SECTION_RULES.alteration, message)];
+        return [buildStatementFinding(migration, statement, SECTION_RULES.alteration, message)];
     });
 }
 
@@ -153,7 +149,7 @@ function listRowSecurityFindings(migration: Migration, layout: MigrationLayout, 
             const secured = readSecuredTable(statement);
             if (secured === undefined) return [];
             return listSecurityMessages(secured, state).map((message) =>
-                buildFinding(migration, statement, SECTION_RULES.rowSecurity, message),
+                buildStatementFinding(migration, statement, SECTION_RULES.rowSecurity, message),
             );
         });
 }

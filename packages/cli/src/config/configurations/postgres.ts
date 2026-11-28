@@ -262,7 +262,7 @@ export const ROW_SECURITY_SUBTYPES: ReadonlySet<string> = new Set([
     'AT_ForceRowSecurity',
     'AT_NoForceRowSecurity',
 ]);
-export const SECTION_BANNER_EQUALS = 76;
+const SECTION_BANNER_EQUALS = 76;
 export const SECTION_BANNER_LINE = `-- ${'='.repeat(SECTION_BANNER_EQUALS)}`;
 // A comment line of only `=` signs, of any width, opens or closes a banner.
 export const SECTION_BANNER_PATTERN = /^--[ \t]*=+[ \t]*$/u;
