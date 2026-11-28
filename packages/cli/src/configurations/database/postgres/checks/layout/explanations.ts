@@ -66,6 +66,20 @@ export const STATEMENT_LAYOUT_EXPLANATIONS = {
         example:
             '`CREATE POLICY reader_can_read_items ON app.items FOR SELECT TO reader USING (true);` reports `policy-layout`.',
     },
+    [STATEMENT_LAYOUT_RULES.grantTarget]: {
+        description: 'A grant or a revoke names one object, so a grant on two tables becomes two grants.',
+        why: 'One object per statement lets `postgres/grant-order` sort the grants, and a change to the privileges of one object touches one line.',
+        fix: 'Run `gspot check --fix`, which writes one statement for each object, with the same privileges and roles.',
+        example: '`GRANT SELECT ON TABLE app.items, app.orders TO reader;` reports `grant-object`.',
+    },
+    [STATEMENT_LAYOUT_RULES.grantLayout]: {
+        description:
+            'A grant stands on one line when it fits the print width. Otherwise each privilege starts its own line, flush left, and `ON` with the roles starts the last line.',
+        why: 'One form for each length keeps the Grants section alike, and a long grant shows each privilege on its own line.',
+        fix: 'Run `gspot check --fix`, which joins a grant that fits and breaks one that does not. `postgres/list-layout` lays out the column lists inside.',
+        example:
+            '`GRANT SELECT\n    ON TABLE app.items\n    TO reader;` reports `grant-layout`, as it fits on one line.',
+    },
 } as const satisfies RuleExplanations;
 
 const SECTION_ORDER =

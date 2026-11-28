@@ -1,18 +1,30 @@
 import { openFiles } from '#cli/system/files/open.ts';
+import { selectFormat } from '#cli/settings/tables.ts';
 import { parseSqlFile } from '#cli/parsers/code/sql.ts';
 import { decodeUtf8 } from '#cli/system/files/reads.ts';
 import { isAcceptedFinding } from '#cli/engine/results.ts';
 import type { CheckSession } from '#cli/types/engine/run.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
+import { SQL_FILES } from '#cli/config/configurations/language.ts';
 import type { SqlFile, SqlStatement } from '#cli/types/parsers.ts';
-import type { Migration } from '#cli/types/configurations/database.ts';
 import { POSITION_KEYS } from '#cli/config/configurations/postgres/layout.ts';
 import { extractForwardText } from '#cli/configurations/database/postgres/checks/migrations.ts';
+import type { Migration, LayoutEdit, LayoutFormat } from '#cli/types/configurations/database.ts';
 
+/**
+Write the statements without their positions. A grant on several objects reads as one grant for each object, so that a
+fix may split it.
+*/
 function writeStatements(statements: readonly SqlStatement[]): string[] {
-    return statements.map(({ kind, fields }) =>
-        JSON.stringify({ [kind]: fields }, (key, value: unknown) => (POSITION_KEYS.has(key) ? undefined : value)),
-    );
+    return statements.flatMap(({ kind, fields }) => {
+        const targets = kind === 'GrantStmt' ? (fields.objects ?? []) : [];
+        const written = targets.length > 1 ? targets.map((target) => ({ ...fields, objects: [target] })) : [fields];
+        return written.map((grantFields) =>
+            JSON.stringify({ [kind]: grantFields }, (key, value: unknown) =>
+                POSITION_KEYS.has(key) ? undefined : value,
+            ),
+        );
+    });
 }
 
 function keepsStatements(before: SqlFile, after: SqlFile, compare: 'same' | 'reordered'): boolean {
@@ -53,4 +65,32 @@ there.
 */
 export function isFixAllowed(session: CheckSession, planned: PlannedCheck, path: string, rule: string): boolean {
     return !isAcceptedFinding(session.settings.ignore, { check: planned.check.id, file: path, rule });
+}
+
+export function readLayoutFormat(planned: PlannedCheck): LayoutFormat {
+    const {
+        print_width: width,
+        indent_style: style,
+        indent_width: size,
+    } = selectFormat(planned.scope.settings, SQL_FILES);
+    return { width, unit: style === 'tab' ? '\t' : ' '.repeat(size) };
+}
+
+/**
+Read the white space at the start of the line of an offset.
+*/
+export function readLineIndent(text: string, offset: number): string {
+    const line = text.slice(text.lastIndexOf('\n', offset - 1) + 1, offset);
+    return line.slice(0, line.length - line.trimStart().length);
+}
+
+/**
+Write the edits of a layout fix into a text, from the last edit up so that the offsets of the edits above stay true.
+*/
+export function applyLayoutEdits(text: string, edits: readonly LayoutEdit[]): string {
+    let written = text;
+    const lastFirst = edits.toSorted((one, other) => other.range.start - one.range.start);
+    for (const { range, form } of lastFirst)
+        written = `${written.slice(0, range.start)}${form}${written.slice(range.end)}`;
+    return written;
 }

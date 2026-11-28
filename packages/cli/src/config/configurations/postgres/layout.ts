@@ -47,10 +47,23 @@ export const BRACKET_SPACING = /[()]|\s+/gu;
 export const TOKEN_COVER = '_';
 
 // statement-layout check
-export const CLAUSE_WORD = /[()]|[a-z_][\w$]*/giu;
+export const CLAUSE_WORD = /[a-z_][\w$]*/giu;
+export const GRANT_LAYOUT_MESSAGES = {
+    broken: 'Start each privilege of this grant on its own line, flush left, with ON and the roles on the last line.',
+    joined: 'Write this grant on one line, which fits within the print width.',
+} as const;
+export const GRANT_TARGET_MESSAGE = 'Write one statement for each object of this grant.';
+export const GRANT_ON = /\bON\b/iu;
+export const GRANTEE_START = /\b(?:TO|FROM)\b/iu;
+export const TOP_COMMA = /,\s*/gu;
 const POLICY_LAYOUT_MESSAGE =
     'Put each clause of this policy on its own line, flush left, with FOR and TO on one line.';
-export const STATEMENT_LAYOUT_RULES = { policy: 'policy-layout', trigger: 'trigger-layout' } as const;
+export const STATEMENT_LAYOUT_RULES = {
+    grantLayout: 'grant-layout',
+    grantTarget: 'grant-object',
+    policy: 'policy-layout',
+    trigger: 'trigger-layout',
+} as const;
 const TRIGGER_LAYOUT_MESSAGE = 'Put each clause of this trigger on its own line, flush left.';
 // The words that start a clause on its own line, with the group of each. A word of the group of the clause before it
 // continues that clause, as TO continues FOR in a policy, and INITIALLY continues DEFERRABLE in a trigger.

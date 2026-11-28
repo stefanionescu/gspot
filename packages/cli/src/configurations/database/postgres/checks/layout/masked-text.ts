@@ -1,7 +1,7 @@
 import type { TextRange } from '#cli/types/system.ts';
 import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { replaceRanges } from '#cli/system/text/positions.ts';
-import { TOKEN_COVER, BRACKET_SPACING } from '#cli/config/configurations/postgres/layout.ts';
+import { TOKEN_COVER, COMMENT_TOKENS, BRACKET_SPACING } from '#cli/config/configurations/postgres/layout.ts';
 
 /**
 List the top-level parentheses of a masked statement as pairs of offsets.
@@ -62,4 +62,30 @@ export function collapseOutsideParentheses(source: string): string {
         collapsed += depth === 0 && matched.trim() === '' ? ' ' : matched;
     }
     return collapsed + source.slice(at);
+}
+
+/**
+Cover the tokens of SQL text and the text inside its brackets, so that a pattern finds only what stands at the top of the
+statement. The outer brackets stay.
+*/
+export function coverNestedText(source: string): string {
+    let depth = 0;
+    return coverSqlTokens(source)
+        .split('')
+        .map((character) => {
+            if (character === ')') depth -= 1;
+            const isNested = depth > 0;
+            if (character === '(') depth += 1;
+            return isNested ? TOKEN_COVER : character;
+        })
+        .join('');
+}
+
+/**
+Tell whether a layout fix may rewrite SQL text: it holds no comment and no string that spans lines.
+*/
+export function canLayOut(source: string): boolean {
+    return !listSqlTokens(source).some(
+        ({ kind, start, end }) => COMMENT_TOKENS.has(kind) || source.slice(start, end).includes('\n'),
+    );
 }

@@ -1,21 +1,23 @@
 import type { Session } from '#cli/types/tools.ts';
 import type { TextRange } from '#cli/types/system.ts';
-import { selectFormat } from '#cli/settings/tables.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import { SQL_FILES } from '#cli/config/configurations/language.ts';
 import { maskSqlText, listSqlTokens } from '#cli/parsers/code/sql.ts';
-import type { Migration } from '#cli/types/configurations/database.ts';
+import type { Migration, LayoutFormat } from '#cli/types/configurations/database.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { LIST_LAYOUT_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
-import { isFixAllowed, rewriteMigration } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import { splitEntries, listTopParentheses } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 
 import {
     readParsedMigrations,
     listUnfrozenMigrations,
 } from '#cli/configurations/database/postgres/checks/migrations.ts';
+import {
+    isFixAllowed,
+    rewriteMigration,
+    readLayoutFormat,
+} from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import {
     COMMENT_TOKENS,
     LIST_LAYOUT_RULE,
@@ -26,8 +28,6 @@ import {
 
 // The offsets of a list point into the migration text: its parentheses, and the range of each entry without spaces.
 type SqlList = { open: number; close: number; entries: TextRange[] };
-
-type ListFormat = { width: number; unit: string };
 
 // The lines that hold the lists of a statement, written in their forms, and the offset of each joined list in them.
 type WrittenLists = { written: string; joined: Map<SqlList, number> };
@@ -99,7 +99,7 @@ Choose the lists of a statement that break, as Prettier does: every list starts 
 line past the print width breaks, until each line of a joined list fits. The choice reads only the items and the text
 around the lists, so a fixed statement keeps its forms.
 */
-function chooseBrokenLists(text: string, lists: readonly SqlList[], format: ListFormat): Set<SqlList> {
+function chooseBrokenLists(text: string, lists: readonly SqlList[], format: LayoutFormat): Set<SqlList> {
     const broken = new Set<SqlList>();
     for (;;) {
         const { written, joined } = writeLists(text, lists, broken, format.unit);
@@ -118,7 +118,7 @@ function chooseBrokenLists(text: string, lists: readonly SqlList[], format: List
 List the lists of a migration that leave their form, with that form. A list on one line that stands joined keeps its
 spacing, which SQLFluff checks.
 */
-function listMisplacedLists(migration: Migration, format: ListFormat): PlacedList[] {
+function listMisplacedLists(migration: Migration, format: LayoutFormat): PlacedList[] {
     const { text } = migration;
     return migration.statements.flatMap((statement) => {
         const lists = listStatementLists(text, statement);
@@ -133,17 +133,8 @@ function listMisplacedLists(migration: Migration, format: ListFormat): PlacedLis
     });
 }
 
-function readListFormat(planned: PlannedCheck): ListFormat {
-    const {
-        print_width: width,
-        indent_style: style,
-        indent_width: size,
-    } = selectFormat(planned.scope.settings, SQL_FILES);
-    return { width, unit: style === 'tab' ? '\t' : ' '.repeat(size) };
-}
-
 async function checkListLayout(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const format = readListFormat(planned);
+    const format = readLayoutFormat(planned);
     const migrations = listUnfrozenMigrations(await readParsedMigrations(session, planned), planned);
     return migrations.flatMap((migration) =>
         listMisplacedLists(migration, format).map(({ list, message }) => ({
@@ -160,7 +151,7 @@ async function checkListLayout(session: Session, planned: PlannedCheck): Promise
 Write each reported list in its form, from the last list up so that the offsets of the lists above stay true.
 */
 async function fixListLayout(session: CheckSession, planned: PlannedCheck): Promise<string[]> {
-    const format = readListFormat(planned);
+    const format = readLayoutFormat(planned);
     const migrations = listUnfrozenMigrations(await readParsedMigrations(session, planned), planned);
     const edit = (written: Migration): string => {
         let text = written.text;

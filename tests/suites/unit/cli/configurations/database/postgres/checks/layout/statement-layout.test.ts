@@ -9,14 +9,15 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { STATEMENT_LAYOUT_CASES, STATEMENT_LAYOUT_PASSES } from '#tests/config/configurations/database/statements.ts';
 
-const SETTINGS = buildSandboxSettings(['postgres'], { level: 'all' });
+const SETTINGS = buildSandboxSettings(['postgres'], { level: 'all', tables: '[format]\nprint_width = 80\n' });
 const MIGRATION = 'migrations/1_change.sql';
 
-test.each([...STATEMENT_LAYOUT_CASES])('statement-layout reports and fixes $name', async ({ sql, rule, fixed }) => {
+test.each([...STATEMENT_LAYOUT_CASES])('statement-layout reports and fixes $name', async ({ sql, rules, fixed }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': SETTINGS, [MIGRATION]: sql });
     const findings = await runSandboxCheck(sandbox.path, 'postgres/statement-layout');
-    expect(findings.length).toBeGreaterThan(0);
-    expect(findings.every((finding) => finding.rule === rule && finding.fixable)).toBe(true);
+    expect(findings.map(({ rule, fixable }) => ({ rule, fixable }))).toStrictEqual(
+        rules.map((rule) => ({ rule, fixable: true })),
+    );
     const options = buildRunOptions({ only: ['postgres/statement-layout'] });
     const run = await runChecks(await openSession(sandbox.path), { ...options, fix: true });
     expect(run.fixes?.results).toMatchObject([{ status: 'changed', changed: [MIGRATION] }]);
