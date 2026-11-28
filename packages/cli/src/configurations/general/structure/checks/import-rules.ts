@@ -15,12 +15,12 @@ import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { listScriptFiles } from '#cli/configurations/language/javascript/sources.ts';
 import type { RuleLookup, ImportOwners } from '#cli/types/configurations/structure.ts';
 import { IMPORT_EXPLANATIONS } from '#cli/configurations/general/structure/explanations.ts';
-import { listAllowedRules, formatRefusedImport } from '#cli/configurations/import-rules.ts';
 import { SWIFT_CONFIGURATION, PYTHON_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { listSwiftModules } from '#cli/configurations/general/structure/checks/swift-modules.ts';
 import { SWIFT_EXTENSION, PYTHON_EXTENSIONS, SWIFT_IMPORT_NODE } from '#cli/config/parsers/code.ts';
 import { listRefusedSwiftTypes } from '#cli/configurations/general/structure/checks/refused-types.ts';
 import { NODE_SHEBANG_TAG, IMPORT_RULE_CATEGORY, ESLINT_SETTINGS_TABLE } from '#cli/config/configurations/shared.ts';
+import { listAllowedRules, formatRefusedImport } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
 
 import {
     CONFIG_PATTERNS,

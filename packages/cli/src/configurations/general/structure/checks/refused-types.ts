@@ -11,9 +11,9 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { PACKAGE_SWIFT } from '#cli/config/parsers/projects.ts';
 import { visitParsedSources } from '#cli/parsers/code/grammars.ts';
 import { isPrivateSwiftDeclaration } from '#cli/parsers/code/swift.ts';
-import { formatRefusedImport } from '#cli/configurations/import-rules.ts';
 import { IMPORT_RULE_CATEGORY } from '#cli/config/configurations/shared.ts';
 import type { RuleLookup, SwiftDeclarations } from '#cli/types/configurations/structure.ts';
+import { formatRefusedImport } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
 
 import {
     USE_NODES,

@@ -8,13 +8,13 @@ import { isWeakening } from '#cli/settings/validation/reasons.ts';
 import { getSettingValue } from '#cli/settings/values/inherit.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
 import type { Weakening } from '#cli/types/configurations/general.ts';
-import { listAllowedRules } from '#cli/configurations/import-rules.ts';
 import { readCommittedTexts } from '#cli/repository/revisions/files.ts';
 import type { Settings, IgnoreRecord, SettingsTable } from '#cli/types/settings.ts';
 import { listWrittenKeys, listSettingsTables } from '#cli/settings/values/written.ts';
 import { WEAKENING_EXPLANATIONS } from '#cli/configurations/general/gspot/explanations.ts';
 import type { CheckCode, CheckSession, BuiltInCheckResult } from '#cli/types/engine/run.ts';
 import { listRemovedConfigurations, selectConfigurationsForScope } from '#cli/settings/scopes.ts';
+import { listAllowedRules } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
 
 import {
     EVERY_CHECK,

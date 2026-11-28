@@ -1,7 +1,7 @@
 import { joinScopeGlob } from '#cli/repository/scopes.ts';
 import { TRPC_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { IMPORT_RULE_CATEGORY } from '#cli/config/configurations/shared.ts';
-import { listAllowedRules, formatRefusedImport } from '#cli/configurations/import-rules.ts';
+import { listAllowedRules, formatRefusedImport } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
 
 import {
     listExternals,
