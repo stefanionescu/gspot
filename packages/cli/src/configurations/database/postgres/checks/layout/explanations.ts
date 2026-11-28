@@ -36,9 +36,9 @@ export const GRANT_ORDER_EXPLANATIONS = {
 export const LIST_LAYOUT_EXPLANATIONS = {
     [LIST_LAYOUT_RULE]: {
         description:
-            'A list of granted or inserted columns, of function parameters, or of argument types holds one item per line once it breaks across lines, or once its line runs past the print width.',
-        why: 'One item per line shows each column or parameter at a glance, and a change to one item touches one line.',
-        fix: 'Run `gspot check --fix`, which puts the `(` at the end of its line, each item on its own line one indent deeper, and the `)` on its own line.',
+            'A list of granted or inserted columns, of function parameters, or of argument types stands on one line when that line fits the print width, and holds one item per line otherwise.',
+        why: 'One form for each length keeps the migrations alike: a short list reads at a glance, and a long one shows each column or parameter on its own line, where a change touches one line.',
+        fix: 'Run `gspot check --fix`, which joins a list that fits, and otherwise puts the `(` at the end of its line, each item on its own line one indent deeper, and the `)` on its own line.',
         example: '`GRANT INSERT (\n    id, name, price\n) ON TABLE app.items TO editor;` reports `list-layout`.',
     },
 } as const satisfies RuleExplanations;

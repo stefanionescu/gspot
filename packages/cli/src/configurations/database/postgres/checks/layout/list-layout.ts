@@ -19,6 +19,7 @@ import {
     COMMENT_TOKENS,
     LIST_LAYOUT_RULE,
     LIST_PARENTHESES,
+    LIST_JOIN_MESSAGE,
     LIST_LAYOUT_MESSAGE,
 } from '#cli/config/configurations/postgres.ts';
 
@@ -26,6 +27,11 @@ import {
 type SqlList = { open: number; close: number; entries: TextRange[] };
 
 type ListFormat = { width: number; unit: string };
+
+// The lines that hold the lists of a statement, written in their forms, and the offset of each joined list in them.
+type WrittenLists = { written: string; joined: Map<SqlList, number> };
+
+type PlacedList = { list: SqlList; form: string; message: string };
 
 /**
 List the top-level parentheses of a masked statement as pairs of offsets.
@@ -99,16 +105,67 @@ function formatList(text: string, list: SqlList, unit: string): string {
     return `(\n${entries.join(',\n')}\n${indent})`;
 }
 
+function joinList(text: string, list: SqlList): string {
+    return `(${list.entries.map(({ start, end }) => text.slice(start, end)).join(', ')})`;
+}
+
 /**
-Tell whether a list needs one item per line: a list that spans lines and differs from that layout, or a list on one
-line that is longer than the print width.
+Write the lines that hold the lists of a statement with each list in its form: one item per line for a list in
+`broken`, joined for the others. It returns those lines and the offset of each joined list in them.
 */
-function needsBreak(text: string, list: SqlList, format: ListFormat): boolean {
-    const written = text.slice(list.open, list.close + 1);
-    if (written.includes('\n')) return written !== formatList(text, list, format.unit);
-    const lineStart = text.lastIndexOf('\n', list.open - 1) + 1;
-    const lineEnd = text.indexOf('\n', list.close);
-    return text.slice(lineStart, lineEnd === -1 ? text.length : lineEnd).length > format.width;
+function writeLists(text: string, lists: readonly SqlList[], broken: ReadonlySet<SqlList>, unit: string): WrittenLists {
+    const [first] = lists;
+    const from = text.lastIndexOf('\n', (first?.open ?? 0) - 1) + 1;
+    let written = '';
+    let at = from;
+    const joined = new Map<SqlList, number>();
+    for (const list of lists) {
+        written += text.slice(at, list.open);
+        if (!broken.has(list)) joined.set(list, written.length);
+        written += broken.has(list) ? formatList(text, list, unit) : joinList(text, list);
+        at = list.close + 1;
+    }
+    const lineEnd = text.indexOf('\n', at);
+    return { written: written + text.slice(at, lineEnd === -1 ? text.length : lineEnd), joined };
+}
+
+/**
+Choose the lists of a statement that break, as Prettier does: every list starts joined, then the first joined list on a
+line past the print width breaks, until each line of a joined list fits. The choice reads only the items and the text
+around the lists, so a fixed statement keeps its forms.
+*/
+function chooseBrokenLists(text: string, lists: readonly SqlList[], format: ListFormat): Set<SqlList> {
+    const broken = new Set<SqlList>();
+    for (;;) {
+        const { written, joined } = writeLists(text, lists, broken, format.unit);
+        const long = lists.find((list) => {
+            const at = joined.get(list);
+            if (at === undefined) return false;
+            const lineEnd = written.indexOf('\n', at);
+            return (lineEnd === -1 ? written.length : lineEnd) - (written.lastIndexOf('\n', at) + 1) > format.width;
+        });
+        if (long === undefined) return broken;
+        broken.add(long);
+    }
+}
+
+/**
+List the lists of a migration that leave their form, with that form. A list on one line that stands joined keeps its
+spacing, which SQLFluff checks.
+*/
+function listMisplacedLists(migration: Migration, format: ListFormat): PlacedList[] {
+    const { text } = migration;
+    return migration.statements.flatMap((statement) => {
+        const lists = listStatementLists(text, statement);
+        const broken = chooseBrokenLists(text, lists, format);
+        return lists.flatMap((list) => {
+            const written = text.slice(list.open, list.close + 1);
+            const isBroken = broken.has(list);
+            const form = isBroken ? formatList(text, list, format.unit) : joinList(text, list);
+            const isPlaced = isBroken ? written === form : !written.includes('\n');
+            return isPlaced ? [] : [{ list, form, message: isBroken ? LIST_LAYOUT_MESSAGE : LIST_JOIN_MESSAGE }];
+        });
+    });
 }
 
 function readListFormat(planned: PlannedCheck): ListFormat {
@@ -120,37 +177,30 @@ function readListFormat(planned: PlannedCheck): ListFormat {
     return { width, unit: style === 'tab' ? '\t' : ' '.repeat(size) };
 }
 
-function listBrokenLists(migration: Migration, format: ListFormat): SqlList[] {
-    return migration.statements
-        .flatMap((statement) => listStatementLists(migration.text, statement))
-        .filter((list) => needsBreak(migration.text, list, format));
-}
-
 async function checkListLayout(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const format = readListFormat(planned);
     const migrations = listUnfrozenMigrations(await readParsedMigrations(session, planned), planned);
     return migrations.flatMap((migration) =>
-        listBrokenLists(migration, format).map(({ open }) => ({
+        listMisplacedLists(migration, format).map(({ list, message }) => ({
             file: migration.path,
-            ...getPosition(migration.text, open),
+            ...getPosition(migration.text, list.open),
             rule: LIST_LAYOUT_RULE,
-            message: LIST_LAYOUT_MESSAGE,
+            message,
             fixable: true,
         })),
     );
 }
 
 /**
-Put each item of every reported list on its own line, from the last list up so that the offsets of the lists above
-stay true.
+Write each reported list in its form, from the last list up so that the offsets of the lists above stay true.
 */
 async function fixListLayout(session: CheckSession, planned: PlannedCheck): Promise<string[]> {
     const format = readListFormat(planned);
     const migrations = listUnfrozenMigrations(await readParsedMigrations(session, planned), planned);
     const edit = (written: Migration): string => {
         let text = written.text;
-        for (const list of listBrokenLists(written, format).toReversed())
-            text = `${text.slice(0, list.open)}${formatList(written.text, list, format.unit)}${text.slice(list.close + 1)}`;
+        for (const { list, form } of listMisplacedLists(written, format).toReversed())
+            text = `${text.slice(0, list.open)}${form}${text.slice(list.close + 1)}`;
         return text;
     };
     const written = await Promise.all(

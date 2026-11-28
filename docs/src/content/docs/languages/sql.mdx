@@ -111,8 +111,8 @@ every table before the first policy.
 grants. It also checks privileges in the order `SELECT`, `INSERT`, `UPDATE`, `DELETE`, granted columns in the order of
 their table, and each run of revokes or grants by length, shortest first. A blank line or a comment ends a run.
 
-`postgres/list-layout` puts each item of a list of columns, parameters, or argument types on its own line, once the list
-breaks across lines or its line passes `format.print_width`. It never joins a list that is already one item per line.
+`postgres/list-layout` joins a list of columns, parameters, or argument types onto one line when that line fits
+`format.print_width`, and puts each item on its own line otherwise.
 
 `postgres/policy-names` reads each policy name as `<role>_can_<action>_<subject>`, such as `shopper_can_read_orders`.
 The action is `read`, `insert`, `update`, `delete`, or `manage` for `FOR ALL`, and `user` may stand for the

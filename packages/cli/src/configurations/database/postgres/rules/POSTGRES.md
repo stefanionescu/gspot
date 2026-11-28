@@ -124,7 +124,8 @@ three comment lines:
   privileges of a table in the order `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, and
   list granted columns in the order of the table.
 - Sort each run of `REVOKE` or `GRANT EXECUTE` lines by length, shortest first. A blank line or a comment ends a run.
-- When a list of columns, parameters, or argument types breaks across lines, put each item on its own line.
+- Write a list of columns, parameters, or argument types on one line when that line fits the print width. Otherwise,
+  put each item on its own line.
 - Name a policy `<role>_can_<action>_<subject>`, such as `shopper_can_read_orders`. The action is `read`, `insert`,
   `update`, `delete`, or `manage` for `FOR ALL`, and `user` stands for the `authenticated` role.
 

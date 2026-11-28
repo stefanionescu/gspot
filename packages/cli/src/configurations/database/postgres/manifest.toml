@@ -192,12 +192,12 @@ summary = "Checks that the Grants section of each migration after the frozen one
 why = "Grants in one order let a reader see at once what each role may do, and a missing or repeated function stands out."
 
 [[check]]
-example = "`GRANT INSERT (\n    id, name, price\n) ON TABLE app.items TO editor;` reports a list that packs several columns on one line. Run `gspot check --fix` to put each column on its own line."
+example = "`GRANT INSERT (\n    id,\n    name\n) ON TABLE app.items TO editor;` reports a list that fits on one line. Run `gspot check --fix` to join it."
 files = { extensions = [".sql"] }
-help = "Run `gspot check --fix --only postgres/list-layout`, or put each item of the list on its own line, one indent deeper than the line that opens it."
+help = "Run `gspot check --fix --only postgres/list-layout`. A list that fits the print width stands on one line; otherwise put each item on its own line, one indent deeper than the line that opens it."
 level = "all"
 name = "list-layout"
 runs = "scope"
 stage = "commit"
-summary = "Checks that each list of columns, parameters, or argument types in the migrations after the frozen ones holds one item per line once it breaks, or once its line passes the print width."
-why = "One item per line shows each column or parameter at a glance, and a change to one item touches one line."
+summary = "Checks that each list of columns, parameters, or argument types in the migrations after the frozen ones stands on one line when it fits the print width, and holds one item per line otherwise."
+why = "One form for each length keeps the migrations alike: a short list reads at a glance, and a long one shows each item on its own line, where a change touches one line."

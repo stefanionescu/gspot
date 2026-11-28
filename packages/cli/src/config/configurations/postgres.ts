@@ -121,6 +121,7 @@ export const POSITION_KEYS: ReadonlySet<string> = new Set(['location', 'stmt_loc
 
 // list-layout check
 export const COMMENT_TOKENS: ReadonlySet<string> = new Set(['line-comment', 'block-comment']);
+export const LIST_JOIN_MESSAGE = 'Join this list onto one line, which fits within the print width.';
 export const LIST_LAYOUT_MESSAGE = 'Put each item of this list on its own line.';
 export const LIST_LAYOUT_RULE = 'list-layout';
 // The parentheses of a statement that hold a list: every one at the top of the statement, or the first one alone.
