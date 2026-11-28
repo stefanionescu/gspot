@@ -35,6 +35,7 @@ import {
 
 function removeTable(state: SchemaState, table: string): void {
     state.tables.delete(table);
+    state.columns.delete(table);
     state.secured.delete(table);
     state.policies.delete(table);
     state.constraints.delete(table);
@@ -106,6 +107,12 @@ const applyCreateTable: StatementApplier<'CreateStmt'> = (statement, state, migr
     const at = { migration, statement, table };
     state.tables.set(table, { path: migration.path, offset: statement.start, text: migration.text });
     const columns = listNodeFields(statement.fields.tableElts, 'ColumnDef');
+    // A LIKE clause copies columns that the statement does not name.
+    if (listNodeFields(statement.fields.tableElts, 'TableLikeClause').length === 0)
+        state.columns.set(
+            table,
+            columns.map((column) => column.colname ?? ''),
+        );
     const inColumns = columns.flatMap((column) =>
         listNodeFields(column.constraints, 'Constraint').map((node) => ({ node, column: column.colname ?? '' })),
     );
@@ -124,11 +131,18 @@ const ALTERATIONS: SchemaAlterations = {
     },
     AT_AddColumn: (state, at, command) => {
         const column = findNodeFields(command.def, 'ColumnDef');
+        state.columns.get(at.table)?.push(column?.colname ?? '');
         const constraints = listNodeFields(column?.constraints, 'Constraint');
         for (const node of constraints) addConstraint(state, at, node, column?.colname ?? '');
     },
     AT_DropColumn: (state, at, command) => {
         const name = command.name ?? '';
+        const names = state.columns.get(at.table);
+        if (names !== undefined)
+            state.columns.set(
+                at.table,
+                names.filter((column) => column !== name),
+            );
         const constraints = state.constraints.get(at.table);
         if (constraints !== undefined)
             for (const [key, constraint] of constraints) if (constraint.columns.includes(name)) constraints.delete(key);
@@ -226,6 +240,7 @@ export function buildDatabaseSchema(migrations: Migration[]): Schema {
         unprotectedViews: new Map(),
         policies: new Map(),
         functions: new Map(),
+        columns: new Map(),
         publicCallDefaults: { global: true, schemas: new Set() },
     };
     for (const migration of migrations)
@@ -251,5 +266,6 @@ export function buildDatabaseSchema(migrations: Migration[]): Schema {
         indexed,
         policies: state.policies,
         functions: state.functions,
+        columns: state.columns,
     };
 }

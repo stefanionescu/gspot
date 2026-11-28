@@ -2,6 +2,12 @@ import { qualifyName } from '#cli/configurations/database/postgres/checks/schema
 import type { SchemaState, StatementApplier } from '#cli/types/configurations/database.ts';
 
 function renameColumn(state: SchemaState, table: string, previous: string | undefined, name: string): void {
+    const names = state.columns.get(table);
+    if (names !== undefined)
+        state.columns.set(
+            table,
+            names.map((column) => (column === previous ? name : column)),
+        );
     const keys = state.constraints.get(table)?.values() ?? [];
     for (const key of keys) key.columns = key.columns.map((column) => (column === previous ? name : column));
     for (const index of state.indexes) {
@@ -34,6 +40,11 @@ export function renameTable(state: SchemaState, table: string, renamed: string):
     if (source !== undefined) {
         state.tables.set(renamed, source);
         state.tables.delete(table);
+    }
+    const names = state.columns.get(table);
+    if (names !== undefined) {
+        state.columns.set(renamed, names);
+        state.columns.delete(table);
     }
     if (state.secured.delete(table)) state.secured.add(renamed);
     const policies = state.policies.get(table);

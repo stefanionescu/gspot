@@ -31,13 +31,18 @@ export type Schema = {
     indexed: Map<string, string[][]>;
     policies: Map<string, Map<string, SqlNodeFields['CreatePolicyStmt']>>;
     functions: Map<string, DatabaseFunction>;
+    // The column names of each table in their order, as its statements name them. A table made with LIKE has none.
+    columns: Map<string, string[]>;
 };
 
 // Postgres gives PUBLIC the EXECUTE privilege on a new function unless the global default privileges revoke it. A
 // default privilege for one schema can only add to the global defaults.
 type PublicCallDefaults = { global: boolean; schemas: Set<string> };
 
-export type SchemaState = Pick<Schema, 'tables' | 'secured' | 'unprotectedViews' | 'policies' | 'functions'> & {
+export type SchemaState = Pick<
+    Schema,
+    'tables' | 'secured' | 'unprotectedViews' | 'policies' | 'functions' | 'columns'
+> & {
     indexes: Array<{ schema: string | undefined; table: string; name: string; columns: string[]; constraint: string }>;
     constraints: Map<string, Map<string, Schema['foreignKeys'][number]>>;
     publicCallDefaults: PublicCallDefaults;
