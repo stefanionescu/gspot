@@ -58,3 +58,20 @@ test('list-layout leaves a frozen migration as it is', async () => {
     expect(run.fixes?.results).toMatchObject([{ status: 'unchanged' }]);
     expect(await readFile(join(sandbox.path, MIGRATION), 'utf8')).toBe(LIST_LAYOUT_CASES[0].sql);
 });
+
+test('list-layout leaves a list alone in a migration that an ignore record exempts from its rule', async () => {
+    const ignore = `[[ignore]]\ncheck = "postgres/list-layout"\nrule = "list-layout"\npaths = ["${MIGRATION}"]\nreason = "Hand laid out."\n`;
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres'], {
+            level: 'all',
+            tables: `[format]\nprint_width = 60\n\n${ignore}`,
+        }),
+        [MIGRATION]: LIST_LAYOUT_CASES[0].sql,
+    });
+    const run = await runChecks(await openSession(sandbox.path), {
+        ...buildRunOptions({ only: ['postgres/list-layout'] }),
+        fix: true,
+    });
+    expect(run.fixes?.results).toMatchObject([{ status: 'unchanged' }]);
+    expect(await readFile(join(sandbox.path, MIGRATION), 'utf8')).toBe(LIST_LAYOUT_CASES[0].sql);
+});

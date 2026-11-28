@@ -5,6 +5,7 @@ import type { Session } from '#cli/types/tools.ts';
 import { isInScope } from '#cli/repository/scopes.ts';
 import { GSPOT_CHECK } from '#cli/config/manifests.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
+import type { IgnoreRecord } from '#cli/types/settings.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { listRootPrefixes } from '#cli/engine/outputs/formats.ts';
@@ -12,7 +13,7 @@ import { listConflictedPaths } from '#cli/repository/git/output.ts';
 import { buildDashSafePath } from '#cli/engine/run/tool-runs/batches.ts';
 import type { PlannedCheck, RunSelection } from '#cli/types/engine/plan.ts';
 import { buildArgumentPath, convertToPosixPath } from '#cli/system/paths.ts';
-import type { Run, RunOptions, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
+import type { Run, Finding, RunOptions, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
 
 import {
     FIX_FLAG,
@@ -49,16 +50,7 @@ function buildWrittenPathMatcher(run: Run, result: CheckResult): (path: string) 
 function removeAcceptedFindings(run: Run, result: CheckResult): CheckResult {
     const { ignore } = run.session.settings;
     const isWritten = buildWrittenPathMatcher(run, result);
-    const kept = result.findings.filter(
-        (finding) =>
-            !isWritten(finding.file) &&
-            ignore.every((record) => {
-                const isOtherFinding =
-                    (record.check !== undefined && record.check !== finding.check) ||
-                    (record.rule !== undefined && record.rule !== finding.rule && record.rule !== finding.fingerprint);
-                return isOtherFinding || (record.paths !== undefined && !buildPathMatcher(record.paths)(finding.file));
-            }),
-    );
+    const kept = result.findings.filter((finding) => !isWritten(finding.file) && !isAcceptedFinding(ignore, finding));
     if (!RAN_STATUSES.has(result.status)) return { ...result, findings: kept };
     return { ...result, findings: kept, status: kept.length > 0 ? 'failed' : 'passed' };
 }
@@ -125,6 +117,22 @@ function formatReproduceCommand(
         ...listSelectionArguments(selection),
     ];
     return words.join(' ');
+}
+
+/**
+Tell whether an [[ignore]] record accepts a finding: a record that names its check or no check, its rule, its
+fingerprint, or no rule, and a path of its file or no path.
+*/
+export function isAcceptedFinding(
+    records: readonly IgnoreRecord[],
+    finding: Pick<Finding, 'check' | 'file' | 'rule' | 'fingerprint'>,
+): boolean {
+    return records.some((record) => {
+        const isOtherFinding =
+            (record.check !== undefined && record.check !== finding.check) ||
+            (record.rule !== undefined && record.rule !== finding.rule && record.rule !== finding.fingerprint);
+        return !isOtherFinding && (record.paths === undefined || buildPathMatcher(record.paths)(finding.file));
+    });
 }
 
 export function buildBaseResult(planned: PlannedCheck, session: Pick<Session, 'scopes'>): CheckResult {

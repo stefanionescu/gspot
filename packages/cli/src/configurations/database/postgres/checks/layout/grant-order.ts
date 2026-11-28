@@ -5,10 +5,10 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { Migration } from '#cli/types/configurations/database.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { qualifyName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
-import { rewriteMigration } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 import { readMigrationLayout } from '#cli/configurations/database/postgres/checks/layout/banners.ts';
 import { GRANT_ORDER_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
+import { isFixAllowed, rewriteMigration } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 
 import {
     readParsedMigrations,
@@ -216,9 +216,11 @@ function sortGrantRuns(migration: Migration): string {
 async function fixGrantOrder(session: CheckSession, planned: PlannedCheck): Promise<string[]> {
     const migrations = listUnfrozenMigrations(await readParsedMigrations(session, planned), planned);
     const written = await Promise.all(
-        migrations.map(async (migration) =>
-            (await rewriteMigration(session, migration, sortGrantRuns, 'reordered')) ? [migration.path] : [],
-        ),
+        migrations
+            .filter(({ path }) => isFixAllowed(session, planned, path, GRANT_ORDER_RULES.length))
+            .map(async (migration) =>
+                (await rewriteMigration(session, migration, sortGrantRuns, 'reordered')) ? [migration.path] : [],
+            ),
     );
     return written.flat();
 }

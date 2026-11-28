@@ -8,8 +8,8 @@ import { SQL_FILES } from '#cli/config/configurations/language.ts';
 import { maskSqlText, listSqlTokens } from '#cli/parsers/code/sql.ts';
 import type { Migration } from '#cli/types/configurations/database.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
-import { rewriteMigration } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import { LIST_LAYOUT_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
+import { isFixAllowed, rewriteMigration } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import { splitEntries, listTopParentheses } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 
 import {
@@ -169,9 +169,11 @@ async function fixListLayout(session: CheckSession, planned: PlannedCheck): Prom
         return text;
     };
     const written = await Promise.all(
-        migrations.map(async (migration) =>
-            (await rewriteMigration(session, migration, edit, 'same')) ? [migration.path] : [],
-        ),
+        migrations
+            .filter(({ path }) => isFixAllowed(session, planned, path, LIST_LAYOUT_RULE))
+            .map(async (migration) =>
+                (await rewriteMigration(session, migration, edit, 'same')) ? [migration.path] : [],
+            ),
     );
     return written.flat();
 }

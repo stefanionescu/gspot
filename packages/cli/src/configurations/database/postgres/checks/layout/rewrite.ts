@@ -1,7 +1,9 @@
 import { openFiles } from '#cli/system/files/open.ts';
 import { parseSqlFile } from '#cli/parsers/code/sql.ts';
 import { decodeUtf8 } from '#cli/system/files/reads.ts';
+import { isAcceptedFinding } from '#cli/engine/results.ts';
 import type { CheckSession } from '#cli/types/engine/run.ts';
+import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { SqlFile, SqlStatement } from '#cli/types/parsers.ts';
 import { POSITION_KEYS } from '#cli/config/configurations/postgres.ts';
 import type { Migration } from '#cli/types/configurations/database.ts';
@@ -43,4 +45,12 @@ export async function rewriteMigration(
         return false;
     files.write(migration.path, { bytes: Buffer.from(rewritten + source.slice(text.length)), mode: contents.mode });
     return true;
+}
+
+/**
+Tell whether a layout fix may change a rule in a migration: no [[ignore]] record accepts the findings of that rule
+there.
+*/
+export function isFixAllowed(session: CheckSession, planned: PlannedCheck, path: string, rule: string): boolean {
+    return !isAcceptedFinding(session.settings.ignore, { check: planned.check.id, file: path, rule });
 }
