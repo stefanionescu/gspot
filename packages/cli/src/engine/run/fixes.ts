@@ -115,7 +115,7 @@ async function runBuiltInFix(session: CheckSession, planned: PlannedCheck, fix: 
     if (planned.skip !== undefined || !isActive(planned, session.selection) || session.root !== session.toolsRoot)
         return { check, status: 'skipped', changed: [] };
     try {
-        return buildFixResult(check, await fix(session), undefined, session.cancelSignal);
+        return buildFixResult(check, await fix(session, planned), undefined, session.cancelSignal);
     } catch (error) {
         if (!(error instanceof GspotError)) throw error;
         return { check, status: 'failed', changed: [], note: error.message };

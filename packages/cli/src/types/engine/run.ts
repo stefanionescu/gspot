@@ -86,10 +86,10 @@ export type CheckCode = (
 };
 
 /**
-Fix what a built-in check reports, and return the paths it changed. `gspot check --fix` runs it in the working tree,
-before the fixer commands.
+Fix what a built-in check reports in one planned run of it, and return the paths it changed. `gspot check --fix` runs
+it in the working tree, before the fixer commands.
 */
-export type BuiltInFix = (session: CheckSession) => Promise<string[]>;
+export type BuiltInFix = (session: CheckSession, planned: PlannedCheck) => Promise<string[]>;
 
 type CheckRun = (
     session: CheckSession,
