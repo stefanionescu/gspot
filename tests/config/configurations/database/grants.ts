@@ -144,6 +144,14 @@ export const PUBLIC_LEVEL_CASES = [
         findings: [{ file: 'migrations/1_change.sql', line: 1, rule: 'public-execute' }],
     },
     {
+        name: 'a procedure revoked from PUBLIC at level all',
+        level: 'all',
+        migrations: [
+            "CREATE PROCEDURE app.sweep() LANGUAGE sql SET search_path = '' AS $$ SELECT 1 $$;\nREVOKE ALL ON PROCEDURE app.sweep() FROM PUBLIC;\n",
+        ],
+        findings: [],
+    },
+    {
         name: 'an invoker function revoked from PUBLIC at level all',
         level: 'all',
         migrations: [INVOKER_LABEL_SQL, 'REVOKE EXECUTE ON FUNCTION app.label(int) FROM PUBLIC;\n'],

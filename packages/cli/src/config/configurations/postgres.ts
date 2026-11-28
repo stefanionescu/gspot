@@ -68,11 +68,6 @@ export const NESTING_STATEMENTS: ReadonlySet<string> = new Set([
 export const SQUAWK_ALL_LEVEL_ON = ['require-table-schema'] as const;
 
 // grant-order check
-export const FUNCTION_GRANT_KINDS: ReadonlySet<string> = new Set([
-    'OBJECT_FUNCTION',
-    'OBJECT_PROCEDURE',
-    'OBJECT_ROUTINE',
-]);
 // The groups of the Grants section, in their order.
 export const GRANT_GROUPS = ['schema grant', 'table grant', 'function revoke', 'function grant'] as const;
 // The group of a grant on each kind of object other than a function.
@@ -176,7 +171,7 @@ export const CONSTRAINT_SUFFIXES: Readonly<Record<string, string>> = {
     CONSTR_FOREIGN: 'fkey',
 };
 export const DISABLED_OPTION_VALUES: ReadonlySet<string> = new Set(['false', 'off', '0']);
-export const FUNCTION_KINDS: ReadonlySet<string> = new Set(['OBJECT_FUNCTION', 'OBJECT_ROUTINE']);
+export const FUNCTION_KINDS: ReadonlySet<string> = new Set(['OBJECT_FUNCTION', 'OBJECT_PROCEDURE', 'OBJECT_ROUTINE']);
 export const POLICY_SCHEMA_INDEX = -3;
 export const PUBLIC_SCHEMA = 'public';
 export const SCHEMA_NAME_INDEX = -2;
