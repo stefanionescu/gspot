@@ -80,6 +80,13 @@ export const STATEMENT_LAYOUT_EXPLANATIONS = {
         example:
             '`GRANT SELECT\n    ON TABLE app.items\n    TO reader;` reports `grant-layout`, as it fits on one line.',
     },
+    [STATEMENT_LAYOUT_RULES.check]: {
+        description:
+            'A `CHECK` stands on one line when that line fits the print width. Otherwise `CHECK (` ends its line, each condition takes a line one step deeper with `AND` or `OR` first, and `)` returns to the indent of the opening line.',
+        why: 'A short check reads at a glance, and a long one shows each condition on its own line, where a change touches one line.',
+        fix: 'Run `gspot check --fix`. The `AND` of a `BETWEEN` stays with it, and a `CHECK` that holds a comment keeps its layout.',
+        example: '`CHECK (\n    price > 0\n    AND price < 1000\n)` reports `check-layout`, as it fits on one line.',
+    },
 } as const satisfies RuleExplanations;
 
 const SECTION_ORDER =

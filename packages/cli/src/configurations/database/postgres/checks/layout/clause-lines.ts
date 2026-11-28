@@ -4,7 +4,7 @@ import { readLineIndent } from '#cli/configurations/database/postgres/checks/lay
 import type { LayoutEdit, LayoutFormat, StatementClauses } from '#cli/types/configurations/database.ts';
 
 import {
-    coverSqlTokens,
+    joinSqlText,
     coverNestedText,
     collapseOutsideParentheses,
 } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
@@ -13,7 +13,6 @@ import {
     TOP_COMMA,
     CLAUSE_WORD,
     GRANTEE_START,
-    WHITESPACE_RUN,
     STATEMENT_CLAUSES,
     GRANT_TARGET_MESSAGE,
     GRANT_LAYOUT_MESSAGES,
@@ -80,13 +79,7 @@ the roles on the last line.
 */
 function layOutGrant(text: string, statement: SqlStatement, format: LayoutFormat): LayoutEdit[] {
     const source = text.slice(statement.start, statement.end);
-    // The grant written on one line: each run of white space as one space, and none inside the edge of a bracket.
-    const joined = coverSqlTokens(source)
-        .trim()
-        .replaceAll(WHITESPACE_RUN, ' ')
-        .replaceAll('( ', '(')
-        .replaceAll(' )', ')');
-    const width = readLineIndent(text, statement.start).length + joined.length + ';'.length;
+    const width = readLineIndent(text, statement.start).length + joinSqlText(source).length + ';'.length;
     const isJoined = width <= format.width;
     const form = writeClauseLines(text, statement, isJoined ? [] : listGrantStarts(coverNestedText(source)));
     if (form === source) return [];

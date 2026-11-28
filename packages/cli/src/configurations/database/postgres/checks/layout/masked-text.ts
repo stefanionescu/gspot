@@ -1,7 +1,13 @@
 import type { TextRange } from '#cli/types/system.ts';
 import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { replaceRanges } from '#cli/system/text/positions.ts';
-import { TOKEN_COVER, COMMENT_TOKENS, BRACKET_SPACING } from '#cli/config/configurations/postgres/layout.ts';
+
+import {
+    TOKEN_COVER,
+    COMMENT_TOKENS,
+    WHITESPACE_RUN,
+    BRACKET_SPACING,
+} from '#cli/config/configurations/postgres/layout.ts';
 
 /**
 List the top-level parentheses of a masked statement as pairs of offsets.
@@ -88,4 +94,21 @@ export function canLayOut(source: string): boolean {
     return !listSqlTokens(source).some(
         ({ kind, start, end }) => COMMENT_TOKENS.has(kind) || source.slice(start, end).includes('\n'),
     );
+}
+
+/**
+Write SQL text on one line: each run of white space outside tokens as one space, and none at the ends or inside the edge
+of a bracket.
+*/
+export function joinSqlText(source: string): string {
+    const covered = coverSqlTokens(source);
+    let joined = '';
+    let at = 0;
+    for (const { index, 0: run } of covered.matchAll(WHITESPACE_RUN)) {
+        joined += source.slice(at, index);
+        at = index + run.length;
+        const isEdge = index === 0 || at === covered.length || covered[index - 1] === '(' || covered[at] === ')';
+        joined += isEdge ? '' : ' ';
+    }
+    return joined + source.slice(at);
 }

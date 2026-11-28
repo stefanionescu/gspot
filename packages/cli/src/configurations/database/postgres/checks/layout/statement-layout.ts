@@ -4,6 +4,7 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { canLayOut } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 import type { Migration, LayoutEdit, LayoutFormat } from '#cli/types/configurations/database.ts';
+import { listCheckEdits } from '#cli/configurations/database/postgres/checks/layout/check-constraints.ts';
 import { STATEMENT_LAYOUT_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 
 import {
@@ -32,12 +33,14 @@ function listSplitEdits(migration: Migration): LayoutEdit[] {
 
 /**
 List the edits that lay out the statements of a migration. A statement that holds a comment, or a string that spans
-lines, keeps its layout.
+lines, keeps the layout of its clauses, and a CHECK keeps its own layout on the same terms.
 */
 function listLayoutEdits(migration: Migration, format: LayoutFormat): LayoutEdit[] {
-    return migration.statements
-        .filter(({ start, end }) => canLayOut(migration.text.slice(start, end)))
-        .flatMap((statement) => listClauseEdits(migration.text, statement, format));
+    const { text } = migration;
+    return migration.statements.flatMap((statement) => [
+        ...(canLayOut(text.slice(statement.start, statement.end)) ? listClauseEdits(text, statement, format) : []),
+        ...listCheckEdits(text, statement, format),
+    ]);
 }
 
 async function checkStatementLayout(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {

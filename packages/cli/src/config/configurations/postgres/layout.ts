@@ -47,7 +47,20 @@ export const BRACKET_SPACING = /[()]|\s+/gu;
 export const TOKEN_COVER = '_';
 
 // statement-layout check
+export const CHECK_LAYOUT_MESSAGES = {
+    broken: 'Put each condition of this CHECK on its own line, one step deeper, with AND or OR first.',
+    joined: 'Write this CHECK on one line, which fits within the print width.',
+} as const;
+export const CHECK_OPEN = /\bCHECK\s*\(/giu;
+export const CHECK_STATEMENTS: ReadonlySet<string> = new Set([
+    'AlterDomainStmt',
+    'AlterTableStmt',
+    'CreateDomainStmt',
+    'CreateStmt',
+]);
 export const CLAUSE_WORD = /[a-z_][\w$]*/giu;
+// The words that join the conditions of a CHECK, and BETWEEN, whose AND joins no condition.
+export const CONDITION_WORD = /\b(?:AND|OR|BETWEEN)\b/giu;
 export const GRANT_LAYOUT_MESSAGES = {
     broken: 'Start each privilege of this grant on its own line, flush left, with ON and the roles on the last line.',
     joined: 'Write this grant on one line, which fits within the print width.',
@@ -59,6 +72,7 @@ export const TOP_COMMA = /,\s*/gu;
 const POLICY_LAYOUT_MESSAGE =
     'Put each clause of this policy on its own line, flush left, with FOR and TO on one line.';
 export const STATEMENT_LAYOUT_RULES = {
+    check: 'check-layout',
     grantLayout: 'grant-layout',
     grantTarget: 'grant-object',
     policy: 'policy-layout',

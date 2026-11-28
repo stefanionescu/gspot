@@ -1,0 +1,81 @@
+import type { SqlStatement } from '#cli/types/parsers.ts';
+import { findClosingBracket } from '#cli/parsers/code/sql.ts';
+import type { LayoutEdit, LayoutFormat } from '#cli/types/configurations/database.ts';
+import { readLineIndent } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
+
+import {
+    canLayOut,
+    joinSqlText,
+    coverSqlTokens,
+    coverNestedText,
+} from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
+import {
+    CHECK_OPEN,
+    CONDITION_WORD,
+    CHECK_STATEMENTS,
+    CHECK_LAYOUT_MESSAGES,
+    STATEMENT_LAYOUT_RULES,
+} from '#cli/config/configurations/postgres/layout.ts';
+
+// A CHECK of a statement: the offsets in the migration text where it starts, where its bracket opens, and where it
+// closes.
+type CheckConstraint = { start: number; open: number; close: number };
+
+/**
+Split a condition at its top AND and OR words, each of which starts the condition after it. The AND of a BETWEEN joins
+no condition.
+*/
+function splitConditions(condition: string): string[] {
+    const starts = [0];
+    let isBetween = false;
+    for (const { index, 0: word } of coverNestedText(condition).matchAll(CONDITION_WORD)) {
+        const upper = word.toUpperCase();
+        if (upper !== 'BETWEEN' && !(upper === 'AND' && isBetween)) starts.push(index);
+        isBetween = upper === 'BETWEEN';
+    }
+    return starts.map((start, index) => condition.slice(start, starts[index + 1]).trim());
+}
+
+/**
+Write a CHECK on one line when that line fits the print width. Otherwise its bracket ends the line, each condition takes
+a line one step deeper, and the closing bracket returns to the indent of the line where the CHECK opens.
+*/
+function layOutCheck(text: string, constraint: CheckConstraint, format: LayoutFormat): LayoutEdit[] {
+    const { start, open, close } = constraint;
+    const lineStart = text.lastIndexOf('\n', start - 1) + 1;
+    const lineEnd = text.indexOf('\n', close);
+    const keyword = `${text.slice(start, open).trimEnd()} (`;
+    const condition = joinSqlText(text.slice(open + 1, close));
+    const joined = `${keyword}${condition})`;
+    const rest = text.slice(close + 1, lineEnd === -1 ? text.length : lineEnd);
+    const isJoined = start - lineStart + joined.length + rest.length <= format.width;
+    const indent = readLineIndent(text, start);
+    const lines = splitConditions(condition).map((line) => `${indent}${format.unit}${line}`);
+    const form = isJoined ? joined : `${keyword}\n${lines.join('\n')}\n${indent})`;
+    if (form === text.slice(start, close + 1)) return [];
+    const message = isJoined ? CHECK_LAYOUT_MESSAGES.joined : CHECK_LAYOUT_MESSAGES.broken;
+    return [{ rule: STATEMENT_LAYOUT_RULES.check, message, range: { start, end: close + 1 }, form }];
+}
+
+function listCheckConstraints(text: string, statement: SqlStatement): CheckConstraint[] {
+    const source = text.slice(statement.start, statement.end);
+    const covered = coverSqlTokens(source);
+    return covered
+        .matchAll(CHECK_OPEN)
+        .flatMap(({ index, 0: matched }) => {
+            const open = index + matched.length - 1;
+            const close = findClosingBracket(covered, open);
+            if (close === -1 || !canLayOut(source.slice(index, close + 1))) return [];
+            return [{ start: statement.start + index, open: statement.start + open, close: statement.start + close }];
+        })
+        .toArray();
+}
+
+/**
+List the edits that lay out each CHECK of a table or a domain. A CHECK that holds a comment, or a string that spans
+lines, keeps its layout.
+*/
+export function listCheckEdits(text: string, statement: SqlStatement, format: LayoutFormat): LayoutEdit[] {
+    if (!CHECK_STATEMENTS.has(statement.kind)) return [];
+    return listCheckConstraints(text, statement).flatMap((constraint) => layOutCheck(text, constraint, format));
+}

@@ -59,6 +59,30 @@ export const STATEMENT_LAYOUT_CASES = [
         rules: ['grant-layout'],
         fixed: 'GRANT SELECT ON TABLE app.items TO reader;\n',
     },
+    {
+        name: 'a short CHECK across lines',
+        sql: 'CREATE TABLE app.items (\n    price numeric CHECK (\n        price > 0\n        AND price < 1000\n    )\n);\n',
+        rules: ['check-layout'],
+        fixed: 'CREATE TABLE app.items (\n    price numeric CHECK (price > 0 AND price < 1000)\n);\n',
+    },
+    {
+        name: 'a long CHECK on one line',
+        sql: "ALTER TABLE app.items ADD CONSTRAINT items_name_check CHECK (length(name) > 0 AND length(name) < 200 OR name = 'none');\n",
+        rules: ['check-layout'],
+        fixed: "ALTER TABLE app.items ADD CONSTRAINT items_name_check CHECK (\n    length(name) > 0\n    AND length(name) < 200\n    OR name = 'none'\n);\n",
+    },
+    {
+        name: 'a long CHECK whose BETWEEN keeps its AND',
+        sql: 'CREATE TABLE app.items (\n    price numeric,\n    count integer,\n    CONSTRAINT items_check CHECK (price BETWEEN 0 AND 1000 AND count BETWEEN 1 AND 100)\n);\n',
+        rules: ['check-layout'],
+        fixed: 'CREATE TABLE app.items (\n    price numeric,\n    count integer,\n    CONSTRAINT items_check CHECK (\n        price BETWEEN 0 AND 1000\n        AND count BETWEEN 1 AND 100\n    )\n);\n',
+    },
+    {
+        name: 'a CHECK with one long condition',
+        sql: "CREATE DOMAIN app.code AS text CHECK (VALUE ~ '^[A-Z]{3}-[0-9]{4}-[A-Z]{2}-[0-9]{6}-[A-Z0-9]{8}$');\n",
+        rules: ['check-layout'],
+        fixed: "CREATE DOMAIN app.code AS text CHECK (\n    VALUE ~ '^[A-Z]{3}-[0-9]{4}-[A-Z]{2}-[0-9]{6}-[A-Z0-9]{8}$'\n);\n",
+    },
 ] as const;
 export const STATEMENT_LAYOUT_PASSES = [
     {
@@ -68,6 +92,19 @@ export const STATEMENT_LAYOUT_PASSES = [
     {
         name: 'a policy with TO and no FOR',
         sql: 'CREATE POLICY reader_can_read_items ON app.items\nTO reader\nUSING (true);\n',
+    },
+    { name: 'a grant on all the tables of a schema', sql: 'GRANT SELECT ON ALL TABLES IN SCHEMA app TO reader;\n' },
+    {
+        name: 'a long grant with each privilege on its own line',
+        sql: 'GRANT INSERT (id, name, price),\nUPDATE (name, price),\nDELETE\nON TABLE app.items TO editor;\n',
+    },
+    {
+        name: 'a short CHECK in a table that holds a comment',
+        sql: 'CREATE TABLE app.items (\n    -- The price in cents.\n    price integer CHECK (price > 0)\n);\n',
+    },
+    {
+        name: 'a CHECK that holds a comment',
+        sql: 'CREATE TABLE app.items (\n    price integer CHECK (\n        price > 0 -- Free items have no row.\n    )\n);\n',
     },
     {
         name: 'a trigger that holds a comment',

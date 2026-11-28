@@ -130,6 +130,8 @@ three comment lines:
   and `TO` on one line, `USING`, and `WITH CHECK`.
 - Grant or revoke on one object per statement. Write a grant on one line when it fits the print width. Otherwise,
   start each privilege on its own line, flush left, with `ON` and the roles on the last line.
+- Write a `CHECK` on one line when it fits the print width. Otherwise, end the line with `CHECK (`, put each condition
+  on its own line one step deeper with `AND` or `OR` first, and close with `)` at the indent of the opening line.
 - Write a list of columns, parameters, or argument types on one line when that line fits the print width. Otherwise,
   put each item on its own line.
 - Name a policy `<role>_can_<action>_<subject>`, such as `shopper_can_read_orders`. The action is `read`, `insert`,
