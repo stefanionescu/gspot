@@ -86,3 +86,16 @@ export const PUBLIC_SCHEMA = 'public';
 export const SCHEMA_NAME_INDEX = -2;
 export const SECURITY_INVOKER_OPTION = 'security_invoker';
 export const TRIGGER_RETURN_TYPES: ReadonlySet<string> = new Set(['trigger', 'event_trigger']);
+
+// trivial-functions check
+// These statements name a function without calling it, so a name in them is no place that uses the function.
+export const MANAGING_STATEMENTS: ReadonlySet<string> = new Set([
+    'GrantStmt',
+    'CommentStmt',
+    'AlterFunctionStmt',
+    'AlterObjectSchemaStmt',
+    'AlterOwnerStmt',
+    'DropStmt',
+    'RenameStmt',
+]);
+export const TRIVIAL_FUNCTION_RULE = 'trivial-function';

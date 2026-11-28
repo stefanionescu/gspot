@@ -275,3 +275,22 @@ export const FUNCTION_STATE_CASES = [
         ],
     },
 ] as const;
+
+// trivial functions
+export const DOUBLE_FUNCTION_SQL =
+    'CREATE FUNCTION app.double(p int) RETURNS int LANGUAGE sql AS $$ SELECT p * 2 $$;\n';
+export const FIVE_LINE_FUNCTION_SQL = `CREATE FUNCTION app.clamp(p int) RETURNS int LANGUAGE plpgsql AS $$
+BEGIN
+    IF p < 0 THEN
+        RETURN 0;
+    END IF;
+    p := p + 1;
+    RETURN p;
+END $$;
+`;
+export const TOTAL_FUNCTION_SQL =
+    'CREATE FUNCTION app.total(p int) RETURNS int LANGUAGE sql AS $$ SELECT app.double(p) + 1 $$;\nGRANT EXECUTE ON FUNCTION app.total(int) TO reader;\n';
+export const TRIGGER_FUNCTION_SQL =
+    'CREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;\n';
+export const TWICE_FUNCTION_SQL =
+    'CREATE FUNCTION app.twice(p int) RETURNS int LANGUAGE sql AS $$ SELECT app.double(p) * 2 $$;\nGRANT EXECUTE ON FUNCTION app.twice(int) TO reader;\n';

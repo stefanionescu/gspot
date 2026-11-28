@@ -112,3 +112,16 @@ runs = "scope"
 stage = "commit"
 summary = "Checks each function defined after the frozen migrations against the size limits of `limits.sql`: code lines, statements, nesting, and parameters."
 why = "A long database function does several jobs, and none of them can be read, tested, or reviewed alone."
+
+[[check]]
+example = "A one-line `app.double(p int)` that only `app.total()` calls reports `trivial-function`. Write `p * 2` in `app.total()`, and drop `app.double` in a new migration."
+files = { extensions = [".sql"] }
+help = "Move the code into its one caller and drop the function, or lower `limits.sql.trivial_function_lines` with a reason."
+level = "all"
+limits = ["trivial_function_lines"]
+limit_languages = ["sql"]
+name = "trivial-functions"
+runs = "scope"
+stage = "commit"
+summary = "Finds functions defined after the frozen migrations with `limits.sql.trivial_function_lines` code lines or fewer that no trigger runs, no grant exposes, and at most one place in the repository names."
+why = "A tiny function with one caller adds a name and a jump to read, and hides what the caller does."

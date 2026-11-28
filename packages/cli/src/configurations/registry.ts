@@ -118,6 +118,7 @@ import { STRUCTURE_SHARED_PREFIXES_CHECKS } from '#cli/configurations/general/st
 import { DETECTED_CONFIGURATIONS_CHECKS } from '#cli/configurations/general/gspot/checks/detected-configurations.ts';
 import { PLACEHOLDER_DOCSTRINGS_CHECKS } from '#cli/configurations/language/python/checks/placeholder-docstrings.ts';
 import { POSTGRES_EDITED_MIGRATIONS_CHECKS } from '#cli/configurations/database/postgres/checks/edited-migrations.ts';
+import { POSTGRES_TRIVIAL_FUNCTIONS_CHECKS } from '#cli/configurations/database/postgres/checks/functions/trivial.ts';
 import { DOCKER_SERVICE_SECURITY_CHECKS } from '#cli/configurations/infrastructure/docker/checks/service-security.ts';
 import { STRUCTURE_TRIVIAL_FUNCTIONS_CHECKS } from '#cli/configurations/general/structure/checks/trivial-functions.ts';
 
@@ -165,6 +166,7 @@ export const CHECK_CODE = joinTables<CheckCode>([
     POSTGRES_FUNCTION_SIZE_CHECKS,
     POSTGRES_GRANTS_CHECKS,
     POSTGRES_MIGRATION_ORDER_CHECKS,
+    POSTGRES_TRIVIAL_FUNCTIONS_CHECKS,
     ROW_LEVEL_SECURITY_CHECKS,
     PROSE_CHECKS,
     PYTEST_CHECKS,

@@ -97,6 +97,13 @@ export const limitFields = addLimitLanguages({
         reason_for: 'lowering',
         default: 2,
     }),
+    trivial_function_lines: allowReasonedValue(z.int().min(1), {
+        configurations: ['postgres'],
+        description:
+            'A SQL function with this many code lines or fewer, not counting DECLARE, BEGIN, and END, is reported when at most one place names it.',
+        reason_for: 'lowering',
+        default: 3,
+    }),
     min_shared_prefix_files: allowReasonedValue(nonnegativeIntegerSchema, {
         configurations: ['structure'],
         description: 'The number of siblings sharing a name prefix that makes a finding.',

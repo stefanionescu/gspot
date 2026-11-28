@@ -7,6 +7,7 @@ import {
     MIGRATION_RULES,
     DRIFT_GUARD_RULE,
     ROW_SECURITY_RULE,
+    TRIVIAL_FUNCTION_RULE,
     type FUNCTION_SIZE_LIMITS,
 } from '#cli/config/configurations/postgres.ts';
 
@@ -107,5 +108,16 @@ export const ROW_SECURITY_EXPLANATIONS = {
         why: 'An open policy gives the covered roles every row, and a reader needs to know that it is on purpose.',
         fix: 'Write a `--` comment next to the policy with the reason.',
         example: '`CREATE POLICY read_all ON plans USING (true);` with no comment reports `open-policy`.',
+    },
+} as const satisfies RuleExplanations;
+
+export const TRIVIAL_FUNCTION_EXPLANATIONS = {
+    [TRIVIAL_FUNCTION_RULE]: {
+        description:
+            'A function of `limits.sql.trivial_function_lines` code lines or fewer has more than one caller, a trigger, or a grant.',
+        why: 'A tiny function with one caller adds a name and a jump to read, and hides what the caller does.',
+        fix: 'Move its code into the one place that calls it, and drop the function in a new migration.',
+        example:
+            'A one-line `app.double(p int)` that only `app.total()` calls reports `trivial-function`. Write `p * 2` in `app.total()`.',
     },
 } as const satisfies RuleExplanations;

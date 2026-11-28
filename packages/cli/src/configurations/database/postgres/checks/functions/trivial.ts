@@ -1,0 +1,78 @@
+import { getLimit } from '#cli/settings/tables.ts';
+import type { Session } from '#cli/types/tools.ts';
+import { readText } from '#cli/system/files/reads.ts';
+import { escapeRegExp } from '#cli/system/patterns.ts';
+import type { PlannedCheck } from '#cli/types/engine/plan.ts';
+import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
+import type { Migration } from '#cli/types/configurations/database.ts';
+import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
+import { blankText, getPosition, replaceRanges } from '#cli/system/text/positions.ts';
+import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
+import { MANAGING_STATEMENTS, TRIVIAL_FUNCTION_RULE } from '#cli/config/configurations/postgres.ts';
+import { readFunctionBodies } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
+import { TRIVIAL_FUNCTION_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
+
+/**
+Read the texts where a function may be called: every source file of the repository, so that `.rpc('name')` in app
+code counts. In the migrations, the header of each CREATE FUNCTION and the statements that only manage a function are
+blanked, because a name there calls nothing.
+*/
+function readCallerTexts(session: Session, migrations: Migration[]): string[] {
+    const migrationPaths = new Set(migrations.map(({ path }) => path));
+    const blanked = migrations.map(({ text, statements }) => {
+        const ranges = statements.flatMap((statement) => {
+            if (statement.kind === 'CreateFunctionStmt')
+                return [{ start: statement.start, end: findFunctionBody(text, statement)?.start ?? statement.end }];
+            return MANAGING_STATEMENTS.has(statement.kind) ? [{ start: statement.start, end: statement.end }] : [];
+        });
+        return replaceRanges(text, blankText(text), ranges);
+    });
+    const sources = session.repository.files
+        .filter(({ path, kind, isUtf8 }) => kind === 'source' && isUtf8 !== false && !migrationPaths.has(path))
+        .map(({ path }) => readText(session.cache, path));
+    return [...blanked, ...sources];
+}
+
+function readBareName(name: string): string {
+    return name.slice(name.lastIndexOf('.') + 1).toLowerCase();
+}
+
+function countPlaces(texts: readonly string[], names: readonly string[]): Map<string, number> {
+    const counts = new Map<string, number>();
+    if (names.length === 0) return counts;
+    const pattern = new RegExp(
+        String.raw`(?<![\w$])(?:${names.map((name) => escapeRegExp(name)).join('|')})(?![\w$])`,
+        'giu',
+    );
+    for (const text of texts)
+        for (const [match] of text.matchAll(pattern)) {
+            const name = match.toLowerCase();
+            counts.set(name, (counts.get(name) ?? 0) + 1);
+        }
+    return counts;
+}
+
+async function checkTrivialFunctions(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
+    const limit = getLimit(planned.scope.settings, 'trivial_function_lines', 'sql');
+    const functions = await readFunctionBodies(session, planned, { frozen: false });
+    const small = functions.filter(
+        ({ trigger, grants, body, codeLines }) =>
+            !trigger && grants.length === 0 && body !== undefined && codeLines <= limit,
+    );
+    const migrations = await readParsedMigrations(session, planned);
+    const places = countPlaces(readCallerTexts(session, migrations), [
+        ...new Set(small.map(({ name }) => readBareName(name))),
+    ]);
+    return small
+        .filter(({ name }) => (places.get(readBareName(name)) ?? 0) <= 1)
+        .map(({ name, codeLines, migration, statement }) => ({
+            file: migration.path,
+            ...getPosition(migration.text, statement.start),
+            rule: TRIVIAL_FUNCTION_RULE,
+            message: `${name} has ${String(codeLines)} code lines, and one place calls it at most. Inline it into its caller and delete it.`,
+        }));
+}
+
+export const POSTGRES_TRIVIAL_FUNCTIONS_CHECKS: Readonly<Record<string, CheckCode>> = {
+    'postgres/trivial-functions': { check: checkTrivialFunctions, explanations: TRIVIAL_FUNCTION_EXPLANATIONS },
+};
