@@ -13,7 +13,7 @@ import {
     GRANT_ORDER_CASES,
     GRANT_ORDER_PASSES,
     GRANT_RUNS_SORTED_SQL,
-} from '#tests/config/configurations/database/layout.ts';
+} from '#tests/config/configurations/database/grants.ts';
 
 const SETTINGS = buildSandboxSettings(['postgres'], { level: 'all' });
 

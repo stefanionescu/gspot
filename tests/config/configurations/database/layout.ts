@@ -1,132 +1,58 @@
 // banners
-const BANNER_LINE = `-- ${'='.repeat(76)}`;
+export const BANNER_LINE = `-- ${'='.repeat(76)}`;
 
-// grant order
-const GRANTS_BANNER = `${BANNER_LINE}\n-- Grants\n${BANNER_LINE}\n\n`;
-const PRICED_TABLE_SQL = `${BANNER_LINE}\n-- Tables\n${BANNER_LINE}\n\nCREATE TABLE app.items (id uuid, name text, price int);\n\n`;
-export const GRANT_ORDER_CASES = [
+// list layout
+export const LIST_LAYOUT_CASES = [
     {
-        name: 'a function revoke below a function grant',
-        migrations: [
-            `${GRANTS_BANNER}GRANT EXECUTE ON FUNCTION app.one() TO reader;\n\nREVOKE ALL ON FUNCTION app.two() FROM public;\n`,
-        ],
-        findings: [{ rule: 'grant-order', text: 'app.two' }],
+        name: 'granted columns packed on one line of a broken list',
+        sql: 'GRANT INSERT (\n    id, name, price\n) ON TABLE app.items TO editor;\n',
+        lines: [1],
+        fixed: 'GRANT INSERT (\n    id,\n    name,\n    price\n) ON TABLE app.items TO editor;\n',
     },
     {
-        name: 'a table grant below a function revoke',
-        migrations: [
-            `${GRANTS_BANNER}REVOKE ALL ON FUNCTION app.one() FROM public;\n\nGRANT SELECT ON TABLE app.items TO reader;\n`,
-        ],
-        findings: [{ rule: 'grant-order', text: 'GRANT SELECT' }],
+        name: 'granted columns on a line past the print width',
+        sql: 'GRANT SELECT (id, name, price, created_at) ON TABLE app.items TO reader;\n',
+        lines: [1],
+        fixed: 'GRANT SELECT (\n    id,\n    name,\n    price,\n    created_at\n) ON TABLE app.items TO reader;\n',
     },
     {
-        name: 'privileges of one grant out of order',
-        migrations: [`${GRANTS_BANNER}GRANT UPDATE, SELECT ON TABLE app.items TO editor;\n`],
-        findings: [{ rule: 'privilege-order', text: 'GRANT UPDATE, SELECT' }],
+        name: 'inserted columns packed on one line',
+        sql: "INSERT INTO app.items (\n    id, name\n) VALUES (1, 'one');\n",
+        lines: [1],
+        fixed: "INSERT INTO app.items (\n    id,\n    name\n) VALUES (1, 'one');\n",
     },
     {
-        name: 'a grant on a table below a grant whose first privilege comes later',
-        migrations: [
-            `${GRANTS_BANNER}GRANT UPDATE (name) ON TABLE app.items TO editor;\nGRANT SELECT ON TABLE app.items TO editor;\n`,
-        ],
-        findings: [{ rule: 'privilege-order', text: 'GRANT SELECT' }],
+        name: 'function parameters on a line past the print width',
+        sql: 'CREATE FUNCTION app.price(p_id uuid, p_count integer) RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;\n',
+        lines: [1],
+        fixed: 'CREATE FUNCTION app.price(\n    p_id uuid,\n    p_count integer\n) RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;\n',
     },
     {
-        name: 'columns out of the order of their table',
-        migrations: [`${PRICED_TABLE_SQL}${GRANTS_BANNER}GRANT SELECT (name, id) ON TABLE app.items TO reader;\n`],
-        findings: [{ rule: 'column-order', text: 'GRANT SELECT (name, id)' }],
+        name: 'argument types packed in a revoke',
+        sql: 'REVOKE ALL ON FUNCTION app.due(\n    timestamptz, timestamptz\n) FROM public;\n',
+        lines: [1],
+        fixed: 'REVOKE ALL ON FUNCTION app.due(\n    timestamptz,\n    timestamptz\n) FROM public;\n',
     },
     {
-        name: 'columns out of the order of a table from another migration',
-        migrations: [PRICED_TABLE_SQL, `${GRANTS_BANNER}GRANT UPDATE (price, name) ON TABLE app.items TO editor;\n`],
-        findings: [{ rule: 'column-order', text: 'GRANT UPDATE (price, name)' }],
-    },
-    {
-        name: 'a revoke shorter than the one above it',
-        migrations: [
-            `${GRANTS_BANNER}REVOKE ALL ON FUNCTION app.longer_name() FROM public;\nREVOKE ALL ON FUNCTION app.a() FROM public;\n`,
-        ],
-        findings: [{ rule: 'length-order', text: 'app.a()' }],
+        name: 'two column lists on a line past the print width',
+        sql: 'GRANT INSERT (id, name), UPDATE (name, price) ON TABLE app.items TO editor;\n',
+        lines: [1, 1],
+        fixed: 'GRANT INSERT (\n    id,\n    name\n), UPDATE (\n    name,\n    price\n) ON TABLE app.items TO editor;\n',
     },
 ] as const;
-export const GRANT_RUNS_SORTED_SQL = `${GRANTS_BANNER}REVOKE ALL ON FUNCTION app.a() FROM public;
-REVOKE ALL ON FUNCTION app.longer_name() FROM public;
--- The readers call these.
-REVOKE ALL ON FUNCTION app.b() FROM public;
-REVOKE ALL ON FUNCTION app.middle(
-    integer
-) FROM public;
-`;
-export const GRANT_RUNS_SQL = `${GRANTS_BANNER}REVOKE ALL ON FUNCTION app.longer_name() FROM public;
-REVOKE ALL ON FUNCTION app.a() FROM public;
--- The readers call these.
-REVOKE ALL ON FUNCTION app.middle(
-    integer
-) FROM public;
-REVOKE ALL ON FUNCTION app.b() FROM public;
-`;
-export const GRANT_ORDER_PASSES = [
+export const LIST_LAYOUT_PASSES = [
+    { name: 'a short list on one line', sql: 'GRANT SELECT (id, name) ON TABLE app.items TO reader;\n' },
     {
-        name: 'a Grants section in order',
-        migrations: [
-            `${PRICED_TABLE_SQL}${GRANTS_BANNER}GRANT USAGE ON SCHEMA app TO reader;\n\nGRANT SELECT (id, name) ON TABLE app.items TO reader;\nGRANT SELECT, UPDATE (name, price) ON TABLE app.items TO editor;\n\nREVOKE ALL ON FUNCTION app.a() FROM public;\nREVOKE ALL ON FUNCTION app.bb() FROM public;\n\nGRANT EXECUTE ON FUNCTION app.a() TO reader;\n`,
-        ],
+        name: 'a list with one item per line that fits on one line',
+        sql: 'GRANT SELECT (\n    id,\n    name\n) ON TABLE app.items TO reader;\n',
     },
     {
-        name: 'a comment that splits a run',
-        migrations: [
-            `${GRANTS_BANNER}REVOKE ALL ON FUNCTION app.longer_name() FROM public;\n-- The readers call this one.\nREVOKE ALL ON FUNCTION app.a() FROM public;\n`,
-        ],
+        name: 'a list that holds a comment',
+        sql: 'GRANT INSERT (\n    id, -- The key.\n    name, price\n) ON TABLE app.items TO editor;\n',
     },
     {
-        name: 'a revoke on several lines measured as one line',
-        migrations: [
-            `${GRANTS_BANNER}REVOKE ALL ON FUNCTION app.a() FROM public;\nREVOKE ALL ON FUNCTION app.bb(\n    integer\n) FROM public;\n`,
-        ],
-    },
-] as const;
-
-// policy names
-export const POLICY_NAME_CASES = [
-    {
-        name: 'a role, its action, and the table it guards',
-        sql: 'CREATE POLICY shopper_can_read_orders ON app.orders FOR SELECT TO shopper USING (true);\n',
-        reported: false,
-    },
-    {
-        name: 'user for the authenticated role on a FOR ALL policy',
-        sql: 'CREATE POLICY user_can_manage_cards ON app.cards FOR ALL TO authenticated USING (true);\n',
-        reported: false,
-    },
-    {
-        name: 'the authenticated role written as itself',
-        sql: 'CREATE POLICY authenticated_can_update_profiles ON app.profiles FOR UPDATE TO authenticated USING (true);\n',
-        reported: false,
-    },
-    {
-        name: 'two roles joined in the order of TO',
-        sql: 'CREATE POLICY shopper_and_reader_can_read_orders ON app.orders FOR SELECT TO shopper, reader USING (true);\n',
-        reported: false,
-    },
-    {
-        name: 'a name without the template',
-        sql: 'CREATE POLICY reads_orders ON app.orders FOR SELECT TO shopper USING (true);\n',
-        reported: true,
-    },
-    {
-        name: 'an action that the command does not take',
-        sql: 'CREATE POLICY shopper_can_write_orders ON app.orders FOR SELECT TO shopper USING (true);\n',
-        reported: true,
-    },
-    {
-        name: 'a role that the policy does not name',
-        sql: 'CREATE POLICY reader_can_read_orders ON app.orders FOR SELECT TO shopper USING (true);\n',
-        reported: true,
-    },
-    {
-        name: 'one of two roles',
-        sql: 'CREATE POLICY shopper_can_read_orders ON app.orders FOR SELECT TO shopper, reader USING (true);\n',
-        reported: true,
+        name: 'a parameter with a type that holds a comma',
+        sql: 'CREATE FUNCTION app.round(p numeric(10, 2)) RETURNS numeric LANGUAGE sql AS $$ SELECT p $$;\n',
     },
 ] as const;
 

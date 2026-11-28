@@ -113,6 +113,7 @@ import { DEFINER_SEARCH_PATH_CHECKS } from '#cli/configurations/database/postgre
 import { FOREIGN_KEY_INDEXES_CHECKS } from '#cli/configurations/database/postgres/checks/foreign-key-indexes.ts';
 import { POSTGRES_FUNCTION_SHAPE_CHECKS } from '#cli/configurations/database/postgres/checks/functions/shape.ts';
 import { POSTGRES_GRANT_ORDER_CHECKS } from '#cli/configurations/database/postgres/checks/layout/grant-order.ts';
+import { POSTGRES_LIST_LAYOUT_CHECKS } from '#cli/configurations/database/postgres/checks/layout/list-layout.ts';
 import { ENVIRONMENT_READERS_CHECKS } from '#cli/configurations/general/structure/checks/environment-readers.ts';
 import { FILE_FOLDER_CLASHES_CHECKS } from '#cli/configurations/general/structure/checks/file-folder-clashes.ts';
 import { STRUCTURE_FUNCTION_ORDER_CHECKS } from '#cli/configurations/general/structure/checks/function-order.ts';
@@ -176,6 +177,7 @@ export const CHECK_CODE = joinTables<CheckCode>([
     POSTGRES_FUNCTION_SIZE_CHECKS,
     POSTGRES_GRANT_ORDER_CHECKS,
     POSTGRES_GRANTS_CHECKS,
+    POSTGRES_LIST_LAYOUT_CHECKS,
     POSTGRES_MIGRATION_ORDER_CHECKS,
     POSTGRES_POLICY_NAMES_CHECKS,
     POSTGRES_SECTIONS_CHECKS,

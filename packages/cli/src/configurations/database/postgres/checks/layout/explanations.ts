@@ -1,5 +1,5 @@
 import type { RuleExplanations } from '#cli/types/tools.ts';
-import { SECTION_RULES, GRANT_ORDER_RULES } from '#cli/config/configurations/postgres.ts';
+import { SECTION_RULES, LIST_LAYOUT_RULE, GRANT_ORDER_RULES } from '#cli/config/configurations/postgres.ts';
 
 export const GRANT_ORDER_EXPLANATIONS = {
     [GRANT_ORDER_RULES.order]: {
@@ -30,6 +30,16 @@ export const GRANT_ORDER_EXPLANATIONS = {
         why: 'A run sorted by length reads as one block, and a missing or repeated function stands out.',
         fix: 'Sort the run by length, shortest first.',
         example: 'A `REVOKE` line below a longer `REVOKE` line of the same run reports `length-order`.',
+    },
+} as const satisfies RuleExplanations;
+
+export const LIST_LAYOUT_EXPLANATIONS = {
+    [LIST_LAYOUT_RULE]: {
+        description:
+            'A list of granted or inserted columns, of function parameters, or of argument types holds one item per line once it breaks across lines, or once its line runs past the print width.',
+        why: 'One item per line shows each column or parameter at a glance, and a change to one item touches one line.',
+        fix: 'Run `gspot check --fix`, which puts the `(` at the end of its line, each item on its own line one indent deeper, and the `)` on its own line.',
+        example: '`GRANT INSERT (\n    id, name, price\n) ON TABLE app.items TO editor;` reports `list-layout`.',
     },
 } as const satisfies RuleExplanations;
 

@@ -28,7 +28,7 @@ without their positions, stay the same: in the same order for `same`, and in any
 export async function rewriteMigration(
     session: CheckSession,
     migration: Migration,
-    edit: (current: Migration) => string,
+    edit: (written: Migration) => string,
     compare: 'same' | 'reordered',
 ): Promise<boolean> {
     const files = openFiles(session.root);

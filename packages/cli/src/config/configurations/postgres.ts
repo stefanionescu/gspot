@@ -106,6 +106,20 @@ export const TRIGGER_GRANT_RULE = 'trigger-execute-grant';
 // A parse tree keeps these positions, which a layout fix moves without changing what a statement does.
 export const POSITION_KEYS: ReadonlySet<string> = new Set(['location', 'stmt_location', 'stmt_len']);
 
+// list-layout check
+export const COMMENT_TOKENS: ReadonlySet<string> = new Set(['line-comment', 'block-comment']);
+export const LIST_LAYOUT_MESSAGE = 'Put each item of this list on its own line.';
+export const LIST_LAYOUT_RULE = 'list-layout';
+// The parentheses of a statement that hold a list: every one at the top of the statement, or the first one alone.
+export const LIST_PARENTHESES: Readonly<Record<string, 'all' | 'first'>> = {
+    GrantStmt: 'all',
+    DropStmt: 'all',
+    InsertStmt: 'first',
+    CreateFunctionStmt: 'first',
+    AlterFunctionStmt: 'first',
+    CommentStmt: 'first',
+};
+
 // migration-order check
 export const MIGRATION_RULES = { version: 'version', duplicateVersion: 'duplicate-version', order: 'order' } as const;
 export const MISSING_VERSION_MESSAGE = 'The file name starts with no version number.';
