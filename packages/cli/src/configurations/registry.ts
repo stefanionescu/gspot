@@ -66,7 +66,6 @@ import { SWIFT_SECURITY_CHECKS } from '#cli/configurations/language/swift/checks
 import { STRUCTURE_JSCPD_CHECKS } from '#cli/configurations/general/structure/checks/jscpd.ts';
 import { DOCKER_CONFIG_BUILDERS } from '#cli/configurations/infrastructure/docker/generate.ts';
 import { JSCONFIG_CONFIG_BUILDERS } from '#cli/configurations/language/javascript/jsconfig.ts';
-import { POSTGRES_GRANTS_CHECKS } from '#cli/configurations/database/postgres/checks/grants.ts';
 import { BASH_SHELLCHECK_CHECKS } from '#cli/configurations/language/bash/checks/shellcheck.ts';
 import { SWIFT_PERIPHERY_CHECKS } from '#cli/configurations/language/swift/checks/periphery.ts';
 import { SWIFTFORMAT_CONFIG_BUILDERS } from '#cli/configurations/language/swift/swiftformat.ts';
@@ -83,6 +82,7 @@ import { NAMING_IDENTIFIERS_CHECKS } from '#cli/configurations/general/naming/ch
 import { BASH_FUNCTION_SIZE_CHECKS } from '#cli/configurations/language/bash/checks/function-size.ts';
 import { BASH_SCRIPT_LAYOUT_CHECKS } from '#cli/configurations/language/bash/checks/script-layout.ts';
 import { SWIFT_SKIP_REASONS_CHECKS } from '#cli/configurations/language/swift/checks/skip-reasons.ts';
+import { POSTGRES_GRANTS_CHECKS } from '#cli/configurations/database/postgres/checks/access/grants.ts';
 import { SITE_HTML_VALIDATE_CHECKS } from '#cli/configurations/framework/site/checks/html-validate.ts';
 import { SITE_UNUSED_ASSETS_CHECKS } from '#cli/configurations/framework/site/checks/unused-assets.ts';
 import { DEPENDENCIES_CONFIG_BUILDERS } from '#cli/configurations/general/dependencies/osv-scanner.ts';
@@ -97,7 +97,6 @@ import { POSTGRES_SECTIONS_CHECKS } from '#cli/configurations/database/postgres/
 import { GSPOT_GENERATED_FILES_CHECKS } from '#cli/configurations/general/gspot/checks/generated-files.ts';
 import { GSPOT_UNMATCHED_PATHS_CHECKS } from '#cli/configurations/general/gspot/checks/unmatched-paths.ts';
 import { STRUCTURE_BARE_BLOCKS_CHECKS } from '#cli/configurations/general/structure/checks/bare-blocks.ts';
-import { POSTGRES_POLICY_NAMES_CHECKS } from '#cli/configurations/database/postgres/checks/policy-names.ts';
 import { DOCKER_TRIVY_IMAGE_CHECKS } from '#cli/configurations/infrastructure/docker/checks/trivy-image.ts';
 import { BASH_UNREAD_ARGUMENTS_CHECKS } from '#cli/configurations/language/bash/checks/unread-arguments.ts';
 import { BASH_UNUSED_FUNCTIONS_CHECKS } from '#cli/configurations/language/bash/checks/unused-functions.ts';
@@ -105,11 +104,9 @@ import { STRUCTURE_IMPORT_RULES_CHECKS } from '#cli/configurations/general/struc
 import { DOCKER_DOCKERIGNORE_CHECKS } from '#cli/configurations/infrastructure/docker/checks/dockerignore.ts';
 import { DOCKER_INSTRUCTIONS_CHECKS } from '#cli/configurations/infrastructure/docker/checks/instructions.ts';
 import { POSTGRES_FUNCTION_SIZE_CHECKS } from '#cli/configurations/database/postgres/checks/functions/size.ts';
-import { ROW_LEVEL_SECURITY_CHECKS } from '#cli/configurations/database/postgres/checks/row-level-security.ts';
 import { STRUCTURE_EMPTY_FOLDERS_CHECKS } from '#cli/configurations/general/structure/checks/empty-folders.ts';
 import { checkGeneratorOutputs, GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/configurations/generator-outputs.ts';
 import { SWIFT_SWIFTLINT_ANALYZE_CHECKS } from '#cli/configurations/language/swift/checks/swiftlint-analyze.ts';
-import { DEFINER_SEARCH_PATH_CHECKS } from '#cli/configurations/database/postgres/checks/definer-search-path.ts';
 import { FOREIGN_KEY_INDEXES_CHECKS } from '#cli/configurations/database/postgres/checks/foreign-key-indexes.ts';
 import { POSTGRES_FUNCTION_SHAPE_CHECKS } from '#cli/configurations/database/postgres/checks/functions/shape.ts';
 import { POSTGRES_GRANT_ORDER_CHECKS } from '#cli/configurations/database/postgres/checks/layout/grant-order.ts';
@@ -118,17 +115,20 @@ import { ENVIRONMENT_READERS_CHECKS } from '#cli/configurations/general/structur
 import { FILE_FOLDER_CLASHES_CHECKS } from '#cli/configurations/general/structure/checks/file-folder-clashes.ts';
 import { STRUCTURE_FUNCTION_ORDER_CHECKS } from '#cli/configurations/general/structure/checks/function-order.ts';
 import { POSTGRES_MIGRATION_ORDER_CHECKS } from '#cli/configurations/database/postgres/checks/migration-order.ts';
+import { POSTGRES_POLICY_NAMES_CHECKS } from '#cli/configurations/database/postgres/checks/access/policy-names.ts';
 import { GSPOT_CONFLICTING_CONFIGS_CHECKS } from '#cli/configurations/general/gspot/checks/conflicting-configs.ts';
 import { PASS_THROUGH_FOLDERS_CHECKS } from '#cli/configurations/general/structure/checks/pass-through-folders.ts';
 import { STRUCTURE_SHARED_PREFIXES_CHECKS } from '#cli/configurations/general/structure/checks/shared-prefixes.ts';
 import { POSTGRES_DYNAMIC_SQL_CHECKS } from '#cli/configurations/database/postgres/checks/functions/dynamic-sql.ts';
 import { DETECTED_CONFIGURATIONS_CHECKS } from '#cli/configurations/general/gspot/checks/detected-configurations.ts';
 import { PLACEHOLDER_DOCSTRINGS_CHECKS } from '#cli/configurations/language/python/checks/placeholder-docstrings.ts';
+import { ROW_LEVEL_SECURITY_CHECKS } from '#cli/configurations/database/postgres/checks/access/row-level-security.ts';
 import { POSTGRES_EDITED_MIGRATIONS_CHECKS } from '#cli/configurations/database/postgres/checks/edited-migrations.ts';
 import { FUNCTION_DECLARATIONS_CHECKS } from '#cli/configurations/database/postgres/checks/functions/declarations.ts';
 import { POSTGRES_TRIVIAL_FUNCTIONS_CHECKS } from '#cli/configurations/database/postgres/checks/functions/trivial.ts';
 import { DOCKER_SERVICE_SECURITY_CHECKS } from '#cli/configurations/infrastructure/docker/checks/service-security.ts';
 import { STRUCTURE_TRIVIAL_FUNCTIONS_CHECKS } from '#cli/configurations/general/structure/checks/trivial-functions.ts';
+import { DEFINER_SEARCH_PATH_CHECKS } from '#cli/configurations/database/postgres/checks/functions/definer-search-path.ts';
 import { POSTGRES_STATEMENT_LAYOUT_CHECKS } from '#cli/configurations/database/postgres/checks/layout/statement-layout.ts';
 
 export const CHECK_CODE = joinTables<CheckCode>([
