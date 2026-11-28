@@ -1,5 +1,6 @@
 import type { AlterTableCmd } from '@pgsql/types';
 import type { CheckFinding } from '#cli/types/engine/run.ts';
+import type { STATEMENT_CLAUSES } from '#cli/config/configurations/postgres/layout.ts';
 import type { MIGRATION_SECTIONS } from '#cli/config/configurations/postgres/sections.ts';
 import type { SqlFile, SqlStatement, BodyStatement, SqlNodeFields, PlpgsqlFunction } from '#cli/types/parsers.ts';
 
@@ -97,3 +98,5 @@ export type MigrationSection = {
 // The preamble holds the statements above the first section banner. A statement under a banner that names no section
 // sits in no section.
 export type MigrationLayout = { banners: MigrationBanner[]; sections: MigrationSection[]; preamble: SqlStatement[] };
+
+export type StatementClauses = (typeof STATEMENT_CLAUSES)[string];

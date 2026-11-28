@@ -1,6 +1,11 @@
 import type { RuleExplanations } from '#cli/types/tools.ts';
 import { SECTION_RULES } from '#cli/config/configurations/postgres/sections.ts';
-import { LIST_LAYOUT_RULE, GRANT_ORDER_RULES } from '#cli/config/configurations/postgres/layout.ts';
+
+import {
+    LIST_LAYOUT_RULE,
+    GRANT_ORDER_RULES,
+    STATEMENT_LAYOUT_RULES,
+} from '#cli/config/configurations/postgres/layout.ts';
 
 export const GRANT_ORDER_EXPLANATIONS = {
     [GRANT_ORDER_RULES.order]: {
@@ -41,6 +46,25 @@ export const LIST_LAYOUT_EXPLANATIONS = {
         why: 'One form for each length keeps the migrations alike: a short list reads at a glance, and a long one shows each column or parameter on its own line, where a change touches one line.',
         fix: 'Run `gspot check --fix`, which joins a list that fits, and otherwise puts the `(` at the end of its line, each item on its own line one indent deeper, and the `)` on its own line.',
         example: '`GRANT INSERT (\n    id, name, price\n) ON TABLE app.items TO editor;` reports `list-layout`.',
+    },
+} as const satisfies RuleExplanations;
+
+export const STATEMENT_LAYOUT_EXPLANATIONS = {
+    [STATEMENT_LAYOUT_RULES.trigger]: {
+        description:
+            'A trigger puts each clause on its own line, flush left: the name, the timing and events with `ON` and the table, then `FROM`, the deferral, `REFERENCING`, `FOR EACH ROW`, `WHEN`, and `EXECUTE FUNCTION`.',
+        why: 'One clause per line shows when a trigger fires and what it runs at a glance, and SQLFluff refuses the clause lines indented.',
+        fix: 'Run `gspot check --fix`, which puts each clause on its own line at the indent of the statement. A trigger that holds a comment keeps its layout.',
+        example:
+            '`CREATE TRIGGER trg_items_touch BEFORE UPDATE ON app.items FOR EACH ROW EXECUTE FUNCTION app.touch();` reports `trigger-layout`.',
+    },
+    [STATEMENT_LAYOUT_RULES.policy]: {
+        description:
+            'A policy puts each clause on its own line, flush left: `CREATE POLICY` with `ON` and the table, then `AS`, `FOR` and `TO` on one line, `USING`, and `WITH CHECK`.',
+        why: 'One clause per line shows who a policy serves and what it checks at a glance, and a change to one expression touches its own lines.',
+        fix: 'Run `gspot check --fix`, which puts each clause on its own line at the indent of the statement, and keeps the lines inside its brackets. A policy that holds a comment keeps its layout.',
+        example:
+            '`CREATE POLICY reader_can_read_items ON app.items FOR SELECT TO reader USING (true);` reports `policy-layout`.',
     },
 } as const satisfies RuleExplanations;
 

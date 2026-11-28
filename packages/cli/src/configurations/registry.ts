@@ -129,6 +129,7 @@ import { FUNCTION_DECLARATIONS_CHECKS } from '#cli/configurations/database/postg
 import { POSTGRES_TRIVIAL_FUNCTIONS_CHECKS } from '#cli/configurations/database/postgres/checks/functions/trivial.ts';
 import { DOCKER_SERVICE_SECURITY_CHECKS } from '#cli/configurations/infrastructure/docker/checks/service-security.ts';
 import { STRUCTURE_TRIVIAL_FUNCTIONS_CHECKS } from '#cli/configurations/general/structure/checks/trivial-functions.ts';
+import { POSTGRES_STATEMENT_LAYOUT_CHECKS } from '#cli/configurations/database/postgres/checks/layout/statement-layout.ts';
 
 export const CHECK_CODE = joinTables<CheckCode>([
     AGENTS_CHECKS,
@@ -181,6 +182,7 @@ export const CHECK_CODE = joinTables<CheckCode>([
     POSTGRES_MIGRATION_ORDER_CHECKS,
     POSTGRES_POLICY_NAMES_CHECKS,
     POSTGRES_SECTIONS_CHECKS,
+    POSTGRES_STATEMENT_LAYOUT_CHECKS,
     POSTGRES_TRIVIAL_FUNCTIONS_CHECKS,
     ROW_LEVEL_SECURITY_CHECKS,
     PROSE_CHECKS,

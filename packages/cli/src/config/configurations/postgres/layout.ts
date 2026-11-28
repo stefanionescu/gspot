@@ -40,3 +40,43 @@ export const LIST_PARENTHESES: Readonly<Record<string, 'all' | 'first'>> = {
     AlterFunctionStmt: 'first',
     CommentStmt: 'first',
 };
+
+// masked text
+export const BRACKET_SPACING = /[()]|\s+/gu;
+// A character that covers a token, such as a string, so that the white space and the brackets in it do not count.
+export const TOKEN_COVER = '_';
+
+// statement-layout check
+export const CLAUSE_WORD = /[()]|[a-z_][\w$]*/giu;
+export const POLICY_LAYOUT_MESSAGE =
+    'Put each clause of this policy on its own line, flush left, with FOR and TO on one line.';
+export const STATEMENT_LAYOUT_RULES = { policy: 'policy-layout', trigger: 'trigger-layout' } as const;
+export const TRIGGER_LAYOUT_MESSAGE = 'Put each clause of this trigger on its own line, flush left.';
+// The words that start a clause on its own line, with the group of each. A word of the group of the clause before it
+// continues that clause, as TO continues FOR in a policy, and INITIALLY continues DEFERRABLE in a trigger.
+export const STATEMENT_CLAUSES: Readonly<
+    Record<string, { rule: string; message: string; starters: Readonly<Record<string, string>> }>
+> = {
+    CreatePolicyStmt: {
+        rule: STATEMENT_LAYOUT_RULES.policy,
+        message: POLICY_LAYOUT_MESSAGE,
+        starters: { AS: 'as', FOR: 'target', TO: 'target', USING: 'using', WITH: 'check' },
+    },
+    CreateTrigStmt: {
+        rule: STATEMENT_LAYOUT_RULES.trigger,
+        message: TRIGGER_LAYOUT_MESSAGE,
+        starters: {
+            AFTER: 'timing',
+            BEFORE: 'timing',
+            DEFERRABLE: 'deferral',
+            EXECUTE: 'execute',
+            FOR: 'level',
+            FROM: 'from',
+            INITIALLY: 'deferral',
+            INSTEAD: 'timing',
+            NOT: 'deferral',
+            REFERENCING: 'referencing',
+            WHEN: 'when',
+        },
+    },
+};

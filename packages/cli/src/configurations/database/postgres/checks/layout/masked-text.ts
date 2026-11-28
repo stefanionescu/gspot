@@ -1,4 +1,7 @@
 import type { TextRange } from '#cli/types/system.ts';
+import { listSqlTokens } from '#cli/parsers/code/sql.ts';
+import { replaceRanges } from '#cli/system/text/positions.ts';
+import { TOKEN_COVER, BRACKET_SPACING } from '#cli/config/configurations/postgres/layout.ts';
 
 /**
 List the top-level parentheses of a masked statement as pairs of offsets.
@@ -34,4 +37,29 @@ export function splitEntries(source: string, masked: string, open: number, close
         }
     }
     return entries;
+}
+
+/**
+Cover each token of SQL text, such as a string, a quoted name, a comment, or a cast, with a character that is not white
+space, so that the white space and the brackets left in the text belong to the statement.
+*/
+export function coverSqlTokens(source: string): string {
+    return replaceRanges(source, TOKEN_COVER.repeat(source.length), listSqlTokens(source).toArray());
+}
+
+/**
+Write each run of white space outside brackets and tokens as one space. The text inside brackets keeps its lines.
+*/
+export function collapseOutsideParentheses(source: string): string {
+    let depth = 0;
+    let collapsed = '';
+    let at = 0;
+    for (const { index, 0: matched } of coverSqlTokens(source).matchAll(BRACKET_SPACING)) {
+        collapsed += source.slice(at, index);
+        at = index + matched.length;
+        if (matched === '(') depth += 1;
+        else if (matched === ')') depth -= 1;
+        collapsed += depth === 0 && matched.trim() === '' ? ' ' : matched;
+    }
+    return collapsed + source.slice(at);
 }

@@ -124,6 +124,10 @@ three comment lines:
   privileges of a table in the order `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, and
   list granted columns in the order of the table.
 - Sort each run of `REVOKE` or `GRANT EXECUTE` lines by length, shortest first. A blank line or a comment ends a run.
+- Put each clause of a trigger on its own line, flush left: the name, the timing and events with `ON` and the table,
+  then `FROM`, the deferral, `REFERENCING`, `FOR EACH ROW`, `WHEN`, and `EXECUTE FUNCTION`.
+- Put each clause of a policy on its own line, flush left: `CREATE POLICY` with `ON` and the table, then `AS`, `FOR`
+  and `TO` on one line, `USING`, and `WITH CHECK`.
 - Write a list of columns, parameters, or argument types on one line when that line fits the print width. Otherwise,
   put each item on its own line.
 - Name a policy `<role>_can_<action>_<subject>`, such as `shopper_can_read_orders`. The action is `read`, `insert`,

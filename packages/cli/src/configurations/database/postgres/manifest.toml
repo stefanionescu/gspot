@@ -181,6 +181,17 @@ summary = "Checks that each policy that a migration after the frozen ones create
 why = "A name that says who may do what lets a reader find the policy of a role and an action without reading its expressions."
 
 [[check]]
+example = "`CREATE TRIGGER trg_items_touch BEFORE UPDATE ON app.items FOR EACH ROW EXECUTE FUNCTION app.touch();` reports `trigger-layout`. Run `gspot check --fix` to put each clause on its own line."
+files = { extensions = [".sql"] }
+help = "Run `gspot check --fix --only postgres/statement-layout`, or put each clause of the trigger or policy on its own line, flush left at the indent of the statement."
+level = "all"
+name = "statement-layout"
+runs = "scope"
+stage = "commit"
+summary = "Checks that each trigger and policy in the migrations after the frozen ones puts each clause on its own line, flush left, with `FOR` and `TO` of a policy on one line."
+why = "One clause per line shows when a trigger fires and whom a policy serves at a glance, and SQLFluff refuses the clause lines indented."
+
+[[check]]
 example = "`GRANT EXECUTE ON FUNCTION app.read_items() TO reader;` above `REVOKE ALL ON FUNCTION app.count_items() FROM public;` reports the revoke. Move the revoke up to the other function revokes."
 files = { extensions = [".sql"] }
 help = "Order the Grants section as schema grants, table grants, function revokes, then function grants; list privileges and columns in their order; and sort each run of revokes or grants by length, shortest first."
