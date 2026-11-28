@@ -146,3 +146,14 @@ runs = "scope"
 stage = "commit"
 summary = "Reports an EXECUTE in a PL/pgSQL function that builds its SQL with `||`, or with `%s` in `format()`."
 why = "Text joined into SQL lets a value that holds a quote change the statement, which is SQL injection."
+
+[[check]]
+example = "`CREATE FUNCTION app.label(p int) RETURNS text LANGUAGE sql AS $$ SELECT p::text $$;` reports `search-path` and `volatility`. Add `IMMUTABLE SET search_path = ''` to the definition."
+files = { extensions = [".sql"] }
+help = "Add `SET search_path = ''` and `IMMUTABLE`, `STABLE`, or `VOLATILE` to the definition, or run `ALTER FUNCTION` in a new migration for a function that a migration already created."
+level = "all"
+name = "function-declarations"
+runs = "scope"
+stage = "commit"
+summary = "Checks that every function sets its search_path, and that every function other than a trigger function declares its volatility."
+why = "A function that resolves names through the caller's search path runs the objects that the caller puts first, and Postgres calls an undeclared function again for every row."

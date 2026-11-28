@@ -43,6 +43,31 @@ export const DYNAMIC_SQL_CASES = [
 export const DYNAMIC_SQL_FUNCTION = (statement: string): string =>
     `CREATE FUNCTION app.purge(p_table text) RETURNS SETOF integer LANGUAGE plpgsql AS $$\nBEGIN\n    ${statement}\nEND $$;\n`;
 
+// function declarations
+export const DECLARATION_PASSES = [
+    {
+        name: 'a function repaired by ALTER FUNCTION in a later migration',
+        migrations: [
+            'CREATE FUNCTION app.label(p int) RETURNS text LANGUAGE sql AS $$ SELECT p::text $$;\n',
+            "ALTER FUNCTION app.label(int) SET search_path = '';\nALTER FUNCTION app.label(int) IMMUTABLE;\n",
+        ],
+    },
+    {
+        name: 'a trigger function without a volatility',
+        migrations: [
+            "CREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$ BEGIN RETURN NEW; END $$;\n",
+        ],
+    },
+    {
+        name: 'a SECURITY DEFINER function, whose search_path postgres/definer-search-path checks',
+        migrations: [
+            'CREATE FUNCTION app.grant_it() RETURNS void LANGUAGE sql SECURITY DEFINER VOLATILE AS $$ SELECT 1 $$;\n',
+        ],
+    },
+] as const;
+export const LABEL_FUNCTION_SQL =
+    'CREATE FUNCTION app.label(p int) RETURNS text LANGUAGE sql AS $$ SELECT p::text $$;\n';
+
 // function shape
 export const SHAPE_CASES = [
     {

@@ -22,6 +22,9 @@ export const FROZEN_RULE = 'frozen';
 // foreign-key-indexes check
 export const FOREIGN_KEY_INDEX_RULE = 'foreign-key-index';
 
+// function-declarations check
+export const FUNCTION_DECLARATION_RULES = { searchPath: 'search-path', volatility: 'volatility' } as const;
+
 // function-shape check
 export const CAUGHT_ERROR_WORDS = /(?<![\w$])(?:sqlerrm|sqlstate)(?![\w$])/iu;
 export const FUNCTION_SHAPE_RULES = {

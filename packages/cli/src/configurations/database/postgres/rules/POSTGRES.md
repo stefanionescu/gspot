@@ -70,7 +70,7 @@ Use the roles and schemas the application declares.
   pass values with `EXECUTE ... USING`, and constrain the input domain.
 - Raise exceptions with a meaningful SQLSTATE class when clients or tests branch on it.
 
-## Function bodies
+## Function definitions
 
 <!-- level: all -->
 
@@ -83,6 +83,7 @@ Use the roles and schemas the application declares.
   callers must still pass.
 - Declare a variable that holds one literal `CONSTANT`.
 - A `WHEN OTHERS` handler re-raises the error, or puts `SQLERRM` and `SQLSTATE` in what it logs.
+- Give every function `SET search_path = ''` and a volatility: `IMMUTABLE`, `STABLE`, or `VOLATILE`.
 
 ## Tests
 
