@@ -66,7 +66,9 @@ The `postgres` configuration reads the functions that your migrations define. At
 - `postgres/function-declarations` reports a function without `SET search_path` or a volatility.
 
 At every level, `postgres/dynamic-sql` reports an `EXECUTE` that builds SQL by joining text, and `postgres/grants`
-reports a `SECURITY DEFINER` function that `PUBLIC` can run and an `EXECUTE` grant on a trigger function.
+reports a `SECURITY DEFINER` function that `PUBLIC` can run and an `EXECUTE` grant on a trigger function. At level
+`all`, `postgres/grants` also reports every other function that `PUBLIC` can run, so each function revokes `EXECUTE`
+from `PUBLIC`.
 
 The `limits.sql` settings change these limits. Raising a size limit, or lowering `limits.sql.trivial_function_lines`,
 needs a reason:
@@ -78,6 +80,47 @@ gspot set limits.sql.max_function_lines 120 --reason "The billing function keeps
 An applied migration never runs again, so the size, trivial, and shape checks read a function only when its last
 definition sits in a migration after `postgres.frozen_through`. The other function checks read every migration,
 because a new migration fixes what they report, with `ALTER FUNCTION`, `REVOKE`, or `CREATE OR REPLACE FUNCTION`.
+
+## Migration layout
+
+At level `all`, four checks hold each migration after `postgres.frozen_through` to one layout. `postgres/sections`
+reads the banners that open its sections:
+
+```sql
+-- ============================================================================
+-- Internal functions: Text
+-- ============================================================================
+```
+
+A banner line is `--`, a space, and 76 `=`. The title names a section, and `: <topic>` after it splits a section into
+topics that sit next to each other. The sections keep this order, and a migration leaves out the ones it does not need:
+
+1. Extensions, Schema, Roles, then Types.
+2. Check functions, then Tables. Check functions holds only the functions that a table of the migration calls in a
+   check, a default, or a generated column.
+3. Internal functions, Trigger functions, then RPC functions.
+4. Views, Indexes, then Triggers.
+5. Row Level Security, Comments, then Grants.
+6. Rows, Buckets, Cron, Realtime, then Data API.
+
+Each statement sits in the section of its kind, and only `SET` statements come before the first banner. A migration
+never alters a table that it creates, except to turn on row level security, and Row Level Security turns it on for
+every table before the first policy.
+
+`postgres/grant-order` orders the Grants section as schema grants, table grants, function revokes, then function
+grants. It also checks privileges in the order `SELECT`, `INSERT`, `UPDATE`, `DELETE`, granted columns in the order of
+their table, and each run of revokes or grants by length, shortest first. A blank line or a comment ends a run.
+
+`postgres/list-layout` puts each item of a list of columns, parameters, or argument types on its own line, once the list
+breaks across lines or its line passes `format.print_width`. It never joins a list that is already one item per line.
+
+`postgres/policy-names` reads each policy name as `<role>_can_<action>_<subject>`, such as `shopper_can_read_orders`.
+The action is `read`, `insert`, `update`, `delete`, or `manage` for `FOR ALL`, and `user` may stand for the
+`authenticated` role.
+
+`gspot check --fix` sorts the runs of revokes and grants, and breaks the lists. It writes a migration only when its
+statements stay the same. The other layout rules only report, because moving a statement to another section can leave
+behind the comment that explains it.
 
 ## Old settings and ignores
 
