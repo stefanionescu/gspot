@@ -71,7 +71,7 @@ export const SCHEMA_CHECK_NOTES = ['# The other selected tools check files witho
 // sql checks
 // SQLFluff reads these keywords before a bracket as function calls, so it asks for them in lower case and with no space
 // before the bracket.
-export const SQLFLUFF_KEYWORD_CALLS = ['ANY', 'ARRAY', 'EXISTS', 'ALL', 'SOME'] as const;
+const SQLFLUFF_KEYWORD_CALLS = ['ANY', 'ARRAY', 'EXISTS', 'ALL', 'SOME'] as const;
 export const KEYWORD_CALL_END = new RegExp(String.raw`\b(?:${SQLFLUFF_KEYWORD_CALLS.join('|')})\s*$`, 'iu');
 export const LATERAL_WORD = /^LATERAL\b/iu;
 export const OPENING_BRACKET_NEXT = /^\s*\(/u;
