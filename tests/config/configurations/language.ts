@@ -115,6 +115,19 @@ const count = ;
 ] as const;
 
 // sql checks
+// Lines 7 to 10 fill variables or the function result. Column 20 of line 9 sits inside a nested query.
+export const FILLING_QUERIES_FUNCTION = `CREATE FUNCTION app.load(p_now timestamptz) RETURNS TABLE (a timestamptz, b timestamptz) LANGUAGE plpgsql AS $$
+DECLARE
+    v_config app.config;
+    v_count integer;
+    v_max integer;
+BEGIN
+    SELECT c.* INTO v_config FROM app.config AS c;
+    SELECT count(*), max(x.n) INTO v_count, v_max FROM app.items AS x;
+    SELECT (SELECT max(y.n) + 1 FROM app.items AS y) INTO v_max;
+    RETURN QUERY SELECT p_now, p_now;
+END $$;
+`;
 // The INTO target in the middle of the query leaves a gap in the copy, at column 16.
 export const INTO_GAP_FUNCTION = `CREATE FUNCTION app.find(p_id uuid) RETURNS uuid LANGUAGE plpgsql AS $$
 DECLARE

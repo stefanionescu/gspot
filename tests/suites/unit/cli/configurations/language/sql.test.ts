@@ -20,6 +20,7 @@ import {
     BODY_LINT_FUNCTION,
     BODY_LINT_COPY_LINE,
     SQLFLUFF_MISREAD_CASES,
+    FILLING_QUERIES_FUNCTION,
 } from '#tests/config/configurations/language.ts';
 
 const MIGRATION = 'migrations/1_touch.sql';
@@ -92,6 +93,20 @@ test('sql/sqlfluff drops LT01 on the gap of an INTO target and keeps it elsewher
         { code: 'LT01', line: 5, column: 46 },
     ]);
     expect(findings).toStrictEqual([{ rule: 'LT01', line: 5, fixable: false }]);
+});
+
+test('sql/sqlfluff drops column rules in the select list of a query that fills variables', async () => {
+    await using sandbox = await createGitSandbox({});
+    await writeSqlProject(sandbox.path, 'postgres', FILLING_QUERIES_FUNCTION);
+    const { findings } = await runFakeSqlfluff(sandbox.path, [
+        { code: 'AM04', line: 7, column: 14 },
+        { code: 'AL03', line: 8, column: 12 },
+        { code: 'AL03', line: 8, column: 22 },
+        { code: 'AL03', line: 9, column: 12 },
+        { code: 'AL03', line: 9, column: 20 },
+        { code: 'AL08', line: 10, column: 32 },
+    ]);
+    expect(findings).toStrictEqual([{ rule: 'AL03', line: 9, fixable: false }]);
 });
 
 test.each([

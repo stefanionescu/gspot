@@ -94,6 +94,31 @@ END $$;
 `;
 
 // sql misreads
+export const FILLING_QUERIES_SQL = `CREATE FUNCTION app.load(p_now TIMESTAMPTZ)
+RETURNS TABLE (a TIMESTAMPTZ, b TIMESTAMPTZ)
+LANGUAGE plpgsql
+STABLE
+SET search_path = ''
+AS $$
+DECLARE
+    v_config app.config;
+    v_count INTEGER;
+    v_max INTEGER;
+BEGIN
+    SELECT c.*
+    INTO v_config
+    FROM app.config AS c;
+    SELECT
+        count(*),
+        max(x.n)
+    INTO v_count, v_max
+    FROM app.items AS x;
+    RETURN QUERY SELECT
+        p_now,
+        p_now;
+END
+$$;
+`;
 export const INTO_GAP_SQL = `CREATE FUNCTION app.find(p_id UUID)
 RETURNS UUID
 LANGUAGE plpgsql

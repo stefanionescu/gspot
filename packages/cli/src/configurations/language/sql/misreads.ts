@@ -1,18 +1,22 @@
 import type { TextRange } from '#cli/types/system.ts';
 import { escapeRegExp } from '#cli/system/patterns.ts';
 import type { Finding } from '#cli/types/engine/run.ts';
+import type { PlacedQuery } from '#cli/types/parsers.ts';
 import { maskSqlText, findClosingBracket } from '#cli/parsers/code/sql.ts';
 import type { CopiedBodies, RowsFromClause, SqlfluffSource } from '#cli/types/configurations/language.ts';
 
 import {
     ROWS_FROM,
     LATERAL_WORD,
+    SELECT_LIST_END,
     ROWS_FROM_RULES,
     ROWS_FROM_ALIAS,
     STATEMENT_ALIAS,
     KEYWORD_CALL_END,
+    SELECT_LIST_START,
     SQLFLUFF_SPACE_RULE,
     OPENING_BRACKET_NEXT,
+    SQLFLUFF_SELECT_RULES,
     SQLFLUFF_SPACING_RULES,
     SQLFLUFF_SUBQUERY_RULE,
     SQLFLUFF_REFERENCE_RULE,
@@ -102,6 +106,41 @@ function findSpaceRun(text: string, index: number): TextRange {
     return { start: before.trimEnd().length, end: index + after.length - after.trimStart().length };
 }
 
+function isInRanges(ranges: readonly TextRange[], offset: number): boolean {
+    return ranges.some(({ start, end }) => offset >= start && offset < end);
+}
+
+const COPY_MISREADS: ReadonlyArray<(rule: string, offset: number, run: TextRange, bodies: CopiedBodies) => boolean> = [
+    (rule, _offset, run, { gaps }) =>
+        rule === SQLFLUFF_SPACE_RULE && gaps.some(({ start, end }) => start < run.end && end > run.start),
+    (rule, offset, _run, { selects }) => SQLFLUFF_SELECT_RULES.has(rule) && isInRanges(selects, offset),
+];
+
+/**
+Split a range of masked SQL into the parts that stand outside brackets. A part keeps the bracket that opens the nested
+text after it, because SQLFluff reports a nested query on its bracket.
+*/
+function listTopRanges(masked: string, range: TextRange): TextRange[] {
+    const ranges: TextRange[] = [];
+    let depth = 0;
+    let start = range.start;
+    for (let at = range.start; at < range.end; at += 1) {
+        if (masked[at] === '(' && depth++ === 0) ranges.push({ start, end: at + 1 });
+        else if (masked[at] === ')' && --depth === 0) start = at + 1;
+    }
+    ranges.push({ start, end: range.end });
+    return ranges;
+}
+
+function findTopWord(masked: string, pattern: RegExp, from: number): number | undefined {
+    const ranges = listTopRanges(masked, { start: from, end: masked.length });
+    const match = masked
+        .slice(from)
+        .matchAll(pattern)
+        .find(({ index }) => isInRanges(ranges, from + index));
+    return match === undefined ? undefined : from + match.index;
+}
+
 export function readSqlfluffSource(text: string): SqlfluffSource {
     const lines = text.split('\n');
     const starts: number[] = [];
@@ -125,13 +164,30 @@ export function keepsSqlfluffFinding(finding: Finding, source: SqlfluffSource): 
 }
 
 /**
-Keep a finding of the copy of function bodies unless the copy causes it: LT01 on a run of spaces that holds source text
-that the copy leaves blank, such as the target of an INTO in the middle of a query.
+List the parts of the top select list of a query that fills variables, outside its brackets, at their file offsets.
+The list runs from SELECT to the first FROM outside brackets, or to the end of the query.
+*/
+export function listSelectRanges(query: PlacedQuery): TextRange[] {
+    const masked = maskSqlText(query.text);
+    const select = findTopWord(masked, SELECT_LIST_START, 0);
+    if (!query.fills || select === undefined) return [];
+    const start = select + 'select'.length;
+    const end = findTopWord(masked, SELECT_LIST_END, start) ?? masked.length;
+    return listTopRanges(masked, { start, end }).map((range) => ({
+        start: query.start + range.start,
+        end: query.start + range.end,
+    }));
+}
+
+/**
+Keep a finding of the copy of function bodies unless the copy causes it:
+- LT01 on a run of spaces that holds source text that the copy leaves blank, such as an INTO target mid-query;
+- AM04, AL03, or AL08 in the top select list of a query that fills variables or the function result by position.
 */
 export function keepsCopyFinding(finding: Finding, lines: readonly string[], bodies: CopiedBodies): boolean {
     const { rule = '', line = 1, column = 1 } = finding;
-    if (rule !== SQLFLUFF_SPACE_RULE) return true;
-    const run = findSpaceRun(lines[line - 1] ?? '', column - 1);
     const lineStart = bodies.starts[line - 1] ?? 0;
-    return !bodies.gaps.some(({ start, end }) => start < lineStart + run.end && end > lineStart + run.start);
+    const { start, end } = findSpaceRun(lines[line - 1] ?? '', column - 1);
+    const run = { start: lineStart + start, end: lineStart + end };
+    return !COPY_MISREADS.some((misread) => misread(rule, lineStart + column - 1, run, bodies));
 }

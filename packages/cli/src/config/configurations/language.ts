@@ -98,9 +98,14 @@ export const SQLFLUFF_BODY_RULES_OFF: ReadonlySet<string> = new Set([
 export const SQLFLUFF_IDENTIFIER_RULE = 'CP02';
 export const SQLFLUFF_REFERENCE_RULE = 'RF01';
 export const SQLFLUFF_SPACE_RULE = 'LT01';
+// These rules read the names and the count of the columns of a select list. A query that fills PL/pgSQL variables or
+// the function result by position needs neither.
+export const SQLFLUFF_SELECT_RULES: ReadonlySet<string> = new Set(['AM04', 'AL03', 'AL08']);
 export const SQLFLUFF_SPACING_RULES: ReadonlySet<string> = new Set(['LT01', 'LT06']);
 export const SQLFLUFF_SUBQUERY_RULE = 'ST05';
 // An alias that a statement defines for a table, a subquery, or a function in its FROM clause.
+export const SELECT_LIST_END = /\bfrom\b/giu;
+export const SELECT_LIST_START = /\bselect\b/giu;
 export const STATEMENT_ALIAS = /\bAS\s+(\w+)/giu;
 
 // sql generated config

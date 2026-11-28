@@ -11,6 +11,7 @@ import {
     ROWS_FROM_SQL,
     KEYWORD_CALLS_SQL,
     BODY_QUERY_SOURCE,
+    FILLING_QUERIES_SQL,
     BODY_QUERY_FINDINGS,
     CORRELATED_LATERAL_SQL,
 } from '#tests/config/integration/general.ts';
@@ -180,4 +181,17 @@ test('SQLFluff reports no spacing at the gap that the INTO target of a body quer
     });
     const checked = parseCheckReport(await spawnGspot(root, ['check', 'find.sql', '--only', 'sql/sqlfluff', '--json']));
     expect(listFindingRows(checked.report).filter(({ rule }) => rule === 'LT01')).toStrictEqual([]);
+});
+
+test('SQLFluff asks no column names or count of a body query that fills variables', async () => {
+    const { root } = installedSandbox();
+    await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
+        files: {
+            'gspot.toml': buildSandboxSettings(['sql'], { level: 'all', tables: '[sql]\ndialect = "postgres"\n' }),
+            'load.sql': FILLING_QUERIES_SQL,
+        },
+    });
+    const checked = parseCheckReport(await spawnGspot(root, ['check', 'load.sql', '--only', 'sql/sqlfluff', '--json']));
+    const rules = new Set(['AM04', 'AL03', 'AL08']);
+    expect(listFindingRows(checked.report).filter(({ rule = '' }) => rules.has(rule))).toStrictEqual([]);
 });

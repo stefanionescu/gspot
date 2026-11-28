@@ -84,6 +84,6 @@ export type RowsFromClause = {
     statement: { start: number; end: number };
 };
 
-// The function bodies of a file as the copy places them: the offset where each file line starts, and the source text
-// that the placed queries leave blank, such as an INTO target.
-export type CopiedBodies = { starts: number[]; gaps: TextRange[] };
+// The function bodies of a file as the copy places them: the offset where each file line starts, the source text that
+// the placed queries leave blank, such as an INTO target, and the select lists that fill variables, outside brackets.
+export type CopiedBodies = { starts: number[]; gaps: TextRange[]; selects: TextRange[] };

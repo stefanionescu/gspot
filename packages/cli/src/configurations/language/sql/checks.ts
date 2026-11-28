@@ -18,16 +18,17 @@ import type { CopiedBodies, SqlfluffSource } from '#cli/types/configurations/lan
 import type { Finding, CheckCode, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
 
 import {
-    keepsCopyFinding,
-    readSqlfluffSource,
-    keepsSqlfluffFinding,
-} from '#cli/configurations/language/sql/misreads.ts';
-import {
     LEADING_WORD,
     PLPGSQL_ROW_NAMES,
     SQLFLUFF_BODY_RULES_OFF,
     SQLFLUFF_IDENTIFIER_RULE,
 } from '#cli/config/configurations/language.ts';
+import {
+    keepsCopyFinding,
+    listSelectRanges,
+    readSqlfluffSource,
+    keepsSqlfluffFinding,
+} from '#cli/configurations/language/sql/misreads.ts';
 
 type BodyCopy = { file: TrackedFile; copy: string; bodies: CopiedBodies };
 
@@ -64,7 +65,11 @@ async function listBodyCopies(session: CheckSession, planned: PlannedCheck): Pro
             );
             const body = placed.flat();
             if (body.length === 0) return [];
-            const bodies = { starts: readSqlfluffSource(source).starts, gaps: body.flatMap(({ blanked }) => blanked) };
+            const bodies = {
+                starts: readSqlfluffSource(source).starts,
+                gaps: body.flatMap(({ blanked }) => blanked),
+                selects: body.flatMap((query) => listSelectRanges(query)),
+            };
             return [{ file, copy: buildBodyCopy(source, body), bodies }];
         }),
     );
@@ -129,7 +134,7 @@ async function checkSqlfluff(session: CheckSession, planned: PlannedCheck): Prom
             .filter((finding) => keepsBodyFinding(finding, texts))
             .filter((finding) => {
                 const source = copySources.get(finding.file) ?? readSqlfluffSource('');
-                const bodies = copiedBodies.get(finding.file) ?? { starts: [], gaps: [] };
+                const bodies = copiedBodies.get(finding.file) ?? { starts: [], gaps: [], selects: [] };
                 return keepsSqlfluffFinding(finding, source) && keepsCopyFinding(finding, source.lines, bodies);
             })
             .map((finding) => ({ ...finding, fixable: false })),
