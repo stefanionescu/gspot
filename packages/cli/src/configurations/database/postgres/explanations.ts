@@ -4,6 +4,7 @@ import type { RuleExplanation, RuleExplanations } from '#cli/types/tools.ts';
 import {
     FROZEN_RULE,
     POLICY_RULES,
+    SECTION_RULES,
     GRANT_ALL_RULE,
     MIGRATION_RULES,
     DRIFT_GUARD_RULE,
@@ -215,5 +216,37 @@ export const TRIVIAL_FUNCTION_EXPLANATIONS = {
         fix: 'Move its code into the one place that calls it, and drop the function in a new migration.',
         example:
             'A one-line `app.double(p int)` that only `app.total()` calls reports `trivial-function`. Write `p * 2` in `app.total()`.',
+    },
+} as const satisfies RuleExplanations;
+
+const SECTION_ORDER =
+    'Extensions, Schema, Roles, Types, Check functions, Tables, Internal functions, Trigger functions, RPC functions, Views, Indexes, Triggers, Row Level Security, Comments, Grants, Rows, Buckets, Cron, Realtime, Data API';
+
+export const SECTION_EXPLANATIONS = {
+    [SECTION_RULES.banner]: {
+        description:
+            'Each section of a migration opens with a banner: a line of `--` and 76 `=`, one title line, and the same line again. The title names a section, with `: <topic>` after it for a topic.',
+        why: 'The same banners in every migration let a reader find the tables, the functions, or the grants of any file at once.',
+        fix: `Write the banner lines as \`--\`, a space, and 76 \`=\`, and title the banner with one of: ${SECTION_ORDER}.`,
+        example: '`-- API functions` between two banner lines reports `section-banner`. Title it `-- RPC functions`.',
+    },
+    [SECTION_RULES.order]: {
+        description: `The sections of a migration keep the order ${SECTION_ORDER}, and the topics of a section sit next to each other.`,
+        why: 'Each section reads only what the sections above it create: indexes and policies call functions, triggers run trigger functions, and the triggers validate the rows inserted below them.',
+        fix: 'Move the section, with its banner and statements, to its place in the order.',
+        example: 'An Indexes section above Internal functions reports `section-order`.',
+    },
+    [SECTION_RULES.empty]: {
+        description: 'Each section banner has at least one statement under it.',
+        why: 'An empty section tells the reader to look for statements that are not there.',
+        fix: 'Delete the banner, or move the statements of that section under it.',
+        example: 'A Views banner followed straight by the Indexes banner reports `empty-section`.',
+    },
+    [SECTION_RULES.misplaced]: {
+        description:
+            'Each statement sits in the section of its kind, and only `SET` statements come before the first banner.',
+        why: 'A statement outside its section hides from the reader who looks for it there.',
+        fix: 'Move the statement under the banner of the section that the finding names.',
+        example: '`CREATE INDEX` under the Tables banner reports `misplaced-statement`. Move it to Indexes.',
     },
 } as const satisfies RuleExplanations;

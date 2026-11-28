@@ -1,5 +1,6 @@
 import type { AlterTableCmd } from '@pgsql/types';
 import type { CheckFinding } from '#cli/types/engine/run.ts';
+import type { MIGRATION_SECTIONS } from '#cli/config/configurations/postgres.ts';
 import type { SqlFile, SqlStatement, BodyStatement, SqlNodeFields, PlpgsqlFunction } from '#cli/types/parsers.ts';
 
 export type SourceStatement = { path: string; offset: number; text: string };
@@ -80,3 +81,19 @@ export type FunctionBody = Pick<DatabaseFunction, 'name' | 'trigger' | 'grants'>
     inputs: string[];
     codeLines: number;
 };
+
+export type MigrationSectionName = (typeof MIGRATION_SECTIONS)[number];
+
+// A banner is the comment lines between two lines of `=` signs. The line is the line of its first title.
+export type MigrationBanner = { start: number; line: number; titles: string[]; valid: boolean; header: boolean };
+
+export type MigrationSection = {
+    name: MigrationSectionName;
+    topic: string | undefined;
+    banner: MigrationBanner;
+    statements: SqlStatement[];
+};
+
+// The preamble holds the statements above the first section banner. A statement under a banner that names no section
+// sits in no section.
+export type MigrationLayout = { banners: MigrationBanner[]; sections: MigrationSection[]; preamble: SqlStatement[] };
