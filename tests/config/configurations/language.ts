@@ -122,6 +122,11 @@ BEGIN
     RETURN NEW;
 END $$;
 `;
+const ROWS_FROM_JOIN_SQL = `SELECT
+    o.id,
+    r.variant_id
+FROM app.orders AS o
+LEFT JOIN ROWS FROM (jsonb_to_recordset(o.variants) AS (variant_id UUID)) WITH ORDINALITY AS r (variant_id, n) ON TRUE;`;
 // Each case holds the text that SQLFluff read and one finding on it.
 export const SQLFLUFF_MISREAD_CASES = [
     {
@@ -158,6 +163,36 @@ export const SQLFLUFF_MISREAD_CASES = [
         name: 'ST05 on a LATERAL subquery that reads only a parameter',
         text: 'SELECT o.id, l.n\nFROM app.orders AS o\nLEFT JOIN LATERAL (SELECT i.n FROM app.items AS i WHERE i.id = p_id) AS l ON TRUE;',
         finding: { rule: 'ST05', line: 3, column: 11 },
+        kept: true,
+    },
+    {
+        name: 'no CP02 on the ROWS of a ROWS FROM',
+        text: ROWS_FROM_JOIN_SQL,
+        finding: { rule: 'CP02', line: 5, column: 11 },
+        kept: false,
+    },
+    {
+        name: 'no AM08 on a join of ROWS FROM',
+        text: ROWS_FROM_JOIN_SQL,
+        finding: { rule: 'AM08', line: 5, column: 1 },
+        kept: false,
+    },
+    {
+        name: 'no RF01 on a reference to the alias of a ROWS FROM',
+        text: ROWS_FROM_JOIN_SQL,
+        finding: { rule: 'RF01', line: 3, column: 5 },
+        kept: false,
+    },
+    {
+        name: 'RF01 on a reference to another table of a statement with ROWS FROM',
+        text: ROWS_FROM_JOIN_SQL,
+        finding: { rule: 'RF01', line: 2, column: 5 },
+        kept: true,
+    },
+    {
+        name: 'CP02 outside the lines of a ROWS FROM',
+        text: ROWS_FROM_JOIN_SQL,
+        finding: { rule: 'CP02', line: 4, column: 6 },
         kept: true,
     },
     {

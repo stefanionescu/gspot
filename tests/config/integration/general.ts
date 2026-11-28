@@ -94,6 +94,13 @@ END $$;
 `;
 
 // sql misreads
+export const ROWS_FROM_SQL = `SELECT
+    o.id,
+    r.variant_id,
+    r.n
+FROM app.orders AS o
+LEFT JOIN ROWS FROM (jsonb_to_recordset(o.variants) AS (variant_id UUID)) WITH ORDINALITY AS r (variant_id, n) ON TRUE;
+`;
 export const CORRELATED_LATERAL_SQL = `SELECT
     o.id,
     l.n

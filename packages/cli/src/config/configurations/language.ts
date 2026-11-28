@@ -76,6 +76,11 @@ export const KEYWORD_CALL_END = new RegExp(String.raw`\b(?:${SQLFLUFF_KEYWORD_CA
 export const LEADING_WORD = /^\w+/u;
 export const LATERAL_WORD = /^LATERAL\b/iu;
 export const OPENING_BRACKET_NEXT = /^\s*\(/u;
+// SQLFluff's Postgres dialect cannot parse ROWS FROM: it reads ROWS as a table, and the alias after the brackets as
+// a table it cannot find.
+export const ROWS_FROM = /\bROWS\s+FROM\s*\(/giu;
+export const ROWS_FROM_ALIAS = /^\s*(?:WITH\s+ORDINALITY\s+)?(?:AS\s+)?(\w+)/iu;
+export const ROWS_FROM_RULES: ReadonlySet<string> = new Set(['CP02', 'AM08', 'ST11', 'PRS']);
 // An alias that a statement defines for a table, a subquery, or a function in its FROM clause.
 export const STATEMENT_ALIAS = /\bAS\s+(\w+)/giu;
 // PL/pgSQL writes its row variables in upper case, so a SQL statement in a body names them that way.
@@ -93,6 +98,7 @@ export const SQLFLUFF_BODY_RULES_OFF: ReadonlySet<string> = new Set([
     'PRS',
 ]);
 export const SQLFLUFF_IDENTIFIER_RULE = 'CP02';
+export const SQLFLUFF_REFERENCE_RULE = 'RF01';
 export const SQLFLUFF_SPACING_RULES: ReadonlySet<string> = new Set(['LT01', 'LT06']);
 export const SQLFLUFF_SUBQUERY_RULE = 'ST05';
 

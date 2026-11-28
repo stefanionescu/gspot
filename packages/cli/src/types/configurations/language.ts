@@ -75,3 +75,11 @@ export type YamlAnchorToken = Pick<CST.SourceToken, 'offset' | 'source'>;
 
 // The text that SQLFluff read, split into lines with the offset where each starts, and masked as maskSqlText masks it.
 export type SqlfluffSource = { lines: string[]; starts: number[]; masked: string };
+
+// A ROWS FROM clause: the lines from its start to its closing bracket, its alias, and the statement that holds it.
+export type RowsFromClause = {
+    firstLine: number;
+    lastLine: number;
+    alias: string;
+    statement: { start: number; end: number };
+};

@@ -7,6 +7,7 @@ import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 import {
+    ROWS_FROM_SQL,
     KEYWORD_CALLS_SQL,
     BODY_QUERY_SOURCE,
     BODY_QUERY_FINDINGS,
@@ -153,5 +154,17 @@ test('SQLFluff leaves ST05 off a LATERAL subquery that reads the row before it t
         },
     });
     const checked = await spawnGspot(root, ['check', 'lateral.sql', '--only', 'sql/sqlfluff', '--json']);
+    expect(checked.code, checked.stdout + checked.stderr).toBe(0);
+});
+
+test('SQLFluff reports nothing that its misreading of ROWS FROM causes', async () => {
+    const { root } = installedSandbox();
+    await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
+        files: {
+            'gspot.toml': buildSandboxSettings(['sql'], { level: 'all', tables: '[sql]\ndialect = "postgres"\n' }),
+            'rows.sql': ROWS_FROM_SQL,
+        },
+    });
+    const checked = await spawnGspot(root, ['check', 'rows.sql', '--only', 'sql/sqlfluff', '--json']);
     expect(checked.code, checked.stdout + checked.stderr).toBe(0);
 });
