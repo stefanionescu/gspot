@@ -42,32 +42,24 @@ test('list-layout reads the print width of a format override for SQL files', asy
     expect(await runSandboxCheck(sandbox.path, 'postgres/list-layout')).toStrictEqual([]);
 });
 
-test('list-layout leaves a frozen migration as it is', async () => {
+test.each([
+    {
+        name: 'a frozen migration',
+        tables: '[format]\nprint_width = 60\n\n[postgres]\nfrozen_through = "1"\n',
+        reported: 0,
+    },
+    {
+        // The check reports the list, and the run drops the finding by the ignore record.
+        name: 'a migration that an ignore record exempts from its rule',
+        reported: 1,
+        tables: `[format]\nprint_width = 60\n\n[[ignore]]\ncheck = "postgres/list-layout"\nrule = "list-layout"\npaths = ["${MIGRATION}"]\nreason = "Hand laid out."\n`,
+    },
+])('list-layout leaves $name as it is', async ({ tables, reported }) => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['postgres'], {
-            level: 'all',
-            tables: '[format]\nprint_width = 60\n\n[postgres]\nfrozen_through = "1"\n',
-        }),
+        'gspot.toml': buildSandboxSettings(['postgres'], { level: 'all', tables }),
         [MIGRATION]: LIST_LAYOUT_CASES[0].sql,
     });
-    expect(await runSandboxCheck(sandbox.path, 'postgres/list-layout')).toStrictEqual([]);
-    const run = await runChecks(await openSession(sandbox.path), {
-        ...buildRunOptions({ only: ['postgres/list-layout'] }),
-        fix: true,
-    });
-    expect(run.fixes?.results).toMatchObject([{ status: 'unchanged' }]);
-    expect(await readFile(join(sandbox.path, MIGRATION), 'utf8')).toBe(LIST_LAYOUT_CASES[0].sql);
-});
-
-test('list-layout leaves a list alone in a migration that an ignore record exempts from its rule', async () => {
-    const ignore = `[[ignore]]\ncheck = "postgres/list-layout"\nrule = "list-layout"\npaths = ["${MIGRATION}"]\nreason = "Hand laid out."\n`;
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['postgres'], {
-            level: 'all',
-            tables: `[format]\nprint_width = 60\n\n${ignore}`,
-        }),
-        [MIGRATION]: LIST_LAYOUT_CASES[0].sql,
-    });
+    expect(await runSandboxCheck(sandbox.path, 'postgres/list-layout')).toHaveLength(reported);
     const run = await runChecks(await openSession(sandbox.path), {
         ...buildRunOptions({ only: ['postgres/list-layout'] }),
         fix: true,

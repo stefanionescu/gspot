@@ -48,10 +48,10 @@ export const TOKEN_COVER = '_';
 
 // statement-layout check
 export const CLAUSE_WORD = /[()]|[a-z_][\w$]*/giu;
-export const POLICY_LAYOUT_MESSAGE =
+const POLICY_LAYOUT_MESSAGE =
     'Put each clause of this policy on its own line, flush left, with FOR and TO on one line.';
 export const STATEMENT_LAYOUT_RULES = { policy: 'policy-layout', trigger: 'trigger-layout' } as const;
-export const TRIGGER_LAYOUT_MESSAGE = 'Put each clause of this trigger on its own line, flush left.';
+const TRIGGER_LAYOUT_MESSAGE = 'Put each clause of this trigger on its own line, flush left.';
 // The words that start a clause on its own line, with the group of each. A word of the group of the clause before it
 // continues that clause, as TO continues FOR in a policy, and INITIALLY continues DEFERRABLE in a trigger.
 export const STATEMENT_CLAUSES: Readonly<
