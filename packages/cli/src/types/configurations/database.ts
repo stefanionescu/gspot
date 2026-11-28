@@ -35,7 +35,7 @@ export type Schema = {
 
 // Postgres gives PUBLIC the EXECUTE privilege on a new function unless the global default privileges revoke it. A
 // default privilege for one schema can only add to the global defaults.
-export type PublicCallDefaults = { global: boolean; schemas: Set<string> };
+type PublicCallDefaults = { global: boolean; schemas: Set<string> };
 
 export type SchemaState = Pick<Schema, 'tables' | 'secured' | 'unprotectedViews' | 'policies' | 'functions'> & {
     indexes: Array<{ schema: string | undefined; table: string; name: string; columns: string[]; constraint: string }>;
@@ -49,7 +49,7 @@ export type MigrationRead = { migrations: Migration[]; findings: CheckFinding[] 
 
 type MigrationStatement = { migration: Migration; statement: SqlStatement };
 
-export type FunctionGrant = MigrationStatement & { role: string };
+type FunctionGrant = MigrationStatement & { role: string };
 
 // The statement is the last one that changed the security or the search path, and the definition is the last CREATE.
 export type DatabaseFunction = MigrationStatement & {

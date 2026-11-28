@@ -233,7 +233,7 @@ export const TWO_STATEMENT_SQL =
     'CREATE FUNCTION app.pair() RETURNS int LANGUAGE sql AS $$\nSELECT 1;\nSELECT 2;\n$$;\n';
 
 // grants
-export const DEFINER_PROMOTE_SQL =
+const DEFINER_PROMOTE_SQL =
     "CREATE FUNCTION app.promote(p uuid) RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$ SELECT 1 $$;\n";
 export const CALLER_GRANT_CASES = [
     {
