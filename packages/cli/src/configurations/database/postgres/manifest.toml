@@ -99,3 +99,16 @@ runs = "scope"
 stage = "commit"
 summary = "Checks that an index, a primary key, or a unique key starts with all columns of each foreign key."
 why = "Deleting a parent row scans the whole child table when the foreign key has no index."
+
+[[check]]
+example = "A PL/pgSQL function of 140 code lines reports `function-lines`. Move each job into a helper function, or the query that builds the result into a view."
+files = { extensions = [".sql"] }
+help = "Split the function into helper functions or a view, or raise the named `limits.sql` setting with a reason."
+level = "all"
+limits = ["max_function_lines", "max_function_statements", "max_block_nesting", "max_function_parameters"]
+limit_languages = ["sql"]
+name = "function-size"
+runs = "scope"
+stage = "commit"
+summary = "Checks each function defined after the frozen migrations against the size limits of `limits.sql`: code lines, statements, nesting, and parameters."
+why = "A long database function does several jobs, and none of them can be read, tested, or reviewed alone."

@@ -26,7 +26,7 @@ export const limitFields = addLimitLanguages({
     max_function_lines: allowReasonedValue(nonnegativeIntegerSchema, {
         configurations: ['structure'],
         description: 'The most lines one function may have.',
-        language_defaults: { bash: 40 },
+        language_defaults: { bash: 40, sql: 100 },
         default: 60,
     }),
     max_function_parameters: allowReasonedValue(nonnegativeIntegerSchema, {

@@ -14,6 +14,26 @@ export const FROZEN_RULE = 'frozen';
 // foreign-key-indexes check
 export const FOREIGN_KEY_INDEX_RULE = 'foreign-key-index';
 
+// function-size check
+export const FUNCTION_SIZE_LIMITS = [
+    { limit: 'max_function_lines', rule: 'function-lines', noun: 'code lines' },
+    { limit: 'max_function_statements', rule: 'function-statements', noun: 'statements' },
+    { limit: 'max_block_nesting', rule: 'block-nesting', noun: 'levels of nesting' },
+    { limit: 'max_function_parameters', rule: 'function-parameters', noun: 'parameters' },
+] as const;
+export const NESTING_STATEMENTS: ReadonlySet<string> = new Set([
+    'block',
+    'if',
+    'case',
+    'loop',
+    'while',
+    'fori',
+    'fors',
+    'forc',
+    'foreach_a',
+    'dynfors',
+]);
+
 // generated config
 export const SQUAWK_ALL_LEVEL_ON = ['require-table-schema'] as const;
 

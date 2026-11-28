@@ -1,5 +1,5 @@
-import type { RuleExplanations } from '#cli/types/tools.ts';
 import { SYNTAX_EXPLANATIONS } from '#cli/configurations/syntax.ts';
+import type { RuleExplanation, RuleExplanations } from '#cli/types/tools.ts';
 
 import {
     FROZEN_RULE,
@@ -7,6 +7,7 @@ import {
     MIGRATION_RULES,
     DRIFT_GUARD_RULE,
     ROW_SECURITY_RULE,
+    type FUNCTION_SIZE_LIMITS,
 } from '#cli/config/configurations/postgres.ts';
 
 export const EDITED_MIGRATION_EXPLANATIONS = {
@@ -24,6 +25,33 @@ export const EDITED_MIGRATION_EXPLANATIONS = {
         example: '`CREATE TABLE IF NOT EXISTS orders (id bigint)` reports `drift-guard`.',
     },
 } as const satisfies RuleExplanations;
+
+export const FUNCTION_SIZE_EXPLANATIONS = {
+    'function-lines': {
+        description: 'A function has at most `limits.sql.max_function_lines` code lines.',
+        why: 'A long function does several jobs, and none of them can be read or tested alone.',
+        fix: 'Move each job into a helper function, or the query that builds the result into a view.',
+        example: 'A function of 140 code lines with a limit of 100 reports `function-lines`.',
+    },
+    'function-statements': {
+        description: 'A function has at most `limits.sql.max_function_statements` statements.',
+        why: 'Each statement is a step that a reader must follow and a test must reach.',
+        fix: 'Group the steps that belong together into a helper function.',
+        example: 'A PL/pgSQL function of 41 statements with a limit of 30 reports `function-statements`.',
+    },
+    'block-nesting': {
+        description: 'Blocks nest at most `limits.sql.max_block_nesting` levels deep in a function.',
+        why: 'Each level adds a condition that a reader must hold in mind for every line inside it.',
+        fix: 'Return early, or move the inner block into a helper function.',
+        example: 'An `IF` inside a `LOOP` inside an `IF` inside a `FOR` with a limit of 3 reports `block-nesting`.',
+    },
+    'function-parameters': {
+        description: 'A function takes at most `limits.sql.max_function_parameters` parameters.',
+        why: 'Callers pass long argument lists in the wrong order, and Postgres matches them by type, not by name.',
+        fix: 'Pass a composite type or a `jsonb` document, or split the function.',
+        example: 'A function of 9 parameters with a limit of 7 reports `function-parameters`.',
+    },
+} as const satisfies Readonly<Record<(typeof FUNCTION_SIZE_LIMITS)[number]['rule'], RuleExplanation>>;
 
 export const MIGRATION_ORDER_EXPLANATIONS = {
     [MIGRATION_RULES.order]: {

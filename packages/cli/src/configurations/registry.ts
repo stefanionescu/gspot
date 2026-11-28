@@ -101,6 +101,7 @@ import { BASH_UNUSED_FUNCTIONS_CHECKS } from '#cli/configurations/language/bash/
 import { STRUCTURE_IMPORT_RULES_CHECKS } from '#cli/configurations/general/structure/checks/import-rules.ts';
 import { DOCKER_DOCKERIGNORE_CHECKS } from '#cli/configurations/infrastructure/docker/checks/dockerignore.ts';
 import { DOCKER_INSTRUCTIONS_CHECKS } from '#cli/configurations/infrastructure/docker/checks/instructions.ts';
+import { POSTGRES_FUNCTION_SIZE_CHECKS } from '#cli/configurations/database/postgres/checks/functions/size.ts';
 import { ROW_LEVEL_SECURITY_CHECKS } from '#cli/configurations/database/postgres/checks/row-level-security.ts';
 import { STRUCTURE_EMPTY_FOLDERS_CHECKS } from '#cli/configurations/general/structure/checks/empty-folders.ts';
 import { checkGeneratorOutputs, GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/configurations/generator-outputs.ts';
@@ -161,6 +162,7 @@ export const CHECK_CODE = joinTables<CheckCode>([
     DEFINER_SEARCH_PATH_CHECKS,
     POSTGRES_EDITED_MIGRATIONS_CHECKS,
     FOREIGN_KEY_INDEXES_CHECKS,
+    POSTGRES_FUNCTION_SIZE_CHECKS,
     POSTGRES_GRANTS_CHECKS,
     POSTGRES_MIGRATION_ORDER_CHECKS,
     ROW_LEVEL_SECURITY_CHECKS,

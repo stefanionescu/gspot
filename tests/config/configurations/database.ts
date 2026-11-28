@@ -22,6 +22,33 @@ export const COMPOSITE_INDEX_CASES = [
     { columns: 'id, tenant_id, user_id', expected: ['foreign-key-index'] },
 ] as const;
 
+// function size
+export const FUNCTION_SIZE_LIMITS =
+    '[limits.sql]\nmax_function_lines = 7\nmax_function_statements = 4\nmax_block_nesting = 1\nmax_function_parameters = 2\n';
+export const FUNCTION_SIZE_FINDINGS = [
+    { line: 1, rule: 'function-lines', message: 'app.settle has 8 code lines, over the limit of 7.' },
+    { line: 1, rule: 'function-statements', message: 'app.settle has 5 statements, over the limit of 4.' },
+    { line: 1, rule: 'block-nesting', message: 'app.settle has 2 levels of nesting, over the limit of 1.' },
+    { line: 1, rule: 'function-parameters', message: 'app.settle has 3 parameters, over the limit of 2.' },
+] as const;
+export const FUNCTION_SIZE_SQL = `CREATE FUNCTION app.settle(p_one int, p_two int, p_three int) RETURNS int LANGUAGE plpgsql AS $$
+DECLARE
+    v_total int := 0;
+BEGIN
+    IF p_one > 0 THEN
+        FOR i IN 1..p_two LOOP
+            v_total := v_total + i;
+        END LOOP;
+    END IF;
+    v_total := v_total + p_three;
+    RETURN v_total;
+END $$;
+`;
+export const SMALL_SETTLE_SQL =
+    'CREATE OR REPLACE FUNCTION app.settle(p_one int, p_two int, p_three int) RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;\n';
+export const TWO_STATEMENT_SQL =
+    'CREATE FUNCTION app.pair() RETURNS int LANGUAGE sql AS $$\nSELECT 1;\nSELECT 2;\n$$;\n';
+
 // migrations
 export const FROZEN_MIGRATION_PATHS = ['db/V20240101__init.sql', 'db/V20240202__users.sql'] as const;
 export const FROZEN_MIGRATION_CASES = [

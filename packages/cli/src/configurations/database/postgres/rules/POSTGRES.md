@@ -69,6 +69,14 @@ Use the roles and schemas the application declares.
 - Avoid dynamic SQL. When the operation requires it, quote identifiers and values safely and constrain the input domain.
 - Raise exceptions with a meaningful SQLSTATE class when clients or tests branch on it.
 
+## Function bodies
+
+<!-- level: all -->
+
+- Keep a function within {setting:limits.sql.max_function_lines} code lines, {setting:limits.sql.max_function_statements}
+  statements, {setting:limits.sql.max_block_nesting} levels of nesting, and
+  {setting:limits.sql.max_function_parameters} parameters. Split a larger one into helper functions or a view.
+
 ## Tests
 
 - pgTAP tests cover schema, constraints, grants, triggers, RLS, functions, and other behavior a migration owns.

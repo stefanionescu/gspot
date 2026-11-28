@@ -39,6 +39,21 @@ test('a per-scope limit overrides a root language limit in the scope view', asyn
     expect(getLimit(scope.settings, 'max_file_lines', 'python')).toBe(100);
 });
 
+test('a SQL function may have 100 code lines, and the other SQL function limits are the general ones', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres'], { rules: true }),
+        'migration.sql': 'CREATE TABLE public.entries (id int);\n',
+    });
+    const session = await openSession(sandbox.path);
+    const { settings } = session.scopes[0]!;
+    expect({
+        lines: getLimit(settings, 'max_function_lines', 'sql'),
+        statements: getLimit(settings, 'max_function_statements', 'sql'),
+        nesting: getLimit(settings, 'max_block_nesting', 'sql'),
+        parameters: getLimit(settings, 'max_function_parameters', 'sql'),
+    }).toStrictEqual({ lines: 100, statements: 30, nesting: 3, parameters: 7 });
+});
+
 test('Postgres client schemas come from Supabase or from gspot.toml', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres'], POSTGRES_SCOPE_SETTINGS),

@@ -1,6 +1,6 @@
 import type { AlterTableCmd } from '@pgsql/types';
 import type { CheckFinding } from '#cli/types/engine/run.ts';
-import type { SqlFile, SqlStatement, SqlNodeFields } from '#cli/types/parsers.ts';
+import type { SqlFile, SqlStatement, BodyStatement, SqlNodeFields, PlpgsqlFunction } from '#cli/types/parsers.ts';
 
 export type SourceStatement = { path: string; offset: number; text: string };
 
@@ -62,4 +62,16 @@ export type DatabaseFunction = MigrationStatement & {
     definition: { migration: Migration; statement: SqlStatement<'CreateFunctionStmt'> } | undefined;
     callableByPublic: boolean;
     grants: FunctionGrant[];
+};
+
+// The first line is the file line where the body opens; PL/pgSQL counts the lines of a body from it.
+export type FunctionBody = Pick<DatabaseFunction, 'name' | 'trigger' | 'grants'> & {
+    migration: Migration;
+    statement: SqlStatement<'CreateFunctionStmt'>;
+    language: string | undefined;
+    body: BodyStatement | undefined;
+    firstLine: number;
+    plpgsql: PlpgsqlFunction | undefined;
+    inputs: string[];
+    codeLines: number;
 };
