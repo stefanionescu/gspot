@@ -84,6 +84,47 @@ Use the roles and schemas the application declares.
 - Declare a variable that holds one literal `CONSTANT`.
 - A `WHEN OTHERS` handler re-raises the error, or puts `SQLERRM` and `SQLSTATE` in what it logs.
 - Give every function `SET search_path = ''` and a volatility: `IMMUTABLE`, `STABLE`, or `VOLATILE`.
+- Revoke `EXECUTE` from `PUBLIC` on every function, then grant it to the roles that call it.
+
+## Migration layout
+
+<!-- level: all -->
+
+Keep the sections of a migration in this order, and leave out the ones it does not need:
+
+1. Extensions, Schema, Roles, then Types.
+2. Check functions, then Tables.
+3. Internal functions, Trigger functions, then RPC functions.
+4. Views, Indexes, then Triggers.
+5. Row Level Security, Comments, then Grants.
+6. Rows, Buckets, Cron, Realtime, then Data API.
+
+Put each statement under the banner of its section. Only `SET` statements come before the first banner. A banner is
+three comment lines:
+
+```sql
+-- ============================================================================
+-- Tables
+-- ============================================================================
+```
+
+- Split a long section into topics with titles such as `Internal functions: Text`, and keep the topics of a section
+  next to each other.
+- Create each table with its columns and constraints. A migration never alters a table that it creates, except to turn
+  on row level security.
+- Put a function above Tables, under Check functions, only when a table of the migration calls it in a check, a
+  default, or a generated column.
+- A trigger function goes under Trigger functions, a function that clients call under RPC functions, and any other
+  function under Internal functions.
+- In Row Level Security, enable row level security on every table first, then write the policies, both in the order
+  that the migration creates the tables.
+- Order the Grants section as schema grants, table grants, function revokes, then function grants. Grant the
+  privileges of a table in the order `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, and
+  list granted columns in the order of the table.
+- Sort each run of `REVOKE` or `GRANT EXECUTE` lines by length, shortest first. A blank line or a comment ends a run.
+- When a list of columns, parameters, or argument types breaks across lines, put each item on its own line.
+- Name a policy `<role>_can_<action>_<subject>`, such as `shopper_can_read_orders`. The action is `read`, `insert`,
+  `update`, `delete`, or `manage` for `FOR ALL`, and `user` stands for the `authenticated` role.
 
 ## Tests
 
