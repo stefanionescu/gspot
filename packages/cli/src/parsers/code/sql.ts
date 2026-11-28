@@ -1,4 +1,5 @@
 import { remember } from '#cli/system/cache.ts';
+import { isTable } from '#cli/system/tables.ts';
 import type { Node, ParseResult } from '@pgsql/types';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { RunCache, TextRange } from '#cli/types/system.ts';
@@ -170,6 +171,21 @@ export function listNodeFields<Kind extends keyof SqlNodeFields>(
         const fields = findNodeFields(node, kind);
         return fields === undefined ? [] : [fields];
     });
+}
+
+/**
+Walk every node below a value of a parse tree, depth first, as pairs of the node kind and its fields.
+*/
+export function* walkSqlNodes(value: unknown): Generator<[string, Record<string, unknown>]> {
+    if (Array.isArray(value)) {
+        for (const node of value) yield* walkSqlNodes(node);
+        return;
+    }
+    if (!isTable(value)) return;
+    for (const [key, fields] of Object.entries(value)) {
+        if (isTable(fields)) yield [key, fields];
+        yield* walkSqlNodes(fields);
+    }
 }
 
 export function parseSqlFile(text: string, cache: RunCache): Promise<SqlFile> {

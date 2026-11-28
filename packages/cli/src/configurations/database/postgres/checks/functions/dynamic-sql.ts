@@ -1,8 +1,8 @@
 import { isTable } from '#cli/system/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { parseSqlFile } from '#cli/parsers/code/sql.ts';
 import { walkStatements } from '#cli/parsers/code/plpgsql.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
+import { parseSqlFile, walkSqlNodes } from '#cli/parsers/code/sql.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { DYNAMIC_SQL_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 import { readFunctionBodies } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
@@ -15,20 +15,8 @@ import {
     CONCATENATION_OPERATOR,
 } from '#cli/config/configurations/postgres.ts';
 
-function* walkNodes(value: unknown): Generator<[string, Record<string, unknown>]> {
-    if (Array.isArray(value)) {
-        for (const node of value) yield* walkNodes(node);
-        return;
-    }
-    if (!isTable(value)) return;
-    for (const [key, fields] of Object.entries(value)) {
-        if (isTable(fields)) yield [key, fields];
-        yield* walkNodes(fields);
-    }
-}
-
 function readStrings(value: unknown): string[] {
-    return walkNodes(value)
+    return walkSqlNodes(value)
         .filter(([key]) => key === 'String')
         .flatMap(([, fields]) => (typeof fields['sval'] === 'string' ? [fields['sval']] : []))
         .toArray();
@@ -53,7 +41,7 @@ function isJoinedText(key: string, fields: Record<string, unknown>): boolean {
 
 async function buildsJoinedText(expression: string, session: Session): Promise<boolean> {
     const { statements } = await parseSqlFile(`SELECT ${expression}`, session.cache);
-    return walkNodes(statements.map(({ fields }) => fields)).some(([key, fields]) => isJoinedText(key, fields));
+    return walkSqlNodes(statements.map(({ fields }) => fields)).some(([key, fields]) => isJoinedText(key, fields));
 }
 
 async function checkDynamicSql(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {

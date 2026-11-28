@@ -1,5 +1,17 @@
 // sections
 const BANNER_LINE = `-- ${'='.repeat(76)}`;
+export const CHECKED_TABLE_SQL = `${BANNER_LINE}
+-- Check functions
+${BANNER_LINE}
+
+CREATE FUNCTION app.is_short(p text) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$ SELECT length(p) < 10 $$;
+
+${BANNER_LINE}
+-- Tables
+${BANNER_LINE}
+
+CREATE TABLE app.items (id uuid, name text CHECK (app.is_short(name)));
+`;
 export const DATA_SECTIONS_SQL = `${BANNER_LINE}
 -- Tables
 ${BANNER_LINE}
@@ -160,6 +172,26 @@ export const SECTION_CASES = [
         name: 'a statement above the first banner',
         sql: `CREATE SCHEMA app;\n\n${BANNER_LINE}\n-- Tables\n${BANNER_LINE}\n\nCREATE TABLE app.items (id uuid);\n`,
         findings: [{ rule: 'misplaced-statement', text: 'CREATE SCHEMA' }],
+    },
+    {
+        name: 'a check function that no table calls',
+        sql: `${BANNER_LINE}\n-- Check functions\n${BANNER_LINE}\n\nCREATE FUNCTION app.is_short(p text) RETURNS boolean LANGUAGE sql AS $$ SELECT length(p) < 10 $$;\n\n${BANNER_LINE}\n-- Tables\n${BANNER_LINE}\n\nCREATE TABLE app.items (id uuid, name text);\n`,
+        findings: [{ rule: 'check-function', text: 'CREATE FUNCTION' }],
+    },
+    {
+        name: 'a change to a table that the migration creates',
+        sql: `${BANNER_LINE}\n-- Tables\n${BANNER_LINE}\n\nCREATE TABLE app.items (id uuid);\nALTER TABLE app.items ADD CONSTRAINT items_id_key UNIQUE (id);\n`,
+        findings: [{ rule: 'table-alteration', text: 'ADD CONSTRAINT' }],
+    },
+    {
+        name: 'row level security turned on after a policy',
+        sql: `${BANNER_LINE}\n-- Tables\n${BANNER_LINE}\n\nCREATE TABLE app.items (id uuid);\n\n${BANNER_LINE}\n-- Row Level Security\n${BANNER_LINE}\n\nCREATE POLICY reader_can_read_items ON app.items FOR SELECT TO reader USING (true);\nALTER TABLE app.items ENABLE ROW LEVEL SECURITY;\n`,
+        findings: [{ rule: 'row-security-order', text: 'ENABLE ROW LEVEL SECURITY' }],
+    },
+    {
+        name: 'policies out of the order of their tables',
+        sql: `${BANNER_LINE}\n-- Tables\n${BANNER_LINE}\n\nCREATE TABLE app.alpha (id uuid);\nCREATE TABLE app.beta (id uuid);\n\n${BANNER_LINE}\n-- Row Level Security\n${BANNER_LINE}\n\nALTER TABLE app.alpha ENABLE ROW LEVEL SECURITY;\nALTER TABLE app.beta ENABLE ROW LEVEL SECURITY;\nCREATE POLICY reader_can_read_beta ON app.beta FOR SELECT TO reader USING (true);\nCREATE POLICY reader_can_read_alpha ON app.alpha FOR SELECT TO reader USING (true);\n`,
+        findings: [{ rule: 'row-security-order', text: 'reader_can_read_alpha' }],
     },
     {
         name: 'a migration without banners',

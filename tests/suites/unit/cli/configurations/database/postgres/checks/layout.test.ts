@@ -5,6 +5,7 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 import {
     SECTION_CASES,
+    CHECKED_TABLE_SQL,
     DATA_SECTIONS_SQL,
     ORDERED_MIGRATION_SQL,
 } from '#tests/config/configurations/database/layout.ts';
@@ -14,6 +15,7 @@ const SETTINGS = buildSandboxSettings(['postgres'], { level: 'all' });
 test.each([
     { name: 'a migration in the order of its sections, with topics and a file header', sql: ORDERED_MIGRATION_SQL },
     { name: 'the data sections after the grants', sql: DATA_SECTIONS_SQL },
+    { name: 'a check function that a table calls', sql: CHECKED_TABLE_SQL },
 ])('sections passes $name', async ({ sql }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': SETTINGS, 'migrations/1_layout.sql': sql });
     expect(await runSandboxCheck(sandbox.path, 'postgres/sections')).toStrictEqual([]);

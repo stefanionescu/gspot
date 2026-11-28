@@ -123,6 +123,7 @@ export const TRIGGER_RETURN_TYPES: ReadonlySet<string> = new Set(['trigger', 'ev
 export const BANNER_LINE_MESSAGE = 'Write each banner line as `--`, a space, and 76 `=`.';
 export const BANNER_TITLE_MESSAGE = 'Give a section banner one title line.';
 export const BUCKETS_TABLE = 'storage.buckets';
+export const CHECK_FUNCTIONS_SECTION = 'Check functions';
 export const COMMENT_PREFIX = /^--[ \t]?/u;
 export const CRON_SCHEMA = 'cron';
 export const DATA_API_CHANNEL = 'pgrst';
@@ -194,6 +195,8 @@ export const PLACED_SECTIONS = {
 export const PREAMBLE_MESSAGE =
     'Put this statement under the banner of its section. Only SET statements come before the first banner.';
 export const PREAMBLE_STATEMENTS: ReadonlySet<string> = new Set(['VariableSetStmt']);
+export const ROW_SECURITY_FIRST_MESSAGE = 'Enable row level security on every table before the first policy.';
+export const ROW_SECURITY_SECTION = 'Row Level Security';
 export const ROW_SECURITY_SUBTYPES: ReadonlySet<string> = new Set([
     'AT_EnableRowSecurity',
     'AT_DisableRowSecurity',
@@ -209,6 +212,9 @@ export const SECTION_RULES = {
     order: 'section-order',
     empty: 'empty-section',
     misplaced: 'misplaced-statement',
+    checkFunction: 'check-function',
+    alteration: 'table-alteration',
+    rowSecurity: 'row-security-order',
 } as const;
 export const SECTION_TOPIC_SEPARATOR = ': ';
 // The sections that hold each kind of statement whose section its kind alone decides.
@@ -243,6 +249,7 @@ export const STATEMENT_SECTIONS = {
     CreatePublicationStmt: ['Realtime'],
     AlterPublicationStmt: ['Realtime'],
 } as const satisfies Readonly<Record<string, ReadonlyArray<(typeof MIGRATION_SECTIONS)[number]>>>;
+export const TABLE_ORDER_MESSAGE = 'Keep the tables of this section in the order that the migration creates them.';
 
 // trivial-functions check
 // These statements name a function without calling it, so a name in them is no place that uses the function.

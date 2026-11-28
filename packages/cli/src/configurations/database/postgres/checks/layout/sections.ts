@@ -9,6 +9,7 @@ import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
 import { SECTION_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 import { readMigrationLayout } from '#cli/configurations/database/postgres/checks/layout/banners.ts';
+import { listStatementFindings } from '#cli/configurations/database/postgres/checks/layout/statements.ts';
 
 import {
     readParsedMigrations,
@@ -186,6 +187,7 @@ async function checkSections(session: Session, planned: PlannedCheck): Promise<C
             ...listOrderFindings(migration, layout.sections),
             ...listEmptyFindings(migration, layout.sections),
             ...listPlacementFindings(migration, layout),
+            ...listStatementFindings(migration, layout),
         ];
     });
 }
