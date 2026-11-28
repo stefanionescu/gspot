@@ -4,8 +4,9 @@ import type { SqlStatement } from '#cli/types/parsers.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { Migration } from '#cli/types/configurations/database.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
+import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { qualifyName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import { rewriteMigration } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 import { readMigrationLayout } from '#cli/configurations/database/postgres/checks/layout/banners.ts';
 import { GRANT_ORDER_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
@@ -160,7 +161,7 @@ function listLengthFindings(migration: Migration, statements: readonly SqlStatem
             if (measureStatement(migration.text, statement) >= measureStatement(migration.text, previous)) return [];
             const kind = statement.kind === 'GrantStmt' && statement.fields.is_grant === true ? 'GRANT' : 'REVOKE';
             const message = `Sort this run of ${kind} statements by length, shortest first.`;
-            return [buildFinding(migration, statement, GRANT_ORDER_RULES.length, message)];
+            return [{ ...buildFinding(migration, statement, GRANT_ORDER_RULES.length, message), fixable: true }];
         }),
     );
 }
@@ -188,6 +189,42 @@ async function checkGrantOrder(session: Session, planned: PlannedCheck): Promise
     });
 }
 
+/**
+Sort each run of revokes and grants by length, shortest first, from the last run up so that the offsets of the runs
+above stay true. The text between the members of a run, a semicolon and a line break, stays as it is.
+*/
+function sortGrantRuns(migration: Migration): string {
+    const { text } = migration;
+    let sorted = text;
+    const runs = listGrantRuns(text, listGrantStatements(migration)).toReversed();
+    for (const run of runs) {
+        const [first, second] = run;
+        const last = run.at(-1);
+        const order = run.toSorted((one, other) => measureStatement(text, one) - measureStatement(text, other));
+        if (
+            first === undefined ||
+            second === undefined ||
+            last === undefined ||
+            order.every((statement, index) => statement === run[index])
+        )
+            continue;
+        const gap = text.slice(first.end, second.start);
+        const members = order.map((statement) => text.slice(statement.start, statement.end)).join(gap);
+        sorted = `${sorted.slice(0, first.start)}${members}${sorted.slice(last.end)}`;
+    }
+    return sorted;
+}
+
+async function fixGrantOrder(session: CheckSession, planned: PlannedCheck): Promise<string[]> {
+    const migrations = listUnfrozenMigrations(await readParsedMigrations(session, planned), planned);
+    const written = await Promise.all(
+        migrations.map(async (migration) =>
+            (await rewriteMigration(session, migration, sortGrantRuns, 'reordered')) ? [migration.path] : [],
+        ),
+    );
+    return written.flat();
+}
+
 export const POSTGRES_GRANT_ORDER_CHECKS: Readonly<Record<string, CheckCode>> = {
-    'postgres/grant-order': { check: checkGrantOrder, explanations: GRANT_ORDER_EXPLANATIONS },
+    'postgres/grant-order': { check: checkGrantOrder, fix: fixGrantOrder, explanations: GRANT_ORDER_EXPLANATIONS },
 };

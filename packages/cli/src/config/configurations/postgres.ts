@@ -102,6 +102,10 @@ export const GRANT_ALL_RULE = 'grant-all';
 export const PUBLIC_CALL_RULE = 'public-execute';
 export const TRIGGER_GRANT_RULE = 'trigger-execute-grant';
 
+// layout fixes
+// A parse tree keeps these positions, which a layout fix moves without changing what a statement does.
+export const POSITION_KEYS: ReadonlySet<string> = new Set(['location', 'stmt_location', 'stmt_len']);
+
 // migration-order check
 export const MIGRATION_RULES = { version: 'version', duplicateVersion: 'duplicate-version', order: 'order' } as const;
 export const MISSING_VERSION_MESSAGE = 'The file name starts with no version number.';
