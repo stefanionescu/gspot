@@ -128,7 +128,7 @@ const configurationTables = {
                     leftOut: 'repository',
                     configurations: ['postgres'],
                     description:
-                        'The last migration version that has run everywhere (none, all, or a version); Squawk and the grants check skip those migrations.',
+                        'The last migration version that has run everywhere (none, all, or a version); Squawk and the checks that ask for an edit to a migration skip those migrations.',
                 }),
             assume_in_transaction: z
                 .boolean()

@@ -1,7 +1,7 @@
 allowed_words = ["PostgreSQL", "Postgres"]
 
 [configuration]
-description = "Postgres migrations: the locking and breaking changes that Squawk reports, a fixed order, no edits to frozen migrations, row-level security, explicit grants, and an index under every foreign key."
+description = "Postgres migrations: the locking and breaking changes that Squawk reports, a fixed order, no edits to frozen migrations, row-level security, explicit grants, an index under every foreign key, the size and shape of functions, and at level all a fixed layout of sections, grants, lists, and policy names."
 requires = ["sql"]
 title = "Postgres"
 
