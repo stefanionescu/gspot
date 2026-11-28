@@ -85,6 +85,23 @@ export const MIGRATION_VERSION = /^V?(?<version>\d+(?:[._]\d+)*)/u;
 export const PRISMA_MIGRATION_FILE = 'migration.sql';
 export const SQUAWK_CHECK = 'postgres/squawk';
 
+// policy-names check
+// A policy names its action with these words, after the command it covers.
+export const POLICY_ACTIONS: Readonly<Record<string, string>> = {
+    select: 'read',
+    insert: 'insert',
+    update: 'update',
+    delete: 'delete',
+    all: 'manage',
+};
+export const POLICY_NAME_RULE = 'policy-name';
+export const POLICY_NAME_VERB = '_can_';
+export const POLICY_ROLE_JOINER = '_and_';
+// A policy name may write a role with this word, such as `user_can_read_cards` for the authenticated role.
+export const POLICY_ROLE_WORDS: Readonly<Record<string, string>> = { authenticated: 'user' };
+export const POLICY_SUBJECT_PATTERN = /^[a-z\d]+(?:_[a-z\d]+)*$/u;
+export const PUBLIC_ROLE = 'public';
+
 // row-level-security check
 export const IDENTITY_CALL_MESSAGE =
     'Wrap this identity call in `(select ...)`, so that the planner evaluates it once per statement.';

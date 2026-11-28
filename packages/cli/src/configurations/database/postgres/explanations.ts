@@ -7,6 +7,7 @@ import {
     SECTION_RULES,
     GRANT_ALL_RULE,
     MIGRATION_RULES,
+    POLICY_NAME_RULE,
     DRIFT_GUARD_RULE,
     DYNAMIC_SQL_RULE,
     PUBLIC_CALL_RULE,
@@ -216,6 +217,17 @@ export const TRIVIAL_FUNCTION_EXPLANATIONS = {
         fix: 'Move its code into the one place that calls it, and drop the function in a new migration.',
         example:
             'A one-line `app.double(p int)` that only `app.total()` calls reports `trivial-function`. Write `p * 2` in `app.total()`.',
+    },
+} as const satisfies RuleExplanations;
+
+export const POLICY_NAME_EXPLANATIONS = {
+    [POLICY_NAME_RULE]: {
+        description:
+            'A policy is named `<role>_can_<action>_<subject>`: its role, `read`, `insert`, `update`, `delete`, or `manage` for `FOR ALL`, and what it guards. `user` may stand for the `authenticated` role.',
+        why: 'A name that says who may do what lets a reader find the policy of a role and an action without reading its expressions.',
+        fix: 'Rename the policy in the migration that creates it, or with `ALTER POLICY ... RENAME TO` in a new migration.',
+        example:
+            '`CREATE POLICY reads_orders ON app.orders FOR SELECT TO shopper ...` reports `policy-name`. Name it `shopper_can_read_orders`.',
     },
 } as const satisfies RuleExplanations;
 

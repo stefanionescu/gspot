@@ -1,3 +1,47 @@
+// policy names
+export const POLICY_NAME_CASES = [
+    {
+        name: 'a role, its action, and the table it guards',
+        sql: 'CREATE POLICY shopper_can_read_orders ON app.orders FOR SELECT TO shopper USING (true);\n',
+        reported: false,
+    },
+    {
+        name: 'user for the authenticated role on a FOR ALL policy',
+        sql: 'CREATE POLICY user_can_manage_cards ON app.cards FOR ALL TO authenticated USING (true);\n',
+        reported: false,
+    },
+    {
+        name: 'the authenticated role written as itself',
+        sql: 'CREATE POLICY authenticated_can_update_profiles ON app.profiles FOR UPDATE TO authenticated USING (true);\n',
+        reported: false,
+    },
+    {
+        name: 'two roles joined in the order of TO',
+        sql: 'CREATE POLICY shopper_and_reader_can_read_orders ON app.orders FOR SELECT TO shopper, reader USING (true);\n',
+        reported: false,
+    },
+    {
+        name: 'a name without the template',
+        sql: 'CREATE POLICY reads_orders ON app.orders FOR SELECT TO shopper USING (true);\n',
+        reported: true,
+    },
+    {
+        name: 'an action that the command does not take',
+        sql: 'CREATE POLICY shopper_can_write_orders ON app.orders FOR SELECT TO shopper USING (true);\n',
+        reported: true,
+    },
+    {
+        name: 'a role that the policy does not name',
+        sql: 'CREATE POLICY reader_can_read_orders ON app.orders FOR SELECT TO shopper USING (true);\n',
+        reported: true,
+    },
+    {
+        name: 'one of two roles',
+        sql: 'CREATE POLICY shopper_can_read_orders ON app.orders FOR SELECT TO shopper, reader USING (true);\n',
+        reported: true,
+    },
+] as const;
+
 // sections
 const BANNER_LINE = `-- ${'='.repeat(76)}`;
 export const CHECKED_TABLE_SQL = `${BANNER_LINE}

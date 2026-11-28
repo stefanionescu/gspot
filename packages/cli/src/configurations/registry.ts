@@ -97,6 +97,7 @@ import { POSTGRES_SECTIONS_CHECKS } from '#cli/configurations/database/postgres/
 import { GSPOT_GENERATED_FILES_CHECKS } from '#cli/configurations/general/gspot/checks/generated-files.ts';
 import { GSPOT_UNMATCHED_PATHS_CHECKS } from '#cli/configurations/general/gspot/checks/unmatched-paths.ts';
 import { STRUCTURE_BARE_BLOCKS_CHECKS } from '#cli/configurations/general/structure/checks/bare-blocks.ts';
+import { POSTGRES_POLICY_NAMES_CHECKS } from '#cli/configurations/database/postgres/checks/policy-names.ts';
 import { DOCKER_TRIVY_IMAGE_CHECKS } from '#cli/configurations/infrastructure/docker/checks/trivy-image.ts';
 import { BASH_UNREAD_ARGUMENTS_CHECKS } from '#cli/configurations/language/bash/checks/unread-arguments.ts';
 import { BASH_UNUSED_FUNCTIONS_CHECKS } from '#cli/configurations/language/bash/checks/unused-functions.ts';
@@ -174,6 +175,7 @@ export const CHECK_CODE = joinTables<CheckCode>([
     POSTGRES_FUNCTION_SIZE_CHECKS,
     POSTGRES_GRANTS_CHECKS,
     POSTGRES_MIGRATION_ORDER_CHECKS,
+    POSTGRES_POLICY_NAMES_CHECKS,
     POSTGRES_SECTIONS_CHECKS,
     POSTGRES_TRIVIAL_FUNCTIONS_CHECKS,
     ROW_LEVEL_SECURITY_CHECKS,
