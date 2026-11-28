@@ -1,8 +1,9 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { LAYOUT_FIXED_SQL, LAYOUT_UNFIXED_SQL } from '#tests/config/integration/general.ts';
 import { spawnGspot, runGspotStep, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 const UNWRAPPED_MIGRATION_SQL = `SET lock_timeout = '5s';
@@ -46,4 +47,17 @@ test("Squawk uses each scope's assume_in_transaction setting", async () => {
     );
     const corrected = await spawnGspot(sandbox.path, command);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
+});
+
+test('the migration layout fixes write SQL that SQLFluff accepts', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres'], { level: 'all', tables: '[format]\nprint_width = 80\n' }),
+        'migrations/1_layout.sql': LAYOUT_UNFIXED_SQL,
+    });
+    await runGspotStep({ root: sandbox.path, run: spawnGspot }, ['install']);
+    const only = ['--only', 'postgres/list-layout,postgres/grant-order,sql/sqlfluff', '--json'];
+    await spawnGspot(sandbox.path, ['check', '--fix', ...only]);
+    expect(await readFile(join(sandbox.path, 'migrations/1_layout.sql'), 'utf8')).toBe(LAYOUT_FIXED_SQL);
+    const checked = await spawnGspot(sandbox.path, ['check', ...only]);
+    expect(checked.code, checked.stdout + checked.stderr).toBe(0);
 });

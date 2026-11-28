@@ -53,6 +53,25 @@ export const NPM_PROJECT_ROOT_PACKAGE = {
 } as const;
 export const NPM_REGISTRY_TOKEN = 'synthetic-package-install-token';
 
+// postgres layout
+const LAYOUT_BANNER = `-- ${'='.repeat(76)}\n-- Grants\n-- ${'='.repeat(76)}\n\n`;
+export const LAYOUT_FIXED_SQL = `${LAYOUT_BANNER}GRANT INSERT (
+    id,
+    name,
+    price,
+    created_at,
+    updated_at
+) ON TABLE app.items TO editor;
+
+REVOKE ALL ON FUNCTION app.a() FROM public;
+REVOKE ALL ON FUNCTION app.longer_name() FROM public;
+`;
+export const LAYOUT_UNFIXED_SQL = `${LAYOUT_BANNER}GRANT INSERT (id, name, price, created_at, updated_at) ON TABLE app.items TO editor;
+
+REVOKE ALL ON FUNCTION app.longer_name() FROM public;
+REVOKE ALL ON FUNCTION app.a() FROM public;
+`;
+
 // secrets
 export const API_TOKEN = ['n3K5p7R9', 't2V4w6Y8', 'z1A3c5E7', 'g9I2m4O6'].join('');
 
