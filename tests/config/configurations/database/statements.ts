@@ -83,6 +83,36 @@ export const STATEMENT_LAYOUT_CASES = [
         rules: ['check-layout'],
         fixed: "CREATE DOMAIN app.code AS text CHECK (\n    VALUE ~ '^[A-Z]{3}-[0-9]{4}-[A-Z]{2}-[0-9]{6}-[A-Z0-9]{8}$'\n);\n",
     },
+    {
+        name: 'one row beside its INSERT',
+        sql: "INSERT INTO app.items (id, name) VALUES (1, 'one');\n",
+        rules: ['values-layout'],
+        fixed: "INSERT INTO app.items (id, name)\nVALUES (1, 'one');\n",
+    },
+    {
+        name: 'packed rows',
+        sql: "INSERT INTO app.items (id, name) VALUES (1, 'one'), (2, 'two');\n",
+        rules: ['values-layout'],
+        fixed: "INSERT INTO app.items (id, name)\nVALUES\n(1, 'one'),\n(2, 'two');\n",
+    },
+    {
+        name: 'indented rows',
+        sql: "INSERT INTO app.items (id, name)\nVALUES\n    (1, 'one'),\n    (2, 'two');\n",
+        rules: ['values-layout'],
+        fixed: "INSERT INTO app.items (id, name)\nVALUES\n(1, 'one'),\n(2, 'two');\n",
+    },
+    {
+        name: 'one row past the print width',
+        sql: "INSERT INTO app.items (id, name, note) VALUES (1, 'one', 'a note that is long enough to pass the print width of the file');\n",
+        rules: ['values-layout'],
+        fixed: "INSERT INTO app.items (id, name, note)\nVALUES (\n    1,\n    'one',\n    'a note that is long enough to pass the print width of the file'\n);\n",
+    },
+    {
+        name: 'a long row among short ones, before ON CONFLICT',
+        sql: "INSERT INTO app.items (id, name, note) VALUES (1, 'one', 'short'), (2, 'two', 'a note that is long enough to pass the print width of the migration file'), (3, 'three', 'short') ON CONFLICT (id) DO NOTHING;\n",
+        rules: ['values-layout'],
+        fixed: "INSERT INTO app.items (id, name, note)\nVALUES\n(1, 'one', 'short'),\n(\n    2,\n    'two',\n    'a note that is long enough to pass the print width of the migration file'\n),\n(3, 'three', 'short') ON CONFLICT (id) DO NOTHING;\n",
+    },
 ] as const;
 export const STATEMENT_LAYOUT_PASSES = [
     {
@@ -105,6 +135,11 @@ export const STATEMENT_LAYOUT_PASSES = [
     {
         name: 'a CHECK that holds a comment',
         sql: 'CREATE TABLE app.items (\n    price integer CHECK (\n        price > 0 -- Free items have no row.\n    )\n);\n',
+    },
+    { name: 'rows flush left', sql: "INSERT INTO app.items (id, name)\nVALUES\n(1, 'one'),\n(2, 'two');\n" },
+    {
+        name: 'a value that spans lines',
+        sql: "INSERT INTO app.patterns (pattern)\nVALUES ('^[a-z]+' ||\n    '[0-9]+$');\n",
     },
     {
         name: 'a trigger that holds a comment',

@@ -132,6 +132,8 @@ three comment lines:
   start each privilege on its own line, flush left, with `ON` and the roles on the last line.
 - Write a `CHECK` on one line when it fits the print width. Otherwise, end the line with `CHECK (`, put each condition
   on its own line one step deeper with `AND` or `OR` first, and close with `)` at the indent of the opening line.
+- Start the `VALUES` of an `INSERT` on their own line. Keep one row beside `VALUES`, or put several rows one per line,
+  flush left. Break a row past the print width one value per line, one step deeper.
 - Write a list of columns, parameters, or argument types on one line when that line fits the print width. Otherwise,
   put each item on its own line.
 - Name a policy `<role>_can_<action>_<subject>`, such as `shopper_can_read_orders`. The action is `read`, `insert`,

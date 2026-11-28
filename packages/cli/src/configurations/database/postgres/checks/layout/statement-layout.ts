@@ -4,6 +4,7 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { canLayOut } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 import type { Migration, LayoutEdit, LayoutFormat } from '#cli/types/configurations/database.ts';
+import { listValuesEdits } from '#cli/configurations/database/postgres/checks/layout/value-rows.ts';
 import { listCheckEdits } from '#cli/configurations/database/postgres/checks/layout/check-constraints.ts';
 import { STATEMENT_LAYOUT_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 
@@ -40,6 +41,7 @@ function listLayoutEdits(migration: Migration, format: LayoutFormat): LayoutEdit
     return migration.statements.flatMap((statement) => [
         ...(canLayOut(text.slice(statement.start, statement.end)) ? listClauseEdits(text, statement, format) : []),
         ...listCheckEdits(text, statement, format),
+        ...listValuesEdits(text, statement, format),
     ]);
 }
 

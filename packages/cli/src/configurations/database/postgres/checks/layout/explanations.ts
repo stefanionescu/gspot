@@ -87,6 +87,13 @@ export const STATEMENT_LAYOUT_EXPLANATIONS = {
         fix: 'Run `gspot check --fix`. The `AND` of a `BETWEEN` stays with it, and a `CHECK` that holds a comment keeps its layout.',
         example: '`CHECK (\n    price > 0\n    AND price < 1000\n)` reports `check-layout`, as it fits on one line.',
     },
+    [STATEMENT_LAYOUT_RULES.values]: {
+        description:
+            'The `VALUES` of an `INSERT` start their own line. One row stays beside `VALUES`; several rows take a line each, flush left. A row past the print width puts each value on its own line, one step deeper.',
+        why: 'One row per line shows each inserted row at a glance, and SQLFluff refuses the rows indented.',
+        fix: 'Run `gspot check --fix`. An `INSERT` whose values hold a comment, or a value that spans lines, keeps its layout.',
+        example: "`INSERT INTO app.items (id, name) VALUES (1, 'one'), (2, 'two');` reports `values-layout`.",
+    },
 } as const satisfies RuleExplanations;
 
 const SECTION_ORDER =

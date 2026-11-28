@@ -69,6 +69,11 @@ export const GRANT_TARGET_MESSAGE = 'Write one statement for each object of this
 export const GRANT_ON = /\bON\b/iu;
 export const GRANTEE_START = /\b(?:TO|FROM)\b/iu;
 export const TOP_COMMA = /,\s*/gu;
+// Two rows of VALUES have a comma and white space between them.
+export const ROW_GAP = /^\s*,\s*$/u;
+export const VALUES_LAYOUT_MESSAGE =
+    'Start VALUES on its own line, with one row per line flush left, and break a long row one value per line.';
+export const VALUES_WORD = /\bVALUES\b/iu;
 const POLICY_LAYOUT_MESSAGE =
     'Put each clause of this policy on its own line, flush left, with FOR and TO on one line.';
 export const STATEMENT_LAYOUT_RULES = {
@@ -77,6 +82,7 @@ export const STATEMENT_LAYOUT_RULES = {
     grantTarget: 'grant-object',
     policy: 'policy-layout',
     trigger: 'trigger-layout',
+    values: 'values-layout',
 } as const;
 const TRIGGER_LAYOUT_MESSAGE = 'Put each clause of this trigger on its own line, flush left.';
 // The words that start a clause on its own line, with the group of each. A word of the group of the clause before it

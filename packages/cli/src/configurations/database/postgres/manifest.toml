@@ -188,7 +188,7 @@ level = "all"
 name = "statement-layout"
 runs = "scope"
 stage = "commit"
-summary = "Checks the layout of the triggers, policies, grants, and CHECK constraints in the migrations after the frozen ones: each clause of a trigger or a policy on its own line, flush left, one object per grant, and a grant or a CHECK on one line when it fits the print width."
+summary = "Checks the layout of the triggers, policies, grants, CHECK constraints, and VALUES in the migrations after the frozen ones: each clause of a trigger or a policy on its own line, flush left, one object per grant, a grant or a CHECK on one line when it fits the print width, and one row of VALUES per line."
 why = "One clause per line shows when a trigger fires and whom a policy serves at a glance, and SQLFluff refuses the clause lines indented."
 
 [[check]]
