@@ -84,6 +84,7 @@ Use the roles and schemas the application declares.
 - Declare a variable that holds one literal `CONSTANT`.
 - A `WHEN OTHERS` handler re-raises the error, or puts `SQLERRM` and `SQLSTATE` in what it logs.
 - Give every function `SET search_path = ''` and a volatility: `IMMUTABLE`, `STABLE`, or `VOLATILE`.
+- A procedure takes no volatility, and a procedure that commits or rolls back takes no `SET` clause.
 - Revoke `EXECUTE` from `PUBLIC` on every function, then grant it to the roles that call it.
 
 ## Migration layout

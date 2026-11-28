@@ -155,7 +155,7 @@ level = "all"
 name = "function-declarations"
 runs = "scope"
 stage = "commit"
-summary = "Checks that every function sets its search_path, and that every function other than a trigger function declares its volatility."
+summary = "Checks that every function sets its search_path, and that every function other than a trigger function or a procedure declares its volatility. A procedure that commits or rolls back needs no search_path."
 why = "A function that resolves names through the caller's search path runs the objects that the caller puts first, and Postgres calls an undeclared function again for every row."
 
 [[check]]

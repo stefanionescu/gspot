@@ -59,14 +59,30 @@ export const DECLARATION_PASSES = [
         ],
     },
     {
+        name: 'a procedure that commits, which takes no SET clause and no volatility',
+        migrations: [
+            'CREATE PROCEDURE app.archive() LANGUAGE plpgsql AS $$ BEGIN DELETE FROM app.items; COMMIT; END $$;\n',
+        ],
+    },
+    {
         name: 'a SECURITY DEFINER function, whose search_path postgres/definer-search-path checks',
         migrations: [
             'CREATE FUNCTION app.grant_it() RETURNS void LANGUAGE sql SECURITY DEFINER VOLATILE AS $$ SELECT 1 $$;\n',
         ],
     },
 ] as const;
-export const LABEL_FUNCTION_SQL =
-    'CREATE FUNCTION app.label(p int) RETURNS text LANGUAGE sql AS $$ SELECT p::text $$;\n';
+export const DECLARATION_REPORTS = [
+    {
+        name: 'a function without search_path and without volatility',
+        sql: 'CREATE FUNCTION app.label(p int) RETURNS text LANGUAGE sql AS $$ SELECT p::text $$;\n',
+        rules: ['search-path', 'volatility'],
+    },
+    {
+        name: 'a procedure without search_path that does not commit, which needs no volatility',
+        sql: 'CREATE PROCEDURE app.archive() LANGUAGE plpgsql AS $$ BEGIN DELETE FROM app.items; END $$;\n',
+        rules: ['search-path'],
+    },
+] as const;
 
 // function shape
 export const SHAPE_CASES = [

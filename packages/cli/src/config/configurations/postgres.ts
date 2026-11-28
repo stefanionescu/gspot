@@ -24,6 +24,8 @@ export const FOREIGN_KEY_INDEX_RULE = 'foreign-key-index';
 
 // function-declarations check
 export const FUNCTION_DECLARATION_RULES = { searchPath: 'search-path', volatility: 'volatility' } as const;
+// The PL/pgSQL statements that end a transaction. Postgres refuses them in a procedure that has a SET clause.
+export const TRANSACTION_CONTROL_KINDS: ReadonlySet<string> = new Set(['commit', 'rollback']);
 
 // function-shape check
 export const CAUGHT_ERROR_WORDS = /(?<![\w$])(?:sqlerrm|sqlstate)(?![\w$])/iu;
