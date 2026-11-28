@@ -1,11 +1,12 @@
 import { remember } from '#cli/system/cache.ts';
 import { isTable } from '#cli/system/tables.ts';
-import type { RunCache } from '#cli/types/system.ts';
 import { plpgsqlResultSchema } from '#cli/schemas/parsers.ts';
+import type { RunCache, TextRange } from '#cli/types/system.ts';
 import { blankText, replaceRanges } from '#cli/system/text/positions.ts';
 import { listSqlTokens, findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 
 import type {
+    PlacedQuery,
     SqlStatement,
     PlpgsqlCatch,
     BodyStatement,
@@ -14,11 +15,14 @@ import type {
     PlpgsqlStatement,
 } from '#cli/types/parsers.ts';
 import {
+    NOT_WHITE_SPACE,
+    QUERY_SPACE_RUN,
     BARE_BLOCK_LINE,
     ASSIGNMENT_TARGET,
     DISCARDED_QUERY_WORD,
     PLPGSQL_QUERY_FIELDS,
     DISCARDED_QUERY_SHIFT,
+    PLPGSQL_FILLING_KINDS,
     PLPGSQL_DYNAMIC_FIELDS,
     PLPGSQL_NUMBERED_READS,
     PLPGSQL_VARIABLE_KINDS,
@@ -209,17 +213,40 @@ function matchesQuery(text: string, start: number, query: string, skipped: numbe
     return true;
 }
 
-function placeQuery(text: string, body: BodyStatement, from: number, statement: PlpgsqlStatement): BodyStatement[] {
-    const { query } = statement;
-    if (query === undefined) return [];
+/**
+List the source text that a placed query leaves blank, such as its INTO target: in each run of spaces of the query, the
+range from the first to the last source character that is not white space.
+*/
+function listBlankedRanges(text: string, start: number, query: string): TextRange[] {
+    return query
+        .matchAll(QUERY_SPACE_RUN)
+        .flatMap(({ index, 0: run }) => {
+            const source = text.slice(start + index, start + index + run.length);
+            const first = source.search(NOT_WHITE_SPACE);
+            if (first === -1) return [];
+            return [{ start: start + index + first, end: start + index + source.trimEnd().length }];
+        })
+        .toArray();
+}
+
+/**
+Find the file offset where the query of a statement starts, from the line where the statement starts.
+*/
+function findQueryStart(
+    text: string,
+    body: BodyStatement,
+    from: number,
+    statement: PlpgsqlStatement,
+): number | undefined {
+    const { query = '' } = statement;
     const isDiscarded = statement.kind === 'perform';
     const end = body.start + body.text.length;
     for (let at = from; at < end; at += 1) {
         if (isDiscarded && !DISCARDED_QUERY_WORD.test(text.slice(at, at + 'PERFORM '.length))) continue;
         const start = isDiscarded ? at + DISCARDED_QUERY_SHIFT : at;
-        if (matchesQuery(text, start, query, isDiscarded ? 'SELECT'.length : 0)) return [{ start, text: `${query};` }];
+        if (matchesQuery(text, start, query, isDiscarded ? 'SELECT'.length : 0)) return start;
     }
-    return [];
+    return undefined;
 }
 
 /**
@@ -289,22 +316,28 @@ export async function listBodyStatements(
     text: string,
     statement: SqlStatement<'CreateFunctionStmt'>,
     cache: RunCache,
-): Promise<BodyStatement[]> {
+): Promise<PlacedQuery[]> {
     const body = findFunctionBody(text, statement);
     if (body === undefined) return [];
     const language = readFunctionLanguage(statement);
     if (language === 'sql') {
         const query = body.text.trimEnd();
-        return [{ start: body.start, text: query.endsWith(';') ? query : `${query};` }];
+        // The queries of a SQL function fill its result by position, or end unread.
+        return [{ start: body.start, text: query.endsWith(';') ? query : `${query};`, fills: true, blanked: [] }];
     }
     if (language !== 'plpgsql') return [];
     const parsed = await parsePlpgsql(text.slice(statement.start, statement.end), cache);
     if (parsed === undefined) return [];
     const lineStarts = listLineStarts(text, body);
     return walkStatements(parsed.body)
-        .flatMap((child) => {
-            const from = lineStarts[child.line - 1];
-            return from === undefined ? [] : placeQuery(text, body, from, child);
+        .flatMap((child): PlacedQuery[] => {
+            const { query, kind, targets, line } = child;
+            const from = lineStarts[line - 1];
+            const start =
+                from === undefined || query === undefined ? undefined : findQueryStart(text, body, from, child);
+            if (start === undefined || query === undefined) return [];
+            const isFills = PLPGSQL_FILLING_KINDS.has(kind) || (kind === 'execsql' && targets.length > 0);
+            return [{ start, text: `${query};`, fills: isFills, blanked: listBlankedRanges(text, start, query) }];
         })
         .toArray();
 }

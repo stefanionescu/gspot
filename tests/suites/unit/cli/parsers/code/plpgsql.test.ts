@@ -15,6 +15,7 @@ import {
     PLPGSQL_VARIABLES,
     PLPGSQL_CODE_LINES,
     UNDECLARED_LOOP_SQL,
+    PLPGSQL_PLACED_USES,
     PLPGSQL_FUNCTION_SQL,
     SQL_LANGUAGE_FUNCTION,
     PLPGSQL_TOP_STATEMENTS,
@@ -67,10 +68,23 @@ test('the SQL statements of a PL/pgSQL body keep their file positions', async ()
     ).toStrictEqual([...PLPGSQL_BODY_STATEMENTS]);
 });
 
+test('each placed query says whether it fills variables, and which source text it leaves blank', async () => {
+    const statement = await readFunction(PLPGSQL_FUNCTION_SQL);
+    const placed = await listBodyStatements(PLPGSQL_FUNCTION_SQL, statement, createRunCache(process.cwd()));
+    expect(
+        placed.map(({ fills, blanked }) => ({
+            fills,
+            blanked: blanked.map(({ start, end }) => PLPGSQL_FUNCTION_SQL.slice(start, end)),
+        })),
+    ).toStrictEqual(PLPGSQL_PLACED_USES.map(({ fills, blanked }) => ({ fills, blanked: [...blanked] })));
+});
+
 test('a SQL function body is one statement that ends with a semicolon', async () => {
     const statement = await readFunction(SQL_LANGUAGE_FUNCTION);
     const placed = await listBodyStatements(SQL_LANGUAGE_FUNCTION, statement, createRunCache(process.cwd()));
-    expect(placed).toStrictEqual([{ start: SQL_LANGUAGE_FUNCTION.indexOf('$$') + 2, text: ' SELECT 1;' }]);
+    expect(placed).toStrictEqual([
+        { start: SQL_LANGUAGE_FUNCTION.indexOf('$$') + 2, text: ' SELECT 1;', fills: true, blanked: [] },
+    ]);
 });
 
 test('code lines leave out blank lines, comments, and bare DECLARE, BEGIN, and END lines', async () => {

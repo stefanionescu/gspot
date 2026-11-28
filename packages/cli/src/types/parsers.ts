@@ -178,6 +178,10 @@ export type PlpgsqlFunction = { variables: PlpgsqlVariable[]; body: PlpgsqlState
 
 export type BodyStatement = { start: number; text: string };
 
+// A query of a function body at its file offset. It fills when its select list fills PL/pgSQL variables or the function
+// result by position. The blanked ranges hold the source text that the query leaves out, such as an INTO target.
+export type PlacedQuery = BodyStatement & { fills: boolean; blanked: TextRange[] };
+
 export type MatchedToken = Omit<SqlToken, 'start'>;
 
 export type KeyPath = ReadonlyArray<string | number>;

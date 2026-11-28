@@ -171,6 +171,16 @@ export const PLPGSQL_BODY_STATEMENTS = [
     { line: 28, column: 18, text: 'SELECT o.id' },
     { line: 31, column: 9, text: 'UPDATE app.orders SET note = p_note WHERE id = p_order_id;' },
 ] as const;
+// Whether each placed query fills variables or the function result, and the source text that it leaves blank.
+export const PLPGSQL_PLACED_USES = [
+    { fills: true, blanked: ['INTO v_total'] },
+    // A trailing INTO ends the query, so the query leaves no blank inside it.
+    { fills: true, blanked: [] },
+    { fills: true, blanked: [] },
+    { fills: true, blanked: [] },
+    { fills: true, blanked: [] },
+    { fills: false, blanked: [] },
+] as const;
 export const PLPGSQL_CODE_LINES = 25;
 // PL/pgSQL counts lines from the line where the body opens, which is line 5 of the file.
 export const PLPGSQL_VARIABLES = [

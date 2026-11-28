@@ -158,12 +158,15 @@ export const BARE_BLOCK_LINE = /^(?:declare|begin|end(?:\s*;)?)$/iu;
 // PERFORM runs a query and discards its rows. The parser hands its query back as SELECT, one character shorter.
 export const DISCARDED_QUERY_SHIFT = 'PERFORM'.length - 'SELECT'.length;
 export const DISCARDED_QUERY_WORD = /^perform\b/iu;
+export const NOT_WHITE_SPACE = /\S/u;
 export const PLPGSQL_DYNAMIC_FIELDS: Readonly<Record<string, string>> = {
     dynexecute: 'query',
     dynfors: 'query',
     return_query: 'dynquery',
     open: 'dynquery',
 };
+// The select list of these statements fills variables or the function result by position.
+export const PLPGSQL_FILLING_KINDS: ReadonlySet<string> = new Set(['perform', 'fors', 'return_query']);
 export const PLPGSQL_NUMBERED_READS = ['curvar', 'retvarno'] as const;
 export const PLPGSQL_IMPLICIT_VARIABLES: ReadonlySet<string> = new Set(['found', 'sqlstate', 'sqlerrm']);
 export const PLPGSQL_QUERY_FIELDS: Readonly<Record<string, string>> = {
@@ -173,6 +176,7 @@ export const PLPGSQL_QUERY_FIELDS: Readonly<Record<string, string>> = {
     fors: 'query',
 };
 export const PLPGSQL_STATEMENT_PREFIX = 'PLpgSQL_stmt_';
+export const QUERY_SPACE_RUN = / +/gu;
 export const PLPGSQL_VARIABLE_KINDS: ReadonlySet<string> = new Set(['PLpgSQL_var', 'PLpgSQL_rec']);
 
 // sql
