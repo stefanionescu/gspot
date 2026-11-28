@@ -48,18 +48,18 @@ export const EDITED_MIGRATION_EXPLANATIONS = {
 export const FUNCTION_DECLARATION_EXPLANATIONS = {
     [FUNCTION_DECLARATION_RULES.searchPath]: {
         description:
-            "Each function sets its search_path, such as `SET search_path = ''`. A procedure that commits or rolls back is exempt, because Postgres refuses transaction control in a procedure with a `SET` clause.",
+            "Each function sets its search_path, such as `SET search_path = ''`. Two kinds are exempt: a procedure that commits or rolls back, because Postgres refuses transaction control in a procedure with a `SET` clause, and a SQL function that the planner inlines, because a `SET` clause stops the inlining.",
         why: 'A function that resolves names through the search path of its caller runs the objects that the caller puts first.',
-        fix: "Add `SET search_path = ''` to the definition and qualify every name in the body, or run `ALTER FUNCTION ... SET search_path = ''` in a new migration.",
+        fix: "Add `SET search_path = ''` to the definition and qualify every name in the body, or run `ALTER FUNCTION ... SET search_path = ''` in a new migration. In a SQL function that the planner inlines, qualify every name instead.",
         example:
-            '`CREATE FUNCTION app.label(p int) ... AS $$ ... $$;` without `SET search_path` reports `search-path`.',
+            '`CREATE FUNCTION app.count_items() ... AS $$ SELECT count(*) FROM app.items $$;` without `SET search_path` reports `search-path`.',
     },
     [FUNCTION_DECLARATION_RULES.volatility]: {
         description:
             'Each function that is not a trigger function or a procedure declares `IMMUTABLE`, `STABLE`, or `VOLATILE`.',
         why: 'Postgres treats an undeclared function as `VOLATILE`, so it calls it again for every row and cannot use it in an index.',
         fix: 'Mark the function `IMMUTABLE` or `STABLE` when it only reads, and `VOLATILE` when it writes, or run `ALTER FUNCTION ... STABLE` in a new migration.',
-        example: '`CREATE FUNCTION app.label(p int) RETURNS text LANGUAGE sql AS $$ ... $$;` reports `volatility`.',
+        example: '`CREATE FUNCTION app.count_items() RETURNS bigint LANGUAGE sql AS $$ ... $$;` reports `volatility`.',
     },
 } as const satisfies RuleExplanations;
 

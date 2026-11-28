@@ -24,6 +24,22 @@ export const FOREIGN_KEY_INDEX_RULE = 'foreign-key-index';
 
 // function-declarations check
 export const FUNCTION_DECLARATION_RULES = { searchPath: 'search-path', volatility: 'volatility' } as const;
+// The planner inlines a set-returning SQL function only when it is STABLE or IMMUTABLE.
+export const INLINED_VOLATILITIES: ReadonlySet<string> = new Set(['stable', 'immutable']);
+// The planner inlines a scalar SQL function only when its SELECT holds none of these clauses.
+export const SCALAR_SELECT_CLAUSES = [
+    'distinctClause',
+    'fromClause',
+    'groupClause',
+    'havingClause',
+    'limitCount',
+    'limitOffset',
+    'sortClause',
+    'valuesLists',
+    'whereClause',
+    'windowClause',
+    'withClause',
+] as const;
 // The PL/pgSQL statements that end a transaction. Postgres refuses them in a procedure that has a SET clause.
 export const TRANSACTION_CONTROL_KINDS: ReadonlySet<string> = new Set(['commit', 'rollback']);
 

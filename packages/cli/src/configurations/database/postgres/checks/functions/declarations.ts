@@ -1,16 +1,26 @@
 import type { Session } from '#cli/types/tools.ts';
 import type { RunCache } from '#cli/types/system.ts';
+import type { SqlStatement } from '#cli/types/parsers.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import type { DatabaseFunction } from '#cli/types/configurations/database.ts';
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
-import { parsePlpgsql, walkStatements, readFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
+import { parseSqlFile, walkSqlNodes, findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import { FUNCTION_DECLARATION_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
-import { TRANSACTION_CONTROL_KINDS, FUNCTION_DECLARATION_RULES } from '#cli/config/configurations/postgres.ts';
+import { parsePlpgsql, walkStatements, findFunctionBody, readFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
+
+import {
+    INLINED_VOLATILITIES,
+    SCALAR_SELECT_CLAUSES,
+    TRANSACTION_CONTROL_KINDS,
+    FUNCTION_DECLARATION_RULES,
+} from '#cli/config/configurations/postgres.ts';
 
 type Definition = NonNullable<DatabaseFunction['definition']>;
+
+type SelectFields = SqlStatement<'SelectStmt'>['fields'];
 
 /**
 Tell whether the PL/pgSQL body of a definition commits or rolls back.
@@ -22,13 +32,58 @@ async function controlsTransactions({ migration, statement }: Definition, cache:
 }
 
 /**
+Tell whether a SELECT is one that the planner inlines as a scalar expression: one result, no subquery, no set
+operation, and none of the clauses that read rows, such as FROM.
+*/
+function isScalarSelect(select: SelectFields): boolean {
+    const { targetList = [], op } = select;
+    if (targetList.length !== 1 || (op !== undefined && op !== 'SETOP_NONE')) return false;
+    const hasSubquery = walkSqlNodes(targetList).some(([kind]) => kind === 'SubLink');
+    return !hasSubquery && SCALAR_SELECT_CLAUSES.every((clause) => select[clause] === undefined);
+}
+
+/**
+Read the one SELECT of a SQL function that is not STRICT, which the planner may inline. A function of another language,
+a STRICT one, and a body of another statement or of more than one statement have none.
+*/
+async function readInlineSelect(
+    { migration, statement }: Definition,
+    cache: RunCache,
+): Promise<SelectFields | undefined> {
+    const options = listNodeFields(statement.fields.options, 'DefElem');
+    const isStrict = options.some(
+        ({ defname, arg }) => defname === 'strict' && findNodeFields(arg, 'Boolean')?.boolval === true,
+    );
+    const body = findFunctionBody(migration.text, statement);
+    if (readFunctionLanguage(statement) !== 'sql' || isStrict || body === undefined) return undefined;
+    const { statements } = await parseSqlFile(body.text, cache);
+    const [select] = statements;
+    return select?.kind === 'SelectStmt' && statements.length === 1 ? select.fields : undefined;
+}
+
+/**
+Tell whether the planner inlines a SQL function into the query that calls it, which a SET clause stops. These are the
+conditions of the Postgres wiki: a function that is not STRICT, with a body of one SELECT, that is either set-returning
+and STABLE or IMMUTABLE, or scalar with a SELECT that isScalarSelect accepts. A SECURITY DEFINER function never gets
+here.
+*/
+async function isInlined(routine: DatabaseFunction, definition: Definition, cache: RunCache): Promise<boolean> {
+    const select = await readInlineSelect(definition, cache);
+    if (select === undefined) return false;
+    if (definition.statement.fields.returnType?.setof === true)
+        return INLINED_VOLATILITIES.has(routine.volatility ?? '');
+    return isScalarSelect(select);
+}
+
+/**
 Tell whether a function needs a SET search_path that it lacks. postgres/definer-search-path covers a SECURITY DEFINER
-function, and Postgres refuses COMMIT and ROLLBACK in a procedure that has a SET clause.
+function, Postgres refuses COMMIT and ROLLBACK in a procedure that has a SET clause, and a SET clause stops the planner
+from inlining a SQL function.
 */
 async function needsSearchPath(routine: DatabaseFunction, definition: Definition, cache: RunCache): Promise<boolean> {
     if (routine.definer || routine.path) return false;
-    if (definition.statement.fields.is_procedure !== true) return true;
-    return !(await controlsTransactions(definition, cache));
+    if (definition.statement.fields.is_procedure === true) return !(await controlsTransactions(definition, cache));
+    return !(await isInlined(routine, definition, cache));
 }
 
 async function listFunctionFindings(routine: DatabaseFunction, cache: RunCache): Promise<CheckFinding[]> {

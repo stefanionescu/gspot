@@ -59,6 +59,16 @@ export const DECLARATION_PASSES = [
         ],
     },
     {
+        name: 'a scalar SQL function that the planner inlines',
+        migrations: ['CREATE FUNCTION app.label(p int) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT p::text $$;\n'],
+    },
+    {
+        name: 'a set-returning SQL function that the planner inlines',
+        migrations: [
+            'CREATE FUNCTION app.list_ids(p int) RETURNS TABLE (id bigint) LANGUAGE sql STABLE AS $$ SELECT x.id FROM app.items AS x WHERE x.n = p $$;\n',
+        ],
+    },
+    {
         name: 'a procedure that commits, which takes no SET clause and no volatility',
         migrations: [
             'CREATE PROCEDURE app.archive() LANGUAGE plpgsql AS $$ BEGIN DELETE FROM app.items; COMMIT; END $$;\n',
@@ -74,8 +84,23 @@ export const DECLARATION_PASSES = [
 export const DECLARATION_REPORTS = [
     {
         name: 'a function without search_path and without volatility',
-        sql: 'CREATE FUNCTION app.label(p int) RETURNS text LANGUAGE sql AS $$ SELECT p::text $$;\n',
+        sql: 'CREATE FUNCTION app.count_items() RETURNS bigint LANGUAGE sql AS $$ SELECT count(*) FROM app.items $$;\n',
         rules: ['search-path', 'volatility'],
+    },
+    {
+        name: 'a STRICT set-returning SQL function, which the planner does not inline',
+        sql: 'CREATE FUNCTION app.list_ids(p int) RETURNS SETOF bigint LANGUAGE sql STABLE STRICT AS $$ SELECT x.id FROM app.items AS x WHERE x.n = p $$;\n',
+        rules: ['search-path'],
+    },
+    {
+        name: 'a scalar SQL function with a subquery, which the planner does not inline',
+        sql: 'CREATE FUNCTION app.next_n(p int) RETURNS int LANGUAGE sql STABLE AS $$ SELECT (SELECT max(x.n) FROM app.items AS x) + p $$;\n',
+        rules: ['search-path'],
+    },
+    {
+        name: 'a VOLATILE set-returning SQL function, which the planner does not inline',
+        sql: 'CREATE FUNCTION app.list_ids() RETURNS TABLE (id bigint) LANGUAGE sql VOLATILE AS $$ SELECT x.id FROM app.items AS x $$;\n',
+        rules: ['search-path'],
     },
     {
         name: 'a procedure without search_path that does not commit, which needs no volatility',
