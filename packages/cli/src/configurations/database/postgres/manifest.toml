@@ -73,12 +73,12 @@ why = "A client that reaches the schema reads and writes every row of a table wi
 [[check]]
 example = "The statement `GRANT ALL ON TABLE public.items TO app_reader;` reports a broad grant. If the role only reads rows, use `GRANT SELECT ON TABLE public.items TO app_reader;`."
 files = { extensions = [".sql"] }
-help = "Name the privileges the role needs, such as `SELECT` alone."
+help = "Name the privileges the role needs, such as `SELECT` alone. Revoke EXECUTE from PUBLIC on a SECURITY DEFINER function, and revoke each grant on a trigger function."
 name = "grants"
 runs = "scope"
 stage = "commit"
-summary = "Reports a migration that grants all privileges."
-why = "A full grant includes truncating the table, adding triggers, and each privilege a later Postgres adds, which nobody meant to give."
+summary = "Reports a migration that grants all privileges, a SECURITY DEFINER function that PUBLIC can run, and an EXECUTE grant on a trigger function."
+why = "A full grant includes privileges that nobody meant to give, a definer function that PUBLIC can run lets every role act with its owner's rights, and a grant on a trigger function lets clients call it directly."
 
 [[check]]
 example = "A `SECURITY DEFINER` function without a safe search path reports a finding. Add `SET search_path = ''` to the definition, and schema-qualify the objects in its body."

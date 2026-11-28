@@ -70,6 +70,8 @@ export const SQUAWK_ALL_LEVEL_ON = ['require-table-schema'] as const;
 // grants check
 export const GRANT_ALL_MESSAGE = 'GRANT ALL gives every privilege, present and future; name the privileges.';
 export const GRANT_ALL_RULE = 'grant-all';
+export const PUBLIC_CALL_RULE = 'public-execute';
+export const TRIGGER_GRANT_RULE = 'trigger-execute-grant';
 
 // migration-order check
 export const MIGRATION_RULES = { version: 'version', duplicateVersion: 'duplicate-version', order: 'order' } as const;

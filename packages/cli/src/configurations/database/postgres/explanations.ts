@@ -4,10 +4,13 @@ import type { RuleExplanation, RuleExplanations } from '#cli/types/tools.ts';
 import {
     FROZEN_RULE,
     POLICY_RULES,
+    GRANT_ALL_RULE,
     MIGRATION_RULES,
     DRIFT_GUARD_RULE,
     DYNAMIC_SQL_RULE,
+    PUBLIC_CALL_RULE,
     ROW_SECURITY_RULE,
+    TRIGGER_GRANT_RULE,
     FUNCTION_SHAPE_RULES,
     TRIVIAL_FUNCTION_RULE,
     type FUNCTION_SIZE_LIMITS,
@@ -123,6 +126,29 @@ export const FUNCTION_SIZE_EXPLANATIONS = {
         example: 'A function of 9 parameters with a limit of 7 reports `function-parameters`.',
     },
 } as const satisfies Readonly<Record<(typeof FUNCTION_SIZE_LIMITS)[number]['rule'], RuleExplanation>>;
+
+export const GRANT_EXPLANATIONS = {
+    [GRANT_ALL_RULE]: {
+        description: 'A migration names the privileges it grants instead of `ALL`.',
+        why: 'A full grant includes truncating the table, adding triggers, and each privilege a later Postgres adds.',
+        fix: 'Name the privileges that the role needs, such as `SELECT` alone.',
+        example: '`GRANT ALL ON TABLE public.items TO app_reader;` reports `grant-all`.',
+    },
+    [PUBLIC_CALL_RULE]: {
+        description: 'PUBLIC cannot run a `SECURITY DEFINER` function.',
+        why: 'Postgres lets every role run a new function, and a definer function runs with the rights of its owner.',
+        fix: 'Revoke EXECUTE from PUBLIC on the function, then grant it to the roles that call it.',
+        example:
+            '`CREATE FUNCTION app.promote(p uuid) ... SECURITY DEFINER ...` without `REVOKE EXECUTE ... FROM PUBLIC` reports `public-execute`.',
+    },
+    [TRIGGER_GRANT_RULE]: {
+        description: 'No role holds an EXECUTE grant on a trigger function.',
+        why: 'A trigger runs its function without the grant, so the grant only lets clients call the function directly.',
+        fix: 'Revoke the grant in a new migration.',
+        example:
+            '`GRANT EXECUTE ON FUNCTION app.touch() TO authenticated;` on a trigger function reports `trigger-execute-grant`.',
+    },
+} as const satisfies RuleExplanations;
 
 export const MIGRATION_ORDER_EXPLANATIONS = {
     [MIGRATION_RULES.order]: {
