@@ -141,7 +141,11 @@ function listSqlStatements(source: string, statements: NonNullable<ParseResult['
         byteOffset = location;
         if (statement.stmt === undefined) continue;
         const start = offset;
-        const nodes = Object.entries(statement.stmt).map(([kind, fields]) => ({ kind, fields, start }));
+        // A statement length of 0 means that the statement runs to the end of the text.
+        const length = statement.stmt_len ?? 0;
+        const end =
+            length === 0 ? source.length : start + bytes.subarray(location, location + length).toString('utf8').length;
+        const nodes = Object.entries(statement.stmt).map(([kind, fields]) => ({ kind, fields, start, end }));
         built.push(...(nodes as SqlStatement[]));
     }
     return built;

@@ -145,7 +145,7 @@ export type BlankedSql = { text: string; variables: TextRange[] };
 export type SqlNodeFields = { [Variant in SqlNode as keyof Variant]: Variant[keyof Variant] };
 
 export type SqlStatement<Kind extends keyof SqlNodeFields = keyof SqlNodeFields> = {
-    [Name in Kind]: { kind: Name; fields: SqlNodeFields[Name]; start: number };
+    [Name in Kind]: { kind: Name; fields: SqlNodeFields[Name]; start: number; end: number };
 }[Kind];
 
 export type SqlFile = {
@@ -154,6 +154,28 @@ export type SqlFile = {
     statements: SqlStatement[];
     error: { text: string; line: number; column: number } | undefined;
 };
+
+// The line of a variable or statement counts from the line where the function body opens, as PL/pgSQL counts it.
+export type PlpgsqlVariable = { name: string; line: number; constant: boolean; initial: string | undefined };
+
+export type PlpgsqlCatch = { conditions: string[]; line: number; statements: PlpgsqlStatement[] };
+
+export type PlpgsqlStatement = {
+    kind: string;
+    line: number;
+    expressions: string[];
+    targets: string[];
+    query: string | undefined;
+    dynamic: string | undefined;
+    raiseLevel: number | undefined;
+    stacked: boolean;
+    children: PlpgsqlStatement[];
+    catches: PlpgsqlCatch[];
+};
+
+export type PlpgsqlFunction = { variables: PlpgsqlVariable[]; body: PlpgsqlStatement[] };
+
+export type BodyStatement = { start: number; text: string };
 
 export type MatchedToken = Omit<SqlToken, 'start'>;
 

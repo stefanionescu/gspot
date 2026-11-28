@@ -21,6 +21,12 @@ test('SQL statement positions skip nested comments and count each Unicode charac
     ]);
 });
 
+test('each SQL statement ends before its semicolon, and the last one at the end of the text', async () => {
+    const text = 'SELECT 1;\nSELECT 2';
+    const parsed = await parseSqlFile(text, createRunCache(process.cwd()));
+    expect(parsed.statements.map(({ start, end }) => text.slice(start, end))).toStrictEqual(['SELECT 1', 'SELECT 2']);
+});
+
 test('psql commands and variables keep error positions and PostgreSQL casts', async () => {
     const text = [
         String.raw`\set account '前言'`,

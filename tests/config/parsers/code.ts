@@ -124,6 +124,66 @@ export const TRAP_CALLS = [
     { name: '_quoted', count: 0, line: 2, forwards: false },
 ] as const;
 
+// plpgsql
+export const PLPGSQL_FUNCTION_SQL = `CREATE FUNCTION app.sync_order(p_order_id uuid, p_note text DEFAULT NULL)
+RETURNS SETOF uuid
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+DECLARE
+    c_limit CONSTANT integer := 50;
+    v_total integer := 0;
+    v_id uuid;
+    r record;
+BEGIN
+    -- Count the orders first.
+    SELECT count(*)
+    INTO v_total
+    FROM app.orders AS o
+    WHERE o.id = p_order_id;
+    INSERT INTO app.audit (order_id)
+    VALUES (p_order_id)
+    RETURNING id INTO v_id;
+    PERFORM app.touch(v_id);
+    FOR r IN
+        SELECT o.id FROM app.orders AS o LIMIT c_limit
+    LOOP
+        IF r.id IS NULL THEN
+            CONTINUE;
+        END IF;
+    END LOOP;
+    RETURN QUERY SELECT o.id
+        FROM app.orders AS o;
+    BEGIN
+        UPDATE app.orders SET note = p_note WHERE id = p_order_id;
+    EXCEPTION
+        WHEN OTHERS THEN
+            RAISE WARNING 'update failed: %', SQLERRM;
+    END;
+END
+$$;
+`;
+export const PLPGSQL_BODY_STATEMENTS = [
+    { line: 13, column: 5, text: 'SELECT count(*)' },
+    { line: 17, column: 5, text: 'INSERT INTO app.audit (order_id)' },
+    { line: 20, column: 6, text: 'SELECT app.touch(v_id);' },
+    { line: 22, column: 9, text: 'SELECT o.id FROM app.orders AS o LIMIT c_limit;' },
+    { line: 28, column: 18, text: 'SELECT o.id' },
+    { line: 31, column: 9, text: 'UPDATE app.orders SET note = p_note WHERE id = p_order_id;' },
+] as const;
+export const PLPGSQL_CODE_LINES = 25;
+// PL/pgSQL counts lines from the line where the body opens, which is line 5 of the file.
+export const PLPGSQL_VARIABLES = [
+    { name: 'c_limit', line: 3, constant: true, initial: '50' },
+    { name: 'v_total', line: 4, constant: false, initial: '0' },
+    { name: 'v_id', line: 5, constant: false, initial: undefined },
+    { name: 'r', line: 6, constant: false, initial: undefined },
+] as const;
+export const PLPGSQL_TOP_STATEMENTS = ['execsql', 'execsql', 'perform', 'fors', 'return_query', 'block'] as const;
+export const UNDECLARED_LOOP_SQL =
+    'CREATE FUNCTION app.broken() RETURNS void LANGUAGE plpgsql AS $$ BEGIN FOR r IN SELECT 1 LOOP END LOOP; END $$;\n';
+export const SQL_LANGUAGE_FUNCTION = 'CREATE FUNCTION app.one() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;\n';
+
 // swift tags
 export const SWIFT_TAG_CASES = [
     {

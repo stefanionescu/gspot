@@ -152,6 +152,28 @@ export const COMPONENT_EXTENSION = /\.(?:vue|svelte|astro)$/u;
 export const SCRIPT_LANGUAGE_ATTRIBUTE = /\blang\s*=\s*["'](?<language>[^"']+)["']/u;
 export const TSX_LANGUAGES: readonly string[] = ['jsx', 'tsx', 'mtsx'];
 
+// plpgsql
+export const ASSIGNMENT_TARGET = /^[^:=]*(?::=|=)/u;
+export const BARE_BLOCK_LINE = /^(?:declare|begin|end(?:\s*;)?)$/iu;
+// PERFORM runs a query and discards its rows. The parser hands its query back as SELECT, one character shorter.
+export const DISCARDED_QUERY_SHIFT = 'PERFORM'.length - 'SELECT'.length;
+export const DISCARDED_QUERY_WORD = /^perform\b/iu;
+export const PLPGSQL_DYNAMIC_FIELDS: Readonly<Record<string, string>> = {
+    dynexecute: 'query',
+    dynfors: 'query',
+    return_query: 'dynquery',
+    open: 'dynquery',
+};
+export const PLPGSQL_IMPLICIT_VARIABLES: ReadonlySet<string> = new Set(['found', 'sqlstate', 'sqlerrm']);
+export const PLPGSQL_QUERY_FIELDS: Readonly<Record<string, string>> = {
+    execsql: 'sqlstmt',
+    perform: 'expr',
+    return_query: 'query',
+    fors: 'query',
+};
+export const PLPGSQL_STATEMENT_PREFIX = 'PLpgSQL_stmt_';
+export const PLPGSQL_VARIABLE_KINDS: ReadonlySet<string> = new Set(['PLpgSQL_var', 'PLpgSQL_rec']);
+
 // sql
 export const DOLLAR_TAG_BLOCKER = /[\p{L}\p{N}_$]/u;
 export const IDENTIFIER_START = /[A-Za-z_]/u;

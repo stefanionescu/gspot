@@ -164,3 +164,12 @@ export const pbxprojSchema = z.object({
     rootObject: z.string(),
     objects: z.record(z.string(), pbxRecordSchema),
 });
+
+const plpgsqlFunctionSchema = z.object({
+    datums: configTableSchema.array().default([]),
+    action: configTableSchema,
+});
+
+export const plpgsqlResultSchema = z.object({
+    plpgsql_funcs: z.object({ PLpgSQL_function: plpgsqlFunctionSchema }).array(),
+});
