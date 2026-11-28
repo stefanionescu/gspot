@@ -15,6 +15,34 @@ export const SECURITY_ALTERATIONS = [
     { change: 'RESET ALL', initial: "SECURITY DEFINER SET search_path = ''", unsafe: true },
 ] as const;
 
+// dynamic sql
+export const DYNAMIC_SQL_CASES = [
+    { name: 'text joined with ||', reported: true, statement: "EXECUTE 'DELETE FROM ' || p_table;" },
+    {
+        name: 'a value put into format() with %s',
+        reported: true,
+        statement: "EXECUTE format('DELETE FROM %s', p_table);",
+    },
+    {
+        name: 'a query of RETURN QUERY EXECUTE joined with ||',
+        reported: true,
+        statement: "RETURN QUERY EXECUTE 'SELECT 1 FROM ' || p_table;",
+    },
+    {
+        name: 'a name quoted by format() with %I',
+        reported: false,
+        statement: "EXECUTE format('DELETE FROM %I', p_table);",
+    },
+    {
+        name: 'a value passed with USING',
+        reported: false,
+        statement: "EXECUTE 'DELETE FROM app.items WHERE owner = $1' USING p_table;",
+    },
+    { name: 'a constant statement', reported: false, statement: "EXECUTE 'TRUNCATE app.items';" },
+] as const;
+export const DYNAMIC_SQL_FUNCTION = (statement: string): string =>
+    `CREATE FUNCTION app.purge(p_table text) RETURNS SETOF integer LANGUAGE plpgsql AS $$\nBEGIN\n    ${statement}\nEND $$;\n`;
+
 // function shape
 export const SHAPE_CASES = [
     {

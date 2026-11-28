@@ -6,11 +6,23 @@ import {
     POLICY_RULES,
     MIGRATION_RULES,
     DRIFT_GUARD_RULE,
+    DYNAMIC_SQL_RULE,
     ROW_SECURITY_RULE,
     FUNCTION_SHAPE_RULES,
     TRIVIAL_FUNCTION_RULE,
     type FUNCTION_SIZE_LIMITS,
 } from '#cli/config/configurations/postgres.ts';
+
+export const DYNAMIC_SQL_EXPLANATIONS = {
+    [DYNAMIC_SQL_RULE]: {
+        description:
+            'An EXECUTE in a function builds its SQL with `format()` and `%I` or `%L`, or passes values with `USING`.',
+        why: 'Text joined into SQL lets a value that holds a quote change the statement, which is SQL injection.',
+        fix: 'Write `format()` with `%I` for names and `%L` for values, or pass the values with `EXECUTE ... USING`.',
+        example:
+            "`EXECUTE 'SELECT * FROM ' || p_table;` reports `dynamic-sql`. Write `EXECUTE format('SELECT * FROM %I', p_table);`.",
+    },
+} as const satisfies RuleExplanations;
 
 export const EDITED_MIGRATION_EXPLANATIONS = {
     [FROZEN_RULE]: {

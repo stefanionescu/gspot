@@ -66,7 +66,8 @@ Use the roles and schemas the application declares.
   execute grant.
 - Grant schema usage only to roles that resolve objects in it, `SELECT` only for a real read path, and write access by
   column list.
-- Avoid dynamic SQL. When the operation requires it, quote identifiers and values safely and constrain the input domain.
+- Avoid dynamic SQL. When the operation requires it, build it with `format()` and `%I` for names and `%L` for values, or
+  pass values with `EXECUTE ... USING`, and constrain the input domain.
 - Raise exceptions with a meaningful SQLSTATE class when clients or tests branch on it.
 
 ## Function bodies

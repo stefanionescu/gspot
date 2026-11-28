@@ -116,6 +116,7 @@ import { POSTGRES_MIGRATION_ORDER_CHECKS } from '#cli/configurations/database/po
 import { GSPOT_CONFLICTING_CONFIGS_CHECKS } from '#cli/configurations/general/gspot/checks/conflicting-configs.ts';
 import { PASS_THROUGH_FOLDERS_CHECKS } from '#cli/configurations/general/structure/checks/pass-through-folders.ts';
 import { STRUCTURE_SHARED_PREFIXES_CHECKS } from '#cli/configurations/general/structure/checks/shared-prefixes.ts';
+import { POSTGRES_DYNAMIC_SQL_CHECKS } from '#cli/configurations/database/postgres/checks/functions/dynamic-sql.ts';
 import { DETECTED_CONFIGURATIONS_CHECKS } from '#cli/configurations/general/gspot/checks/detected-configurations.ts';
 import { PLACEHOLDER_DOCSTRINGS_CHECKS } from '#cli/configurations/language/python/checks/placeholder-docstrings.ts';
 import { POSTGRES_EDITED_MIGRATIONS_CHECKS } from '#cli/configurations/database/postgres/checks/edited-migrations.ts';
@@ -162,6 +163,7 @@ export const CHECK_CODE = joinTables<CheckCode>([
     NEXTJS_CHECKS,
     NGINX_CHECKS,
     DEFINER_SEARCH_PATH_CHECKS,
+    POSTGRES_DYNAMIC_SQL_CHECKS,
     POSTGRES_EDITED_MIGRATIONS_CHECKS,
     FOREIGN_KEY_INDEXES_CHECKS,
     POSTGRES_FUNCTION_SHAPE_CHECKS,

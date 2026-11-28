@@ -3,6 +3,14 @@ export const DEFINER_SEARCH_PATH_RULE = 'definer-search-path';
 export const SECURITY_DEFINER_MESSAGE =
     'This SECURITY DEFINER function sets no search_path. Set an explicit search_path so callers cannot choose the objects it accesses.';
 
+// dynamic-sql check
+export const CONCATENATION_OPERATOR = '||';
+export const DYNAMIC_SQL_MESSAGE =
+    'This EXECUTE builds SQL from joined text. Use format() with %I for names and %L for values, or pass values with EXECUTE ... USING.';
+export const DYNAMIC_SQL_RULE = 'dynamic-sql';
+export const FORMAT_FUNCTION = 'format';
+export const UNQUOTED_FORMAT = '%s';
+
 // edited-migrations check
 export const DRIFT_GUARD_MESSAGE =
     '`IF NOT EXISTS` hides schema drift. Use it only on `CREATE INDEX CONCURRENTLY`, which cannot run in a transaction.';

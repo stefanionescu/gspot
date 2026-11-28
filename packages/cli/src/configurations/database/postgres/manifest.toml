@@ -136,3 +136,13 @@ runs = "scope"
 stage = "commit"
 summary = "Checks the PL/pgSQL functions defined after the frozen migrations for a value assigned only to be returned, a copied parameter, a variable that holds one literal, an unread variable or parameter, and a WHEN OTHERS handler that drops the error."
 why = "Each of these adds names and steps that a reader has to follow, and a dropped error hides why the work failed."
+
+[[check]]
+example = "`EXECUTE 'SELECT * FROM ' || p_table;` reports `dynamic-sql`. Write `EXECUTE format('SELECT * FROM %I', p_table);`."
+files = { extensions = [".sql"] }
+help = "Build the statement with `format()` and `%I` for names and `%L` for values, or pass values with `EXECUTE ... USING`."
+name = "dynamic-sql"
+runs = "scope"
+stage = "commit"
+summary = "Reports an EXECUTE in a PL/pgSQL function that builds its SQL with `||`, or with `%s` in `format()`."
+why = "Text joined into SQL lets a value that holds a quote change the statement, which is SQL injection."
