@@ -11,11 +11,6 @@ import {
     applyCreatePolicy,
 } from '#cli/configurations/database/postgres/checks/schema/policies.ts';
 import {
-    dropFunctions,
-    applyAlterFunction,
-    applyCreateFunction,
-} from '#cli/configurations/database/postgres/checks/schema/functions.ts';
-import {
     SCHEMA_NAME_INDEX,
     CONSTRAINT_SUFFIXES,
     DISABLED_OPTION_VALUES,
@@ -30,6 +25,13 @@ import type {
     StatementApplier,
     SchemaAlterations,
 } from '#cli/types/configurations/database.ts';
+import {
+    dropFunctions,
+    applyAlterFunction,
+    applyFunctionGrant,
+    applyCreateFunction,
+    applyDefaultFunctionPrivileges,
+} from '#cli/configurations/database/postgres/checks/schema/functions.ts';
 
 function removeTable(state: SchemaState, table: string): void {
     state.tables.delete(table);
@@ -187,6 +189,8 @@ const STATEMENT_APPLIERS: SqlStatementVisitors<void, [SchemaState, Migration]> =
     },
     CreateFunctionStmt: applyCreateFunction,
     AlterFunctionStmt: applyAlterFunction,
+    GrantStmt: applyFunctionGrant,
+    AlterDefaultPrivilegesStmt: applyDefaultFunctionPrivileges,
     CreatePolicyStmt: applyCreatePolicy,
     AlterPolicyStmt: applyAlterPolicy,
     RenameStmt: applyRename,
@@ -222,6 +226,7 @@ export function buildDatabaseSchema(migrations: Migration[]): Schema {
         unprotectedViews: new Map(),
         policies: new Map(),
         functions: new Map(),
+        publicCallDefaults: { global: true, schemas: new Set() },
     };
     for (const migration of migrations)
         for (const statement of migration.statements) {

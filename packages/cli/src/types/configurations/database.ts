@@ -30,12 +30,17 @@ export type Schema = {
     foreignKeys: Array<SourceStatement & { table: string; columns: string[] }>;
     indexed: Map<string, string[][]>;
     policies: Map<string, Map<string, SqlNodeFields['CreatePolicyStmt']>>;
-    functions: Map<string, FunctionSecurity>;
+    functions: Map<string, DatabaseFunction>;
 };
+
+// Postgres gives PUBLIC the EXECUTE privilege on a new function unless the global default privileges revoke it. A
+// default privilege for one schema can only add to the global defaults.
+export type PublicCallDefaults = { global: boolean; schemas: Set<string> };
 
 export type SchemaState = Pick<Schema, 'tables' | 'secured' | 'unprotectedViews' | 'policies' | 'functions'> & {
     indexes: Array<{ schema: string | undefined; table: string; name: string; columns: string[]; constraint: string }>;
     constraints: Map<string, Map<string, Schema['foreignKeys'][number]>>;
+    publicCallDefaults: PublicCallDefaults;
 };
 
 export type Location = { migration: Migration; statement: SqlStatement; table: string };
@@ -44,4 +49,17 @@ export type MigrationRead = { migrations: Migration[]; findings: CheckFinding[] 
 
 type MigrationStatement = { migration: Migration; statement: SqlStatement };
 
-export type FunctionSecurity = MigrationStatement & { definer: boolean; path: boolean };
+export type FunctionGrant = MigrationStatement & { role: string };
+
+// The statement is the last one that changed the security or the search path, and the definition is the last CREATE.
+export type DatabaseFunction = MigrationStatement & {
+    schema: string;
+    name: string;
+    definer: boolean;
+    path: boolean;
+    volatility: string | undefined;
+    trigger: boolean;
+    definition: { migration: Migration; statement: SqlStatement<'CreateFunctionStmt'> } | undefined;
+    callableByPublic: boolean;
+    grants: FunctionGrant[];
+};
