@@ -68,6 +68,24 @@ export const PATH_SEPARATOR_PATTERN = String.raw`[/\\]`;
 // json generated config
 export const SCHEMA_CHECK_NOTES = ['# The other selected tools check files without a known schema.'];
 
+// sql checks
+export const LEADING_WORD = /^\w+/u;
+// PL/pgSQL writes its row variables in upper case, so a SQL statement in a body names them that way.
+export const PLPGSQL_ROW_NAMES: ReadonlySet<string> = new Set(['new', 'old']);
+// In a function body, indentation follows the PL/pgSQL blocks, the blanked copy starts and ends the file, and PL/pgSQL
+// variables look like unknown columns. Postgres checks the syntax of a body when the migration runs.
+export const SQLFLUFF_BODY_RULES_OFF: ReadonlySet<string> = new Set([
+    'LT02',
+    'LT12',
+    'LT13',
+    'LT15',
+    'RF01',
+    'RF02',
+    'RF03',
+    'PRS',
+]);
+export const SQLFLUFF_IDENTIFIER_RULE = 'CP02';
+
 // sql generated config
 export const SQLFLUFF_CAPITALISATION = {
     'capitalisation.keywords': { capitalisation_policy: 'upper' },

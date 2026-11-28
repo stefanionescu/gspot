@@ -63,5 +63,16 @@ export const SEMGREP_SANDBOX = {
     files: BASE_INSTALLED_FILES,
 } as const;
 
+// sql function bodies
+export const BODY_QUERY_FINDINGS = [{ line: 3, column: 18, rule: 'CP01', fixable: false }] as const;
+export const BODY_QUERY_SOURCE = `CREATE FUNCTION app.owner_items(p_name TEXT) RETURNS SETOF UUID LANGUAGE plpgsql AS $$
+BEGIN
+    RETURN QUERY select i.id
+        FROM app.items AS i
+        INNER JOIN app.owners AS o ON i.owner_id = o.id
+        WHERE o.name = p_name;
+END $$;
+`;
+
 // tsc
 export const COMPILER_SOURCE = 'export const value = missing;\n';

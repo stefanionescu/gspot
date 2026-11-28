@@ -5,8 +5,6 @@ export const UNUSED_RECORD_RULE = 'unused-record';
 export const NAME_QUOTE = '`';
 
 // identifiers check
-// The SQL parser reads Postgres, so its syntax errors say nothing about a file in another dialect.
-export const POSTGRES_PARSER_DIALECTS: ReadonlySet<string> = new Set(['postgres']);
 export const SQL_SYNTAX_HELP =
     'Fix the syntax at the reported line. gspot reads this file as Postgres: for a folder in another dialect, run `gspot set sql.dialect <dialect> --scope <folder>`.';
 

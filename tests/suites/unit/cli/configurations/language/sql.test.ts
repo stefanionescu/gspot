@@ -1,0 +1,87 @@
+import { join } from 'node:path';
+import { test, expect } from 'bun:test';
+import { createFileTree } from 'testdirs';
+import { getTool } from '#cli/manifests/tools.ts';
+import { chmod, readFile } from 'node:fs/promises';
+import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import { EXECUTABLE_FILE } from '#cli/config/system.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
+import { fakeCommands } from '#tests/setup/system/fakes.ts';
+import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
+import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { buildProcessResult } from '#tests/setup/system/processes.ts';
+import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { BODY_LINT_FUNCTION, BODY_LINT_COPY_LINE } from '#tests/config/configurations/language.ts';
+import { fakeToolExecutables, buildPythonToolFiles, buildVenvExecutablePath } from '#tests/setup/cli/tools.ts';
+
+const MIGRATION = 'migrations/1_touch.sql';
+
+async function writeSqlProject(root: string, dialect: string, source: string): Promise<void> {
+    const executable = buildVenvExecutablePath(GSPOT_PATHS.pythonEnvironment, 'sqlfluff');
+    await createFileTree(root, {
+        [MIGRATION]: source,
+        'gspot.toml': buildSandboxSettings(['sql'], { tables: `[sql]\ndialect = "${dialect}"\n` }),
+        '.gspot/configurations/sql/sqlfluff.cfg': '[sqlfluff]\n',
+        [executable]: '',
+        ...buildPythonToolFiles('sqlfluff'),
+    });
+    await chmod(join(root, executable), EXECUTABLE_FILE);
+}
+
+/**
+Run sql/sqlfluff with a fake SQLFluff that reports nothing on the file itself and the given findings on the copy
+of its function bodies, and return the findings with the text of each copy that SQLFluff read.
+*/
+async function runFakeSqlfluff(
+    root: string,
+    bodyFindings: ReadonlyArray<{ code: string; line: number; column: number }>,
+): Promise<{
+    findings: Array<{ rule: string | undefined; line: number | undefined; fixable: boolean }>;
+    copies: string[];
+}> {
+    const copies: string[] = [];
+    using _pins = fakeToolExecutables([getTool(readConfigurations().values(), 'sqlfluff')]);
+    using run = fakeCommands('sqlfluff', async (command, options) => {
+        const file = command.at(-1) ?? '';
+        if (run.mock.calls.length === 1)
+            return buildProcessResult({ stdout: JSON.stringify([{ filepath: file, violations: [] }]) });
+        const copy = await readFile(join(options.cwd, file), 'utf8');
+        copies.push(copy);
+        const reported = bodyFindings.map(({ code, line, column }) => ({
+            code,
+            start_line_no: line,
+            start_line_pos: column,
+            description: `${code} finding`,
+        }));
+        return buildProcessResult({ code: 1, stdout: JSON.stringify([{ filepath: file, violations: reported }]) });
+    });
+    const findings = await runSandboxCheck(root, 'sql/sqlfluff');
+    return { findings: findings.map(({ rule, line, fixable }) => ({ rule, line, fixable })), copies };
+}
+
+test('sql/sqlfluff lints a copy that holds the SQL of each Postgres function body at its line and column', async () => {
+    await using sandbox = await createGitSandbox({});
+    await writeSqlProject(sandbox.path, 'postgres', BODY_LINT_FUNCTION);
+    const { findings, copies } = await runFakeSqlfluff(sandbox.path, [
+        { code: 'CP01', line: 3, column: 5 },
+        { code: 'LT02', line: 3, column: 1 },
+        { code: 'LT01', line: 3, column: 2 },
+        { code: 'CP02', line: 3, column: BODY_LINT_COPY_LINE.indexOf('NEW') + 1 },
+        { code: 'CP02', line: 3, column: BODY_LINT_COPY_LINE.indexOf('app') + 1 },
+    ]);
+    expect(copies).toStrictEqual([`\n\n${BODY_LINT_COPY_LINE}\n\n\n`]);
+    expect(findings).toStrictEqual([
+        { rule: 'CP01', line: 3, fixable: false },
+        { rule: 'CP02', line: 3, fixable: false },
+    ]);
+});
+
+test.each([
+    { name: 'a dialect that the Postgres parser does not read', dialect: 'ansi', source: BODY_LINT_FUNCTION },
+    { name: 'a file without functions', dialect: 'postgres', source: 'SELECT 1;\n' },
+])('sql/sqlfluff runs once for $name', async ({ dialect, source }) => {
+    await using sandbox = await createGitSandbox({});
+    await writeSqlProject(sandbox.path, dialect, source);
+    const { findings, copies } = await runFakeSqlfluff(sandbox.path, [{ code: 'CP01', line: 1, column: 1 }]);
+    expect({ findings, copies }).toStrictEqual({ findings: [], copies: [] });
+});

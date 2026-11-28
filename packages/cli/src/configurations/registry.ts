@@ -2,6 +2,7 @@ import { joinTables } from '#cli/system/tables.ts';
 import type { Check } from '#cli/types/manifests.ts';
 import type { CheckCode } from '#cli/types/engine/run.ts';
 import { TSC_CHECKS } from '#cli/configurations/tsc/check.ts';
+import { SQL_CHECKS } from '#cli/configurations/language/sql/checks.ts';
 import { JEST_CHECKS } from '#cli/configurations/testing/jest/checks.ts';
 import type { ConfigBuilder } from '#cli/types/configurations/shared.ts';
 import { HTML_CHECKS } from '#cli/configurations/language/html/checks.ts';
@@ -175,6 +176,7 @@ export const CHECK_CODE = joinTables<CheckCode>([
     POSTGRES_TRIVIAL_FUNCTIONS_CHECKS,
     ROW_LEVEL_SECURITY_CHECKS,
     PROSE_CHECKS,
+    SQL_CHECKS,
     PYTEST_CHECKS,
     PYTHON_DEPTRY_CHECKS,
     PYTHON_FUNCTION_SIZE_CHECKS,

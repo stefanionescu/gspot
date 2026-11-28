@@ -21,6 +21,11 @@ gspot set sql.dialect postgres
 The [`postgres` configuration](/reference/configurations/postgres/) sets it for you. SQLFluff reads each file as plain SQL,
 and does not expand Jinja or other templates.
 
+SQLFluff reads a function body between `$$` quotes as one string. Under the `postgres` dialect, gspot also gives it the
+SQL statements inside each body, and reports their findings at their line and column in the file. In a body, gspot skips
+the rules about indentation, blank lines, and references, because PL/pgSQL sets the indent and its variables look like
+unknown columns. `--fix` leaves a body unchanged, so fix its findings by hand.
+
 When one folder holds another dialect, such as SQLite migrations beside a Postgres database, set the dialect in the
 [scope](/configure/monorepos/#settings-in-a-scope) of that folder:
 

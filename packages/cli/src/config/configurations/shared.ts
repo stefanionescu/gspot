@@ -60,6 +60,8 @@ export const DOCSTRING_STYLES = ['google', 'numpy', 'sphinx'] as const;
 export const PYTHON_PACKAGE_FILE = '__init__.py';
 
 // sql files
+// gspot reads SQL with the Postgres parser, so only a file in one of these dialects parses as written.
+export const POSTGRES_PARSER_DIALECTS: ReadonlySet<string> = new Set(['postgres']);
 export const SQL_EXTENSION = '.sql';
 
 // syntax findings

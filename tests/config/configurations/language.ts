@@ -114,6 +114,15 @@ const count = ;
     },
 ] as const;
 
+// sql checks
+export const BODY_LINT_COPY_LINE = '    update app.items set seen = true where id = NEW.id;';
+export const BODY_LINT_FUNCTION = `CREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    update app.items set seen = true where id = NEW.id;
+    RETURN NEW;
+END $$;
+`;
+
 // tsc
 export const REFERENCE_BUILD_RESULTS = [
     { scope: '', status: 'passed' as const, findings: [] },
