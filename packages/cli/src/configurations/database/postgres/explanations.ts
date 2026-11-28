@@ -1,22 +1,22 @@
 import { SYNTAX_EXPLANATIONS } from '#cli/configurations/syntax.ts';
 import type { RuleExplanation, RuleExplanations } from '#cli/types/tools.ts';
+import { FROZEN_RULE, MIGRATION_RULES, DRIFT_GUARD_RULE } from '#cli/config/configurations/postgres/migrations.ts';
 
 import {
-    FROZEN_RULE,
     POLICY_RULES,
     GRANT_ALL_RULE,
-    MIGRATION_RULES,
     POLICY_NAME_RULE,
-    DRIFT_GUARD_RULE,
-    DYNAMIC_SQL_RULE,
     PUBLIC_CALL_RULE,
     ROW_SECURITY_RULE,
     TRIGGER_GRANT_RULE,
+} from '#cli/config/configurations/postgres/access.ts';
+import {
+    DYNAMIC_SQL_RULE,
     FUNCTION_SHAPE_RULES,
     TRIVIAL_FUNCTION_RULE,
     type FUNCTION_SIZE_LIMITS,
     FUNCTION_DECLARATION_RULES,
-} from '#cli/config/configurations/postgres.ts';
+} from '#cli/config/configurations/postgres/functions.ts';
 
 export const DYNAMIC_SQL_EXPLANATIONS = {
     [DYNAMIC_SQL_RULE]: {

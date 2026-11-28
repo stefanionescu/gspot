@@ -14,7 +14,7 @@ import {
     ROW_SECURITY_SUBTYPES,
     CHECK_FUNCTIONS_SECTION,
     ROW_SECURITY_FIRST_MESSAGE,
-} from '#cli/config/configurations/postgres.ts';
+} from '#cli/config/configurations/postgres/sections.ts';
 
 type TableCalls = { qualified: Set<string>; bare: Set<string> };
 

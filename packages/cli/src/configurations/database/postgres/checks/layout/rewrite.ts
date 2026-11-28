@@ -5,8 +5,8 @@ import { isAcceptedFinding } from '#cli/engine/results.ts';
 import type { CheckSession } from '#cli/types/engine/run.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { SqlFile, SqlStatement } from '#cli/types/parsers.ts';
-import { POSITION_KEYS } from '#cli/config/configurations/postgres.ts';
 import type { Migration } from '#cli/types/configurations/database.ts';
+import { POSITION_KEYS } from '#cli/config/configurations/postgres/layout.ts';
 import { extractForwardText } from '#cli/configurations/database/postgres/checks/migrations.ts';
 
 function writeStatements(statements: readonly SqlStatement[]): string[] {

@@ -1,6 +1,6 @@
 import type { AlterTableCmd } from '@pgsql/types';
 import type { CheckFinding } from '#cli/types/engine/run.ts';
-import type { MIGRATION_SECTIONS } from '#cli/config/configurations/postgres.ts';
+import type { MIGRATION_SECTIONS } from '#cli/config/configurations/postgres/sections.ts';
 import type { SqlFile, SqlStatement, BodyStatement, SqlNodeFields, PlpgsqlFunction } from '#cli/types/parsers.ts';
 
 export type SourceStatement = { path: string; offset: number; text: string };

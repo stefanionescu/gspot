@@ -7,6 +7,7 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
+import { TRIGGER_RETURN_TYPES } from '#cli/config/configurations/postgres/schema.ts';
 import { readMigrationLayout } from '#cli/configurations/database/postgres/checks/layout/banners.ts';
 import { listStatementFindings } from '#cli/configurations/database/postgres/checks/layout/statements.ts';
 import { SECTION_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
@@ -35,10 +36,9 @@ import {
     NO_SECTIONS_MESSAGE,
     BANNER_LINE_MESSAGE,
     PREAMBLE_STATEMENTS,
-    TRIGGER_RETURN_TYPES,
     BANNER_TITLE_MESSAGE,
     ROW_SECURITY_SUBTYPES,
-} from '#cli/config/configurations/postgres.ts';
+} from '#cli/config/configurations/postgres/sections.ts';
 
 type Sections = readonly MigrationSectionName[] | undefined;
 

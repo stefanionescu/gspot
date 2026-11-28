@@ -19,7 +19,7 @@ import {
     STRING_LITERAL_START,
     RAISE_EXCEPTION_LEVEL,
     UNUSED_PARAMETER_PREFIX,
-} from '#cli/config/configurations/postgres.ts';
+} from '#cli/config/configurations/postgres/functions.ts';
 
 type ShapeContext = { entry: FunctionBody; parsed: PlpgsqlFunction; texts: string[] };
 

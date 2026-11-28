@@ -16,7 +16,7 @@ import {
     SCALAR_SELECT_CLAUSES,
     TRANSACTION_CONTROL_KINDS,
     FUNCTION_DECLARATION_RULES,
-} from '#cli/config/configurations/postgres.ts';
+} from '#cli/config/configurations/postgres/functions.ts';
 
 type Definition = NonNullable<DatabaseFunction['definition']>;
 

@@ -9,7 +9,7 @@ import {
     FUNCTION_KINDS,
     SCHEMA_NAME_INDEX,
     TRIGGER_RETURN_TYPES,
-} from '#cli/config/configurations/postgres.ts';
+} from '#cli/config/configurations/postgres/schema.ts';
 
 function qualifyFunction(names: Node[] | undefined): [string, string] {
     const path = listNodeFields(names, 'String').map(({ sval = '' }) => sval);

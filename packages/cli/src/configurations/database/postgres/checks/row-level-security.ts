@@ -23,7 +23,7 @@ import {
     POLICY_ROLES_MESSAGE,
     IDENTITY_CALL_MESSAGE,
     SECURITY_INVOKER_MESSAGE,
-} from '#cli/config/configurations/postgres.ts';
+} from '#cli/config/configurations/postgres/access.ts';
 
 function listIdentityCalls(node: unknown): string[] {
     if (Array.isArray(node)) return node.flatMap((child) => listIdentityCalls(child));

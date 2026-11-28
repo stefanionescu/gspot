@@ -8,9 +8,9 @@ import type { Migration } from '#cli/types/configurations/database.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { blankText, getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
-import { MANAGING_STATEMENTS, TRIVIAL_FUNCTION_RULE } from '#cli/config/configurations/postgres.ts';
 import { readFunctionBodies } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
 import { TRIVIAL_FUNCTION_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
+import { MANAGING_STATEMENTS, TRIVIAL_FUNCTION_RULE } from '#cli/config/configurations/postgres/functions.ts';
 
 /**
 Read the texts where a function may be called: every source file of the repository, so that `.rpc('name')` in app

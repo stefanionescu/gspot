@@ -1,8 +1,8 @@
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { Migration } from '#cli/types/configurations/database.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
-import { MIGRATION_RULES, MISSING_VERSION_MESSAGE } from '#cli/config/configurations/postgres.ts';
 import { MIGRATION_ORDER_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
+import { MIGRATION_RULES, MISSING_VERSION_MESSAGE } from '#cli/config/configurations/postgres/migrations.ts';
 
 import {
     readMigrations,

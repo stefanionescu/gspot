@@ -16,7 +16,7 @@ import {
     SECTION_BANNER_LINE,
     SECTION_BANNER_PATTERN,
     SECTION_TOPIC_SEPARATOR,
-} from '#cli/config/configurations/postgres.ts';
+} from '#cli/config/configurations/postgres/sections.ts';
 
 type CommentLine = { start: number; end: number; text: string };
 

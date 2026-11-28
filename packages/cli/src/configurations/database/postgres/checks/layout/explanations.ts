@@ -1,5 +1,6 @@
 import type { RuleExplanations } from '#cli/types/tools.ts';
-import { SECTION_RULES, LIST_LAYOUT_RULE, GRANT_ORDER_RULES } from '#cli/config/configurations/postgres.ts';
+import { SECTION_RULES } from '#cli/config/configurations/postgres/sections.ts';
+import { LIST_LAYOUT_RULE, GRANT_ORDER_RULES } from '#cli/config/configurations/postgres/layout.ts';
 
 export const GRANT_ORDER_EXPLANATIONS = {
     [GRANT_ORDER_RULES.order]: {

@@ -24,7 +24,7 @@ import {
     DOWN_MIGRATION_SUFFIX,
     MIGRATION_SYNTAX_SKIP,
     PRISMA_MIGRATION_FILE,
-} from '#cli/config/configurations/postgres.ts';
+} from '#cli/config/configurations/postgres/migrations.ts';
 
 const MIGRATIONS = Symbol('migrations');
 

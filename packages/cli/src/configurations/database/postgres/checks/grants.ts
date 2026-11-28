@@ -16,7 +16,7 @@ import {
     PUBLIC_CALL_RULE,
     GRANT_ALL_MESSAGE,
     TRIGGER_GRANT_RULE,
-} from '#cli/config/configurations/postgres.ts';
+} from '#cli/config/configurations/postgres/access.ts';
 
 function listGrantAll(migrations: Migration[], planned: PlannedCheck): CheckFinding[] {
     return listUnfrozenMigrations(migrations, planned)

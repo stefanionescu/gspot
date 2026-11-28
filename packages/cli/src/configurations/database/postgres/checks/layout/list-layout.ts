@@ -22,7 +22,7 @@ import {
     LIST_PARENTHESES,
     LIST_JOIN_MESSAGE,
     LIST_LAYOUT_MESSAGE,
-} from '#cli/config/configurations/postgres.ts';
+} from '#cli/config/configurations/postgres/layout.ts';
 
 // The offsets of a list point into the migration text: its parentheses, and the range of each entry without spaces.
 type SqlList = { open: number; close: number; entries: TextRange[] };

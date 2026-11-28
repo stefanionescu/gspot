@@ -13,7 +13,7 @@ import {
     DYNAMIC_SQL_RULE,
     DYNAMIC_SQL_MESSAGE,
     CONCATENATION_OPERATOR,
-} from '#cli/config/configurations/postgres.ts';
+} from '#cli/config/configurations/postgres/functions.ts';
 
 function readStrings(value: unknown): string[] {
     return walkSqlNodes(value)

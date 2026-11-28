@@ -3,6 +3,7 @@ import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { Migration } from '#cli/types/configurations/database.ts';
+import { FUNCTION_KINDS } from '#cli/config/configurations/postgres/schema.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { qualifyName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
@@ -20,13 +21,12 @@ import {
     GRANT_GROUPS,
     GRANTS_SECTION,
     WHITESPACE_RUN,
-    FUNCTION_KINDS,
     PRIVILEGE_ORDER,
     GRANT_KIND_GROUPS,
     GRANT_ORDER_RULES,
     TABLE_GRANT_KINDS,
     PRIVILEGE_ORDER_MESSAGE,
-} from '#cli/config/configurations/postgres.ts';
+} from '#cli/config/configurations/postgres/layout.ts';
 
 type GrantStatement = SqlStatement<'GrantStmt'>;
 

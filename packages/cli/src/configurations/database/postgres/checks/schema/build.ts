@@ -15,7 +15,7 @@ import {
     CONSTRAINT_SUFFIXES,
     DISABLED_OPTION_VALUES,
     SECURITY_INVOKER_OPTION,
-} from '#cli/config/configurations/postgres.ts';
+} from '#cli/config/configurations/postgres/schema.ts';
 import type {
     Schema,
     Location,

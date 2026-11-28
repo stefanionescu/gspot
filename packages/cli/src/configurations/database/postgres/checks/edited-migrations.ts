@@ -10,7 +10,7 @@ import {
     DRIFT_GUARD_RULE,
     DRIFT_GUARD_MESSAGE,
     FROZEN_EDIT_MESSAGE,
-} from '#cli/config/configurations/postgres.ts';
+} from '#cli/config/configurations/postgres/migrations.ts';
 import {
     extractForwardText,
     readParsedMigrations,

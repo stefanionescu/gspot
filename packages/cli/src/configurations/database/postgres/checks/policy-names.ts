@@ -18,7 +18,7 @@ import {
     POLICY_ROLE_WORDS,
     POLICY_ROLE_JOINER,
     POLICY_SUBJECT_PATTERN,
-} from '#cli/config/configurations/postgres.ts';
+} from '#cli/config/configurations/postgres/access.ts';
 
 /**
 List the spellings of the roles that a policy name may start with: each role of the policy, in the word that names it

@@ -7,9 +7,9 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { PlpgsqlStatement } from '#cli/types/parsers.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import type { FunctionBody } from '#cli/types/configurations/database.ts';
-import { NESTING_STATEMENTS, FUNCTION_SIZE_LIMITS } from '#cli/config/configurations/postgres.ts';
 import { FUNCTION_SIZE_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 import { readFunctionBodies } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
+import { NESTING_STATEMENTS, FUNCTION_SIZE_LIMITS } from '#cli/config/configurations/postgres/functions.ts';
 
 /**
 Measure how deep blocks nest. Each IF, CASE, loop, and nested BEGIN block adds a level, and the statements that catch

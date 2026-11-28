@@ -5,7 +5,7 @@ import { openSession } from '#cli/engine/session.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { SQUAWK_ALL_LEVEL_ON } from '#cli/config/configurations/postgres.ts';
+import { SQUAWK_ALL_LEVEL_ON } from '#cli/config/configurations/postgres/migrations.ts';
 import { getConfigPath, getManifestTarget, buildGeneratedFile } from '#tests/setup/cli/generated-files.ts';
 
 import {
