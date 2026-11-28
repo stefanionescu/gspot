@@ -3,7 +3,7 @@ import { matchFields } from '#tests/setup/matchers.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { CALLER_GRANT_CASES } from '#tests/config/configurations/database/functions.ts';
+import { PUBLIC_LEVEL_CASES, CALLER_GRANT_CASES } from '#tests/config/configurations/database/grants.ts';
 
 test('grants reports GRANT ALL in both direct and default privileges', async () => {
     await using sandbox = await createGitSandbox({
@@ -37,6 +37,15 @@ test('grants in a child scope skip frozen migrations and report the newer ones',
 test.each([...CALLER_GRANT_CASES])('grants with $name', async ({ migrations, findings: expected }) => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres']),
+        ...Object.fromEntries(migrations.map((sql, index) => [`migrations/${String(index + 1)}_change.sql`, sql])),
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'postgres/grants');
+    expect(findings.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual([...expected]);
+});
+
+test.each([...PUBLIC_LEVEL_CASES])('grants with $name', async ({ level, migrations, findings: expected }) => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres'], { level }),
         ...Object.fromEntries(migrations.map((sql, index) => [`migrations/${String(index + 1)}_change.sql`, sql])),
     });
     const findings = await runSandboxCheck(sandbox.path, 'postgres/grants');

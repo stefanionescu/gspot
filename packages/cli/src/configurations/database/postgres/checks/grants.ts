@@ -1,8 +1,9 @@
 import type { GrantStmt } from '@pgsql/types';
+import type { Level } from '#cli/types/settings.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import type { Migration } from '#cli/types/configurations/database.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
+import type { Migration, DatabaseFunction } from '#cli/types/configurations/database.ts';
 import { GRANT_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 
@@ -35,30 +36,39 @@ function listGrantAll(migrations: Migration[], planned: PlannedCheck): CheckFind
 }
 
 /**
+Report a function that PUBLIC can still run: a SECURITY DEFINER function at every level, and every other function at
+level all.
+*/
+function listPublicFindings(target: DatabaseFunction, level: Level): CheckFinding[] {
+    const { name, definer, callableByPublic, definition } = target;
+    if (!callableByPublic || definition === undefined || (!definer && level !== 'all')) return [];
+    const kind = definer ? `${name}, a SECURITY DEFINER function` : name;
+    return [
+        {
+            file: definition.migration.path,
+            ...getPosition(definition.migration.text, definition.statement.start),
+            rule: PUBLIC_CALL_RULE,
+            message: `PUBLIC can run ${kind}. Revoke EXECUTE from PUBLIC, then grant it to the roles that call it.`,
+        },
+    ];
+}
+
+/**
 Report who may call each function, from the final state of every migration: a REVOKE in a new migration fixes a grant
 that a migration already made.
 */
-function listCallerFindings(migrations: Migration[]): CheckFinding[] {
+function listCallerFindings(migrations: Migration[], level: Level): CheckFinding[] {
     const { functions } = buildDatabaseSchema(migrations);
     return functions
         .values()
-        .flatMap(({ name, definer, trigger, callableByPublic, grants, definition }) => [
-            ...(definer && callableByPublic && definition !== undefined
-                ? [
-                      {
-                          file: definition.migration.path,
-                          ...getPosition(definition.migration.text, definition.statement.start),
-                          rule: PUBLIC_CALL_RULE,
-                          message: `PUBLIC can run ${name}, a SECURITY DEFINER function. Revoke EXECUTE from PUBLIC, then grant it to the roles that call it.`,
-                      },
-                  ]
-                : []),
-            ...(trigger
-                ? grants.map(({ role, migration, statement }) => ({
+        .flatMap((target) => [
+            ...listPublicFindings(target, level),
+            ...(target.trigger
+                ? target.grants.map(({ role, migration, statement }) => ({
                       file: migration.path,
                       ...getPosition(migration.text, statement.start),
                       rule: TRIGGER_GRANT_RULE,
-                      message: `${name} is a trigger function, which needs no EXECUTE grant: its trigger runs it. Revoke the grant to ${role}.`,
+                      message: `${target.name} is a trigger function, which needs no EXECUTE grant: its trigger runs it. Revoke the grant to ${role}.`,
                   }))
                 : []),
         ])
@@ -69,7 +79,7 @@ export const POSTGRES_GRANTS_CHECKS: Readonly<Record<string, CheckCode>> = {
     'postgres/grants': {
         check: async (session, planned) => {
             const migrations = await readParsedMigrations(session, planned);
-            return [...listGrantAll(migrations, planned), ...listCallerFindings(migrations)];
+            return [...listGrantAll(migrations, planned), ...listCallerFindings(migrations, session.settings.level)];
         },
         explanations: GRANT_EXPLANATIONS,
     },

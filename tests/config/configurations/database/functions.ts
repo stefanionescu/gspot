@@ -232,50 +232,6 @@ export const SMALL_SETTLE_SQL =
 export const TWO_STATEMENT_SQL =
     'CREATE FUNCTION app.pair() RETURNS int LANGUAGE sql AS $$\nSELECT 1;\nSELECT 2;\n$$;\n';
 
-// grants
-const DEFINER_PROMOTE_SQL =
-    "CREATE FUNCTION app.promote(p uuid) RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$ SELECT 1 $$;\n";
-export const CALLER_GRANT_CASES = [
-    {
-        name: 'a SECURITY DEFINER function that PUBLIC can run',
-        migrations: [DEFINER_PROMOTE_SQL],
-        findings: [{ file: 'migrations/1_change.sql', line: 1, rule: 'public-execute' }],
-    },
-    {
-        name: 'a revoke from PUBLIC on the function',
-        migrations: [
-            DEFINER_PROMOTE_SQL,
-            'REVOKE EXECUTE ON FUNCTION app.promote(uuid) FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION app.promote(uuid) TO admin;\n',
-        ],
-        findings: [],
-    },
-    {
-        name: 'a revoke from PUBLIC on every function of the schema',
-        migrations: [DEFINER_PROMOTE_SQL, 'REVOKE ALL ON ALL FUNCTIONS IN SCHEMA app FROM PUBLIC;\n'],
-        findings: [],
-    },
-    {
-        name: 'default privileges that revoke EXECUTE before the function exists',
-        migrations: ['ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;\n', DEFINER_PROMOTE_SQL],
-        findings: [],
-    },
-    {
-        name: 'a later grant to PUBLIC',
-        migrations: [
-            DEFINER_PROMOTE_SQL,
-            'REVOKE EXECUTE ON FUNCTION app.promote(uuid) FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION app.promote(uuid) TO PUBLIC;\n',
-        ],
-        findings: [{ file: 'migrations/1_change.sql', line: 1, rule: 'public-execute' }],
-    },
-    {
-        name: 'a grant on a trigger function',
-        migrations: [
-            "CREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$ BEGIN RETURN NEW; END $$;\nGRANT EXECUTE ON FUNCTION app.touch() TO authenticated;\n",
-        ],
-        findings: [{ file: 'migrations/1_change.sql', line: 2, rule: 'trigger-execute-grant' }],
-    },
-] as const;
-
 // trivial functions
 export const DOUBLE_FUNCTION_SQL =
     'CREATE FUNCTION app.double(p int) RETURNS int LANGUAGE sql AS $$ SELECT p * 2 $$;\n';

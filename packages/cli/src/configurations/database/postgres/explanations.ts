@@ -136,7 +136,7 @@ export const GRANT_EXPLANATIONS = {
         example: '`GRANT ALL ON TABLE public.items TO app_reader;` reports `grant-all`.',
     },
     [PUBLIC_CALL_RULE]: {
-        description: 'PUBLIC cannot run a `SECURITY DEFINER` function.',
+        description: 'PUBLIC cannot run a `SECURITY DEFINER` function, and at level all, no function.',
         why: 'Postgres lets every role run a new function, and a definer function runs with the rights of its owner.',
         fix: 'Revoke EXECUTE from PUBLIC on the function, then grant it to the roles that call it.',
         example:

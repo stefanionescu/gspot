@@ -77,7 +77,7 @@ help = "Name the privileges the role needs, such as `SELECT` alone. Revoke EXECU
 name = "grants"
 runs = "scope"
 stage = "commit"
-summary = "Reports a migration that grants all privileges, a SECURITY DEFINER function that PUBLIC can run, and an EXECUTE grant on a trigger function."
+summary = "Reports a migration that grants all privileges, a SECURITY DEFINER function that PUBLIC can run (at level all, any function), and an EXECUTE grant on a trigger function."
 why = "A full grant includes privileges that nobody meant to give, a definer function that PUBLIC can run lets every role act with its owner's rights, and a grant on a trigger function lets clients call it directly."
 
 [[check]]
