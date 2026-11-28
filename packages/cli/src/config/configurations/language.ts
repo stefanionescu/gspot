@@ -74,10 +74,7 @@ export const SCHEMA_CHECK_NOTES = ['# The other selected tools check files witho
 export const SQLFLUFF_KEYWORD_CALLS = ['ANY', 'ARRAY', 'EXISTS', 'ALL', 'SOME'] as const;
 export const KEYWORD_CALL_END = new RegExp(String.raw`\b(?:${SQLFLUFF_KEYWORD_CALLS.join('|')})\s*$`, 'iu');
 export const LATERAL_WORD = /^LATERAL\b/iu;
-export const LEADING_WORD = /^\w+/u;
 export const OPENING_BRACKET_NEXT = /^\s*\(/u;
-// PL/pgSQL writes its row variables in upper case, so a SQL statement in a body names them that way.
-export const PLPGSQL_ROW_NAMES: ReadonlySet<string> = new Set(['new', 'old']);
 // SQLFluff's Postgres dialect cannot parse ROWS FROM: it reads ROWS as a table, and the alias after the brackets as
 // a table it cannot find.
 export const ROWS_FROM = /\bROWS\s+FROM\s*\(/giu;
@@ -95,7 +92,6 @@ export const SQLFLUFF_BODY_RULES_OFF: ReadonlySet<string> = new Set([
     'RF03',
     'PRS',
 ]);
-export const SQLFLUFF_IDENTIFIER_RULE = 'CP02';
 export const SQLFLUFF_REFERENCE_RULE = 'RF01';
 export const SQLFLUFF_SPACE_RULE = 'LT01';
 // These rules read the names and the count of the columns of a select list. A query that fills PL/pgSQL variables or

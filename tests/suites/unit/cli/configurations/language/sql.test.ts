@@ -68,7 +68,7 @@ async function runFakeSqlfluff(
     return { findings: findings.map(({ rule, line, fixable }) => ({ rule, line, fixable })), copies };
 }
 
-test('sql/sqlfluff lints a copy that holds the SQL of each Postgres function body at its line and column', async () => {
+test('sql/sqlfluff lints a copy that holds the SQL of each Postgres function body at its line and column, and asks for NEW in lower case', async () => {
     await using sandbox = await createGitSandbox({});
     await writeSqlProject(sandbox.path, 'postgres', BODY_LINT_FUNCTION);
     const { findings, copies } = await runFakeSqlfluff(sandbox.path, [
@@ -81,6 +81,7 @@ test('sql/sqlfluff lints a copy that holds the SQL of each Postgres function bod
     expect(copies).toStrictEqual([`\n\n${BODY_LINT_COPY_LINE}\n\n\n`]);
     expect(findings).toStrictEqual([
         { rule: 'CP01', line: 3, fixable: false },
+        { rule: 'CP02', line: 3, fixable: false },
         { rule: 'CP02', line: 3, fixable: false },
     ]);
 });
