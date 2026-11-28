@@ -5,7 +5,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
-import { BODY_QUERY_SOURCE, BODY_QUERY_FINDINGS } from '#tests/config/integration/general.ts';
+import { KEYWORD_CALLS_SQL, BODY_QUERY_SOURCE, BODY_QUERY_FINDINGS } from '#tests/config/integration/general.ts';
 
 const SQL_SANDBOX = {
     configurations: ['sql'],
@@ -124,4 +124,16 @@ test('SQLFluff reads the SQL inside a Postgres function body, without a fix and 
     expect(
         failed.report.checks[0]!.findings.map(({ line, column, rule, fixable }) => ({ line, column, rule, fixable })),
     ).toStrictEqual([...BODY_QUERY_FINDINGS]);
+});
+
+test('SQLFluff reads ANY and EXISTS before a bracket as keywords', async () => {
+    const { root } = installedSandbox();
+    await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
+        files: {
+            'gspot.toml': buildSandboxSettings(['sql'], { tables: '[sql]\ndialect = "postgres"\n' }),
+            'keywords.sql': KEYWORD_CALLS_SQL,
+        },
+    });
+    const checked = await spawnGspot(root, ['check', 'keywords.sql', '--only', 'sql/sqlfluff', '--json']);
+    expect(checked.code, checked.stdout + checked.stderr).toBe(0);
 });

@@ -122,6 +122,33 @@ BEGIN
     RETURN NEW;
 END $$;
 `;
+// Each case holds the text that SQLFluff read and one finding on it.
+export const SQLFLUFF_MISREAD_CASES = [
+    {
+        name: 'no LT01 at the space between ANY and its bracket',
+        text: 'WHERE t.id = ANY (p_ids)',
+        finding: { rule: 'LT01', line: 1, column: 17 },
+        kept: false,
+    },
+    {
+        name: 'no LT06 at the space between EXISTS and its bracket',
+        text: 'SELECT EXISTS (SELECT 1)',
+        finding: { rule: 'LT06', line: 1, column: 14 },
+        kept: false,
+    },
+    {
+        name: 'LT06 at the space between a function and its bracket',
+        text: 'SELECT count (x)',
+        finding: { rule: 'LT06', line: 1, column: 13 },
+        kept: true,
+    },
+    {
+        name: 'LT01 away from a keyword bracket',
+        text: 'WHERE t.id = ANY (p_ids)',
+        finding: { rule: 'LT01', line: 1, column: 1 },
+        kept: true,
+    },
+] as const;
 
 // tsc
 export const REFERENCE_BUILD_RESULTS = [

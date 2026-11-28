@@ -93,5 +93,17 @@ BEGIN
 END $$;
 `;
 
+// sql misreads
+export const KEYWORD_CALLS_SQL = `SELECT t.id
+FROM app.items AS t
+WHERE
+    t.id = ANY (ARRAY[1, 2])
+    AND EXISTS (
+        SELECT 1
+        FROM app.items AS u
+        WHERE u.id = t.id
+    );
+`;
+
 // tsc
 export const COMPILER_SOURCE = 'export const value = missing;\n';

@@ -69,7 +69,12 @@ export const PATH_SEPARATOR_PATTERN = String.raw`[/\\]`;
 export const SCHEMA_CHECK_NOTES = ['# The other selected tools check files without a known schema.'];
 
 // sql checks
+// SQLFluff reads these keywords before a bracket as function calls, so it asks for them in lower case and with no space
+// before the bracket.
+export const SQLFLUFF_KEYWORD_CALLS = ['ANY', 'ARRAY', 'EXISTS', 'ALL', 'SOME'] as const;
+export const KEYWORD_CALL_END = new RegExp(String.raw`\b(?:${SQLFLUFF_KEYWORD_CALLS.join('|')})\s*$`, 'iu');
 export const LEADING_WORD = /^\w+/u;
+export const OPENING_BRACKET_NEXT = /^\s*\(/u;
 // PL/pgSQL writes its row variables in upper case, so a SQL statement in a body names them that way.
 export const PLPGSQL_ROW_NAMES: ReadonlySet<string> = new Set(['new', 'old']);
 // In a function body, indentation follows the PL/pgSQL blocks, the blanked copy starts and ends the file, and PL/pgSQL
@@ -85,12 +90,16 @@ export const SQLFLUFF_BODY_RULES_OFF: ReadonlySet<string> = new Set([
     'PRS',
 ]);
 export const SQLFLUFF_IDENTIFIER_RULE = 'CP02';
+export const SQLFLUFF_SPACING_RULES: ReadonlySet<string> = new Set(['LT01', 'LT06']);
 
 // sql generated config
 export const SQLFLUFF_CAPITALISATION = {
     'capitalisation.keywords': { capitalisation_policy: 'upper' },
     'capitalisation.identifiers': { extended_capitalisation_policy: 'lower' },
-    'capitalisation.functions': { extended_capitalisation_policy: 'lower' },
+    'capitalisation.functions': {
+        extended_capitalisation_policy: 'lower',
+        ignore_words: SQLFLUFF_KEYWORD_CALLS.join(','),
+    },
     'capitalisation.literals': { capitalisation_policy: 'upper' },
     'capitalisation.types': { extended_capitalisation_policy: 'upper' },
 } as const;

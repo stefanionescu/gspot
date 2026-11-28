@@ -11,8 +11,15 @@ import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { BODY_LINT_FUNCTION, BODY_LINT_COPY_LINE } from '#tests/config/configurations/language.ts';
+import { keepsSqlfluffFinding } from '#cli/configurations/language/sql/misreads.ts';
+import { getManifestTarget, buildGeneratedFile } from '#tests/setup/cli/generated-files.ts';
 import { fakeToolExecutables, buildPythonToolFiles, buildVenvExecutablePath } from '#tests/setup/cli/tools.ts';
+
+import {
+    BODY_LINT_FUNCTION,
+    BODY_LINT_COPY_LINE,
+    SQLFLUFF_MISREAD_CASES,
+} from '#tests/config/configurations/language.ts';
 
 const MIGRATION = 'migrations/1_touch.sql';
 
@@ -84,4 +91,16 @@ test.each([
     await writeSqlProject(sandbox.path, dialect, source);
     const { findings, copies } = await runFakeSqlfluff(sandbox.path, [{ code: 'CP01', line: 1, column: 1 }]);
     expect({ findings, copies }).toStrictEqual({ findings: [], copies: [] });
+});
+
+test.each([...SQLFLUFF_MISREAD_CASES])('sql/sqlfluff keeps $name: $kept', ({ text, finding, kept }) => {
+    const reported = { check: 'sql/sqlfluff', file: 'query.sql', message: 'finding', fixable: false, ...finding };
+    expect(keepsSqlfluffFinding(reported, text.split('\n'))).toBe(kept);
+});
+
+test('sqlfluff.cfg reads ANY, ARRAY, EXISTS, ALL, and SOME as keywords, not functions', async () => {
+    const text = await buildGeneratedFile(buildSandboxSettings(['sql']), getManifestTarget('sql', 'sqlfluff.cfg'), {});
+    expect(text).toContain(
+        '[sqlfluff:rules:capitalisation.functions]\nextended_capitalisation_policy = lower\nignore_words = ANY,ARRAY,EXISTS,ALL,SOME\n',
+    );
 });
