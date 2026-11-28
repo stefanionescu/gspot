@@ -7,6 +7,7 @@ import {
     MIGRATION_RULES,
     DRIFT_GUARD_RULE,
     ROW_SECURITY_RULE,
+    FUNCTION_SHAPE_RULES,
     TRIVIAL_FUNCTION_RULE,
     type FUNCTION_SIZE_LIMITS,
 } from '#cli/config/configurations/postgres.ts';
@@ -24,6 +25,46 @@ export const EDITED_MIGRATION_EXPLANATIONS = {
         why: 'The guard skips the statement when the object exists in another shape, so the schema drifts unnoticed.',
         fix: 'Remove `IF NOT EXISTS`, so that the migration fails when the object already exists.',
         example: '`CREATE TABLE IF NOT EXISTS orders (id bigint)` reports `drift-guard`.',
+    },
+} as const satisfies RuleExplanations;
+
+export const FUNCTION_SHAPE_EXPLANATIONS = {
+    [FUNCTION_SHAPE_RULES.immediateReturn]: {
+        description: 'A PL/pgSQL function returns an expression instead of assigning it to a variable first.',
+        why: 'A variable that only carries a value to the next line adds a name without adding meaning.',
+        fix: 'Write `RETURN <expression>;` and delete the variable.',
+        example: '`v_valid := p_text ~* pattern; RETURN v_valid;` reports `immediate-return`.',
+    },
+    [FUNCTION_SHAPE_RULES.copiedParameter]: {
+        description: 'No variable copies a parameter that it never changes.',
+        why: 'Two names for one value make a reader check whether they ever differ.',
+        fix: 'Use the parameter, and delete the variable.',
+        example: '`v_text TEXT := p_value;` with no later assignment to `v_text` reports `copied-parameter`.',
+    },
+    [FUNCTION_SHAPE_RULES.literalVariable]: {
+        description: 'A variable that holds one literal for one reader is a `CONSTANT` or the literal itself.',
+        why: 'A plain variable may change, so a reader searches the body for other assignments.',
+        fix: 'Write the literal where the variable is read, or declare the variable `CONSTANT`.',
+        example: "`v_title := '*Call Started*';` read once reports `literal-variable`.",
+    },
+    [FUNCTION_SHAPE_RULES.unusedVariable]: {
+        description: 'A PL/pgSQL function reads each variable that it declares.',
+        why: 'A variable that nothing reads is dead code, or the trace of a step that went missing.',
+        fix: 'Use the variable where the function needs it, or delete it.',
+        example: '`v_count int;` that only an `INTO` writes reports `unused-variable`.',
+    },
+    [FUNCTION_SHAPE_RULES.unusedParameter]: {
+        description:
+            'A PL/pgSQL function reads each parameter, unless its name starts with `_` because callers must still pass it.',
+        why: 'A parameter that nothing reads makes callers pass a value that changes nothing.',
+        fix: 'Use the parameter, delete it in a new migration, or rename it with a leading `_`.',
+        example: '`app.settle(p_order uuid, p_note text)` that never reads `p_note` reports `unused-parameter`.',
+    },
+    [FUNCTION_SHAPE_RULES.lostError]: {
+        description: 'A `WHEN OTHERS` handler re-raises the error, or reads `SQLERRM` or `SQLSTATE`.',
+        why: 'A handler that catches every error and keeps none of it leaves no trace of why the work failed.',
+        fix: 'Re-raise with `RAISE;`, or put `SQLERRM` and `SQLSTATE` in the warning or the result.',
+        example: "`WHEN OTHERS THEN RAISE WARNING 'Failed to send';` reports `lost-error`.",
     },
 } as const satisfies RuleExplanations;
 

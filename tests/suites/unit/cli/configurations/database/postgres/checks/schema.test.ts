@@ -3,7 +3,7 @@ import { createRunCache } from '#cli/system/cache.ts';
 import { parseSqlFile } from '#cli/parsers/code/sql.ts';
 import type { Migration } from '#cli/types/configurations/database.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
-import { FUNCTION_STATE_CASES, DATABASE_SCHEMA_CASES } from '#tests/config/configurations/database.ts';
+import { FUNCTION_STATE_CASES, DATABASE_SCHEMA_CASES } from '#tests/config/configurations/database/migrations.ts';
 
 async function readMigrations(texts: readonly string[]): Promise<Migration[]> {
     const cache = createRunCache(process.cwd());

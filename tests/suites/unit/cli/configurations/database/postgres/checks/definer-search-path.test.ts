@@ -5,7 +5,12 @@ import { matchFields } from '#tests/setup/matchers.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { DEFINER_REPAIRS, DEFINER_FUNCTION_SQL, SECURITY_ALTERATIONS } from '#tests/config/configurations/database.ts';
+
+import {
+    DEFINER_REPAIRS,
+    DEFINER_FUNCTION_SQL,
+    SECURITY_ALTERATIONS,
+} from '#tests/config/configurations/database/functions.ts';
 
 test.each([...DEFINER_REPAIRS])('definer-search-path accepts a later $name migration', async ({ sql }) => {
     await using sandbox = await createGitSandbox({

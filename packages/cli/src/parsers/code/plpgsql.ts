@@ -20,6 +20,7 @@ import {
     PLPGSQL_QUERY_FIELDS,
     DISCARDED_QUERY_SHIFT,
     PLPGSQL_DYNAMIC_FIELDS,
+    PLPGSQL_NUMBERED_READS,
     PLPGSQL_VARIABLE_KINDS,
     PLPGSQL_STATEMENT_PREFIX,
     PLPGSQL_IMPLICIT_VARIABLES,
@@ -88,6 +89,17 @@ function listTargets(kind: string, fields: Record<string, unknown>, names: reado
     ].filter((target) => target !== '');
 }
 
+/**
+List the variables that a cursor statement or a RETURN of one variable reads: they name it by number, outside any
+expression.
+*/
+function listNumberedReads(fields: Record<string, unknown>, names: readonly string[]): string[] {
+    return PLPGSQL_NUMBERED_READS.flatMap((field) => {
+        const read = readNumber(fields[field]);
+        return read === undefined ? [] : [names[read] ?? ''];
+    });
+}
+
 function listStatements(value: unknown, names: readonly string[]): PlpgsqlStatement[] {
     const nodes = Array.isArray(value) ? value : [];
     return nodes.flatMap((node) => {
@@ -128,6 +140,13 @@ function visitFields(value: unknown, statement: PlpgsqlStatement, names: readonl
         statement.children.push(buildStatement(child, names));
         return;
     }
+    // A list of statements is one branch or body, such as the THEN or the ELSE of an IF, and stays one block.
+    if (Array.isArray(value) && value.some((node) => readStatementNode(node) !== undefined)) {
+        const block = listStatements(value, names);
+        statement.blocks.push(block);
+        statement.children.push(...block);
+        return;
+    }
     for (const node of listChildNodes(value)) visitFields(node, statement, names);
 }
 
@@ -142,12 +161,14 @@ function buildStatement({ kind, fields }: StatementNode, names: readonly string[
         raiseLevel: kind === 'raise' ? readNumber(fields['elog_level']) : undefined,
         stacked: fields['is_stacked'] === true,
         children: [],
+        blocks: [],
         catches: [],
     };
     for (const [key, value] of Object.entries(fields)) {
         if (key === 'exceptions') statement.catches.push(...readCatches(value, names));
         else visitFields(value, statement, names);
     }
+    statement.expressions.push(...listNumberedReads(fields, names));
     // An assignment expression carries its target, such as `total := total + 1`; only the value reads variables.
     if (kind === 'assign')
         statement.expressions = statement.expressions.map((text) => text.replace(ASSIGNMENT_TARGET, ''));

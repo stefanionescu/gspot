@@ -1,53 +1,9 @@
-// definer search path
-export const DEFINER_FUNCTION_SQL =
-    'CREATE FUNCTION grant_access() RETURNS void LANGUAGE sql SECURITY DEFINER AS $$ SELECT 1 $$;\n';
-export const DEFINER_REPAIRS = [
-    {
-        name: 'replacement',
-        sql: "CREATE OR REPLACE FUNCTION public.grant_access() RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$ SELECT 1 $$;\n",
-    },
-    { name: 'removal', sql: 'DROP FUNCTION public.grant_access();\n' },
-] as const;
-export const SECURITY_ALTERATIONS = [
-    { change: 'SECURITY DEFINER', initial: '', unsafe: true },
-    { change: 'SECURITY INVOKER', initial: 'SECURITY DEFINER', unsafe: false },
-    { change: 'RESET search_path', initial: "SECURITY DEFINER SET search_path = ''", unsafe: true },
-    { change: 'RESET ALL', initial: "SECURITY DEFINER SET search_path = ''", unsafe: true },
-] as const;
-
 // foreign key indexes
 export const COMPOSITE_INDEX_CASES = [
     { columns: 'tenant_id, user_id', expected: [] },
     { columns: 'user_id, tenant_id, id', expected: [] },
     { columns: 'id, tenant_id, user_id', expected: ['foreign-key-index'] },
 ] as const;
-
-// function size
-export const FUNCTION_SIZE_LIMITS =
-    '[limits.sql]\nmax_function_lines = 7\nmax_function_statements = 4\nmax_block_nesting = 1\nmax_function_parameters = 2\n';
-export const FUNCTION_SIZE_FINDINGS = [
-    { line: 1, rule: 'function-lines', message: 'app.settle has 8 code lines, over the limit of 7.' },
-    { line: 1, rule: 'function-statements', message: 'app.settle has 5 statements, over the limit of 4.' },
-    { line: 1, rule: 'block-nesting', message: 'app.settle has 2 levels of nesting, over the limit of 1.' },
-    { line: 1, rule: 'function-parameters', message: 'app.settle has 3 parameters, over the limit of 2.' },
-] as const;
-export const FUNCTION_SIZE_SQL = `CREATE FUNCTION app.settle(p_one int, p_two int, p_three int) RETURNS int LANGUAGE plpgsql AS $$
-DECLARE
-    v_total int := 0;
-BEGIN
-    IF p_one > 0 THEN
-        FOR i IN 1..p_two LOOP
-            v_total := v_total + i;
-        END LOOP;
-    END IF;
-    v_total := v_total + p_three;
-    RETURN v_total;
-END $$;
-`;
-export const SMALL_SETTLE_SQL =
-    'CREATE OR REPLACE FUNCTION app.settle(p_one int, p_two int, p_three int) RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;\n';
-export const TWO_STATEMENT_SQL =
-    'CREATE FUNCTION app.pair() RETURNS int LANGUAGE sql AS $$\nSELECT 1;\nSELECT 2;\n$$;\n';
 
 // migrations
 export const FROZEN_MIGRATION_PATHS = ['db/V20240101__init.sql', 'db/V20240202__users.sql'] as const;
@@ -275,22 +231,3 @@ export const FUNCTION_STATE_CASES = [
         ],
     },
 ] as const;
-
-// trivial functions
-export const DOUBLE_FUNCTION_SQL =
-    'CREATE FUNCTION app.double(p int) RETURNS int LANGUAGE sql AS $$ SELECT p * 2 $$;\n';
-export const FIVE_LINE_FUNCTION_SQL = `CREATE FUNCTION app.clamp(p int) RETURNS int LANGUAGE plpgsql AS $$
-BEGIN
-    IF p < 0 THEN
-        RETURN 0;
-    END IF;
-    p := p + 1;
-    RETURN p;
-END $$;
-`;
-export const TOTAL_FUNCTION_SQL =
-    'CREATE FUNCTION app.total(p int) RETURNS int LANGUAGE sql AS $$ SELECT app.double(p) + 1 $$;\nGRANT EXECUTE ON FUNCTION app.total(int) TO reader;\n';
-export const TRIGGER_FUNCTION_SQL =
-    'CREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;\n';
-export const TWICE_FUNCTION_SQL =
-    'CREATE FUNCTION app.twice(p int) RETURNS int LANGUAGE sql AS $$ SELECT app.double(p) * 2 $$;\nGRANT EXECUTE ON FUNCTION app.twice(int) TO reader;\n';

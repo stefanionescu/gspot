@@ -108,6 +108,7 @@ import { checkGeneratorOutputs, GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/confi
 import { SWIFT_SWIFTLINT_ANALYZE_CHECKS } from '#cli/configurations/language/swift/checks/swiftlint-analyze.ts';
 import { DEFINER_SEARCH_PATH_CHECKS } from '#cli/configurations/database/postgres/checks/definer-search-path.ts';
 import { FOREIGN_KEY_INDEXES_CHECKS } from '#cli/configurations/database/postgres/checks/foreign-key-indexes.ts';
+import { POSTGRES_FUNCTION_SHAPE_CHECKS } from '#cli/configurations/database/postgres/checks/functions/shape.ts';
 import { ENVIRONMENT_READERS_CHECKS } from '#cli/configurations/general/structure/checks/environment-readers.ts';
 import { FILE_FOLDER_CLASHES_CHECKS } from '#cli/configurations/general/structure/checks/file-folder-clashes.ts';
 import { STRUCTURE_FUNCTION_ORDER_CHECKS } from '#cli/configurations/general/structure/checks/function-order.ts';
@@ -163,6 +164,7 @@ export const CHECK_CODE = joinTables<CheckCode>([
     DEFINER_SEARCH_PATH_CHECKS,
     POSTGRES_EDITED_MIGRATIONS_CHECKS,
     FOREIGN_KEY_INDEXES_CHECKS,
+    POSTGRES_FUNCTION_SHAPE_CHECKS,
     POSTGRES_FUNCTION_SIZE_CHECKS,
     POSTGRES_GRANTS_CHECKS,
     POSTGRES_MIGRATION_ORDER_CHECKS,

@@ -170,6 +170,7 @@ export type PlpgsqlStatement = {
     raiseLevel: number | undefined;
     stacked: boolean;
     children: PlpgsqlStatement[];
+    blocks: PlpgsqlStatement[][];
     catches: PlpgsqlCatch[];
 };
 

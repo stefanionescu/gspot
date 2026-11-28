@@ -78,6 +78,10 @@ Use the roles and schemas the application declares.
   {setting:limits.sql.max_function_parameters} parameters. Split a larger one into helper functions or a view.
 - Inline a function of {setting:limits.sql.trivial_function_lines} code lines or fewer into its one caller, unless a trigger
   runs it or a grant exposes it.
+- Return an expression directly, and read every variable and parameter you declare. Prefix with `_` a parameter that
+  callers must still pass.
+- Declare a variable that holds one literal `CONSTANT`.
+- A `WHEN OTHERS` handler re-raises the error, or puts `SQLERRM` and `SQLSTATE` in what it logs.
 
 ## Tests
 

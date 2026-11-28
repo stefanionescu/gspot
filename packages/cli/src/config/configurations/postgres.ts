@@ -14,6 +14,25 @@ export const FROZEN_RULE = 'frozen';
 // foreign-key-indexes check
 export const FOREIGN_KEY_INDEX_RULE = 'foreign-key-index';
 
+// function-shape check
+export const CAUGHT_ERROR_WORDS = /(?<![\w$])(?:sqlerrm|sqlstate)(?![\w$])/iu;
+export const FUNCTION_SHAPE_RULES = {
+    immediateReturn: 'immediate-return',
+    copiedParameter: 'copied-parameter',
+    literalVariable: 'literal-variable',
+    unusedVariable: 'unused-variable',
+    unusedParameter: 'unused-parameter',
+    lostError: 'lost-error',
+} as const;
+export const LITERAL_PATTERNS = [/^[+-]?\d+(?:\.\d+)?$/u, /^E?'(?:[^']|'')*'$/iu, /^(?:true|false|null)$/iu] as const;
+export const LOST_ERROR_MESSAGE =
+    'This WHEN OTHERS handler drops the error. Re-raise it, or put SQLERRM and SQLSTATE in what it logs or returns.';
+export const OTHERS_CONDITION = 'others';
+// PL/pgSQL gives RAISE EXCEPTION the error level 21, the one that ends the call.
+export const RAISE_EXCEPTION_LEVEL = 21;
+export const STRING_LITERAL_START = /^E?'/iu;
+export const UNUSED_PARAMETER_PREFIX = '_';
+
 // function-size check
 export const FUNCTION_SIZE_LIMITS = [
     { limit: 'max_function_lines', rule: 'function-lines', noun: 'code lines' },

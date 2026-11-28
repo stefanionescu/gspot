@@ -125,3 +125,14 @@ runs = "scope"
 stage = "commit"
 summary = "Finds functions defined after the frozen migrations with `limits.sql.trivial_function_lines` code lines or fewer that no trigger runs, no grant exposes, and at most one place in the repository names."
 why = "A tiny function with one caller adds a name and a jump to read, and hides what the caller does."
+
+[[check]]
+example = "`v_valid := p_text ~* pattern; RETURN v_valid;` reports `immediate-return`. Write `RETURN p_text ~* pattern;`."
+files = { extensions = [".sql"] }
+help = "Apply the fix that the rule names, such as returning the expression directly or deleting the unread variable."
+level = "all"
+name = "function-shape"
+runs = "scope"
+stage = "commit"
+summary = "Checks the PL/pgSQL functions defined after the frozen migrations for a value assigned only to be returned, a copied parameter, a variable that holds one literal, an unread variable or parameter, and a WHEN OTHERS handler that drops the error."
+why = "Each of these adds names and steps that a reader has to follow, and a dropped error hides why the work failed."

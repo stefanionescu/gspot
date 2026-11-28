@@ -164,6 +164,7 @@ export const PLPGSQL_DYNAMIC_FIELDS: Readonly<Record<string, string>> = {
     return_query: 'dynquery',
     open: 'dynquery',
 };
+export const PLPGSQL_NUMBERED_READS = ['curvar', 'retvarno'] as const;
 export const PLPGSQL_IMPLICIT_VARIABLES: ReadonlySet<string> = new Set(['found', 'sqlstate', 'sqlerrm']);
 export const PLPGSQL_QUERY_FIELDS: Readonly<Record<string, string>> = {
     execsql: 'sqlstmt',
