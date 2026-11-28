@@ -112,6 +112,7 @@ import { SWIFT_SWIFTLINT_ANALYZE_CHECKS } from '#cli/configurations/language/swi
 import { DEFINER_SEARCH_PATH_CHECKS } from '#cli/configurations/database/postgres/checks/definer-search-path.ts';
 import { FOREIGN_KEY_INDEXES_CHECKS } from '#cli/configurations/database/postgres/checks/foreign-key-indexes.ts';
 import { POSTGRES_FUNCTION_SHAPE_CHECKS } from '#cli/configurations/database/postgres/checks/functions/shape.ts';
+import { POSTGRES_GRANT_ORDER_CHECKS } from '#cli/configurations/database/postgres/checks/layout/grant-order.ts';
 import { ENVIRONMENT_READERS_CHECKS } from '#cli/configurations/general/structure/checks/environment-readers.ts';
 import { FILE_FOLDER_CLASHES_CHECKS } from '#cli/configurations/general/structure/checks/file-folder-clashes.ts';
 import { STRUCTURE_FUNCTION_ORDER_CHECKS } from '#cli/configurations/general/structure/checks/function-order.ts';
@@ -173,6 +174,7 @@ export const CHECK_CODE = joinTables<CheckCode>([
     FUNCTION_DECLARATIONS_CHECKS,
     POSTGRES_FUNCTION_SHAPE_CHECKS,
     POSTGRES_FUNCTION_SIZE_CHECKS,
+    POSTGRES_GRANT_ORDER_CHECKS,
     POSTGRES_GRANTS_CHECKS,
     POSTGRES_MIGRATION_ORDER_CHECKS,
     POSTGRES_POLICY_NAMES_CHECKS,

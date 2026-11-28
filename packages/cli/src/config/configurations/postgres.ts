@@ -67,6 +67,35 @@ export const NESTING_STATEMENTS: ReadonlySet<string> = new Set([
 // generated config
 export const SQUAWK_ALL_LEVEL_ON = ['require-table-schema'] as const;
 
+// grant-order check
+export const FUNCTION_GRANT_KINDS: ReadonlySet<string> = new Set([
+    'OBJECT_FUNCTION',
+    'OBJECT_PROCEDURE',
+    'OBJECT_ROUTINE',
+]);
+// The groups of the Grants section, in their order.
+export const GRANT_GROUPS = ['schema grant', 'table grant', 'function revoke', 'function grant'] as const;
+// The group of a grant on each kind of object other than a function.
+export const GRANT_KIND_GROUPS: Readonly<Record<string, (typeof GRANT_GROUPS)[number]>> = {
+    OBJECT_SCHEMA: 'schema grant',
+    OBJECT_TABLE: 'table grant',
+    OBJECT_SEQUENCE: 'table grant',
+};
+export const GRANT_ORDER_RULES = {
+    order: 'grant-order',
+    privileges: 'privilege-order',
+    columns: 'column-order',
+    length: 'length-order',
+} as const;
+export const GRANTS_SECTION = 'Grants';
+export const PRIVILEGE_ORDER = ['select', 'insert', 'update', 'delete', 'truncate', 'references', 'trigger'] as const;
+export const PRIVILEGE_ORDER_MESSAGE =
+    'Grant the privileges of a table in the order SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER.';
+// Two statements of a run have only their semicolon and a line break between them.
+export const RUN_GAP = /^;[ \t]*\r?\n[ \t]*$/u;
+export const TABLE_GRANT_KINDS: ReadonlySet<string> = new Set(['OBJECT_TABLE', 'OBJECT_SEQUENCE']);
+export const WHITESPACE_RUN = /\s+/gu;
+
 // grants check
 export const GRANT_ALL_MESSAGE = 'GRANT ALL gives every privilege, present and future; name the privileges.';
 export const GRANT_ALL_RULE = 'grant-all';

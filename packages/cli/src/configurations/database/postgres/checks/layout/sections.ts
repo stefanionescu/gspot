@@ -7,9 +7,9 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
-import { SECTION_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 import { readMigrationLayout } from '#cli/configurations/database/postgres/checks/layout/banners.ts';
 import { listStatementFindings } from '#cli/configurations/database/postgres/checks/layout/statements.ts';
+import { SECTION_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 
 import {
     readParsedMigrations,

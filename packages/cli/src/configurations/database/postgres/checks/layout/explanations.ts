@@ -1,0 +1,88 @@
+import type { RuleExplanations } from '#cli/types/tools.ts';
+import { SECTION_RULES, GRANT_ORDER_RULES } from '#cli/config/configurations/postgres.ts';
+
+export const GRANT_ORDER_EXPLANATIONS = {
+    [GRANT_ORDER_RULES.order]: {
+        description:
+            'The Grants section holds schema grants and default privileges first, then table grants, then function revokes, then function grants.',
+        why: 'The same order in every migration lets a reader find the privileges of a schema, a table, or a function at once.',
+        fix: 'Move the statement up to the other statements of its group.',
+        example:
+            '`GRANT EXECUTE ON FUNCTION ...` above a `REVOKE ALL ON FUNCTION ...` reports `grant-order` on the revoke.',
+    },
+    [GRANT_ORDER_RULES.privileges]: {
+        description:
+            'A table grant lists its privileges in the order SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, and the grants on one table follow that order too.',
+        why: 'A fixed order shows at a glance what each role may read and write.',
+        fix: 'Reorder the privileges of the statement, or move the statement above the grant whose first privilege comes later.',
+        example: '`GRANT UPDATE, SELECT ON TABLE app.items TO editor;` reports `privilege-order`.',
+    },
+    [GRANT_ORDER_RULES.columns]: {
+        description: 'A granted column list keeps the order in which its table defines the columns.',
+        why: 'The order of the table lets a reader compare the list with the table, and see which columns a role leaves out.',
+        fix: 'Reorder the columns of the list to match the table.',
+        example:
+            '`GRANT SELECT (name, id) ON TABLE app.items` on a table that defines `id` first reports `column-order`.',
+    },
+    [GRANT_ORDER_RULES.length]: {
+        description:
+            'Each run of function revokes or function grants, the lines that no blank line or comment splits, is sorted by length, shortest first.',
+        why: 'A run sorted by length reads as one block, and a missing or repeated function stands out.',
+        fix: 'Sort the run by length, shortest first.',
+        example: 'A `REVOKE` line below a longer `REVOKE` line of the same run reports `length-order`.',
+    },
+} as const satisfies RuleExplanations;
+
+const SECTION_ORDER =
+    'Extensions, Schema, Roles, Types, Check functions, Tables, Internal functions, Trigger functions, RPC functions, Views, Indexes, Triggers, Row Level Security, Comments, Grants, Rows, Buckets, Cron, Realtime, Data API';
+
+export const SECTION_EXPLANATIONS = {
+    [SECTION_RULES.banner]: {
+        description:
+            'Each section of a migration opens with a banner: a line of `--` and 76 `=`, one title line, and the same line again. The title names a section, with `: <topic>` after it for a topic.',
+        why: 'The same banners in every migration let a reader find the tables, the functions, or the grants of any file at once.',
+        fix: `Write the banner lines as \`--\`, a space, and 76 \`=\`, and title the banner with one of: ${SECTION_ORDER}.`,
+        example: '`-- API functions` between two banner lines reports `section-banner`. Title it `-- RPC functions`.',
+    },
+    [SECTION_RULES.order]: {
+        description: `The sections of a migration keep the order ${SECTION_ORDER}, and the topics of a section sit next to each other.`,
+        why: 'Each section reads only what the sections above it create: indexes and policies call functions, triggers run trigger functions, and the triggers validate the rows inserted below them.',
+        fix: 'Move the section, with its banner and statements, to its place in the order.',
+        example: 'An Indexes section above Internal functions reports `section-order`.',
+    },
+    [SECTION_RULES.empty]: {
+        description: 'Each section banner has at least one statement under it.',
+        why: 'An empty section tells the reader to look for statements that are not there.',
+        fix: 'Delete the banner, or move the statements of that section under it.',
+        example: 'A Views banner followed straight by the Indexes banner reports `empty-section`.',
+    },
+    [SECTION_RULES.misplaced]: {
+        description:
+            'Each statement sits in the section of its kind, and only `SET` statements come before the first banner.',
+        why: 'A statement outside its section hides from the reader who looks for it there.',
+        fix: 'Move the statement under the banner of the section that the finding names.',
+        example: '`CREATE INDEX` under the Tables banner reports `misplaced-statement`. Move it to Indexes.',
+    },
+    [SECTION_RULES.checkFunction]: {
+        description:
+            'A function sits above Tables, under Check functions, only when a table of the migration calls it in a check, a default, or a generated column.',
+        why: 'Postgres needs such a function before the table, and the section tells the reader why the function comes first.',
+        fix: 'Move the function to Internal functions, or call it from the table that needs it.',
+        example:
+            'A function under Check functions that no `CREATE TABLE` of the migration calls reports `check-function`.',
+    },
+    [SECTION_RULES.alteration]: {
+        description: 'A migration never alters a table that it creates, except to turn on row level security.',
+        why: 'One `CREATE TABLE` that holds every column and constraint shows the whole table in one place.',
+        fix: 'Move the column, constraint, or default into the `CREATE TABLE` statement.',
+        example:
+            '`ALTER TABLE app.items ADD CONSTRAINT ...` after `CREATE TABLE app.items` reports `table-alteration`.',
+    },
+    [SECTION_RULES.rowSecurity]: {
+        description:
+            'Row Level Security turns on row level security for every table first, then holds the policies, both in the order that the migration creates the tables.',
+        why: 'A reader then sees at once which tables are protected, and finds the policies of a table where its creation order puts them.',
+        fix: 'Move the `ENABLE ROW LEVEL SECURITY` lines above the first policy, and order both by table.',
+        example: '`ENABLE ROW LEVEL SECURITY` after a `CREATE POLICY` reports `row-security-order`.',
+    },
+} as const satisfies RuleExplanations;

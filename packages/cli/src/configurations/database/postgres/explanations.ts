@@ -4,7 +4,6 @@ import type { RuleExplanation, RuleExplanations } from '#cli/types/tools.ts';
 import {
     FROZEN_RULE,
     POLICY_RULES,
-    SECTION_RULES,
     GRANT_ALL_RULE,
     MIGRATION_RULES,
     POLICY_NAME_RULE,
@@ -228,59 +227,5 @@ export const POLICY_NAME_EXPLANATIONS = {
         fix: 'Rename the policy in the migration that creates it, or with `ALTER POLICY ... RENAME TO` in a new migration.',
         example:
             '`CREATE POLICY reads_orders ON app.orders FOR SELECT TO shopper ...` reports `policy-name`. Name it `shopper_can_read_orders`.',
-    },
-} as const satisfies RuleExplanations;
-
-const SECTION_ORDER =
-    'Extensions, Schema, Roles, Types, Check functions, Tables, Internal functions, Trigger functions, RPC functions, Views, Indexes, Triggers, Row Level Security, Comments, Grants, Rows, Buckets, Cron, Realtime, Data API';
-
-export const SECTION_EXPLANATIONS = {
-    [SECTION_RULES.banner]: {
-        description:
-            'Each section of a migration opens with a banner: a line of `--` and 76 `=`, one title line, and the same line again. The title names a section, with `: <topic>` after it for a topic.',
-        why: 'The same banners in every migration let a reader find the tables, the functions, or the grants of any file at once.',
-        fix: `Write the banner lines as \`--\`, a space, and 76 \`=\`, and title the banner with one of: ${SECTION_ORDER}.`,
-        example: '`-- API functions` between two banner lines reports `section-banner`. Title it `-- RPC functions`.',
-    },
-    [SECTION_RULES.order]: {
-        description: `The sections of a migration keep the order ${SECTION_ORDER}, and the topics of a section sit next to each other.`,
-        why: 'Each section reads only what the sections above it create: indexes and policies call functions, triggers run trigger functions, and the triggers validate the rows inserted below them.',
-        fix: 'Move the section, with its banner and statements, to its place in the order.',
-        example: 'An Indexes section above Internal functions reports `section-order`.',
-    },
-    [SECTION_RULES.empty]: {
-        description: 'Each section banner has at least one statement under it.',
-        why: 'An empty section tells the reader to look for statements that are not there.',
-        fix: 'Delete the banner, or move the statements of that section under it.',
-        example: 'A Views banner followed straight by the Indexes banner reports `empty-section`.',
-    },
-    [SECTION_RULES.misplaced]: {
-        description:
-            'Each statement sits in the section of its kind, and only `SET` statements come before the first banner.',
-        why: 'A statement outside its section hides from the reader who looks for it there.',
-        fix: 'Move the statement under the banner of the section that the finding names.',
-        example: '`CREATE INDEX` under the Tables banner reports `misplaced-statement`. Move it to Indexes.',
-    },
-    [SECTION_RULES.checkFunction]: {
-        description:
-            'A function sits above Tables, under Check functions, only when a table of the migration calls it in a check, a default, or a generated column.',
-        why: 'Postgres needs such a function before the table, and the section tells the reader why the function comes first.',
-        fix: 'Move the function to Internal functions, or call it from the table that needs it.',
-        example:
-            'A function under Check functions that no `CREATE TABLE` of the migration calls reports `check-function`.',
-    },
-    [SECTION_RULES.alteration]: {
-        description: 'A migration never alters a table that it creates, except to turn on row level security.',
-        why: 'One `CREATE TABLE` that holds every column and constraint shows the whole table in one place.',
-        fix: 'Move the column, constraint, or default into the `CREATE TABLE` statement.',
-        example:
-            '`ALTER TABLE app.items ADD CONSTRAINT ...` after `CREATE TABLE app.items` reports `table-alteration`.',
-    },
-    [SECTION_RULES.rowSecurity]: {
-        description:
-            'Row Level Security turns on row level security for every table first, then holds the policies, both in the order that the migration creates the tables.',
-        why: 'A reader then sees at once which tables are protected, and finds the policies of a table where its creation order puts them.',
-        fix: 'Move the `ENABLE ROW LEVEL SECURITY` lines above the first policy, and order both by table.',
-        example: '`ENABLE ROW LEVEL SECURITY` after a `CREATE POLICY` reports `row-security-order`.',
     },
 } as const satisfies RuleExplanations;
