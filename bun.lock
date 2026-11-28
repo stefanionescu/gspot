@@ -29,7 +29,7 @@
     },
     "packages/cli": {
       "name": "@gspothq/cli",
-      "version": "0.4.5",
+      "version": "0.4.6",
       "bin": {
         "gspot": "dist/gspot.js",
       },

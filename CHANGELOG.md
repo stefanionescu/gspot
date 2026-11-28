@@ -1,5 +1,80 @@
 # Changelog
 
+## 0.4.6
+
+gspot 0.4.6 reads the functions of Postgres migrations. The `postgres` configuration checks their size and shape,
+dynamic SQL, `search_path`, volatility, and who may call them, and SQLFluff lints the SQL inside function bodies. At
+level `all`, four new checks hold each migration to one layout of sections, grants, lists, and policy names, and
+`gspot check --fix` writes part of it. `@gspothq/eslint-plugin` stays at 0.3.2.
+
+### Breaking changes
+
+Checks that newly fail at every level:
+
+- `postgres/dynamic-sql` reports an `EXECUTE` whose SQL joins text with `||`, or puts a value into `format()` with
+  `%s`. Build the SQL with `format()` and `%I` for names and `%L` for values, or pass values with `EXECUTE ... USING`.
+  (855c71a)
+- `postgres/grants` reports the rule `public-execute` for a `SECURITY DEFINER` function that PUBLIC can still run, and
+  `trigger-execute-grant` for an `EXECUTE` grant on a trigger function. Revoke `EXECUTE` from PUBLIC and grant it to
+  the roles that call the function, and revoke the grant on the trigger function. (0a0a7cb, 2941d57)
+- `sql/sqlfluff`, under the `postgres` dialect, also lints the SQL statements inside function bodies and reports them
+  at their line in the file. It skips the rules about indentation, blank lines, and references there. `--fix` leaves a
+  body as it is, so fix those findings by hand. (c1e1799)
+
+Checks that newly fail at level `all`:
+
+- `postgres/function-size` allows each function 100 code lines, 30 statements, 3 levels of nesting, and 7 parameters.
+  Split a larger function, or raise its `limits.sql` setting with a reason. (6ff324d, 45e0079, 7b249b6)
+- `postgres/trivial-functions` reports a function of 3 code lines or fewer that at most one place in the repository
+  names, unless a trigger runs it or a grant exposes it. Inline it, or lower `limits.sql.trivial_function_lines` with a
+  reason. (1154141)
+- `postgres/function-shape` reports a variable that only carries a value to `RETURN`, a copy of a parameter, a literal
+  kept in a variable, a variable or parameter that nothing reads, and a `WHEN OTHERS` handler that drops the error.
+  (5069e9e)
+- `postgres/function-declarations` reports a function without `SET search_path` or a volatility. (66521bf)
+- `postgres/grants` reports `public-execute` for every function that PUBLIC can run. Revoke `EXECUTE` from PUBLIC on
+  each function. (c6f639d)
+- `postgres/sections` reads the banners of each migration and reports a banner of another form, a section out of the
+  fixed order, a statement outside its section, a check function that no table needs, an `ALTER TABLE` on a table
+  that the migration creates, and row level security out of order. (d45f3d3, 53e80ec, 82b8fa9)
+- `postgres/grant-order` reports grants out of the order schema, table, function revokes, function grants, privileges
+  out of the order `SELECT`, `INSERT`, `UPDATE`, `DELETE`, granted columns out of the order of their table, and runs of
+  revokes or grants that are not sorted by length. (a28a784, f53537a)
+- `postgres/list-layout` reports a list of columns, parameters, or argument types that breaks across lines without one
+  item per line, or that runs past the print width. (2d16543, 18a09e1)
+- `postgres/policy-names` reports a policy whose name leaves the form `<role>_can_<action>_<subject>`. (429139c)
+
+The function code checks and the four layout checks read only the migrations after `postgres.frozen_through`. On a
+database that has applied migrations, set it to the last version that has run everywhere, so that no check asks for an
+edit to an applied migration.
+
+### Highlights
+
+#### Fixers
+
+- `gspot check --fix` sorts each run of revokes and grants by length, and puts each item of a broken list on its own
+  line. It writes a migration only when its statements stay the same, and leaves the frozen migrations alone.
+  (41e4871, 2d16543, e08b876)
+
+#### Rules for coding agents
+
+- `POSTGRES.md` gains two sections for level `all`. Function definitions names the limits and the shape of a function,
+  and asks for `SET search_path = ''`, a volatility, and a revoke of `EXECUTE` from PUBLIC on every function. Migration
+  layout names the order of the sections, the banners, the grants, the lists, and the policy names. (6ff324d,
+  1154141, 5069e9e, 855c71a, 66521bf, 779a241, 82b8fa9)
+
+#### Docs
+
+- The SQL page describes the function checks, their limits, and which of them read frozen migrations, the SQL that
+  SQLFluff reads inside function bodies, and the migration layout. (be5913a, 1a99994, e55419d)
+- The site leaves the changelog to GitHub, serves one favicon, sizes its images for their place, inlines the styles
+  of its home page, and pairs the logo and the name in its Open Graph images. The pages cover the retries, hedges, and
+  CI rule of 0.4.5. (d991c07, 2a397eb, 7a1287a, b7d5f9c, 631af62, 9842b0e)
+
+### Development
+
+This repository runs gspot 0.4.5 and drops the ignores that gspot now covers. (b57dd22, 52b7ea8)
+
 ## 0.4.5
 
 gspot 0.4.5 removes `docs/required-files`, so a scope no longer needs a `README.md` of its own. A new rule tells coding
