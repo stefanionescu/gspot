@@ -53,7 +53,11 @@ function listTopParentheses(masked: string): Array<[number, number]> {
     return pairs;
 }
 
-function splitEntries(masked: string, open: number, close: number): TextRange[] {
+/**
+Split a list at its top-level commas. The masked text finds the commas, and the source trims each entry, because a
+string at the end of an entry, such as a default value, is blank in the masked text.
+*/
+function splitEntries(source: string, masked: string, open: number, close: number): TextRange[] {
     const entries: TextRange[] = [];
     let depth = 0;
     let start = open + 1;
@@ -62,7 +66,7 @@ function splitEntries(masked: string, open: number, close: number): TextRange[] 
         if (character === '(') depth += 1;
         else if (character === ')' && index < close) depth -= 1;
         else if ((character === ',' && depth === 0) || index === close) {
-            const text = masked.slice(start, index);
+            const text = source.slice(start, index);
             const lead = text.length - text.trimStart().length;
             entries.push({ start: start + lead, end: start + text.trimEnd().length });
             start = index + 1;
@@ -82,7 +86,7 @@ function listStatementLists(text: string, statement: SqlStatement): SqlList[] {
     const { masked, comments } = maskStatement(source);
     const pairs = listTopParentheses(masked);
     return (choice === 'first' ? pairs.slice(0, 1) : pairs).flatMap(([open, close]) => {
-        const entries = splitEntries(masked, open, close);
+        const entries = splitEntries(source, masked, open, close);
         const hasComment = comments.some(({ start }) => start > open && start < close);
         const isSplit = entries.some(({ start, end }) => source.slice(start, end).includes('\n'));
         if (entries.length <= 1 || hasComment || isSplit) return [];

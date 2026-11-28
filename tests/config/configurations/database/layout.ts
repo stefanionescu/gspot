@@ -28,6 +28,12 @@ export const LIST_LAYOUT_CASES = [
         fixed: 'CREATE FUNCTION app.price(\n    p_id uuid,\n    p_count integer\n) RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;\n',
     },
     {
+        name: 'parameters that end in a string default',
+        sql: "CREATE FUNCTION app.label(p_id uuid, p_sort text DEFAULT 'recent') RETURNS text LANGUAGE sql AS $$ SELECT p_sort $$;\n",
+        lines: [1],
+        fixed: "CREATE FUNCTION app.label(\n    p_id uuid,\n    p_sort text DEFAULT 'recent'\n) RETURNS text LANGUAGE sql AS $$ SELECT p_sort $$;\n",
+    },
+    {
         name: 'argument types packed in a revoke',
         sql: 'REVOKE ALL ON FUNCTION app.due(\n    timestamptz, timestamptz\n) FROM public;\n',
         lines: [1],
@@ -45,6 +51,10 @@ export const LIST_LAYOUT_PASSES = [
     {
         name: 'a list with one item per line that fits on one line',
         sql: 'GRANT SELECT (\n    id,\n    name\n) ON TABLE app.items TO reader;\n',
+    },
+    {
+        name: 'parameters one per line that end in string defaults',
+        sql: "CREATE FUNCTION app.label(\n    p_sort text DEFAULT 'recent',\n    p_tags text[] DEFAULT '{}'\n) RETURNS text LANGUAGE sql AS $$ SELECT p_sort $$;\n",
     },
     {
         name: 'a list that holds a comment',
