@@ -68,6 +68,7 @@ export type DatabaseFunction = MigrationStatement & {
     definer: boolean;
     settings: Map<string, string[] | undefined>;
     volatility: string | undefined;
+    strict: boolean;
     trigger: boolean;
     definition: { migration: Migration; statement: SqlStatement<'CreateFunctionStmt'> } | undefined;
     callableByPublic: boolean;

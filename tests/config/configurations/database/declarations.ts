@@ -99,6 +99,11 @@ export const DECLARATION_REPORTS = [
         rules: ['search-path', 'volatility'],
     },
     {
+        name: 'a SQL function that a later ALTER FUNCTION makes STRICT, which the planner does not inline',
+        sql: 'CREATE FUNCTION app.label(p int) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT p::text $$;\nALTER FUNCTION app.label(int) STRICT;\n',
+        rules: ['search-path'],
+    },
+    {
         name: 'a STRICT set-returning SQL function, which the planner does not inline',
         sql: 'CREATE FUNCTION app.list_ids(p int) RETURNS SETOF bigint LANGUAGE sql STABLE STRICT AS $$ SELECT x.id FROM app.items AS x WHERE x.n = p $$;\n',
         rules: ['search-path'],

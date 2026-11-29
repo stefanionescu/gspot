@@ -3,11 +3,11 @@ import type { RunCache } from '#cli/types/system.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
+import { parseSqlFile, walkSqlNodes } from '#cli/parsers/code/sql.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import type { DatabaseFunction } from '#cli/types/configurations/database.ts';
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
-import { parseSqlFile, walkSqlNodes, findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import { FUNCTION_DECLARATION_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 import { parsePlpgsql, walkStatements, findFunctionBody, readFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 
@@ -47,19 +47,15 @@ function isScalarSelect(select: SelectFields): boolean {
 }
 
 /**
-Read the one SELECT of a SQL function that is not STRICT, which the planner may inline. A function of another language,
-a STRICT one, and a body of another statement or of more than one statement have none.
+Read the one SELECT of a SQL function, which the planner may inline. A function of another language, and a body of
+another statement or of more than one statement, have none.
 */
 async function readInlineSelect(
     { migration, statement }: Definition,
     cache: RunCache,
 ): Promise<SelectFields | undefined> {
-    const options = listNodeFields(statement.fields.options, 'DefElem');
-    const isStrict = options.some(
-        ({ defname, arg }) => defname === 'strict' && findNodeFields(arg, 'Boolean')?.boolval === true,
-    );
     const body = findFunctionBody(migration.text, statement);
-    if (readFunctionLanguage(statement) !== 'sql' || isStrict || body === undefined) return undefined;
+    if (readFunctionLanguage(statement) !== 'sql' || body === undefined) return undefined;
     const { statements } = await parseSqlFile(body.text, cache);
     const [select] = statements;
     return select?.kind === 'SelectStmt' && statements.length === 1 ? select.fields : undefined;
@@ -72,7 +68,7 @@ set-returning and STABLE or IMMUTABLE, or scalar with a SELECT that isScalarSele
 never gets here.
 */
 async function isInlined(routine: DatabaseFunction, definition: Definition, cache: RunCache): Promise<boolean> {
-    if (routine.settings.size > 0) return false;
+    if (routine.settings.size > 0 || routine.strict) return false;
     const select = await readInlineSelect(definition, cache);
     if (select === undefined) return false;
     if (definition.statement.fields.returnType?.setof === true)

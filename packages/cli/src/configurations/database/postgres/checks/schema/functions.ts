@@ -43,6 +43,7 @@ function buildDatabaseFunction(
         definer: false,
         settings: new Map(),
         volatility: undefined,
+        strict: false,
         trigger: false,
         definition: undefined,
         callableByPublic: false,
@@ -116,8 +117,9 @@ function setFunctionContext(target: DatabaseFunction, action: DefElem): boolean 
     return setting.kind === 'VAR_RESET_ALL' || setting.name === SEARCH_PATH_SETTING;
 }
 
-function setFunctionVolatility(target: DatabaseFunction, action: DefElem): void {
+function setFunctionCalls(target: DatabaseFunction, action: DefElem): void {
     if (action.defname === 'volatility') target.volatility = findNodeFields(action.arg, 'String')?.sval;
+    else if (action.defname === 'strict') target.strict = findNodeFields(action.arg, 'Boolean')?.boolval === true;
 }
 
 function grantsCall(grant: GrantStmt): boolean {
@@ -173,7 +175,7 @@ export const applyCreateFunction: StatementApplier<'CreateFunctionStmt'> = (stat
     };
     for (const option of listNodeFields(statement.fields.options, 'DefElem')) {
         setFunctionContext(created, option);
-        setFunctionVolatility(created, option);
+        setFunctionCalls(created, option);
     }
     state.functions.set(key, created);
 };
@@ -186,7 +188,7 @@ export const applyAlterFunction: StatementApplier<'AlterFunctionStmt'> = (statem
     const key = buildFunctionKey(func?.objname, listNodeFields(func?.objargs, 'TypeName'));
     const altered = state.functions.get(key) ?? buildDatabaseFunction(func?.objname, migration, statement);
     for (const action of listNodeFields(statement.fields.actions, 'DefElem')) {
-        setFunctionVolatility(altered, action);
+        setFunctionCalls(altered, action);
         if (!setFunctionContext(altered, action)) continue;
         altered.migration = migration;
         altered.statement = statement;
