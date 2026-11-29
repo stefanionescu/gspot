@@ -185,6 +185,22 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         },
     },
 ] as const;
+export const FUNCTION_SETTINGS_CASE = {
+    migrations: [
+        "CREATE FUNCTION app.one() RETURNS integer LANGUAGE sql SET search_path TO pg_catalog, pg_temp SET work_mem = 0 SET lock_timeout = '1s' AS $$ SELECT 1 $$;\nCREATE FUNCTION app.two() RETURNS integer LANGUAGE sql SET work_mem = '1MB' SET search_path FROM CURRENT AS $$ SELECT 2 $$;\n",
+        'ALTER FUNCTION app.one() RESET lock_timeout;\nALTER FUNCTION app.two() SET work_mem TO DEFAULT;\n',
+    ],
+    settings: [
+        [
+            'app.one',
+            [
+                ['search_path', ['pg_catalog', 'pg_temp']],
+                ['work_mem', ['0']],
+            ],
+        ],
+        ['app.two', [['search_path', undefined]]],
+    ],
+} as const;
 export const FUNCTION_STATE_CASES = [
     {
         name: 'volatility comes from CREATE and a later ALTER, and a function that returns trigger is a trigger function',

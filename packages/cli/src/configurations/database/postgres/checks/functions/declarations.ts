@@ -12,6 +12,10 @@ import { FUNCTION_DECLARATION_EXPLANATIONS } from '#cli/configurations/database/
 import { parsePlpgsql, walkStatements, findFunctionBody, readFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 
 import {
+    detectSearchPath,
+    formatSearchPath,
+} from '#cli/configurations/database/postgres/checks/functions/search-path.ts';
+import {
     INLINED_VOLATILITIES,
     SCALAR_SELECT_CLAUSES,
     TRANSACTION_CONTROL_KINDS,
@@ -76,14 +80,33 @@ async function isInlined(routine: DatabaseFunction, definition: Definition, cach
 }
 
 /**
-Tell whether a function needs a SET search_path that it lacks. postgres/definer-search-path covers a SECURITY DEFINER
+Tell whether a function that sets no search_path needs one. postgres/definer-search-path covers a SECURITY DEFINER
 function, Postgres refuses COMMIT and ROLLBACK in a procedure that has a SET clause, and a SET clause stops the planner
 from inlining a SQL function.
 */
 async function needsSearchPath(routine: DatabaseFunction, definition: Definition, cache: RunCache): Promise<boolean> {
-    if (routine.definer || routine.path) return false;
+    if (routine.definer) return false;
     if (definition.statement.fields.is_procedure === true) return !(await controlsTransactions(definition, cache));
     return !(await isInlined(routine, definition, cache));
+}
+
+/**
+Format what is wrong with the search_path of a function: none where it needs one, one that FROM CURRENT copies, or
+one that names a schema other than `pg_catalog` and `pg_temp`. postgres/definer-search-path reports a SECURITY DEFINER
+function that sets none, that copies one FROM CURRENT, or whose search_path names `public` or `"$user"`.
+*/
+async function formatSearchPathIssue(
+    routine: DatabaseFunction,
+    definition: Definition,
+    cache: RunCache,
+): Promise<string | undefined> {
+    const kind = detectSearchPath(routine.settings);
+    if (kind === 'missing')
+        return (await needsSearchPath(routine, definition, cache))
+            ? `${routine.name} sets no search_path. Add SET search_path = '' to it, or run ALTER FUNCTION ... SET search_path = '' in a new migration.`
+            : undefined;
+    if (kind === 'safe' || (routine.definer && kind !== 'extra')) return undefined;
+    return `${routine.name} sets ${formatSearchPath(routine.settings)}. Set search_path = '' and qualify every name in the body, or run ALTER FUNCTION ... SET search_path = '' in a new migration.`;
 }
 
 async function listFunctionFindings(routine: DatabaseFunction, cache: RunCache): Promise<CheckFinding[]> {
@@ -96,16 +119,11 @@ async function listFunctionFindings(routine: DatabaseFunction, cache: RunCache):
     // A trigger function needs no volatility, and Postgres takes none for a procedure.
     const isProcedure = definition.statement.fields.is_procedure === true;
     const isNeedsVolatility = !trigger && !isProcedure && volatility === undefined;
+    const pathIssue = await formatSearchPathIssue(routine, definition, cache);
     return [
-        ...((await needsSearchPath(routine, definition, cache))
-            ? [
-                  {
-                      ...at,
-                      rule: FUNCTION_DECLARATION_RULES.searchPath,
-                      message: `${name} sets no search_path. Add SET search_path = '' to it, or run ALTER FUNCTION ... SET search_path = '' in a new migration.`,
-                  },
-              ]
-            : []),
+        ...(pathIssue === undefined
+            ? []
+            : [{ ...at, rule: FUNCTION_DECLARATION_RULES.searchPath, message: pathIssue }]),
         ...(isNeedsVolatility
             ? [
                   {
@@ -119,8 +137,8 @@ async function listFunctionFindings(routine: DatabaseFunction, cache: RunCache):
 }
 
 /**
-Report the functions that set no search_path or declare no volatility, from the final state of every migration: an
-ALTER FUNCTION in a new migration fixes a function that a migration already created.
+Report the functions that set no safe search_path or declare no volatility, from the final state of every migration:
+an ALTER FUNCTION in a new migration fixes a function that a migration already created.
 */
 async function checkFunctionDeclarations(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const { functions } = buildDatabaseSchema(await readParsedMigrations(session, planned));

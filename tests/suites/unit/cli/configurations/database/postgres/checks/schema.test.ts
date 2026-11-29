@@ -8,6 +8,7 @@ import {
     TABLE_COLUMN_CASES,
     FUNCTION_STATE_CASES,
     DATABASE_SCHEMA_CASES,
+    FUNCTION_SETTINGS_CASE,
 } from '#tests/config/configurations/database/migrations.ts';
 
 async function readMigrations(texts: readonly string[]): Promise<Migration[]> {
@@ -50,6 +51,15 @@ test.each([...FUNCTION_STATE_CASES])('$name', async ({ migrations, functions: ex
         }))
         .toArray();
     expect<object>(functions).toStrictEqual(expected);
+});
+
+test('a function keeps the value of each SET clause, unknown for FROM CURRENT, until a RESET or a SET TO DEFAULT', async () => {
+    const schema = buildDatabaseSchema(await readMigrations(FUNCTION_SETTINGS_CASE.migrations));
+    const settings = schema.functions
+        .values()
+        .map(({ name, settings: values }) => [name, [...values]])
+        .toArray();
+    expect<object>(settings).toStrictEqual(FUNCTION_SETTINGS_CASE.settings);
 });
 
 test.each([...TABLE_COLUMN_CASES])('$name', async ({ migrations, columns }) => {

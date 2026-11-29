@@ -1,4 +1,8 @@
+import { PUBLIC_SCHEMA } from '#cli/config/configurations/postgres/schema.ts';
+
 // definer-search-path check
+export const COPIED_PATH_MESSAGE =
+    "This SECURITY DEFINER function takes its search_path FROM CURRENT, so the session that runs the migration chooses it. Set search_path = '' and qualify every name inside it.";
 export const DEFINER_SEARCH_PATH_RULE = 'definer-search-path';
 export const SECURITY_DEFINER_MESSAGE =
     'This SECURITY DEFINER function sets no search_path. Set an explicit search_path so callers cannot choose the objects it accesses.';
@@ -70,6 +74,13 @@ export const NESTING_STATEMENTS: ReadonlySet<string> = new Set([
     'foreach_a',
     'dynfors',
 ]);
+
+// search path
+export const COPIED_SEARCH_PATH = 'search_path FROM CURRENT';
+// Any role that can create objects in these schemas chooses what a name in the function resolves to.
+export const EXPOSED_SCHEMAS: ReadonlySet<string> = new Set([PUBLIC_SCHEMA, '$user']);
+// A search_path of these schemas resolves no name outside the built-in catalog and the session's temporary objects.
+export const SAFE_SCHEMAS: ReadonlySet<string> = new Set(['', 'pg_catalog', 'pg_temp']);
 
 // trivial-functions check
 // These statements name a function without calling it, so a name in them is no place that uses the function.

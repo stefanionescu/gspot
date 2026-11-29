@@ -10,7 +10,8 @@ import {
     DEFINER_REPAIRS,
     DEFINER_FUNCTION_SQL,
     SECURITY_ALTERATIONS,
-} from '#tests/config/configurations/database/functions.ts';
+    DEFINER_PATH_MESSAGES,
+} from '#tests/config/configurations/database/declarations.ts';
 
 test.each([...DEFINER_REPAIRS])('definer-search-path accepts a later $name migration', async ({ sql }) => {
     await using sandbox = await createGitSandbox({
@@ -62,6 +63,20 @@ test.each([...SECURITY_ALTERATIONS])(
         expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual(
             unsafe ? [{ file: 'migrations/2_alter.sql', rule: 'definer-search-path' }] : [],
         );
+    },
+);
+
+test.each([...DEFINER_PATH_MESSAGES])(
+    'definer-search-path reports a SECURITY DEFINER function with $clause',
+    async ({ clause, message }) => {
+        await using sandbox = await createGitSandbox({
+            'gspot.toml': buildSandboxSettings(['postgres'], { level: 'all' }),
+            'migrations/1_access.sql': `CREATE FUNCTION grant_access() RETURNS void LANGUAGE sql SECURITY DEFINER ${clause} AS $$ SELECT 1 $$;\n`,
+        });
+        const findings = await runSandboxCheck(sandbox.path, 'postgres/definer-search-path');
+        expect(findings.map(({ rule, message: reported }) => ({ rule, message: reported }))).toStrictEqual([
+            { rule: 'definer-search-path', message },
+        ]);
     },
 );
 

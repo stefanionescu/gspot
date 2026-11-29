@@ -83,7 +83,8 @@ Use the roles and schemas the application declares.
   callers must still pass.
 - Declare a variable that holds one literal `CONSTANT`.
 - A `WHEN OTHERS` handler re-raises the error, or puts `SQLERRM` and `SQLSTATE` in what it logs.
-- Give every function `SET search_path = ''` and a volatility: `IMMUTABLE`, `STABLE`, or `VOLATILE`.
+- Give every function `SET search_path = ''` and a volatility: `IMMUTABLE`, `STABLE`, or `VOLATILE`. Name no schema in a
+  search_path but `pg_catalog` and `pg_temp`, and qualify every other name.
 - A procedure takes no volatility, and a procedure that commits or rolls back takes no `SET` clause.
 - A SQL function that the planner inlines takes no `SET` clause; qualify every name in it instead.
 - Revoke `EXECUTE` from `PUBLIC` on every function, then grant it to the roles that call it.

@@ -14,5 +14,6 @@ export const FUNCTION_KINDS: ReadonlySet<string> = new Set(['OBJECT_FUNCTION', '
 export const POLICY_SCHEMA_INDEX = -3;
 export const PUBLIC_SCHEMA = 'public';
 export const SCHEMA_NAME_INDEX = -2;
+export const SEARCH_PATH_SETTING = 'search_path';
 export const SECURITY_INVOKER_OPTION = 'security_invoker';
 export const TRIGGER_RETURN_TYPES: ReadonlySet<string> = new Set(['trigger', 'event_trigger']);

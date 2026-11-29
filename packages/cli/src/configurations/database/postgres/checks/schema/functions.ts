@@ -1,6 +1,6 @@
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
-import type { Node, DefElem, RoleSpec, TypeName, GrantStmt } from '@pgsql/types';
+import type { Node, DefElem, RoleSpec, TypeName, GrantStmt, VariableSetStmt } from '@pgsql/types';
 import type { Migration, SchemaState, DatabaseFunction, StatementApplier } from '#cli/types/configurations/database.ts';
 
 import {
@@ -8,6 +8,7 @@ import {
     CALL_PRIVILEGE,
     FUNCTION_KINDS,
     SCHEMA_NAME_INDEX,
+    SEARCH_PATH_SETTING,
     TRIGGER_RETURN_TYPES,
 } from '#cli/config/configurations/postgres/schema.ts';
 
@@ -40,7 +41,7 @@ function buildDatabaseFunction(
         schema,
         name: `${schema}.${name}`,
         definer: false,
-        path: false,
+        settings: new Map(),
         volatility: undefined,
         trigger: false,
         definition: undefined,
@@ -70,16 +71,49 @@ function readCreatedAccess(
     return { callableByPublic: global || schemas.has(schema), grants: [] };
 }
 
-function setFunctionSecurity(target: DatabaseFunction, action: DefElem): boolean {
+/**
+Apply one SET or RESET clause to the settings of a function. A RESET, and a SET to DEFAULT, remove the setting. A
+SET ... FROM CURRENT copies the value of the session that runs the migration, which the replay cannot read.
+*/
+function setFunctionSetting(settings: DatabaseFunction['settings'], { kind, name = '', args }: VariableSetStmt): void {
+    switch (kind) {
+        case 'VAR_RESET_ALL': {
+            settings.clear();
+            break;
+        }
+        case 'VAR_SET_CURRENT': {
+            settings.set(name, undefined);
+            break;
+        }
+        case 'VAR_SET_VALUE': {
+            settings.set(
+                name,
+                // An integer constant of 0 leaves out its value.
+                listNodeFields(args, 'A_Const').map(({ sval, fval, ival }) =>
+                    ival === undefined ? (sval?.sval ?? fval?.fval ?? '') : String(ival.ival ?? 0),
+                ),
+            );
+            break;
+        }
+        default: {
+            settings.delete(name);
+        }
+    }
+}
+
+/**
+Apply a SECURITY or a SET clause, which choose the role and the settings that a call runs with. Tell whether the clause
+changed the security or the search path.
+*/
+function setFunctionContext(target: DatabaseFunction, action: DefElem): boolean {
     if (action.defname === 'security') {
         target.definer = findNodeFields(action.arg, 'Boolean')?.boolval === true;
         return true;
     }
     const setting = findNodeFields(action.arg, 'VariableSetStmt');
     if (setting === undefined || action.defname !== 'set') return false;
-    if (setting.name !== 'search_path' && setting.kind !== 'VAR_RESET_ALL') return false;
-    target.path = setting.kind !== 'VAR_RESET' && setting.kind !== 'VAR_RESET_ALL';
-    return true;
+    setFunctionSetting(target.settings, setting);
+    return setting.kind === 'VAR_RESET_ALL' || setting.name === SEARCH_PATH_SETTING;
 }
 
 function setFunctionVolatility(target: DatabaseFunction, action: DefElem): void {
@@ -138,7 +172,7 @@ export const applyCreateFunction: StatementApplier<'CreateFunctionStmt'> = (stat
         definition: { migration, statement },
     };
     for (const option of listNodeFields(statement.fields.options, 'DefElem')) {
-        setFunctionSecurity(created, option);
+        setFunctionContext(created, option);
         setFunctionVolatility(created, option);
     }
     state.functions.set(key, created);
@@ -153,7 +187,7 @@ export const applyAlterFunction: StatementApplier<'AlterFunctionStmt'> = (statem
     const altered = state.functions.get(key) ?? buildDatabaseFunction(func?.objname, migration, statement);
     for (const action of listNodeFields(statement.fields.actions, 'DefElem')) {
         setFunctionVolatility(altered, action);
-        if (!setFunctionSecurity(altered, action)) continue;
+        if (!setFunctionContext(altered, action)) continue;
         altered.migration = migration;
         altered.statement = statement;
     }

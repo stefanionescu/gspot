@@ -60,17 +60,23 @@ type MigrationStatement = { migration: Migration; statement: SqlStatement };
 type FunctionGrant = MigrationStatement & { role: string };
 
 // The statement is the last one that changed the security or the search path, and the definition is the last CREATE.
+// The settings hold the values of each SET clause by setting name. A `SET ... FROM CURRENT` keeps no value: it copies
+// the value of the session that runs the migration.
 export type DatabaseFunction = MigrationStatement & {
     schema: string;
     name: string;
     definer: boolean;
-    path: boolean;
+    settings: Map<string, string[] | undefined>;
     volatility: string | undefined;
     trigger: boolean;
     definition: { migration: Migration; statement: SqlStatement<'CreateFunctionStmt'> } | undefined;
     callableByPublic: boolean;
     grants: FunctionGrant[];
 };
+
+// What the search_path of a function names: no value, a value that FROM CURRENT copies, `public` or `"$user"`, another
+// schema, or nothing but `''`, `pg_catalog`, and `pg_temp`.
+export type SearchPathKind = 'missing' | 'unknown' | 'exposed' | 'extra' | 'safe';
 
 // The first line is the file line where the body opens; PL/pgSQL counts the lines of a body from it.
 export type FunctionBody = Pick<DatabaseFunction, 'name' | 'trigger' | 'grants'> & {
