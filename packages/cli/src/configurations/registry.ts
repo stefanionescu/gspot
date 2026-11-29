@@ -21,6 +21,7 @@ import { SECURITY_CHECKS } from '#cli/configurations/general/security/checks.ts'
 import { NGINX_CHECKS } from '#cli/configurations/infrastructure/nginx/checks.ts';
 import { XCODE_CHECKS } from '#cli/configurations/infrastructure/xcode/checks.ts';
 import { MARKDOWN_CHECKS } from '#cli/configurations/language/markdown/checks.ts';
+import { SQL_KEYWORD_CHECKS } from '#cli/configurations/language/sql/keywords.ts';
 import { SUPABASE_CHECKS } from '#cli/configurations/platform/supabase/checks.ts';
 import { CSS_CONFIG_BUILDERS } from '#cli/configurations/language/css/generate.ts';
 import { SQL_CONFIG_BUILDERS } from '#cli/configurations/language/sql/generate.ts';
@@ -189,6 +190,7 @@ export const CHECK_CODE = joinTables<CheckCode>([
     ROW_LEVEL_SECURITY_CHECKS,
     PROSE_CHECKS,
     SQL_CHECKS,
+    SQL_KEYWORD_CHECKS,
     PYTEST_CHECKS,
     PYTHON_DEPTRY_CHECKS,
     PYTHON_FUNCTION_SIZE_CHECKS,

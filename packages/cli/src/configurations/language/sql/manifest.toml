@@ -45,3 +45,11 @@ output = { format = "json", children = ["violations"], fields = { file = "filepa
 stage = "commit"
 summary = "Lints every SQL file for layout, capitalization, aliasing, and ambiguous references, in the dialect that `sql.dialect` names."
 why = "When every SQL file follows one style, a reviewer can focus on what each statement does."
+
+[[check]]
+example = "`if v_id is null then` in a function body reports `keyword-case` on `if` and `then`. Run `gspot check --fix` to write them in upper case."
+help = "Run `gspot check --fix --only sql/keywords`, which writes the keywords and types in upper case, the space before each bracket, and each PL/pgSQL name in one case."
+name = "keywords"
+stage = "commit"
+summary = "Checks, in the Postgres dialects, the keywords that SQLFluff does not read: the keywords and built-in types of PL/pgSQL, `ANY`, `ALL`, `SOME`, `EXISTS`, `NOT`, `DISTINCT`, and `ARRAY` before a bracket with their space, and the case of `NEW`, `OLD`, and the other PL/pgSQL names."
+why = "SQLFluff reads a function body as a string and some keywords as function calls, so its capitalization rules pass them in any case."

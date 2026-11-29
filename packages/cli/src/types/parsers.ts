@@ -156,7 +156,17 @@ export type SqlFile = {
 };
 
 // The line of a variable or statement counts from the line where the function body opens, as PL/pgSQL counts it.
-export type PlpgsqlVariable = { name: string; line: number; constant: boolean; initial: string | undefined };
+export type PlpgsqlVariable = {
+    name: string;
+    line: number;
+    constant: boolean;
+    initial: string | undefined;
+    cursor: string | undefined;
+};
+
+// The text of one expression of a statement, how the parser reads it (a query, an expression, or an assignment), and the
+// line where its part of the statement starts.
+export type PlpgsqlSource = { text: string; mode: number; line: number };
 
 export type PlpgsqlCatch = { conditions: string[]; line: number; statements: PlpgsqlStatement[] };
 
@@ -164,6 +174,7 @@ export type PlpgsqlStatement = {
     kind: string;
     line: number;
     expressions: string[];
+    sources: PlpgsqlSource[];
     targets: string[];
     query: string | undefined;
     dynamic: string | undefined;
@@ -174,13 +185,21 @@ export type PlpgsqlStatement = {
     catches: PlpgsqlCatch[];
 };
 
-export type PlpgsqlFunction = { variables: PlpgsqlVariable[]; body: PlpgsqlStatement[] };
+// The names are every parameter and variable of the function. The records are the variables of the generic RECORD
+// type, whose fields take the names of the query that fills them.
+export type PlpgsqlFunction = {
+    variables: PlpgsqlVariable[];
+    body: PlpgsqlStatement[];
+    names: string[];
+    records: string[];
+};
 
 export type BodyStatement = { start: number; text: string };
 
-// A query of a function body at its file offset. It fills when its select list fills PL/pgSQL variables or the function
-// result by position. The blanked ranges hold the source text that the query leaves out, such as an INTO target.
-export type PlacedQuery = BodyStatement & { fills: boolean; blanked: TextRange[] };
+// A query or an expression of a function body, written as SQL at its file offset. Its source is the range of the body
+// that a SQL linter reads through it. It fills when its select list fills PL/pgSQL variables or the function result by
+// position. The blanked ranges hold the source text that it leaves out, such as an INTO target.
+export type PlacedQuery = BodyStatement & { source: TextRange; fills: boolean; blanked: TextRange[] };
 
 export type MatchedToken = Omit<SqlToken, 'start'>;
 

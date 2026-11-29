@@ -3,8 +3,11 @@ import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { getTool } from '#cli/manifests/tools.ts';
 import { chmod, readFile } from 'node:fs/promises';
+import { openSession } from '#cli/engine/session.ts';
+import { runChecks } from '#cli/engine/run/checks.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { EXECUTABLE_FILE } from '#cli/config/system.ts';
+import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
@@ -16,12 +19,16 @@ import { readSqlfluffSource, keepsSqlfluffFinding } from '#cli/configurations/la
 import { fakeToolExecutables, buildPythonToolFiles, buildVenvExecutablePath } from '#tests/setup/cli/tools.ts';
 
 import {
+    KEYWORD_CASES,
+    KEYWORD_PASSES,
     INTO_GAP_FUNCTION,
     BODY_LINT_FUNCTION,
     BODY_LINT_COPY_LINE,
+    BODY_EXPRESSIONS_COPY,
     SQLFLUFF_MISREAD_CASES,
     FILLING_QUERIES_FUNCTION,
-} from '#tests/config/configurations/language.ts';
+    BODY_EXPRESSIONS_FUNCTION,
+} from '#tests/config/configurations/sql.ts';
 
 const MIGRATION = 'migrations/1_touch.sql';
 
@@ -110,6 +117,21 @@ test('sql/sqlfluff drops column rules in the select list of a query that fills v
     expect(findings).toStrictEqual([{ rule: 'AL03', line: 9, fixable: false }]);
 });
 
+test('sql/sqlfluff lints the expressions of a body, and keeps column rules on a query that fills a record', async () => {
+    await using sandbox = await createGitSandbox({});
+    await writeSqlProject(sandbox.path, 'postgres', BODY_EXPRESSIONS_FUNCTION);
+    const { findings, copies } = await runFakeSqlfluff(sandbox.path, [
+        { code: 'LT09', line: 5, column: 18 },
+        { code: 'AL03', line: 6, column: 21 },
+        { code: 'CP01', line: 7, column: 20 },
+    ]);
+    expect(copies).toStrictEqual([BODY_EXPRESSIONS_COPY]);
+    expect(findings).toStrictEqual([
+        { rule: 'AL03', line: 6, fixable: false },
+        { rule: 'CP01', line: 7, fixable: false },
+    ]);
+});
+
 test.each([
     { name: 'a dialect that the Postgres parser does not read', dialect: 'ansi', source: BODY_LINT_FUNCTION },
     { name: 'a file without functions', dialect: 'postgres', source: 'SELECT 1;\n' },
@@ -125,12 +147,45 @@ test.each([...SQLFLUFF_MISREAD_CASES])('sql/sqlfluff keeps $name: $kept', ({ tex
     expect(keepsSqlfluffFinding(reported, readSqlfluffSource(text))).toBe(kept);
 });
 
-test('sqlfluff.cfg reads ANY, ARRAY, EXISTS, ALL, and SOME as keywords, and PL/pgSQL names in either case', async () => {
+test('sqlfluff.cfg leaves the case of keyword calls and of PL/pgSQL names to sql/keywords', async () => {
     const text = await buildGeneratedFile(buildSandboxSettings(['sql']), getManifestTarget('sql', 'sqlfluff.cfg'), {});
     expect(text).toContain(
-        '[sqlfluff:rules:capitalisation.functions]\nextended_capitalisation_policy = lower\nignore_words = ANY,ARRAY,EXISTS,ALL,SOME\n',
+        '[sqlfluff:rules:capitalisation.functions]\nextended_capitalisation_policy = lower\nignore_words = ANY,ARRAY,EXISTS,ALL,SOME,NOT,DISTINCT\n',
     );
     expect(text).toContain(
-        '[sqlfluff:rules:capitalisation.identifiers]\nextended_capitalisation_policy = lower\nignore_words = NEW,OLD,FOUND,TG_ARGV,TG_EVENT,TG_LEVEL,TG_NAME,TG_NARGS,TG_OP,TG_RELID,TG_RELNAME,TG_TABLE_NAME,TG_TABLE_SCHEMA,TG_TAG,TG_WHEN\n',
+        '[sqlfluff:rules:capitalisation.identifiers]\nextended_capitalisation_policy = lower\nignore_words = NEW,OLD,FOUND,SQLERRM,SQLSTATE,TG_ARGV,TG_EVENT,TG_LEVEL,TG_NAME,TG_NARGS,TG_OP,TG_RELID,TG_RELNAME,TG_TABLE_NAME,TG_TABLE_SCHEMA,TG_TAG,TG_WHEN\n',
     );
+});
+
+test.each([...KEYWORD_CASES])('sql/keywords reports and fixes $name', async ({ sql, rules, fixed }) => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['sql'], { tables: '[sql]\ndialect = "postgres"\n' }),
+        [MIGRATION]: sql,
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'sql/keywords');
+    expect(
+        Object.fromEntries(
+            Map.groupBy(findings, ({ rule = '' }) => rule)
+                .entries()
+                .map(([rule, found]) => [rule, found.length]),
+        ),
+    ).toStrictEqual(rules);
+    const run = await runChecks(await openSession(sandbox.path), {
+        ...buildRunOptions({ only: ['sql/keywords'] }),
+        fix: true,
+    });
+    expect(run.fixes?.results).toMatchObject([{ status: 'changed', changed: [MIGRATION] }]);
+    expect(await readFile(join(sandbox.path, MIGRATION), 'utf8')).toBe(fixed);
+    expect(await runSandboxCheck(sandbox.path, 'sql/keywords')).toStrictEqual([]);
+});
+
+test.each([
+    ...KEYWORD_PASSES.map((sample) => ({ ...sample, dialect: 'postgres' })),
+    { name: 'a dialect that the Postgres parser does not read', sql: KEYWORD_CASES[1].sql, dialect: 'ansi' },
+])('sql/keywords passes $name', async ({ sql, dialect }) => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['sql'], { tables: `[sql]\ndialect = "${dialect}"\n` }),
+        [MIGRATION]: sql,
+    });
+    expect(await runSandboxCheck(sandbox.path, 'sql/keywords')).toStrictEqual([]);
 });

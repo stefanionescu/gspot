@@ -1,12 +1,11 @@
 import { remember } from '#cli/system/cache.ts';
 import { isTable } from '#cli/system/tables.ts';
+import type { RunCache } from '#cli/types/system.ts';
 import { plpgsqlResultSchema } from '#cli/schemas/parsers.ts';
-import type { RunCache, TextRange } from '#cli/types/system.ts';
 import { blankText, replaceRanges } from '#cli/system/text/positions.ts';
 import { listSqlTokens, findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 
 import type {
-    PlacedQuery,
     SqlStatement,
     PlpgsqlCatch,
     BodyStatement,
@@ -15,14 +14,10 @@ import type {
     PlpgsqlStatement,
 } from '#cli/types/parsers.ts';
 import {
-    NOT_WHITE_SPACE,
-    QUERY_SPACE_RUN,
     BARE_BLOCK_LINE,
+    RECORD_TYPE_NAME,
     ASSIGNMENT_TARGET,
-    DISCARDED_QUERY_WORD,
     PLPGSQL_QUERY_FIELDS,
-    DISCARDED_QUERY_SHIFT,
-    PLPGSQL_FILLING_KINDS,
     PLPGSQL_DYNAMIC_FIELDS,
     PLPGSQL_NUMBERED_READS,
     PLPGSQL_VARIABLE_KINDS,
@@ -34,9 +29,17 @@ type StatementNode = { kind: string; fields: Record<string, unknown> };
 
 const PARSED_PLPGSQL = Symbol('parsed plpgsql functions');
 
-function readExpression(value: unknown): string | undefined {
+function readExpression(value: unknown): { text: string; mode: number } | undefined {
     const expression = isTable(value) ? value['PLpgSQL_expr'] : undefined;
-    return isTable(expression) && typeof expression['query'] === 'string' ? expression['query'] : undefined;
+    if (!isTable(expression) || typeof expression['query'] !== 'string') return undefined;
+    return {
+        text: expression['query'],
+        mode: typeof expression['parseMode'] === 'number' ? expression['parseMode'] : 0,
+    };
+}
+
+function readExpressionText(value: unknown): string | undefined {
+    return readExpression(value)?.text;
 }
 
 function readStatementNode(value: unknown): StatementNode | undefined {
@@ -133,10 +136,15 @@ function readCatches(value: unknown, names: readonly string[]): PlpgsqlCatch[] {
     });
 }
 
-function visitFields(value: unknown, statement: PlpgsqlStatement, names: readonly string[]): void {
+/**
+Read the fields of a statement into it. The line is the line of the nearest part that has one, such as an ELSIF, so
+that each expression keeps the line where its part starts.
+*/
+function visitFields(value: unknown, statement: PlpgsqlStatement, names: readonly string[], line: number): void {
     const expression = readExpression(value);
     if (expression !== undefined) {
-        statement.expressions.push(expression);
+        statement.expressions.push(expression.text);
+        statement.sources.push({ ...expression, line });
         return;
     }
     const child = readStatementNode(value);
@@ -151,7 +159,8 @@ function visitFields(value: unknown, statement: PlpgsqlStatement, names: readonl
         statement.children.push(...block);
         return;
     }
-    for (const node of listChildNodes(value)) visitFields(node, statement, names);
+    const inner = isTable(value) && typeof value['lineno'] === 'number' ? value['lineno'] : line;
+    for (const node of listChildNodes(value)) visitFields(node, statement, names, inner);
 }
 
 function buildStatement({ kind, fields }: StatementNode, names: readonly string[]): PlpgsqlStatement {
@@ -159,9 +168,10 @@ function buildStatement({ kind, fields }: StatementNode, names: readonly string[
         kind,
         line: readNumber(fields['lineno']) ?? 0,
         expressions: [],
+        sources: [],
         targets: listTargets(kind, fields, names),
-        query: readExpression(fields[PLPGSQL_QUERY_FIELDS[kind] ?? '']),
-        dynamic: readExpression(fields[PLPGSQL_DYNAMIC_FIELDS[kind] ?? '']),
+        query: readExpressionText(fields[PLPGSQL_QUERY_FIELDS[kind] ?? '']),
+        dynamic: readExpressionText(fields[PLPGSQL_DYNAMIC_FIELDS[kind] ?? '']),
         raiseLevel: kind === 'raise' ? readNumber(fields['elog_level']) : undefined,
         stacked: fields['is_stacked'] === true,
         children: [],
@@ -170,7 +180,7 @@ function buildStatement({ kind, fields }: StatementNode, names: readonly string[
     };
     for (const [key, value] of Object.entries(fields)) {
         if (key === 'exceptions') statement.catches.push(...readCatches(value, names));
-        else visitFields(value, statement, names);
+        else visitFields(value, statement, names, statement.line);
     }
     statement.expressions.push(...listNumberedReads(fields, names));
     // An assignment expression carries its target, such as `total := total + 1`; only the value reads variables.
@@ -188,65 +198,19 @@ function listVariables(datums: ReadonlyArray<Record<string, unknown>>, body: Plp
     return datums.flatMap((datum) => {
         const [entry] = Object.entries(datum);
         if (entry === undefined || !PLPGSQL_VARIABLE_KINDS.has(entry[0]) || !isTable(entry[1])) return [];
-        const { refname: name, lineno: line, isconst, default_val: initial } = entry[1];
+        const { refname: name, lineno: line, isconst, default_val: initial, cursor_explicit_expr: cursor } = entry[1];
         if (typeof name !== 'string' || typeof line !== 'number' || PLPGSQL_IMPLICIT_VARIABLES.has(name)) return [];
         if (loopVariables.has(`${name} ${String(line)}`)) return [];
-        return [{ name, line, constant: isconst === true, initial: readExpression(initial) }];
+        return [
+            {
+                name,
+                line,
+                constant: isconst === true,
+                initial: readExpressionText(initial),
+                cursor: readExpressionText(cursor),
+            },
+        ];
     });
-}
-
-function listLineStarts(text: string, body: BodyStatement): number[] {
-    const starts = [body.start];
-    const end = body.start + body.text.length;
-    for (let at = text.indexOf('\n', body.start); at !== -1 && at < end; at = text.indexOf('\n', at + 1))
-        starts.push(at + 1);
-    return starts;
-}
-
-function matchesQuery(text: string, start: number, query: string, skipped: number): boolean {
-    for (let index = skipped; index < query.length; index += 1) {
-        const character = query[index] ?? '';
-        // The parser blanks an INTO clause of the query, so a blank matches any source character.
-        if (character === ' ') continue;
-        if ((text[start + index] ?? '').toLowerCase() !== character.toLowerCase()) return false;
-    }
-    return true;
-}
-
-/**
-List the source text that a placed query leaves blank, such as its INTO target: in each run of spaces of the query, the
-range from the first to the last source character that is not white space.
-*/
-function listBlankedRanges(text: string, start: number, query: string): TextRange[] {
-    return query
-        .matchAll(QUERY_SPACE_RUN)
-        .flatMap(({ index, 0: run }) => {
-            const source = text.slice(start + index, start + index + run.length);
-            const first = source.search(NOT_WHITE_SPACE);
-            if (first === -1) return [];
-            return [{ start: start + index + first, end: start + index + source.trimEnd().length }];
-        })
-        .toArray();
-}
-
-/**
-Find the file offset where the query of a statement starts, from the line where the statement starts.
-*/
-function findQueryStart(
-    text: string,
-    body: BodyStatement,
-    from: number,
-    statement: PlpgsqlStatement,
-): number | undefined {
-    const { query = '' } = statement;
-    const isDiscarded = statement.kind === 'perform';
-    const end = body.start + body.text.length;
-    for (let at = from; at < end; at += 1) {
-        if (isDiscarded && !DISCARDED_QUERY_WORD.test(text.slice(at, at + 'PERFORM '.length))) continue;
-        const start = isDiscarded ? at + DISCARDED_QUERY_SHIFT : at;
-        if (matchesQuery(text, start, query, isDiscarded ? 'SELECT'.length : 0)) return start;
-    }
-    return undefined;
 }
 
 /**
@@ -304,42 +268,19 @@ export function parsePlpgsql(text: string, cache: RunCache): Promise<PlpgsqlFunc
         const block = readStatementNode(action);
         // The parser appends a RETURN without a line to every body; the source holds no such statement.
         const body = block === undefined ? [] : buildStatement(block, names).children.filter(({ line }) => line > 0);
-        return { variables: listVariables(datums, body), body };
+        return {
+            variables: listVariables(datums, body),
+            body,
+            names: datums.flatMap((datum) => readDatumNames(datum)),
+            records: datums.flatMap((datum) => {
+                const record = datum['PLpgSQL_rec'];
+                const type =
+                    isTable(record) && isTable(record['datatype']) ? record['datatype']['PLpgSQL_type'] : undefined;
+                const isRecord = isTable(type) && type['typname'] === RECORD_TYPE_NAME;
+                return isRecord && isTable(record) && typeof record['refname'] === 'string' ? [record['refname']] : [];
+            }),
+        };
     });
-}
-
-/**
-List the SQL statements of a function body at their file offsets. A PL/pgSQL statement keeps only its query, with the
-INTO clause blanked, and each one ends with a semicolon so that a linter reads them as separate statements.
-*/
-export async function listBodyStatements(
-    text: string,
-    statement: SqlStatement<'CreateFunctionStmt'>,
-    cache: RunCache,
-): Promise<PlacedQuery[]> {
-    const body = findFunctionBody(text, statement);
-    if (body === undefined) return [];
-    const language = readFunctionLanguage(statement);
-    if (language === 'sql') {
-        const query = body.text.trimEnd();
-        // The queries of a SQL function fill its result by position, or end unread.
-        return [{ start: body.start, text: query.endsWith(';') ? query : `${query};`, fills: true, blanked: [] }];
-    }
-    if (language !== 'plpgsql') return [];
-    const parsed = await parsePlpgsql(text.slice(statement.start, statement.end), cache);
-    if (parsed === undefined) return [];
-    const lineStarts = listLineStarts(text, body);
-    return walkStatements(parsed.body)
-        .flatMap((child): PlacedQuery[] => {
-            const { query, kind, targets, line } = child;
-            const from = lineStarts[line - 1];
-            const start =
-                from === undefined || query === undefined ? undefined : findQueryStart(text, body, from, child);
-            if (start === undefined || query === undefined) return [];
-            const isFills = PLPGSQL_FILLING_KINDS.has(kind) || (kind === 'execsql' && targets.length > 0);
-            return [{ start, text: `${query};`, fills: isFills, blanked: listBlankedRanges(text, start, query) }];
-        })
-        .toArray();
 }
 
 /**

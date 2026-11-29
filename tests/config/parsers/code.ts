@@ -163,31 +163,56 @@ BEGIN
 END
 $$;
 `;
-export const PLPGSQL_BODY_STATEMENTS = [
-    { line: 13, column: 5, text: 'SELECT count(*)' },
-    { line: 17, column: 5, text: 'INSERT INTO app.audit (order_id)' },
-    { line: 20, column: 6, text: 'SELECT app.touch(v_id);' },
-    { line: 22, column: 9, text: 'SELECT o.id FROM app.orders AS o LIMIT c_limit;' },
-    { line: 28, column: 18, text: 'SELECT o.id' },
-    { line: 31, column: 9, text: 'UPDATE app.orders SET note = p_note WHERE id = p_order_id;' },
-] as const;
-// Whether each placed query fills variables or the function result, and the source text that it leaves blank.
-export const PLPGSQL_PLACED_USES = [
-    { fills: true, blanked: ['INTO v_total'] },
-    // A trailing INTO ends the query, so the query leaves no blank inside it.
-    { fills: true, blanked: [] },
-    { fills: true, blanked: [] },
-    { fills: true, blanked: [] },
-    { fills: true, blanked: [] },
-    { fills: false, blanked: [] },
+// What the body places as SQL: its queries, and each expression behind a SELECT that takes the columns before it. A
+// trailing INTO ends its query, so that query leaves no blank. The loop over the generic record `r` reads its columns by
+// name, so its query does not fill by position.
+export const PLPGSQL_PLACED_QUERIES = [
+    { line: 7, column: 26, text: 'SELECT 50;', source: '50', fills: true, blanked: [] },
+    { line: 8, column: 17, text: 'SELECT 0;', source: '0', fills: true, blanked: [] },
+    { line: 13, column: 5, text: 'SELECT count(*)', source: 'SELECT count(*)', fills: true, blanked: ['INTO v_total'] },
+    {
+        line: 17,
+        column: 5,
+        text: 'INSERT INTO app.audit (order_id)',
+        source: 'INSERT INTO app.audit (order_id)',
+        fills: true,
+        blanked: [],
+    },
+    {
+        line: 20,
+        column: 6,
+        text: 'SELECT app.touch(v_id);',
+        source: 'ERFORM app.touch(v_id)',
+        fills: true,
+        blanked: [],
+    },
+    {
+        line: 22,
+        column: 9,
+        text: 'SELECT o.id FROM app.orders AS o LIMIT c_limit;',
+        source: 'SELECT o.id FROM app.orders AS o LIMIT c_limit',
+        fills: false,
+        blanked: [],
+    },
+    { line: 24, column: 5, text: 'SELECT r.id IS NULL;', source: 'r.id IS NULL', fills: true, blanked: [] },
+    { line: 28, column: 18, text: 'SELECT o.id', source: 'SELECT o.id', fills: true, blanked: [] },
+    {
+        line: 31,
+        column: 9,
+        text: 'UPDATE app.orders SET note = p_note WHERE id = p_order_id;',
+        source: 'UPDATE app.orders SET note = p_note WHERE id = p_order_id',
+        fills: false,
+        blanked: [],
+    },
+    { line: 34, column: 40, text: 'SELECT SQLERRM;', source: 'SQLERRM', fills: true, blanked: [] },
 ] as const;
 export const PLPGSQL_CODE_LINES = 25;
 // PL/pgSQL counts lines from the line where the body opens, which is line 5 of the file.
 export const PLPGSQL_VARIABLES = [
-    { name: 'c_limit', line: 3, constant: true, initial: '50' },
-    { name: 'v_total', line: 4, constant: false, initial: '0' },
-    { name: 'v_id', line: 5, constant: false, initial: undefined },
-    { name: 'r', line: 6, constant: false, initial: undefined },
+    { name: 'c_limit', line: 3, constant: true, initial: '50', cursor: undefined },
+    { name: 'v_total', line: 4, constant: false, initial: '0', cursor: undefined },
+    { name: 'v_id', line: 5, constant: false, initial: undefined, cursor: undefined },
+    { name: 'r', line: 6, constant: false, initial: undefined, cursor: undefined },
 ] as const;
 export const PLPGSQL_TOP_STATEMENTS = ['execsql', 'execsql', 'perform', 'fors', 'return_query', 'block'] as const;
 export const UNDECLARED_LOOP_SQL =

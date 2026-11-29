@@ -157,8 +157,14 @@ export const ASSIGNMENT_TARGET = /^[^:=]*(?::=|=)/u;
 export const BARE_BLOCK_LINE = /^(?:declare|begin|end(?:\s*;)?)$/iu;
 // PERFORM runs a query and discards its rows. The parser hands its query back as SELECT, one character shorter.
 export const DISCARDED_QUERY_SHIFT = 'PERFORM'.length - 'SELECT'.length;
-export const DISCARDED_QUERY_WORD = /^perform\b/iu;
+// The keyword that turns an expression of a body into a statement that a SQL linter reads.
+export const EXPRESSION_SELECT = 'SELECT ';
+export const RECORD_TYPE_NAME = 'record';
+// The comma between two expressions of one list, such as the arguments of a RAISE.
+export const LIST_COMMA = /^\s*,\s*$/u;
 export const NOT_WHITE_SPACE = /\S/u;
+// How the PL/pgSQL parser reads the text of an expression.
+export const PARSE_MODES = { query: 0, expression: 2, assignment: 3 } as const;
 export const PLPGSQL_DYNAMIC_FIELDS: Readonly<Record<string, string>> = {
     dynexecute: 'query',
     dynfors: 'query',
@@ -177,6 +183,8 @@ export const PLPGSQL_QUERY_FIELDS: Readonly<Record<string, string>> = {
 };
 export const PLPGSQL_STATEMENT_PREFIX = 'PLpgSQL_stmt_';
 export const QUERY_SPACE_RUN = / +/gu;
+// A character that no SQL holds, which marks the inside of a string or a comment.
+export const TOKEN_INSIDE = '\u{0}';
 export const PLPGSQL_VARIABLE_KINDS: ReadonlySet<string> = new Set(['PLpgSQL_var', 'PLpgSQL_rec']);
 
 // sql

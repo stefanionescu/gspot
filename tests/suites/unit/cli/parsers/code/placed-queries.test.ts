@@ -1,0 +1,44 @@
+import { test, expect } from 'bun:test';
+import { createRunCache } from '#cli/system/cache.ts';
+import { parseSqlFile } from '#cli/parsers/code/sql.ts';
+import { getPosition } from '#cli/system/text/positions.ts';
+import { listPlacedQueries } from '#cli/parsers/code/placed-queries.ts';
+
+import {
+    UNDECLARED_LOOP_SQL,
+    PLPGSQL_FUNCTION_SQL,
+    SQL_LANGUAGE_FUNCTION,
+    PLPGSQL_PLACED_QUERIES,
+} from '#tests/config/parsers/code.ts';
+
+async function placeQueries(text: string): ReturnType<typeof listPlacedQueries> {
+    const cache = createRunCache(process.cwd());
+    const parsed = await parseSqlFile(text, cache);
+    const [statement] = parsed.statements;
+    if (statement?.kind !== 'CreateFunctionStmt') throw new Error('The sample holds no function.');
+    return listPlacedQueries(text, statement, cache);
+}
+
+test('the queries and expressions of a PL/pgSQL body are placed as SQL at their file positions', async () => {
+    const placed = await placeQueries(PLPGSQL_FUNCTION_SQL);
+    expect(
+        placed.map(({ start, text, source, fills, blanked }) => ({
+            ...getPosition(PLPGSQL_FUNCTION_SQL, start),
+            text: text.split('\n', 1)[0],
+            source: PLPGSQL_FUNCTION_SQL.slice(source.start, source.end).split('\n', 1)[0],
+            fills,
+            blanked: blanked.map((range) => PLPGSQL_FUNCTION_SQL.slice(range.start, range.end)),
+        })),
+    ).toStrictEqual(PLPGSQL_PLACED_QUERIES.map((query) => ({ ...query, blanked: [...query.blanked] })));
+});
+
+test('a SQL function body is one statement that ends with a semicolon', async () => {
+    const start = SQL_LANGUAGE_FUNCTION.indexOf('$$') + 2;
+    expect(await placeQueries(SQL_LANGUAGE_FUNCTION)).toStrictEqual([
+        { start, text: ' SELECT 1;', source: { start, end: start + ' SELECT 1'.length }, fills: true, blanked: [] },
+    ]);
+});
+
+test('a body that Postgres would refuse places nothing', async () => {
+    expect(await placeQueries(UNDECLARED_LOOP_SQL)).toStrictEqual([]);
+});

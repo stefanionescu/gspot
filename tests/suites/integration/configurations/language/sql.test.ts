@@ -14,7 +14,9 @@ import {
     BODY_QUERY_SOURCE,
     FILLING_QUERIES_SQL,
     BODY_QUERY_FINDINGS,
+    BODY_EXPRESSIONS_SQL,
     CORRELATED_LATERAL_SQL,
+    BODY_EXPRESSION_FINDINGS,
 } from '#tests/config/integration/general.ts';
 
 const SQL_SANDBOX = {
@@ -209,4 +211,16 @@ test('SQLFluff accepts NEW, OLD, and the TG_ names in either case, in a body and
         await spawnGspot(root, ['check', 'touch.sql', '--only', 'sql/sqlfluff', '--json']),
     );
     expect(listFindingRows(checked.report).filter(({ rule }) => rule === 'CP02')).toStrictEqual([]);
+});
+
+test('SQLFluff lints the expressions of a PL/pgSQL body at their line and column', async () => {
+    const { root } = installedSandbox();
+    await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
+        files: {
+            'gspot.toml': buildSandboxSettings(['sql'], { level: 'all', tables: '[sql]\ndialect = "postgres"\n' }),
+            'walk.sql': BODY_EXPRESSIONS_SQL,
+        },
+    });
+    const checked = parseCheckReport(await spawnGspot(root, ['check', 'walk.sql', '--only', 'sql/sqlfluff', '--json']));
+    expect(listFindingRows(checked.report)).toStrictEqual([...BODY_EXPRESSION_FINDINGS]);
 });

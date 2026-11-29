@@ -76,14 +76,15 @@ export type YamlAnchorToken = Pick<CST.SourceToken, 'offset' | 'source'>;
 // The text that SQLFluff read, split into lines with the offset where each starts, and masked as maskSqlText masks it.
 export type SqlfluffSource = { lines: string[]; starts: number[]; masked: string };
 
-// A ROWS FROM clause: the lines from its start to its closing bracket, its alias, and the statement that holds it.
-export type RowsFromClause = {
-    firstLine: number;
-    lastLine: number;
-    alias: string;
-    statement: { start: number; end: number };
-};
+// A ROWS FROM clause: the offsets of its ROWS word and of its closing bracket, its alias, and the statement that holds
+// it.
+export type RowsFromClause = { start: number; close: number; alias: string; statement: TextRange };
 
 // The function bodies of a file as the copy places them: the offset where each file line starts, the source text that
-// the placed queries leave blank, such as an INTO target, and the select lists that fill variables, outside brackets.
-export type CopiedBodies = { starts: number[]; gaps: TextRange[]; selects: TextRange[] };
+// the placed queries leave blank, such as an INTO target, the select lists that fill variables, outside brackets, and
+// the expressions that the copy writes behind a SELECT of its own.
+export type CopiedBodies = { starts: number[]; gaps: TextRange[]; selects: TextRange[]; expressions: TextRange[] };
+
+// A change that sql/keywords asks for: its rule and message, the range of the file that it replaces, and the text that
+// it writes there.
+export type KeywordEdit = { rule: string; message: string; range: TextRange; form: string };

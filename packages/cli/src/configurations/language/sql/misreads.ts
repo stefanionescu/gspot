@@ -6,104 +6,96 @@ import { maskSqlText, findClosingBracket } from '#cli/parsers/code/sql.ts';
 import type { CopiedBodies, RowsFromClause, SqlfluffSource } from '#cli/types/configurations/language.ts';
 
 import {
+    JOIN_LEAD,
+    QUALIFIER,
     ROWS_FROM,
+    COLUMN_END,
+    COLUMN_ALIAS,
     LATERAL_WORD,
-    SELECT_LIST_END,
-    ROWS_FROM_RULES,
     ROWS_FROM_ALIAS,
-    STATEMENT_ALIAS,
+    SELECT_LIST_END,
     KEYWORD_CALL_END,
+    POSITIONAL_INSERT,
     SELECT_LIST_START,
+    SQLFLUFF_JOIN_RULE,
+    SQLFLUFF_TYPE_RULE,
+    SQLFLUFF_ALIAS_RULE,
+    SQLFLUFF_NAME_RULES,
+    SQLFLUFF_PARSE_RULE,
     SQLFLUFF_SPACE_RULE,
     OPENING_BRACKET_NEXT,
+    POSITIONAL_SET_BRANCH,
+    ROWS_FROM_TABLE_RULES,
     SQLFLUFF_SELECT_RULES,
+    SQLFLUFF_TARGETS_RULE,
     SQLFLUFF_SPACING_RULES,
     SQLFLUFF_SUBQUERY_RULE,
     SQLFLUFF_BODY_RULES_OFF,
     SQLFLUFF_REFERENCE_RULE,
-} from '#cli/config/configurations/language.ts';
+} from '#cli/config/configurations/sql.ts';
 
-type FindingPlace = {
-    rule: string;
-    line: string;
-    lineNumber: number;
-    column: number;
-    offset: number;
-    source: SqlfluffSource;
-};
+type FindingPlace = { rule: string; line: string; column: number; offset: number; source: SqlfluffSource };
 
 /**
-Tell whether a LATERAL subquery reads a table, subquery, or function that its statement names before it. SQLFluff misses
-such a reference inside a nested CTE, and a CTE cannot stand in for a subquery that reads the row before it.
+Tell whether a LATERAL subquery reads a table, subquery, or function that its statement names before it: the subquery
+qualifies a name with an alias or a table that stands before LATERAL. SQLFluff misses such a reference inside a nested
+CTE, and a CTE cannot stand in for a subquery that reads the row before it.
 */
 function isCorrelatedLateral({ masked }: SqlfluffSource, offset: number): boolean {
     const open = masked.indexOf('(', offset);
     const close = open === -1 ? -1 : findClosingBracket(masked, open);
     if (!LATERAL_WORD.test(masked.slice(offset)) || close === -1) return false;
     const before = masked.slice(masked.lastIndexOf(';', offset) + 1, offset);
-    const inner = masked.slice(open, close + 1);
-    return before
-        .matchAll(STATEMENT_ALIAS)
-        .some(([, alias = '']) => new RegExp(String.raw`(?<![\w.])${escapeRegExp(alias)}\.`, 'iu').test(inner));
+    return masked
+        .slice(open, close + 1)
+        .matchAll(QUALIFIER)
+        .some(([, name = '']) => new RegExp(String.raw`(?<!\w)${escapeRegExp(name)}(?![\w.(])`, 'iu').test(before));
 }
 
-function findLineNumber({ starts }: SqlfluffSource, offset: number): number {
-    return starts.findLastIndex((start) => start <= offset) + 1;
-}
-
-function listRowsFromClauses(source: SqlfluffSource): RowsFromClause[] {
-    const { masked } = source;
+function listRowsFromClauses({ masked }: SqlfluffSource): RowsFromClause[] {
     return masked
         .matchAll(ROWS_FROM)
         .flatMap((match) => {
-            const open = match.index + match[0].length - 1;
-            const close = findClosingBracket(masked, open);
+            const close = findClosingBracket(masked, match.index + match[0].length - 1);
             if (close === -1) return [];
             const [, alias = ''] = ROWS_FROM_ALIAS.exec(masked.slice(close + 1)) ?? [];
             const end = masked.indexOf(';', close);
-            return [
-                {
-                    firstLine: findLineNumber(source, match.index),
-                    lastLine: findLineNumber(source, close),
-                    alias: alias.toLowerCase(),
-                    statement: {
-                        start: masked.lastIndexOf(';', match.index) + 1,
-                        end: end === -1 ? masked.length : end,
-                    },
-                },
-            ];
+            const statement = {
+                start: masked.lastIndexOf(';', match.index) + 1,
+                end: end === -1 ? masked.length : end,
+            };
+            return [{ start: match.index, close, alias: alias.toLowerCase(), statement }];
         })
         .toArray();
 }
 
-const MISREADS: ReadonlyArray<(place: FindingPlace) => boolean> = [
-    // `ANY (`, `EXISTS (`, and the other keywords keep a space before their bracket, as a keyword does.
-    ({ rule, line, column }) =>
-        SQLFLUFF_SPACING_RULES.has(rule) &&
-        KEYWORD_CALL_END.test(line.slice(0, column - 1)) &&
-        OPENING_BRACKET_NEXT.test(line.slice(column - 1)),
-    ({ rule, source, offset }) => rule === SQLFLUFF_SUBQUERY_RULE && isCorrelatedLateral(source, offset),
-    ({ rule, source, lineNumber }) =>
-        ROWS_FROM_RULES.has(rule) &&
-        listRowsFromClauses(source).some(
-            ({ firstLine, lastLine }) => lineNumber >= firstLine && lineNumber <= lastLine,
-        ),
-    ({ rule, source, offset }) =>
-        rule === SQLFLUFF_REFERENCE_RULE &&
-        listRowsFromClauses(source).some(
-            ({ alias, statement }) =>
-                offset >= statement.start &&
-                offset < statement.end &&
-                source.masked.slice(offset).toLowerCase().startsWith(`${alias}.`),
-        ),
-];
+/**
+Read the text of a statement before an offset that stands at the bracket depth of that offset: from the bracket that
+holds the offset, or from the start of the statement, with the brackets that close before the offset blank.
+*/
+function readLevelBefore(masked: string, offset: number): string {
+    const statement = masked.slice(masked.lastIndexOf(';', offset - 1) + 1, offset);
+    const characters = statement.split('');
+    const opens: number[] = [];
+    for (const [index, character] of statement.split('').entries()) {
+        if (character === '(') opens.push(index);
+        else if (character === ')') characters.fill(' ', opens.pop() ?? index, index + 1);
+    }
+    return characters.slice((opens.at(-1) ?? -1) + 1).join('');
+}
 
-const COPY_MISREADS: ReadonlyArray<(rule: string, offset: number, run: TextRange, bodies: CopiedBodies) => boolean> = [
-    (rule, _offset, run, { gaps }) =>
-        rule === SQLFLUFF_SPACE_RULE && gaps.some(({ start, end }) => start < run.end && end > run.start),
-    (rule, offset, _run, { selects }) =>
-        SQLFLUFF_SELECT_RULES.has(rule) && selects.some(({ start, end }) => offset >= start && offset < end),
-];
+/**
+Tell whether an offset stands in a select list that takes its column names from elsewhere: a branch after UNION,
+INTERSECT, or EXCEPT takes the names of the first branch, and the SELECT of an INSERT fills the columns of its table by
+position.
+*/
+function isPositionalSelect({ masked }: SqlfluffSource, offset: number): boolean {
+    const level = readLevelBefore(masked, offset);
+    const select = level.matchAll(SELECT_LIST_START).toArray().at(-1);
+    if (select === undefined) return false;
+    const lead = level.slice(0, select.index);
+    return POSITIONAL_SET_BRANCH.test(lead) || POSITIONAL_INSERT.test(lead);
+}
 
 /**
 Split a range of masked SQL into the parts that stand outside brackets. A part keeps the bracket that opens the nested
@@ -130,6 +122,52 @@ function findTopWord(masked: string, pattern: RegExp, from: number): number | un
     return match === undefined ? undefined : from + match.index;
 }
 
+const MISREADS: ReadonlyArray<(place: FindingPlace) => boolean> = [
+    // SQLFluff reads `ANY (`, `EXISTS (`, and the other keywords before a bracket as function calls. sql/keywords
+    // checks the space before the bracket.
+    ({ rule, line, column }) =>
+        SQLFLUFF_SPACING_RULES.has(rule) &&
+        KEYWORD_CALL_END.test(line.slice(0, column - 1)) &&
+        OPENING_BRACKET_NEXT.test(line.slice(column - 1)),
+    ({ rule, source, offset }) => rule === SQLFLUFF_SUBQUERY_RULE && isCorrelatedLateral(source, offset),
+    ({ rule, source, offset }) => rule === SQLFLUFF_TYPE_RULE && source.masked[offset - 1] === '.',
+    ({ rule, source, offset }) => SQLFLUFF_NAME_RULES.has(rule) && isPositionalSelect(source, offset),
+    // SQLFluff misses the alias of some columns, such as one with IS DISTINCT FROM after a window function.
+    ({ rule, source, offset }) =>
+        rule === SQLFLUFF_ALIAS_RULE &&
+        COLUMN_ALIAS.test(
+            source.masked.slice(offset, findTopWord(source.masked, COLUMN_END, offset) ?? source.masked.length),
+        ),
+    // SQLFluff reads the ROWS of ROWS FROM as a table that nothing joins or reads, fails to parse the clause, sees a
+    // join without a condition, and finds no table for the alias of the clause.
+    ({ rule, source, offset }) =>
+        ROWS_FROM_TABLE_RULES.has(rule) && listRowsFromClauses(source).some(({ start }) => offset === start),
+    ({ rule, source, offset }) =>
+        rule === SQLFLUFF_PARSE_RULE &&
+        listRowsFromClauses(source).some(({ start, close }) => offset >= start && offset <= close),
+    ({ rule, source, offset }) =>
+        rule === SQLFLUFF_JOIN_RULE &&
+        listRowsFromClauses(source).some(({ start }) => JOIN_LEAD.test(source.masked.slice(offset, start))),
+    ({ rule, source, offset }) =>
+        rule === SQLFLUFF_REFERENCE_RULE &&
+        listRowsFromClauses(source).some(
+            ({ alias, statement }) =>
+                offset >= statement.start &&
+                offset < statement.end &&
+                source.masked.slice(offset).toLowerCase().startsWith(`${alias}.`),
+        ),
+];
+
+const COPY_MISREADS: ReadonlyArray<(rule: string, offset: number, run: TextRange, bodies: CopiedBodies) => boolean> = [
+    (rule, _offset, run, { gaps }) =>
+        rule === SQLFLUFF_SPACE_RULE && gaps.some(({ start, end }) => start < run.end && end > run.start),
+    (rule, offset, _run, { selects }) =>
+        SQLFLUFF_SELECT_RULES.has(rule) && selects.some(({ start, end }) => offset >= start && offset < end),
+    // The arguments of one PL/pgSQL statement share a line and a SELECT that the copy wrote.
+    (rule, offset, _run, { expressions }) =>
+        rule === SQLFLUFF_TARGETS_RULE && expressions.some(({ start, end }) => offset >= start && offset < end),
+];
+
 export function readSqlfluffSource(text: string): SqlfluffSource {
     const lines = text.split('\n');
     const starts: number[] = [];
@@ -148,7 +186,7 @@ the copy of its function bodies.
 export function keepsSqlfluffFinding(finding: Finding, source: SqlfluffSource): boolean {
     const { rule = '', line = 1, column = 1 } = finding;
     const offset = (source.starts[line - 1] ?? 0) + column - 1;
-    const place = { rule, line: source.lines[line - 1] ?? '', lineNumber: line, column, offset, source };
+    const place = { rule, line: source.lines[line - 1] ?? '', column, offset, source };
     return !MISREADS.some((misread) => misread(place));
 }
 

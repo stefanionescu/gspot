@@ -173,6 +173,35 @@ BEGIN
 END $$;
 `;
 
+// sql expressions
+// The condition of line 10 holds a keyword and a literal in lower case. The rest of the body is clean: two arguments of
+// one RAISE, an assignment, and a NOT before a bracket.
+export const BODY_EXPRESSIONS_SQL = `CREATE FUNCTION app.walk(p_id UUID)
+RETURNS INTEGER
+LANGUAGE plpgsql
+STABLE
+SET search_path = ''
+AS $$
+DECLARE
+    v_count INTEGER := 0;
+BEGIN
+    IF p_id is null THEN
+        RETURN v_count;
+    END IF;
+    RAISE NOTICE '% %', lower(p_id::TEXT), upper(p_id::TEXT);
+    v_count := v_count + 1;
+    IF NOT (v_count > 0 OR p_id IS NULL) THEN
+        RETURN 0;
+    END IF;
+    RETURN v_count;
+END
+$$;
+`;
+export const BODY_EXPRESSION_FINDINGS = [
+    { file: 'walk.sql', line: 10, rule: 'CP01' },
+    { file: 'walk.sql', line: 10, rule: 'CP04' },
+] as const;
+
 // sql misreads
 export const SPECIAL_NAMES_SQL = `CREATE FUNCTION app.touch()
 RETURNS TRIGGER

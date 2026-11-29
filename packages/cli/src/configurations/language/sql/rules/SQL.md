@@ -16,6 +16,13 @@ FROM order_items
 WHERE deleted_at IS NULL;
 ```
 
+- In a function body, write the PL/pgSQL keywords and the built-in types in uppercase too, such as `BEGIN`, `IF`,
+  `INTO`, `PERFORM`, `RETURN`, and `UUID`.
+- Write `ANY (`, `ALL (`, `SOME (`, `EXISTS (`, `NOT (`, and `DISTINCT (` with one space before the bracket, and
+  `ARRAY(` with none.
+- Write `NEW`, `OLD`, `FOUND`, `SQLERRM`, `SQLSTATE`, and the `TG_` names in uppercase or in lowercase, not in a mix.
+- Write a function body between `$$` quotes.
+
 ## Naming
 
 <!-- level: all -->
