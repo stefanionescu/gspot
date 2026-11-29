@@ -1,17 +1,22 @@
 // comment-layout check
-// A label line, such as `-- Purpose:`, starts a paragraph of its own.
-export const COMMENT_LABEL = /^[A-Z][\w-]*:(?:\s|$)/u;
+// The white space between `--` and the text of a comment: one space, after which more spaces indent the text, or a tab
+// with the white space after it, which comment-space writes as one space.
+export const COMMENT_GAP = /^(?: |\t[ \t]*)/u;
+// A label line, such as `-- Purpose:` or `-- note:`, starts a paragraph of its own.
+export const COMMENT_LABEL = /^\p{L}[\p{L}\p{N}_-]*:(?:\s|$)/u;
 export const COMMENT_LAYOUT_MESSAGES = {
     empty: 'Delete this empty comment line.',
+    space: 'Put one space after `--`.',
     spacing: 'Put a blank line before this comment, which follows a line of code.',
     width: 'Refill this comment paragraph to fit within the comment width.',
 } as const;
 export const COMMENT_LAYOUT_RULES = {
     empty: 'empty-comment-line',
+    space: 'comment-space',
     spacing: 'comment-spacing',
     width: 'comment-width',
 } as const;
-export const COMMENT_LINE = /^([ \t]*)--(?: (.*))?$/u;
+export const COMMENT_LINE = /^([ \t]*)--(.*)$/u;
 export const LIST_MARKER = /^(?:[-*]|\d+\.) /u;
 
 // grant-order check

@@ -102,7 +102,7 @@ export const COMMENT_LAYOUT_EXPLANATIONS = {
         description:
             'A comment line of a migration fits within `postgres.comment_width`, or the print width of SQL files without it. A `--` line inside a string, such as the text of `COMMENT ON`, a cron command, or a string of a function body, is no comment, and the rules of this check leave it as it is.',
         why: 'Comments that wrap at one width read as prose, in an editor and in a diff.',
-        fix: 'Run `gspot check --fix`, which refills the paragraph of the long line. A label line such as `-- Purpose:`, a list item, an empty comment line, and a banner each end a paragraph, and the lines of a list item hang under its text.',
+        fix: 'Run `gspot check --fix`, which refills the paragraph of the long line. A label line such as `-- Purpose:` or `-- note:`, a list item, an empty comment line, and a banner each end a paragraph, and the lines of a list item hang under its text.',
         example: 'A `--` line of 130 characters at a comment width of 120 reports `comment-width`.',
     },
     [COMMENT_LAYOUT_RULES.empty]: {
@@ -113,10 +113,17 @@ export const COMMENT_LAYOUT_EXPLANATIONS = {
     },
     [COMMENT_LAYOUT_RULES.spacing]: {
         description:
-            'Outside function bodies, a blank line stands before a comment block that follows a line of code, unless that line ends with `(`.',
+            'Outside function bodies, a blank line stands before a comment block that follows a line of code, unless that line ends with `(`. A line of a block comment counts as a comment, not as code.',
         why: 'The blank line shows that the comment opens the next group of statements, instead of closing the one above.',
         fix: 'Run `gspot check --fix`, which inserts the blank line.',
         example: '`GRANT SELECT ON TABLE app.items TO reader;\n-- Writers.` reports `comment-spacing`.',
+    },
+    [COMMENT_LAYOUT_RULES.space]: {
+        description:
+            'One space stands between `--` and the text of a comment. More spaces may indent the text, and a bare `--` and a banner line need none.',
+        why: 'One form of the marker keeps the comments alike, and a refill writes each line with one space.',
+        fix: 'Run `gspot check --fix`, which writes one space in place of no space, or of a tab and the white space after it.',
+        example: '`--Writers.` reports `comment-space`. Write `-- Writers.`.',
     },
 } as const satisfies RuleExplanations;
 

@@ -13,10 +13,34 @@ export const COMMENT_LAYOUT_CASES = [
         fixed: '-- - A list item that is long enough to\n--   pass the width.\nSELECT 1;\n',
     },
     {
-        name: 'a paragraph past the width before a label line',
-        sql: '-- A first paragraph that runs past the comment width.\n-- Note: kept on its own line.\nSELECT 1;\n',
+        name: 'a paragraph past the width before a lowercase label line',
+        sql: '-- A first paragraph that runs past the comment width.\n-- note: kept on its own line.\nSELECT 1;\n',
         rules: ['comment-width'],
-        fixed: '-- A first paragraph that runs past the\n-- comment width.\n-- Note: kept on its own line.\nSELECT 1;\n',
+        fixed: '-- A first paragraph that runs past the\n-- comment width.\n-- note: kept on its own line.\nSELECT 1;\n',
+    },
+    {
+        name: 'a paragraph past the width with characters of two code units',
+        sql: '-- The points 𝑥, 𝑦, 𝑧, and 𝑤 lie in the box of each item.\nSELECT 1;\n',
+        rules: ['comment-width'],
+        fixed: '-- The points 𝑥, 𝑦, 𝑧, and 𝑤 lie in the\n-- box of each item.\nSELECT 1;\n',
+    },
+    {
+        name: 'a comment that starts right after its marker',
+        sql: '--One.\nSELECT 1;\n',
+        rules: ['comment-space'],
+        fixed: '-- One.\nSELECT 1;\n',
+    },
+    {
+        name: 'a comment that starts after a tab',
+        sql: '--\tOne.\nSELECT 1;\n',
+        rules: ['comment-space'],
+        fixed: '-- One.\nSELECT 1;\n',
+    },
+    {
+        name: 'a comment past the width that starts right after its marker',
+        sql: '--This comment is long enough to pass the comment width of forty.\nSELECT 1;\n',
+        rules: ['comment-space', 'comment-width'],
+        fixed: '-- This comment is long enough to pass\n-- the comment width of forty.\nSELECT 1;\n',
     },
     {
         name: 'a bare comment line between two comment lines',
@@ -61,6 +85,15 @@ export const COMMENT_LAYOUT_PASSES = [
     },
     { name: 'a word longer than the width', sql: '-- https://example.com/a/long/path/that/cannot/wrap\nSELECT 1;\n' },
     { name: 'a trailing comment past the width', sql: 'SELECT 1; -- A trailing comment that runs past the width.\n' },
+    { name: 'a comment whose text two spaces indent', sql: '--  Two spaces indent this text.\nSELECT 1;\n' },
+    {
+        name: 'a banner line that starts right after its marker',
+        sql: '--==========\n-- Tables\n--==========\n\nSELECT 1;\n',
+    },
+    {
+        name: 'a comment after the last line of a block comment',
+        sql: '/* A block\n   comment. */\n-- A line comment.\nSELECT 1;\n',
+    },
     {
         name: 'the text of COMMENT ON in a dollar quote',
         sql: 'COMMENT ON TABLE app.items IS $$\n-- One.\n--\n-- This stored line is long enough to pass the comment width.\n$$;\n',

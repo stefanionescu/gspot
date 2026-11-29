@@ -140,6 +140,7 @@ three comment lines:
   flush left. Break a row past the print width one value per line, one step deeper.
 - Wrap comments at the comment width, and write no bare `--` line inside a comment block. Outside function bodies,
   put a blank line before a comment that follows a line of code, unless that line ends with `(`.
+- Put one space between `--` and the text of a comment.
 - Write a list of columns, parameters, or argument types on one line when that line fits the print width. Otherwise,
   put each item on its own line.
 - Name a policy `<role>_can_<action>_<subject>`, such as `shopper_can_read_orders`. The action is `read`, `insert`,

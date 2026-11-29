@@ -2,8 +2,8 @@ import { getTable } from '#cli/settings/tables.ts';
 import type { CheckCode } from '#cli/types/engine/run.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
-import type { SqlStatement, BodyStatement } from '#cli/types/parsers.ts';
 import type { Migration, LayoutEdit } from '#cli/types/configurations/database.ts';
+import type { SqlToken, SqlStatement, BodyStatement } from '#cli/types/parsers.ts';
 import { SECTION_BANNER_PATTERN } from '#cli/config/configurations/postgres/sections.ts';
 import { listSqlTokens, findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import { COMMENT_LAYOUT_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
@@ -14,6 +14,7 @@ import {
     reportLayoutEdits,
 } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import {
+    COMMENT_GAP,
     LIST_MARKER,
     COMMENT_LINE,
     COMMENT_LABEL,
@@ -25,9 +26,9 @@ import {
 // A line of a migration: its offsets without the line break, its text, and the line break after it.
 type SourceLine = { start: number; end: number; text: string; lineBreak: string };
 
-// A comment on a line of its own: its line, its indent, the text after `--` and one space, and whether it sits in the
-// body of a function or a DO block. A banner line is no comment here.
-type CommentLine = { line: SourceLine; indent: string; text: string; isBody: boolean };
+// A comment on a line of its own: its line, its indent, the white space after `--` that COMMENT_GAP matches, the text
+// after it, and whether it sits in the body of a function or a DO block. A banner line is no comment here.
+type CommentLine = { line: SourceLine; indent: string; gap: string; text: string; isBody: boolean };
 
 // The comment lines of one paragraph, and the marker of the list item that the paragraph holds, if any.
 type Paragraph = { lines: CommentLine[]; marker: string };
@@ -62,7 +63,7 @@ Map the start of each comment that the rules read to whether it sits in a body. 
 every token, or a line comment of the dollar-quoted body of a function or a DO block. A `--` inside any other string,
 such as the text of COMMENT ON, a cron command, or a string of a body, starts no comment.
 */
-function listCommentStarts(migration: Migration): Map<number, boolean> {
+function listCommentStarts(migration: Migration, tokens: readonly SqlToken[]): Map<number, boolean> {
     const { text } = migration;
     const bodies = migration.statements.flatMap((statement) => {
         let body: BodyStatement | undefined;
@@ -70,29 +71,70 @@ function listCommentStarts(migration: Migration): Map<number, boolean> {
         else if (statement.kind === 'DoStmt') body = findBlockBody(text, statement);
         return body === undefined ? [] : [body];
     });
-    const places = [{ start: 0, text, isBody: false }, ...bodies.map((body) => ({ ...body, isBody: true }))];
-    return new Map(
-        places.flatMap(({ start, text: placeText, isBody }) =>
-            listSqlTokens(placeText)
-                .filter(({ kind }) => kind === 'line-comment')
-                .map((token): [number, boolean] => [start + token.start, isBody])
-                .toArray(),
-        ),
+    const outer = tokens
+        .filter(({ kind }) => kind === 'line-comment')
+        .map(({ start }): [number, boolean] => [start, false]);
+    const inner = bodies.flatMap((body) =>
+        listSqlTokens(body.text)
+            .filter(({ kind }) => kind === 'line-comment')
+            .map(({ start }): [number, boolean] => [body.start + start, true])
+            .toArray(),
     );
+    return new Map([...outer, ...inner]);
 }
 
 /**
-Read the comment of each line: a comment that starts the line. A line inside a string or a block comment, and a banner
-line, hold none.
+Read the comment of each line: a comment that starts the line, whatever follows its `--`. A line inside a string or a
+block comment, and a banner line, hold none.
 */
-function readCommentLines(migration: Migration, lines: readonly SourceLine[]): Array<CommentLine | undefined> {
-    const starts = listCommentStarts(migration);
+function readCommentLines(
+    migration: Migration,
+    tokens: readonly SqlToken[],
+    lines: readonly SourceLine[],
+): Array<CommentLine | undefined> {
+    const starts = listCommentStarts(migration, tokens);
     return lines.map((line) => {
         const isBody = starts.get(line.start + line.text.length - line.text.trimStart().length);
         const matched = COMMENT_LINE.exec(line.text);
         if (isBody === undefined || matched === null || SECTION_BANNER_PATTERN.test(line.text.trim())) return undefined;
-        const [, indent = '', commentText = ''] = matched;
-        return { line, indent, text: commentText.trimEnd(), isBody };
+        const [, indent = '', after = ''] = matched;
+        const [gap = ''] = COMMENT_GAP.exec(after) ?? [];
+        return { line, indent, gap, text: after.slice(gap.length).trimEnd(), isBody };
+    });
+}
+
+/**
+List the lines that hold only comment text, by their index: a line that starts with `--`, and a line that a block
+comment holds from its first to its last character, as the lines inside it and the line that ends it do.
+*/
+function listCommentedLines(tokens: readonly SqlToken[], lines: readonly SourceLine[]): Set<number> {
+    const blocks = tokens.filter(({ kind }) => kind === 'block-comment');
+    return new Set(
+        lines.flatMap(({ start, text }, index) => {
+            const first = start + text.length - text.trimStart().length;
+            const last = start + text.trimEnd().length;
+            const isBlock = blocks.some((block) => block.start <= first && last <= block.end);
+            return isBlock || text.trimStart().startsWith('--') ? [index] : [];
+        }),
+    );
+}
+
+/**
+List the edits that put one space between `--` and the text of a comment that follows it straight away or after a tab.
+More spaces stay, as they indent the text.
+*/
+function listSpaceEdits(comments: ReadonlyArray<CommentLine | undefined>): LayoutEdit[] {
+    return comments.flatMap((comment) => {
+        if (comment === undefined || comment.text === '' || comment.gap === ' ') return [];
+        const start = comment.line.start + comment.indent.length + '--'.length;
+        return [
+            {
+                rule: COMMENT_LAYOUT_RULES.space,
+                message: COMMENT_LAYOUT_MESSAGES.space,
+                range: { start, end: start + comment.gap.length },
+                form: ' ',
+            },
+        ];
     });
 }
 
@@ -121,11 +163,12 @@ ends with an opening bracket, such as the first line of a table, needs none, and
 function listSpacingEdits(
     lines: readonly SourceLine[],
     comments: ReadonlyArray<CommentLine | undefined>,
+    commented: ReadonlySet<number>,
 ): LayoutEdit[] {
     return comments.flatMap((comment, index) => {
         const previous = lines[index - 1]?.text.trim() ?? '';
         // A comment or a banner line before the block is part of it, and a blank line already separates it.
-        const isAfterCode = previous !== '' && !previous.startsWith('--') && !previous.endsWith('(');
+        const isAfterCode = previous !== '' && !previous.endsWith('(') && !commented.has(index - 1);
         if (comment === undefined || comment.isBody || !isAfterCode) return [];
         return [
             {
@@ -165,8 +208,9 @@ function listParagraphs(comments: ReadonlyArray<CommentLine | undefined>): Parag
 }
 
 /**
-Refill a paragraph greedily to the width: each line takes the words that fit after its prefix. The lines after the first
-of a list item hang under the text of the item. A word longer than the width stands on a line of its own.
+Refill a paragraph greedily to the width, in characters: each line takes the words that fit after its prefix, which puts
+one space after `--`. The lines after the first of a list item hang under the text of the item. A word longer than the
+width stands on a line of its own.
 */
 function refillParagraph(paragraph: Paragraph, first: CommentLine, width: number): string {
     const prefix = `${first.indent}-- ${paragraph.marker}`;
@@ -177,7 +221,7 @@ function refillParagraph(paragraph: Paragraph, first: CommentLine, width: number
     const filled: string[] = [];
     let line = prefix;
     for (const word of words) {
-        if (line.length > prefix.length && line.length + 1 + word.length > width) {
+        if (line.length > prefix.length && [...`${line} ${word}`].length > width) {
             filled.push(line);
             line = hanging;
         }
@@ -187,14 +231,15 @@ function refillParagraph(paragraph: Paragraph, first: CommentLine, width: number
 }
 
 /**
-List the edits that refill each paragraph of comments with a line past the width.
+List the edits that refill each paragraph of comments with a line past the width. A line counts its characters, not
+their UTF-16 code units, as it reads with one space after `--`.
 */
 function listWidthEdits(comments: ReadonlyArray<CommentLine | undefined>, width: number): LayoutEdit[] {
     return listParagraphs(comments).flatMap((paragraph) => {
         const [first] = paragraph.lines;
         const last = paragraph.lines.at(-1);
         if (first === undefined || last === undefined) return [];
-        if (paragraph.lines.every(({ line }) => line.text.length <= width)) return [];
+        if (paragraph.lines.every(({ indent, text }) => [...`${indent}-- ${text}`].length <= width)) return [];
         return [
             {
                 rule: COMMENT_LAYOUT_RULES.width,
@@ -207,16 +252,18 @@ function listWidthEdits(comments: ReadonlyArray<CommentLine | undefined>, width:
 }
 
 /**
-List the edits that keep the comments of a migration in width and without empty lines, and that put a blank line before
-each comment block outside bodies that follows code.
+List the edits that keep the comments of a migration in width, with one space after `--`, and without empty lines, and
+that put a blank line before each comment block outside bodies that follows code.
 */
 function listCommentEdits(migration: Migration, width: number): LayoutEdit[] {
     const { text } = migration;
+    const tokens = listSqlTokens(text).toArray();
     const lines = listSourceLines(text);
-    const comments = readCommentLines(migration, lines);
+    const comments = readCommentLines(migration, tokens, lines);
     return [
+        ...listSpaceEdits(comments),
         ...listEmptyLineEdits(comments),
-        ...listSpacingEdits(lines, comments),
+        ...listSpacingEdits(lines, comments, listCommentedLines(tokens, lines)),
         ...listWidthEdits(comments, width),
     ].filter(({ range, form }) => form !== text.slice(range.start, range.end));
 }
@@ -230,11 +277,18 @@ export const POSTGRES_COMMENT_LAYOUT_CHECKS: Readonly<Record<string, CheckCode>>
         check: (session, planned) =>
             reportLayoutEdits(session, planned, (migration) => listCommentEdits(migration, readCommentWidth(planned))),
         // The guard compares the bodies of functions and DO blocks without their comments, which are part of their text.
+        // The spaces after `--` go in first, in a pass of their own, so that no refill of the same line overlaps them.
         fix: (session, planned) =>
             fixLayoutEdits(
                 session,
                 planned,
-                [(migration) => listCommentEdits(migration, readCommentWidth(planned))],
+                [
+                    (migration) =>
+                        listCommentEdits(migration, readCommentWidth(planned)).filter(
+                            ({ rule }) => rule === COMMENT_LAYOUT_RULES.space,
+                        ),
+                    (migration) => listCommentEdits(migration, readCommentWidth(planned)),
+                ],
                 'comments',
             ),
         explanations: COMMENT_LAYOUT_EXPLANATIONS,
