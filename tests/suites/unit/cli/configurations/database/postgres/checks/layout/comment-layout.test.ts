@@ -25,9 +25,13 @@ test.each([...COMMENT_LAYOUT_CASES])('comment-layout reports and fixes $name', a
     expect(await runSandboxCheck(sandbox.path, 'postgres/comment-layout')).toStrictEqual([]);
 });
 
-test.each([...COMMENT_LAYOUT_PASSES])('comment-layout passes $name', async ({ sql }) => {
+test.each([...COMMENT_LAYOUT_PASSES])('comment-layout passes and keeps $name', async ({ sql }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': SETTINGS, [MIGRATION]: sql });
     expect(await runSandboxCheck(sandbox.path, 'postgres/comment-layout')).toStrictEqual([]);
+    const options = buildRunOptions({ only: ['postgres/comment-layout'] });
+    const run = await runChecks(await openSession(sandbox.path), { ...options, fix: true });
+    expect(run.fixes?.results).toMatchObject([{ status: 'unchanged' }]);
+    expect(await readFile(join(sandbox.path, MIGRATION), 'utf8')).toBe(sql);
 });
 
 test('comment-layout reads the print width of SQL files without postgres.comment_width', async () => {

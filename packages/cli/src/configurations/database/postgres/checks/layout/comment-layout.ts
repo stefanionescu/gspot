@@ -1,10 +1,11 @@
 import { getTable } from '#cli/settings/tables.ts';
-import type { SqlToken } from '#cli/types/parsers.ts';
-import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import type { CheckCode } from '#cli/types/engine/run.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import type { LayoutEdit } from '#cli/types/configurations/database.ts';
+import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
+import type { SqlStatement, BodyStatement } from '#cli/types/parsers.ts';
+import type { Migration, LayoutEdit } from '#cli/types/configurations/database.ts';
 import { SECTION_BANNER_PATTERN } from '#cli/config/configurations/postgres/sections.ts';
+import { listSqlTokens, findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import { COMMENT_LAYOUT_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 
 import {
@@ -24,8 +25,8 @@ import {
 // A line of a migration: its offsets without the line break, its text, and the line break after it.
 type SourceLine = { start: number; end: number; text: string; lineBreak: string };
 
-// A comment on a line of its own: its line, its indent, the text after `--` and one space, and whether it sits in a
-// dollar-quoted body. A banner line is no comment here.
+// A comment on a line of its own: its line, its indent, the text after `--` and one space, and whether it sits in the
+// body of a function or a DO block. A banner line is no comment here.
 type CommentLine = { line: SourceLine; indent: string; text: string; isBody: boolean };
 
 // The comment lines of one paragraph, and the marker of the list item that the paragraph holds, if any.
@@ -43,32 +44,55 @@ function listSourceLines(text: string): SourceLine[] {
 }
 
 /**
-Tell where the `--` of a line stands: at the start of a comment token, inside a dollar-quoted body, or elsewhere, such as
-inside a string.
+Find the dollar-quoted body of a DO block in the migration text. A DO block holds no other dollar quote.
 */
-function readCommentPlace(token: SqlToken | undefined, at: number): 'comment' | 'body' | undefined {
-    if (token?.kind === 'line-comment' && token.start === at) return 'comment';
-    return token?.kind === 'dollar' && token.start < at ? 'body' : undefined;
-}
-
-function readCommentLine(line: SourceLine, place: 'comment' | 'body' | undefined): CommentLine | undefined {
-    const matched = COMMENT_LINE.exec(line.text);
-    if (matched === null || place === undefined || SECTION_BANNER_PATTERN.test(line.text.trim())) return undefined;
-    const [, indent = '', commentText = ''] = matched;
-    return { line, indent, text: commentText.trimEnd(), isBody: place === 'body' };
+function findBlockBody(text: string, statement: SqlStatement<'DoStmt'>): BodyStatement | undefined {
+    const option = listNodeFields(statement.fields.args, 'DefElem').find(({ defname }) => defname === 'as');
+    const source = text.slice(statement.start, statement.end);
+    const quote = listSqlTokens(source).find(({ kind }) => kind === 'dollar');
+    if (quote === undefined) return undefined;
+    const tagLength = source.indexOf('$', quote.start + 1) - quote.start + 1;
+    const body = source.slice(quote.start + tagLength, quote.end - tagLength);
+    const isBody = body === findNodeFields(option?.arg, 'String')?.sval;
+    return isBody ? { start: statement.start + quote.start + tagLength, text: body } : undefined;
 }
 
 /**
-Read the comment of each line: a `--` comment that starts the line outside every token, or a comment line inside a
-dollar-quoted body. A line inside a string or a block comment, and a banner line, hold none.
+Map the start of each comment that the rules read to whether it sits in a body. A comment is a line comment outside
+every token, or a line comment of the dollar-quoted body of a function or a DO block. A `--` inside any other string,
+such as the text of COMMENT ON, a cron command, or a string of a body, starts no comment.
 */
-function readCommentLines(text: string, lines: readonly SourceLine[]): Array<CommentLine | undefined> {
-    const tokens = listSqlTokens(text).toArray();
-    let tokenIndex = 0;
+function listCommentStarts(migration: Migration): Map<number, boolean> {
+    const { text } = migration;
+    const bodies = migration.statements.flatMap((statement) => {
+        let body: BodyStatement | undefined;
+        if (statement.kind === 'CreateFunctionStmt') body = findFunctionBody(text, statement);
+        else if (statement.kind === 'DoStmt') body = findBlockBody(text, statement);
+        return body === undefined ? [] : [body];
+    });
+    const places = [{ start: 0, text, isBody: false }, ...bodies.map((body) => ({ ...body, isBody: true }))];
+    return new Map(
+        places.flatMap(({ start, text: placeText, isBody }) =>
+            listSqlTokens(placeText)
+                .filter(({ kind }) => kind === 'line-comment')
+                .map((token): [number, boolean] => [start + token.start, isBody])
+                .toArray(),
+        ),
+    );
+}
+
+/**
+Read the comment of each line: a comment that starts the line. A line inside a string or a block comment, and a banner
+line, hold none.
+*/
+function readCommentLines(migration: Migration, lines: readonly SourceLine[]): Array<CommentLine | undefined> {
+    const starts = listCommentStarts(migration);
     return lines.map((line) => {
-        const at = line.start + line.text.length - line.text.trimStart().length;
-        while ((tokens[tokenIndex]?.end ?? Infinity) <= at) tokenIndex += 1;
-        return readCommentLine(line, readCommentPlace(tokens[tokenIndex], at));
+        const isBody = starts.get(line.start + line.text.length - line.text.trimStart().length);
+        const matched = COMMENT_LINE.exec(line.text);
+        if (isBody === undefined || matched === null || SECTION_BANNER_PATTERN.test(line.text.trim())) return undefined;
+        const [, indent = '', commentText = ''] = matched;
+        return { line, indent, text: commentText.trimEnd(), isBody };
     });
 }
 
@@ -186,9 +210,10 @@ function listWidthEdits(comments: ReadonlyArray<CommentLine | undefined>, width:
 List the edits that keep the comments of a migration in width and without empty lines, and that put a blank line before
 each comment block outside bodies that follows code.
 */
-function listCommentEdits(text: string, width: number): LayoutEdit[] {
+function listCommentEdits(migration: Migration, width: number): LayoutEdit[] {
+    const { text } = migration;
     const lines = listSourceLines(text);
-    const comments = readCommentLines(text, lines);
+    const comments = readCommentLines(migration, lines);
     return [
         ...listEmptyLineEdits(comments),
         ...listSpacingEdits(lines, comments),
@@ -203,13 +228,13 @@ function readCommentWidth(planned: PlannedCheck): number {
 export const POSTGRES_COMMENT_LAYOUT_CHECKS: Readonly<Record<string, CheckCode>> = {
     'postgres/comment-layout': {
         check: (session, planned) =>
-            reportLayoutEdits(session, planned, ({ text }) => listCommentEdits(text, readCommentWidth(planned))),
-        // The guard compares the statements without their comments, as a comment in a function body is part of its text.
+            reportLayoutEdits(session, planned, (migration) => listCommentEdits(migration, readCommentWidth(planned))),
+        // The guard compares the bodies of functions and DO blocks without their comments, which are part of their text.
         fix: (session, planned) =>
             fixLayoutEdits(
                 session,
                 planned,
-                [({ text }) => listCommentEdits(text, readCommentWidth(planned))],
+                [(migration) => listCommentEdits(migration, readCommentWidth(planned))],
                 'comments',
             ),
         explanations: COMMENT_LAYOUT_EXPLANATIONS,

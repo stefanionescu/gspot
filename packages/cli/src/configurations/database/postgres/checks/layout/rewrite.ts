@@ -1,15 +1,16 @@
+import type { Node } from '@pgsql/types';
 import type { Session } from '#cli/types/tools.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { selectFormat } from '#cli/settings/tables.ts';
-import { parseSqlFile } from '#cli/parsers/code/sql.ts';
 import { decodeUtf8 } from '#cli/system/files/reads.ts';
 import { isAcceptedFinding } from '#cli/engine/results.ts';
-import { getPosition } from '#cli/system/text/positions.ts';
 import { SQL_FILES } from '#cli/config/configurations/sql.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import type { SqlFile, SqlStatement } from '#cli/types/parsers.ts';
+import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import type { CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
-import { COMMENT_TEXT, POSITION_KEYS, WHITESPACE_RUN } from '#cli/config/configurations/postgres/layout.ts';
+import type { SqlFile, SqlStatement, SqlNodeFields } from '#cli/types/parsers.ts';
+import { POSITION_KEYS, WHITESPACE_RUN } from '#cli/config/configurations/postgres/layout.ts';
+import { parseSqlFile, listSqlTokens, findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { Migration, LayoutEdit, LayoutFormat, RewriteCompare } from '#cli/types/configurations/database.ts';
 
 import {
@@ -19,15 +20,43 @@ import {
 } from '#cli/configurations/database/postgres/checks/migrations.ts';
 
 /**
+Find the `String` node that holds the body of a function or a DO block in its parse tree.
+*/
+function findBodyNode(statement: SqlStatement): SqlNodeFields['String'] | undefined {
+    let options: Node[] | undefined;
+    if (statement.kind === 'DoStmt') options = statement.fields.args;
+    else if (statement.kind === 'CreateFunctionStmt') options = statement.fields.options;
+    const body = listNodeFields(options, 'DefElem').find(({ defname }) => defname === 'as')?.arg;
+    return findNodeFields(body, 'String') ?? listNodeFields(findNodeFields(body, 'List')?.items, 'String')[0];
+}
+
+/**
+Map the body node of each function and DO block to its text without its line comments, with each run of white space as
+one space. A `--` inside a string of the body starts no comment, so a change to it changes the body.
+*/
+function listBodyTexts(statements: readonly SqlStatement[]): Map<unknown, string> {
+    const bodies = new Map<unknown, string>();
+    for (const statement of statements) {
+        const body = findBodyNode(statement);
+        if (body?.sval === undefined) continue;
+        const comments = listSqlTokens(body.sval).filter(({ kind }) => kind === 'line-comment');
+        const blanked = replaceRanges(body.sval, ' '.repeat(body.sval.length), comments.toArray());
+        bodies.set(body, blanked.replaceAll(WHITESPACE_RUN, ' ').trim());
+    }
+    return bodies;
+}
+
+/**
 Write the statements without their positions. A grant on several objects reads as one grant for each object, so that a
-fix may split it. For `comments`, each string leaves out its comments and reads each run of white space as one space,
-so that a fix may refill the comments of a function body.
+fix may split it. For `comments`, the body of each function and DO block reads without its line comments and with each
+run of white space as one space, so that a fix may refill its comments, and every other string reads as it is.
 */
 function writeStatements(statements: readonly SqlStatement[], compare: RewriteCompare): string[] {
+    const bodies = compare === 'comments' ? listBodyTexts(statements) : new Map<unknown, string>();
     const readValue = (key: string, value: unknown): unknown => {
         if (POSITION_KEYS.has(key)) return undefined;
-        if (compare !== 'comments' || typeof value !== 'string') return value;
-        return value.replaceAll(COMMENT_TEXT, '').replaceAll(WHITESPACE_RUN, ' ').trim();
+        const body = bodies.get(value);
+        return body === undefined ? value : { sval: body };
     };
     return statements.flatMap(({ kind, fields }) => {
         const targets = kind === 'GrantStmt' ? (fields.objects ?? []) : [];

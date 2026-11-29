@@ -117,5 +117,5 @@ export type LayoutFormat = { width: number; unit: string };
 export type LayoutEdit = { rule: string; message: string; range: TextRange; form: string };
 
 // How the guard of a layout fix compares the statements before and after: in the same order, in any order, or in the
-// same order with the comments and the white space of their strings left out.
+// same order with the line comments and the white space of the bodies of functions and DO blocks left out.
 export type RewriteCompare = 'same' | 'reordered' | 'comments';

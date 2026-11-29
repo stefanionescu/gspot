@@ -12,7 +12,6 @@ export const COMMENT_LAYOUT_RULES = {
     width: 'comment-width',
 } as const;
 export const COMMENT_LINE = /^([ \t]*)--(?: (.*))?$/u;
-export const COMMENT_TEXT = /--[^\n]*/gu;
 export const LIST_MARKER = /^(?:[-*]|\d+\.) /u;
 
 // grant-order check

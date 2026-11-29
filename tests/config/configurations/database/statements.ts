@@ -43,6 +43,12 @@ export const COMMENT_LAYOUT_CASES = [
         rules: ['comment-width'],
         fixed: 'CREATE FUNCTION app.f() RETURNS integer LANGUAGE plpgsql AS $$\nBEGIN\n    PERFORM 1;\n    -- A body comment that runs past the\n    -- comment width.\n    RETURN 1;\nEND $$;\n',
     },
+    {
+        name: 'a comment in a DO block',
+        sql: 'DO $$\nBEGIN\n    PERFORM 1;\n    -- A body comment that runs past the comment width.\n    PERFORM 2;\nEND $$;\n',
+        rules: ['comment-width'],
+        fixed: 'DO $$\nBEGIN\n    PERFORM 1;\n    -- A body comment that runs past the\n    -- comment width.\n    PERFORM 2;\nEND $$;\n',
+    },
 ] as const;
 export const COMMENT_LAYOUT_PASSES = [
     {
@@ -55,6 +61,22 @@ export const COMMENT_LAYOUT_PASSES = [
     },
     { name: 'a word longer than the width', sql: '-- https://example.com/a/long/path/that/cannot/wrap\nSELECT 1;\n' },
     { name: 'a trailing comment past the width', sql: 'SELECT 1; -- A trailing comment that runs past the width.\n' },
+    {
+        name: 'the text of COMMENT ON in a dollar quote',
+        sql: 'COMMENT ON TABLE app.items IS $$\n-- One.\n--\n-- This stored line is long enough to pass the comment width.\n$$;\n',
+    },
+    {
+        name: 'the command of a cron job in a dollar quote',
+        sql: "SELECT cron.schedule('sweep', '* * * * *', $$\n-- One.\n--\n-- This command line is long enough to pass the comment width.\nSELECT 1;\n$$);\n",
+    },
+    {
+        name: 'a string that spans lines in a function body',
+        sql: "CREATE FUNCTION app.note() RETURNS text LANGUAGE plpgsql AS $$\nBEGIN\n    RETURN '\n-- One.\n--\n-- This returned line is long enough to pass the comment width.\n';\nEND $$;\n",
+    },
+    {
+        name: 'a dollar quote inside a function body',
+        sql: 'CREATE FUNCTION app.sweep() RETURNS void LANGUAGE plpgsql AS $$\nBEGIN\n    EXECUTE $q$\n-- One.\n--\n-- This query line is long enough to pass the comment width.\nSELECT 1\n$q$;\nEND $$;\n',
+    },
 ] as const;
 
 // statement layout

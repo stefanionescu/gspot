@@ -100,7 +100,7 @@ export const STATEMENT_LAYOUT_EXPLANATIONS = {
 export const COMMENT_LAYOUT_EXPLANATIONS = {
     [COMMENT_LAYOUT_RULES.width]: {
         description:
-            'A comment line of a migration fits within `postgres.comment_width`, or the print width of SQL files without it.',
+            'A comment line of a migration fits within `postgres.comment_width`, or the print width of SQL files without it. A `--` line inside a string, such as the text of `COMMENT ON`, a cron command, or a string of a function body, is no comment, and the rules of this check leave it as it is.',
         why: 'Comments that wrap at one width read as prose, in an editor and in a diff.',
         fix: 'Run `gspot check --fix`, which refills the paragraph of the long line. A label line such as `-- Purpose:`, a list item, an empty comment line, and a banner each end a paragraph, and the lines of a list item hang under its text.',
         example: 'A `--` line of 130 characters at a comment width of 120 reports `comment-width`.',
