@@ -7,12 +7,24 @@ export const EXAMPLE_MANIFEST_FOLDER = 'src/configurations/language/example';
 export const MANIFEST_INVARIANT_CASES = [
     {
         name: 'a PyPI installer without a version',
-        tables: '[[tool]]\nname = "probe"\npypi = "probe"\n',
+        tables: `[[tool]]
+name = "probe"
+pypi = "probe"
+`,
         field: 'tool.0.pypi',
     },
     {
         name: 'check help that names the ignore command',
-        tables: '[[check]]\nname = "sample"\nstage = "commit"\nlevel = "basic"\nruns = "files"\nsummary = "A sample."\nexample = "A sample."\nwhy = "A sample."\nhelp = "Run `gspot ignore example/sample`."\n',
+        tables: `[[check]]
+name = "sample"
+stage = "commit"
+level = "basic"
+runs = "files"
+summary = "A sample."
+example = "A sample."
+why = "A sample."
+help = "Run \`gspot ignore example/sample\`."
+`,
         field: 'check.0.help',
     },
 ] as const;

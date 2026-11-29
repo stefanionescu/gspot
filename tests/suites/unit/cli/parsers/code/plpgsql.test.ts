@@ -10,7 +10,7 @@ import {
     UNDECLARED_LOOP_SQL,
     PLPGSQL_FUNCTION_SQL,
     PLPGSQL_TOP_STATEMENTS,
-} from '#tests/config/parsers/code.ts';
+} from '#tests/config/parsers/code/plpgsql.ts';
 
 async function readFunction(text: string): Promise<SqlStatement<'CreateFunctionStmt'>> {
     const { statements } = await parseSqlFile(text, createRunCache(process.cwd()));

@@ -5,7 +5,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { PLUGIN_SOURCE_REFUSAL } from '#cli/config/settings/tables.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { parseSettings, safeParseSettings } from '#cli/settings/parse.ts';
-import { UNKNOWN_TABLE_FIELDS, CONFIGURATION_CONFLICTS } from '#tests/config/settings/parse.ts';
+import { UNKNOWN_TABLE_FIELDS, CONFIGURATION_CONFLICTS } from '#tests/config/settings/parse/text.ts';
 
 function captureSettingsError(text: string, root: string): string {
     try {

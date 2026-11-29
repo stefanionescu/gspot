@@ -8,7 +8,7 @@ import type { TomlTable } from '#cli/types/settings.ts';
 import { readSettingsFile } from '#cli/settings/toml/file.ts';
 import { buildSettingsFromTable } from '#cli/settings/parse.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
-import { SEMGREP_IGNORE, INITIAL_SETTINGS, SCOPE_SETTING_WRITES } from '#tests/config/settings/parse.ts';
+import { SEMGREP_IGNORE, INITIAL_SETTINGS, SCOPE_SETTING_WRITES } from '#tests/config/settings/parse/text.ts';
 import { setKey, removeKey, addScopeTable, removeUnknownKeys, buildEditedSettings } from '#cli/settings/toml/edit.ts';
 
 test('an edit writes the new ignore as a table and keeps the authored comment', async () => {

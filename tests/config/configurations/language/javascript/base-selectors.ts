@@ -4,8 +4,24 @@ import type { SelectorSample } from '#tests/types/configurations.ts';
 const MODULE_PACKAGE = '{"private":true,"type":"module"}\n';
 export const STANDALONE_BLOCK_FILES = {
     'package.json': MODULE_PACKAGE,
-    'source.js':
-        'export const first = 1;\n{\n    console.info(first);\n}\nexport function pick(kind) {\n    {\n        console.info(kind);\n    }\n    switch (kind) {\n        case 1: {\n            return 1;\n        }\n        default: {\n            return 0;\n        }\n    }\n}\n',
+    'source.js': `export const first = 1;
+{
+    console.info(first);
+}
+export function pick(kind) {
+    {
+        console.info(kind);
+    }
+    switch (kind) {
+        case 1: {
+            return 1;
+        }
+        default: {
+            return 0;
+        }
+    }
+}
+`,
 } as const;
 
 // selector samples
@@ -22,8 +38,12 @@ export const BASE_SELECTOR_SAMPLES: readonly SelectorSample[] = [
         message: 'Log a stable',
         files: {
             'package.json': MODULE_PACKAGE,
-            'source.js':
-                'export function report(logger, count) {\n    logger.log(`Saved ${count}`);\n    logger.info(`Read ${count}`);\n    console.log(`Printed ${count}`);\n}\n',
+            'source.js': `export function report(logger, count) {
+    logger.log(\`Saved \${count}\`);
+    logger.info(\`Read \${count}\`);
+    console.log(\`Printed \${count}\`);
+}
+`,
         },
         findings: { 'source.js': [2, 3] },
     },
@@ -187,7 +207,9 @@ export const known = (value) => value ?? { known: true };
         level: 'all',
         files: {
             'package.json': MODULE_PACKAGE,
-            'registry.js': `${REGISTRY_LOOP}if (registry.size > 0) registry.clear();\nexport { registry };\n`,
+            'registry.js': `${REGISTRY_LOOP}if (registry.size > 0) registry.clear();
+export { registry };
+`,
             'build.js': REGISTRY_LOOP,
             'tool.config.js': `${REGISTRY_LOOP}export default registry;\n`,
         },

@@ -121,7 +121,10 @@ name = "local"
 url = "packages"
 `;
 export const PYTHON_INSTALL_FILES = {
-    'gspot.toml': 'configurations = []\n[rule_files]\nenabled = false\n',
+    'gspot.toml': `configurations = []
+[rule_files]
+enabled = false
+`,
     [GSPOT_PATHS.pythonProject]: PYTHON_TOOL_PROJECT,
     [GSPOT_PATHS.uvLockfile]: PYTHON_TOOL_LOCKFILE,
     'uv.toml': UV_TOML,
@@ -191,8 +194,16 @@ export const UV_LOCKFILE_ORIGINS = [
 ] satisfies Array<{ name: string; registry: string; url: string; expected: boolean; indexes: Record<string, unknown> }>;
 
 // tool pins
-const PNPM_TYPESCRIPT_LOCK =
-    "lockfileVersion: '9.0'\n\nimporters:\n\n  .:\n    devDependencies:\n      typescript:\n        specifier: ^6.0.3\n        version: 6.0.3\n";
+const PNPM_TYPESCRIPT_LOCK = `lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    devDependencies:
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+`;
 const RANGE_PACKAGE = '{"name":"example","private":true,"devDependencies":{"typescript":"^6.0.3"}}\n';
 export const TOOL_PROJECT_PACKAGES = [
     {

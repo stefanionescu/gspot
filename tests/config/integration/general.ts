@@ -24,12 +24,19 @@ export const BASE_INSTALLED_FILES = {
     'source.ts': 'export const VALUE = 1;\n',
     'source.js': 'export const VALUE = 1;\n',
     'source.py': '"""Example module."""\nVALUE = 1\n',
-    'source.sh': '#!/usr/bin/env bash\nset -euo pipefail\nprintf "%s\\n" ready\n',
+    'source.sh': String.raw`#!/usr/bin/env bash
+set -euo pipefail
+printf "%s\n" ready
+`,
     'Source.swift': 'let value = 1\n',
     'index.html':
         '<!doctype html><html lang="en"><head><title>Example</title></head><body><p>Example.</p></body></html>',
     'style.css': 'body { color: black; }\n',
-    'pyproject.toml': '[project]\nname = "example"\nversion = "1.0.0"\ndependencies = []\n',
+    'pyproject.toml': `[project]
+name = "example"
+version = "1.0.0"
+dependencies = []
+`,
 } as const;
 
 // markdown

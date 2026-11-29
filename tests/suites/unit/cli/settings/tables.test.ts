@@ -4,7 +4,7 @@ import { openSession } from '#cli/engine/session.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { getLimit, getTable, listIgnores, listIgnoredRules } from '#cli/settings/tables.ts';
-import { NESTED_SCOPE_SETTINGS, POSTGRES_SCOPE_SETTINGS } from '#tests/config/settings/parse.ts';
+import { NESTED_SCOPE_SETTINGS, POSTGRES_SCOPE_SETTINGS } from '#tests/config/settings/parse/scopes.ts';
 
 async function readNestedScopes(): Promise<Scope[]> {
     await using sandbox = await createGitSandbox({

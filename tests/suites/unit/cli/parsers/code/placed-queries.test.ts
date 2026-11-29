@@ -9,7 +9,7 @@ import {
     PLPGSQL_FUNCTION_SQL,
     SQL_LANGUAGE_FUNCTION,
     PLPGSQL_PLACED_QUERIES,
-} from '#tests/config/parsers/code.ts';
+} from '#tests/config/parsers/code/plpgsql.ts';
 
 async function placeQueries(text: string): ReturnType<typeof listPlacedQueries> {
     const cache = createRunCache(process.cwd());

@@ -19,13 +19,27 @@ export const REQUIREMENTS_FILE_FINDINGS = [
 export const PLACEHOLDER_DOCSTRING_CASES = [
     {
         check: 'python/placeholder-docstrings',
-        files: { 'example/users.py': 'class UserStore:\n    """User store."""\n    pass\n' },
+        files: {
+            'example/users.py': `class UserStore:
+    """User store."""
+    pass
+`,
+        },
         expected: { file: 'example/users.py', rule: 'placeholder-docstring', line: 1 },
     },
     {
         check: 'python/placeholder-docstrings',
         files: {
-            'example/empty.py': `"""A test module."""\n\n\ndef load_orders() -> None:\n    """Load orders."""\n    first = 1\n    second = first\n    third = second\n    print(third)\n`,
+            'example/empty.py': `"""A test module."""
+
+
+def load_orders() -> None:
+    """Load orders."""
+    first = 1
+    second = first
+    third = second
+    print(third)
+`,
         },
         expected: { file: 'example/empty.py', rule: 'placeholder-docstring', line: 4 },
     },

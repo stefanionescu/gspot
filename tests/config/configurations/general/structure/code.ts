@@ -23,7 +23,12 @@ print(1)
 `;
 
 // long files
-export const LONG_JAVASCRIPT_FILE = 'export const values = [\n1,\n2,\n3\n];\n';
+export const LONG_JAVASCRIPT_FILE = `export const values = [
+1,
+2,
+3
+];
+`;
 export const LONG_PYTHON_FILE = `VALUE_0 = 0
 VALUE_1 = 1
 VALUE_2 = 2
@@ -56,25 +61,47 @@ export const CALLER_CASES = [
         language: 'python',
         definition: 'shared.py',
         source: 'def total():\n    return 1\n',
-        single: { 'first.py': 'from shared import total\n\nVALUE = total()\n' },
+        single: {
+            'first.py': `from shared import total
+
+VALUE = total()
+`,
+        },
         shared: {
-            'first.py': 'from shared import total\n\nVALUE = total()\n',
-            'second.py': 'from shared import total\n\nOTHER = total() + 1\n',
+            'first.py': `from shared import total
+
+VALUE = total()
+`,
+            'second.py': `from shared import total
+
+OTHER = total() + 1
+`,
         },
     },
     {
         language: 'swift',
         definition: 'Shared.swift',
-        source: 'func total() -> Int {\n    return 1\n}\n',
+        source: `func total() -> Int {
+    return 1
+}
+`,
         single: { 'First.swift': 'let value = total()\n' },
         shared: { 'First.swift': 'let value = total()\n', 'Second.swift': 'let other = total() + 1\n' },
     },
     {
         language: 'bash',
         definition: 'shared.sh',
-        source: 'total() {\n  echo 1\n}\n',
+        source: `total() {
+  echo 1
+}
+`,
         single: { 'run.sh': '. ./shared.sh\ntotal\n' },
-        shared: { 'run.sh': '. ./shared.sh\ntotal\ntrap total EXIT\n' },
+        shared: {
+            'run.sh': `. ./shared.sh
+total
+trap total EXIT
+`,
+        },
     },
 ] as const;
 export const NESTED_PYTHON_FUNCTIONS = `class A:
@@ -130,7 +157,12 @@ export const STATEMENT_COUNT_CASES = [
 `,
     ],
     ['swift', 'func example() { /* comment */ work(); work() }'],
-    ['bash', 'example() { # comment\necho value; echo value\n}'],
+    [
+        'bash',
+        `example() { # comment
+echo value; echo value
+}`,
+    ],
 ] as const;
 const SWIFT_ACCESSORS = `struct A {
     var x: Int { 1 }

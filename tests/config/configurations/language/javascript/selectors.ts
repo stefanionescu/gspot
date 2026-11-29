@@ -35,14 +35,36 @@ export const CONFIGURATION_SELECTOR_SAMPLES: readonly SelectorSample[] = [
         level: 'basic',
         tables: '[trpc]\nrouter_files = ["source.js", "router.js"]\n',
         files: {
-            'source.js':
-                "import { useStore } from 'zustand';\nuseStore(cartStore);\nuseForm(options);\nuseForm({ ...options });\nuseForm({ defaultValues: { nested: { resolver: 1 } } });\npublicProcedure.query(resolve);\nprotectedProcedure.use(logger).query(resolve);\nt.procedure.query(resolve);\npool.query(sql);\nbyId.query(resolve);\ngetClient().query(sql);\npublicProcedure.input(schema).use(logger).mutation(resolve);\n",
-            'counter.js':
-                "import { useStore } from './store.js';\nexport function readCount() {\n    return useStore((state) => state.count);\n}\n",
-            'cart.js':
-                "import { useStore } from 'zustand';\nimport { cartStore, useCartStore } from './store.js';\nexport function readCart() {\n    const whole = useCartStore();\n    return [whole];\n}\n",
-            'router.js':
-                'const byId = publicProcedure.input(schema);\nexport const appRouter = router({\n    order: publicProcedure.input(schema).query(({ input }) => pool.query(sql)),\n});\n',
+            'source.js': `import { useStore } from 'zustand';
+useStore(cartStore);
+useForm(options);
+useForm({ ...options });
+useForm({ defaultValues: { nested: { resolver: 1 } } });
+publicProcedure.query(resolve);
+protectedProcedure.use(logger).query(resolve);
+t.procedure.query(resolve);
+pool.query(sql);
+byId.query(resolve);
+getClient().query(sql);
+publicProcedure.input(schema).use(logger).mutation(resolve);
+`,
+            'counter.js': `import { useStore } from './store.js';
+export function readCount() {
+    return useStore((state) => state.count);
+}
+`,
+            'cart.js': `import { useStore } from 'zustand';
+import { cartStore, useCartStore } from './store.js';
+export function readCart() {
+    const whole = useCartStore();
+    return [whole];
+}
+`,
+            'router.js': `const byId = publicProcedure.input(schema);
+export const appRouter = router({
+    order: publicProcedure.input(schema).query(({ input }) => pool.query(sql)),
+});
+`,
         },
         findings: { 'cart.js': [4], 'source.js': [2, 5, 6, 7, 8] },
     },
@@ -52,8 +74,14 @@ export const CONFIGURATION_SELECTOR_SAMPLES: readonly SelectorSample[] = [
         level: 'all',
         files: {
             'package.json': MODULE_PACKAGE,
-            'cart.store.js':
-                "import { createStore } from 'zustand/vanilla';\n\nexport const cartStore = createStore(() => ({}));\n\nexport function buildStore() {\n    return createStore(() => ({}));\n}\n",
+            'cart.store.js': `import { createStore } from 'zustand/vanilla';
+
+export const cartStore = createStore(() => ({}));
+
+export function buildStore() {
+    return createStore(() => ({}));
+}
+`,
         },
         findings: { 'cart.store.js': [3] },
     },
@@ -75,8 +103,13 @@ export const CONFIGURATION_SELECTOR_SAMPLES: readonly SelectorSample[] = [
         files: {
             'package.json': MODULE_PACKAGE,
             'tsconfig.json': '{"compilerOptions":{"experimentalDecorators":true},"include":["*.ts"]}\n',
-            'source.ts':
-                'import { Res, Response, forwardRef } from "@nestjs/common";\nexport class Controller {\n    first(@Res() response: unknown) { return response; }\n    second(@Response({ passthrough: true }) response: unknown) { return response; }\n}\nforwardRef(() => Controller);\n',
+            'source.ts': `import { Res, Response, forwardRef } from "@nestjs/common";
+export class Controller {
+    first(@Res() response: unknown) { return response; }
+    second(@Response({ passthrough: true }) response: unknown) { return response; }
+}
+forwardRef(() => Controller);
+`,
         },
         findings: { 'source.ts': [3, 6] },
     },
@@ -86,8 +119,11 @@ export const CONFIGURATION_SELECTOR_SAMPLES: readonly SelectorSample[] = [
         level: 'all',
         files: {
             'package.json': MODULE_PACKAGE,
-            'source.jsx':
-                'import { TouchableOpacity, Pressable } from "react-native";\nAsyncStorage.setItem("accessToken", value);\nAsyncStorage.setItem("theme", value);\nexport const button = <Pressable />;\n',
+            'source.jsx': `import { TouchableOpacity, Pressable } from "react-native";
+AsyncStorage.setItem("accessToken", value);
+AsyncStorage.setItem("theme", value);
+export const button = <Pressable />;
+`,
         },
         findings: { 'source.jsx': [1, 2] },
     },

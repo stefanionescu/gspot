@@ -137,17 +137,36 @@ const value = "<!-- marker: Literal sample text. -->";
 export const COMPONENT_SCRIPT_COMMENTS = [
     {
         path: 'Component.vue',
-        source: '<script lang="tsx">const view = <p>// marker: JSX text.</p>;\n// marker: Script directive.\n</script>',
+        source: `<script lang="tsx">const view = <p>// marker: JSX text.</p>;
+// marker: Script directive.
+</script>`,
         lines: [2],
     },
     {
         path: 'Component.svelte',
-        source: '<script context="module">\n// marker: Module directive.\n</script>\n<script>\n// marker: Instance directive.\n</script>\n<p>// marker: Template text.</p>\n<!-- marker: Markup directive. -->\n',
+        source: `<script context="module">
+// marker: Module directive.
+</script>
+<script>
+// marker: Instance directive.
+</script>
+<p>// marker: Template text.</p>
+<!-- marker: Markup directive. -->
+`,
         lines: [2, 5, 8],
     },
     {
         path: 'Page.astro',
-        source: '---\n// marker: Front matter directive.\nconst sample = "<!-- marker: String text. -->";\n---\n<p>// marker: Template text.</p>\n<script>\n// marker: Script directive.\n</script>\n<!-- marker: Markup directive. -->\n',
+        source: `---
+// marker: Front matter directive.
+const sample = "<!-- marker: String text. -->";
+---
+<p>// marker: Template text.</p>
+<script>
+// marker: Script directive.
+</script>
+<!-- marker: Markup directive. -->
+`,
         lines: [2, 7, 9],
     },
 ] as const;
@@ -172,7 +191,9 @@ export const NESTED_COMMENT_SQL = [
     ' SELECT 1;',
 ].join('\n');
 export const QUOTED_PSQL_SOURCES = [
-    "SELECT ':value', E'\\\\:value', $$:value$$, $body$\n\\set literal\n$body$;",
+    String.raw`SELECT ':value', E'\\:value', $$:value$$, $body$
+\set literal
+$body$;`,
     '/* :value /* :nested */ :value */',
     '-- :value',
     'SELECT 1::int;',

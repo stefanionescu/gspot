@@ -1,0 +1,234 @@
+import { BANNER_LINE } from '#tests/config/configurations/database/postgres/migration-samples.ts';
+
+export const SECTION_CASES = [
+    {
+        name: 'a banner line of another width',
+        sql: `-- ${'='.repeat(70)}
+-- Tables
+-- ${'='.repeat(70)}
+
+CREATE TABLE app.items (id uuid);
+`,
+        findings: [{ rule: 'section-banner', text: '-- Tables' }],
+    },
+    {
+        name: 'a title that names no section',
+        sql: `${BANNER_LINE}
+-- API functions
+${BANNER_LINE}
+
+CREATE FUNCTION app.one() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;
+`,
+        findings: [{ rule: 'section-banner', text: '-- API functions' }],
+    },
+    {
+        name: 'a banner of two title lines',
+        sql: `${BANNER_LINE}
+-- Tables
+-- and more
+${BANNER_LINE}
+
+CREATE TABLE app.items (id uuid);
+`,
+        findings: [{ rule: 'section-banner', text: '-- Tables' }],
+    },
+    {
+        name: 'Indexes above Internal functions',
+        sql: `${BANNER_LINE}
+-- Tables
+${BANNER_LINE}
+
+CREATE TABLE app.items (id uuid);
+
+${BANNER_LINE}
+-- Indexes
+${BANNER_LINE}
+
+CREATE INDEX items_id_idx ON app.items (id);
+
+${BANNER_LINE}
+-- Internal functions
+${BANNER_LINE}
+
+CREATE FUNCTION app.one() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;
+`,
+        findings: [{ rule: 'section-order', text: '-- Internal functions' }],
+    },
+    {
+        name: 'a topic away from the other topics of its section',
+        sql: `${BANNER_LINE}
+-- Internal functions: Text
+${BANNER_LINE}
+
+CREATE FUNCTION app.one() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;
+
+${BANNER_LINE}
+-- Trigger functions
+${BANNER_LINE}
+
+CREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;
+
+${BANNER_LINE}
+-- Internal functions: Time
+${BANNER_LINE}
+
+CREATE FUNCTION app.two() RETURNS int LANGUAGE sql AS $$ SELECT 2 $$;
+`,
+        findings: [{ rule: 'section-order', text: '-- Internal functions: Time' }],
+    },
+    {
+        name: 'a section without statements',
+        sql: `${BANNER_LINE}
+-- Tables
+${BANNER_LINE}
+
+CREATE TABLE app.items (id uuid);
+
+${BANNER_LINE}
+-- Views
+${BANNER_LINE}
+
+${BANNER_LINE}
+-- Indexes
+${BANNER_LINE}
+
+CREATE INDEX items_id_idx ON app.items (id);
+`,
+        findings: [{ rule: 'empty-section', text: '-- Views' }],
+    },
+    {
+        name: 'an index under Tables',
+        sql: `${BANNER_LINE}
+-- Tables
+${BANNER_LINE}
+
+CREATE TABLE app.items (id uuid);
+CREATE INDEX items_id_idx ON app.items (id);
+`,
+        findings: [{ rule: 'misplaced-statement', text: 'CREATE INDEX' }],
+    },
+    {
+        name: 'a trigger function under Internal functions',
+        sql: `${BANNER_LINE}
+-- Internal functions
+${BANNER_LINE}
+
+CREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;
+`,
+        findings: [{ rule: 'misplaced-statement', text: 'CREATE FUNCTION' }],
+    },
+    {
+        name: 'a function under Trigger functions that returns no trigger',
+        sql: `${BANNER_LINE}
+-- Trigger functions
+${BANNER_LINE}
+
+CREATE FUNCTION app.one() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;
+`,
+        findings: [{ rule: 'misplaced-statement', text: 'CREATE FUNCTION' }],
+    },
+    {
+        name: 'a row inserted under Tables',
+        sql: `${BANNER_LINE}
+-- Tables
+${BANNER_LINE}
+
+CREATE TABLE app.config (id int);
+INSERT INTO app.config (id) VALUES (1);
+`,
+        findings: [{ rule: 'misplaced-statement', text: 'INSERT INTO' }],
+    },
+    {
+        name: 'a statement above the first banner',
+        sql: `CREATE SCHEMA app;
+
+${BANNER_LINE}
+-- Tables
+${BANNER_LINE}
+
+CREATE TABLE app.items (id uuid);
+`,
+        findings: [{ rule: 'misplaced-statement', text: 'CREATE SCHEMA' }],
+    },
+    {
+        name: 'a check function that no table calls',
+        sql: `${BANNER_LINE}
+-- Check functions
+${BANNER_LINE}
+
+CREATE FUNCTION app.is_short(p text) RETURNS boolean LANGUAGE sql AS $$ SELECT length(p) < 10 $$;
+
+${BANNER_LINE}
+-- Tables
+${BANNER_LINE}
+
+CREATE TABLE app.items (id uuid, name text);
+`,
+        findings: [{ rule: 'check-function', text: 'CREATE FUNCTION' }],
+    },
+    {
+        name: 'a change to a table that the migration creates',
+        sql: `${BANNER_LINE}
+-- Tables
+${BANNER_LINE}
+
+CREATE TABLE app.items (id uuid);
+ALTER TABLE app.items ADD CONSTRAINT items_id_key UNIQUE (id);
+`,
+        findings: [{ rule: 'table-alteration', text: 'ADD CONSTRAINT' }],
+    },
+    {
+        name: 'row level security turned on after a policy',
+        sql: `${BANNER_LINE}
+-- Tables
+${BANNER_LINE}
+
+CREATE TABLE app.items (id uuid);
+
+${BANNER_LINE}
+-- Row Level Security
+${BANNER_LINE}
+
+CREATE POLICY reader_can_read_items ON app.items FOR SELECT TO reader USING (true);
+ALTER TABLE app.items ENABLE ROW LEVEL SECURITY;
+`,
+        findings: [{ rule: 'row-security-order', text: 'ENABLE ROW LEVEL SECURITY' }],
+    },
+    {
+        name: 'policies out of the order of their tables',
+        sql: `${BANNER_LINE}
+-- Tables
+${BANNER_LINE}
+
+CREATE TABLE app.alpha (id uuid);
+CREATE TABLE app.beta (id uuid);
+
+${BANNER_LINE}
+-- Row Level Security
+${BANNER_LINE}
+
+ALTER TABLE app.alpha ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.beta ENABLE ROW LEVEL SECURITY;
+CREATE POLICY reader_can_read_beta ON app.beta FOR SELECT TO reader USING (true);
+CREATE POLICY reader_can_read_alpha ON app.alpha FOR SELECT TO reader USING (true);
+`,
+        findings: [{ rule: 'row-security-order', text: 'reader_can_read_alpha' }],
+    },
+    {
+        name: 'a migration without banners',
+        sql: `SET lock_timeout = '10s';
+CREATE SCHEMA app;
+CREATE TABLE app.items (id uuid);
+`,
+        findings: [{ rule: 'misplaced-statement', text: 'CREATE SCHEMA' }],
+    },
+] as const;
+export const TITLE_CASE_SAMPLE = {
+    sql: `${BANNER_LINE}
+-- internal Functions: Text
+${BANNER_LINE}
+
+CREATE FUNCTION app.one() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;
+`,
+    message: 'Write this title as `Internal functions: Text`.',
+} as const;

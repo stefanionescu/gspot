@@ -23,7 +23,10 @@ export const EXTENSIONLESS_SCRIPT_CASES = [
 function value() { console.log("ready"); return process.cwd(); }
 console.log(value());
 `,
-        corrected: '#!/usr/bin/env node\nconsole.log("ready");\nconsole.log(process.cwd());\n',
+        corrected: `#!/usr/bin/env node
+console.log("ready");
+console.log(process.cwd());
+`,
         everyLevel: [],
         all: [{ ruleId: 'gspot/no-trivial-functions', line: 2 }],
     },

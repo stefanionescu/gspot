@@ -80,8 +80,12 @@ rule = "${PATH_IGNORE.rule}"
 paths = ["api/build.sh"]
 reason = "${PATH_IGNORE.reason}"
 `;
-export const SYNTAX_CHECK_TABLES =
-    '[[command_check]]\nid = "project/syntax"\ncommand = ["bash", "-n", "{files}"]\npaths = ["**/*.sh"]\nstage = "manual"\n';
+export const SYNTAX_CHECK_TABLES = `[[command_check]]
+id = "project/syntax"
+command = ["bash", "-n", "{files}"]
+paths = ["**/*.sh"]
+stage = "manual"
+`;
 export const UNKNOWN_SUBJECT_CASES = [
     ['unknown/no-such-rule', 'unknown/no-such-rule'],
     ['./missing.sh', 'missing.sh'],

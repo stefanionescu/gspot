@@ -20,8 +20,14 @@ jobs:
 
 // nextjs
 export const NEXT_MESSAGES = {
-    'messages/en.json': '{\n    "home": { "title": "Home", "greeting": "Hello {name}" }\n}\n',
-    'messages/de.json': '{\n    "home": { "title": "Start", "greeting": "Hallo {name}" }\n}\n',
+    'messages/en.json': `{
+    "home": { "title": "Home", "greeting": "Hello {name}" }
+}
+`,
+    'messages/de.json': `{
+    "home": { "title": "Start", "greeting": "Hallo {name}" }
+}
+`,
 } as const;
 
 // project documents
@@ -91,7 +97,7 @@ export const PREVIOUS_BYTES = 'previous bytes\n';
 export const VALE_INSTALLED_FILES = Object.fromEntries(
     VALE_PACKAGE_FOLDERS.map((folder) => [`${GSPOT_PATHS.valePackages}/${folder}/.keep`, '']),
 );
-export const VALE_PACKAGES_INI = `StylesPath = ../../vale\nPackages = Google, write-good, proselint, alex, Harper\n`;
+export const VALE_PACKAGES_INI = 'StylesPath = ../../vale\nPackages = Google, write-good, proselint, alex, Harper\n';
 
 // xcode projects
 export const BUILD_SETTINGS_PBXPROJ =

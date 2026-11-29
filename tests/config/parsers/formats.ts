@@ -31,25 +31,72 @@ export const LOCKED_VERSION_CASES = [
         name: 'pnpm workspace',
         file: 'pnpm-lock.yaml',
         folder: 'app',
-        text: 'importers:\n  .:\n    dependencies:\n      react: {specifier: 17.0.2, version: 17.0.2}\n  app:\n    dependencies:\n      react: {specifier: ^18.3.0, version: 18.3.1}\n    devDependencies:\n      react-dom: {specifier: 18.3.1, version: 18.3.1(react@18.3.1)}\npackages:\n  react@17.0.2: {}\n  react@18.3.1: {}\n  react-dom@18.3.1: {}\n',
+        text: `importers:
+  .:
+    dependencies:
+      react: {specifier: 17.0.2, version: 17.0.2}
+  app:
+    dependencies:
+      react: {specifier: ^18.3.0, version: 18.3.1}
+    devDependencies:
+      react-dom: {specifier: 18.3.1, version: 18.3.1(react@18.3.1)}
+packages:
+  react@17.0.2: {}
+  react@18.3.1: {}
+  react-dom@18.3.1: {}
+`,
     },
     {
         name: 'pnpm 12 lock of the package manager and the project',
         file: 'pnpm-lock.yaml',
         folder: '',
-        text: "---\nlockfileVersion: '9.0'\nimporters:\n  .:\n    packageManagerDependencies:\n      pnpm: {specifier: 12.16.1, version: 12.16.1}\npackages:\n  pnpm@12.16.1: {}\n---\nlockfileVersion: '9.0'\nimporters:\n  .:\n    dependencies:\n      react: {specifier: ^18.3.0, version: 18.3.1}\n      react-dom: {specifier: 18.3.1, version: 18.3.1(react@18.3.1)}\npackages:\n  react@18.3.1: {}\n  react-dom@18.3.1: {}\n",
+        text: `---
+lockfileVersion: '9.0'
+importers:
+  .:
+    packageManagerDependencies:
+      pnpm: {specifier: 12.16.1, version: 12.16.1}
+packages:
+  pnpm@12.16.1: {}
+---
+lockfileVersion: '9.0'
+importers:
+  .:
+    dependencies:
+      react: {specifier: ^18.3.0, version: 18.3.1}
+      react-dom: {specifier: 18.3.1, version: 18.3.1(react@18.3.1)}
+packages:
+  react@18.3.1: {}
+  react-dom@18.3.1: {}
+`,
     },
     {
         name: 'Yarn classic',
         file: 'yarn.lock',
         folder: '',
-        text: '# yarn lockfile v1\n\n"react@^18.0.0", "react@^18.3.0":\n  version "18.3.1"\n"react@17.0.2":\n  version "17.0.2"\n"react-dom@18.3.1":\n  version "18.3.1"\n',
+        text: `# yarn lockfile v1
+
+"react@^18.0.0", "react@^18.3.0":
+  version "18.3.1"
+"react@17.0.2":
+  version "17.0.2"
+"react-dom@18.3.1":
+  version "18.3.1"
+`,
     },
     {
         name: 'Yarn Berry workspace',
         file: 'yarn.lock',
         folder: 'app',
-        text: '__metadata:\n  version: 8\n"react@npm:^18.0.0, react@npm:^18.3.0":\n  version: 18.3.1\n"react@npm:17.0.2":\n  version: 17.0.2\n"react-dom@npm:18.3.1":\n  version: 18.3.1\n',
+        text: `__metadata:
+  version: 8
+"react@npm:^18.0.0, react@npm:^18.3.0":
+  version: 18.3.1
+"react@npm:17.0.2":
+  version: 17.0.2
+"react-dom@npm:18.3.1":
+  version: 18.3.1
+`,
     },
 ] as const;
 

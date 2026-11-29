@@ -13,14 +13,12 @@ export const DOC_FENCE_PATH_CASES = [
     { info: 'description="title=example.sh"', language: 'console', reported: true },
 ] as const;
 export const DOC_TASK_FILES = {
-    'root.md': `Run \`mise run root-mise\`, \`npm run root-js\`, and \`bun run root-js\`.
-Run \`mise run root-js\`, \`bun run root-mise\`, and \`npm run child-js\`.
-`,
+    'root.md':
+        'Run `mise run root-mise`, `npm run root-js`, and `bun run root-js`.\nRun `mise run root-js`, `bun run root-mise`, and `npm run child-js`.\n',
     'package.json': '{"private":true,"scripts":{"root-js":"true"}}\n',
     'mise.toml': '[tasks.root-mise]\nrun = "true"\n',
-    'app/guide.md': `Run \`mise run root-mise\`, \`mise run child-mise\`, \`npm run child-js\`, and \`yarn run child-js\`.
-Run \`npm run root-js\` and \`bun run sibling-js\`.
-`,
+    'app/guide.md':
+        'Run `mise run root-mise`, `mise run child-mise`, `npm run child-js`, and `yarn run child-js`.\nRun `npm run root-js` and `bun run sibling-js`.\n',
     'app/package.json': '{"private":true,"scripts":{"child-js":"true"}}\n',
     'app/mise.toml': '[tasks.child-mise]\nrun = "true"\n',
     'app/nested/guide.md': 'Run `npm run child-js` and `bun run child-js`.\n',
@@ -81,8 +79,15 @@ export const MISE_TASK_SOURCES = [
         name: 'string tasks, command lists, and task aliases in mise.toml',
         tasks: ['lint', 'format', 'compile', 'verify', 'validate'],
         files: {
-            'mise.toml':
-                'tasks.lint = "true"\ntasks.format = ["true"]\n[tasks.build]\nalias = "compile"\nrun = "true"\n[tasks.test]\nalias = ["verify", "validate"]\nrun = "true"\n',
+            'mise.toml': `tasks.lint = "true"
+tasks.format = ["true"]
+[tasks.build]
+alias = "compile"
+run = "true"
+[tasks.test]
+alias = ["verify", "validate"]
+run = "true"
+`,
         },
     },
     {
@@ -96,14 +101,14 @@ export const MISE_TASK_SOURCES = [
     {
         name: 'tasks in conf.d files',
         tasks: ['included-task'],
-        files: {
-            '.mise/conf.d/project.toml': '[tasks.included-task]\nrun = "true"\n',
-        },
+        files: { '.mise/conf.d/project.toml': '[tasks.included-task]\nrun = "true"\n' },
     },
 ] as const;
 export const RELATIVE_PATH_FILES = {
-    'docs/guide.md':
-        'See `./examples/good.ts`, `../src/here.ts`, and `src/here.ts`.\nSee `./examples/gone.ts` and `../src/gone.ts`.\nSee `./src/here.ts` and `./missing/`.\n',
+    'docs/guide.md': `See \`./examples/good.ts\`, \`../src/here.ts\`, and \`src/here.ts\`.
+See \`./examples/gone.ts\` and \`../src/gone.ts\`.
+See \`./src/here.ts\` and \`./missing/\`.
+`,
     'docs/examples/good.ts': '',
     'src/here.ts': '',
 } as const;

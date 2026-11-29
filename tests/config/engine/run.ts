@@ -49,16 +49,23 @@ export const CRASH_TAIL_CASES = [
     {
         name: 'frames after the cause',
         stdout: '',
-        stderr: 'Error: Cannot find package example\n    at load (loader.js:1:2)\n    at start (main.js:2:3)',
+        stderr: `Error: Cannot find package example
+    at load (loader.js:1:2)
+    at start (main.js:2:3)`,
         expected: 'Error: Cannot find package example',
-        verbose: 'Error: Cannot find package example\n    at load (loader.js:1:2)\n    at start (main.js:2:3)',
+        verbose: `Error: Cannot find package example
+    at load (loader.js:1:2)
+    at start (main.js:2:3)`,
     },
     {
         name: 'frames at the start of both streams',
         stdout: '    at output (stdout.js:1:2)\nError: stdout cause',
         stderr: '    at error (stderr.js:2:3)\nError: stderr cause',
         expected: 'Error: stderr cause\nError: stdout cause',
-        verbose: 'at error (stderr.js:2:3)\nError: stderr cause\nat output (stdout.js:1:2)\nError: stdout cause',
+        verbose: `at error (stderr.js:2:3)
+Error: stderr cause
+at output (stdout.js:1:2)
+Error: stdout cause`,
     },
 ] as const;
 export const ESLINT_CRASH = { code: 1, stderr: 'Oops! Something went wrong\n' } as const;
@@ -138,7 +145,11 @@ export const REGEX_OUTPUT_CASES = [
         title: 'grouped output that names no real file on a failed run is a check error',
         check: GROUPED_CHECK,
         result: { ...FAILED_RUN, stdout: 'missing.ts:\n  1: A defect.' },
-        expected: { note: 'tool failed with exit 1:\nmissing.ts:\n  1: A defect.' },
+        expected: {
+            note: `tool failed with exit 1:
+missing.ts:
+  1: A defect.`,
+        },
     },
     {
         title: 'a failed run that prints nothing is a check error',
@@ -199,7 +210,14 @@ export const CHILD_SCOPE_SETTINGS = {
         { path: 'api', configurations: [] },
         { path: 'web', configurations: [] },
     ],
-    tables: '\n[[command_check]]\nid = "project/syntax"\ncommand = ["bash", "-n", "{files}"]\noutput.format = "none"\npaths = ["**/*.sh"]\nstage = "push"\n',
+    tables: `
+[[command_check]]
+id = "project/syntax"
+command = ["bash", "-n", "{files}"]
+output.format = "none"
+paths = ["**/*.sh"]
+stage = "push"
+`,
 } as const;
 
 // tool patterns
@@ -207,7 +225,9 @@ export const TOOL_PATTERN_CASES = [
     {
         check: 'dependencies/syncpack',
         code: 1,
-        output: 'Versions differ\n  ✘ lodash 1.0.0 in packages/app/package.json at dependencies.lodash (HighestSemverMismatch)\n2 issues found',
+        output: `Versions differ
+  ✘ lodash 1.0.0 in packages/app/package.json at dependencies.lodash (HighestSemverMismatch)
+2 issues found`,
         expected: [
             {
                 file: 'packages/app/package.json',
@@ -220,7 +240,9 @@ export const TOOL_PATTERN_CASES = [
     {
         check: 'format/prettier',
         code: 2,
-        output: '[warn] source.ts\n[warn] Code style issues found in the above file. Run Prettier with --write to fix.\n[error] broken.ts: SyntaxError: Expression expected. (2:7)',
+        output: `[warn] source.ts
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+[error] broken.ts: SyntaxError: Expression expected. (2:7)`,
         expected: [
             { file: 'source.ts', fixable: true },
             { file: 'broken.ts', line: 2, column: 7, message: 'Expression expected.', fixable: false },
@@ -268,7 +290,11 @@ export const TOOL_PATTERN_CASES = [
     {
         check: 'jest/tests',
         code: 0,
-        output: '  ● Console\n\n    console.log\n      hello\n',
+        output: `  ● Console
+
+    console.log
+      hello
+`,
         expected: [],
     },
 ] as const;

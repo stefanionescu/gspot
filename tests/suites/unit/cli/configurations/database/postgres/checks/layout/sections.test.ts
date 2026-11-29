@@ -2,16 +2,15 @@ import { test, expect } from 'bun:test';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { SECTION_CASES, TITLE_CASE_SAMPLE } from '#tests/config/configurations/database/postgres/sections.ts';
 
 import {
-    SECTION_CASES,
     CHECKED_TABLE_SQL,
     ROLE_POLICIES_SQL,
     DATA_SECTIONS_SQL,
-    TITLE_CASE_SAMPLE,
     LOWERCASE_HEADER_SQL,
     ORDERED_MIGRATION_SQL,
-} from '#tests/config/configurations/database/postgres/layout.ts';
+} from '#tests/config/configurations/database/postgres/migration-samples.ts';
 
 const SETTINGS = buildSandboxSettings(['postgres'], { level: 'all' });
 

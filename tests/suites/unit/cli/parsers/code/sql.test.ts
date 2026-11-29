@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test';
 import { createRunCache } from '#cli/system/cache.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { TYPO } from '#tests/config/setup/configurations.ts';
-import { MASKED_SQL, MASKED_SQL_RESULT } from '#tests/config/parsers/code.ts';
+import { MASKED_SQL, MASKED_SQL_RESULT } from '#tests/config/parsers/code/plpgsql.ts';
 import { maskSqlText, parseSqlFile, findClosingBracket } from '#cli/parsers/code/sql.ts';
 import { NESTED_COMMENT_SQL, QUOTED_PSQL_SOURCES } from '#tests/config/parsers/comments.ts';
 

@@ -12,8 +12,11 @@ export const LINUX_PIPELINE = {
 The body of a fake mise that runs the command after `--` of `mise exec`. mise exec loads the variables of the mise
 config files, so the fake sets one for the command it runs.
 */
-export const MISE_EXEC =
-    '[ "$1" = exec ] || exit 0\nwhile [ "$1" != -- ]; do shift; done\nshift\nMISE_LOADED=1 exec "$@"\n';
+export const MISE_EXEC = `[ "$1" = exec ] || exit 0
+while [ "$1" != -- ]; do shift; done
+shift
+MISE_LOADED=1 exec "$@"
+`;
 export const SETUP_CASES = [
     ['github', 0],
     ['github', 29],

@@ -59,7 +59,10 @@ export const COMMAND_SAFETY_CASES = [
     { source: 'rm --recursive --force /etc', rule: 'recursive-remove' },
     { source: 'pkill -f node', rule: 'broad-kill' },
     { source: 'false || :', rule: 'ignored-failure' },
-    { source: String.raw`printf '%s\n' 'rm -rf /etc'`, rule: undefined },
+    {
+        source: String.raw`printf '%s\n' 'rm -rf /etc'`,
+        rule: undefined,
+    },
     { source: 'eval "$1"', rule: 'eval' },
     { source: 'function greet { :; }', rule: 'function-keyword' },
     { source: 'greet() { :; }', rule: undefined },
@@ -104,14 +107,30 @@ export const LAYOUT_RULE_CASES = [
     { rule: 'shebang', source: 'VALUE=1\n', corrected: '#!/usr/bin/env bash\nVALUE=1\n', executable: false },
     {
         rule: 'main-function',
-        source: '#!/usr/bin/env bash\nset -euo pipefail\nrun() { true; }\nmain "$@"\n',
-        corrected: '#!/usr/bin/env bash\nset -euo pipefail\nmain() { true; }\nmain "$@"\n',
+        source: `#!/usr/bin/env bash
+set -euo pipefail
+run() { true; }
+main "$@"
+`,
+        corrected: `#!/usr/bin/env bash
+set -euo pipefail
+main() { true; }
+main "$@"
+`,
         executable: true,
     },
     {
         rule: 'main-call',
-        source: '#!/usr/bin/env bash\nset -euo pipefail\nmain() { true; }\nmain\n',
-        corrected: '#!/usr/bin/env bash\nset -euo pipefail\nmain() { true; }\nmain "$@"\n',
+        source: `#!/usr/bin/env bash
+set -euo pipefail
+main() { true; }
+main
+`,
+        corrected: `#!/usr/bin/env bash
+set -euo pipefail
+main() { true; }
+main "$@"
+`,
         executable: true,
     },
     {
@@ -134,8 +153,16 @@ export const LAYOUT_RULE_CASES = [
     },
     {
         rule: 'executable-bit',
-        source: '#!/usr/bin/env bash\nset -euo pipefail\nmain() { true; }\nmain "$@"\n',
-        corrected: '#!/usr/bin/env bash\nset -euo pipefail\nmain() { true; }\nmain "$@"\n',
+        source: `#!/usr/bin/env bash
+set -euo pipefail
+main() { true; }
+main "$@"
+`,
+        corrected: `#!/usr/bin/env bash
+set -euo pipefail
+main() { true; }
+main "$@"
+`,
         executable: false,
     },
 ] as const;

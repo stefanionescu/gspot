@@ -1,0 +1,76 @@
+// inherited defaults
+export const POSTGRES_ORIGIN = { kind: 'configuration', name: 'postgres' } as const;
+
+// inherited lists
+export const PURGECSS_SAFELIST_TABLES = `[site]
+allowed_classes = []
+[[scope]]
+path = "app"
+configurations = []
+[[scope]]
+path = "app/deep"
+configurations = []
+[[scope]]
+path = "sibling"
+removed_configurations = { site = "This scope does not use the inherited site checks." }
+`;
+
+// scopes
+export const NESTED_SCOPE_SETTINGS = `configurations = ["bash", "swift", "structure"]
+[rule_files]
+enabled = false
+[limits.bash]
+max_file_lines = 100
+[swift]
+allowed_unused_imports = ["Foundation"]
+xcode_scheme = "5.0"
+[[ignore]]
+check = "bash/shellcheck"
+rule = "SC2086"
+paths = ["api/**"]
+reason = "The api scripts pass word lists on purpose."
+[[scope]]
+path = "api"
+configurations = ["bash"]
+limits.bash.max_file_lines = 80
+swift.xcode_scheme = "6.0"
+swift.allowed_unused_imports = ["UIKit"]
+[[scope]]
+path = "api/v1"
+configurations = ["bash"]
+limits.bash.max_file_lines = 60
+swift.xcode_scheme = "5.0"
+swift.allowed_unused_imports = ["SwiftUI"]
+[[scope]]
+path = "web"
+configurations = ["bash"]
+`;
+export const OPENAPI_SCOPE_SETTINGS = {
+    level: 'basic',
+    rules: true,
+    scopes: [{ path: 'api' }],
+    tables: 'removed_configurations = { openapi = "This scope does not publish an OpenAPI document." }\n',
+} as const;
+export const POSTGRES_SCOPE_SETTINGS = {
+    level: 'basic',
+    rules: true,
+    scopes: [{ path: 'api', configurations: ['supabase'] }, { path: 'authored' }],
+    tables: 'postgres.client_schemas = ["client"]\n',
+} as const;
+export const PROJECT_CHOICES = {
+    configurations: ['nextjs', 'javascript'],
+    removed_configurations: [],
+    scope: [
+        { path: 'app', configurations: [], removed_configurations: ['nextjs'] },
+        { path: 'app/worker', configurations: ['nextjs'], removed_configurations: [] },
+        { path: 'required', configurations: [], removed_configurations: ['javascript'] },
+    ],
+} as const;
+export const PROJECT_SCOPE_CASES = [
+    { scope: '', name: 'nextjs', selected: true },
+    { scope: 'app', name: 'nextjs', selected: false },
+    { scope: 'app/child', name: 'nextjs', selected: false },
+    { scope: 'app/worker', name: 'nextjs', selected: true },
+    { scope: 'sibling', name: 'nextjs', selected: true },
+    { scope: 'required', name: 'javascript', selected: true },
+] as const;

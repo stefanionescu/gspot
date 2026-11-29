@@ -21,13 +21,19 @@ export const LOCKFILE_DOWNLOAD_CASES = [
     {
         name: 'a repository resolution',
         path: 'pnpm-lock.yaml',
-        text: 'packages:\n  pkg@1.0.0:\n    resolution: {repo: https://github.com/org/pkg.git, commit: abc}\n',
+        text: `packages:
+  pkg@1.0.0:
+    resolution: {repo: https://github.com/org/pkg.git, commit: abc}
+`,
         lines: [3],
     },
     {
         name: 'an archive resolution beside a description',
         path: 'yarn.lock',
-        text: '"pkg@https://github.com/org/pkg/archive/v1.tar.gz":\n  resolution: "pkg@https://github.com/org/pkg/archive/v1.tar.gz"\n  description: "See https://example.com"\n',
+        text: `"pkg@https://github.com/org/pkg/archive/v1.tar.gz":
+  resolution: "pkg@https://github.com/org/pkg/archive/v1.tar.gz"
+  description: "See https://example.com"
+`,
         lines: [2],
     },
     {

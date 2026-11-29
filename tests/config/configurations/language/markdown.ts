@@ -1,7 +1,14 @@
 export const MARKDOWN_FENCE_CASES = [
     {
         name: 'a YAML fence beside one that parses',
-        markdown: '```yaml\nvalue: [\n```\n\n```yaml\nvalue: accepted\n```\n',
+        markdown: `\`\`\`yaml
+value: [
+\`\`\`
+
+\`\`\`yaml
+value: accepted
+\`\`\`
+`,
         lines: [2],
     },
     {
@@ -40,21 +47,42 @@ not code {
 `,
         lines: [6],
     },
-    { name: 'unclosed TSX', markdown: '```tsx\nexport const panel = <div>Hello;\n```', lines: [2] },
-    { name: 'fixed JSX', markdown: '```jsx\nexport const panel = <div>Hello</div>;\n```', lines: [] },
+    {
+        name: 'unclosed TSX',
+        markdown: `\`\`\`tsx
+export const panel = <div>Hello;
+\`\`\``,
+        lines: [2],
+    },
+    {
+        name: 'fixed JSX',
+        markdown: `\`\`\`jsx
+export const panel = <div>Hello</div>;
+\`\`\``,
+        lines: [],
+    },
     {
         name: 'a Bash fence that does not parse',
-        markdown: '```bash\nif then\n```\n',
+        markdown: `\`\`\`bash
+if then
+\`\`\`
+`,
         lines: [2],
     },
     {
         name: 'a Bash fence that parses',
-        markdown: '```bash\nprintf "%s\\n" "Hello"\n```\n',
+        markdown: `\`\`\`bash
+printf "%s\\n" "Hello"
+\`\`\`
+`,
         lines: [],
     },
     {
         name: 'a Bash fence with placeholder arguments',
-        markdown: '```bash\ncp <source> <target>\n```\n',
+        markdown: `\`\`\`bash
+cp <source> <target>
+\`\`\`
+`,
         lines: [],
     },
     {

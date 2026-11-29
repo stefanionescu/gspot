@@ -18,13 +18,21 @@ export const PROJECT_FILES = {
     'README.md': '# Example\n',
     'source.py': 'value = 1\n',
     'test_source.py': 'def test_value():\n    assert 1 == 1\n',
-    'pyproject.toml': '[project]\nname = "example"\nversion = "1.0.0"\n',
+    'pyproject.toml': `[project]
+name = "example"
+version = "1.0.0"
+`,
     'Source.swift': 'let value = 1\n',
     'query.sql': 'SELECT 1;\n',
     'script.sh': '#!/usr/bin/env bash\necho example\n',
     'data.yaml': 'name: example\n',
     Dockerfile: 'FROM scratch\n',
-    'openapi.yaml': 'openapi: 3.1.0\ninfo:\n  title: Example\n  version: 1.0.0\npaths: {}\n',
+    'openapi.yaml': `openapi: 3.1.0
+info:
+  title: Example
+  version: 1.0.0
+paths: {}
+`,
     'supabase/config.toml': 'project_id = "example"\n',
     'supabase/functions/example/index.ts': 'export const value = 1;\n',
     'wrangler.toml': 'name = "example"\nmain = "source.js"\n',
@@ -151,7 +159,11 @@ export const NESTED_PYTHON_SETTINGS = {
         { path: 'linted', configurations: ['python'] },
         { path: 'typed', configurations: ['python'] },
     ],
-    tables: '[[ignore]]\ncheck = "python/basedpyright"\npaths = ["linted/**"]\nreason = "This project uses Ruff without a type checker."\n',
+    tables: `[[ignore]]
+check = "python/basedpyright"
+paths = ["linted/**"]
+reason = "This project uses Ruff without a type checker."
+`,
 } as const;
 
 // pointer files

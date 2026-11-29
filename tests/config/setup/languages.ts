@@ -24,18 +24,18 @@ export const GREETING_SOURCE = 'const greeting="hello";';
 export const TERMS_SOURCE = 'export default function Terms() { return null; }\n';
 
 // python projects
-export const APP_PYPROJECT = '[project]\nname = "app"\nversion = "1.0.0"\n';
-const PYDOCLINT_GOOGLE = `[tool.pydoclint]
-style = "google"
+export const APP_PYPROJECT = `[project]
+name = "app"
+version = "1.0.0"
 `;
-const PYTHON_PROJECT_OPTIONS = `requires-python = ">=3.12"
-dependencies = []
-`;
+const PYDOCLINT_GOOGLE = '[tool.pydoclint]\nstyle = "google"\n';
+const PYTHON_PROJECT_OPTIONS = 'requires-python = ">=3.12"\ndependencies = []\n';
 export const PYPROJECT = `[project]
 name = "example"
 version = "1.0.0"
 ${PYTHON_PROJECT_OPTIONS}`;
-export const GOOGLE_PYPROJECT = `${PYPROJECT}\n${PYDOCLINT_GOOGLE}`;
+export const GOOGLE_PYPROJECT = `${PYPROJECT}
+${PYDOCLINT_GOOGLE}`;
 
 // swift sources
 export const CLEAN_SWIFT = String.raw`import Foundation

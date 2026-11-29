@@ -62,7 +62,10 @@ export const SKIP_REASON_CASES = [
     { body: 'try XCTSkip("   ")', missing: true },
     { body: 'try XCTSkip(nil)', missing: true },
     { body: 'try XCTSkip("CI")', missing: false },
-    { body: String.raw`try XCTSkip("\n")`, missing: true },
+    {
+        body: String.raw`try XCTSkip("\n")`,
+        missing: true,
+    },
     { body: 'print("unrelated long string"); try XCTSkipIf(true, "")', missing: true },
     { body: 'try XCTSkipIf(condition("unrelated long string"))', missing: true },
     { body: 'try XCTSkipUnless(true, "Requires a simulator")', missing: false },
@@ -71,12 +74,19 @@ export const SKIP_REASON_CASES = [
     { body: 'let trait = .disabled(if: true, "")', missing: true },
     { body: 'let trait = .disabled(if: true, "Requires a simulator")', missing: false },
     { body: '@available(*, unavailable, message: "")\nfunc unavailableTest() {}', missing: true },
+    { body: '@available(*, unavailable, message: "Requires a simulator")\nfunc unavailableTest() {}', missing: false },
     {
-        body: '@available(*, unavailable, message: "Requires a simulator")\nfunc unavailableTest() {}',
+        body: `// Requires a simulator.
+@available(*, unavailable)
+func unavailableTest() {}`,
         missing: false,
     },
-    { body: '// Requires a simulator.\n@available(*, unavailable)\nfunc unavailableTest() {}', missing: false },
-    { body: 'let example = "XCTSkip()"\n/* XCTSkip() */\n// XCTSkip()', missing: false },
+    {
+        body: `let example = "XCTSkip()"
+/* XCTSkip() */
+// XCTSkip()`,
+        missing: false,
+    },
 ] as const;
 
 // swift tests
@@ -90,35 +100,65 @@ export const COVERAGE_LIMIT_CASES = [
     {
         name: 'a named target passes its limit',
         report: { targets: [{ name: 'App.app', lineCoverage: 0.617 }] },
-        tables: '[coverage]\nmin_line_percent = 0\n[[coverage.swift_target]]\nname = "App"\nmin_line_percent = 61\nreason = "Required target coverage."\n',
+        tables: `[coverage]
+min_line_percent = 0
+[[coverage.swift_target]]
+name = "App"
+min_line_percent = 61
+reason = "Required target coverage."
+`,
         expected: [],
     },
     {
         name: 'a named target misses its limit',
         report: { targets: [{ name: 'App.app', lineCoverage: 0.617 }] },
-        tables: '[coverage]\nmin_line_percent = 0\n[[coverage.swift_target]]\nname = "App"\nmin_line_percent = 62\nreason = "Required target coverage."\n',
+        tables: `[coverage]
+min_line_percent = 0
+[[coverage.swift_target]]
+name = "App"
+min_line_percent = 62
+reason = "Required target coverage."
+`,
         expected: [/\bApp\b.+\b61%.+\b62%/u],
     },
     {
         name: 'a named target is absent',
         report: { targets: [{ name: 'App.app', lineCoverage: 0.617 }] },
-        tables: '[coverage]\nmin_line_percent = 0\n[[coverage.swift_target]]\nname = "Widget"\nmin_line_percent = 10\nreason = "Required target coverage."\n',
+        tables: `[coverage]
+min_line_percent = 0
+[[coverage.swift_target]]
+name = "Widget"
+min_line_percent = 10
+reason = "Required target coverage."
+`,
         expected: [/\bWidget\b/u],
     },
     {
         name: 'a target misses the shared limit',
         report: SWIFT_TARGET_COVERAGE_OUTPUT,
-        tables: '[coverage]\nmin_line_percent = 70\nswift_target = []\n',
+        tables: `[coverage]
+min_line_percent = 70
+swift_target = []
+`,
         expected: [/\bApp\b.+\b60%.+\b70%/u],
     },
     {
         name: 'a named target overrides the shared limit',
         report: SWIFT_TARGET_COVERAGE_OUTPUT,
-        tables: '[coverage]\nmin_line_percent = 70\n[[coverage.swift_target]]\nname = "App"\nmin_line_percent = 60\nreason = "Required target coverage."\n',
+        tables: `[coverage]
+min_line_percent = 70
+[[coverage.swift_target]]
+name = "App"
+min_line_percent = 60
+reason = "Required target coverage."
+`,
         expected: [],
     },
 ] as const;
-const EXAMPLE_TARGET_LIMIT = '[[coverage.swift_target]]\nname = "Example"\nmin_line_percent = 80\n';
+const EXAMPLE_TARGET_LIMIT = `[[coverage.swift_target]]
+name = "Example"
+min_line_percent = 80
+`;
 export const SWIFT_PACKAGE_COVERAGE_FILES = [
     { filename: 'Custom/Core/First.swift', summary: { lines: { count: 3, covered: 1 } } },
     { filename: 'Custom/Core/Second.swift', summary: { lines: { count: 1, covered: 1 } } },
@@ -143,7 +183,10 @@ export const SWIFT_PACKAGE_COVERAGE_TARGETS = [
     },
     { name: 'Native', path: 'Sources/Native', type: 'library', module_type: 'ClangTarget', sources: ['native.c'] },
 ] as const;
-export const XCTEST_TABLES = `${EXAMPLE_TARGET_LIMIT}[swift]\nxcode_project = "Example.xcodeproj"\nxcode_scheme = "Example"\n`;
+export const XCTEST_TABLES = `${EXAMPLE_TARGET_LIMIT}[swift]
+xcode_project = "Example.xcodeproj"
+xcode_scheme = "Example"
+`;
 
 // swiftlint analyze
 export const ANALYZER_EXIT_CASES = [

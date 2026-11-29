@@ -21,14 +21,16 @@ import { fakeToolExecutables, buildPythonToolFiles, buildVenvExecutablePath } fr
 import {
     KEYWORD_CASES,
     KEYWORD_PASSES,
+    BODY_EXPRESSIONS_COPY,
+    BODY_EXPRESSIONS_FUNCTION,
+} from '#tests/config/configurations/language/sql/keywords.ts';
+import {
     INTO_GAP_FUNCTION,
     BODY_LINT_FUNCTION,
     BODY_LINT_COPY_LINE,
-    BODY_EXPRESSIONS_COPY,
     SQLFLUFF_MISREAD_CASES,
     FILLING_QUERIES_FUNCTION,
-    BODY_EXPRESSIONS_FUNCTION,
-} from '#tests/config/configurations/language/sql.ts';
+} from '#tests/config/configurations/language/sql/sqlfluff.ts';
 
 const MIGRATION = 'migrations/1_touch.sql';
 

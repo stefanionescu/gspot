@@ -46,13 +46,31 @@ export const STYLE_CASES = [
     {
         rule: 'home-paths',
         path: 'paths.md',
-        source: '# Paths\n\nRun it from /home/dev/app.\n\nRead `./src/components/home/hero/Hero.astro`.\n',
+        source: `# Paths
+
+Run it from /home/dev/app.
+
+Read \`./src/components/home/hero/Hero.astro\`.
+`,
         findings: [{ line: 3, rule: 'gspot.home-paths' }],
     },
     {
         rule: 'em-dashes',
         path: 'directives.md',
-        source: '# Guide\n\nA sentence -- with punctuation.\n\nUse `// eslint-disable-next-line no-console -- reason: the command prints its result`.\n\nUse `value -- item`.\n\n```javascript\n// eslint-disable-next-line no-console -- reason: the command prints its result\n```\n\nRun mise exec -- gspot check.\n',
+        source: `# Guide
+
+A sentence -- with punctuation.
+
+Use \`// eslint-disable-next-line no-console -- reason: the command prints its result\`.
+
+Use \`value -- item\`.
+
+\`\`\`javascript
+// eslint-disable-next-line no-console -- reason: the command prints its result
+\`\`\`
+
+Run mise exec -- gspot check.
+`,
         findings: [
             {
                 line: 3,
@@ -62,7 +80,16 @@ export const STYLE_CASES = [
     },
     {
         path: 'prices.md',
-        source: '# Prices\n\nThe price is $5.00.\n\nThe price is $15.\n\nThe price is 5 dollars.\n\nThe price is USD 5.\n',
+        source: `# Prices
+
+The price is $5.00.
+
+The price is $15.
+
+The price is 5 dollars.
+
+The price is USD 5.
+`,
         rule: 'currency',
         findings: [
             { line: 3, rule: 'gspot.currency' },
@@ -242,7 +269,14 @@ Read the settings.
     {
         rule: 'heading-case',
         path: 'digits.md',
-        source: '# 3D: generate\n\nRead the settings.\n\n## 3D Generate Things\n\nRead the options.\n',
+        source: `# 3D: generate
+
+Read the settings.
+
+## 3D Generate Things
+
+Read the options.
+`,
         findings: [{ line: 5, rule: 'gspot.heading-case' }],
     },
 ] as const;

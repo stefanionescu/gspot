@@ -1,0 +1,98 @@
+// plpgsql
+export const PLPGSQL_FUNCTION_SQL = `CREATE FUNCTION app.sync_order(p_order_id uuid, p_note text DEFAULT NULL)
+RETURNS SETOF uuid
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+DECLARE
+    c_limit CONSTANT integer := 50;
+    v_total integer := 0;
+    v_id uuid;
+    r record;
+BEGIN
+    -- Count the orders first.
+    SELECT count(*)
+    INTO v_total
+    FROM app.orders AS o
+    WHERE o.id = p_order_id;
+    INSERT INTO app.audit (order_id)
+    VALUES (p_order_id)
+    RETURNING id INTO v_id;
+    PERFORM app.touch(v_id);
+    FOR r IN
+        SELECT o.id FROM app.orders AS o LIMIT c_limit
+    LOOP
+        IF r.id IS NULL THEN
+            CONTINUE;
+        END IF;
+    END LOOP;
+    RETURN QUERY SELECT o.id
+        FROM app.orders AS o;
+    BEGIN
+        UPDATE app.orders SET note = p_note WHERE id = p_order_id;
+    EXCEPTION
+        WHEN OTHERS THEN
+            RAISE WARNING 'update failed: %', SQLERRM;
+    END;
+END
+$$;
+`;
+// What the body places as SQL: its queries, and each expression behind a SELECT that takes the columns before it. A
+// trailing INTO ends its query, so that query leaves no blank. The loop over the generic record `r` reads its columns by
+// name, so its query does not fill by position.
+export const PLPGSQL_PLACED_QUERIES = [
+    { line: 7, column: 26, text: 'SELECT 50;', source: '50', fills: true, blanked: [] },
+    { line: 8, column: 17, text: 'SELECT 0;', source: '0', fills: true, blanked: [] },
+    { line: 13, column: 5, text: 'SELECT count(*)', source: 'SELECT count(*)', fills: true, blanked: ['INTO v_total'] },
+    {
+        line: 17,
+        column: 5,
+        text: 'INSERT INTO app.audit (order_id)',
+        source: 'INSERT INTO app.audit (order_id)',
+        fills: true,
+        blanked: [],
+    },
+    {
+        line: 20,
+        column: 6,
+        text: 'SELECT app.touch(v_id);',
+        source: 'ERFORM app.touch(v_id)',
+        fills: true,
+        blanked: [],
+    },
+    {
+        line: 22,
+        column: 9,
+        text: 'SELECT o.id FROM app.orders AS o LIMIT c_limit;',
+        source: 'SELECT o.id FROM app.orders AS o LIMIT c_limit',
+        fills: false,
+        blanked: [],
+    },
+    { line: 24, column: 5, text: 'SELECT r.id IS NULL;', source: 'r.id IS NULL', fills: true, blanked: [] },
+    { line: 28, column: 18, text: 'SELECT o.id', source: 'SELECT o.id', fills: true, blanked: [] },
+    {
+        line: 31,
+        column: 9,
+        text: 'UPDATE app.orders SET note = p_note WHERE id = p_order_id;',
+        source: 'UPDATE app.orders SET note = p_note WHERE id = p_order_id',
+        fills: false,
+        blanked: [],
+    },
+    { line: 34, column: 40, text: 'SELECT SQLERRM;', source: 'SQLERRM', fills: true, blanked: [] },
+] as const;
+export const PLPGSQL_CODE_LINES = 25;
+// PL/pgSQL counts lines from the line where the body opens, which is line 5 of the file.
+export const PLPGSQL_VARIABLES = [
+    { name: 'c_limit', line: 3, constant: true, initial: '50', cursor: undefined },
+    { name: 'v_total', line: 4, constant: false, initial: '0', cursor: undefined },
+    { name: 'v_id', line: 5, constant: false, initial: undefined, cursor: undefined },
+    { name: 'r', line: 6, constant: false, initial: undefined, cursor: undefined },
+] as const;
+export const PLPGSQL_TOP_STATEMENTS = ['execsql', 'execsql', 'perform', 'fors', 'return_query', 'block'] as const;
+export const UNDECLARED_LOOP_SQL =
+    'CREATE FUNCTION app.broken() RETURNS void LANGUAGE plpgsql AS $$ BEGIN FOR r IN SELECT 1 LOOP END LOOP; END $$;\n';
+export const SQL_LANGUAGE_FUNCTION = 'CREATE FUNCTION app.one() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;\n';
+
+// sql masks
+export const MASKED_SQL = "SELECT 'a (b' AS t -- c (d\nFROM f($$ (e $$);";
+export const MASKED_SQL_RESULT = 'SELECT        AS t        \nFROM f(        );';

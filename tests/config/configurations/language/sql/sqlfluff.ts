@@ -1,92 +1,3 @@
-// keywords check
-export const KEYWORD_CASES = [
-    {
-        name: 'the PL/pgSQL keywords, types, and names of a body, which SQLFluff does not read',
-        sql: `CREATE FUNCTION app.probe(p_id UUID) RETURNS SETOF UUID LANGUAGE plpgsql AS $$
-declare
-    v_id uuid;
-    r record;
-begin
-    select x.id into v_id from app.items as x where x.id = p_id;
-    if v_id is null then
-        raise exception 'missing %', p_id;
-    end if;
-    perform app.touch(v_id);
-    return query select z.id from app.items as z where z.id = any(array (select 1)) and not(Found);
-end
-$$;
-`,
-        rules: { 'keyword-case': 16, 'type-case': 2, 'keyword-bracket': 3, 'special-name': 1 },
-        fixed: `CREATE FUNCTION app.probe(p_id UUID) RETURNS SETOF UUID LANGUAGE plpgsql AS $$
-DECLARE
-    v_id UUID;
-    r RECORD;
-BEGIN
-    select x.id INTO v_id from app.items as x where x.id = p_id;
-    IF v_id is null THEN
-        RAISE EXCEPTION 'missing %', p_id;
-    END IF;
-    PERFORM app.touch(v_id);
-    RETURN QUERY select z.id from app.items as z where z.id = ANY (ARRAY(select 1)) and NOT (FOUND);
-END
-$$;
-`,
-    },
-    {
-        name: 'keyword calls and PL/pgSQL names outside a body',
-        sql: 'SELECT t.a FROM app.t AS t WHERE t.x = ANY(t.y) AND exists (SELECT 1) AND Old.id = New.id;\n',
-        rules: { 'keyword-case': 1, 'keyword-bracket': 1, 'special-name': 2 },
-        fixed: 'SELECT t.a FROM app.t AS t WHERE t.x = ANY (t.y) AND EXISTS (SELECT 1) AND OLD.id = NEW.id;\n',
-    },
-] as const;
-export const KEYWORD_PASSES = [
-    {
-        name: 'a variable and a field with the name of a keyword, and words inside strings and comments',
-        sql: `CREATE FUNCTION app.note(p_id UUID) RETURNS TEXT LANGUAGE plpgsql AS $$
-DECLARE
-    message TEXT;
-    v_row app.items;
-BEGIN
-    -- begin with the type of the row
-    message := v_row.type;
-    RAISE NOTICE 'if then end %', message;
-    RETURN message;
-END
-$$;
-`,
-    },
-    { name: 'names in either case', sql: 'SELECT NEW.id, new.id, TG_OP, tg_op, ARRAY(SELECT 1), ARRAY[1];\n' },
-] as const;
-// Line 5 holds two arguments, which the copy joins behind one SELECT. The loop of line 6 fills a generic record, which
-// reads the columns of its query by name.
-export const BODY_EXPRESSIONS_FUNCTION = `CREATE FUNCTION app.walk(p_id uuid) RETURNS void LANGUAGE plpgsql AS $$
-DECLARE
-    r record;
-BEGIN
-    RAISE NOTICE '% %', lower(p_id::text), upper(p_id::text);
-    FOR r IN SELECT count(*) FROM app.items AS i LOOP
-        IF r.count IS NULL THEN
-            RETURN;
-        END IF;
-    END LOOP;
-END $$;
-`;
-export const BODY_EXPRESSIONS_COPY = [
-    '',
-    '',
-    '',
-    '',
-    '                 SELECT lower(p_id::text), upper(p_id::text);',
-    '             SELECT count(*) FROM app.items AS i;',
-    '    SELECT r.count IS NULL;',
-    '',
-    '',
-    '',
-    '',
-    '',
-].join('\n');
-
-// sqlfluff check
 // Lines 7 to 10 fill variables or the function result. Column 20 of line 9 sits inside a nested query.
 export const FILLING_QUERIES_FUNCTION = `CREATE FUNCTION app.load(p_now timestamptz) RETURNS TABLE (a timestamptz, b timestamptz) LANGUAGE plpgsql AS $$
 DECLARE
@@ -149,13 +60,20 @@ export const SQLFLUFF_MISREAD_CASES = [
     },
     {
         name: 'no ST05 on a LATERAL subquery that reads the row before it through a nested CTE',
-        text: 'SELECT o.id, l.n\nFROM app.orders AS o\nLEFT JOIN LATERAL (\n    WITH x AS (SELECT k.n FROM app.pick(o.id) AS k)\n    SELECT x.n FROM x\n) AS l ON TRUE;',
+        text: `SELECT o.id, l.n
+FROM app.orders AS o
+LEFT JOIN LATERAL (
+    WITH x AS (SELECT k.n FROM app.pick(o.id) AS k)
+    SELECT x.n FROM x
+) AS l ON TRUE;`,
         finding: { rule: 'ST05', line: 3, column: 11 },
         kept: false,
     },
     {
         name: 'ST05 on a LATERAL subquery that reads only a parameter',
-        text: 'SELECT o.id, l.n\nFROM app.orders AS o\nLEFT JOIN LATERAL (SELECT i.n FROM app.items AS i WHERE i.id = p_id) AS l ON TRUE;',
+        text: `SELECT o.id, l.n
+FROM app.orders AS o
+LEFT JOIN LATERAL (SELECT i.n FROM app.items AS i WHERE i.id = p_id) AS l ON TRUE;`,
         finding: { rule: 'ST05', line: 3, column: 11 },
         kept: true,
     },
@@ -209,25 +127,36 @@ export const SQLFLUFF_MISREAD_CASES = [
     },
     {
         name: 'no ST05 on a LATERAL subquery that reads an alias written without AS',
-        text: 'SELECT o.id, l.n\nFROM app.orders o\nLEFT JOIN LATERAL (SELECT i.n FROM app.items AS i WHERE i.id = o.id) AS l ON TRUE;',
+        text: `SELECT o.id, l.n
+FROM app.orders o
+LEFT JOIN LATERAL (SELECT i.n FROM app.items AS i WHERE i.id = o.id) AS l ON TRUE;`,
         finding: { rule: 'ST05', line: 3, column: 11 },
         kept: false,
     },
     {
         name: 'no ST05 on a LATERAL subquery that reads a table by its name',
-        text: 'SELECT orders.id, l.n\nFROM app.orders\nLEFT JOIN LATERAL (SELECT i.n FROM app.items AS i WHERE i.id = orders.id) AS l ON TRUE;',
+        text: `SELECT orders.id, l.n
+FROM app.orders
+LEFT JOIN LATERAL (SELECT i.n FROM app.items AS i WHERE i.id = orders.id) AS l ON TRUE;`,
         finding: { rule: 'ST05', line: 3, column: 11 },
         kept: false,
     },
     {
         name: 'no AL03 in a branch after UNION ALL, inside a CTE',
-        text: 'WITH c AS (\n    SELECT v.id, sum(v.n) AS n FROM app.v AS v GROUP BY v.id\n    UNION ALL\n    SELECT NULL, 1\n)\nSELECT c.id FROM c;',
+        text: `WITH c AS (
+    SELECT v.id, sum(v.n) AS n FROM app.v AS v GROUP BY v.id
+    UNION ALL
+    SELECT NULL, 1
+)
+SELECT c.id FROM c;`,
         finding: { rule: 'AL03', line: 4, column: 12 },
         kept: false,
     },
     {
         name: 'AL03 in the first branch of a UNION',
-        text: 'SELECT sum(v.n) FROM app.v AS v\nUNION ALL\nSELECT 1;',
+        text: `SELECT sum(v.n) FROM app.v AS v
+UNION ALL
+SELECT 1;`,
         finding: { rule: 'AL03', line: 1, column: 8 },
         kept: true,
     },
@@ -245,19 +174,30 @@ export const SQLFLUFF_MISREAD_CASES = [
     },
     {
         name: 'no AL03 in the SELECT of an INSERT inside a CTE',
-        text: 'WITH inserted AS (\n    INSERT INTO app.items (id, n)\n    SELECT x.id, count(*) FROM app.x AS x GROUP BY x.id\n    RETURNING id\n)\nSELECT i.id FROM inserted AS i;',
+        text: `WITH inserted AS (
+    INSERT INTO app.items (id, n)
+    SELECT x.id, count(*) FROM app.x AS x GROUP BY x.id
+    RETURNING id
+)
+SELECT i.id FROM inserted AS i;`,
         finding: { rule: 'AL03', line: 3, column: 18 },
         kept: false,
     },
     {
         name: 'no AL03 on a column that ends with an alias',
-        text: 'SELECT\n    g.id,\n    lead(g.head) OVER (ORDER BY g.n) IS DISTINCT FROM g.head AS is_end\nFROM app.g AS g;',
+        text: `SELECT
+    g.id,
+    lead(g.head) OVER (ORDER BY g.n) IS DISTINCT FROM g.head AS is_end
+FROM app.g AS g;`,
         finding: { rule: 'AL03', line: 3, column: 5 },
         kept: false,
     },
     {
         name: 'AL03 on a column without an alias, before one that has an alias',
-        text: 'SELECT\n    count(*),\n    g.id AS id\nFROM app.g AS g;',
+        text: `SELECT
+    count(*),
+    g.id AS id
+FROM app.g AS g;`,
         finding: { rule: 'AL03', line: 2, column: 5 },
         kept: true,
     },
@@ -281,7 +221,9 @@ export const SQLFLUFF_MISREAD_CASES = [
     },
     {
         name: 'ST05 on a subquery that is not LATERAL',
-        text: 'SELECT o.id, c.n\nFROM app.orders AS o\nCROSS JOIN (SELECT 1 AS n) AS c;',
+        text: `SELECT o.id, c.n
+FROM app.orders AS o
+CROSS JOIN (SELECT 1 AS n) AS c;`,
         finding: { rule: 'ST05', line: 3, column: 12 },
         kept: true,
     },

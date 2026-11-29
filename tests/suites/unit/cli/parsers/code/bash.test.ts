@@ -7,7 +7,7 @@ import {
     QUOTED_TRAP_CALLS,
     MKTEMP_CLEANUP_CASES,
     FORWARDING_CALL_CASES,
-} from '#tests/config/parsers/code.ts';
+} from '#tests/config/parsers/code/bash.ts';
 
 const CONTINUED_TRAP_SOURCE = String.raw`tmp=$(mktemp -d)
 trap "\

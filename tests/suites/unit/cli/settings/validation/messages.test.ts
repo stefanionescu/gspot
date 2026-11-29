@@ -4,7 +4,7 @@ import { matchFields } from '#tests/setup/matchers.ts';
 import type { GspotError } from '#cli/system/errors.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { buildSandboxSettings, validateSettingsText } from '#tests/setup/cli/settings.ts';
-import { KEY_PATH_CASES, INVALID_SETTING_LOCATIONS } from '#tests/config/settings/validation.ts';
+import { KEY_PATH_CASES, INVALID_SETTING_LOCATIONS } from '#tests/config/settings/validation/messages.ts';
 
 test.each([...KEY_PATH_CASES])(
     'an error names the key path of $name, and the fix clears it',

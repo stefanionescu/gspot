@@ -1,20 +1,36 @@
-import { BANNER_LINE } from '#tests/config/configurations/database/postgres/layout.ts';
+import { BANNER_LINE } from '#tests/config/configurations/database/postgres/migration-samples.ts';
 
 // grant order
-const GRANTS_BANNER = `${BANNER_LINE}\n-- Grants\n${BANNER_LINE}\n\n`;
-const PRICED_TABLE_SQL = `${BANNER_LINE}\n-- Tables\n${BANNER_LINE}\n\nCREATE TABLE app.items (id uuid, name text, price int);\n\n`;
+const GRANTS_BANNER = `${BANNER_LINE}
+-- Grants
+${BANNER_LINE}
+
+`;
+const PRICED_TABLE_SQL = `${BANNER_LINE}
+-- Tables
+${BANNER_LINE}
+
+CREATE TABLE app.items (id uuid, name text, price int);
+
+`;
 export const GRANT_ORDER_CASES = [
     {
         name: 'a function revoke below a function grant',
         migrations: [
-            `${GRANTS_BANNER}GRANT EXECUTE ON FUNCTION app.one() TO reader;\n\nREVOKE ALL ON FUNCTION app.two() FROM public;\n`,
+            `${GRANTS_BANNER}GRANT EXECUTE ON FUNCTION app.one() TO reader;
+
+REVOKE ALL ON FUNCTION app.two() FROM public;
+`,
         ],
         findings: [{ rule: 'grant-order', text: 'app.two' }],
     },
     {
         name: 'a table grant below a function revoke',
         migrations: [
-            `${GRANTS_BANNER}REVOKE ALL ON FUNCTION app.one() FROM public;\n\nGRANT SELECT ON TABLE app.items TO reader;\n`,
+            `${GRANTS_BANNER}REVOKE ALL ON FUNCTION app.one() FROM public;
+
+GRANT SELECT ON TABLE app.items TO reader;
+`,
         ],
         findings: [{ rule: 'grant-order', text: 'GRANT SELECT' }],
     },
@@ -26,7 +42,9 @@ export const GRANT_ORDER_CASES = [
     {
         name: 'a grant on a table below a grant whose first privilege comes later',
         migrations: [
-            `${GRANTS_BANNER}GRANT UPDATE (name) ON TABLE app.items TO editor;\nGRANT SELECT ON TABLE app.items TO editor;\n`,
+            `${GRANTS_BANNER}GRANT UPDATE (name) ON TABLE app.items TO editor;
+GRANT SELECT ON TABLE app.items TO editor;
+`,
         ],
         findings: [{ rule: 'privilege-order', text: 'GRANT SELECT' }],
     },
@@ -43,7 +61,9 @@ export const GRANT_ORDER_CASES = [
     {
         name: 'a revoke shorter than the one above it',
         migrations: [
-            `${GRANTS_BANNER}REVOKE ALL ON FUNCTION app.longer_name() FROM public;\nREVOKE ALL ON FUNCTION app.a() FROM public;\n`,
+            `${GRANTS_BANNER}REVOKE ALL ON FUNCTION app.longer_name() FROM public;
+REVOKE ALL ON FUNCTION app.a() FROM public;
+`,
         ],
         findings: [{ rule: 'length-order', text: 'app.a()' }],
     },
@@ -68,19 +88,35 @@ export const GRANT_ORDER_PASSES = [
     {
         name: 'a Grants section in order',
         migrations: [
-            `${PRICED_TABLE_SQL}${GRANTS_BANNER}GRANT USAGE ON SCHEMA app TO reader;\n\nGRANT SELECT (id, name) ON TABLE app.items TO reader;\nGRANT SELECT, UPDATE (name, price) ON TABLE app.items TO editor;\n\nREVOKE ALL ON FUNCTION app.a() FROM public;\nREVOKE ALL ON FUNCTION app.bb() FROM public;\n\nGRANT EXECUTE ON FUNCTION app.a() TO reader;\n`,
+            `${PRICED_TABLE_SQL}${GRANTS_BANNER}GRANT USAGE ON SCHEMA app TO reader;
+
+GRANT SELECT (id, name) ON TABLE app.items TO reader;
+GRANT SELECT, UPDATE (name, price) ON TABLE app.items TO editor;
+
+REVOKE ALL ON FUNCTION app.a() FROM public;
+REVOKE ALL ON FUNCTION app.bb() FROM public;
+
+GRANT EXECUTE ON FUNCTION app.a() TO reader;
+`,
         ],
     },
     {
         name: 'a comment that splits a run',
         migrations: [
-            `${GRANTS_BANNER}REVOKE ALL ON FUNCTION app.longer_name() FROM public;\n-- The readers call this one.\nREVOKE ALL ON FUNCTION app.a() FROM public;\n`,
+            `${GRANTS_BANNER}REVOKE ALL ON FUNCTION app.longer_name() FROM public;
+-- The readers call this one.
+REVOKE ALL ON FUNCTION app.a() FROM public;
+`,
         ],
     },
     {
         name: 'a revoke on several lines measured as one line',
         migrations: [
-            `${GRANTS_BANNER}REVOKE ALL ON FUNCTION app.a() FROM public;\nREVOKE ALL ON FUNCTION app.bb(\n    integer\n) FROM public;\n`,
+            `${GRANTS_BANNER}REVOKE ALL ON FUNCTION app.a() FROM public;
+REVOKE ALL ON FUNCTION app.bb(
+    integer
+) FROM public;
+`,
         ],
     },
 ] as const;

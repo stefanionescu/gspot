@@ -3,17 +3,17 @@ import { stringify } from '@decimalturn/toml-patch';
 import { DOCS_PATHS } from '#cli/config/manifests.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
+import { REVIEWED_REASON } from '#tests/config/settings/validation/reasons.ts';
 import { buildSandboxSettings, validateSettingsText } from '#tests/setup/cli/settings.ts';
 
 import {
     VALID_LICENSES,
-    REVIEWED_REASON,
     INVALID_LICENSES,
     REFUSED_SCOPE_PATHS,
     ORDERED_IMPORT_RULES,
     REFUSED_RULE_OPTIONS,
     BOUNDARY_IMPORT_RULES,
-} from '#tests/config/settings/validation.ts';
+} from '#tests/config/settings/validation/schema.ts';
 
 function buildVendorPrefixSettings(ignoreProperties: string[]): string {
     return stringify({

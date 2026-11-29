@@ -12,7 +12,7 @@ import { buildAvailableSettings } from '#cli/settings/available.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { POSTGRES_ORIGIN, PURGECSS_SAFELIST_TABLES } from '#tests/config/settings/parse.ts';
+import { POSTGRES_ORIGIN, PURGECSS_SAFELIST_TABLES } from '#tests/config/settings/parse/scopes.ts';
 
 test('an empty PurgeCSS safelist is inherited, and a scope value applies to its children', async () => {
     await using sandbox = await createGitSandbox({});

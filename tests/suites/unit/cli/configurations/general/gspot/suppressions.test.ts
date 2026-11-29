@@ -5,13 +5,12 @@ import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { test, expect, afterAll, describe, beforeAll } from 'bun:test';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { SUPPRESSION_REASONS, SUPPRESSION_REASON_CASES } from '#tests/config/configurations/general/gspot/reasons.ts';
 
 import {
     JSX_COMMENTS,
-    SUPPRESSION_REASONS,
     QUOTED_ESLINT_COMMENTS,
     LIMIT_SUPPRESSION_CASES,
-    SUPPRESSION_REASON_CASES,
     SUPPRESSION_SYNTAX_CASES,
 } from '#tests/config/configurations/general/gspot/suppressions.ts';
 

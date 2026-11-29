@@ -11,7 +11,7 @@ import { FIRST_READ } from '#cli/config/settings/validation.ts';
 import { getRuleFilePath } from '#tests/setup/cli/generated-files.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { buildSandboxSettings, validateSettingsText } from '#tests/setup/cli/settings.ts';
-import { RULE_FILE_ERRORS, RULE_FILE_SETTINGS } from '#tests/config/settings/validation.ts';
+import { RULE_FILE_ERRORS, RULE_FILE_SETTINGS } from '#tests/config/settings/validation/schema.ts';
 
 test('rule_files.exclude accepts a rule file path', () => {
     const exclude = [getRuleFilePath('agents', 'ACCESSIBILITY.md')];

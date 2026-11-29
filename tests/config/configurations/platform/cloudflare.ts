@@ -22,17 +22,29 @@ old /new 301
 export const SECURITY_HEADER_CASES = [
     {
         name: 'missing content type protection',
-        text: '/*\n  Referrer-Policy: same-origin\n  X-Frame-Options: DENY\n',
+        text: `/*
+  Referrer-Policy: same-origin
+  X-Frame-Options: DENY
+`,
         missing: ['x-content-type-options'],
     },
     {
         name: 'no global block',
-        text: '/assets/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: same-origin\n  X-Frame-Options: DENY\n',
+        text: `/assets/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: same-origin
+  X-Frame-Options: DENY
+`,
         missing: ['x-content-type-options', 'referrer-policy', 'x-frame-options'],
     },
     {
         name: 'a detached unrelated header',
-        text: '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: same-origin\n  X-Frame-Options: DENY\n  ! X-Powered-By\n',
+        text: `/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: same-origin
+  X-Frame-Options: DENY
+  ! X-Powered-By
+`,
         missing: [],
     },
 ] as const;

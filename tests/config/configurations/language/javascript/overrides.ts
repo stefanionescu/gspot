@@ -116,7 +116,18 @@ export const FRAMEWORK_RUNTIME_CASES = [
 export const PROCESS_UNDEFINED_MESSAGE = "'process' is not defined.";
 export const RUNTIME_OVERRIDE_SETTINGS = {
     rules: true,
-    tables: '[[tools.eslint.override]]\npaths = [ "native/src/browser.js" ]\nruntime = "browser"\n\n[[tools.eslint.override]]\npaths = [ "native/scripts/worker.js" ]\nruntime = "worker"\n\n[[tools.eslint.override]]\npaths = [ "native/server/**/*" ]\nruntime = "node"\n',
+    tables: `[[tools.eslint.override]]
+paths = [ "native/src/browser.js" ]
+runtime = "browser"
+
+[[tools.eslint.override]]
+paths = [ "native/scripts/worker.js" ]
+runtime = "worker"
+
+[[tools.eslint.override]]
+paths = [ "native/server/**/*" ]
+runtime = "node"
+`,
     scopes: [
         { path: 'native', configurations: ['react-native'] },
         { path: 'web', configurations: ['react'] },

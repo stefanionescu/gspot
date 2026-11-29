@@ -83,7 +83,10 @@ export const LINE_ENDING_CASES = [
 export const WINDOWS_ROOT_CASES = [
     {
         root: 'C:/work',
-        stdout: 'error: invalid TOML\n  ┌─ C:/work/settings.toml:2:3\n  │\n',
+        stdout: `error: invalid TOML
+  ┌─ C:/work/settings.toml:2:3
+  │
+`,
         stderr: '',
         line: 2,
         column: 3,

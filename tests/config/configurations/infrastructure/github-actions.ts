@@ -11,7 +11,12 @@ const CALLED_WORKFLOW = '.github/workflows/called.yml';
 const CALLED_WORKFLOW_REFERENCES = [
     [`$/${CALLED_WORKFLOW}`, `./${CALLED_WORKFLOW}`],
     [String.raw`"\x24/${CALLED_WORKFLOW}"`, String.raw`"\x2e/${CALLED_WORKFLOW}"`],
-    [`|- # $comment\n          $/${CALLED_WORKFLOW}`, `|- # $comment\n          ./${CALLED_WORKFLOW}`],
+    [
+        `|- # $comment
+          $/${CALLED_WORKFLOW}`,
+        `|- # $comment
+          ./${CALLED_WORKFLOW}`,
+    ],
     ['$/.github/workflows/$called.yml', './.github/workflows/$called.yml'],
 ] as const;
 export const WORKFLOW_SHAPE_CASES = [
@@ -118,14 +123,34 @@ export const WORKFLOW_TEXT_CASES = [
     ...CALLED_WORKFLOW_REFERENCES.map(([reference, expected]) => ({
         name: `uses ${reference}`,
         path: '.github/workflows/caller.yml',
-        before: `on: workflow_dispatch\njobs:\n  caller:\n    uses: ${reference}\n`,
-        expected: `on: workflow_dispatch\njobs:\n  caller:\n    uses: ${expected}\n`,
+        before: `on: workflow_dispatch
+jobs:
+  caller:
+    uses: ${reference}
+`,
+        expected: `on: workflow_dispatch
+jobs:
+  caller:
+    uses: ${expected}
+`,
     })),
     {
         name: 'a YAML alias',
         path: '.github/workflows/caller.yml',
-        before: `on: workflow_dispatch\nenv:\n  WORKFLOW: &workflow $/${CALLED_WORKFLOW}\njobs:\n  caller:\n    uses: *workflow\n`,
-        expected: `on: workflow_dispatch\nenv:\n  WORKFLOW: &workflow ./${CALLED_WORKFLOW}\njobs:\n  caller:\n    uses: *workflow\n`,
+        before: `on: workflow_dispatch
+env:
+  WORKFLOW: &workflow $/${CALLED_WORKFLOW}
+jobs:
+  caller:
+    uses: *workflow
+`,
+        expected: `on: workflow_dispatch
+env:
+  WORKFLOW: &workflow ./${CALLED_WORKFLOW}
+jobs:
+  caller:
+    uses: *workflow
+`,
     },
     {
         name: 'an unclosed flow sequence',

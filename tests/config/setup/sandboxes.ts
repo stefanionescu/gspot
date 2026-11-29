@@ -6,8 +6,10 @@ paths = ["**/*.sh"]
 `;
 const BASH_SYNTAX_OUTPUT = String.raw`output = { format = "regex", pattern = "^.*: line (?<line>\\d+): (?<message>.*)$" }
 `;
-export const BASH_SYNTAX_CHECK = `${BASH_SYNTAX_COMMAND}stage = "commit"\n${BASH_SYNTAX_OUTPUT}`;
-export const BASH_SYNTAX_PUSH_CHECK = `${BASH_SYNTAX_COMMAND}stage = "push"\n${BASH_SYNTAX_OUTPUT}`;
+export const BASH_SYNTAX_CHECK = `${BASH_SYNTAX_COMMAND}stage = "commit"
+${BASH_SYNTAX_OUTPUT}`;
+export const BASH_SYNTAX_PUSH_CHECK = `${BASH_SYNTAX_COMMAND}stage = "push"
+${BASH_SYNTAX_OUTPUT}`;
 
 // node modules
 export const IGNORE_ALL_PATTERN = '*\n';

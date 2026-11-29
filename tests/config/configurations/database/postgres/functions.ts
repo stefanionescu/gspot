@@ -24,7 +24,11 @@ export const DYNAMIC_SQL_CASES = [
     { name: 'a constant statement', reported: false, statement: "EXECUTE 'TRUNCATE app.items';" },
 ] as const;
 export const DYNAMIC_SQL_FUNCTION = (statement: string): string =>
-    `CREATE FUNCTION app.purge(p_table text) RETURNS SETOF integer LANGUAGE plpgsql AS $$\nBEGIN\n    ${statement}\nEND $$;\n`;
+    `CREATE FUNCTION app.purge(p_table text) RETURNS SETOF integer LANGUAGE plpgsql AS $$
+BEGIN
+    ${statement}
+END $$;
+`;
 
 // function shape
 export const SHAPE_CASES = [
@@ -178,8 +182,12 @@ END $$;
 ] as const;
 
 // function size
-export const FUNCTION_SIZE_LIMITS =
-    '[limits.sql]\nmax_function_lines = 7\nmax_function_statements = 4\nmax_block_nesting = 1\nmax_function_parameters = 2\n';
+export const FUNCTION_SIZE_LIMITS = `[limits.sql]
+max_function_lines = 7
+max_function_statements = 4
+max_block_nesting = 1
+max_function_parameters = 2
+`;
 export const FUNCTION_SIZE_FINDINGS = [
     { line: 1, rule: 'function-lines', message: 'app.settle has 8 code lines, over the limit of 7.' },
     { line: 1, rule: 'function-statements', message: 'app.settle has 5 statements, over the limit of 4.' },
@@ -201,8 +209,11 @@ END $$;
 `;
 export const SMALL_SETTLE_SQL =
     'CREATE OR REPLACE FUNCTION app.settle(p_one int, p_two int, p_three int) RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;\n';
-export const TWO_STATEMENT_SQL =
-    'CREATE FUNCTION app.pair() RETURNS int LANGUAGE sql AS $$\nSELECT 1;\nSELECT 2;\n$$;\n';
+export const TWO_STATEMENT_SQL = `CREATE FUNCTION app.pair() RETURNS int LANGUAGE sql AS $$
+SELECT 1;
+SELECT 2;
+$$;
+`;
 
 // trivial functions
 export const DOUBLE_FUNCTION_SQL =

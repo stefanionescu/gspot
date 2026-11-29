@@ -104,7 +104,12 @@ test_files = ["app/verification/**", "app/qa/**"]
 `;
 export const TRPC_IMPORTS = [
     { source: 'import { router } from "./private/router.js";', line: 2 },
-    { source: 'import {\n router\n} from "./private/router.js";', line: 4 },
+    {
+        source: `import {
+ router
+} from "./private/router.js";`,
+        line: 4,
+    },
     { source: 'export { router } from "./private/router.js";', line: 2 },
     { source: 'const router = require("./private/router.js");', line: 2 },
     { source: 'const router = import("./private/router.js");', line: 2 },
@@ -201,15 +206,21 @@ export const DUPLICATE_RULE_CASES = [
     },
     {
         file: 'empty.test.js',
-        source: "import { test } from '@jest/globals';\n\ntest('counts the rows', () => {});\n",
+        source: `import { test } from '@jest/globals';
+
+test('counts the rows', () => {});
+`,
         kept: 'jest/expect-expect',
         rules: ['gspot/require-test-assertions', 'jest/expect-expect'],
     },
 ] as const;
 
 // typed rules
-const PORT_SOURCE =
-    '// The port the service listens on.\n\n/** The port, read once. */\nexport const port = Number("8080") as number;\n';
+const PORT_SOURCE = `// The port the service listens on.
+
+/** The port, read once. */
+export const port = Number("8080") as number;
+`;
 export const TYPED_RULE_PROJECTS = [
     {
         name: 'a root TypeScript project',
@@ -225,7 +236,10 @@ export const TYPED_RULE_PROJECTS = [
     {
         name: 'a TypeScript scope under a root without TypeScript',
         configurations: [],
-        tables: '[[scope]]\npath = "api"\nconfigurations = [ "typescript" ]\n',
+        tables: `[[scope]]
+path = "api"
+configurations = [ "typescript" ]
+`,
         files: {
             'package.json': '{"name":"example","private":true,"type":"module","workspaces":["api"]}\n',
             'api/package.json': '{"name":"api","private":true,"type":"module"}\n',

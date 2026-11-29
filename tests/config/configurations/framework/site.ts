@@ -47,7 +47,10 @@ export const INVALID_SITEMAP_URLS = ['/', 'https://example.test/%E0%A4/'];
 export const GLOB_ASSET_CASES = [
     {
         path: 'docs/pages/index.astro',
-        text: "---\nconst images = import.meta.glob<ImageMetadata>('../assets/tools/*.svg', { eager: true, import: 'default' });\n---\n<img src={images[icon].src} />",
+        text: `---
+const images = import.meta.glob<ImageMetadata>('../assets/tools/*.svg', { eager: true, import: 'default' });
+---
+<img src={images[icon].src} />`,
         unused: ['docs/assets/other.svg'],
     },
     {
@@ -62,7 +65,8 @@ export const GLOB_ASSET_CASES = [
     },
     {
         path: 'docs/pages/example.ts',
-        text: "// import.meta.glob('../assets/tools/*.svg')\nconst example = \"import.meta.glob('../assets/tools/*.svg')\";",
+        text: `// import.meta.glob('../assets/tools/*.svg')
+const example = "import.meta.glob('../assets/tools/*.svg')";`,
         unused: ['docs/assets/other.svg', 'docs/assets/tools/logo.svg', 'docs/assets/tools/spare.svg'],
     },
 ] as const;

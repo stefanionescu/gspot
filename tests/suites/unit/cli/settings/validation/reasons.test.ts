@@ -12,7 +12,7 @@ import {
     DUPLICATED_REASON_ERRORS,
     RULE_OPTION_REASON_TABLES,
     SWIFT_TARGET_REASON_CASES,
-} from '#tests/config/settings/validation.ts';
+} from '#tests/config/settings/validation/reasons.ts';
 
 test.each([...RULE_OPTION_REASON_TABLES])(
     'a reason option in $name rules belongs to the lint rule',

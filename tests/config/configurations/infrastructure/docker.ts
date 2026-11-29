@@ -5,12 +5,17 @@ export const COMPOSE_SOURCES = [
     },
     {
         name: 'duplicate services with interpolation and unrelated images',
-        source: `x-example: {image: unrelated:1}
-services: {app: {image: nginx:1.27.2}, copy: {image: nginx:1.27.2}, env: {image: "\${IMAGE}"}, local: {build: .}}
-`,
+        source: 'x-example: {image: unrelated:1}\nservices: {app: {image: nginx:1.27.2}, copy: {image: nginx:1.27.2}, env: {image: "${IMAGE}"}, local: {build: .}}\n',
     },
 ] as const;
-const REQUIRED_DOCKERIGNORE = '.git\n.env\n**/coverage/**\n**/.env\n**/.env.*\n**/.dev.vars\n**/.dev.vars.*\n';
+const REQUIRED_DOCKERIGNORE = `.git
+.env
+**/coverage/**
+**/.env
+**/.env.*
+**/.dev.vars
+**/.dev.vars.*
+`;
 export const DOCKERIGNORE_CASES = [
     {
         name: 'each scope lists the folders of its own configurations',
