@@ -48,6 +48,8 @@ export const TABLE_GRANT_KINDS: ReadonlySet<string> = new Set(['OBJECT_TABLE', '
 export const WHITESPACE_RUN = /\s+/gu;
 
 // layout fixes
+// A line feed without a carriage return before it. A file that holds one does not end every line with CRLF.
+export const LONE_LINE_FEED = /(?<!\r)\n/u;
 // A parse tree keeps these positions, which a layout fix moves without changing what a statement does.
 export const POSITION_KEYS: ReadonlySet<string> = new Set([
     'list_end',

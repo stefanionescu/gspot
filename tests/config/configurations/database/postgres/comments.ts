@@ -140,6 +140,13 @@ BEGIN
 END $$;
 `,
     },
+    {
+        // The fix keeps the CRLF line ends of the file.
+        name: 'a comment past the width in a file with CRLF line ends',
+        sql: '-- This comment is long enough to pass the comment width of forty.\r\nSELECT 1;\r\n',
+        rules: ['comment-width'],
+        fixed: '-- This comment is long enough to pass\r\n-- the comment width of forty.\r\nSELECT 1;\r\n',
+    },
 ] as const;
 export const COMMENT_LAYOUT_PASSES = [
     {
@@ -149,6 +156,20 @@ export const COMMENT_LAYOUT_PASSES = [
 -- ============================================================================
 
 SELECT 1;
+`,
+    },
+    {
+        name: 'a comment between the columns of a table and between the rows of VALUES',
+        sql: `CREATE TABLE app.items (
+    id bigint,
+    -- The price in cents.
+    price integer
+);
+INSERT INTO app.items (id, price)
+VALUES
+(1, 100),
+-- The free one.
+(2, 0);
 `,
     },
     {
@@ -230,5 +251,10 @@ SELECT 1
 $q$;
 END $$;
 `,
+    },
+    {
+        // The carriage return of a line end counts in no width.
+        name: 'a comment at the width in a file with CRLF line ends',
+        sql: '-- This comment is forty characters long\r\nSELECT 1;\r\n',
     },
 ] as const;

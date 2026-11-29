@@ -6,8 +6,9 @@ import { blankText, replaceRanges } from '#cli/system/text/positions.ts';
 import { listSqlTokens, findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 
 import type {
-    SqlStatement,
+    CodeBlock,
     PlpgsqlCatch,
+    SqlNodeFields,
     BodyStatement,
     PlpgsqlFunction,
     PlpgsqlVariable,
@@ -214,6 +215,23 @@ function listVariables(datums: ReadonlyArray<Record<string, unknown>>, body: Plp
 }
 
 /**
+List the options of a function or of a DO block, which name its language and hold its body.
+*/
+function listBodyOptions(statement: CodeBlock): Array<SqlNodeFields['DefElem']> {
+    return listNodeFields(statement.kind === 'DoStmt' ? statement.fields.args : statement.fields.options, 'DefElem');
+}
+
+/**
+Read the body of a function or of a DO block as its parse tree holds it. A function keeps it in a list, and a DO block
+as one string.
+*/
+function readBodySource(statement: CodeBlock): string | undefined {
+    const body = listBodyOptions(statement).find(({ defname }) => defname === 'as')?.arg;
+    const [listed] = listNodeFields(findNodeFields(body, 'List')?.items, 'String');
+    return findNodeFields(body, 'String')?.sval ?? listed?.sval;
+}
+
+/**
 Visit every statement of a body, nested blocks and exception catches included.
 */
 export function* walkStatements(statements: readonly PlpgsqlStatement[]): Generator<PlpgsqlStatement> {
@@ -224,27 +242,27 @@ export function* walkStatements(statements: readonly PlpgsqlStatement[]): Genera
     }
 }
 
-export function readFunctionLanguage(statement: SqlStatement<'CreateFunctionStmt'>): string | undefined {
-    const option = listNodeFields(statement.fields.options, 'DefElem').find(({ defname }) => defname === 'language');
-    return findNodeFields(option?.arg, 'String')?.sval?.toLowerCase();
+/**
+Read the language of a function or of a DO block. A DO block without one is PL/pgSQL.
+*/
+export function readFunctionLanguage(statement: CodeBlock): string | undefined {
+    const option = listBodyOptions(statement).find(({ defname }) => defname === 'language');
+    const language = findNodeFields(option?.arg, 'String')?.sval?.toLowerCase();
+    return language ?? (statement.kind === 'DoStmt' ? 'plpgsql' : undefined);
 }
 
 /**
-Find the dollar-quoted body of a function in the file text, so that its lines keep their file positions.
+Find the dollar-quoted body of a function or of a DO block in the file text, so that its lines keep their file
+positions.
 */
-export function findFunctionBody(
-    text: string,
-    statement: SqlStatement<'CreateFunctionStmt'>,
-): BodyStatement | undefined {
-    const option = listNodeFields(statement.fields.options, 'DefElem').find(({ defname }) => defname === 'as');
-    const [source] = listNodeFields(findNodeFields(option?.arg, 'List')?.items, 'String');
-    if (source?.sval === undefined) return undefined;
+export function findFunctionBody(text: string, statement: CodeBlock): BodyStatement | undefined {
+    const source = readBodySource(statement);
     const statementText = text.slice(statement.start, statement.end);
     for (const { start, end, kind } of listSqlTokens(statementText)) {
         if (kind !== 'dollar') continue;
         const tagLength = statementText.indexOf('$', start + 1) - start + 1;
         const inner = statementText.slice(start + tagLength, end - tagLength);
-        if (inner === source.sval) return { start: statement.start + start + tagLength, text: inner };
+        if (inner === source) return { start: statement.start + start + tagLength, text: inner };
     }
     return undefined;
 }

@@ -174,7 +174,8 @@ USING (app.is_visible(owner_id));
 
 `postgres/comment-layout` refills a comment line past `postgres.comment_width`, or past `format.print_width` without
 that setting. It puts one space after `--`, and deletes a bare `--` line inside a comment block. Outside function
-bodies, it puts a blank line before a comment that follows a line of code, unless that line ends with `(`. A `--` line
+bodies, it puts a blank line before a comment that follows a line of code. A comment inside a statement, as between
+the columns of a table, takes none. A `--` line
 inside a string, such as the text of `COMMENT ON` or a string of a function body, is no comment and stays as it is:
 
 ```shell
@@ -182,8 +183,8 @@ gspot set postgres.comment_width 120
 ```
 
 `gspot check --fix` sorts the runs of revokes and grants, lays out the lists, statements, and comments, and splits a
-grant on several objects. It writes a migration only when its statements stay the same. The other layout rules only
-report, because moving a statement to another section can leave behind the comment that explains it.
+grant on several objects. It writes a migration only when its statements stay the same, and it keeps the CRLF line
+ends of a file that has them. The other layout rules only report, because moving a statement to another section can leave behind the comment that explains it.
 
 ## Old settings and ignores
 

@@ -15,7 +15,8 @@ async function placeQueries(text: string): ReturnType<typeof listPlacedQueries> 
     const cache = createRunCache(process.cwd());
     const parsed = await parseSqlFile(text, cache);
     const [statement] = parsed.statements;
-    if (statement?.kind !== 'CreateFunctionStmt') throw new Error('The sample holds no function.');
+    if (statement?.kind !== 'CreateFunctionStmt' && statement?.kind !== 'DoStmt')
+        throw new Error('The sample holds no function and no DO block.');
     return listPlacedQueries(text, statement, cache);
 }
 
@@ -41,4 +42,11 @@ test('a SQL function body is one statement that ends with a semicolon', async ()
 
 test('a body that Postgres would refuse places nothing', async () => {
     expect(await placeQueries(UNDECLARED_LOOP_SQL)).toStrictEqual([]);
+});
+
+test('a DO block places its queries and expressions as a function body does', async () => {
+    const placed = await placeQueries(
+        'DO $$\nBEGIN\n    IF app.is_ready() THEN\n        DELETE FROM app.items;\n    END IF;\nEND\n$$;\n',
+    );
+    expect(placed.map(({ text }) => text)).toStrictEqual(['SELECT app.is_ready();', 'DELETE FROM app.items;']);
 });

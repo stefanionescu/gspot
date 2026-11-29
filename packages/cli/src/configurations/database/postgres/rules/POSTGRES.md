@@ -140,7 +140,8 @@ three comment lines:
 - Start the `VALUES` of an `INSERT` on their own line. Keep one row beside `VALUES`, or put several rows one per line,
   flush left. Break a row past the print width one value per line, one step deeper.
 - Wrap comments at the comment width, and write no bare `--` line inside a comment block. Outside function bodies,
-  put a blank line before a comment that follows a line of code, unless that line ends with `(`.
+  put a blank line before a comment that follows a line of code, unless the comment stands inside a statement, as
+  between the columns of a table.
 - Put one space between `--` and the text of a comment.
 - Write a list of columns, parameters, or argument types on one line when that line fits the print width. Otherwise,
   put each item on its own line.

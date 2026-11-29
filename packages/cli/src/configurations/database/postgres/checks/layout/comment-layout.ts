@@ -1,10 +1,10 @@
 import { getTable } from '#cli/settings/tables.ts';
+import type { SqlToken } from '#cli/types/parsers.ts';
+import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import type { CheckCode } from '#cli/types/engine/run.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
 import type { Migration, LayoutEdit } from '#cli/types/configurations/database.ts';
-import type { SqlToken, SqlStatement, BodyStatement } from '#cli/types/parsers.ts';
-import { listSqlTokens, findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import { COMMENT_LAYOUT_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 
 import {
@@ -45,20 +45,6 @@ function listSourceLines(text: string): SourceLine[] {
 }
 
 /**
-Find the dollar-quoted body of a DO block in the migration text. A DO block holds no other dollar quote.
-*/
-function findBlockBody(text: string, statement: SqlStatement<'DoStmt'>): BodyStatement | undefined {
-    const option = listNodeFields(statement.fields.args, 'DefElem').find(({ defname }) => defname === 'as');
-    const source = text.slice(statement.start, statement.end);
-    const quote = listSqlTokens(source).find(({ kind }) => kind === 'dollar');
-    if (quote === undefined) return undefined;
-    const tagLength = source.indexOf('$', quote.start + 1) - quote.start + 1;
-    const body = source.slice(quote.start + tagLength, quote.end - tagLength);
-    const isBody = body === findNodeFields(option?.arg, 'String')?.sval;
-    return isBody ? { start: statement.start + quote.start + tagLength, text: body } : undefined;
-}
-
-/**
 Map the start of each comment that the rules read to whether it sits in a body. A comment is a line comment outside
 every token, or a line comment of the dollar-quoted body of a function or a DO block. A `--` inside any other string,
 such as the text of COMMENT ON, a cron command, or a string of a body, starts no comment.
@@ -66,9 +52,8 @@ such as the text of COMMENT ON, a cron command, or a string of a body, starts no
 function listCommentStarts(migration: Migration, tokens: readonly SqlToken[]): Map<number, boolean> {
     const { text } = migration;
     const bodies = migration.statements.flatMap((statement) => {
-        let body: BodyStatement | undefined;
-        if (statement.kind === 'CreateFunctionStmt') body = findFunctionBody(text, statement);
-        else if (statement.kind === 'DoStmt') body = findBlockBody(text, statement);
+        const isBlock = statement.kind === 'CreateFunctionStmt' || statement.kind === 'DoStmt';
+        const body = isBlock ? findFunctionBody(text, statement) : undefined;
         return body === undefined ? [] : [body];
     });
     const outer = tokens
@@ -157,19 +142,23 @@ function listEmptyLineEdits(comments: ReadonlyArray<CommentLine | undefined>): L
 }
 
 /**
-List the edits that put a blank line before a comment block outside bodies that follows a line of code. A line that
-ends with an opening bracket, such as the first line of a table, needs none, and neither does one after a comment.
+List the edits that put a blank line before a comment block that follows a line of code. A comment in a body or inside
+a statement needs none: it explains the next step of the body, or the next part of the statement, such as a column of
+a table or a row of VALUES. Neither does a comment after another comment.
 */
 function listSpacingEdits(
-    lines: readonly SourceLine[],
+    migration: Migration,
     comments: ReadonlyArray<CommentLine | undefined>,
     commented: ReadonlySet<number>,
 ): LayoutEdit[] {
+    const lines = listSourceLines(migration.text);
     return comments.flatMap((comment, index) => {
         const previous = lines[index - 1]?.text.trim() ?? '';
         // A comment or a banner line before the block is part of it, and a blank line already separates it.
-        const isAfterCode = previous !== '' && !previous.endsWith('(') && !commented.has(index - 1);
+        const isAfterCode = previous !== '' && !commented.has(index - 1);
         if (comment === undefined || comment.isBody || !isAfterCode) return [];
+        const at = comment.line.start;
+        if (migration.statements.some(({ start, end }) => at > start && at < end)) return [];
         return [
             {
                 rule: COMMENT_LAYOUT_RULES.spacing,
@@ -263,7 +252,7 @@ function listCommentEdits(migration: Migration, width: number): LayoutEdit[] {
     return [
         ...listSpaceEdits(comments),
         ...listEmptyLineEdits(comments),
-        ...listSpacingEdits(lines, comments, listCommentedLines(tokens, lines)),
+        ...listSpacingEdits(migration, comments, listCommentedLines(tokens, lines)),
         ...listWidthEdits(comments, width),
     ].filter(({ range, form }) => form !== text.slice(range.start, range.end));
 }

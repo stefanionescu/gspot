@@ -1,8 +1,8 @@
 import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { RunCache, TextRange } from '#cli/types/system.ts';
+import type { CodeBlock, PlacedQuery, BodyStatement, PlpgsqlSource, PlpgsqlFunction } from '#cli/types/parsers.ts';
 import { parsePlpgsql, walkStatements, findFunctionBody, readFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
-import type { PlacedQuery, SqlStatement, BodyStatement, PlpgsqlSource, PlpgsqlFunction } from '#cli/types/parsers.ts';
 
 import {
     LIST_COMMA,
@@ -192,14 +192,10 @@ function placeSources(bodyText: BodyText, parsed: PlpgsqlFunction): PlacedQuery[
 }
 
 /**
-List the queries and the expressions of a function body as SQL at their file offsets, each ending with a semicolon so
+List the queries and the expressions of the body of a function or of a DO block as SQL at their file offsets, each ending with a semicolon so
 that a linter reads them as separate statements. A PL/pgSQL query keeps its text with the INTO clause blanked.
 */
-export async function listPlacedQueries(
-    text: string,
-    statement: SqlStatement<'CreateFunctionStmt'>,
-    cache: RunCache,
-): Promise<PlacedQuery[]> {
+export async function listPlacedQueries(text: string, statement: CodeBlock, cache: RunCache): Promise<PlacedQuery[]> {
     const body = findFunctionBody(text, statement);
     if (body === undefined) return [];
     const language = readFunctionLanguage(statement);

@@ -52,7 +52,7 @@ async function listBodyCopies(session: CheckSession, planned: PlannedCheck): Pro
             const { statements } = await parseSqlFile(source, session.cache);
             const placed = await Promise.all(
                 statements.map((statement) =>
-                    statement.kind === 'CreateFunctionStmt'
+                    statement.kind === 'CreateFunctionStmt' || statement.kind === 'DoStmt'
                         ? listPlacedQueries(source, statement, session.cache)
                         : Promise.resolve([]),
                 ),

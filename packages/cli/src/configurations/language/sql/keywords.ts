@@ -75,15 +75,16 @@ function listBodyEdits(body: BodyStatement, placed: readonly PlacedQuery[], name
 }
 
 /**
-List the edits of a SQL file: those of its statements, and those of each function body between dollar quotes. Two
+List the edits of a SQL file: those of its statements, and those of each body of a function or of a DO block between dollar quotes. Two
 edits of one place, as for a NOT that is a PL/pgSQL keyword and stands before a bracket, count once.
 */
 async function listFileEdits(text: string, cache: RunCache): Promise<KeywordEdit[]> {
     const { statements } = await parseSqlFile(text, cache);
     const edits = listCodeEdits(maskSqlText(text), 0);
     for (const statement of statements) {
-        const body = statement.kind === 'CreateFunctionStmt' ? findFunctionBody(text, statement) : undefined;
-        if (statement.kind !== 'CreateFunctionStmt' || body === undefined) continue;
+        if (statement.kind !== 'CreateFunctionStmt' && statement.kind !== 'DoStmt') continue;
+        const body = findFunctionBody(text, statement);
+        if (body === undefined) continue;
         edits.push(...listCodeEdits(maskSqlText(body.text), body.start));
         if (readFunctionLanguage(statement) !== 'plpgsql') continue;
         const parsed = await parsePlpgsql(text.slice(statement.start, statement.end), cache);

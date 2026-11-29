@@ -121,7 +121,7 @@ export const COMMENT_LAYOUT_EXPLANATIONS = {
     },
     [COMMENT_LAYOUT_RULES.spacing]: {
         description:
-            'Outside function bodies, a blank line stands before a comment block that follows a line of code, unless that line ends with `(`. A line of a block comment counts as a comment, not as code.',
+            'A blank line stands before a comment block that follows a line of code, between two statements. A comment inside a statement, as between the columns of a table or the rows of `VALUES`, explains its next part and takes none, and so does a comment in a function body. A line of a block comment counts as a comment, not as code.',
         why: 'The blank line shows that the comment opens the next group of statements, instead of closing the one above.',
         fix: 'Run `gspot check --fix`, which inserts the blank line.',
         example: '`GRANT SELECT ON TABLE app.items TO reader;\n-- Writers.` reports `comment-spacing`.',

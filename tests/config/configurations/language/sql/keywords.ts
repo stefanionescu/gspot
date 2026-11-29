@@ -37,6 +37,26 @@ $$;
         rules: { 'keyword-case': 1, 'keyword-bracket': 1, 'special-name': 2 },
         fixed: 'SELECT t.a FROM app.t AS t WHERE t.x = ANY (t.y) AND EXISTS (SELECT 1) AND OLD.id = NEW.id;\n',
     },
+    {
+        name: 'the keywords of a DO block',
+        sql: `DO $$
+begin
+    if exists (select 1) then
+        raise notice 'x';
+    end if;
+end
+$$;
+`,
+        rules: { 'keyword-case': 9 },
+        fixed: `DO $$
+BEGIN
+    IF EXISTS (select 1) THEN
+        RAISE NOTICE 'x';
+    END IF;
+END
+$$;
+`,
+    },
 ] as const;
 export const KEYWORD_PASSES = [
     {

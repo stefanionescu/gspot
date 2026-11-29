@@ -9,8 +9,8 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import type { CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import type { SqlFile, SqlStatement, SqlNodeFields } from '#cli/types/parsers.ts';
-import { POSITION_KEYS, WHITESPACE_RUN } from '#cli/config/configurations/postgres/layout.ts';
 import { parseSqlFile, listSqlTokens, findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
+import { POSITION_KEYS, LONE_LINE_FEED, WHITESPACE_RUN } from '#cli/config/configurations/postgres/layout.ts';
 
 import type {
     Migration,
@@ -79,8 +79,17 @@ function keepsStatements(before: SqlFile, after: SqlFile, compare: RewriteCompar
 }
 
 /**
-Rewrite the forward part of a migration with a layout fix, and tell whether the file changed. The fix reads the file as
-it is now, because an earlier fix of the same run may have written it. The file is written only when its statements,
+Read a text with LF line ends, and the line end that its file writes. The layout rules read a file that ends every
+line with CRLF as LF text, so that a carriage return counts in no line width and stands in no rewritten line.
+*/
+function readLineEnds(text: string): { text: string; lineEnd: string } {
+    const isCrlf = text.includes('\r\n') && !LONE_LINE_FEED.test(text);
+    return isCrlf ? { text: text.replaceAll('\r\n', '\n'), lineEnd: '\r\n' } : { text, lineEnd: '\n' };
+}
+
+/**
+Rewrite the forward part of a migration with a layout fix, and tell whether the file changed. A file that ends every
+line with CRLF is edited with LF line ends and written back with CRLF. The fix reads the file as it is now, because an earlier fix of the same run may have written it. The file is written only when its statements,
 without their positions, stay the same: in the same order for `same` and `comments`, and in any order for `reordered`.
 */
 async function rewriteMigration(
@@ -93,13 +102,15 @@ async function rewriteMigration(
     const contents = files.read(migration.path);
     const source = contents === undefined ? undefined : decodeUtf8(contents.bytes);
     if (contents === undefined || source === undefined) return false;
-    const text = extractForwardText(source);
+    const forward = extractForwardText(source);
+    const { text, lineEnd } = readLineEnds(forward);
     const before = await parseSqlFile(text, session.cache);
     if (before.error !== undefined) return false;
     const rewritten = edit({ ...migration, text, statements: before.statements });
     if (rewritten === text || !keepsStatements(before, await parseSqlFile(rewritten, session.cache), compare))
         return false;
-    files.write(migration.path, { bytes: Buffer.from(rewritten + source.slice(text.length)), mode: contents.mode });
+    const written = rewritten.split('\n').join(lineEnd);
+    files.write(migration.path, { bytes: Buffer.from(written + source.slice(forward.length)), mode: contents.mode });
     return true;
 }
 
@@ -144,15 +155,21 @@ export async function reportLayoutEdits(
     listFindings: (migration: Migration) => LayoutFinding[],
 ): Promise<CheckFinding[]> {
     const migrations = listUnfrozenMigrations(await readParsedMigrations(session, planned), planned);
-    return migrations.flatMap((migration) =>
-        listFindings(migration).map(({ range, rule, message, form }) => ({
-            file: migration.path,
-            ...getPosition(migration.text, range.start),
-            rule,
-            message,
-            ...(form !== undefined && { fixable: true }),
-        })),
+    const findings = await Promise.all(
+        migrations.map(async (migration) => {
+            const { text } = readLineEnds(migration.text);
+            // The statements of a CRLF file are read again at their offsets in the text with LF line ends.
+            const { statements } = text === migration.text ? migration : await parseSqlFile(text, session.cache);
+            return listFindings({ ...migration, text, statements }).map(({ range, rule, message, form }) => ({
+                file: migration.path,
+                ...getPosition(text, range.start),
+                rule,
+                message,
+                ...(form !== undefined && { fixable: true }),
+            }));
+        }),
     );
+    return findings.flat();
 }
 
 /**

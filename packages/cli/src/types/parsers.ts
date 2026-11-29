@@ -194,6 +194,9 @@ export type PlpgsqlFunction = {
     records: string[];
 };
 
+// A statement that holds code in a body: a function, a procedure, or a DO block.
+export type CodeBlock = SqlStatement<'CreateFunctionStmt'> | SqlStatement<'DoStmt'>;
+
 export type BodyStatement = { start: number; text: string };
 
 // A query or an expression of a function body, written as SQL at its file offset. Its source is the range of the body
