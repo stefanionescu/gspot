@@ -48,7 +48,7 @@ export const EDITED_MIGRATION_EXPLANATIONS = {
 export const FUNCTION_DECLARATION_EXPLANATIONS = {
     [FUNCTION_DECLARATION_RULES.searchPath]: {
         description:
-            "Each function sets a search_path that names no schema but `pg_catalog` and `pg_temp`, such as `SET search_path = ''`. Two kinds are exempt: a procedure that commits or rolls back, because Postgres refuses transaction control in a procedure with a `SET` clause, and a SQL function that the planner inlines, because a `SET` clause stops the inlining.",
+            "Each function sets a search_path that names no schema but `pg_catalog` and `pg_temp`, such as `SET search_path = ''`. Two kinds are exempt: a procedure that commits or rolls back, because Postgres refuses transaction control in a procedure with a `SET` clause, and a SQL function that the planner inlines, because a `SET` clause of any setting stops the inlining.",
         why: 'A function that resolves names through the search path of its caller runs the objects that the caller puts first. A search_path that names a schema lets each role that can create objects there choose what the function runs.',
         fix: "Add `SET search_path = ''` to the definition and qualify every name in the body, or run `ALTER FUNCTION ... SET search_path = ''` in a new migration. In a SQL function that the planner inlines, qualify every name instead.",
         example:

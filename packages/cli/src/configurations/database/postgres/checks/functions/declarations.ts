@@ -66,12 +66,13 @@ async function readInlineSelect(
 }
 
 /**
-Tell whether the planner inlines a SQL function into the query that calls it, which a SET clause stops. These are the
-conditions of the Postgres wiki: a function that is not STRICT, with a body of one SELECT, that is either set-returning
-and STABLE or IMMUTABLE, or scalar with a SELECT that isScalarSelect accepts. A SECURITY DEFINER function never gets
-here.
+Tell whether the planner inlines a SQL function into the query that calls it. These are the conditions of the Postgres
+wiki: a function that is not STRICT and has no SET clause of any setting, with a body of one SELECT, that is either
+set-returning and STABLE or IMMUTABLE, or scalar with a SELECT that isScalarSelect accepts. A SECURITY DEFINER function
+never gets here.
 */
 async function isInlined(routine: DatabaseFunction, definition: Definition, cache: RunCache): Promise<boolean> {
+    if (routine.settings.size > 0) return false;
     const select = await readInlineSelect(definition, cache);
     if (select === undefined) return false;
     if (definition.statement.fields.returnType?.setof === true)

@@ -55,6 +55,13 @@ export const DECLARATION_PASSES = [
         migrations: ['CREATE FUNCTION app.label(p int) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT p::text $$;\n'],
     },
     {
+        name: 'a SQL function that the planner inlines once ALTER FUNCTION resets its settings',
+        migrations: [
+            "CREATE FUNCTION app.label(p int) RETURNS text LANGUAGE sql IMMUTABLE SET work_mem = '1MB' AS $$ SELECT p::text $$;\n",
+            'ALTER FUNCTION app.label(int) RESET ALL;\n',
+        ],
+    },
+    {
         name: 'a set-returning SQL function that the planner inlines',
         migrations: [
             'CREATE FUNCTION app.list_ids(p int) RETURNS TABLE (id bigint) LANGUAGE sql STABLE AS $$ SELECT x.id FROM app.items AS x WHERE x.n = p $$;\n',
@@ -93,6 +100,11 @@ export const DECLARATION_REPORTS = [
     {
         name: 'a scalar SQL function with a subquery, which the planner does not inline',
         sql: 'CREATE FUNCTION app.next_n(p int) RETURNS int LANGUAGE sql STABLE AS $$ SELECT (SELECT max(x.n) FROM app.items AS x) + p $$;\n',
+        rules: ['search-path'],
+    },
+    {
+        name: 'a scalar SQL function with a SET clause of another setting, which the planner does not inline',
+        sql: "CREATE FUNCTION app.label(p int) RETURNS text LANGUAGE sql IMMUTABLE SET work_mem = '1MB' AS $$ SELECT p::text $$;\n",
         rules: ['search-path'],
     },
     {
