@@ -59,10 +59,6 @@ function writeClauseLines(text: string, statement: SqlStatement, starts: readonl
         .join(`\n${indent}`);
 }
 
-function buildEdit(statement: SqlStatement, rule: string, message: string, form: string): LayoutEdit {
-    return { rule, message, range: { start: statement.start, end: statement.end }, form };
-}
-
 /**
 List where the lines of a long grant start: at each privilege after the first, and at ON.
 */
@@ -84,7 +80,14 @@ function layOutGrant(text: string, statement: SqlStatement, format: LayoutFormat
     const form = writeClauseLines(text, statement, isJoined ? [] : listGrantStarts(coverNestedText(source)));
     if (form === source) return [];
     const message = isJoined ? GRANT_LAYOUT_MESSAGES.joined : GRANT_LAYOUT_MESSAGES.broken;
-    return [buildEdit(statement, STATEMENT_LAYOUT_RULES.grantLayout, message, form)];
+    return [
+        {
+            rule: STATEMENT_LAYOUT_RULES.grantLayout,
+            message,
+            range: { start: statement.start, end: statement.end },
+            form,
+        },
+    ];
 }
 
 /**
@@ -146,7 +149,14 @@ export function splitGrantTargets(text: string, statement: SqlStatement): Layout
     if (grant === undefined) return [];
     const indent = readLineIndent(text, statement.start);
     const form = grant.targets.map((target) => `${grant.head}${target} ${grant.tail}`).join(`;\n${indent}`);
-    return [buildEdit(statement, STATEMENT_LAYOUT_RULES.grantTarget, GRANT_TARGET_MESSAGE, form)];
+    return [
+        {
+            rule: STATEMENT_LAYOUT_RULES.grantTarget,
+            message: GRANT_TARGET_MESSAGE,
+            range: { start: statement.start, end: statement.end },
+            form,
+        },
+    ];
 }
 
 /**
@@ -158,5 +168,14 @@ export function listClauseEdits(text: string, statement: SqlStatement, format: L
     if (clauses === undefined) return [];
     const source = text.slice(statement.start, statement.end);
     const form = writeClauseLines(text, statement, listClauseStarts(coverNestedText(source), clauses.starters));
-    return form === source ? [] : [buildEdit(statement, clauses.rule, clauses.message, form)];
+    return form === source
+        ? []
+        : [
+              {
+                  rule: clauses.rule,
+                  message: clauses.message,
+                  range: { start: statement.start, end: statement.end },
+                  form,
+              },
+          ];
 }

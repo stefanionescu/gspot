@@ -48,7 +48,7 @@ Rewrite the forward part of a migration with a layout fix, and tell whether the 
 it is now, because an earlier fix of the same run may have written it. The file is written only when its statements,
 without their positions, stay the same: in the same order for `same` and `comments`, and in any order for `reordered`.
 */
-export async function rewriteMigration(
+async function rewriteMigration(
     session: CheckSession,
     migration: Migration,
     edit: (written: Migration) => string,
@@ -69,11 +69,17 @@ export async function rewriteMigration(
 }
 
 /**
-Tell whether a layout fix may change a rule in a migration: no [[ignore]] record accepts the findings of that rule
-there.
+Write the edits of a layout fix into a text, from the last edit up so that the offsets of the edits above stay true.
 */
-export function isFixAllowed(session: CheckSession, planned: PlannedCheck, path: string, rule: string): boolean {
-    return !isAcceptedFinding(session.settings.ignore, { check: planned.check.id, file: path, rule });
+function applyLayoutEdits(text: string, edits: readonly LayoutEdit[]): string {
+    let written = text;
+    // An edit that replaces text goes before an insertion at the same offset, so that the insertion keeps its place.
+    const lastFirst = edits.toSorted(
+        (one, other) => other.range.start - one.range.start || other.range.end - one.range.end,
+    );
+    for (const { range, form } of lastFirst)
+        written = `${written.slice(0, range.start)}${form}${written.slice(range.end)}`;
+    return written;
 }
 
 export function readLayoutFormat(planned: PlannedCheck): LayoutFormat {
@@ -94,20 +100,6 @@ export function readLineIndent(text: string, offset: number): string {
 }
 
 /**
-Write the edits of a layout fix into a text, from the last edit up so that the offsets of the edits above stay true.
-*/
-export function applyLayoutEdits(text: string, edits: readonly LayoutEdit[]): string {
-    let written = text;
-    // An edit that replaces text goes before an insertion at the same offset, so that the insertion keeps its place.
-    const lastFirst = edits.toSorted(
-        (one, other) => other.range.start - one.range.start || other.range.end - one.range.end,
-    );
-    for (const { range, form } of lastFirst)
-        written = `${written.slice(0, range.start)}${form}${written.slice(range.end)}`;
-    return written;
-}
-
-/**
 Report the edits of a layout fix in the migrations after the frozen ones, each as a fixable finding where it starts.
 */
 export async function reportLayoutEdits(
@@ -125,4 +117,42 @@ export async function reportLayoutEdits(
             fixable: true,
         })),
     );
+}
+
+/**
+Write the edits of a layout fix into each migration after the frozen ones, one pass after another, and list the
+migrations that changed. Each pass reads the file as the pass before it left it, and leaves out an edit in a migration
+where an ignore record accepts its rule.
+*/
+export async function fixLayoutEdits(
+    session: CheckSession,
+    planned: PlannedCheck,
+    passes: ReadonlyArray<(migration: Migration) => LayoutEdit[]>,
+    compare: RewriteCompare,
+): Promise<string[]> {
+    const migrations = listUnfrozenMigrations(await readParsedMigrations(session, planned), planned);
+    const check = planned.check.id;
+    const written = await Promise.all(
+        migrations.map(async (migration) => {
+            let isChanged = false;
+            for (const listEdits of passes) {
+                const isWritten = await rewriteMigration(
+                    session,
+                    migration,
+                    (read) =>
+                        applyLayoutEdits(
+                            read.text,
+                            listEdits(read).filter(
+                                ({ rule }) =>
+                                    !isAcceptedFinding(session.settings.ignore, { check, file: read.path, rule }),
+                            ),
+                        ),
+                    compare,
+                );
+                isChanged ||= isWritten;
+            }
+            return isChanged ? [migration.path] : [];
+        }),
+    );
+    return written.flat();
 }

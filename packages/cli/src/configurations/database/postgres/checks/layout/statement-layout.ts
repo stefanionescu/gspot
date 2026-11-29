@@ -1,6 +1,4 @@
-import type { Session } from '#cli/types/tools.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
+import type { CheckCode } from '#cli/types/engine/run.ts';
 import { canLayOut } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 import type { Migration, LayoutEdit, LayoutFormat } from '#cli/types/configurations/database.ts';
 import { listValuesEdits } from '#cli/configurations/database/postgres/checks/layout/value-rows.ts';
@@ -12,14 +10,8 @@ import {
     splitGrantTargets,
 } from '#cli/configurations/database/postgres/checks/layout/clause-lines.ts';
 import {
-    readParsedMigrations,
-    listUnfrozenMigrations,
-} from '#cli/configurations/database/postgres/checks/migrations.ts';
-import {
-    isFixAllowed,
-    applyLayoutEdits,
+    fixLayoutEdits,
     readLayoutFormat,
-    rewriteMigration,
     reportLayoutEdits,
 } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 
@@ -45,48 +37,21 @@ function listLayoutEdits(migration: Migration, format: LayoutFormat): LayoutEdit
     ]);
 }
 
-function checkStatementLayout(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const format = readLayoutFormat(planned);
-    return reportLayoutEdits(session, planned, (migration) => [
-        ...listSplitEdits(migration),
-        ...listLayoutEdits(migration, format),
-    ]);
-}
-
-/**
-Split the grants on several objects, then lay out each statement. An edit is left out in a migration where an ignore
-record accepts its rule.
-*/
-async function fixStatementLayout(session: CheckSession, planned: PlannedCheck): Promise<string[]> {
-    const format = readLayoutFormat(planned);
-    const migrations = listUnfrozenMigrations(await readParsedMigrations(session, planned), planned);
-    const passes = [listSplitEdits, (migration: Migration) => listLayoutEdits(migration, format)];
-    const written = await Promise.all(
-        migrations.map(async (migration) => {
-            let isChanged = false;
-            for (const listEdits of passes) {
-                const isWritten = await rewriteMigration(
-                    session,
-                    migration,
-                    (read) =>
-                        applyLayoutEdits(
-                            read.text,
-                            listEdits(read).filter(({ rule }) => isFixAllowed(session, planned, read.path, rule)),
-                        ),
-                    'same',
-                );
-                isChanged ||= isWritten;
-            }
-            return isChanged ? [migration.path] : [];
-        }),
-    );
-    return written.flat();
-}
-
 export const POSTGRES_STATEMENT_LAYOUT_CHECKS: Readonly<Record<string, CheckCode>> = {
     'postgres/statement-layout': {
-        check: checkStatementLayout,
-        fix: fixStatementLayout,
+        check: (session, planned) =>
+            reportLayoutEdits(session, planned, (migration) => [
+                ...listSplitEdits(migration),
+                ...listLayoutEdits(migration, readLayoutFormat(planned)),
+            ]),
+        // The split runs first, and the second pass lays out each grant that it writes.
+        fix: (session, planned) =>
+            fixLayoutEdits(
+                session,
+                planned,
+                [listSplitEdits, (migration) => listLayoutEdits(migration, readLayoutFormat(planned))],
+                'same',
+            ),
         explanations: STATEMENT_LAYOUT_EXPLANATIONS,
     },
 };

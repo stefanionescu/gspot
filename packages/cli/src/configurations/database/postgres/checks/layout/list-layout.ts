@@ -1,22 +1,15 @@
-import type { Session } from '#cli/types/tools.ts';
 import type { TextRange } from '#cli/types/system.ts';
+import type { CheckCode } from '#cli/types/engine/run.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
-import { getPosition } from '#cli/system/text/positions.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { maskSqlText, listSqlTokens } from '#cli/parsers/code/sql.ts';
-import type { Migration, LayoutFormat } from '#cli/types/configurations/database.ts';
-import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
+import type { Migration, LayoutEdit, LayoutFormat } from '#cli/types/configurations/database.ts';
 import { LIST_LAYOUT_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 import { splitEntries, listTopParentheses } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 
 import {
-    readParsedMigrations,
-    listUnfrozenMigrations,
-} from '#cli/configurations/database/postgres/checks/migrations.ts';
-import {
-    isFixAllowed,
-    rewriteMigration,
+    fixLayoutEdits,
     readLayoutFormat,
+    reportLayoutEdits,
 } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import {
     COMMENT_TOKENS,
@@ -31,8 +24,6 @@ type SqlList = { open: number; close: number; entries: TextRange[] };
 
 // The lines that hold the lists of a statement, written in their forms, and the offset of each joined list in them.
 type WrittenLists = { written: string; joined: Map<SqlList, number> };
-
-type PlacedList = { list: SqlList; form: string; message: string };
 
 /**
 List the lists of a statement that this check lays out: two entries or more, with no comment and no item that spans
@@ -70,10 +61,6 @@ function formatList(text: string, list: SqlList, unit: string): string {
     return `(\n${entries.join(',\n')}\n${indent})`;
 }
 
-function joinList(text: string, list: SqlList): string {
-    return `(${list.entries.map(({ start, end }) => text.slice(start, end)).join(', ')})`;
-}
-
 /**
 Write the lines that hold the lists of a statement with each list in its form: one item per line for a list in
 `broken`, joined for the others. It returns those lines and the offset of each joined list in them.
@@ -87,7 +74,9 @@ function writeLists(text: string, lists: readonly SqlList[], broken: ReadonlySet
     for (const list of lists) {
         written += text.slice(at, list.open);
         if (!broken.has(list)) joined.set(list, written.length);
-        written += broken.has(list) ? formatList(text, list, unit) : joinList(text, list);
+        written += broken.has(list)
+            ? formatList(text, list, unit)
+            : `(${list.entries.map(({ start, end }) => text.slice(start, end)).join(', ')})`;
         at = list.close + 1;
     }
     const lineEnd = text.indexOf('\n', at);
@@ -118,7 +107,7 @@ function chooseBrokenLists(text: string, lists: readonly SqlList[], format: Layo
 List the lists of a migration that leave their form, with that form. A list on one line that stands joined keeps its
 spacing, which SQLFluff checks.
 */
-function listMisplacedLists(migration: Migration, format: LayoutFormat): PlacedList[] {
+function listEntryEdits(migration: Migration, format: LayoutFormat): LayoutEdit[] {
     const { text } = migration;
     return migration.statements.flatMap((statement) => {
         const lists = listStatementLists(text, statement);
@@ -126,49 +115,28 @@ function listMisplacedLists(migration: Migration, format: LayoutFormat): PlacedL
         return lists.flatMap((list) => {
             const written = text.slice(list.open, list.close + 1);
             const isBroken = broken.has(list);
-            const form = isBroken ? formatList(text, list, format.unit) : joinList(text, list);
+            const form = isBroken
+                ? formatList(text, list, format.unit)
+                : `(${list.entries.map(({ start, end }) => text.slice(start, end)).join(', ')})`;
             const isPlaced = isBroken ? written === form : !written.includes('\n');
-            return isPlaced ? [] : [{ list, form, message: isBroken ? LIST_LAYOUT_MESSAGE : LIST_JOIN_MESSAGE }];
+            if (isPlaced) return [];
+            const message = isBroken ? LIST_LAYOUT_MESSAGE : LIST_JOIN_MESSAGE;
+            return [{ rule: LIST_LAYOUT_RULE, message, range: { start: list.open, end: list.close + 1 }, form }];
         });
     });
 }
 
-async function checkListLayout(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const format = readLayoutFormat(planned);
-    const migrations = listUnfrozenMigrations(await readParsedMigrations(session, planned), planned);
-    return migrations.flatMap((migration) =>
-        listMisplacedLists(migration, format).map(({ list, message }) => ({
-            file: migration.path,
-            ...getPosition(migration.text, list.open),
-            rule: LIST_LAYOUT_RULE,
-            message,
-            fixable: true,
-        })),
-    );
-}
-
-/**
-Write each reported list in its form, from the last list up so that the offsets of the lists above stay true.
-*/
-async function fixListLayout(session: CheckSession, planned: PlannedCheck): Promise<string[]> {
-    const format = readLayoutFormat(planned);
-    const migrations = listUnfrozenMigrations(await readParsedMigrations(session, planned), planned);
-    const edit = (written: Migration): string => {
-        let text = written.text;
-        for (const { list, form } of listMisplacedLists(written, format).toReversed())
-            text = `${text.slice(0, list.open)}${form}${text.slice(list.close + 1)}`;
-        return text;
-    };
-    const written = await Promise.all(
-        migrations
-            .filter(({ path }) => isFixAllowed(session, planned, path, LIST_LAYOUT_RULE))
-            .map(async (migration) =>
-                (await rewriteMigration(session, migration, edit, 'same')) ? [migration.path] : [],
-            ),
-    );
-    return written.flat();
-}
-
 export const POSTGRES_LIST_LAYOUT_CHECKS: Readonly<Record<string, CheckCode>> = {
-    'postgres/list-layout': { check: checkListLayout, fix: fixListLayout, explanations: LIST_LAYOUT_EXPLANATIONS },
+    'postgres/list-layout': {
+        check: (session, planned) =>
+            reportLayoutEdits(session, planned, (migration) => listEntryEdits(migration, readLayoutFormat(planned))),
+        fix: (session, planned) =>
+            fixLayoutEdits(
+                session,
+                planned,
+                [(migration) => listEntryEdits(migration, readLayoutFormat(planned))],
+                'same',
+            ),
+        explanations: LIST_LAYOUT_EXPLANATIONS,
+    },
 };

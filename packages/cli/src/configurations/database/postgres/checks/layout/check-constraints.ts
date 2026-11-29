@@ -22,10 +22,10 @@ import {
 type CheckConstraint = { start: number; open: number; close: number };
 
 /**
-Split a condition at its top AND and OR words, each of which starts the condition after it. The AND of a BETWEEN joins
-no condition.
+List where the conditions of a CHECK start: at its top AND and OR words, each of which starts the condition after it.
+The AND of a BETWEEN joins no condition.
 */
-function splitConditions(condition: string): string[] {
+function splitConditions(condition: string): number[] {
     const starts = [0];
     let isBetween = false;
     for (const { index, 0: word } of coverNestedText(condition).matchAll(CONDITION_WORD)) {
@@ -33,24 +33,42 @@ function splitConditions(condition: string): string[] {
         if (upper !== 'BETWEEN' && !(upper === 'AND' && isBetween)) starts.push(index);
         isBetween = upper === 'BETWEEN';
     }
-    return starts.map((start, index) => condition.slice(start, starts[index + 1]).trim());
+    return starts;
 }
 
 /**
-Write a CHECK on one line when that line fits the print width. Otherwise its bracket ends the line, each condition takes
-a line one step deeper, and the closing bracket returns to the indent of the line where the CHECK opens.
+Write a CHECK on one line when that line fits the print width. Otherwise its bracket ends the line, each condition starts
+a line one step deeper, and the closing bracket returns to the indent of the line where the CHECK opens. A condition
+stands on one line when that line fits, and keeps its own lines otherwise, as SQLFluff breaks a line past the width.
 */
 function layOutCheck(text: string, constraint: CheckConstraint, format: LayoutFormat): LayoutEdit[] {
     const { start, open, close } = constraint;
     const lineStart = text.lastIndexOf('\n', start - 1) + 1;
     const lineEnd = text.indexOf('\n', close);
     const keyword = `${text.slice(start, open).trimEnd()} (`;
-    const condition = joinSqlText(text.slice(open + 1, close));
-    const joined = `${keyword}${condition})`;
+    const written = text.slice(open + 1, close);
+    const joined = `${keyword}${joinSqlText(written)})`;
     const rest = text.slice(close + 1, lineEnd === -1 ? text.length : lineEnd);
     const isJoined = start - lineStart + joined.length + rest.length <= format.width;
     const indent = readLineIndent(text, start);
-    const lines = splitConditions(condition).map((line) => `${indent}${format.unit}${line}`);
+    const deeper = `${indent}${format.unit}`;
+    const starts = splitConditions(written);
+    const lines = starts.map((at, index) => {
+        const line = written.slice(at, starts[index + 1]).trim();
+        const flat = joinSqlText(line);
+        const lineStart = open + 1 + at + (written.slice(at).length - written.slice(at).trimStart().length);
+        // The lines after the first move with it, so the text inside the brackets of the condition keeps its shape.
+        const from = readLineIndent(text, lineStart);
+        const kept = line
+            .split('\n')
+            .map((conditionLine, lineIndex) =>
+                lineIndex > 0 && conditionLine.startsWith(from)
+                    ? `${deeper}${conditionLine.slice(from.length)}`
+                    : conditionLine,
+            )
+            .join('\n');
+        return `${deeper}${deeper.length + flat.length <= format.width ? flat : kept}`;
+    });
     const form = isJoined ? joined : `${keyword}\n${lines.join('\n')}\n${indent})`;
     if (form === text.slice(start, close + 1)) return [];
     const message = isJoined ? CHECK_LAYOUT_MESSAGES.joined : CHECK_LAYOUT_MESSAGES.broken;

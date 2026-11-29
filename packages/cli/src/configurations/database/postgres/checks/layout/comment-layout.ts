@@ -1,22 +1,15 @@
 import { getTable } from '#cli/settings/tables.ts';
-import type { Session } from '#cli/types/tools.ts';
 import type { SqlToken } from '#cli/types/parsers.ts';
 import { listSqlTokens } from '#cli/parsers/code/sql.ts';
+import type { CheckCode } from '#cli/types/engine/run.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { LayoutEdit } from '#cli/types/configurations/database.ts';
-import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { SECTION_BANNER_PATTERN } from '#cli/config/configurations/postgres/sections.ts';
 import { COMMENT_LAYOUT_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 
 import {
-    readParsedMigrations,
-    listUnfrozenMigrations,
-} from '#cli/configurations/database/postgres/checks/migrations.ts';
-import {
-    isFixAllowed,
-    applyLayoutEdits,
+    fixLayoutEdits,
     readLayoutFormat,
-    rewriteMigration,
     reportLayoutEdits,
 } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import {
@@ -79,10 +72,6 @@ function readCommentLines(text: string, lines: readonly SourceLine[]): Array<Com
     });
 }
 
-function buildEdit(rule: keyof typeof COMMENT_LAYOUT_RULES, start: number, end: number, form: string): LayoutEdit {
-    return { rule: COMMENT_LAYOUT_RULES[rule], message: COMMENT_LAYOUT_MESSAGES[rule], range: { start, end }, form };
-}
-
 /**
 List the edits that delete a bare `--` line between two comment lines.
 */
@@ -90,7 +79,14 @@ function listEmptyLineEdits(comments: ReadonlyArray<CommentLine | undefined>): L
     return comments.flatMap((comment, index) => {
         const isBetween = comments[index - 1] !== undefined && comments[index + 1] !== undefined;
         if (comment?.text !== '' || !isBetween) return [];
-        return [buildEdit('empty', comment.line.start, comment.line.end + comment.line.lineBreak.length, '')];
+        return [
+            {
+                rule: COMMENT_LAYOUT_RULES.empty,
+                message: COMMENT_LAYOUT_MESSAGES.empty,
+                range: { start: comment.line.start, end: comment.line.end + comment.line.lineBreak.length },
+                form: '',
+            },
+        ];
     });
 }
 
@@ -107,7 +103,14 @@ function listSpacingEdits(
         // A comment or a banner line before the block is part of it, and a blank line already separates it.
         const isAfterCode = previous !== '' && !previous.startsWith('--') && !previous.endsWith('(');
         if (comment === undefined || comment.isBody || !isAfterCode) return [];
-        return [buildEdit('spacing', comment.line.start, comment.line.start, comment.line.lineBreak)];
+        return [
+            {
+                rule: COMMENT_LAYOUT_RULES.spacing,
+                message: COMMENT_LAYOUT_MESSAGES.spacing,
+                range: { start: comment.line.start, end: comment.line.start },
+                form: comment.line.lineBreak,
+            },
+        ];
     });
 }
 
@@ -137,12 +140,6 @@ function listParagraphs(comments: ReadonlyArray<CommentLine | undefined>): Parag
     return paragraphs;
 }
 
-function listParagraphWords({ lines, marker }: Paragraph): string[] {
-    return lines
-        .flatMap(({ text }, index) => (index === 0 ? text.slice(marker.length) : text).split(WHITESPACE_RUN))
-        .filter((word) => word !== '');
-}
-
 /**
 Refill a paragraph greedily to the width: each line takes the words that fit after its prefix. The lines after the first
 of a list item hang under the text of the item. A word longer than the width stands on a line of its own.
@@ -150,9 +147,12 @@ of a list item hang under the text of the item. A word longer than the width sta
 function refillParagraph(paragraph: Paragraph, first: CommentLine, width: number): string {
     const prefix = `${first.indent}-- ${paragraph.marker}`;
     const hanging = `${first.indent}-- ${' '.repeat(paragraph.marker.length)}`;
+    const words = paragraph.lines
+        .flatMap(({ text }, index) => (index === 0 ? text.slice(paragraph.marker.length) : text).split(WHITESPACE_RUN))
+        .filter((word) => word !== '');
     const filled: string[] = [];
     let line = prefix;
-    for (const word of listParagraphWords(paragraph)) {
+    for (const word of words) {
         if (line.length > prefix.length && line.length + 1 + word.length > width) {
             filled.push(line);
             line = hanging;
@@ -171,7 +171,14 @@ function listWidthEdits(comments: ReadonlyArray<CommentLine | undefined>, width:
         const last = paragraph.lines.at(-1);
         if (first === undefined || last === undefined) return [];
         if (paragraph.lines.every(({ line }) => line.text.length <= width)) return [];
-        return [buildEdit('width', first.line.start, last.line.end, refillParagraph(paragraph, first, width))];
+        return [
+            {
+                rule: COMMENT_LAYOUT_RULES.width,
+                message: COMMENT_LAYOUT_MESSAGES.width,
+                range: { start: first.line.start, end: last.line.end },
+                form: refillParagraph(paragraph, first, width),
+            },
+        ];
     });
 }
 
@@ -193,42 +200,18 @@ function readCommentWidth(planned: PlannedCheck): number {
     return getTable(planned.scope.settings, 'postgres').comment_width ?? readLayoutFormat(planned).width;
 }
 
-function checkCommentLayout(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const width = readCommentWidth(planned);
-    return reportLayoutEdits(session, planned, (migration) => listCommentEdits(migration.text, width));
-}
-
-/**
-Write the comment edits of each migration. The guard compares the statements without their comments, because a comment
-inside a function body is part of its text.
-*/
-async function fixCommentLayout(session: CheckSession, planned: PlannedCheck): Promise<string[]> {
-    const width = readCommentWidth(planned);
-    const migrations = listUnfrozenMigrations(await readParsedMigrations(session, planned), planned);
-    const written = await Promise.all(
-        migrations.map(async (migration) => {
-            const isWritten = await rewriteMigration(
-                session,
-                migration,
-                (read) =>
-                    applyLayoutEdits(
-                        read.text,
-                        listCommentEdits(read.text, width).filter(({ rule }) =>
-                            isFixAllowed(session, planned, read.path, rule),
-                        ),
-                    ),
-                'comments',
-            );
-            return isWritten ? [migration.path] : [];
-        }),
-    );
-    return written.flat();
-}
-
 export const POSTGRES_COMMENT_LAYOUT_CHECKS: Readonly<Record<string, CheckCode>> = {
     'postgres/comment-layout': {
-        check: checkCommentLayout,
-        fix: fixCommentLayout,
+        check: (session, planned) =>
+            reportLayoutEdits(session, planned, ({ text }) => listCommentEdits(text, readCommentWidth(planned))),
+        // The guard compares the statements without their comments, as a comment in a function body is part of its text.
+        fix: (session, planned) =>
+            fixLayoutEdits(
+                session,
+                planned,
+                [({ text }) => listCommentEdits(text, readCommentWidth(planned))],
+                'comments',
+            ),
         explanations: COMMENT_LAYOUT_EXPLANATIONS,
     },
 };

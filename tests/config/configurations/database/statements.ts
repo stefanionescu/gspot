@@ -145,6 +145,13 @@ export const STATEMENT_LAYOUT_CASES = [
         fixed: 'CREATE TABLE app.items (\n    price numeric,\n    count integer,\n    CONSTRAINT items_check CHECK (\n        price BETWEEN 0 AND 1000\n        AND count BETWEEN 1 AND 100\n    )\n);\n',
     },
     {
+        // SQLFluff breaks a line past the width, so a condition that does not fit keeps its own lines.
+        name: 'a long CHECK with a condition past the width',
+        sql: "CREATE TABLE app.items (\n    kind text,\n    note text,\n    CONSTRAINT items_check CHECK (kind IS NOT NULL AND (\n        note IS NULL\n        OR (char_length(note) BETWEEN 1 AND 1000 AND note !~ '[0-9]{4,}')\n    ))\n);\n",
+        rules: ['check-layout'],
+        fixed: "CREATE TABLE app.items (\n    kind text,\n    note text,\n    CONSTRAINT items_check CHECK (\n        kind IS NOT NULL\n        AND (\n            note IS NULL\n            OR (char_length(note) BETWEEN 1 AND 1000 AND note !~ '[0-9]{4,}')\n        )\n    )\n);\n",
+    },
+    {
         name: 'a CHECK with one long condition',
         sql: "CREATE DOMAIN app.code AS text CHECK (VALUE ~ '^[A-Z]{3}-[0-9]{4}-[A-Z]{2}-[0-9]{6}-[A-Z0-9]{8}$');\n",
         rules: ['check-layout'],

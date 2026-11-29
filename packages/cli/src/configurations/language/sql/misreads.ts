@@ -98,23 +98,11 @@ const MISREADS: ReadonlyArray<(place: FindingPlace) => boolean> = [
         ),
 ];
 
-/**
-Find the run of spaces of a line around a column: the offsets in the line where it starts and ends.
-*/
-function findSpaceRun(text: string, index: number): TextRange {
-    const before = text.slice(0, index);
-    const after = text.slice(index);
-    return { start: before.trimEnd().length, end: index + after.length - after.trimStart().length };
-}
-
-function isInRanges(ranges: readonly TextRange[], offset: number): boolean {
-    return ranges.some(({ start, end }) => offset >= start && offset < end);
-}
-
 const COPY_MISREADS: ReadonlyArray<(rule: string, offset: number, run: TextRange, bodies: CopiedBodies) => boolean> = [
     (rule, _offset, run, { gaps }) =>
         rule === SQLFLUFF_SPACE_RULE && gaps.some(({ start, end }) => start < run.end && end > run.start),
-    (rule, offset, _run, { selects }) => SQLFLUFF_SELECT_RULES.has(rule) && isInRanges(selects, offset),
+    (rule, offset, _run, { selects }) =>
+        SQLFLUFF_SELECT_RULES.has(rule) && selects.some(({ start, end }) => offset >= start && offset < end),
 ];
 
 /**
@@ -138,7 +126,7 @@ function findTopWord(masked: string, pattern: RegExp, from: number): number | un
     const match = masked
         .slice(from)
         .matchAll(pattern)
-        .find(({ index }) => isInRanges(ranges, from + index));
+        .find(({ index }) => ranges.some(({ start, end }) => from + index >= start && from + index < end));
     return match === undefined ? undefined : from + match.index;
 }
 
@@ -191,7 +179,9 @@ export function keepsCopyFinding(finding: Finding, lines: readonly string[], bod
     const text = lines[line - 1] ?? '';
     if (SQLFLUFF_BODY_RULES_OFF.has(rule) || text.slice(0, column).trim() === '') return false;
     const lineStart = bodies.starts[line - 1] ?? 0;
-    const { start, end } = findSpaceRun(text, column - 1);
-    const run = { start: lineStart + start, end: lineStart + end };
+    // The run of spaces around the column, as offsets in the copy.
+    const before = text.slice(0, column - 1);
+    const after = text.slice(column - 1);
+    const run = { start: lineStart + before.trimEnd().length, end: lineStart + text.length - after.trimStart().length };
     return !COPY_MISREADS.some((misread) => misread(rule, lineStart + column - 1, run, bodies));
 }

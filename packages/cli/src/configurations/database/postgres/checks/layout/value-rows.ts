@@ -48,12 +48,6 @@ function readInsertedRows(source: string, statement: SqlStatement): InsertedRows
     return { at, end: last[1] + 1, rows: rows.map(([open, close]) => splitEntries(source, covered, open, close)) };
 }
 
-function writeRow(source: string, values: readonly TextRange[], indent: string, unit: string): string[] {
-    const texts = values.map(({ start, end }) => source.slice(start, end));
-    const lines = texts.map((value) => `${indent}${unit}${value}`);
-    return [`(${texts.join(', ')})`, `(\n${lines.join(',\n')}\n${indent})`];
-}
-
 /**
 Write the VALUES of an INSERT on its own line. One row stays beside VALUES, and several rows take a line each, flush
 left. A row that does not fit the print width puts each value on its own line, one step deeper.
@@ -65,7 +59,10 @@ function writeRows(text: string, statement: SqlStatement, inserted: InsertedRows
     const rest = text.slice(statement.start + inserted.end, lineEnd === -1 ? text.length : lineEnd);
     const isSingle = inserted.rows.length === 1;
     const rows = inserted.rows.map((values, index) => {
-        const [joined = '', broken = ''] = writeRow(source, values, indent, format.unit);
+        const texts = values.map(({ start, end }) => source.slice(start, end));
+        const joined = `(${texts.join(', ')})`;
+        const valueLines = texts.map((value) => `${indent}${format.unit}${value}`);
+        const broken = `(\n${valueLines.join(',\n')}\n${indent})`;
         const lead = isSingle ? 'VALUES ' : '';
         const after = index === inserted.rows.length - 1 ? rest : ',';
         return indent.length + lead.length + joined.length + after.length <= format.width ? joined : broken;

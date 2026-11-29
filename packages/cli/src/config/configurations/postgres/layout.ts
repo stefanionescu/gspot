@@ -30,6 +30,7 @@ export const GRANT_ORDER_RULES = {
     columns: 'column-order',
     length: 'length-order',
 } as const;
+export const GRANT_RUN_MESSAGE = 'Sort this run of revokes or grants by length, shortest first.';
 export const GRANTS_SECTION = 'Grants';
 export const PRIVILEGE_ORDER = ['select', 'insert', 'update', 'delete', 'truncate', 'references', 'trigger'] as const;
 export const PRIVILEGE_ORDER_MESSAGE =
