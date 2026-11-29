@@ -82,6 +82,7 @@ Use the roles and schemas the application declares.
 - Return an expression directly, and read every variable and parameter you declare. Prefix with `_` a parameter that
   callers must still pass.
 - Declare a variable that holds one literal `CONSTANT`.
+- Write each function body between `$$` quotes, never between single quotes.
 - A `WHEN OTHERS` handler re-raises the error, or puts `SQLERRM` and `SQLSTATE` in what it logs.
 - Give every function `SET search_path = ''` and a volatility: `IMMUTABLE`, `STABLE`, or `VOLATILE`. Name no schema in a
   search_path but `pg_catalog` and `pg_temp`, and qualify every other name.

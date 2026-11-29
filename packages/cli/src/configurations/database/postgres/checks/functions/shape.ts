@@ -1,9 +1,9 @@
 import type { Session } from '#cli/types/tools.ts';
 import { escapeRegExp } from '#cli/system/patterns.ts';
-import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { walkStatements } from '#cli/parsers/code/plpgsql.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
+import { listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { FunctionBody } from '#cli/types/configurations/database.ts';
 import { blankText, getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import { FUNCTION_SHAPE_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
@@ -13,8 +13,10 @@ import type { PlpgsqlCatch, PlpgsqlFunction, PlpgsqlVariable, PlpgsqlStatement }
 import {
     LITERAL_PATTERNS,
     OTHERS_CONDITION,
+    COMPILED_LANGUAGES,
     CAUGHT_ERROR_WORDS,
     LOST_ERROR_MESSAGE,
+    QUOTED_BODY_MESSAGE,
     FUNCTION_SHAPE_RULES,
     STRING_LITERAL_START,
     RAISE_EXCEPTION_LEVEL,
@@ -177,11 +179,29 @@ function listLostErrors(context: ShapeContext): CheckFinding[] {
         .toArray();
 }
 
+/**
+Report a function whose AS clause holds its body between single quotes. findFunctionBody finds a body only between
+dollar quotes, so neither the function checks nor SQLFluff read any other.
+*/
+function findQuotedBody({ migration, statement, language = '', body }: FunctionBody): CheckFinding[] {
+    const hasSource = listNodeFields(statement.fields.options, 'DefElem').some(({ defname }) => defname === 'as');
+    if (body !== undefined || !hasSource || COMPILED_LANGUAGES.has(language)) return [];
+    return [
+        {
+            file: migration.path,
+            ...getPosition(migration.text, statement.start),
+            rule: FUNCTION_SHAPE_RULES.quotedBody,
+            message: QUOTED_BODY_MESSAGE,
+        },
+    ];
+}
+
 async function checkFunctionShape(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const functions = await readFunctionBodies(session, planned, { frozen: false });
     return functions.flatMap((entry) => {
         const { plpgsql: parsed } = entry;
-        if (parsed === undefined) return [];
+        // Only a body between dollar quotes is parsed, so a quoted body never reaches the PL/pgSQL rules.
+        if (parsed === undefined) return findQuotedBody(entry);
         const texts = [
             ...walkStatements(parsed.body).flatMap(({ expressions }) => expressions),
             ...parsed.variables.flatMap(({ initial }) => (initial === undefined ? [] : [initial])),

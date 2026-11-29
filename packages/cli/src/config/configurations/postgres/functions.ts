@@ -38,6 +38,8 @@ export const TRANSACTION_CONTROL_KINDS: ReadonlySet<string> = new Set(['commit',
 
 // function-shape check
 export const CAUGHT_ERROR_WORDS = /(?<![\w$])(?:sqlerrm|sqlstate)(?![\w$])/iu;
+// The AS clause of a function in these languages names compiled code, such as an object file and a symbol, not a body.
+export const COMPILED_LANGUAGES: ReadonlySet<string> = new Set(['c', 'internal']);
 export const FUNCTION_SHAPE_RULES = {
     immediateReturn: 'immediate-return',
     copiedParameter: 'copied-parameter',
@@ -45,11 +47,13 @@ export const FUNCTION_SHAPE_RULES = {
     unusedVariable: 'unused-variable',
     unusedParameter: 'unused-parameter',
     lostError: 'lost-error',
+    quotedBody: 'quoted-body',
 } as const;
 export const LITERAL_PATTERNS = [/^[+-]?\d+(?:\.\d+)?$/u, /^E?'(?:[^']|'')*'$/iu, /^(?:true|false|null)$/iu] as const;
 export const LOST_ERROR_MESSAGE =
     'This WHEN OTHERS handler drops the error. Re-raise it, or put SQLERRM and SQLSTATE in what it logs or returns.';
 export const OTHERS_CONDITION = 'others';
+export const QUOTED_BODY_MESSAGE = 'Write the body between `$$` quotes, so that gspot and SQLFluff read it.';
 // PL/pgSQL gives RAISE EXCEPTION the error level 21, the one that ends the call.
 export const RAISE_EXCEPTION_LEVEL = 21;
 export const STRING_LITERAL_START = /^E?'/iu;

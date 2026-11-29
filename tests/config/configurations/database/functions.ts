@@ -134,6 +134,12 @@ EXCEPTION
 END $$;
 `,
     },
+    {
+        rule: 'quoted-body',
+        line: 1,
+        sql: "CREATE FUNCTION app.label(p int) RETURNS text LANGUAGE sql IMMUTABLE AS 'SELECT p::text';\n",
+        fixed: 'CREATE FUNCTION app.label(p int) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT p::text $$;\n',
+    },
 ] as const;
 export const SHAPE_PASSES = [
     {
@@ -160,6 +166,14 @@ EXCEPTION
         RAISE WARNING 'Failed: %', v_message;
 END $$;
 `,
+    },
+    {
+        name: 'a C function, whose AS clause names its object file and symbol',
+        sql: "CREATE FUNCTION app.add_one(int) RETURNS int LANGUAGE c STRICT AS '$libdir/app', 'add_one';\n",
+    },
+    {
+        name: 'a function with a SQL-standard body, which has no AS clause',
+        sql: 'CREATE FUNCTION app.one() RETURNS int LANGUAGE sql IMMUTABLE RETURN 1;\n',
     },
 ] as const;
 

@@ -127,15 +127,15 @@ summary = "Finds functions defined after the frozen migrations with `limits.sql.
 why = "A tiny function with one caller adds a name and a jump to read, and hides what the caller does."
 
 [[check]]
-example = "`v_valid := p_text ~* pattern; RETURN v_valid;` reports `immediate-return`. Write `RETURN p_text ~* pattern;`."
+example = "`v_valid := p_text ~* pattern; RETURN v_valid;` reports `immediate-return`. Write `RETURN p_text ~* pattern;`. `AS 'SELECT 1'` reports `quoted-body`. Write `AS $$ SELECT 1 $$`."
 files = { extensions = [".sql"] }
-help = "Apply the fix that the rule names, such as returning the expression directly or deleting the unread variable."
+help = "Apply the fix that the rule names, such as returning the expression directly, deleting the unread variable, or writing the body between `$$` quotes."
 level = "all"
 name = "function-shape"
 runs = "scope"
 stage = "commit"
-summary = "Checks the PL/pgSQL functions defined after the frozen migrations for a value assigned only to be returned, a copied parameter, a variable that holds one literal, an unread variable or parameter, and a WHEN OTHERS handler that drops the error."
-why = "Each of these adds names and steps that a reader has to follow, and a dropped error hides why the work failed."
+summary = "Checks the functions defined after the frozen migrations for a body between single quotes, and the PL/pgSQL ones for a value assigned only to be returned, a copied parameter, a variable that holds one literal, an unread variable or parameter, and a WHEN OTHERS handler that drops the error."
+why = "Each of these adds names and steps that a reader has to follow, a dropped error hides why the work failed, and gspot and SQLFluff skip a body between single quotes."
 
 [[check]]
 example = "`EXECUTE 'SELECT * FROM ' || p_table;` reports `dynamic-sql`. Write `EXECUTE format('SELECT * FROM %I', p_table);`."
