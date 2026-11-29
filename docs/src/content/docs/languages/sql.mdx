@@ -27,6 +27,18 @@ SQL statements inside each body, and reports their findings at their line and co
 the rules about indentation, blank lines, and references, because PL/pgSQL sets the indent and its variables look like
 unknown columns. `--fix` leaves a body unchanged, so fix its findings by hand.
 
+gspot drops the SQLFluff findings that misread valid Postgres:
+
+- `ANY`, `ARRAY`, `EXISTS`, `ALL`, and `SOME` before a bracket are keywords, so they stay upper case and keep their
+  space before the bracket.
+- `ST05` skips a `LATERAL` subquery that reads a row of its statement, which a common table expression cannot replace.
+- SQLFluff cannot parse `ROWS FROM`, so gspot drops the findings of that clause.
+- In a body, a query that fills variables or the function result, such as `SELECT ... INTO` or `RETURN QUERY`, needs no
+  column names. The gap where gspot blanks an `INTO` target draws no spacing finding.
+
+`new`, `old`, and the `tg_` names of a trigger function are identifiers, so a body writes them in lower case, as in
+`new.id`.
+
 When one folder holds another dialect, such as SQLite migrations beside a Postgres database, set the dialect in the
 [scope](/configure/monorepos/#settings-in-a-scope) of that folder:
 
@@ -70,6 +82,10 @@ reports a `SECURITY DEFINER` function that `PUBLIC` can run and an `EXECUTE` gra
 `all`, `postgres/grants` also reports every other function that `PUBLIC` can run, so each function revokes `EXECUTE`
 from `PUBLIC`.
 
+A procedure takes no volatility. A procedure that commits or rolls back takes no `SET` clause, because Postgres refuses
+transaction control beside one. A SQL function that the planner inlines takes no `SET` clause either, because the
+clause stops the inlining, so qualify every name in it instead.
+
 The `limits.sql` settings change these limits. Raising a size limit, or lowering `limits.sql.trivial_function_lines`,
 needs a reason:
 
@@ -83,7 +99,7 @@ because a new migration fixes what they report, with `ALTER FUNCTION`, `REVOKE`,
 
 ## Migration layout
 
-At level `all`, four checks hold each migration after `postgres.frozen_through` to one layout. `postgres/sections`
+At level `all`, six checks hold each migration after `postgres.frozen_through` to one layout. `postgres/sections`
 reads the banners that open its sections:
 
 ```sql
@@ -118,9 +134,36 @@ their table, and each run of revokes or grants by length, shortest first. A blan
 The action is `read`, `insert`, `update`, `delete`, or `manage` for `FOR ALL`, and `user` may stand for the
 `authenticated` role.
 
-`gspot check --fix` sorts the runs of revokes and grants, and breaks the lists. It writes a migration only when its
-statements stay the same. The other layout rules only report, because moving a statement to another section can leave
-behind the comment that explains it.
+`postgres/statement-layout` lays out the statements that SQLFluff leaves alone:
+
+- A trigger puts each clause on its own line, flush left, and a policy does too, with `FOR` and `TO` on one line.
+- A grant or a revoke names one object. It stands on one line when it fits `format.print_width`, and otherwise each
+  privilege starts its own line, with `ON` and the roles on the last line.
+- A `CHECK` stands on one line when it fits, and otherwise puts each condition on its own line with `AND` or `OR` first.
+- The `VALUES` of an `INSERT` start their own line, with one row per line, flush left.
+
+```sql
+CREATE TRIGGER trg_items_touch
+BEFORE UPDATE ON app.items
+FOR EACH ROW
+EXECUTE FUNCTION app.touch();
+
+CREATE POLICY reader_can_read_items ON app.items
+FOR SELECT TO reader
+USING (app.is_visible(owner_id));
+```
+
+`postgres/comment-layout` refills a comment line past `postgres.comment_width`, or past `format.print_width` without
+that setting. It deletes a bare `--` line inside a comment block. Outside function bodies, it puts a blank line before a
+comment that follows a line of code, unless that line ends with `(`:
+
+```shell
+gspot set postgres.comment_width 120
+```
+
+`gspot check --fix` sorts the runs of revokes and grants, lays out the lists, statements, and comments, and splits a
+grant on several objects. It writes a migration only when its statements stay the same. The other layout rules only
+report, because moving a statement to another section can leave behind the comment that explains it.
 
 ## Old settings and ignores
 
