@@ -151,6 +151,18 @@ ${BANNER_LINE}
 
 NOTIFY pgrst, 'reload schema';
 `;
+export const LOWERCASE_HEADER_SQL = `${BANNER_LINE}
+-- migration: 1_layout.sql
+${BANNER_LINE}
+-- purpose: Creates the schema of the app.
+${BANNER_LINE}
+
+${BANNER_LINE}
+-- Schema
+${BANNER_LINE}
+
+CREATE SCHEMA app;
+`;
 export const ORDERED_MIGRATION_SQL = `${BANNER_LINE}
 -- Migration: 1_layout.sql
 ${BANNER_LINE}
@@ -302,3 +314,7 @@ export const SECTION_CASES = [
         findings: [{ rule: 'misplaced-statement', text: 'CREATE SCHEMA' }],
     },
 ] as const;
+export const TITLE_CASE_SAMPLE = {
+    sql: `${BANNER_LINE}\n-- internal Functions: Text\n${BANNER_LINE}\n\nCREATE FUNCTION app.one() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;\n`,
+    message: 'Write this title as `Internal functions: Text`.',
+} as const;

@@ -11,7 +11,7 @@ import type {
 import {
     COMMENT_PREFIX,
     LINE_BREAK_GAP,
-    FILE_HEADER_TITLES,
+    FILE_HEADER_TITLE,
     MIGRATION_SECTIONS,
     SECTION_BANNER_LINE,
     SECTION_BANNER_PATTERN,
@@ -62,7 +62,7 @@ function readGroupBanners(text: string, group: readonly CommentLine[], firstStat
         const first = group[open + 1];
         if (close <= open + 1 || opening === undefined || closing === undefined || first === undefined) return [];
         const titles = group.slice(open + 1, close).map((line) => line.text.replace(COMMENT_PREFIX, ''));
-        const isHeader = FILE_HEADER_TITLES.some((title) => titles[0]?.startsWith(title) === true);
+        const isHeader = titles.slice(0, 1).some((title) => FILE_HEADER_TITLE.test(title));
         return [
             {
                 start: opening.start,

@@ -8,6 +8,8 @@ import {
     CHECKED_TABLE_SQL,
     ROLE_POLICIES_SQL,
     DATA_SECTIONS_SQL,
+    TITLE_CASE_SAMPLE,
+    LOWERCASE_HEADER_SQL,
     ORDERED_MIGRATION_SQL,
 } from '#tests/config/configurations/database/layout.ts';
 
@@ -15,6 +17,7 @@ const SETTINGS = buildSandboxSettings(['postgres'], { level: 'all' });
 
 test.each([
     { name: 'a migration in the order of its sections, with topics and a file header', sql: ORDERED_MIGRATION_SQL },
+    { name: 'a file header whose titles start in lower case', sql: LOWERCASE_HEADER_SQL },
     { name: 'the data sections after the grants', sql: DATA_SECTIONS_SQL },
     { name: 'check functions that a table needs, directly or through another one', sql: CHECKED_TABLE_SQL },
     { name: 'the policies of each role in the order of their tables', sql: ROLE_POLICIES_SQL },
@@ -32,6 +35,17 @@ test.each([...SECTION_CASES])('sections reports $name', async ({ sql, findings: 
             line: sql.split('\n').findIndex((line) => line.includes(text)) + 1,
         })),
     );
+});
+
+test('sections tells how to write a title that names a section in another case', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': SETTINGS,
+        'migrations/1_layout.sql': TITLE_CASE_SAMPLE.sql,
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'postgres/sections');
+    expect(findings.map(({ rule, message }) => ({ rule, message }))).toStrictEqual([
+        { rule: 'section-banner', message: TITLE_CASE_SAMPLE.message },
+    ]);
 });
 
 test('sections skips the frozen migrations', async () => {

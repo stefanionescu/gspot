@@ -141,7 +141,7 @@ const SECTION_ORDER =
 export const SECTION_EXPLANATIONS = {
     [SECTION_RULES.banner]: {
         description:
-            'Each section of a migration opens with a banner: a line of `--` and 76 `=`, one title line, and the same line again. The title names a section, with `: <topic>` after it for a topic.',
+            'Each section of a migration opens with a banner: a line of `--` and 76 `=`, one title line, and the same line again. The title names a section in the case of the list below, with `: <topic>` after it for a topic. The titles of the file header, `Migration:` and `Purpose:`, may take any case.',
         why: 'The same banners in every migration let a reader find the tables, the functions, or the grants of any file at once.',
         fix: `Write the banner lines as \`--\`, a space, and 76 \`=\`, and title the banner with one of: ${SECTION_ORDER}.`,
         example: '`-- API functions` between two banner lines reports `section-banner`. Title it `-- RPC functions`.',

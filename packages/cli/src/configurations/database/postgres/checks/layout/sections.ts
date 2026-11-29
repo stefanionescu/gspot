@@ -38,6 +38,7 @@ import {
     PREAMBLE_STATEMENTS,
     BANNER_TITLE_MESSAGE,
     ROW_SECURITY_SUBTYPES,
+    SECTION_TOPIC_SEPARATOR,
 } from '#cli/config/configurations/postgres/sections.ts';
 
 type Sections = readonly MigrationSectionName[] | undefined;
@@ -83,16 +84,28 @@ const SECTION_READERS: SqlStatementVisitors<Sections> = {
     NotifyStmt: ({ fields }) => (fields.conditionname === DATA_API_CHANNEL ? PLACED_SECTIONS.dataApi : undefined),
 };
 
+/**
+Format the message for a banner title that names no section. A title whose section name differs from one only in case
+gets the title to write, with its topic kept.
+*/
+function formatTitleMessage(title: string): string {
+    const split = title.indexOf(SECTION_TOPIC_SEPARATOR);
+    const name = split === -1 ? title : title.slice(0, split);
+    const section = MIGRATION_SECTIONS.find((other) => other.toLowerCase() === name.toLowerCase());
+    if (section !== undefined && section !== name)
+        return `Write this title as \`${section}${title.slice(name.length)}\`.`;
+    return `This title names no section of a migration. Use ${formatNameList(MIGRATION_SECTIONS, 'disjunction')}, with ": <topic>" after it for a topic.`;
+}
+
 function listBannerFindings(migration: Migration, layout: MigrationLayout): CheckFinding[] {
     const titled = new Set(layout.sections.map(({ banner }) => banner));
-    const unknown = `This title names no section of a migration. Use ${formatNameList(MIGRATION_SECTIONS, 'disjunction')}, with ": <topic>" after it for a topic.`;
     return layout.banners
         .filter(({ header }) => !header)
         .flatMap((banner) => {
             const at = { file: migration.path, line: banner.line, rule: SECTION_RULES.banner };
             let title: string | undefined;
             if (banner.titles.length !== 1) title = BANNER_TITLE_MESSAGE;
-            else if (!titled.has(banner)) title = unknown;
+            else if (!titled.has(banner)) title = formatTitleMessage(banner.titles[0] ?? '');
             return [
                 ...(banner.valid ? [] : [{ ...at, message: BANNER_LINE_MESSAGE }]),
                 ...(title === undefined ? [] : [{ ...at, message: title }]),

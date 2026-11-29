@@ -5,7 +5,8 @@ export const CHECK_FUNCTIONS_SECTION = 'Check functions';
 export const COMMENT_PREFIX = /^--[ \t]?/u;
 export const CRON_SCHEMA = 'cron';
 export const DATA_API_CHANNEL = 'pgrst';
-export const FILE_HEADER_TITLES = ['Migration:', 'Purpose:'] as const;
+// The first title of a banner of the file header, in any case.
+export const FILE_HEADER_TITLE = /^(?:Migration|Purpose):/iu;
 export const MIGRATION_SECTIONS = [
     'Extensions',
     'Schema',
