@@ -116,6 +116,9 @@ export type LayoutFormat = { width: number; unit: string };
 // and the text that it writes there.
 export type LayoutEdit = { rule: string; message: string; range: TextRange; form: string };
 
+// A finding of a layout check: an edit, or a fault at a range of the migration text that no edit fixes.
+export type LayoutFinding = Omit<LayoutEdit, 'form'> & Partial<Pick<LayoutEdit, 'form'>>;
+
 // How the guard of a layout fix compares the statements before and after: in the same order, in any order, or in the
 // same order with the line comments and the white space of the bodies of functions and DO blocks left out.
 export type RewriteCompare = 'same' | 'reordered' | 'comments';

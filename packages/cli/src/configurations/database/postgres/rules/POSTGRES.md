@@ -134,6 +134,7 @@ three comment lines:
   and `TO` on one line, `USING`, and `WITH CHECK`.
 - Grant or revoke on one object per statement. Write a grant on one line when it fits the print width. Otherwise,
   start each privilege on its own line, flush left, with `ON` and the roles on the last line.
+- Put a comment about a trigger, a policy, or a grant above the statement, not inside it.
 - Write a `CHECK` on one line when it fits the print width. Otherwise, end the line with `CHECK (`, put each condition
   on its own line one step deeper with `AND` or `OR` first, and close with `)` at the indent of the opening line.
 - Start the `VALUES` of an `INSERT` on their own line. Keep one row beside `VALUES`, or put several rows one per line,

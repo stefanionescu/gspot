@@ -7,7 +7,7 @@ import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { COMMENT_LAYOUT_CASES, COMMENT_LAYOUT_PASSES } from '#tests/config/configurations/database/statements.ts';
+import { COMMENT_LAYOUT_CASES, COMMENT_LAYOUT_PASSES } from '#tests/config/configurations/database/comments.ts';
 
 const SETTINGS = buildSandboxSettings(['postgres'], { level: 'all', tables: '[postgres]\ncomment_width = 40\n' });
 const MIGRATION = 'migrations/1_change.sql';

@@ -1,8 +1,9 @@
+import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import type { CheckCode } from '#cli/types/engine/run.ts';
 import { canLayOut } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
-import type { Migration, LayoutEdit, LayoutFormat } from '#cli/types/configurations/database.ts';
 import { listValuesEdits } from '#cli/configurations/database/postgres/checks/layout/value-rows.ts';
 import { listCheckEdits } from '#cli/configurations/database/postgres/checks/layout/check-constraints.ts';
+import type { Migration, LayoutEdit, LayoutFormat, LayoutFinding } from '#cli/types/configurations/database.ts';
 import { STATEMENT_LAYOUT_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 
 import {
@@ -14,6 +15,12 @@ import {
     readLayoutFormat,
     reportLayoutEdits,
 } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
+import {
+    COMMENT_TOKENS,
+    STATEMENT_CLAUSES,
+    STATEMENT_LAYOUT_RULES,
+    STATEMENT_COMMENT_MESSAGE,
+} from '#cli/config/configurations/postgres/layout.ts';
 
 /**
 List the edits that split a grant on several objects. They run before the other edits, which lay out each grant.
@@ -37,12 +44,36 @@ function listLayoutEdits(migration: Migration, format: LayoutFormat): LayoutEdit
     ]);
 }
 
+/**
+Report each comment inside a trigger, a policy, or a grant, which keeps the statement out of the layout fix. A
+statement with a string that spans lines stays out of the fix without its comments too, so it draws no finding.
+*/
+function listCommentFindings(migration: Migration): LayoutFinding[] {
+    return migration.statements.flatMap((statement) => {
+        if (STATEMENT_CLAUSES[statement.kind] === undefined && statement.kind !== 'GrantStmt') return [];
+        const source = migration.text.slice(statement.start, statement.end);
+        const tokens = listSqlTokens(source).toArray();
+        const isSpread = tokens.some(
+            ({ kind, start, end }) => !COMMENT_TOKENS.has(kind) && source.slice(start, end).includes('\n'),
+        );
+        if (isSpread) return [];
+        return tokens
+            .filter(({ kind }) => COMMENT_TOKENS.has(kind))
+            .map(({ start, end }) => ({
+                rule: STATEMENT_LAYOUT_RULES.comment,
+                message: STATEMENT_COMMENT_MESSAGE,
+                range: { start: statement.start + start, end: statement.start + end },
+            }));
+    });
+}
+
 export const POSTGRES_STATEMENT_LAYOUT_CHECKS: Readonly<Record<string, CheckCode>> = {
     'postgres/statement-layout': {
         check: (session, planned) =>
             reportLayoutEdits(session, planned, (migration) => [
                 ...listSplitEdits(migration),
                 ...listLayoutEdits(migration, readLayoutFormat(planned)),
+                ...listCommentFindings(migration),
             ]),
         // The split runs first, and the second pass lays out each grant that it writes.
         fix: (session, planned) =>

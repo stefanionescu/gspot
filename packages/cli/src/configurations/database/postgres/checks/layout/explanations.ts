@@ -55,7 +55,7 @@ export const STATEMENT_LAYOUT_EXPLANATIONS = {
         description:
             'A trigger puts each clause on its own line, flush left: the name, the timing and events with `ON` and the table, then `FROM`, the deferral, `REFERENCING`, `FOR EACH ROW`, `WHEN`, and `EXECUTE FUNCTION`.',
         why: 'One clause per line shows when a trigger fires and what it runs at a glance, and SQLFluff refuses the clause lines indented.',
-        fix: 'Run `gspot check --fix`, which puts each clause on its own line at the indent of the statement. A trigger that holds a comment keeps its layout.',
+        fix: 'Run `gspot check --fix`, which puts each clause on its own line at the indent of the statement. A trigger that holds a comment keeps its layout, and `statement-comment` reports the comment.',
         example:
             '`CREATE TRIGGER trg_items_touch BEFORE UPDATE ON app.items FOR EACH ROW EXECUTE FUNCTION app.touch();` reports `trigger-layout`.',
     },
@@ -63,9 +63,17 @@ export const STATEMENT_LAYOUT_EXPLANATIONS = {
         description:
             'A policy puts each clause on its own line, flush left: `CREATE POLICY` with `ON` and the table, then `AS`, `FOR` and `TO` on one line, `USING`, and `WITH CHECK`.',
         why: 'One clause per line shows who a policy serves and what it checks at a glance, and a change to one expression touches its own lines.',
-        fix: 'Run `gspot check --fix`, which puts each clause on its own line at the indent of the statement, and keeps the lines inside its brackets. A policy that holds a comment keeps its layout.',
+        fix: 'Run `gspot check --fix`, which puts each clause on its own line at the indent of the statement, and keeps the lines inside its brackets. A policy that holds a comment keeps its layout, and `statement-comment` reports the comment.',
         example:
             '`CREATE POLICY reader_can_read_items ON app.items FOR SELECT TO reader USING (true);` reports `policy-layout`.',
+    },
+    [STATEMENT_LAYOUT_RULES.comment]: {
+        description:
+            'A trigger, a policy, or a grant holds no comment between its first and its last word. A statement with a string that spans lines keeps its layout and draws no finding.',
+        why: 'The fix moves the clauses of a statement and cannot tell which clause a comment belongs to, so it leaves a statement with a comment as it is.',
+        fix: 'Move the comment above the statement, then run `gspot check --fix` to lay the statement out.',
+        example:
+            '`CREATE TRIGGER trg_items_touch BEFORE UPDATE ON app.items -- Keeps updated_at.\nFOR EACH ROW EXECUTE FUNCTION app.touch();` reports `statement-comment`.',
     },
     [STATEMENT_LAYOUT_RULES.grantTarget]: {
         description: 'A grant or a revoke names one object, so a grant on two tables becomes two grants.',

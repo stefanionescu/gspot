@@ -112,8 +112,11 @@ export const VALUES_LAYOUT_MESSAGE =
 export const VALUES_WORD = /\bVALUES\b/iu;
 const POLICY_LAYOUT_MESSAGE =
     'Put each clause of this policy on its own line, flush left, with FOR and TO on one line.';
+export const STATEMENT_COMMENT_MESSAGE =
+    'Move this comment above the statement, so that gspot can lay the statement out.';
 export const STATEMENT_LAYOUT_RULES = {
     check: 'check-layout',
+    comment: 'statement-comment',
     grantLayout: 'grant-layout',
     grantTarget: 'grant-object',
     policy: 'policy-layout',

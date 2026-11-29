@@ -11,8 +11,14 @@ import type { CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import type { SqlFile, SqlStatement, SqlNodeFields } from '#cli/types/parsers.ts';
 import { POSITION_KEYS, WHITESPACE_RUN } from '#cli/config/configurations/postgres/layout.ts';
 import { parseSqlFile, listSqlTokens, findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
-import type { Migration, LayoutEdit, LayoutFormat, RewriteCompare } from '#cli/types/configurations/database.ts';
 
+import type {
+    Migration,
+    LayoutEdit,
+    LayoutFormat,
+    LayoutFinding,
+    RewriteCompare,
+} from '#cli/types/configurations/database.ts';
 import {
     extractForwardText,
     readParsedMigrations,
@@ -129,21 +135,22 @@ export function readLineIndent(text: string, offset: number): string {
 }
 
 /**
-Report the edits of a layout fix in the migrations after the frozen ones, each as a fixable finding where it starts.
+Report the findings of a layout check in the migrations after the frozen ones, each where it starts. An edit is a
+fixable finding, and a finding without a form has no fix.
 */
 export async function reportLayoutEdits(
     session: Session,
     planned: PlannedCheck,
-    listEdits: (migration: Migration) => LayoutEdit[],
+    listFindings: (migration: Migration) => LayoutFinding[],
 ): Promise<CheckFinding[]> {
     const migrations = listUnfrozenMigrations(await readParsedMigrations(session, planned), planned);
     return migrations.flatMap((migration) =>
-        listEdits(migration).map(({ range, rule, message }) => ({
+        listFindings(migration).map(({ range, rule, message, form }) => ({
             file: migration.path,
             ...getPosition(migration.text, range.start),
             rule,
             message,
-            fixable: true,
+            ...(form !== undefined && { fixable: true }),
         })),
     );
 }

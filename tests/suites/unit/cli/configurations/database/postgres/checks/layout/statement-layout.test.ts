@@ -7,7 +7,12 @@ import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { STATEMENT_LAYOUT_CASES, STATEMENT_LAYOUT_PASSES } from '#tests/config/configurations/database/statements.ts';
+
+import {
+    STATEMENT_LAYOUT_CASES,
+    STATEMENT_COMMENT_CASES,
+    STATEMENT_LAYOUT_PASSES,
+} from '#tests/config/configurations/database/statements.ts';
 
 const SETTINGS = buildSandboxSettings(['postgres'], { level: 'all', tables: '[format]\nprint_width = 80\n' });
 const MIGRATION = 'migrations/1_change.sql';
@@ -28,4 +33,19 @@ test.each([...STATEMENT_LAYOUT_CASES])('statement-layout reports and fixes $name
 test.each([...STATEMENT_LAYOUT_PASSES])('statement-layout passes $name', async ({ sql }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': SETTINGS, [MIGRATION]: sql });
     expect(await runSandboxCheck(sandbox.path, 'postgres/statement-layout')).toStrictEqual([]);
+});
+
+test.each([...STATEMENT_COMMENT_CASES])('statement-layout reports $name, without a fix', async ({ sql, comment }) => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': SETTINGS, [MIGRATION]: sql });
+    const findings = await runSandboxCheck(sandbox.path, 'postgres/statement-layout');
+    const lines = sql.split('\n');
+    const index = lines.findIndex((text) => text.includes(comment));
+    expect(findings.map(({ rule, line, column, fixable }) => ({ rule, line, column, fixable }))).toStrictEqual([
+        {
+            rule: 'statement-comment',
+            line: index + 1,
+            column: (lines[index] ?? '').indexOf(comment) + 1,
+            fixable: false,
+        },
+    ]);
 });
