@@ -51,11 +51,21 @@ test("Squawk uses each scope's assume_in_transaction setting", async () => {
 
 test('the migration layout fixes write SQL that SQLFluff accepts', async () => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['postgres'], { level: 'all', tables: '[format]\nprint_width = 80\n' }),
+        'gspot.toml': buildSandboxSettings(['postgres'], {
+            level: 'all',
+            tables: '[format]\nprint_width = 140\n\n[postgres]\ncomment_width = 120\n',
+        }),
         'migrations/1_layout.sql': LAYOUT_UNFIXED_SQL,
     });
     await runGspotStep({ root: sandbox.path, run: spawnGspot }, ['install']);
-    const only = ['--only', 'postgres/list-layout,postgres/grant-order,sql/sqlfluff', '--json'];
+    const checks = [
+        'postgres/statement-layout',
+        'postgres/grant-order',
+        'postgres/list-layout',
+        'postgres/comment-layout',
+        'sql/sqlfluff',
+    ];
+    const only = ['--only', checks.join(','), '--json'];
     await spawnGspot(sandbox.path, ['check', '--fix', ...only]);
     expect(await readFile(join(sandbox.path, 'migrations/1_layout.sql'), 'utf8')).toBe(LAYOUT_FIXED_SQL);
     const checked = await spawnGspot(sandbox.path, ['check', ...only]);

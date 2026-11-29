@@ -54,22 +54,102 @@ export const NPM_PROJECT_ROOT_PACKAGE = {
 export const NPM_REGISTRY_TOKEN = 'synthetic-package-install-token';
 
 // postgres layout
-const LAYOUT_BANNER = `-- ${'='.repeat(76)}\n-- Grants\n-- ${'='.repeat(76)}\n\n`;
-export const LAYOUT_FIXED_SQL = `${LAYOUT_BANNER}GRANT INSERT (
-    id,
-    name,
-    price,
-    created_at,
-    updated_at
-) ON TABLE app.items TO editor;
+const LAYOUT_LINE = `-- ${'='.repeat(76)}`;
+export const LAYOUT_FIXED_SQL = `${LAYOUT_LINE}
+-- Tables
+${LAYOUT_LINE}
 
+CREATE TABLE app.items (
+    id BIGINT PRIMARY KEY,
+    title TEXT NOT NULL,
+    price NUMERIC CHECK (price > 0 AND price < 1000),
+    description TEXT
+);
+CREATE TABLE app.orders (id BIGINT PRIMARY KEY);
+
+${LAYOUT_LINE}
+-- Triggers
+${LAYOUT_LINE}
+
+CREATE TRIGGER trg_items_touch
+BEFORE UPDATE ON app.items
+FOR EACH ROW
+EXECUTE FUNCTION app.touch();
+
+${LAYOUT_LINE}
+-- Row Level Security
+${LAYOUT_LINE}
+
+CREATE POLICY reader_can_read_items ON app.items
+FOR SELECT TO reader
+USING (TRUE);
+
+${LAYOUT_LINE}
+-- Grants
+${LAYOUT_LINE}
+
+GRANT SELECT ON TABLE app.items TO reader;
+GRANT SELECT ON TABLE app.orders TO reader;
+GRANT INSERT (id, title, price, description),
+UPDATE (title, price, description),
+DELETE
+ON TABLE app.items TO editor_with_a_long_role_name_for_items;
 REVOKE ALL ON FUNCTION app.a() FROM public;
 REVOKE ALL ON FUNCTION app.longer_name() FROM public;
+
+${LAYOUT_LINE}
+-- Rows
+${LAYOUT_LINE}
+
+-- These rows seed the items that the tests read, and this comment runs past the comment width of one hundred and
+-- twenty.
+INSERT INTO app.items (id, title, price)
+VALUES
+(1, 'one', 10),
+(2, 'two', 20);
 `;
-export const LAYOUT_UNFIXED_SQL = `${LAYOUT_BANNER}GRANT INSERT (id, name, price, created_at, updated_at) ON TABLE app.items TO editor;
+export const LAYOUT_UNFIXED_SQL = `${LAYOUT_LINE}
+-- Tables
+${LAYOUT_LINE}
 
+CREATE TABLE app.items (
+    id BIGINT PRIMARY KEY,
+    title TEXT NOT NULL,
+    price NUMERIC CHECK (
+        price > 0
+        AND price < 1000
+    ),
+    description TEXT
+);
+CREATE TABLE app.orders (id BIGINT PRIMARY KEY);
+
+${LAYOUT_LINE}
+-- Triggers
+${LAYOUT_LINE}
+
+CREATE TRIGGER trg_items_touch BEFORE UPDATE ON app.items FOR EACH ROW EXECUTE FUNCTION app.touch();
+
+${LAYOUT_LINE}
+-- Row Level Security
+${LAYOUT_LINE}
+
+CREATE POLICY reader_can_read_items ON app.items FOR SELECT TO reader USING (TRUE);
+
+${LAYOUT_LINE}
+-- Grants
+${LAYOUT_LINE}
+
+GRANT SELECT ON TABLE app.items, app.orders TO reader;
+GRANT INSERT (id, title, price, description), UPDATE (title, price, description), DELETE ON TABLE app.items TO editor_with_a_long_role_name_for_items;
 REVOKE ALL ON FUNCTION app.longer_name() FROM public;
 REVOKE ALL ON FUNCTION app.a() FROM public;
+
+${LAYOUT_LINE}
+-- Rows
+${LAYOUT_LINE}
+
+-- These rows seed the items that the tests read, and this comment runs past the comment width of one hundred and twenty.
+INSERT INTO app.items (id, title, price) VALUES (1, 'one', 10), (2, 'two', 20);
 `;
 
 // secrets
