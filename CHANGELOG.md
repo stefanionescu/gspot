@@ -1,5 +1,115 @@
 # Changelog
 
+## 0.4.7
+
+gspot 0.4.7 stops reporting valid Postgres that SQLFluff misreads, and asks procedures and inlined SQL functions only
+for what Postgres allows. The new check `sql/keywords` reads the PL/pgSQL keywords that SQLFluff cannot see. At level
+`all`, two new checks hold the statements and the comments of a migration to one layout, and `gspot check --fix` writes
+it. `@gspothq/eslint-plugin` stays at 0.3.2.
+
+### Breaking changes
+
+Checks that newly fail at every level:
+
+- `sql/keywords` is new, and reads SQL files under the `postgres` dialect. Run `gspot check --fix`, which writes every
+  form that it reports. (2e34817, a188b29)
+    - `keyword-case` and `type-case` report a PL/pgSQL keyword or a built-in type in lower case, in the body of a
+      function or of a DO block.
+    - `keyword-case` and `keyword-bracket` report `ANY`, `ALL`, `SOME`, `EXISTS`, `NOT`, `DISTINCT`, or `ARRAY` before
+      a bracket in lower case, or with the wrong space. `ARRAY` takes no space before its bracket, and the others
+      take one.
+    - `special-name` reports a PL/pgSQL name in mixed case, such as `New` or `Tg_Op`.
+- `sql/sqlfluff` also lints the expressions of a PL/pgSQL body: each `IF` condition, assignment, and `RAISE` argument.
+  It reads the body of a DO block as it reads a function body. `--fix` leaves a body as it is, so fix those findings
+  by hand. (2e34817, a188b29)
+- `postgres/definer-search-path` reports a `SECURITY DEFINER` function whose `search_path` comes `FROM CURRENT`, or
+  names `public` or `"$user"`. Set `search_path = ''` and qualify every name in the function. (97f3727)
+
+Checks that newly fail at level `all`:
+
+- `postgres/function-declarations` reports a `search_path` that names a schema other than `pg_catalog` and `pg_temp`.
+  Set `search_path = ''`. (97f3727)
+- `postgres/function-shape` reports the rule `quoted-body` for a function whose body stands between single quotes.
+  gspot and SQLFluff read a body only between dollar quotes, so write it as `AS $$ ... $$`. (651cd79)
+- `postgres/list-layout` reports a list that breaks across lines and fits on one line. `gspot check --fix` joins it.
+  (d7d21be)
+- `postgres/statement-layout` is new. `gspot check --fix` writes each layout but the last one. (7583acf, 3853d33,
+  719dc33, f14226d, acf8fdb)
+    - `trigger-layout` and `policy-layout` ask for each clause of a trigger or a policy on its own line, flush left.
+    - `grant-object` asks for one grant for each object. `grant-layout` joins a grant that fits on one line, and breaks
+      a longer one by privilege.
+    - `check-layout` joins a `CHECK` that fits on one line, and breaks a longer one by condition.
+    - `values-layout` asks for one row of `VALUES` on each line.
+    - `statement-comment` reports a comment inside a trigger, a policy, or a grant, which keeps the statement out of
+      its layout. Move the comment above the statement.
+- `postgres/comment-layout` is new, and `gspot check --fix` writes all of it. (0c9b455, ced398f, a188b29)
+    - `comment-width` reports a comment line past `postgres.comment_width`. The fix refills its paragraph.
+    - `comment-space` reports a comment whose text starts right after `--`.
+    - `empty-comment-line` reports a bare `--` line between two comment lines.
+    - `comment-spacing` reports a comment that follows a line of code, between two statements, without a blank line.
+
+The new setting `postgres.comment_width` takes a width from 40 to 400. Without it, the comments take the print width of
+SQL files. Both new layout checks read only the migrations after `postgres.frozen_through`.
+
+### Highlights
+
+#### Findings that gspot no longer reports
+
+`sql/sqlfluff` drops these findings on valid Postgres:
+
+- CP03, LT01, and LT06 on `ANY`, `ARRAY`, `EXISTS`, `ALL`, `SOME`, `NOT`, and `DISTINCT` before a bracket, which
+  SQLFluff reads as function calls. `sql/keywords` checks them instead. (c037d21, 2e34817)
+- ST05 on a `LATERAL` subquery that reads a table named before it, which no CTE can replace. (49db971, 2e34817)
+- The findings of a `ROWS FROM` clause, which SQLFluff cannot parse. (a2db22e, 2e34817)
+- AM04, AL03, and AL08 on a query in a function body that fills variables or the function result by position, and
+  LT01 where its `INTO` target stood. (76886cb, 10b8bd1)
+- AL03 and AL08 in a branch after `UNION`, `INTERSECT`, or `EXCEPT` and in the `SELECT` of an `INSERT`, and CP05 on a
+  type with a schema before it. (2e34817)
+- CP02 on `NEW`, `OLD`, `FOUND`, `SQLERRM`, `SQLSTATE`, and the `TG_` names, which pass in upper case and in lower
+  case. (5704fd9, 2e34817)
+
+`postgres/function-declarations` no longer asks for what Postgres refuses or what costs speed:
+
+- A procedure takes no volatility, and a procedure that commits or rolls back takes no `SET` clause. (82dfde2)
+- A SQL function that the planner inlines takes no `SET search_path`, because a `SET` clause stops the inlining. A
+  function with any other `SET` clause is not inlined, so it still needs one. (28f51d3, 6acb227, 86af111)
+- A function with a SQL-standard body, written with `BEGIN ATOMIC` or `RETURN`, takes no `SET search_path`. Postgres
+  resolves its names when it creates the function. (70ec8c7)
+
+`postgres/sections` matches the titles of the file header in any case, and names the title to write for a banner
+whose title differs from a section only in case. (6e8a93b)
+
+#### Fixers
+
+- `gspot check --fix` lays out the triggers, policies, grants, `CHECK` constraints, `VALUES`, and comments of a
+  migration, joins the lists that fit, and writes the keywords of `sql/keywords`.
+  (7583acf, 3853d33, 719dc33, f14226d, 0c9b455, d7d21be, 2e34817)
+- A layout fix leaves a migration alone where an `[[ignore]]` record accepts its rule. (a35abcb)
+- A layout fix keeps the CRLF line ends of a file that has them, and no width rule counts the carriage return.
+  (a188b29)
+- The fixes of 0.4.6 refused a whole migration when an edit moved an `ARRAY`, an `IN` list, or a name. They now
+  compare the statements without any source offset. (ec9bdd3)
+- `postgres/list-layout` nests square brackets, so it no longer splits a parameter whose default is an `ARRAY`.
+  (5a5a7a5)
+
+#### Rules for coding agents
+
+- `SQL.md` names the case of the PL/pgSQL keywords and the space before a bracket. (2e34817)
+- `POSTGRES.md` names the layout of triggers, policies, grants, `CHECK` constraints, `VALUES`, and comments. It also
+  names the `search_path` values, and the exceptions for procedures and inlined SQL functions. (7583acf, 3853d33,
+  719dc33, f14226d, 0c9b455, 97f3727, 82dfde2, 28f51d3)
+
+#### Docs
+
+- The SQL page describes `sql/keywords`, the expressions that SQLFluff lints in a body, the `search_path` values, the
+  exceptions of the function checks, and the layout of statements and comments. (796b7c6, e530b97)
+
+### Development
+
+This repository runs gspot 0.4.6. One integration test lays out a migration with every fix and passes SQLFluff. The
+test samples mirror the source tree, and a sample of three lines or more reads as its file does. (7c2fe94, 1b6c066,
+f556fca, 13f2e6e)
+
 ## 0.4.6
 
 gspot 0.4.6 reads the functions of Postgres migrations. The `postgres` configuration checks their size and shape,
