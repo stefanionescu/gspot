@@ -114,6 +114,12 @@ export const STATEMENT_LAYOUT_CASES = [
         fixed: 'GRANT INSERT (id, name, price),\nUPDATE (name, price),\nDELETE\nON TABLE app.items TO editor;\n',
     },
     {
+        name: 'a grant whose comment after it passes the print width',
+        sql: 'GRANT SELECT, INSERT ON TABLE app.items TO editor; -- Editors write the items of the shop.\n',
+        rules: ['grant-layout'],
+        fixed: 'GRANT SELECT,\nINSERT\nON TABLE app.items TO editor; -- Editors write the items of the shop.\n',
+    },
+    {
         name: 'a short grant across lines',
         sql: 'GRANT SELECT\n    ON TABLE app.items\n    TO reader;\n',
         rules: ['grant-layout'],

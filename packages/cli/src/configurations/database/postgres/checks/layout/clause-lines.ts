@@ -71,12 +71,15 @@ function listGrantStarts(top: string): number[] {
 
 /**
 Lay out a grant on one line when it fits the print width, and otherwise with each privilege on its own line and ON with
-the roles on the last line.
+the roles on the last line. The width counts the text before the grant on its first line, and the semicolon and the text
+after the grant, such as a comment, on its last line.
 */
 function layOutGrant(text: string, statement: SqlStatement, format: LayoutFormat): LayoutEdit[] {
     const source = text.slice(statement.start, statement.end);
-    const width = readLineIndent(text, statement.start).length + joinSqlText(source).length + ';'.length;
-    const isJoined = width <= format.width;
+    const lineStart = text.lastIndexOf('\n', statement.start - 1) + 1;
+    const lineEnd = text.indexOf('\n', statement.end);
+    const rest = text.slice(statement.end, lineEnd === -1 ? text.length : lineEnd).trimEnd();
+    const isJoined = statement.start - lineStart + joinSqlText(source).length + rest.length <= format.width;
     const form = writeClauseLines(text, statement, isJoined ? [] : listGrantStarts(coverNestedText(source)));
     if (form === source) return [];
     const message = isJoined ? GRANT_LAYOUT_MESSAGES.joined : GRANT_LAYOUT_MESSAGES.broken;

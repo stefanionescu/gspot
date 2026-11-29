@@ -53,7 +53,7 @@ function layOutCheck(text: string, constraint: CheckConstraint, format: LayoutFo
     const keyword = `${text.slice(start, open).trimEnd()} (`;
     const written = text.slice(open + 1, close);
     const joined = `${keyword}${joinSqlText(written)})`;
-    const rest = text.slice(close + 1, lineEnd === -1 ? text.length : lineEnd);
+    const rest = text.slice(close + 1, lineEnd === -1 ? text.length : lineEnd).trimEnd();
     const isJoined = start - lineStart + joined.length + rest.length <= format.width;
     const indent = readLineIndent(text, start);
     const deeper = `${indent}${format.unit}`;
