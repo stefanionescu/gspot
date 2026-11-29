@@ -46,6 +46,12 @@ export const LIST_LAYOUT_CASES = [
         fixed: "CREATE FUNCTION app.label(\n    p_id uuid,\n    p_sort text DEFAULT 'recent'\n) RETURNS text LANGUAGE sql AS $$ SELECT p_sort $$;\n",
     },
     {
+        name: 'parameters with an ARRAY default that holds a comma',
+        sql: 'CREATE FUNCTION app.pick(p_ids integer[] DEFAULT ARRAY[1, 2], p_name text) RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;\n',
+        lines: [1],
+        fixed: 'CREATE FUNCTION app.pick(\n    p_ids integer[] DEFAULT ARRAY[1, 2],\n    p_name text\n) RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;\n',
+    },
+    {
         name: 'argument types packed in a revoke past the print width',
         sql: 'REVOKE ALL ON FUNCTION app.due(\n    timestamptz, timestamptz\n) FROM public;\n',
         lines: [1],

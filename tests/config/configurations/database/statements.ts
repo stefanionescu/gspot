@@ -182,6 +182,12 @@ export const STATEMENT_LAYOUT_CASES = [
         fixed: "INSERT INTO app.items (id, name, note)\nVALUES (\n    1,\n    'one',\n    'a note that is long enough to pass the print width of the file'\n);\n",
     },
     {
+        name: 'one row past the print width, whose ARRAY keeps its commas',
+        sql: "INSERT INTO app.items (id, tags, note) VALUES (1, ARRAY['alpha', 'beta', 'gamma', 'delta'], 'a note long enough to push this row past the width of the file');\n",
+        rules: ['values-layout'],
+        fixed: "INSERT INTO app.items (id, tags, note)\nVALUES (\n    1,\n    ARRAY['alpha', 'beta', 'gamma', 'delta'],\n    'a note long enough to push this row past the width of the file'\n);\n",
+    },
+    {
         name: 'a long row among short ones, before ON CONFLICT',
         sql: "INSERT INTO app.items (id, name, note) VALUES (1, 'one', 'short'), (2, 'two', 'a note that is long enough to pass the print width of the migration file'), (3, 'three', 'short') ON CONFLICT (id) DO NOTHING;\n",
         rules: ['values-layout'],

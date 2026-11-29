@@ -6,7 +6,7 @@ import type { LayoutEdit, LayoutFormat, StatementClauses } from '#cli/types/conf
 import {
     joinSqlText,
     coverNestedText,
-    collapseOutsideParentheses,
+    collapseOutsideBrackets,
 } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 import {
     GRANT_ON,
@@ -49,7 +49,7 @@ function writeClauseLines(text: string, statement: SqlStatement, starts: readonl
         .slice(0, -1)
         .map((start, index) => {
             const from = readLineIndent(text, statement.start + start);
-            return collapseOutsideParentheses(source.slice(start, bounds[index + 1]).trim())
+            return collapseOutsideBrackets(source.slice(start, bounds[index + 1]).trim())
                 .split('\n')
                 .map((line, lineIndex) =>
                     lineIndex > 0 && line.startsWith(from) ? `${indent}${line.slice(from.length)}` : line,

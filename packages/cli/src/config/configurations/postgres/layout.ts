@@ -69,7 +69,10 @@ export const LIST_PARENTHESES: Readonly<Record<string, 'all' | 'first'>> = {
 };
 
 // masked text
-export const BRACKET_SPACING = /[()]|\s+/gu;
+export const BRACKET_SPACING = /[()[\]]|\s+/gu;
+// Square brackets, such as those of an ARRAY, nest like parentheses.
+export const CLOSING_BRACKETS: ReadonlySet<string> = new Set([')', ']']);
+export const OPENING_BRACKETS: ReadonlySet<string> = new Set(['(', '[']);
 // A character that covers a token, such as a string, so that the white space and the brackets in it do not count.
 export const TOKEN_COVER = '_';
 
