@@ -82,6 +82,14 @@ export const COMMENT_LAYOUT_PASSES = [
         name: 'a comment after a line that opens a bracket',
         sql: 'CREATE TABLE app.items (\n    -- The key.\n    id bigint\n);\n',
     },
+    {
+        name: 'a rule of dashes wider than the width, between two comment lines',
+        sql: `-- One.
+${'-'.repeat(60)}
+-- Two.
+SELECT 1;
+`,
+    },
     { name: 'a word longer than the width', sql: '-- https://example.com/a/long/path/that/cannot/wrap\nSELECT 1;\n' },
     { name: 'a trailing comment past the width', sql: 'SELECT 1; -- A trailing comment that runs past the width.\n' },
     { name: 'a comment whose text two spaces indent', sql: '--  Two spaces indent this text.\nSELECT 1;\n' },

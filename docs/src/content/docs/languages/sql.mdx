@@ -22,22 +22,31 @@ gspot set sql.dialect postgres
 The [`postgres` configuration](/reference/configurations/postgres/) sets it for you. SQLFluff reads each file as plain SQL,
 and does not expand Jinja or other templates.
 
-SQLFluff reads a function body between `$$` quotes as one string. Under the `postgres` dialect, gspot also gives it the
-SQL statements inside each body, and reports their findings at their line and column in the file. In a body, gspot skips
-the rules about indentation, blank lines, and references, because PL/pgSQL sets the indent and its variables look like
-unknown columns. `--fix` leaves a body unchanged, so fix its findings by hand.
+SQLFluff reads a function body between `$$` quotes as one string. Under the `postgres` dialect, gspot also gives it
+the SQL inside each body: every statement and every expression. An expression is the condition of an `IF`, the value
+of an assignment, or an argument of a `RAISE`. It reports their findings at their line and column in the file. In a body,
+gspot skips the rules about indentation, blank lines, and references, because PL/pgSQL sets the indent and its
+variables look like unknown columns. The SQLFluff fixer leaves a body unchanged, so fix those findings by hand.
+
+`sql/keywords` checks what SQLFluff does not read, and `gspot check --fix` writes each of them:
+
+- The keywords of PL/pgSQL, such as `BEGIN`, `IF`, `INTO`, `PERFORM`, and `RETURN`, and the built-in types of a
+  `DECLARE` section, stand in upper case.
+- `ANY`, `ALL`, `SOME`, `EXISTS`, `NOT`, and `DISTINCT` before a bracket stand in upper case with one space before the
+  bracket, and `ARRAY` with none. SQLFluff reads them as function calls there.
+- `NEW`, `OLD`, `FOUND`, `SQLERRM`, `SQLSTATE`, and the `TG_` names of a trigger function stand in upper case, as the
+  Postgres manual writes them, or in lower case. gspot reports a mix such as `New`.
 
 gspot drops the SQLFluff findings that misread valid Postgres:
 
-- `ANY`, `ARRAY`, `EXISTS`, `ALL`, and `SOME` before a bracket are keywords, so they stay upper case and keep their
-  space before the bracket.
 - `ST05` skips a `LATERAL` subquery that reads a row of its statement, which a common table expression cannot replace.
-- SQLFluff cannot parse `ROWS FROM`, so gspot drops the findings of that clause.
-- In a body, a query that fills variables or the function result, such as `SELECT ... INTO` or `RETURN QUERY`, needs no
-  column names. The gap where gspot blanks an `INTO` target draws no spacing finding.
-
-The Postgres manual writes `NEW`, `OLD`, `FOUND`, and the `TG_` names of a trigger function in upper case. SQLFluff
-accepts them in either case, in a body and in the `WHEN` clause of a trigger.
+- SQLFluff cannot parse `ROWS FROM`, so gspot drops the findings that it anchors on that clause.
+- A branch after `UNION`, `INTERSECT`, or `EXCEPT`, and the `SELECT` of an `INSERT`, take their column names from
+  elsewhere, so they need no column aliases.
+- In a body, a query that fills scalar variables or the function result, such as `SELECT ... INTO` or `RETURN QUERY`,
+  needs no column names. A query that fills a `RECORD` keeps those rules, because the record takes their names.
+- The gap where gspot blanks an `INTO` target draws no spacing finding.
+- A type behind a schema, such as `accounts.cards`, is the name of your type and stays lower case.
 
 When one folder holds another dialect, such as SQLite migrations beside a Postgres database, set the dialect in the
 [scope](/configure/monorepos/#settings-in-a-scope) of that folder:
@@ -75,9 +84,14 @@ The `postgres` configuration reads the functions that your migrations define. At
   trigger runs it or a grant exposes it. A call such as `.rpc('get_profile')` in your app code counts as a place.
 - `postgres/function-shape` reports PL/pgSQL that hides what it does, such as a variable that only carries a value to
   `RETURN`. It also reports a parameter that nothing reads, and a `WHEN OTHERS` handler that drops the error.
-- `postgres/function-declarations` reports a function without `SET search_path` or a volatility.
+- `postgres/function-shape` also reports a body between single quotes, because gspot and SQLFluff read only a body
+  between `$$` quotes.
+- `postgres/function-declarations` reports a function without `SET search_path` or a volatility. It also reports a
+  search_path that names a schema other than `pg_catalog` and `pg_temp`, such as `SET search_path = public`.
 
-At every level, `postgres/dynamic-sql` reports an `EXECUTE` that builds SQL by joining text, and `postgres/grants`
+At every level, `postgres/definer-search-path` reports a `SECURITY DEFINER` function whose search_path is missing,
+comes `FROM CURRENT`, or names `public` or `"$user"`. `postgres/dynamic-sql` reports an `EXECUTE` that builds SQL by
+joining text, and `postgres/grants`
 reports a `SECURITY DEFINER` function that `PUBLIC` can run and an `EXECUTE` grant on a trigger function. At level
 `all`, `postgres/grants` also reports every other function that `PUBLIC` can run, so each function revokes `EXECUTE`
 from `PUBLIC`.
@@ -85,6 +99,8 @@ from `PUBLIC`.
 A procedure takes no volatility. A procedure that commits or rolls back takes no `SET` clause, because Postgres refuses
 transaction control beside one. A SQL function that the planner inlines takes no `SET` clause either, because the
 clause stops the inlining, so qualify every name in it instead.
+A function with a SQL-standard body, `BEGIN ATOMIC ... END` or `RETURN`, needs no
+`SET search_path`, because Postgres resolves its names when it creates the function.
 
 The `limits.sql` settings change these limits. Raising a size limit, or lowering `limits.sql.trivial_function_lines`,
 needs a reason:
@@ -109,7 +125,7 @@ reads the banners that open its sections:
 ```
 
 A banner line is `--`, a space, and 76 `=`. The title names a section, and `: <topic>` after it splits a section into
-topics that sit next to each other. The sections keep this order, and a migration leaves out the ones it does not need:
+topics that sit next to each other. A title in another case, such as `tables`, draws a finding that names the title to write. The sections keep this order, and a migration leaves out the ones it does not need:
 
 1. Extensions, Schema, Roles, then Types.
 2. Check functions, then Tables. Check functions holds only the functions that a table of the migration calls in a
@@ -140,7 +156,10 @@ The action is `read`, `insert`, `update`, `delete`, or `manage` for `FOR ALL`, a
 - A grant or a revoke names one object. It stands on one line when it fits `format.print_width`, and otherwise each
   privilege starts its own line, with `ON` and the roles on the last line.
 - A `CHECK` stands on one line when it fits, and otherwise puts each condition on its own line with `AND` or `OR` first.
+  The `AND` of a `BETWEEN`, and each `AND` or `OR` inside a `CASE`, stay in their condition.
 - The `VALUES` of an `INSERT` start their own line, with one row per line, flush left.
+- A trigger, a policy, or a grant that holds a comment keeps its layout, and `statement-comment` reports the comment,
+  which belongs above the statement.
 
 ```sql
 CREATE TRIGGER trg_items_touch
@@ -154,8 +173,9 @@ USING (app.is_visible(owner_id));
 ```
 
 `postgres/comment-layout` refills a comment line past `postgres.comment_width`, or past `format.print_width` without
-that setting. It deletes a bare `--` line inside a comment block. Outside function bodies, it puts a blank line before a
-comment that follows a line of code, unless that line ends with `(`:
+that setting. It puts one space after `--`, and deletes a bare `--` line inside a comment block. Outside function
+bodies, it puts a blank line before a comment that follows a line of code, unless that line ends with `(`. A `--` line
+inside a string, such as the text of `COMMENT ON` or a string of a function body, is no comment and stays as it is:
 
 ```shell
 gspot set postgres.comment_width 120

@@ -17,6 +17,9 @@ export const COMMENT_LAYOUT_RULES = {
     width: 'comment-width',
 } as const;
 export const COMMENT_LINE = /^([ \t]*)--(.*)$/u;
+// A banner line of `=` signs, and a line that draws a rule with another repeated sign, such as `----------`, are no
+// text: they keep their form.
+export const COMMENT_RULER = /^--[ \t]*(?:=+|[-*~#]{3,})[ \t]*$/u;
 export const LIST_MARKER = /^(?:[-*]|\d+\.) /u;
 
 // grant-order check

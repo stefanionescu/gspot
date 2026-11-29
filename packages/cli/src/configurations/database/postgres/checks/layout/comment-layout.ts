@@ -4,7 +4,6 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
 import type { Migration, LayoutEdit } from '#cli/types/configurations/database.ts';
 import type { SqlToken, SqlStatement, BodyStatement } from '#cli/types/parsers.ts';
-import { SECTION_BANNER_PATTERN } from '#cli/config/configurations/postgres/sections.ts';
 import { listSqlTokens, findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import { COMMENT_LAYOUT_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 
@@ -18,6 +17,7 @@ import {
     LIST_MARKER,
     COMMENT_LINE,
     COMMENT_LABEL,
+    COMMENT_RULER,
     WHITESPACE_RUN,
     COMMENT_LAYOUT_RULES,
     COMMENT_LAYOUT_MESSAGES,
@@ -96,7 +96,7 @@ function readCommentLines(
     return lines.map((line) => {
         const isBody = starts.get(line.start + line.text.length - line.text.trimStart().length);
         const matched = COMMENT_LINE.exec(line.text);
-        if (isBody === undefined || matched === null || SECTION_BANNER_PATTERN.test(line.text.trim())) return undefined;
+        if (isBody === undefined || matched === null || COMMENT_RULER.test(line.text.trim())) return undefined;
         const [, indent = '', after = ''] = matched;
         const [gap = ''] = COMMENT_GAP.exec(after) ?? [];
         return { line, indent, gap, text: after.slice(gap.length).trimEnd(), isBody };
