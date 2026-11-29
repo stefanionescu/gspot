@@ -11,6 +11,7 @@ import {
 } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 import {
     CHECK_OPEN,
+    CASE_DEPTHS,
     CONDITION_WORD,
     CHECK_STATEMENTS,
     CHECK_LAYOUT_MESSAGES,
@@ -23,13 +24,17 @@ type CheckConstraint = { start: number; open: number; close: number };
 
 /**
 List where the conditions of a CHECK start: at its top AND and OR words, each of which starts the condition after it.
-The AND of a BETWEEN joins no condition.
+The AND of a BETWEEN joins no condition, and neither does a word inside a CASE, which may hold another CASE.
 */
 function splitConditions(condition: string): number[] {
     const starts = [0];
     let isBetween = false;
+    let cases = 0;
     for (const { index, 0: word } of coverNestedText(condition).matchAll(CONDITION_WORD)) {
         const upper = word.toUpperCase();
+        cases += CASE_DEPTHS[upper] ?? 0;
+        // The words of a CASE keep isBetween, so a CASE between BETWEEN and its AND leaves the AND to the BETWEEN.
+        if (cases > 0 || upper === 'END') continue;
         if (upper !== 'BETWEEN' && !(upper === 'AND' && isBetween)) starts.push(index);
         isBetween = upper === 'BETWEEN';
     }

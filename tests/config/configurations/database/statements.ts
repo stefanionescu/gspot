@@ -152,6 +152,18 @@ export const STATEMENT_LAYOUT_CASES = [
         fixed: "CREATE TABLE app.items (\n    kind text,\n    note text,\n    CONSTRAINT items_check CHECK (\n        kind IS NOT NULL\n        AND (\n            note IS NULL\n            OR (char_length(note) BETWEEN 1 AND 1000 AND note !~ '[0-9]{4,}')\n        )\n    )\n);\n",
     },
     {
+        name: 'a long CHECK whose nested CASE holds AND and OR',
+        sql: 'CREATE TABLE app.items (\n    price numeric,\n    CONSTRAINT items_check CHECK (CASE WHEN sale THEN CASE WHEN free THEN price = 0 END OR price < 10 END AND price IS NOT NULL)\n);\n',
+        rules: ['check-layout'],
+        fixed: 'CREATE TABLE app.items (\n    price numeric,\n    CONSTRAINT items_check CHECK (\n        CASE WHEN sale THEN CASE WHEN free THEN price = 0 END OR price < 10 END\n        AND price IS NOT NULL\n    )\n);\n',
+    },
+    {
+        name: 'a long CHECK with a CASE between BETWEEN and its AND',
+        sql: 'CREATE TABLE app.items (\n    price numeric,\n    CONSTRAINT items_check CHECK (price BETWEEN CASE WHEN sale THEN 0 ELSE 1 END AND 100 AND price IS NOT NULL)\n);\n',
+        rules: ['check-layout'],
+        fixed: 'CREATE TABLE app.items (\n    price numeric,\n    CONSTRAINT items_check CHECK (\n        price BETWEEN CASE WHEN sale THEN 0 ELSE 1 END AND 100\n        AND price IS NOT NULL\n    )\n);\n',
+    },
+    {
         name: 'a CHECK with one long condition',
         sql: "CREATE DOMAIN app.code AS text CHECK (VALUE ~ '^[A-Z]{3}-[0-9]{4}-[A-Z]{2}-[0-9]{6}-[A-Z0-9]{8}$');\n",
         rules: ['check-layout'],

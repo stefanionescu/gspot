@@ -85,7 +85,7 @@ export const STATEMENT_LAYOUT_EXPLANATIONS = {
         description:
             'A `CHECK` stands on one line when that line fits the print width. Otherwise `CHECK (` ends its line, each condition takes a line one step deeper with `AND` or `OR` first, and `)` returns to the indent of the opening line.',
         why: 'A short check reads at a glance, and a long one shows each condition on its own line, where a change touches one line.',
-        fix: 'Run `gspot check --fix`. The `AND` of a `BETWEEN` stays with it, and a `CHECK` that holds a comment keeps its layout.',
+        fix: 'Run `gspot check --fix`. The `AND` of a `BETWEEN`, and each `AND` or `OR` inside a `CASE`, stay in their condition, and a `CHECK` that holds a comment keeps its layout.',
         example: '`CHECK (\n    price > 0\n    AND price < 1000\n)` reports `check-layout`, as it fits on one line.',
     },
     [STATEMENT_LAYOUT_RULES.values]: {
