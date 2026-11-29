@@ -1,5 +1,4 @@
 import type { Session } from '#cli/types/tools.ts';
-import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { canLayOut } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
@@ -21,6 +20,7 @@ import {
     applyLayoutEdits,
     readLayoutFormat,
     rewriteMigration,
+    reportLayoutEdits,
 } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 
 /**
@@ -45,18 +45,12 @@ function listLayoutEdits(migration: Migration, format: LayoutFormat): LayoutEdit
     ]);
 }
 
-async function checkStatementLayout(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
+function checkStatementLayout(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const format = readLayoutFormat(planned);
-    const migrations = listUnfrozenMigrations(await readParsedMigrations(session, planned), planned);
-    return migrations.flatMap((migration) =>
-        [...listSplitEdits(migration), ...listLayoutEdits(migration, format)].map(({ range, rule, message }) => ({
-            file: migration.path,
-            ...getPosition(migration.text, range.start),
-            rule,
-            message,
-            fixable: true,
-        })),
-    );
+    return reportLayoutEdits(session, planned, (migration) => [
+        ...listSplitEdits(migration),
+        ...listLayoutEdits(migration, format),
+    ]);
 }
 
 /**

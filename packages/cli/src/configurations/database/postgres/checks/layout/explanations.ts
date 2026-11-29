@@ -4,6 +4,7 @@ import { SECTION_RULES } from '#cli/config/configurations/postgres/sections.ts';
 import {
     LIST_LAYOUT_RULE,
     GRANT_ORDER_RULES,
+    COMMENT_LAYOUT_RULES,
     STATEMENT_LAYOUT_RULES,
 } from '#cli/config/configurations/postgres/layout.ts';
 
@@ -93,6 +94,29 @@ export const STATEMENT_LAYOUT_EXPLANATIONS = {
         why: 'One row per line shows each inserted row at a glance, and SQLFluff refuses the rows indented.',
         fix: 'Run `gspot check --fix`. An `INSERT` whose values hold a comment, or a value that spans lines, keeps its layout.',
         example: "`INSERT INTO app.items (id, name) VALUES (1, 'one'), (2, 'two');` reports `values-layout`.",
+    },
+} as const satisfies RuleExplanations;
+
+export const COMMENT_LAYOUT_EXPLANATIONS = {
+    [COMMENT_LAYOUT_RULES.width]: {
+        description:
+            'A comment line of a migration fits within `postgres.comment_width`, or the print width of SQL files without it.',
+        why: 'Comments that wrap at one width read as prose, in an editor and in a diff.',
+        fix: 'Run `gspot check --fix`, which refills the paragraph of the long line. A label line such as `-- Purpose:`, a list item, an empty comment line, and a banner each end a paragraph, and the lines of a list item hang under its text.',
+        example: 'A `--` line of 130 characters at a comment width of 120 reports `comment-width`.',
+    },
+    [COMMENT_LAYOUT_RULES.empty]: {
+        description: 'A comment block holds no bare `--` line between two comment lines.',
+        why: 'An empty comment line adds height without text; a blank line or a label line separates the parts of a note.',
+        fix: 'Run `gspot check --fix`, which deletes the line.',
+        example: '`-- One.\n--\n-- Two.` reports `empty-comment-line`.',
+    },
+    [COMMENT_LAYOUT_RULES.spacing]: {
+        description:
+            'Outside function bodies, a blank line stands before a comment block that follows a line of code, unless that line ends with `(`.',
+        why: 'The blank line shows that the comment opens the next group of statements, instead of closing the one above.',
+        fix: 'Run `gspot check --fix`, which inserts the blank line.',
+        example: '`GRANT SELECT ON TABLE app.items TO reader;\n-- Writers.` reports `comment-spacing`.',
     },
 } as const satisfies RuleExplanations;
 

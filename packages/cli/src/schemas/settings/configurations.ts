@@ -5,6 +5,7 @@ import type { ToolTableSchemas } from '#cli/types/settings.ts';
 import { commandSchema } from '#cli/schemas/manifests/checks.ts';
 import { TABLE_DESCRIPTIONS } from '#cli/config/settings/file.ts';
 import { nonemptyStringSchema } from '#cli/schemas/manifests/fields.ts';
+import { PRINT_WIDTH_MAX, PRINT_WIDTH_MIN } from '#cli/config/settings/fields.ts';
 import { hooksSchema, generalTableSchemas } from '#cli/schemas/settings/general.ts';
 import { FROZEN_ALL, FROZEN_NONE, FROZEN_VERSION } from '#cli/config/settings/tables.ts';
 import { ciFields, namingSchema, pythonSchema, ruleFilesSchema } from '#cli/schemas/settings/tables.ts';
@@ -143,6 +144,16 @@ const configurationTables = {
                 description:
                     'The migrations folder; without it, the checks use the migration files of this configuration.',
             }),
+            comment_width: z
+                .int()
+                .min(PRINT_WIDTH_MIN)
+                .max(PRINT_WIDTH_MAX)
+                .optional()
+                .meta({
+                    configurations: ['postgres'],
+                    description:
+                        'The width that postgres/comment-layout refills migration comments to; without it, the print width of SQL files.',
+                }),
         })
         .optional(),
     secrets: generalTableSchemas.secrets,

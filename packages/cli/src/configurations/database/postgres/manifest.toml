@@ -212,3 +212,14 @@ runs = "scope"
 stage = "commit"
 summary = "Checks that each list of columns, parameters, or argument types in the migrations after the frozen ones stands on one line when it fits the print width, and holds one item per line otherwise."
 why = "One form for each length keeps the migrations alike: a short list reads at a glance, and a long one shows each item on its own line, where a change touches one line."
+
+[[check]]
+example = "A `--` line of 130 characters at a comment width of 120 reports `comment-width`. Run `gspot check --fix` to refill its paragraph."
+files = { extensions = [".sql"] }
+help = "Run `gspot check --fix --only postgres/comment-layout`, or refill the long comment, delete the bare `--` line, or put a blank line before the comment."
+level = "all"
+name = "comment-layout"
+runs = "scope"
+stage = "commit"
+summary = "Checks that the comments of the migrations after the frozen ones fit within `postgres.comment_width`, hold no bare `--` line, and, outside function bodies, follow a blank line when they follow code."
+why = "Comments at one width with one kind of break read as prose, and a blank line shows which statements a comment opens."

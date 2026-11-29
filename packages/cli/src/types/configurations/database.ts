@@ -108,3 +108,7 @@ export type LayoutFormat = { width: number; unit: string };
 // A change that a layout fix makes: the rule it serves, its message, the range of the migration text that it replaces,
 // and the text that it writes there.
 export type LayoutEdit = { rule: string; message: string; range: TextRange; form: string };
+
+// How the guard of a layout fix compares the statements before and after: in the same order, in any order, or in the
+// same order with the comments and the white space of their strings left out.
+export type RewriteCompare = 'same' | 'reordered' | 'comments';

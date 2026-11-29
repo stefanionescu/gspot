@@ -1,3 +1,20 @@
+// comment-layout check
+// A label line, such as `-- Purpose:`, starts a paragraph of its own.
+export const COMMENT_LABEL = /^[A-Z][\w-]*:(?:\s|$)/u;
+export const COMMENT_LAYOUT_MESSAGES = {
+    empty: 'Delete this empty comment line.',
+    spacing: 'Put a blank line before this comment, which follows a line of code.',
+    width: 'Refill this comment paragraph to fit within the comment width.',
+} as const;
+export const COMMENT_LAYOUT_RULES = {
+    empty: 'empty-comment-line',
+    spacing: 'comment-spacing',
+    width: 'comment-width',
+} as const;
+export const COMMENT_LINE = /^([ \t]*)--(?: (.*))?$/u;
+export const COMMENT_TEXT = /--[^\n]*/gu;
+export const LIST_MARKER = /^(?:[-*]|\d+\.) /u;
+
 // grant-order check
 // The groups of the Grants section, in their order.
 export const GRANT_GROUPS = ['schema grant', 'table grant', 'function revoke', 'function grant'] as const;

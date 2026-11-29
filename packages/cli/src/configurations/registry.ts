@@ -127,6 +127,7 @@ import { POSTGRES_EDITED_MIGRATIONS_CHECKS } from '#cli/configurations/database/
 import { FUNCTION_DECLARATIONS_CHECKS } from '#cli/configurations/database/postgres/checks/functions/declarations.ts';
 import { POSTGRES_TRIVIAL_FUNCTIONS_CHECKS } from '#cli/configurations/database/postgres/checks/functions/trivial.ts';
 import { DOCKER_SERVICE_SECURITY_CHECKS } from '#cli/configurations/infrastructure/docker/checks/service-security.ts';
+import { POSTGRES_COMMENT_LAYOUT_CHECKS } from '#cli/configurations/database/postgres/checks/layout/comment-layout.ts';
 import { STRUCTURE_TRIVIAL_FUNCTIONS_CHECKS } from '#cli/configurations/general/structure/checks/trivial-functions.ts';
 import { DEFINER_SEARCH_PATH_CHECKS } from '#cli/configurations/database/postgres/checks/functions/definer-search-path.ts';
 import { POSTGRES_STATEMENT_LAYOUT_CHECKS } from '#cli/configurations/database/postgres/checks/layout/statement-layout.ts';
@@ -170,6 +171,7 @@ export const CHECK_CODE = joinTables<CheckCode>([
     NEXTJS_CHECKS,
     NGINX_CHECKS,
     DEFINER_SEARCH_PATH_CHECKS,
+    POSTGRES_COMMENT_LAYOUT_CHECKS,
     POSTGRES_DYNAMIC_SQL_CHECKS,
     POSTGRES_EDITED_MIGRATIONS_CHECKS,
     FOREIGN_KEY_INDEXES_CHECKS,

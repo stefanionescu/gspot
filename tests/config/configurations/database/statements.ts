@@ -1,3 +1,56 @@
+// comment layout
+export const COMMENT_LAYOUT_CASES = [
+    {
+        name: 'a comment past the width',
+        sql: '-- This comment is long enough to pass the comment width of forty.\nSELECT 1;\n',
+        rules: ['comment-width'],
+        fixed: '-- This comment is long enough to pass\n-- the comment width of forty.\nSELECT 1;\n',
+    },
+    {
+        name: 'a list item past the width, whose lines hang under its text',
+        sql: '-- - A list item that is long enough to pass the width.\nSELECT 1;\n',
+        rules: ['comment-width'],
+        fixed: '-- - A list item that is long enough to\n--   pass the width.\nSELECT 1;\n',
+    },
+    {
+        name: 'a paragraph past the width before a label line',
+        sql: '-- A first paragraph that runs past the comment width.\n-- Note: kept on its own line.\nSELECT 1;\n',
+        rules: ['comment-width'],
+        fixed: '-- A first paragraph that runs past the\n-- comment width.\n-- Note: kept on its own line.\nSELECT 1;\n',
+    },
+    {
+        name: 'a bare comment line between two comment lines',
+        sql: '-- One.\n--\n-- Two.\nSELECT 1;\n',
+        rules: ['empty-comment-line'],
+        fixed: '-- One.\n-- Two.\nSELECT 1;\n',
+    },
+    {
+        name: 'a comment right after a line of code',
+        sql: 'SELECT 1;\n-- Two.\nSELECT 2;\n',
+        rules: ['comment-spacing'],
+        fixed: 'SELECT 1;\n\n-- Two.\nSELECT 2;\n',
+    },
+    {
+        name: 'a comment in a function body, which needs no blank line before it',
+        sql: 'CREATE FUNCTION app.f() RETURNS integer LANGUAGE plpgsql AS $$\nBEGIN\n    PERFORM 1;\n    -- A body comment that runs past the comment width.\n    RETURN 1;\nEND $$;\n',
+        rules: ['comment-width'],
+        fixed: 'CREATE FUNCTION app.f() RETURNS integer LANGUAGE plpgsql AS $$\nBEGIN\n    PERFORM 1;\n    -- A body comment that runs past the\n    -- comment width.\n    RETURN 1;\nEND $$;\n',
+    },
+] as const;
+export const COMMENT_LAYOUT_PASSES = [
+    {
+        name: 'a banner wider than the width',
+        sql: '-- ============================================================================\n-- Tables\n-- ============================================================================\n\nSELECT 1;\n',
+    },
+    {
+        name: 'a comment after a line that opens a bracket',
+        sql: 'CREATE TABLE app.items (\n    -- The key.\n    id bigint\n);\n',
+    },
+    { name: 'a word longer than the width', sql: '-- https://example.com/a/long/path/that/cannot/wrap\nSELECT 1;\n' },
+    { name: 'a trailing comment past the width', sql: 'SELECT 1; -- A trailing comment that runs past the width.\n' },
+] as const;
+
+// statement layout
 export const STATEMENT_LAYOUT_CASES = [
     {
         name: 'a trigger on one line',
