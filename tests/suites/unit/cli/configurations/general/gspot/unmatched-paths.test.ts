@@ -5,7 +5,7 @@ import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { TERMS_SOURCE } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { UNMATCHED_PATH_CASES } from '#tests/config/configurations/general.ts';
+import { UNMATCHED_PATH_CASES } from '#tests/config/configurations/general/gspot/unmatched-paths.ts';
 
 test.each([...UNMATCHED_PATH_CASES])(
     'gspot/unmatched-paths reports each setting path without a tracked match: $name',

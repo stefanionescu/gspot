@@ -11,7 +11,7 @@ import {
     DEFINER_FUNCTION_SQL,
     SECURITY_ALTERATIONS,
     DEFINER_PATH_MESSAGES,
-} from '#tests/config/configurations/database/declarations.ts';
+} from '#tests/config/configurations/database/postgres/declarations.ts';
 
 test.each([...DEFINER_REPAIRS])('definer-search-path accepts a later $name migration', async ({ sql }) => {
     await using sandbox = await createGitSandbox({

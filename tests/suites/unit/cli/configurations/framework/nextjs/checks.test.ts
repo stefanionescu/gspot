@@ -14,7 +14,12 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 import type { SpawnResult, CancelableSpawnOptions } from '#cli/types/system.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
-import { GENERATED_ROUTES, AUTHORED_NEXT_ENV, ROUTE_TYPES_COMMENT } from '#tests/config/configurations/framework.ts';
+
+import {
+    GENERATED_ROUTES,
+    AUTHORED_NEXT_ENV,
+    ROUTE_TYPES_COMMENT,
+} from '#tests/config/configurations/framework/nextjs.ts';
 
 async function prepareNextjsBuild(root: string, scopePath: string): Promise<void> {
     await createFileTree(root, {

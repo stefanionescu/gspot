@@ -5,9 +5,9 @@ import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { createSandbox } from '#tests/setup/sandboxes/create.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { BASH_SANDBOX } from '#tests/config/configurations/general.ts';
+import { BASH_SANDBOX } from '#tests/config/configurations/shared.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { BASH_SAFETY_SAMPLE, COMMAND_SAFETY_CASES } from '#tests/config/configurations/bash.ts';
+import { BASH_SAFETY_SAMPLE, COMMAND_SAFETY_CASES } from '#tests/config/configurations/language/bash.ts';
 
 test('safety leaves a removal of a mktemp variable alone, and a function that shares a name with a command', async () => {
     await using sandbox = await createGitSandbox({

@@ -20,7 +20,7 @@ import {
     COMPONENT_IMPORT_CASES,
     STYLESHEET_IMPORT_CASES,
     TEST_IMPORT_RULE_TABLES,
-} from '#tests/config/configurations/javascript/blocks.ts';
+} from '#tests/config/configurations/language/javascript/blocks.ts';
 
 test.each(COMPONENT_IMPORT_CASES)(
     '$configuration component imports obey their import rule',

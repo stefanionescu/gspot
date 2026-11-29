@@ -18,7 +18,7 @@ import {
     DOCKERIGNORE_CASES,
     TRIVY_IMAGE_FINDINGS,
     TRIVY_REGISTRY_FAILURE,
-} from '#tests/config/configurations/docker.ts';
+} from '#tests/config/configurations/infrastructure/docker.ts';
 
 async function scanImages(root: string, stdout: string, resources: DisposableStack) {
     const session = await openFakeToolSession(root, ['trivy'], resources);

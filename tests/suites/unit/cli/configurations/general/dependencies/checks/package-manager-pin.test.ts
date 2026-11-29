@@ -4,7 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { BUN_PIN_SETTINGS } from '#tests/config/configurations/dependencies.ts';
+import { BUN_PIN_SETTINGS } from '#tests/config/configurations/general/dependencies.ts';
 
 test('package-manager-pin reports a packageManager that differs from the bun pin of mise.toml, and passes once they match', async () => {
     const packageJson = JSON.stringify({ name: 'shop', private: true, packageManager: 'bun@0.0.0-test.1' });

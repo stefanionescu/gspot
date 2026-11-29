@@ -20,7 +20,7 @@ import {
     PRIVATE_MAIN_FINDING,
     FAILED_BUILD_FINDINGS,
     PRIVATE_OTHER_FINDING,
-} from '#tests/config/configurations/swift.ts';
+} from '#tests/config/configurations/language/swift.ts';
 
 test('compiler: a failed Swift build without source errors exits 2', async () => {
     using resources = new DisposableStack();

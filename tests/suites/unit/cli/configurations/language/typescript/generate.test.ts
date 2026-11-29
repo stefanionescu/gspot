@@ -7,7 +7,7 @@ import { runCommand } from '#tests/setup/system/processes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { toolModules } from '#tests/setup/sandboxes/node-modules.ts';
 import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
-import { TYPED_RULE_PROJECTS } from '#tests/config/configurations/javascript/blocks.ts';
+import { TYPED_RULE_PROJECTS } from '#tests/config/configurations/language/javascript/blocks.ts';
 
 // typescript-estree keeps the first project service of a process, and unit files share a process, so ESLint runs alone.
 test('a config file outside every tsconfig gets the typed rules, and one that a tsconfig includes stays there', async () => {

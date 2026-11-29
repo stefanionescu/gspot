@@ -11,7 +11,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { DEPTRY_SCOPE_PATHS } from '#tests/config/configurations/python.ts';
+import { DEPTRY_SCOPE_PATHS } from '#tests/config/configurations/language/python.ts';
 
 async function runFakeDeptry(root: string) {
     using resources = new DisposableStack();

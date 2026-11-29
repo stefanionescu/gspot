@@ -1,4 +1,4 @@
-import { BANNER_LINE } from '#tests/config/configurations/database/layout.ts';
+import { BANNER_LINE } from '#tests/config/configurations/database/postgres/layout.ts';
 
 // grant order
 const GRANTS_BANNER = `${BANNER_LINE}\n-- Grants\n${BANNER_LINE}\n\n`;

@@ -9,8 +9,8 @@ import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
-import { VULTURE_OUTPUT } from '#tests/config/configurations/python.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { VULTURE_OUTPUT } from '#tests/config/configurations/language/python.ts';
 import { fakeToolExecutables, buildPythonToolFiles } from '#tests/setup/cli/tools.ts';
 
 test('vulture reads every Python file of the scope and reports unused definitions and unreachable code only', async () => {

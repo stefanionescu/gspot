@@ -17,7 +17,7 @@ import {
     STORAGE_POLICIES,
     SERVICE_KEY_SETTINGS,
     AVATARS_BUCKET_CONFIG,
-} from '#tests/config/configurations/platform.ts';
+} from '#tests/config/configurations/platform/supabase.ts';
 
 async function prepareDenoSession(root: string) {
     using resources = new DisposableStack();

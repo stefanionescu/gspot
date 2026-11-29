@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { POLICY_NAME_CASES } from '#tests/config/configurations/database/grants.ts';
+import { POLICY_NAME_CASES } from '#tests/config/configurations/database/postgres/grants.ts';
 
 test.each([...POLICY_NAME_CASES])('policy-names with $name', async ({ sql, reported }) => {
     await using sandbox = await createGitSandbox({

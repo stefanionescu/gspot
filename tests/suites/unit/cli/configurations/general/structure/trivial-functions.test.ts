@@ -13,7 +13,7 @@ import {
     STATEMENT_COUNT_CASES,
     TRIVIAL_FUNCTION_CASES,
     NESTED_PYTHON_FUNCTIONS,
-} from '#tests/config/configurations/structure/code.ts';
+} from '#tests/config/configurations/general/structure/code.ts';
 
 test('Swift reports constructors, accessors, decorated methods, and nested functions, and counts the statements of closures toward their function', async () => {
     await using initialSandbox = await createGitSandbox({

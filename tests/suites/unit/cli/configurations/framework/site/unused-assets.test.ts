@@ -6,7 +6,7 @@ import { commitAll } from '#tests/setup/system/git.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { GLOB_ASSET_CASES } from '#tests/config/configurations/framework.ts';
+import { GLOB_ASSET_CASES } from '#tests/config/configurations/framework/site.ts';
 
 async function prepareAssetRepository(resources: AsyncDisposableStack, files: Record<string, string>): Promise<string> {
     const sandbox = resources.use(

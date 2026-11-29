@@ -9,7 +9,7 @@ import {
     TWO_STATEMENT_SQL,
     FUNCTION_SIZE_LIMITS,
     FUNCTION_SIZE_FINDINGS,
-} from '#tests/config/configurations/database/functions.ts';
+} from '#tests/config/configurations/database/postgres/functions.ts';
 
 test('function-size reports each limit that a PL/pgSQL function passes', async () => {
     await using sandbox = await createGitSandbox({

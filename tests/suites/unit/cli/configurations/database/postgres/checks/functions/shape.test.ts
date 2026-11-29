@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { SHAPE_CASES, SHAPE_PASSES } from '#tests/config/configurations/database/functions.ts';
+import { SHAPE_CASES, SHAPE_PASSES } from '#tests/config/configurations/database/postgres/functions.ts';
 
 const SETTINGS = buildSandboxSettings(['postgres'], { level: 'all' });
 

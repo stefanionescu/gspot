@@ -17,7 +17,7 @@ import {
     NGINX_MOUNT_CASES,
     NGINX_FAILURE_CASES,
     NGINX_UPSTREAM_CONFIG,
-} from '#tests/config/configurations/infrastructure.ts';
+} from '#tests/config/configurations/infrastructure/nginx.ts';
 
 test.each([...NGINX_MOUNT_CASES])(
     'nginx/syntax mounts the nginx.conf and its certificates and maps upstream hosts: $name',

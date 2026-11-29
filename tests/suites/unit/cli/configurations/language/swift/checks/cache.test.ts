@@ -17,7 +17,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { rm, open, mkdir, symlink, readFile, writeFile } from 'node:fs/promises';
-import { SWIFT_PROJECT_SELECTION_CASES } from '#tests/config/configurations/swift.ts';
+import { SWIFT_PROJECT_SELECTION_CASES } from '#tests/config/configurations/language/swift.ts';
 import { planSwiftBuild, acquireBuildLock } from '#cli/configurations/language/swift/checks/cache.ts';
 
 import {

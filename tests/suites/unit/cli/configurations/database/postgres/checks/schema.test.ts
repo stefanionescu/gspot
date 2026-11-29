@@ -9,7 +9,7 @@ import {
     FUNCTION_STATE_CASES,
     DATABASE_SCHEMA_CASES,
     FUNCTION_SETTINGS_CASE,
-} from '#tests/config/configurations/database/migrations.ts';
+} from '#tests/config/configurations/database/postgres/migrations.ts';
 
 async function readMigrations(texts: readonly string[]): Promise<Migration[]> {
     const cache = createRunCache(process.cwd());

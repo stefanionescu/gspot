@@ -10,7 +10,7 @@ import {
     IMPORT_NAME_LINES,
     NAME_POSITION_CASES,
     JAVASCRIPT_PARAMETER_NAMES,
-} from '#tests/config/configurations/naming/source-names.ts';
+} from '#tests/config/configurations/general/naming/source-names.ts';
 
 async function listIdentifiers(file: string, source: string, language: string): Promise<Identifier[]> {
     using resources = createRunResources();

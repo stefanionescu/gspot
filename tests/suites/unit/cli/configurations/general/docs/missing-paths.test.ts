@@ -20,7 +20,7 @@ import {
     MALFORMED_TASK_FILES,
     COVERAGE_CHECK_TABLES,
     EXTERNAL_COMMAND_GUIDE,
-} from '#tests/config/configurations/docs.ts';
+} from '#tests/config/configurations/general/docs.ts';
 
 const DOC_TASK_SCOPES = ['app', 'app/nested', 'app/empty', 'sibling'].map((path) => ({
     path,

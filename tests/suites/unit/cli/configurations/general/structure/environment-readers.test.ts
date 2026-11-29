@@ -8,9 +8,9 @@ import { BASH_HEADER } from '#tests/config/setup/languages.ts';
 import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { createSandbox } from '#tests/setup/sandboxes/create.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { BASH_SANDBOX } from '#tests/config/configurations/general.ts';
+import { BASH_SANDBOX } from '#tests/config/configurations/shared.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { OS_VALUE_SOURCE, PYTHON_ENVIRONMENT_SOURCE } from '#tests/config/configurations/structure/files.ts';
+import { OS_VALUE_SOURCE, PYTHON_ENVIRONMENT_SOURCE } from '#tests/config/configurations/general/structure/files.ts';
 
 test('Swift environment reads outside the env files are reported; comments and strings are not', async () => {
     await using sandbox = await createGitSandbox({

@@ -1,0 +1,13 @@
+export const FAILED_DOCTOR_OUTPUT = `Running 15 checks on your project...
+\u{1B}[32m✔\u{1B}[39m Check package.json for common issues
+\u{1B}[31m✖\u{1B}[39m Check that packages match versions required by installed Expo SDK
+\u{1B}[33mThe following packages should be updated for best compatibility with the installed expo version:\u{1B}[39m
+\u{1B}[33m  react-native@0.81.4 - expected version: 0.81.5\u{1B}[39m
+\u{1B}[32mAdvice:\u{1B}[39m
+\u{1B}[32mUse 'npx expo install --check' to review and upgrade your dependencies.\u{1B}[39m
+
+✖ Check for app config fields that may not be synced in a non-CNG project
+This project contains native project folders but also has native configuration properties in app.json.
+
+13/15 checks passed. 2 checks failed. Possible issues detected:
+Use the --verbose flag to see more details about passed checks.`;

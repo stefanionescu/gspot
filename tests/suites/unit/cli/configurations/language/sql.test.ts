@@ -28,7 +28,7 @@ import {
     SQLFLUFF_MISREAD_CASES,
     FILLING_QUERIES_FUNCTION,
     BODY_EXPRESSIONS_FUNCTION,
-} from '#tests/config/configurations/sql.ts';
+} from '#tests/config/configurations/language/sql.ts';
 
 const MIGRATION = 'migrations/1_touch.sql';
 

@@ -12,7 +12,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { INVALID_SITEMAP_URLS } from '#tests/config/configurations/framework.ts';
+import { INVALID_SITEMAP_URLS } from '#tests/config/configurations/framework/site.ts';
 
 test('a sitemap index supplies the base path for encoded and CDATA page URLs and Lychee remaps', async () => {
     const buildCommand = buildProgramCommand('fakes/site-build', '--copy', 'built=dist');

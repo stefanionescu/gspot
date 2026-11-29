@@ -11,7 +11,12 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { matchFields, captureRejection } from '#tests/setup/matchers.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { SVELTE_PROJECTS, SVELTE_CHECK_OUTPUT, SVELTE_CHECK_FINDINGS } from '#tests/config/configurations/framework.ts';
+
+import {
+    SVELTE_PROJECTS,
+    SVELTE_CHECK_OUTPUT,
+    SVELTE_CHECK_FINDINGS,
+} from '#tests/config/configurations/framework/svelte.ts';
 
 async function runSvelteCheck(stdout: string, options: { scope?: string } = {}): Promise<readonly Finding[]> {
     const scope = options.scope ?? '';

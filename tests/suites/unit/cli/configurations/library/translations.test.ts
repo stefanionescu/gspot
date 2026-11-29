@@ -14,7 +14,7 @@ import {
     TRANSLATION_TABLES,
     TRANSLATION_SANDBOX,
     TRANSLATION_FINDINGS,
-} from '#tests/config/configurations/library.ts';
+} from '#tests/config/configurations/library/translations.ts';
 
 test('a missing base locale is reported and restoring it enables key comparisons', async () => {
     await using sandbox = await createGitSandbox({

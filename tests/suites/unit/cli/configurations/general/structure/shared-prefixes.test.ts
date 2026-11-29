@@ -9,7 +9,7 @@ import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { NESTJS_PREFIX_RESULTS } from '#tests/config/configurations/structure/files.ts';
+import { NESTJS_PREFIX_RESULTS } from '#tests/config/configurations/general/structure/files.ts';
 
 async function runSharedPrefixes(root: string): Promise<RunReport['checks']> {
     const result = await runChecks(await openSession(root), buildRunOptions({ only: ['structure/shared-prefixes'] }));

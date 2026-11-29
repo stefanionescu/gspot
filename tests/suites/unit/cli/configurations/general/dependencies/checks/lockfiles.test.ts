@@ -18,7 +18,7 @@ import {
     REGISTRY_SCOPE_RESULTS,
     LOCKFILE_DOWNLOAD_CASES,
     ALLOWED_GITHUB_REGISTRIES,
-} from '#tests/config/configurations/dependencies.ts';
+} from '#tests/config/configurations/general/dependencies.ts';
 
 test('dependencies/lockfiles accepts a vendored file tarball without treating it as a download', async () => {
     await using sandbox = await createGitSandbox({

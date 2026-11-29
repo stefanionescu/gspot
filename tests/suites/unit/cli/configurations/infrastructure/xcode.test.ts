@@ -19,7 +19,7 @@ import {
     ENTITLEMENT_SCOPE_RESULTS,
     PARTLY_TRANSLATED_STRINGS,
     INVALID_RESOURCE_DOCUMENTS,
-} from '#tests/config/configurations/swift.ts';
+} from '#tests/config/configurations/infrastructure/xcode.ts';
 
 test('Xcode sources follow group paths and target membership instead of duplicate filenames', async () => {
     await using sandbox = await createGitSandbox({

@@ -5,7 +5,7 @@ import { createSandbox } from '#tests/setup/sandboxes/create.ts';
 import { GOOGLE_PYPROJECT } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { PLACEHOLDER_DOCSTRING_CASES } from '#tests/config/configurations/python.ts';
+import { PLACEHOLDER_DOCSTRING_CASES } from '#tests/config/configurations/language/python.ts';
 
 const CLEAN_PYTHON_MODULE = `"""Prices."""
 

@@ -24,7 +24,7 @@ import {
     ACTIONLINT_EXITS,
     WORKFLOW_TEXT_CASES,
     WORKFLOW_SHAPE_CASES,
-} from '#tests/config/configurations/infrastructure.ts';
+} from '#tests/config/configurations/infrastructure/github-actions.ts';
 
 const ACTIONLINT_TOOLS = ['actionlint', 'shellcheck'];
 

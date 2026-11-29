@@ -6,7 +6,7 @@ import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { MARKDOWN_FENCE_CASES } from '#tests/config/configurations/language.ts';
+import { MARKDOWN_FENCE_CASES } from '#tests/config/configurations/language/markdown.ts';
 import { getManifestTarget, buildGeneratedFile } from '#tests/setup/cli/generated-files.ts';
 
 test.each([...MARKDOWN_FENCE_CASES])(

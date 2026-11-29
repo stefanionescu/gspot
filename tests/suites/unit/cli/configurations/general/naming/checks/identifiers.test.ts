@@ -13,7 +13,7 @@ import {
     PYTHON_TYPE_SOURCE,
     TEST_FILE_FINDINGS,
     REACT_COMPONENT_SOURCE,
-} from '#tests/config/configurations/naming/source-names.ts';
+} from '#tests/config/configurations/general/naming/source-names.ts';
 
 async function listIdentifierFindings(root: string) {
     const { report } = await runChecks(await openSession(root), buildRunOptions({ only: ['naming/identifiers'] }));

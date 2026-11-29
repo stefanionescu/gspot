@@ -3,7 +3,7 @@ import { matchFields } from '#tests/setup/matchers.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { PUBLIC_LEVEL_CASES, CALLER_GRANT_CASES } from '#tests/config/configurations/database/grants.ts';
+import { PUBLIC_LEVEL_CASES, CALLER_GRANT_CASES } from '#tests/config/configurations/database/postgres/grants.ts';
 
 test('grants reports GRANT ALL in both direct and default privileges', async () => {
     await using sandbox = await createGitSandbox({

@@ -7,7 +7,7 @@ import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { LIST_LAYOUT_CASES, LIST_LAYOUT_PASSES } from '#tests/config/configurations/database/layout.ts';
+import { LIST_LAYOUT_CASES, LIST_LAYOUT_PASSES } from '#tests/config/configurations/database/postgres/layout.ts';
 
 const SETTINGS = buildSandboxSettings(['postgres'], {
     level: 'all',

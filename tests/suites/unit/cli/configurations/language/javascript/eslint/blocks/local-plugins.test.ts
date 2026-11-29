@@ -11,7 +11,7 @@ import {
     LOCAL_PLUGIN,
     SCOPE_PLUGIN_TABLES,
     CONFLICTING_LOCAL_PLUGIN_TABLES,
-} from '#tests/config/configurations/javascript/plugins.ts';
+} from '#tests/config/configurations/language/javascript/plugins.ts';
 
 const SCOPE_PLUGIN_FILES = {
     '.gitignore': 'node_modules/\n',

@@ -16,10 +16,10 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { stat, chmod, unlink, readFile, writeFile } from 'node:fs/promises';
-import { LINGUIST_GENERATED_PATTERN } from '#tests/config/configurations/general.ts';
+import { LINGUIST_GENERATED_PATTERN } from '#tests/config/configurations/shared.ts';
 import { getConfigPath, getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { linkTypescript, linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
-import { JSCONFIG_CASES, JAVASCRIPT_PROJECT_FILES } from '#tests/config/configurations/javascript/checks.ts';
+import { JSCONFIG_CASES, JAVASCRIPT_PROJECT_FILES } from '#tests/config/configurations/language/javascript/checks.ts';
 
 async function listTscResults(root: string): Promise<readonly CheckResult[]> {
     const session = await openSession(root);

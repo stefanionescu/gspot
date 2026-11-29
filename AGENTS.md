@@ -153,6 +153,10 @@ six shipped rules:
   that configuration, such as `postgres.ts`. A configuration with fewer than about ten keeps them in the file of its
   group.
 - A value or type that several configurations read sits in the group file, such as `framework.ts`, or in `shared.ts`.
+- `tests/config/configurations/` mirrors the source tree instead: the values of one configuration sit in
+  `<group>/<configuration>.ts`, whatever their count, as its tests sit in
+  `tests/suites/unit/cli/configurations/<group>/`. A value that the tests of several configurations read sits in
+  `shared.ts`.
 - Merge a topic of fewer than about ten values or types into the closest topic file. No file in these folders holds a
   single export or takes the name of its folder.
 - Infer each type that a schema describes from that schema: `z.infer<typeof schema>`, or `z.input` for the value before
@@ -237,6 +241,8 @@ sits in that topic's file of `config/` or `types/`, also when another topic read
   configuration become a folder with one file per tool.
 - File text that one test writes only to make a file exist, and that no assertion compares, stays at the call that
   writes it. File text that an assertion depends on is a fixed value in `tests/config/`.
+- Write a sample that spans lines as a template literal with real line breaks, so that it reads as its file does. A
+  sample of one line stays a plain string.
 - A sandbox file name stays with the text of its file. A sample in `tests/config/` holds its file names, its file texts,
   and the results that its test expects.
 - RuleTester cases and command arguments stay beside their call.

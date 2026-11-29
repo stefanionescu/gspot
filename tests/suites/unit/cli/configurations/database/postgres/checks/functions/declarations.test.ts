@@ -7,7 +7,7 @@ import {
     DECLARATION_PASSES,
     SCHEMA_PATH_REPORT,
     DECLARATION_REPORTS,
-} from '#tests/config/configurations/database/declarations.ts';
+} from '#tests/config/configurations/database/postgres/declarations.ts';
 
 const SETTINGS = buildSandboxSettings(['postgres'], { level: 'all' });
 

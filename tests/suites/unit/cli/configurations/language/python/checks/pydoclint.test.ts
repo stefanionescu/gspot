@@ -19,7 +19,7 @@ import {
     NUMPY_DOCSTRING_MODULE,
     GOOGLE_DOCSTRING_MODULE,
     PYDOCLINT_PROJECT_CASES,
-} from '#tests/config/configurations/python.ts';
+} from '#tests/config/configurations/language/python.ts';
 
 async function writePydoclintProject(
     root: string,

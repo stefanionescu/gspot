@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { DYNAMIC_SQL_CASES, DYNAMIC_SQL_FUNCTION } from '#tests/config/configurations/database/functions.ts';
+import { DYNAMIC_SQL_CASES, DYNAMIC_SQL_FUNCTION } from '#tests/config/configurations/database/postgres/functions.ts';
 
 test.each([...DYNAMIC_SQL_CASES])('dynamic-sql with $name reports it: $reported', async ({ reported, statement }) => {
     await using sandbox = await createGitSandbox({

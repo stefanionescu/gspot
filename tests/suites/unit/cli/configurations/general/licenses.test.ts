@@ -15,7 +15,7 @@ import {
     MIT_PACKAGE,
     LICENSE_TABLES,
     ALLOWED_PACKAGE_CASES,
-} from '#tests/config/configurations/general.ts';
+} from '#tests/config/configurations/general/licenses.ts';
 
 async function runLicenseCheck(
     root: string,

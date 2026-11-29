@@ -12,7 +12,7 @@ import {
     CHILD_MIGRATIONS,
     SQUAWK_MIGRATION_FILES,
     CHILD_POSTGRES_SCOPE_TABLES,
-} from '#tests/config/configurations/database/migrations.ts';
+} from '#tests/config/configurations/database/postgres/migrations.ts';
 
 test('Squawk skips migrations through version 9007199254740992 without rounding', async () => {
     const text = await buildGeneratedFile(

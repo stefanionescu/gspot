@@ -14,7 +14,7 @@ import { stat, chmod, readFile, writeFile } from 'node:fs/promises';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { writeScopeTsconfig } from '#cli/configurations/tsc/scope-tsconfig.ts';
-import { REFERENCE_BUILD_RESULTS } from '#tests/config/configurations/language.ts';
+import { REFERENCE_BUILD_RESULTS } from '#tests/config/configurations/language/typescript.ts';
 import { linkTypescript, linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
 
 test('a project with its own tsconfig.json keeps its own compiler options', async () => {

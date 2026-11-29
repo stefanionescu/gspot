@@ -14,7 +14,7 @@ import {
     STRICT_TSCONFIG_TEXT,
     DEFAULT_LEVEL_TSCONFIG,
     ALL_LEVEL_OPTION_FINDINGS,
-} from '#tests/config/configurations/language.ts';
+} from '#tests/config/configurations/language/typescript.ts';
 
 test('malformed JSON is an unreadable finding that names the file, not missing options', async () => {
     await using sandbox = await createGitSandbox({

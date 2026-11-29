@@ -11,7 +11,7 @@ import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { FAILED_DOCTOR_OUTPUT } from '#tests/config/configurations/framework.ts';
+import { FAILED_DOCTOR_OUTPUT } from '#tests/config/configurations/framework/expo.ts';
 
 const APP_FOLDERS = ['apps/first', 'apps/second'] as const;
 

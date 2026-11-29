@@ -22,7 +22,7 @@ import {
     COVERAGE_LIMIT_CASES,
     SWIFT_PACKAGE_COVERAGE_FILES,
     SWIFT_PACKAGE_COVERAGE_TARGETS,
-} from '#tests/config/configurations/swift.ts';
+} from '#tests/config/configurations/language/swift.ts';
 
 async function runXcodeCoverage(
     sandbox: TestdirResult,

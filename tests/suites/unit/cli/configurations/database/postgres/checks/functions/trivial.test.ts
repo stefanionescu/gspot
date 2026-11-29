@@ -9,7 +9,7 @@ import {
     DOUBLE_FUNCTION_SQL,
     TRIGGER_FUNCTION_SQL,
     FIVE_LINE_FUNCTION_SQL,
-} from '#tests/config/configurations/database/functions.ts';
+} from '#tests/config/configurations/database/postgres/functions.ts';
 
 const SETTINGS = buildSandboxSettings(['postgres'], { level: 'all' });
 

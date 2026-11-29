@@ -13,7 +13,7 @@ import {
     LIMIT_SUPPRESSION_CASES,
     SUPPRESSION_REASON_CASES,
     SUPPRESSION_SYNTAX_CASES,
-} from '#tests/config/configurations/gspot.ts';
+} from '#tests/config/configurations/general/gspot/suppressions.ts';
 
 test.each([...SUPPRESSION_REASONS])(
     'the $configuration suppression $bare needs a reason and passes with one',

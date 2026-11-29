@@ -11,7 +11,7 @@ import {
     ALLOWED_NAME_TABLES,
     HANDLE_PREFIX_TABLES,
     HANDLE_ROUTE_IDENTIFIER,
-} from '#tests/config/configurations/naming/validation.ts';
+} from '#tests/config/configurations/general/naming/validation.ts';
 
 async function readNaming(tables: string): Promise<FileNaming> {
     return buildFileNaming(

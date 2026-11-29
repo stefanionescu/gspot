@@ -11,7 +11,7 @@ import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { SCHEDULE_RELEASE_MARKDOWN } from '#tests/config/configurations/general.ts';
+import { SCHEDULE_RELEASE_MARKDOWN } from '#tests/config/configurations/general/prose.ts';
 import { EMPTY_VALE_INI, VALE_INSTALLED_FILES } from '#tests/config/setup/configurations.ts';
 import { getBuiltInCheck, runSandboxCheck, planSandboxCheck, openFakeToolSession } from '#tests/setup/cli/checks.ts';
 

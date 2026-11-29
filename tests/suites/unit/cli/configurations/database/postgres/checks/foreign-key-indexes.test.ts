@@ -4,7 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { COMPOSITE_INDEX_CASES } from '#tests/config/configurations/database/migrations.ts';
+import { COMPOSITE_INDEX_CASES } from '#tests/config/configurations/database/postgres/migrations.ts';
 
 test.each([...COMPOSITE_INDEX_CASES])(
     'a composite foreign key with index ($columns) reports $expected',

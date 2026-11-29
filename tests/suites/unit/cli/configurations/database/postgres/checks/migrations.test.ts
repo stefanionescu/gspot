@@ -12,7 +12,11 @@ import { planSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { readMigrations, selectFrozenMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
-import { FROZEN_MIGRATION_CASES, FROZEN_MIGRATION_PATHS } from '#tests/config/configurations/database/migrations.ts';
+
+import {
+    FROZEN_MIGRATION_CASES,
+    FROZEN_MIGRATION_PATHS,
+} from '#tests/config/configurations/database/postgres/migrations.ts';
 
 test('postgres/migration-order reports a migration that does not parse at its line and column, and the other postgres checks skip', async () => {
     const path = 'migrations/1_teams.sql';

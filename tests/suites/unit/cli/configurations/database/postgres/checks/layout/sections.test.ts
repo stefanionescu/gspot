@@ -11,7 +11,7 @@ import {
     TITLE_CASE_SAMPLE,
     LOWERCASE_HEADER_SQL,
     ORDERED_MIGRATION_SQL,
-} from '#tests/config/configurations/database/layout.ts';
+} from '#tests/config/configurations/database/postgres/layout.ts';
 
 const SETTINGS = buildSandboxSettings(['postgres'], { level: 'all' });
 

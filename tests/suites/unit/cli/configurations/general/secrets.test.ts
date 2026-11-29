@@ -14,7 +14,7 @@ import {
     ENVIRONMENT_FUNCTION_EXAMPLE,
     ENVIRONMENT_FUNCTION_FINDINGS,
     COMPONENT_ENVIRONMENT_FINDINGS,
-} from '#tests/config/configurations/general.ts';
+} from '#tests/config/configurations/general/secrets.ts';
 
 test('keys read through Bun.env and environment functions are reported until the example file lists them', async () => {
     await using sandbox = await createGitSandbox({

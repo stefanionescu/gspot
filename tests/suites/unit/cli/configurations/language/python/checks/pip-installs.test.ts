@@ -6,7 +6,7 @@ import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { REQUIREMENTS_FILE_FINDINGS } from '#tests/config/configurations/python.ts';
+import { REQUIREMENTS_FILE_FINDINGS } from '#tests/config/configurations/language/python.ts';
 
 test('a requirements file is reported only in a scope with a lockfile', async () => {
     await using sandbox = await createGitSandbox({

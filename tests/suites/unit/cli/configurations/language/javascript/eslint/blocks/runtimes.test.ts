@@ -12,7 +12,7 @@ import {
     WINDOW_UNDEFINED_MESSAGE,
     PROCESS_UNDEFINED_MESSAGE,
     RUNTIME_OVERRIDE_SETTINGS,
-} from '#tests/config/configurations/javascript/overrides.ts';
+} from '#tests/config/configurations/language/javascript/overrides.ts';
 
 test('a browser override gets no Node.js globals and no Node.js rules, and other files keep both', async () => {
     await using sandbox = await testdir({

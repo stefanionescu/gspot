@@ -5,7 +5,7 @@ import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { createSandbox } from '#tests/setup/sandboxes/create.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { BASH_SANDBOX } from '#tests/config/configurations/general.ts';
+import { BASH_SANDBOX } from '#tests/config/configurations/shared.ts';
 import { commitAll, markExecutable } from '#tests/setup/system/git.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
@@ -13,7 +13,7 @@ import {
     LAYOUT_RULE_CASES,
     SCRIPT_LAYOUT_SAMPLE,
     ENVIRONMENT_READER_SCOPE_TABLES,
-} from '#tests/config/configurations/bash.ts';
+} from '#tests/config/configurations/language/bash.ts';
 
 test('an environment reader that only its scope declares may run top-level commands', async () => {
     await using sandbox = await createGitSandbox({

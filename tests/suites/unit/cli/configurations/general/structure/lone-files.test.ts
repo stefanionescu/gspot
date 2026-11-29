@@ -7,8 +7,8 @@ import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { ROUTE_FILE_CASES } from '#tests/config/configurations/structure/files.ts';
-import { LINGUIST_GENERATED_PATTERN } from '#tests/config/configurations/general.ts';
+import { LINGUIST_GENERATED_PATTERN } from '#tests/config/configurations/shared.ts';
+import { ROUTE_FILE_CASES } from '#tests/config/configurations/general/structure/files.ts';
 
 test('lone-files and shared-prefixes check build, dist and coverage folders and skip folders marked linguist-generated', async () => {
     const authored = Object.fromEntries(

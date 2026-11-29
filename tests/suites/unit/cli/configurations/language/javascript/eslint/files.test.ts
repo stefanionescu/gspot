@@ -17,7 +17,7 @@ import {
     NESTED_ESLINT_RULES,
     EXTENSIONLESS_SCRIPT_CASES,
     EXTENSIONLESS_SCRIPT_RULES,
-} from '#tests/config/configurations/javascript/eslint-files.ts';
+} from '#tests/config/configurations/language/javascript/eslint-files.ts';
 
 const NESTED_ESLINT_FILES = {
     'package.json': '{"private":true,"type":"module"}\n',

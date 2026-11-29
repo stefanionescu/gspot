@@ -12,7 +12,7 @@ import {
     STATEMENT_LAYOUT_CASES,
     STATEMENT_COMMENT_CASES,
     STATEMENT_LAYOUT_PASSES,
-} from '#tests/config/configurations/database/statements.ts';
+} from '#tests/config/configurations/database/postgres/statements.ts';
 
 const SETTINGS = buildSandboxSettings(['postgres'], { level: 'all', tables: '[format]\nprint_width = 80\n' });
 const MIGRATION = 'migrations/1_change.sql';

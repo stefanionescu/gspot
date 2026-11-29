@@ -4,7 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { testdir, createFileTree } from 'testdirs';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
-import { HOST_MODULE, IMPORT_CASES, IMPORT_FILES } from '#tests/config/configurations/javascript/plugins.ts';
+import { HOST_MODULE, IMPORT_CASES, IMPORT_FILES } from '#tests/config/configurations/language/javascript/plugins.ts';
 
 test('a bundler scope drops only code suffixes, and its Node scripts keep every suffix', async () => {
     await using sandbox = await testdir({
