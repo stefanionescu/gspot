@@ -105,9 +105,31 @@ export const SELECT_LIST_START = /\bselect\b/giu;
 export const STATEMENT_ALIAS = /\bAS\s+(\w+)/giu;
 
 // sql generated config
+// The special variables of PL/pgSQL. The Postgres manual writes them in upper case, so SQLFluff accepts them in either
+// case, in a function body and in the WHEN clause of a trigger alike.
+const PLPGSQL_SPECIAL_NAMES = [
+    'NEW',
+    'OLD',
+    'FOUND',
+    'TG_ARGV',
+    'TG_EVENT',
+    'TG_LEVEL',
+    'TG_NAME',
+    'TG_NARGS',
+    'TG_OP',
+    'TG_RELID',
+    'TG_RELNAME',
+    'TG_TABLE_NAME',
+    'TG_TABLE_SCHEMA',
+    'TG_TAG',
+    'TG_WHEN',
+] as const;
 export const SQLFLUFF_CAPITALISATION = {
     'capitalisation.keywords': { capitalisation_policy: 'upper' },
-    'capitalisation.identifiers': { extended_capitalisation_policy: 'lower' },
+    'capitalisation.identifiers': {
+        extended_capitalisation_policy: 'lower',
+        ignore_words: PLPGSQL_SPECIAL_NAMES.join(','),
+    },
     'capitalisation.functions': {
         extended_capitalisation_policy: 'lower',
         ignore_words: SQLFLUFF_KEYWORD_CALLS.join(','),

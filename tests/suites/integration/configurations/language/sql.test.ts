@@ -9,6 +9,7 @@ import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/
 import {
     INTO_GAP_SQL,
     ROWS_FROM_SQL,
+    SPECIAL_NAMES_SQL,
     KEYWORD_CALLS_SQL,
     BODY_QUERY_SOURCE,
     FILLING_QUERIES_SQL,
@@ -194,4 +195,18 @@ test('SQLFluff asks no column names or count of a body query that fills variable
     const checked = parseCheckReport(await spawnGspot(root, ['check', 'load.sql', '--only', 'sql/sqlfluff', '--json']));
     const rules = new Set(['AM04', 'AL03', 'AL08']);
     expect(listFindingRows(checked.report).filter(({ rule = '' }) => rules.has(rule))).toStrictEqual([]);
+});
+
+test('SQLFluff accepts NEW, OLD, and the TG_ names in either case, in a body and in a trigger', async () => {
+    const { root } = installedSandbox();
+    await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
+        files: {
+            'gspot.toml': buildSandboxSettings(['sql'], { tables: '[sql]\ndialect = "postgres"\n' }),
+            'touch.sql': SPECIAL_NAMES_SQL,
+        },
+    });
+    const checked = parseCheckReport(
+        await spawnGspot(root, ['check', 'touch.sql', '--only', 'sql/sqlfluff', '--json']),
+    );
+    expect(listFindingRows(checked.report).filter(({ rule }) => rule === 'CP02')).toStrictEqual([]);
 });

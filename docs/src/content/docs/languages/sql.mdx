@@ -36,8 +36,8 @@ gspot drops the SQLFluff findings that misread valid Postgres:
 - In a body, a query that fills variables or the function result, such as `SELECT ... INTO` or `RETURN QUERY`, needs no
   column names. The gap where gspot blanks an `INTO` target draws no spacing finding.
 
-`new`, `old`, and the `tg_` names of a trigger function are identifiers, so a body writes them in lower case, as in
-`new.id`.
+The Postgres manual writes `NEW`, `OLD`, `FOUND`, and the `TG_` names of a trigger function in upper case. SQLFluff
+accepts them in either case, in a body and in the `WHEN` clause of a trigger.
 
 When one folder holds another dialect, such as SQLite migrations beside a Postgres database, set the dialect in the
 [scope](/configure/monorepos/#settings-in-a-scope) of that folder:

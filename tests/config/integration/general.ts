@@ -174,6 +174,24 @@ END $$;
 `;
 
 // sql misreads
+export const SPECIAL_NAMES_SQL = `CREATE FUNCTION app.touch()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+    UPDATE app.items SET seen = TRUE WHERE id = NEW.id AND kind = TG_TABLE_NAME;
+    UPDATE app.items SET seen = FALSE WHERE id = old.id;
+    RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER trg_items_touch
+AFTER UPDATE ON app.items
+FOR EACH ROW
+WHEN (OLD.id IS DISTINCT FROM new.id)
+EXECUTE FUNCTION app.touch();
+`;
 export const FILLING_QUERIES_SQL = `CREATE FUNCTION app.load(p_now TIMESTAMPTZ)
 RETURNS TABLE (a TIMESTAMPTZ, b TIMESTAMPTZ)
 LANGUAGE plpgsql

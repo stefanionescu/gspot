@@ -68,7 +68,7 @@ async function runFakeSqlfluff(
     return { findings: findings.map(({ rule, line, fixable }) => ({ rule, line, fixable })), copies };
 }
 
-test('sql/sqlfluff lints a copy that holds the SQL of each Postgres function body at its line and column, and asks for NEW in lower case', async () => {
+test('sql/sqlfluff lints a copy that holds the SQL of each Postgres function body at its line and column', async () => {
     await using sandbox = await createGitSandbox({});
     await writeSqlProject(sandbox.path, 'postgres', BODY_LINT_FUNCTION);
     const { findings, copies } = await runFakeSqlfluff(sandbox.path, [
@@ -125,9 +125,12 @@ test.each([...SQLFLUFF_MISREAD_CASES])('sql/sqlfluff keeps $name: $kept', ({ tex
     expect(keepsSqlfluffFinding(reported, readSqlfluffSource(text))).toBe(kept);
 });
 
-test('sqlfluff.cfg reads ANY, ARRAY, EXISTS, ALL, and SOME as keywords, not functions', async () => {
+test('sqlfluff.cfg reads ANY, ARRAY, EXISTS, ALL, and SOME as keywords, and PL/pgSQL names in either case', async () => {
     const text = await buildGeneratedFile(buildSandboxSettings(['sql']), getManifestTarget('sql', 'sqlfluff.cfg'), {});
     expect(text).toContain(
         '[sqlfluff:rules:capitalisation.functions]\nextended_capitalisation_policy = lower\nignore_words = ANY,ARRAY,EXISTS,ALL,SOME\n',
+    );
+    expect(text).toContain(
+        '[sqlfluff:rules:capitalisation.identifiers]\nextended_capitalisation_policy = lower\nignore_words = NEW,OLD,FOUND,TG_ARGV,TG_EVENT,TG_LEVEL,TG_NAME,TG_NARGS,TG_OP,TG_RELID,TG_RELNAME,TG_TABLE_NAME,TG_TABLE_SCHEMA,TG_TAG,TG_WHEN\n',
     );
 });
