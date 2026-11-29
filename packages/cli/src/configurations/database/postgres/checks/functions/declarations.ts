@@ -82,11 +82,12 @@ async function isInlined(routine: DatabaseFunction, definition: Definition, cach
 
 /**
 Tell whether a function that sets no search_path needs one. postgres/definer-search-path covers a SECURITY DEFINER
-function, Postgres refuses COMMIT and ROLLBACK in a procedure that has a SET clause, and a SET clause stops the planner
-from inlining a SQL function.
+function, and Postgres resolves the names of a SQL-standard body, `BEGIN ATOMIC ... END` or `RETURN`, when it creates
+the function. Postgres refuses COMMIT and ROLLBACK in a procedure that has a SET clause, and a SET clause stops the
+planner from inlining a SQL function.
 */
 async function needsSearchPath(routine: DatabaseFunction, definition: Definition, cache: RunCache): Promise<boolean> {
-    if (routine.definer) return false;
+    if (routine.definer || definition.statement.fields.sql_body !== undefined) return false;
     if (definition.statement.fields.is_procedure === true) return !(await controlsTransactions(definition, cache));
     return !(await isInlined(routine, definition, cache));
 }

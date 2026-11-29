@@ -68,6 +68,12 @@ export const DECLARATION_PASSES = [
         ],
     },
     {
+        name: 'functions with a SQL-standard body, whose names Postgres resolves when it creates them',
+        migrations: [
+            'CREATE FUNCTION app.one() RETURNS int LANGUAGE sql IMMUTABLE RETURN 1;\nCREATE FUNCTION app.total() RETURNS bigint LANGUAGE sql STABLE BEGIN ATOMIC SELECT count(*) FROM app.items; END;\n',
+        ],
+    },
+    {
         name: 'a procedure that commits, which takes no SET clause and no volatility',
         migrations: [
             'CREATE PROCEDURE app.archive() LANGUAGE plpgsql AS $$ BEGIN DELETE FROM app.items; COMMIT; END $$;\n',

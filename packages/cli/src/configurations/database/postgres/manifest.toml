@@ -155,7 +155,7 @@ level = "all"
 name = "function-declarations"
 runs = "scope"
 stage = "commit"
-summary = "Checks that every function sets a search_path that names no schema but `pg_catalog` and `pg_temp`, and that every function other than a trigger function or a procedure declares its volatility. A procedure that commits or rolls back, and a SQL function that the planner inlines, need no search_path."
+summary = "Checks that every function sets a search_path that names no schema but `pg_catalog` and `pg_temp`, and that every function other than a trigger function or a procedure declares its volatility. A procedure that commits or rolls back, a SQL function that the planner inlines, and a function with a SQL-standard body need no search_path."
 why = "A function that resolves names through the caller's search path runs the objects that the caller puts first, and Postgres calls an undeclared function again for every row."
 
 [[check]]

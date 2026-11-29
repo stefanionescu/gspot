@@ -87,6 +87,8 @@ Use the roles and schemas the application declares.
   search_path but `pg_catalog` and `pg_temp`, and qualify every other name.
 - A procedure takes no volatility, and a procedure that commits or rolls back takes no `SET` clause.
 - A SQL function that the planner inlines takes no `SET` clause of any setting; qualify every name in it instead.
+- A function with a SQL-standard body, `BEGIN ATOMIC ... END` or `RETURN`, needs no `SET search_path`, because
+  Postgres resolves its names when it creates the function.
 - Revoke `EXECUTE` from `PUBLIC` on every function, then grant it to the roles that call it.
 
 ## Migration layout
