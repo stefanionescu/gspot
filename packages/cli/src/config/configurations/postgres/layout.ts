@@ -41,7 +41,16 @@ export const WHITESPACE_RUN = /\s+/gu;
 
 // layout fixes
 // A parse tree keeps these positions, which a layout fix moves without changing what a statement does.
-export const POSITION_KEYS: ReadonlySet<string> = new Set(['location', 'stmt_location', 'stmt_len']);
+export const POSITION_KEYS: ReadonlySet<string> = new Set([
+    'list_end',
+    'list_start',
+    'location',
+    'name_location',
+    'rexpr_list_end',
+    'rexpr_list_start',
+    'stmt_len',
+    'stmt_location',
+]);
 
 // list-layout check
 export const COMMENT_TOKENS: ReadonlySet<string> = new Set(['line-comment', 'block-comment']);

@@ -31,6 +31,13 @@ export const COMMENT_LAYOUT_CASES = [
         fixed: 'SELECT 1;\n\n-- Two.\nSELECT 2;\n',
     },
     {
+        // The parse tree keeps the offsets of an ARRAY, which the guard leaves out.
+        name: 'a comment after code, above an ARRAY',
+        sql: 'SELECT 1;\n-- Two.\nSELECT ARRAY[1, 2];\n',
+        rules: ['comment-spacing'],
+        fixed: 'SELECT 1;\n\n-- Two.\nSELECT ARRAY[1, 2];\n',
+    },
+    {
         name: 'a comment in a function body, which needs no blank line before it',
         sql: 'CREATE FUNCTION app.f() RETURNS integer LANGUAGE plpgsql AS $$\nBEGIN\n    PERFORM 1;\n    -- A body comment that runs past the comment width.\n    RETURN 1;\nEND $$;\n',
         rules: ['comment-width'],
@@ -111,6 +118,13 @@ export const STATEMENT_LAYOUT_CASES = [
         sql: 'GRANT SELECT\n    ON TABLE app.items\n    TO reader;\n',
         rules: ['grant-layout'],
         fixed: 'GRANT SELECT ON TABLE app.items TO reader;\n',
+    },
+    {
+        // The parse tree keeps the offsets of an IN list, which the guard leaves out.
+        name: 'a short CHECK whose IN list moves',
+        sql: "CREATE TABLE app.items (\n    kind text CHECK (\n        kind IN ('a', 'b')\n    )\n);\n",
+        rules: ['check-layout'],
+        fixed: "CREATE TABLE app.items (\n    kind text CHECK (kind IN ('a', 'b'))\n);\n",
     },
     {
         name: 'a short CHECK across lines',
