@@ -131,3 +131,38 @@ test('an unknown base in a shallow clone says that the clone is shallow and how 
     expect(error.message).toContain('HEAD~1');
     expect(error.message).toContain('git fetch --unshallow');
 });
+
+test('a base hash that a clone lacks checks every file, and only a shallow clone names the fix', async () => {
+    await using sandbox = await testdir();
+    const source = join(sandbox.path, 'source');
+    runGitStep(sandbox.path, ['init', '-q', '-b', 'main', source]);
+    await writeFile(join(source, 'source.ts'), 'export {};\n');
+    commitAll(source);
+    await writeFile(join(source, 'source.ts'), 'export const changed = 1;\n');
+    const base = commitAll(source);
+    runGitStep(source, ['commit', '-q', '--amend', '-m', 'Rewritten']);
+    runGitStep(sandbox.path, ['clone', '-q', '--depth=1', pathToFileURL(source).href, 'shallow']);
+    runGitStep(sandbox.path, ['clone', '-q', pathToFileURL(source).href, 'deep']);
+    const shallow = await readChangedPaths(join(sandbox.path, 'shallow'), base);
+    expect(shallow.note).toContain(`base ${base} is not present in this clone.`);
+    expect(shallow.note).toContain('git fetch --unshallow');
+    const deep = await readChangedPaths(join(sandbox.path, 'deep'), base);
+    expect(deep.note).toBe(`Checked every file: base ${base} is not present in this clone.`);
+});
+
+test('a base that shares no commit with HEAD in a shallow clone names the fix', async () => {
+    await using sandbox = await testdir();
+    const source = join(sandbox.path, 'source');
+    runGitStep(sandbox.path, ['init', '-q', '-b', 'main', source]);
+    await writeFile(join(source, 'source.ts'), 'export {};\n');
+    commitAll(source);
+    runGitStep(source, ['checkout', '-qb', 'topic']);
+    runGitStep(source, ['commit', '--allow-empty', '-qm', 'Topic']);
+    runGitStep(source, ['checkout', '-q', 'main']);
+    runGitStep(source, ['commit', '--allow-empty', '-qm', 'Main']);
+    const url = pathToFileURL(source).href;
+    runGitStep(sandbox.path, ['clone', '-q', '--depth=1', '--no-single-branch', url, 'checkout']);
+    const { note } = await readChangedPaths(join(sandbox.path, 'checkout'), 'origin/topic');
+    expect(note).toContain('origin/topic and HEAD share no commit.');
+    expect(note).toContain('git fetch --unshallow');
+});

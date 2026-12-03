@@ -46,8 +46,9 @@ running them, and the lint rules and coding agent rules of `vitest` stay.
 The job runs `gspot check --base` with the base of the pull request or merge request, or with the previous push, so it
 checks what changed after that commit. It leaves out the manual checks. An empty base, the all-zero hash of a branch's
 first push, or a full hash that the clone lacks checks every file, and the report says why. A base that shares no
-commit with `HEAD` checks every file too. Any other base that Git cannot find stops the run with exit code 2, and in a
-shallow clone the message says how to fetch the history.
+commit with `HEAD` checks every file too. Any other base that Git cannot find stops the run with exit code 2. In a
+shallow clone, the note that says gspot checked every file and the message of exit code 2 also say how to fetch the
+history.
 
 The job fails when `gspot install` changes a file in the clone, such as a generated file that someone edited by hand, or
 a lockfile that is missing or out of date. To fix the job, run `gspot install` on your machine and commit the changed
@@ -135,9 +136,11 @@ Write your own pipeline when you use another CI provider, when your project inst
 need a database or another service. The job that gspot writes passes no secret to the install step and starts no service
 container, so in these cases, keep `ci.enabled` off.
 
-Clone with the full Git history, so that gspot can compare with the base revision. Install mise and the runtime of your
-project, and set `GITHUB_TOKEN`, which mise uses to look up tool releases. Then run these steps, starting each gspot
-command the way your package manager does, as [Add gspot](/start/install/#add-gspot) shows. With Bun:
+Clone with the full Git history, so that gspot can compare with the base revision. When a shallow clone lacks the base,
+gspot checks every file and skips the checks that read history, and the report names the fix. Install mise and the
+runtime of your project, and set `GITHUB_TOKEN`, which mise uses to look up tool releases. Then run these steps,
+starting each gspot command the way your package manager does, as [Add gspot](/start/install/#add-gspot) shows. With
+Bun:
 
 ```shell title="example"
 bun install --frozen-lockfile

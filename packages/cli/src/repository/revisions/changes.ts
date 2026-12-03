@@ -41,12 +41,13 @@ import {
 } from '#cli/config/repository/revisions.ts';
 
 async function explainInvalidBase(root: string, compared: string, cancelSignal?: AbortSignal): Promise<MergeBase> {
+    const help = (await isShallowClone(root, cancelSignal)) ? SHALLOW_CLONE_HELP : '';
     if (HASH_PATTERN.test(compared)) {
         const presence = await runGit(root, [...GIT_HASH_EXISTS_ARGUMENTS, compared], { cancelSignal });
-        if (presence.code !== 0) return { note: `Checked every file: base ${compared} is not present in this clone.` };
+        if (presence.code !== 0)
+            return { note: `Checked every file: base ${compared} is not present in this clone.${help}` };
     }
     const branches = await readGitLines(root, GIT_LOCAL_BRANCHES_ARGUMENTS, { cancelSignal });
-    const help = (await isShallowClone(root, cancelSignal)) ? SHALLOW_CLONE_HELP : '';
     throw new GspotError(
         'arguments',
         `${compared} is not a branch, tag, or commit in this repository. Local branches: ${branches.join(', ') || 'none'}.${compared === REMOTE_HEAD ? REMOTE_HEAD_HELP : ''}${help}`,
@@ -94,7 +95,8 @@ export async function readDefaultRef(
 
 /**
 Read the newest commit that `compared` and `head` share. The result holds a note and no hash when the caller must
-check every file, which includes two histories that share no commit.
+check every file, which includes two histories that share no commit. In a shallow clone, the note also names how to
+fetch the full history.
 */
 export async function readMergeBase(
     root: string,
@@ -112,9 +114,9 @@ export async function readMergeBase(
         cancelSignal,
     });
     if (base.code === 0) return { hash: base.stdout.trim() };
-    if (base.code === 1 && base.stderr.trim() === '')
-        return { note: `Checked every file: ${compared} and ${head} share no commit.` };
     const help = (await isShallowClone(root, cancelSignal)) ? SHALLOW_CLONE_HELP : '';
+    if (base.code === 1 && base.stderr.trim() === '')
+        return { note: `Checked every file: ${compared} and ${head} share no commit.${help}` };
     throw new GspotError('git', `Git merge-base failed for ${compared}: ${base.stderr.trim()}.${help}`);
 }
 

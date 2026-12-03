@@ -42,7 +42,7 @@ test.each([
     expect(result.report.notes).toContain(note);
 });
 
-test('an absent full base hash in a shallow clone checks every file and identifies the base', async () => {
+test('an absent full base hash in a shallow clone checks every file and names the base and the fix', async () => {
     await using sandbox = await testdir();
     const source = join(sandbox.path, 'source');
     await prepareChangedRepository(source, { 'api/source.txt': 'before' });
@@ -62,7 +62,8 @@ test('an absent full base hash in a shallow clone checks every file and identifi
     ]);
     const checked = parseCheckReport(result);
     expect(result.code, result.stdout + result.stderr).toBe(1);
-    expect(checked.report.notes).toContainEqual(expect.stringContaining(base) as string);
+    const note = checked.report.notes.find((text) => text.includes(base));
+    expect(note).toContain('git fetch --unshallow');
 });
 
 test('--base origin/HEAD in a repository that never set it names the fix', async () => {
