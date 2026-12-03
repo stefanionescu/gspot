@@ -93,6 +93,56 @@ ALTER TABLE posts ADD FOREIGN KEY (author_email) REFERENCES users (email);
         fingerprints: ['public.posts.posts_author_id_fkey', 'public.posts.posts_author_email_fkey'],
     },
     {
+        name: 'dropping a partial unique index with CASCADE keeps the foreign keys, which reference a full one',
+        files: {
+            'migrations/1_users.sql': `CREATE TABLE users (id int PRIMARY KEY, email text UNIQUE);
+CREATE UNIQUE INDEX users_email_present ON users (email) WHERE email IS NOT NULL;
+CREATE TABLE posts (author_email text REFERENCES users (email));
+DROP INDEX users_email_present CASCADE;
+ALTER TABLE posts ADD FOREIGN KEY (author_email) REFERENCES users (email);
+`,
+        },
+        fingerprints: ['public.posts.posts_author_email_fkey', 'public.posts.posts_author_email_fkey1'],
+    },
+    {
+        name: 'dropping the predicate column of a partial unique index with CASCADE keeps the foreign keys',
+        files: {
+            'migrations/1_users.sql': `CREATE TABLE users (id int PRIMARY KEY, email text UNIQUE, name text);
+CREATE UNIQUE INDEX users_named_email ON users (email) WHERE name IS NOT NULL;
+CREATE TABLE posts (author_email text REFERENCES users (email));
+ALTER TABLE users DROP COLUMN name CASCADE;
+ALTER TABLE posts ADD FOREIGN KEY (author_email) REFERENCES users (email);
+`,
+        },
+        fingerprints: ['public.posts.posts_author_email_fkey', 'public.posts.posts_author_email_fkey1'],
+    },
+    {
+        name: 'dropping an INCLUDE column of a unique index with CASCADE drops the index and its foreign keys',
+        files: {
+            'migrations/1_users.sql': `CREATE TABLE users (id int PRIMARY KEY, email text, note text);
+CREATE UNIQUE INDEX users_email_index ON users (email) INCLUDE (note);
+CREATE TABLE posts (author_email text REFERENCES users (email));
+ALTER TABLE users RENAME COLUMN note TO remark;
+ALTER TABLE users DROP COLUMN remark CASCADE;
+CREATE UNIQUE INDEX users_email_index ON users (email);
+ALTER TABLE posts ADD FOREIGN KEY (author_email) REFERENCES users (email);
+`,
+        },
+        fingerprints: ['public.posts.posts_author_email_fkey'],
+    },
+    {
+        name: 'dropping an INCLUDE column of a primary key with CASCADE drops the key and its foreign keys',
+        files: {
+            'migrations/1_users.sql': `CREATE TABLE users (id int, note text, PRIMARY KEY (id) INCLUDE (note));
+CREATE TABLE posts (author_id int REFERENCES users);
+ALTER TABLE users DROP COLUMN note CASCADE;
+ALTER TABLE users ADD PRIMARY KEY (id);
+ALTER TABLE posts ADD FOREIGN KEY (author_id) REFERENCES users;
+`,
+        },
+        fingerprints: ['public.posts.posts_author_id_fkey'],
+    },
+    {
         name: 'renaming the index of a key renames the key, so dropping the key by its new name still cascades',
         files: {
             'migrations/1_users.sql': `CREATE TABLE users (id int PRIMARY KEY);
@@ -110,6 +160,10 @@ export const COMPOSITE_INDEX_CASES = [
     { index: 'CREATE INDEX orders_lookup ON orders (tenant_id, user_id);', expected: [] },
     { index: 'CREATE INDEX orders_lookup ON orders (user_id, tenant_id, id);', expected: [] },
     { index: 'CREATE INDEX orders_lookup ON orders (id, tenant_id, user_id);', expected: ['foreign-key-index'] },
+    {
+        index: 'CREATE INDEX orders_lookup ON orders (id) INCLUDE (tenant_id, user_id);',
+        expected: ['foreign-key-index'],
+    },
     { index: 'CREATE UNIQUE INDEX orders_lookup ON orders (user_id);', expected: [] },
     { index: 'ALTER TABLE orders ADD PRIMARY KEY (user_id);', expected: [] },
     { index: 'CREATE INDEX orders_lookup ON orders (user_id);', expected: ['foreign-key-index'] },

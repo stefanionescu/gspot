@@ -38,5 +38,6 @@ export const applyCreateIndex: StatementApplier<'IndexStmt'> = (statement, state
         unique: statement.fields.unique === true,
         constraint: '',
         primary: false,
+        included: listNodeFields(statement.fields.indexIncludingParams, 'IndexElem').map((column) => column.name ?? ''),
     });
 };

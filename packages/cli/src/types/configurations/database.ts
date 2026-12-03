@@ -57,8 +57,16 @@ export type SchemaState = Pick<
     Schema,
     'tables' | 'secured' | 'unprotectedViews' | 'policies' | 'functions' | 'columns'
 > & {
+    // The included columns are those of an INCLUDE clause. Dropping one drops the index, but no lookup can use them.
     indexes: Array<
-        TableIndex & { schema: string | undefined; table: string; name: string; constraint: string; primary: boolean }
+        TableIndex & {
+            schema: string | undefined;
+            table: string;
+            name: string;
+            constraint: string;
+            primary: boolean;
+            included: string[];
+        }
     >;
     constraints: Map<string, Map<string, ForeignKey>>;
     publicCallDefaults: PublicCallDefaults;

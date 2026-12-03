@@ -81,7 +81,7 @@ function dropForeignKeys(state: SchemaState, isDropped: (key: ForeignKey) => boo
 }
 
 // Dropping a unique index with CASCADE drops the foreign keys that reference its columns, and when it is the primary key,
-// those that name no columns.
+// those that name no columns. No foreign key references a partial index.
 function dropIndexes(
     state: SchemaState,
     isDropped: (index: SchemaState['indexes'][number]) => boolean,
@@ -94,6 +94,7 @@ function dropIndexes(
         dropped.some(
             (index) =>
                 index.unique &&
+                index.notNull.length === 0 &&
                 key.referencedTable === index.table &&
                 (key.referencedColumns.length === 0
                     ? index.primary
@@ -134,6 +135,7 @@ function addConstraint(state: SchemaState, location: Location, node: Constraint,
             unique: true,
             constraint: name,
             primary: kind === 'CONSTR_PRIMARY',
+            included: listNodeFields(node.including, 'String').map((stringNode) => stringNode.sval ?? ''),
         });
     }
 }
@@ -186,9 +188,14 @@ const ALTERATIONS: SchemaAlterations = {
         const constraints = state.constraints.get(at.table);
         if (constraints !== undefined)
             for (const [key, constraint] of constraints) if (constraint.columns.includes(name)) constraints.delete(key);
-        dropIndexes(state, (index) => index.table === at.table && [...index.columns, ...index.notNull].includes(name), {
-            isCascading: command.behavior === 'DROP_CASCADE',
-        });
+        dropIndexes(
+            state,
+            (index) =>
+                index.table === at.table && [...index.columns, ...index.notNull, ...index.included].includes(name),
+            {
+                isCascading: command.behavior === 'DROP_CASCADE',
+            },
+        );
     },
     AT_AddConstraint: (state, at, command) => {
         const node = findNodeFields(command.def, 'Constraint');
@@ -211,18 +218,18 @@ const applyAlterTable: StatementApplier<'AlterTableStmt'> = (statement, state, m
 };
 
 const DROP_APPLIERS: Partial<
-    Record<string, (state: SchemaState, name: string, names: string[], isCascading: boolean) => void>
+    Record<string, (state: SchemaState, name: string, names: string[], options: { isCascading: boolean }) => void>
 > = {
     OBJECT_POLICY: dropPolicy,
-    OBJECT_TABLE: (state, name, _names, isCascading) => {
+    OBJECT_TABLE: (state, name, _names, { isCascading }) => {
         removeTable(state, name);
         if (isCascading) dropForeignKeys(state, (key) => key.referencedTable === name);
     },
     OBJECT_VIEW: (state, name) => {
         state.unprotectedViews.delete(name);
     },
-    OBJECT_INDEX: (state, name, _names, isCascading) => {
-        dropIndexes(state, (index) => qualifyName(index.schema, index.name) === name, { isCascading });
+    OBJECT_INDEX: (state, name, _names, options) => {
+        dropIndexes(state, (index) => qualifyName(index.schema, index.name) === name, options);
     },
 };
 
@@ -232,7 +239,7 @@ const applyDrop: StatementApplier<'DropStmt'> = (statement, state) => {
     for (const nodeField of listNodeFields(statement.fields.objects, 'List')) {
         const names = listNodeFields(nodeField.items, 'String').map((stringNode) => stringNode.sval ?? '');
         const name = qualifyName(names.at(SCHEMA_NAME_INDEX), names.at(-1));
-        DROP_APPLIERS[droppedKind]?.(state, name, names, behavior === 'DROP_CASCADE');
+        DROP_APPLIERS[droppedKind]?.(state, name, names, { isCascading: behavior === 'DROP_CASCADE' });
     }
 };
 

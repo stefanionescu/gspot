@@ -18,6 +18,7 @@ function renameColumn(state: SchemaState, table: string, previous: string | unde
         if (index.table !== table) continue;
         index.columns = index.columns.map((column) => (column === previous ? name : column));
         index.notNull = index.notNull.map((column) => (column === previous ? name : column));
+        index.included = index.included.map((column) => (column === previous ? name : column));
     }
 }
 
