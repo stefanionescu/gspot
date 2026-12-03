@@ -11,7 +11,13 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import type { GithubWorkflow, GitlabPipeline } from '#tests/types/setup.ts';
 import { LINUX_PIPELINE, TESTS_PIPELINE } from '#tests/config/generation/builders.ts';
 import { buildGithubWorkflow, buildGitlabWorkflow } from '#cli/generation/builders/ci.ts';
-import { CI_STEP_NAMES, CI_BASE_ARGUMENTS, GITHUB_EXPRESSION_MESSAGE } from '#cli/config/generation/builders.ts';
+
+import {
+    CI_DIFF_LINES,
+    CI_STEP_NAMES,
+    CI_BASE_ARGUMENTS,
+    GITHUB_EXPRESSION_MESSAGE,
+} from '#cli/config/generation/builders.ts';
 
 test.each<Partial<Pipeline>>([
     { setupCommand: ['echo', '${{ secrets.DEPLOY_KEY }}'] },
@@ -53,6 +59,10 @@ test('test checks run in full with no base, in the Test step of the tests job an
     const { script } = (parse(buildGitlabWorkflow(TESTS_PIPELINE).content) as GitlabPipeline).gspot;
     expect(script.at(-2)).toEndWith(` -- ${GSPOT_CHECK} ${CI_BASE_ARGUMENTS} --skip jest/tests,pytest/tests`);
     expect(script.at(-1)).toEndWith(` -- ${GSPOT_CHECK} --only jest/tests,pytest/tests`);
+});
+
+test('the GitLab job writes each long command on one line', () => {
+    expect(buildGitlabWorkflow(TESTS_PIPELINE).content).toContain(`\n    - ${CI_DIFF_LINES.gitlab[1]}\n`);
 });
 
 test('a selected testing configuration gets a tests job on GitHub and one job on GitLab', async () => {

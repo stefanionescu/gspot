@@ -156,8 +156,8 @@ function listMisePathLines(tools: string): string[] {
     return [`mise install${programs}`, `PATH="$(mise bin-paths${programs} | paste -sd : -):\${PATH}"`, 'export PATH'];
 }
 
-function buildGitlabJob(script: readonly string[], stage: string): Record<string, unknown> {
-    return {
+function formatGitlabJob(script: readonly string[], stage: string): string {
+    const job = {
         image: GITLAB_MISE_IMAGE,
         stage,
         timeout: `${String(CI_TIMEOUT_MINUTES)}m`,
@@ -166,6 +166,7 @@ function buildGitlabJob(script: readonly string[], stage: string): Record<string
         rules: GITLAB_RULES,
         script,
     };
+    return stringify({ gspot: job }, { lineWidth: 0 });
 }
 
 function readProjectPackageManager(
@@ -253,7 +254,7 @@ export function buildGitlabWorkflow(pipeline: Pipeline): GeneratedFile {
     );
     const check = [GITLAB_BASE_LINE, lint].join('\n');
     const install = [STRICT_MODE, ...listMisePathLines(tools), ...setup, GSPOT_INSTALL, ...CI_DIFF_LINES.gitlab];
-    const content = stringify({ gspot: buildGitlabJob([...install, check, ...tests], '.pre') });
+    const content = formatGitlabJob([...install, check, ...tests], '.pre');
     return { path: GITLAB_WORKFLOW, content: `${formatHeader(GITLAB_WORKFLOW)}${content}` };
 }
 
@@ -268,8 +269,7 @@ export function buildCiReference(setups: readonly SetupReference[]): CiReference
             ...listExampleCommands(setup).map(({ command }) => command),
         ];
         // test is the stage that GitLab gives a job that names none.
-        const job = buildGitlabJob([...listMisePathLines(''), GITLAB_BASE_LINE, ...steps], 'test');
-        const gitlab = stringify({ gspot: job }, { lineWidth: 0 });
+        const gitlab = formatGitlabJob([...listMisePathLines(''), GITLAB_BASE_LINE, ...steps], 'test');
         return { label: setup.label, steps: steps.join('\n'), github: buildGithubWorkflowExample(setup), gitlab };
     });
     return {
