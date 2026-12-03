@@ -12,6 +12,19 @@ export const COMPOSITE_INDEX_CASES = [
         expected: ['foreign-key-index'],
     },
     { index: 'CREATE UNIQUE INDEX orders_lookup ON orders ((user_id + 0));', expected: ['foreign-key-index'] },
+    { index: 'CREATE INDEX orders_lookup ON orders (tenant_id, user_id) WHERE user_id IS NOT NULL;', expected: [] },
+    {
+        index: 'CREATE INDEX orders_lookup ON orders (tenant_id, user_id) WHERE id IS NOT NULL;',
+        expected: ['foreign-key-index'],
+    },
+    {
+        index: 'CREATE INDEX orders_lookup ON orders (tenant_id, user_id) WHERE user_id IS NULL;',
+        expected: ['foreign-key-index'],
+    },
+    {
+        index: 'CREATE INDEX orders_lookup ON orders (tenant_id, user_id) WHERE user_id IS NOT NULL OR id > 0;',
+        expected: ['foreign-key-index'],
+    },
 ] as const;
 export const ORDER_KEYS = {
     sql: 'CREATE TABLE orders.orders (id bigint PRIMARY KEY, currency_code text REFERENCES orders.currencies (code), customer_id bigint, CONSTRAINT orders_customer_fk FOREIGN KEY (customer_id) REFERENCES orders.customers (id));\n',

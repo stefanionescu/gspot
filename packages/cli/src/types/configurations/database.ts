@@ -26,7 +26,8 @@ export type Migration = {
     statements: SqlStatement[];
 };
 
-export type TableIndex = { columns: string[]; unique: boolean };
+// The not-null columns are those that the predicate of a partial index tests with IS NOT NULL. A full index has none.
+export type TableIndex = { columns: string[]; notNull: string[]; unique: boolean };
 
 export type ForeignKey = SourceStatement & { table: string; columns: string[] };
 

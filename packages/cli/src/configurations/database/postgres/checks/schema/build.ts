@@ -2,6 +2,7 @@ import type { Node, Constraint } from '@pgsql/types';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
+import { applyCreateIndex } from '#cli/configurations/database/postgres/checks/schema/indexes.ts';
 import { applyRename, renameTable } from '#cli/configurations/database/postgres/checks/schema/renames.ts';
 import { qualifyName, buildDefaultName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
@@ -124,6 +125,7 @@ function addConstraint(state: SchemaState, location: Location, node: Constraint,
             schema: location.table.slice(0, location.table.indexOf('.')),
             name,
             columns: keys,
+            notNull: [],
             unique: true,
             constraint: name,
         });
@@ -176,7 +178,9 @@ const ALTERATIONS: SchemaAlterations = {
         const constraints = state.constraints.get(at.table);
         if (constraints !== undefined)
             for (const [key, constraint] of constraints) if (constraint.columns.includes(name)) constraints.delete(key);
-        state.indexes = state.indexes.filter((index) => index.table !== at.table || !index.columns.includes(name));
+        state.indexes = state.indexes.filter(
+            (index) => index.table !== at.table || ![...index.columns, ...index.notNull].includes(name),
+        );
     },
     AT_AddConstraint: (state, at, command) => {
         const node = findNodeFields(command.def, 'Constraint');
@@ -247,20 +251,7 @@ const STATEMENT_APPLIERS: SqlStatementVisitors<void, [SchemaState, Migration]> =
                 qualifyName(fields.newschema, fields.relation?.relname),
             );
     },
-    IndexStmt: (statement, state) => {
-        if (statement.fields.whereClause !== undefined) return;
-        const columns = listNodeFields(statement.fields.indexParams, 'IndexElem').map((column) => column.name ?? '');
-        if (columns.length === 0) return;
-        const table = qualifyName(statement.fields.relation?.schemaname, statement.fields.relation?.relname);
-        state.indexes.push({
-            table,
-            schema: statement.fields.relation?.schemaname,
-            name: statement.fields.idxname ?? '',
-            columns,
-            unique: statement.fields.unique === true,
-            constraint: '',
-        });
-    },
+    IndexStmt: applyCreateIndex,
 };
 
 export function buildDatabaseSchema(migrations: Migration[]): Schema {
@@ -287,7 +278,7 @@ export function buildDatabaseSchema(migrations: Migration[]): Schema {
     const indexed = new Map<string, TableIndex[]>();
     for (const index of state.indexes) {
         const indexes = indexed.get(index.table) ?? [];
-        indexes.push({ columns: index.columns, unique: index.unique });
+        indexes.push({ columns: index.columns, notNull: index.notNull, unique: index.unique });
         indexed.set(index.table, indexes);
     }
     return {

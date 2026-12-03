@@ -35,7 +35,10 @@ test.each([...DATABASE_SCHEMA_CASES])('$name', async ({ migrations, schema: expe
         foreignKeys: schema.foreignKeys.map(({ table, name, columns }) => `${table}.${name} (${columns.join(', ')})`),
         indexed: [...schema.indexed].map(([table, indexes]) => [
             table,
-            indexes.map(({ columns, unique }) => `${unique ? 'unique ' : ''}(${columns.join(', ')})`),
+            indexes.map(({ columns, notNull, unique }) => {
+                const predicate = notNull.length === 0 ? '' : ` where ${notNull.join(', ')} not null`;
+                return `${unique ? 'unique ' : ''}(${columns.join(', ')})${predicate}`;
+            }),
         ]),
     }).toStrictEqual(expected);
 });

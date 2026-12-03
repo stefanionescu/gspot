@@ -11,7 +11,9 @@ function renameColumn(state: SchemaState, table: string, previous: string | unde
     const keys = state.constraints.get(table)?.values() ?? [];
     for (const key of keys) key.columns = key.columns.map((column) => (column === previous ? name : column));
     for (const index of state.indexes) {
-        if (index.table === table) index.columns = index.columns.map((column) => (column === previous ? name : column));
+        if (index.table !== table) continue;
+        index.columns = index.columns.map((column) => (column === previous ? name : column));
+        index.notNull = index.notNull.map((column) => (column === previous ? name : column));
     }
 }
 

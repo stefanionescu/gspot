@@ -144,7 +144,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         schema: { tables: ['public.posts'], secured: [], foreignKeys: [], indexed: [] },
     },
     {
-        name: 'the check does not read partial indexes, and schema changes retain security and index ownership',
+        name: 'the check does not read a partial index with another predicate, and schema changes retain security and index ownership',
         migrations: [
             'CREATE TABLE posts (id int, user_id int REFERENCES users(id)); CREATE INDEX partial_users ON posts(user_id) WHERE user_id > 0; ALTER TABLE posts ENABLE ROW LEVEL SECURITY; ALTER TABLE posts SET SCHEMA client;',
         ],
@@ -152,6 +152,30 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
             tables: ['client.posts'],
             secured: ['client.posts'],
             foreignKeys: ['client.posts.posts_user_id_fkey (user_id)'],
+            indexed: [],
+        },
+    },
+    {
+        name: 'a partial index keeps the columns that its predicate tests with IS NOT NULL, and they follow a renamed column',
+        migrations: [
+            'CREATE TABLE posts (author_id int REFERENCES users(id), team_id int); CREATE INDEX author_index ON posts(author_id) WHERE author_id IS NOT NULL AND team_id IS NOT NULL; ALTER TABLE posts RENAME COLUMN team_id TO group_id;',
+        ],
+        schema: {
+            tables: ['public.posts'],
+            secured: [],
+            foreignKeys: ['public.posts.posts_author_id_fkey (author_id)'],
+            indexed: [['public.posts', ['(author_id) where author_id, group_id not null']]],
+        },
+    },
+    {
+        name: 'dropping a column that the predicate of a partial index tests drops the index',
+        migrations: [
+            'CREATE TABLE posts (author_id int REFERENCES users(id), team_id int); CREATE INDEX author_index ON posts(author_id) WHERE team_id IS NOT NULL; ALTER TABLE posts DROP COLUMN team_id;',
+        ],
+        schema: {
+            tables: ['public.posts'],
+            secured: [],
+            foreignKeys: ['public.posts.posts_author_id_fkey (author_id)'],
             indexed: [],
         },
     },
