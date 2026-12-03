@@ -33,10 +33,10 @@ start each gspot command the way your package manager does, as [Add gspot](/star
     ))}
 </Tabs>
 
-The first command installs the dependencies from the committed lockfile, and Yarn Classic installs with
-the command <code>{CLI_REFERENCE.yarnClassicInstall}</code>. `git diff --exit-code` fails when `gspot install` changed
-a file, such as an out-of-date lockfile in `.gspot/`. The comparison leaves out `.cache/`, where the GitLab job below
-keeps its caches.
+Apart from the mise steps, which start with `gspot install`, the first command installs the dependencies from the
+committed lockfile. Yarn Classic installs with the command <code>{CLI_REFERENCE.yarnClassicInstall}</code>.
+`git diff --exit-code` fails when `gspot install` changed a file, such as an out-of-date lockfile in `.gspot/`. The
+comparison leaves out `.cache/`, where the GitLab job below keeps its caches.
 
 The last two commands split the checks. The first runs every check except the tests, against the base. The second runs
 each test suite in full, because a test reads templates, fixtures, and lockfiles that no list of changed files ties to
