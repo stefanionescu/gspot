@@ -86,6 +86,8 @@ export type Pipeline = {
     testChecks: string[];
 };
 
+export type JobCommand = { command: string; isComparingBase: boolean };
+
 export type FrozenLockfile = keyof typeof FROZEN_INSTALLS;
 
 export type RuleFile = {

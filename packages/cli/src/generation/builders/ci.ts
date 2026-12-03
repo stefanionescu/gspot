@@ -15,9 +15,9 @@ import { GSPOT_CHECK, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { quoteCommand, quoteArgument } from '#cli/system/text/quoting.ts';
 import { WORKFLOW_EXPRESSION } from '#cli/config/configurations/github-actions.ts';
-import type { Pipeline, ActionPin, FrozenLockfile } from '#cli/types/generation.ts';
 import { FROZEN_INSTALLS, PACKAGE_MANAGERS } from '#cli/config/repository/projects.ts';
 import { Scalar, Document, type Node, stringify, type YAMLMap, type YAMLSeq } from 'yaml';
+import type { Pipeline, ActionPin, JobCommand, FrozenLockfile } from '#cli/types/generation.ts';
 
 import {
     findPackageManagerPin,
@@ -74,7 +74,7 @@ function buildCheckLine(tools: string, checkCommand: string): string {
 function buildJob(
     pipeline: Pipeline,
     platform: Pipeline['operatingSystems'][number],
-    { command, isComparingBase }: { command: string; isComparingBase: boolean },
+    { command, isComparingBase }: JobCommand,
 ): Record<string, unknown> {
     const machine = CI_PINS.githubRunners[platform];
     const tools = buildGspotTools(pipeline);
@@ -113,7 +113,7 @@ function buildJob(
 Give each job its check command. The lint job compares with the base. The tests job runs every suite in full, because
 a test reads files that no list of extensions names, such as templates and fixtures.
 */
-function buildJobCommands({ testChecks }: Pipeline): Record<string, { command: string; isComparingBase: boolean }> {
+function buildJobCommands({ testChecks }: Pipeline): Record<string, JobCommand> {
     if (testChecks.length === 0) return { [CI_JOB_NAME]: { command: CI_CHECK_COMMAND, isComparingBase: true } };
     const checks = testChecks.join(',');
     return {
