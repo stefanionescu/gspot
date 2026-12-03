@@ -7,8 +7,8 @@ Read `POSTGRES.md` beside this file too. Supabase uses the API roles `anon`, `au
 ## Layout and migrations
 
 - Use the established Supabase layout for migrations, Edge Functions, storage assets, and tests.
-- After a migration changes the schema, write the output of `supabase gen types typescript --local` to the file that
-  `supabase.types_file` names.
+- After a migration changes the schema, apply it to the local database with `supabase migration up`. Then write the
+  output of `supabase gen types typescript --local` to the file that `supabase.types_file` names.
 
 ## Database access
 

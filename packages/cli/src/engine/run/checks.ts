@@ -14,8 +14,13 @@ import { finishResult, buildBaseResult } from '#cli/engine/results.ts';
 import type { PlannedCheck, RunSelection } from '#cli/types/engine/plan.ts';
 import { isActive, planChecks, assertShippedCheck } from '#cli/engine/plan/checks.ts';
 import { runCommandCheck, lookUpCommandTools } from '#cli/engine/run/tool-runs/check.ts';
-import { findMissingDocker, findMissingEnvironment, findMissingDependencies } from '#cli/tools/missing.ts';
 
+import {
+    findMissingDocker,
+    findMissingEnvironment,
+    findMissingDependencies,
+    findMissingSupabaseDatabase,
+} from '#cli/tools/missing.ts';
 import type {
     Run,
     CheckCode,
@@ -38,7 +43,8 @@ async function findUnrunnableResult(
     const missing =
         findMissingEnvironment(session, planned) ??
         findMissingDependencies(session, planned) ??
-        (await findMissingDocker(session, planned));
+        (await findMissingDocker(session, planned)) ??
+        (await findMissingSupabaseDatabase(session, planned));
     return missing === undefined ? undefined : { ...base, ...missing };
 }
 

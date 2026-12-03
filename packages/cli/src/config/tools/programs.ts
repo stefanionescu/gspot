@@ -5,6 +5,10 @@ export const CANCELED_CHECK_NOTE = 'The check was canceled.';
 export const DOCKER_DAEMON_NOTE = 'Start Docker, then run the check again.';
 export const DOCKER_MISSING_MESSAGE = 'Docker is not installed. Install Docker to run this check.';
 export const DOCKER_TOOL = 'docker';
+export const SUPABASE_DATABASE_NOTE =
+    'The local Supabase database is not running. Start it with `supabase start`, then check again. In CI, start it in the script that `ci.setup_command` names, or run this check in your own pipeline, in a job that starts it.';
+export const SUPABASE_STATUS_ARGUMENTS = ['status'] as const;
+export const SUPABASE_TOOL = 'supabase';
 
 // generated configs
 export const CONFIG_FLAG = '--config';

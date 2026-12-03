@@ -143,14 +143,14 @@ fields:
 
 `status` holds one of these values. `missing` and `error` mean that the run did not finish, and it exits with code `2`.
 
-| `status`   | The check                                                                |
-| ---------- | ------------------------------------------------------------------------ |
-| `passed`   | Found nothing.                                                           |
-| `failed`   | Reported findings.                                                       |
-| `missing`  | Needs a tool or an environment that is not installed.                    |
-| `error`    | Could not finish. `note` says why.                                       |
-| `canceled` | Was stopped by a signal, and the run exits with the code of that signal. |
-| `skipped`  | Did not run, for the reason in `cause`.                                  |
+| `status`   | The check                                                                                      |
+| ---------- | ---------------------------------------------------------------------------------------------- |
+| `passed`   | Found nothing.                                                                                 |
+| `failed`   | Reported findings.                                                                             |
+| `missing`  | Needs a tool, an environment, or a service that is missing or stopped. `note` says what to do. |
+| `error`    | Could not finish. `note` says why.                                                             |
+| `canceled` | Was stopped by a signal, and the run exits with the code of that signal.                       |
+| `skipped`  | Did not run, for the reason in `cause`.                                                        |
 
 | `cause`     | The check did not run because                                                                                           |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------- |

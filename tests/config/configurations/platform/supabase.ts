@@ -6,6 +6,15 @@ path = "apps/web"
 
 test_files = ["qa/**", "verification/**"]
 `;
+// Recorded from `supabase status` of CLI 3 with Docker running and no local stack. CLI 2 prints the same stderr and no
+// stdout, and both exit with code 1.
+export const STOPPED_DATABASE_STATUS = {
+    code: 1,
+    stdout: 'Not linked.\n',
+    stderr: `failed to inspect container health: Error response from daemon: No such container: supabase_db_types-sample
+Try rerunning the command with --debug to troubleshoot the error.
+`,
+} as const;
 export const STORAGE_POLICIES = [
     {
         name: 'dropped policy',

@@ -96,22 +96,22 @@ why = "Edge functions run under Deno, and its linter covers runtime APIs that th
 example = "An edge function that assigns a string to a number variable reports a type error. Correct the value or the type."
 help = "Fix the first error Deno prints; later ones often come from the same mistake."
 name = "deno-check"
+needs = ["network"]
 runs = "scope"
 stage = "push"
 summary = "Runs `deno check` on the entry file of every edge function."
 tool = "deno"
 why = "The project compiler cannot resolve the import map of a function, so only Deno can check its types."
-needs = ["network"]
-[[check]]
-when = { setting = "supabase.types_file" }
 
+[[check]]
 command = ["supabase", "gen", "types", "typescript", "--local", "{each:--schema:supabase.schemas}"]
 example = "A types file that differs from the local Supabase schema reports drift. With the local database running, write the output of `supabase gen types typescript --local` to that file."
 generator_outputs = [{ stdout = "{setting:supabase.types_file}" }]
-help = "Run `supabase gen types typescript --local` and write the output to the file."
+help = "Apply this commit's migrations to the local database with `supabase migration up`, then write the output of `supabase gen types typescript --local` to the file."
 name = "stale-types"
-needs = ["docker"]
+needs = ["docker", "supabase-database"]
 runs = "scope"
 stage = "push"
 summary = "Compares `supabase.types_file` with the output the Supabase CLI writes from the local database."
+when = { setting = "supabase.types_file" }
 why = "Stale types let code compile against a column the database dropped."

@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { remember } from '#cli/system/cache.ts';
 import { getTool } from '#cli/manifests/tools.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
@@ -15,10 +16,14 @@ import type { Session, ScopeCheck, ProcessFailure, ToolLookupSession } from '#cl
 
 import {
     DOCKER_TOOL,
+    SUPABASE_TOOL,
     ROOT_FOLDER_NAME,
+    TOOL_ENVIRONMENT,
     DOCKER_DAEMON_NOTE,
     CANCELED_CHECK_NOTE,
     DOCKER_MISSING_MESSAGE,
+    SUPABASE_DATABASE_NOTE,
+    SUPABASE_STATUS_ARGUMENTS,
     PROJECT_ENVIRONMENT_MESSAGE,
     PROJECT_DEPENDENCIES_MESSAGE,
 } from '#cli/config/tools/programs.ts';
@@ -86,4 +91,26 @@ export async function findMissingDocker(
     );
     if (result.end === 'canceled') return { status: 'canceled', note: CANCELED_CHECK_NOTE };
     return result.code === 0 ? undefined : { status: 'missing', note: DOCKER_DAEMON_NOTE };
+}
+
+/**
+Require a running local Supabase database before a check that reads it. `supabase status` fails when the database of the
+scope is stopped. Its output holds the local service key and JWT secret, so the result keeps none of it.
+*/
+export async function findMissingSupabaseDatabase(
+    session: ToolLookupSession & Pick<Session, 'cancelSignal'>,
+    planned: Pick<ScopeCheck, 'check' | 'scope'>,
+): Promise<ProcessFailure | undefined> {
+    if (planned.check.needs?.includes('supabase-database') !== true) return undefined;
+    const cwd = join(session.root, planned.scope.path);
+    const supabase = await findToolPath(session, getTool(readConfigurations().values(), SUPABASE_TOOL), cwd);
+    if ('status' in supabase) return supabase;
+    const result = await runProcess([supabase.path, ...SUPABASE_STATUS_ARGUMENTS], {
+        cwd,
+        env: TOOL_ENVIRONMENT,
+        timeoutSeconds: session.settings.tool_timeout_seconds,
+        cancelSignal: session.cancelSignal,
+    });
+    if (result.end === 'canceled') return { status: 'canceled', note: CANCELED_CHECK_NOTE };
+    return result.code === 0 ? undefined : { status: 'missing', note: SUPABASE_DATABASE_NOTE };
 }

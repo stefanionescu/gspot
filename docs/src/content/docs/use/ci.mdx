@@ -280,6 +280,16 @@ gspot set ci.setup_command -- bun install --frozen-lockfile
 gspot quotes each argument, so the command runs without shell features: `&&`, pipes, and `$VAR` do not work. To run
 several commands, name a script that runs them.
 
+### A check that needs a running service
+
+`supabase/stale-types` reads the local Supabase database, and the job starts no database. Without one, the check reports
+`missing` and the job fails. Choose one fix:
+
+- Start the database in a script, and name the script in `ci.setup_command`. The script runs in place of the dependency
+  install, so it installs the dependencies too.
+- Run gspot in [your own pipeline](#run-gspot-in-your-pipeline). Run `gspot check --only supabase/stale-types` in a job
+  that starts the database, and add the check to `--skip` in the other jobs.
+
 ### Turn CI off
 
 Run `gspot set ci.enabled false`. gspot deletes the workflow file.

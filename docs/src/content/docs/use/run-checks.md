@@ -90,7 +90,7 @@ tools and writes the tool lockfiles under `.gspot/`.
 | Status     | Meaning                                                                                                               | Exit code     |
 | ---------- | --------------------------------------------------------------------------------------------------------------------- | ------------- |
 | `failed`   | The check reported findings.                                                                                          | 1             |
-| `missing`  | The tool of the check is not installed. Run `gspot install`.                                                          | 2             |
+| `missing`  | A tool, an environment, or a service that the check needs is missing or stopped. The note of the row says what to do. | 2             |
 | `error`    | The check stopped with an error. The report keeps the findings from before it stopped.                                | 2             |
 | `canceled` | SIGHUP, Ctrl-C, or SIGTERM stopped the check.                                                                         | 129, 130, 143 |
 | `passed`   | The check found nothing.                                                                                              | 0             |

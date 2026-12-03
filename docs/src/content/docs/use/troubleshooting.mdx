@@ -23,9 +23,10 @@ ignore each finding, as [Clean up the first findings](/start/quickstart/#clean-u
 
 ## A check reports `missing`
 
-Run `gspot install`. Without mise, install the tools that `gspot doctor` lists yourself, as
-[What you need](/start/install/#what-you-need) describes. While a tool is missing, the run exits with code 2, and in a
-Git hook, that also stops the commit.
+The note of the row names what the check needs. For a missing tool, run `gspot install`. Without mise, install the tools
+that `gspot doctor` lists yourself, as [What you need](/start/install/#what-you-need) describes. For a stopped service,
+such as the local Supabase database, start it as the note says. While a check reports `missing`, the run exits with
+code 2, and in a Git hook, that also stops the commit.
 
 ## A lockfile in `.gspot/` has a merge conflict
 

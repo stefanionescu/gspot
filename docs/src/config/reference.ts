@@ -11,6 +11,7 @@ export const CHECK_NEEDS_LABELS = {
     docker: 'a running Docker daemon',
     network: 'network access',
     'python-environment': 'the Python environment of the project',
+    'supabase-database': 'a running local Supabase database',
 } as const;
 export const CHECK_RUN_LABELS = {
     once: 'once for the repository',
