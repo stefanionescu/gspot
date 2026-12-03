@@ -6,8 +6,8 @@ export const CI_FILE_SUFFIXES = {
     gitlab: ' (include from .gitlab-ci.yml)',
 } as const satisfies Record<(typeof CI_PROVIDERS)[number], string>;
 export const CI_OFF_NOTES = {
-    github: 'off; gspot set ci.enabled true writes the check workflow',
-    gitlab: 'off; gspot set ci.enabled true and gspot set ci.provider gitlab write the check workflow',
+    github: 'off; call gspot from your pipeline, or gspot set ci.enabled true writes one',
+    gitlab: 'off; call gspot from your pipeline, or gspot set ci.enabled true and gspot set ci.provider gitlab write one',
 } as const satisfies Record<(typeof CI_PROVIDERS)[number], string>;
 export const LABEL_WIDTH = 9;
 export const TOOL_STATE_COLORS = {

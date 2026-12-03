@@ -2,13 +2,152 @@
 title: CI
 ---
 
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
+import {
+    listCiBaseRows,
+    listPipelineSteps,
+    buildGitlabJobExample,
+    buildGithubWorkflowExample,
+} from '#docs/reference/ci.ts';
 
-gspot can write a CI workflow that runs the checks on each pull request and on each push to the default branch, in one
-file beside your other workflows. A pull request that changes `gspot.toml` or a file in `.gspot/` checks every file, so
-turn CI on after you fix or ignore the old findings.
+gspot runs in CI in one of two ways:
 
-## Turn CI on
+- Run gspot in your own pipeline when your repository has one, or when the checks need secrets, services, private
+  packages, or other triggers.
+- Let gspot write the workflow when a GitHub or GitLab repository has no pipeline. It runs the checks on each pull
+  request and on each push to the default branch.
+
+A pull request that changes `gspot.toml` or a file in `.gspot/` checks every file, so start running gspot in CI after
+you fix or ignore the old findings.
+
+## Run gspot in your pipeline
+
+When your own pipeline runs gspot, keep `ci.enabled` off, so that gspot writes no second workflow.
+
+Clone with the full Git history, so that gspot can compare with the base revision. When a shallow clone lacks the base,
+gspot checks every file and skips the checks that read history, and the report names the fix. Install mise and the
+runtime of your project, and set `GITHUB_TOKEN`, which mise uses to look up tool releases. Then run these steps, which
+start each gspot command the way your package manager does, as [Add gspot](/start/install/#add-gspot) shows:
+
+<Tabs syncKey="package-manager">
+    {CLI_REFERENCE.setup.map((setup) => (
+        <TabItem label={setup.label}>
+            <Code lang="shell" code={listPipelineSteps(setup).join('\n')} />
+        </TabItem>
+    ))}
+</Tabs>
+
+The first command installs the dependencies from the committed lockfile, and Yarn Classic installs with
+the command <code>{CLI_REFERENCE.yarnClassicInstall}</code>. `git diff --exit-code` fails when `gspot install` changed
+a file, such as an out-of-date lockfile in `.gspot/`. The comparison leaves out `.cache/`, where the GitLab job below
+keeps its caches.
+
+<code>{`$${CLI_REFERENCE.ci.baseVariable}`}</code> names the revision to compare with, so that gspot checks only the
+changed files, and it follows the rules of [What the job checks](#what-the-job-checks). Set it from your provider:
+
+<table>
+    <thead>
+        <tr>
+            <th>Provider and event</th>
+            <th>Base</th>
+        </tr>
+    </thead>
+    <tbody>
+        {listCiBaseRows().map(({ label, base }) => (
+            <tr>
+                <td>{label}</td>
+                <td>
+                    <code>{base}</code>
+                </td>
+            </tr>
+        ))}
+        <tr>
+            <td>
+                <a href="https://support.atlassian.com/bitbucket-cloud/docs/variables-and-secrets/">Bitbucket Pipelines</a>
+            </td>
+            <td>
+                <code>$BITBUCKET_PR_DESTINATION_COMMIT</code>
+            </td>
+        </tr>
+        <tr>
+            <td>
+                <a href="https://learn.microsoft.com/en-us/azure/devops/pipelines/build/variables">Azure Pipelines</a>
+            </td>
+            <td>
+                <code>{'origin/${SYSTEM_PULLREQUEST_TARGETBRANCH#refs/heads/}'}</code>
+            </td>
+        </tr>
+        <tr>
+            <td>
+                <a href="https://www.jenkins.io/doc/book/pipeline/multibranch/">Jenkins</a>
+            </td>
+            <td>
+                <code>origin/$CHANGE_TARGET</code>
+            </td>
+        </tr>
+        <tr>
+            <td>Any other provider, such as CircleCI</td>
+            <td>
+                <code>{'$(git merge-base origin/<default-branch> HEAD)'}</code>
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+A GitHub expression goes through the `env` of the step, as the `run-expression` rule of `github-actions/workflow-shape`
+asks, because GitHub expands an expression in `run:` before the shell runs it.
+
+### Files to copy
+
+On GitHub, this workflow runs the steps on each pull request, in the merge queue, and on each push to the default
+branch. It installs mise and the tools that `mise.toml` pins, so pin Node.js and your package manager there.
+
+<Tabs syncKey="package-manager">
+    {CLI_REFERENCE.setup.map((setup) => (
+        <TabItem label={setup.label}>
+            <Code lang="yaml" code={buildGithubWorkflowExample(setup)} />
+        </TabItem>
+    ))}
+</Tabs>
+
+On GitHub, gspot also checks the workflow you write. In the commit that adds it, run `gspot add github-actions` and
+`gspot install`, and commit the files they write. Until then, `gspot/detected-configurations` reports
+`No check reads github-actions` and names the same command.
+
+On GitLab, add this job to your `.gitlab-ci.yml`. It runs in merge request pipelines and in pipelines of the default
+branch, in an image that holds mise. It installs the tools that `mise.toml` pins, so pin Node.js and your package manager
+there. Then it sets the base and runs the steps.
+
+<Tabs syncKey="package-manager">
+    {CLI_REFERENCE.setup.map((setup) => (
+        <TabItem label={setup.label}>
+            <Code lang="yaml" code={buildGitlabJobExample(setup)} />
+        </TabItem>
+    ))}
+</Tabs>
+
+### More about your pipeline
+
+When a `[[command_check]]` reads the `[env]` table of your mise config, start `gspot check` under `mise exec --`, as
+the job that gspot writes does.
+
+Let the pipeline fail when gspot exits with a code other than 0. Exit code `1` means that findings remain, and `2` means
+that the run did not finish, such as when a tool is missing.
+
+In a monorepo, run your build before the checks, because `tsc` reads the types of a workspace package from its build.
+Without the build, `typescript/tsc` cannot find those types, and the lint rules that read types report false
+`no-unsafe-*` findings.
+
+To cache downloads and installed tools, but no credentials, build the cache key from the gspot version, the files in
+`.gspot/` that pin the tools, and your lockfiles.
+
+## Let gspot write the workflow
+
+For a GitHub or GitLab repository with no pipeline, gspot writes one workflow file beside your other workflows. The job
+that gspot writes passes no secret to the install step and starts no service container.
+
+### Turn CI on
 
 For GitHub:
 
@@ -34,7 +173,7 @@ include:
 
 `gspot doctor` prints these commands when it finds GitHub or GitLab CI files, or an `origin` remote on GitHub or GitLab.
 
-## What the job checks
+### What the job checks
 
 On GitHub, a job named `lint` runs for pull requests, merge queues, and pushes to the default branch, so open a pull
 request to check another branch. When your repository uses jest, vitest, or pytest, the workflow also runs a `tests` job,
@@ -56,9 +195,9 @@ files.
 
 Each job stops after {CLI_REFERENCE.ci.timeoutMinutes} minutes, and the limit covers the whole job, installs included.
 When your checks need longer, or when `tool_timeout_seconds` lets a tool run past that limit, run gspot in
-[your own pipeline](#use-your-own-pipeline).
+[your own pipeline](#run-gspot-in-your-pipeline).
 
-## Run on more systems
+### Run on more systems
 
 On GitHub, the job runs on Linux, plus macOS when your repository uses the `swift` configuration. To add other systems:
 
@@ -76,7 +215,7 @@ gspot set ci.linux_runner ubuntu-24.04-8core
 
 Both settings work only on GitHub, so with `ci.provider = "gitlab"`, gspot rejects them.
 
-## Merge request pipelines
+### Merge request pipelines
 
 The GitLab job runs in the GitLab stage `.pre`, and only in merge request pipelines and in pipelines of the default
 branch. GitLab runs `.pre` only when a pipeline also has a job in another stage. To run one pipeline for each merge
@@ -89,7 +228,7 @@ workflow:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 ```
 
-## Install your dependencies
+### Install your dependencies
 
 Before `gspot install`, the job installs the dependencies from the lockfiles of the root folder and of each scope:
 
@@ -134,53 +273,9 @@ gspot set ci.setup_command -- bun install --frozen-lockfile
 gspot quotes each argument, so the command runs without shell features: `&&`, pipes, and `$VAR` do not work. To run
 several commands, name a script that runs them.
 
-## Use your own pipeline
+### Turn CI off
 
-Write your own pipeline when you use another CI provider, when your project installs private packages, or when its tests
-need a database or another service. The job that gspot writes passes no secret to the install step and starts no service
-container. When your own pipeline runs gspot, keep `ci.enabled` off.
-
-On GitHub, gspot also checks the workflow you write. In the commit that adds it, run `gspot add github-actions` and
-`gspot install`, and commit the files they write. Until then, `gspot/detected-configurations` reports
-`No check reads github-actions` and names the same command.
-
-Clone with the full Git history, so that gspot can compare with the base revision. When a shallow clone lacks the base,
-gspot checks every file and skips the checks that read history, and the report names the fix. Install mise and the
-runtime of your project, and set `GITHUB_TOKEN`, which mise uses to look up tool releases. Then run these steps,
-starting each gspot command the way your package manager does, as [Add gspot](/start/install/#add-gspot) shows. With
-Bun:
-
-```shell title="example"
-bun install --frozen-lockfile
-bunx --no-install gspot install
-git add --intent-to-add -- .
-git diff --exit-code
-bunx --no-install gspot check --base "$BASE"
-```
-
-`git diff --exit-code` fails when `gspot install` changed a file, such as an out-of-date lockfile in `.gspot/`. `$BASE`
-names the revision to compare with, so that gspot checks only the changed files, and it follows the rules of
-[What the job checks](#what-the-job-checks):
-
-| Provider                                                                                         | `BASE`                                                  |
-| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| [Bitbucket Pipelines](https://support.atlassian.com/bitbucket-cloud/docs/variables-and-secrets/) | `$BITBUCKET_PR_DESTINATION_COMMIT`                      |
-| [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/build/variables)      | `origin/${SYSTEM_PULLREQUEST_TARGETBRANCH#refs/heads/}` |
-| [Jenkins](https://www.jenkins.io/doc/book/pipeline/multibranch/)                                 | `origin/$CHANGE_TARGET`                                 |
-| Any other provider, such as CircleCI                                                             | `$(git merge-base origin/<default-branch> HEAD)`        |
-
-When a `[[command_check]]` reads the `[env]` table of your mise config, start `gspot check` under `mise exec --`, as
-the job that gspot writes does.
-
-Let the pipeline fail when gspot exits with a code other than 0. Exit code `1` means that findings remain, and `2` means
-that the run did not finish, such as when a tool is missing.
-
-In a monorepo, run your build before the checks, because `tsc` reads the types of a workspace package from its build.
-Without the build, `typescript/tsc` cannot find those types, and the lint rules that read types report false
-`no-unsafe-*` findings.
-
-To cache downloads and installed tools, but no credentials, build the cache key from the gspot version, the files in
-`.gspot/` that pin the tools, and your lockfiles.
+Run `gspot set ci.enabled false`. gspot deletes the workflow file.
 
 ## Run gspot in a container
 
@@ -188,7 +283,3 @@ To cache downloads and installed tools, but no credentials, build the cache key 
 checkout with your machine, a `gspot install` in the container replaces the tools that your machine uses. The checks on
 your machine then report errors until you run `gspot install` there again. To prevent this, mount `.gspot/node_modules/`
 and `.gspot/.venv/` as volumes of the container, and run `gspot install` in its `postCreateCommand`.
-
-## Turn CI off
-
-Run `gspot set ci.enabled false`. gspot deletes the workflow file.

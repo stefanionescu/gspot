@@ -28,18 +28,18 @@ flowchart LR
 
 ## Files to commit
 
-| Path                                                                                 | Holds                                                                    |
-| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| `gspot.toml`                                                                         |                                                                          |
-| `.gspot/configurations/<configuration>/`                                             | The config files of the tools of one configuration.                      |
-| `.gspot/rules/`                                                                      |                                                                          |
-| `.gspot/hooks/`                                                                      |                                                                          |
-| `package.json`, `pyproject.toml`, and `mise.toml` in `.gspot/`, with their lockfiles | The tools and their pinned versions.                                     |
-| Small files in your folders, such as `eslint.config.mjs` and `ruff.toml`             | They load the real config from `.gspot/`, so editors use the same rules. |
-| `.editorconfig` and `.prettierignore`                                                | Editor settings, and the files that Prettier skips.                      |
-| `.github/workflows/gspot.yml` or `.gitlab/ci/gspot.yml`                              | The CI job, when [CI](/use/ci/) is on.                                   |
-| The gspot blocks in `AGENTS.md` and `.gitattributes`                                 | The text between the gspot markers. The rest of each file stays yours.   |
-| Keys in your files, such as `install.security.scanner` in `bunfig.toml`              | Install options. The other keys stay yours.                              |
+| Path                                                                                 | Holds                                                                             |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `gspot.toml`                                                                         |                                                                                   |
+| `.gspot/configurations/<configuration>/`                                             | The config files of the tools of one configuration.                               |
+| `.gspot/rules/`                                                                      |                                                                                   |
+| `.gspot/hooks/`                                                                      |                                                                                   |
+| `package.json`, `pyproject.toml`, and `mise.toml` in `.gspot/`, with their lockfiles | The tools and their pinned versions.                                              |
+| Small files in your folders, such as `eslint.config.mjs` and `ruff.toml`             | They load the real config from `.gspot/`, so editors use the same rules.          |
+| `.editorconfig` and `.prettierignore`                                                | Editor settings, and the files that Prettier skips.                               |
+| `.github/workflows/gspot.yml` or `.gitlab/ci/gspot.yml`                              | The CI job, when you [let gspot write it](/use/ci/#let-gspot-write-the-workflow). |
+| The gspot blocks in `AGENTS.md` and `.gitattributes`                                 | The text between the gspot markers. The rest of each file stays yours.            |
+| Keys in your files, such as `install.security.scanner` in `bunfig.toml`              | Install options. The other keys stay yours.                                       |
 
 The gspot block of `.gitattributes` marks the generated files `linguist-generated`, except the hooks and the CI workflow,
 which stay open in review.

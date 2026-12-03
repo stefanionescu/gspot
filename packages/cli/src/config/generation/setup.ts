@@ -1,6 +1,6 @@
-import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { SQL_FILES } from '#cli/config/configurations/sql.ts';
 import { SWIFT_FILES } from '#cli/config/configurations/swift.ts';
+import { DOCS_PATHS, GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
 import { RUFF_CHECK, PYTHON_FILES } from '#cli/config/configurations/python.ts';
 import { GITHUB_WORKFLOW, GITLAB_WORKFLOW } from '#cli/config/generation/builders.ts';
@@ -209,8 +209,7 @@ export const CI_FILE_NOTES = {
     [GITHUB_WORKFLOW]: 'check workflow',
     [GITLAB_WORKFLOW]: `add include: [{ local: ${GITLAB_WORKFLOW} }] to .gitlab-ci.yml`,
 } as const;
-export const CI_OFF_MESSAGE =
-    'CI is off. To turn it on, run gspot set ci.enabled true; for GitLab, also run gspot set ci.provider gitlab.';
+export const CI_OFF_MESSAGE = `CI is off. Call gspot from your pipeline as ${DOCS_PATHS.ci} shows, or run gspot set ci.enabled true to let gspot write one.`;
 export const COLUMN_GAP = 2;
 export const CONFIGURATION_WIDTH = 16;
 export const DELETED_RULES_NOTE = '(read them with git show HEAD:<path>; the table below names what init carries)';

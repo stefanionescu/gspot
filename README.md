@@ -46,7 +46,8 @@ project pass, and `dependencies/osv-scanner` also runs, because the setup commit
 a matter of taste, so `gspot ignore` takes the rule and a reason.
 [Clean up the first findings](https://generativespotting.com/start/quickstart/#clean-up-the-first-findings) shows both.
 
-CI stays off until you run `gspot set ci.enabled true`, and each new clone needs its dependencies installed, then
+CI stays off: call gspot from your own pipeline, as [CI](https://generativespotting.com/use/ci/) shows, or run
+`gspot set ci.enabled true` to let gspot write one. Each new clone needs its dependencies installed, then
 `gspot install`. To let a coding agent do the setup, give it the prompt from the
 [Quickstart](https://generativespotting.com/start/quickstart/).
 

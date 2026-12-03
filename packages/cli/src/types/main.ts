@@ -4,8 +4,8 @@ import type { SetupReference } from '#cli/types/repository.ts';
 import type { GROUP_LABELS } from '#cli/config/commands/setup.ts';
 import type { CheckDescription } from '#cli/types/engine/plan.ts';
 import type { RELEASE_AGE_VERSIONS } from '#cli/config/tools/installers.ts';
-import type { GLOBAL_OPTIONS, PROGRAM_EXIT_CODES } from '#cli/config/main.ts';
 import type { Level, Setting, SettingReference } from '#cli/types/settings.ts';
+import type { CI_REFERENCE, GLOBAL_OPTIONS, PROGRAM_EXIT_CODES } from '#cli/config/main.ts';
 import type { Tool, Configuration, RuleFileReference, ConfigurationCheck } from '#cli/types/manifests.ts';
 
 export type CommandHelp = {
@@ -55,7 +55,7 @@ export type CliReference = {
     allLevelTools: string[];
     yarnClassicInstall: string;
     cloneInstalls: Array<{ lockfile: string; note: string | undefined; command: string }>;
-    ci: { timeoutMinutes: number };
+    ci: typeof CI_REFERENCE;
     suppressions: Array<{ name: string; form: NonNullable<Tool['suppression']> }>;
 };
 

@@ -101,7 +101,8 @@ ${CLI_REFERENCE.setup.flatMap(({ label, prerequisites }) => prerequisites.map((c
    each one unchanged at \`HEAD\`, so ask the user to commit their work first. It prints what it will do, then writes
    \`gspot.toml\`, the generated files, and the Git hooks without asking. Then it installs the tools and turns on the
    hooks. If it names a program that it cannot install, tell the user. \`gspot doctor\` lists what is missing. CI stays
-   off until the user runs \`gspot set ci.enabled true\`.
+   off: the user calls gspot from their own pipeline, as ${DOCS_PATHS.ci} shows, or runs
+   \`gspot set ci.enabled true\` to let gspot write one.
    Later, \`gspot add <configuration>\` turns on the checks of another language or framework, and
    \`gspot remove <configuration> --reason "<why>"\` turns them off.
 5. Delete the old tool settings that gspot reports as conflicts: each line under \`lint commands\` in the output of

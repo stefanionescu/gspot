@@ -64,8 +64,9 @@ Run these commands in the root folder of your repository:
 
 `gspot init` prints a plan, then carries it out without asking. It writes `gspot.toml`, a `.gspot/` folder that you
 commit, small config files such as `eslint.config.mjs`, and a block in `AGENTS.md`. It also deletes the old tool configs
-that it replaces, installs the tools, and turns on the Git hooks. CI stays off until you
-[turn it on](/use/ci/#turn-ci-on).
+that it replaces, installs the tools, and turns on the Git hooks. CI stays off:
+[run gspot in your pipeline](/use/ci/#run-gspot-in-your-pipeline), or
+[let gspot write the workflow](/use/ci/#let-gspot-write-the-workflow).
 
 Start each later gspot command the same way as `gspot init`, such as `bunx --no-install gspot check`. These docs write it
 as `gspot check`.
@@ -99,9 +100,9 @@ The first push fails until you fix or ignore the old findings of the checks that
 `typescript/tsc`, `python/basedpyright`, `javascript/knip`, and your tests. `dependencies/osv-scanner` also runs, because
 the setup commit changes the lockfile. `gspot check --only push` shows these findings before you push.
 
-`gspot check` lists every old finding in the repository. Turn on CI after you clear them, because a pull request that
-changes `gspot.toml` checks every file. Start an existing repository at `basic`, because level `all` adds checks of the
-whole repository, such as `structure/lone-files`, which fail the setup commit until you fix or ignore their findings.
+`gspot check` lists every old finding in the repository. Run gspot in CI after you clear them, because a pull request
+that changes `gspot.toml` checks every file. Start an existing repository at `basic`, because level `all` adds checks of
+the whole repository, such as `structure/lone-files`, which fail the setup commit until you fix or ignore their findings.
 
 ## Set up gspot with a coding agent
 

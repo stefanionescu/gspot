@@ -1,5 +1,6 @@
 import { BASE_FLAG } from '#cli/config/engine.ts';
 import { NODE_PROGRAM } from '#cli/config/system.ts';
+import { CI_PINS } from '#cli/config/settings/tables.ts';
 import { GSPOT_CHECK, GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { GENERATED_HEADER_MARK } from '#cli/config/repository/files.ts';
 
@@ -53,7 +54,12 @@ export const CI_STEP_NAMES = {
 export const CI_SYSTEMS_SETTING = 'ci.operating_systems';
 export const CI_TESTS_JOB_NAME = 'tests';
 export const CI_TIMEOUT_MINUTES = 60;
-export const GITHUB_BASE_EXPRESSION = `\${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event.before }}`;
+export const GITHUB_EVENT_BASES = {
+    pull_request: 'github.event.pull_request.base.sha',
+    merge_group: 'github.event.merge_group.base_sha',
+    push: 'github.event.before',
+} as const;
+export const GITHUB_BASE_EXPRESSION = `\${{ github.event_name == 'pull_request' && ${GITHUB_EVENT_BASES.pull_request} || github.event_name == 'merge_group' && ${GITHUB_EVENT_BASES.merge_group} || ${GITHUB_EVENT_BASES.push} }}`;
 export const GITHUB_CONCURRENCY = {
     group: `\${{ github.workflow }}-\${{ github.event_name == 'pull_request' && github.ref || github.run_id }}`,
     'cancel-in-progress': `\${{ github.event_name == 'pull_request' }}`,
@@ -63,13 +69,18 @@ export const GITHUB_EXPRESSION_MESSAGE =
     'GitHub expands "${{" in a workflow command before the shell runs it. Remove "${{" from ci.setup_command and from the scope paths.';
 export const GITHUB_PUSH_CONDITION =
     "github.event_name != 'push' || github.ref_name == github.event.repository.default_branch";
-export const GITLAB_BASE_LINE = `${CI_BASE_VARIABLE}="\${CI_MERGE_REQUEST_DIFF_BASE_SHA:-\${CI_COMMIT_BEFORE_SHA:-}}"`;
+export const GITLAB_EVENT_BASES = {
+    merge_request_event: 'CI_MERGE_REQUEST_DIFF_BASE_SHA',
+    push: 'CI_COMMIT_BEFORE_SHA',
+} as const;
+export const GITLAB_BASE_EXPRESSION = `\${${GITLAB_EVENT_BASES.merge_request_event}:-\${${GITLAB_EVENT_BASES.push}:-}}`;
+export const GITLAB_BASE_LINE = `${CI_BASE_VARIABLE}="${GITLAB_BASE_EXPRESSION}"`;
 const GITLAB_MISE_FOLDER = `${GITLAB_CACHE_FOLDER}/mise`;
 export const GITLAB_CACHE = {
     key: { files: [GSPOT_PATHS.miseProject, GSPOT_PATHS.miseLockfile] },
     paths: [`${GITLAB_MISE_FOLDER}/`],
 } as const;
-export const GITLAB_MISE_IMAGE = 'ghcr.io/jdx/mise';
+export const GITLAB_MISE_IMAGE = `ghcr.io/jdx/mise:${CI_PINS.mise.version}-debian`;
 export const GITLAB_RULES = [
     { if: '$CI_PIPELINE_SOURCE == "merge_request_event"', interruptible: true },
     { if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH', interruptible: false },

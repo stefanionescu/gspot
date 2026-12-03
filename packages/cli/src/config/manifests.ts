@@ -32,6 +32,7 @@ export const DOCS_PATHS = {
     eslintPlugin: `${REFERENCE_URL}eslint-plugin/`,
     stage: `${cliPackage.homepage}/start/concepts/#stages`,
     levels: `${cliPackage.homepage}/start/concepts/#levels`,
+    ci: `${cliPackage.homepage}/use/ci/`,
     schema: `${cliPackage.homepage}/${SCHEMA_FILE}`,
 } as const;
 

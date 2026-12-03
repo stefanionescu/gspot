@@ -11,13 +11,13 @@ import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { MINIMUM_NODE_VERSION } from '#cli/system/package/runtime.ts';
 import { RELEASE_AGE_VERSIONS } from '#cli/config/tools/installers.ts';
 import { SETTINGS_BY_CONFIGURATION } from '#cli/settings/available.ts';
-import { GLOBAL_OPTIONS, PROGRAM_EXIT_CODES } from '#cli/config/main.ts';
 import { buildSetupReference } from '#cli/repository/projects/runner.ts';
+import { HOOK_PROGRAM_MISSING } from '#cli/config/generation/builders.ts';
 import { LEVEL_SUMMARY, ALL_LEVEL_SUMMARY } from '#cli/config/settings/file.ts';
 import { buildJsonSchema, buildSettingsReference } from '#cli/settings/reference.ts';
+import { CI_REFERENCE, GLOBAL_OPTIONS, PROGRAM_EXIT_CODES } from '#cli/config/main.ts';
 import { FROZEN_INSTALLS, YARN_BERRY_INSTALL } from '#cli/config/repository/projects.ts';
 import { listRuleReferences, formatDetectionConditions } from '#cli/manifests/reference.ts';
-import { CI_TIMEOUT_MINUTES, HOOK_PROGRAM_MISSING } from '#cli/config/generation/builders.ts';
 import type { CliReference, CommandReference, ConfigurationReference } from '#cli/types/main.ts';
 
 // The docs site imports the CLI only through this file. package.json names it in `exports` under the condition
@@ -119,7 +119,7 @@ function readCliReference(): CliReference {
                 command: command.join(' '),
             })),
         ],
-        ci: { timeoutMinutes: CI_TIMEOUT_MINUTES },
+        ci: CI_REFERENCE,
         suppressions: new Map(
             configurations.flatMap(({ tools }) =>
                 tools.flatMap((tool) =>

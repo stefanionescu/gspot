@@ -202,7 +202,7 @@ export function buildGitlabWorkflow(pipeline: Pipeline): GeneratedFile {
     const check = [GITLAB_BASE_LINE, buildCheckLine(tools, CI_CHECK_COMMAND)].join('\n');
     const content = stringify({
         gspot: {
-            image: `${GITLAB_MISE_IMAGE}:${CI_PINS.mise.version}-debian`,
+            image: GITLAB_MISE_IMAGE,
             stage: '.pre',
             timeout: `${String(CI_TIMEOUT_MINUTES)}m`,
             variables: GITLAB_VARIABLES,
