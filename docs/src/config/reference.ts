@@ -36,6 +36,7 @@ export const GITLAB_BASE_LABELS = [
     ['push', 'GitLab push'],
 ] as const;
 export const GITLAB_PATH_LINES = ['mise install', 'PATH="$(mise bin-paths | paste -sd : -):$PATH"', 'export PATH'];
+export const TEST_CHECKS_EXAMPLE = 'vitest/tests';
 export const YAML_INDENT = '  ';
 
 // command pages

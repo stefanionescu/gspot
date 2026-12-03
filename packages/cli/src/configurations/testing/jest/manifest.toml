@@ -37,6 +37,7 @@ coverage_arguments = ["--coverage", "--coverageReporters", "--coverageThreshold"
 cwd = "scope"
 example = "Jest reports `coverage threshold for lines (90%) not met: 85%`. Add tests for the lines its report marks uncovered."
 exit_codes = [1]
+files = { paths = ["**"], kinds = ["source", "generated", "vendored", "binary"] }
 help = "Fix each failed test, and add tests for the code that the report marks uncovered. Lower a minimum under `coverage` only with a reason."
 name = "tests"
 needs = ["project-code"]
@@ -44,9 +45,6 @@ runs = "scope"
 stage = "push"
 summary = "Runs Jest with coverage, and fails on a failed test or when lines, branches, functions, or statements fall under their minimums."
 why = "A coverage minimum keeps new code from arriving untested."
-
-[check.files]
-extensions = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"]
 
 [check.output]
 format = "regex"

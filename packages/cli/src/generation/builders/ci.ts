@@ -2,7 +2,6 @@ import { getUvPin } from '#cli/tools/pins.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { NODE_PROGRAM } from '#cli/config/system.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
-import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { CI_PINS } from '#cli/config/settings/tables.ts';
 import { CI_NODE } from '#cli/config/tools/installers.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
@@ -12,6 +11,7 @@ import { STRICT_MODE } from '#cli/config/configurations/bash.ts';
 import { formatHeader } from '#cli/generation/builders/header.ts';
 import type { PackageManagerPin } from '#cli/types/repository.ts';
 import type { Session, GeneratedFile } from '#cli/types/tools.ts';
+import { GSPOT_CHECK, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { quoteCommand, quoteArgument } from '#cli/system/text/quoting.ts';
 import { WORKFLOW_EXPRESSION } from '#cli/config/configurations/github-actions.ts';
@@ -73,10 +73,13 @@ function buildCheckLine(tools: string, checkCommand: string): string {
 function buildJob(
     pipeline: Pipeline,
     platform: Pipeline['operatingSystems'][number],
-    checkCommand: string,
+    { command, isComparingBase }: { command: string; isComparingBase: boolean },
 ): Record<string, unknown> {
     const machine = CI_PINS.githubRunners[platform];
     const tools = buildGspotTools(pipeline);
+    const checkStep = isComparingBase
+        ? { name: CI_STEP_NAMES.check, env: { [CI_BASE_VARIABLE]: GITHUB_BASE_EXPRESSION } }
+        : { name: CI_STEP_NAMES.test };
     return {
         'runs-on': platform === 'linux' ? pipeline.linuxRunner : machine.label,
         'timeout-minutes': CI_TIMEOUT_MINUTES,
@@ -100,21 +103,21 @@ function buildJob(
                 ? []
                 : [{ name: CI_STEP_NAMES.projectInstall, run: pipeline.projectInstall.join('\n') }]),
             { name: CI_STEP_NAMES.install, run: [GSPOT_INSTALL, ...CI_DIFF_LINES.github].join('\n') },
-            {
-                name: CI_STEP_NAMES.check,
-                env: { [CI_BASE_VARIABLE]: GITHUB_BASE_EXPRESSION },
-                run: `${buildCheckLine(tools, checkCommand)}\n`,
-            },
+            { ...checkStep, run: `${buildCheckLine(tools, command)}\n` },
         ],
     };
 }
 
-function buildJobCommands({ testChecks }: Pipeline): Record<string, string> {
-    if (testChecks.length === 0) return { [CI_JOB_NAME]: CI_CHECK_COMMAND };
+/**
+Give each job its check command. The lint job compares with the base. The tests job runs every suite in full, because
+a test reads files that no list of extensions names, such as templates and fixtures.
+*/
+function buildJobCommands({ testChecks }: Pipeline): Record<string, { command: string; isComparingBase: boolean }> {
+    if (testChecks.length === 0) return { [CI_JOB_NAME]: { command: CI_CHECK_COMMAND, isComparingBase: true } };
     const checks = testChecks.join(',');
     return {
-        [CI_JOB_NAME]: `${CI_CHECK_COMMAND} --skip ${checks}`,
-        [CI_TESTS_JOB_NAME]: `${CI_CHECK_COMMAND} --only ${checks}`,
+        [CI_JOB_NAME]: { command: `${CI_CHECK_COMMAND} --skip ${checks}`, isComparingBase: true },
+        [CI_TESTS_JOB_NAME]: { command: `${GSPOT_CHECK} --only ${checks}`, isComparingBase: false },
     };
 }
 
@@ -199,7 +202,10 @@ export function buildGitlabWorkflow(pipeline: Pipeline): GeneratedFile {
         `PATH="$(mise bin-paths ${tools} | paste -sd : -):\${PATH}"`,
         'export PATH',
     ];
-    const check = [GITLAB_BASE_LINE, buildCheckLine(tools, CI_CHECK_COMMAND)].join('\n');
+    const [lint, ...tests] = Object.values(buildJobCommands(pipeline)).map(({ command }) =>
+        buildCheckLine(tools, command),
+    );
+    const check = [GITLAB_BASE_LINE, lint].join('\n');
     const content = stringify({
         gspot: {
             image: GITLAB_MISE_IMAGE,
@@ -208,7 +214,7 @@ export function buildGitlabWorkflow(pipeline: Pipeline): GeneratedFile {
             variables: GITLAB_VARIABLES,
             cache: GITLAB_CACHE,
             rules: GITLAB_RULES,
-            script: [STRICT_MODE, ...install, ...setup, GSPOT_INSTALL, ...CI_DIFF_LINES.gitlab, check],
+            script: [STRICT_MODE, ...install, ...setup, GSPOT_INSTALL, ...CI_DIFF_LINES.gitlab, check, ...tests],
         },
     });
     return { path: GITLAB_WORKFLOW, content: `${formatHeader(GITLAB_WORKFLOW)}${content}` };

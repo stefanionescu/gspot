@@ -60,6 +60,10 @@ first push to an empty remote, run `gspot check --only push`, because the remote
 file to check, not another check. `--only` can also run a check that your [level](/start/concepts/#levels) turns off, with
 a note, because the check still needs its tools and settings.
 
+`--only` chooses the checks, and the other options still choose the files. With `--base`, a check that you name runs
+only when a file that it reads changed, so `gspot check --base origin/main --only vitest/tests` can skip the tests. To
+run a check on every file, leave out `--base`.
+
 Some checks read the whole project, such as `typescript/tsc`. When you name paths, these checks still read every file,
 but the report shows only their findings in those paths. In a run on staged or pushed files, the report shows all of
 their findings.

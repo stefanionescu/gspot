@@ -228,3 +228,34 @@ test.each([
     expect(links!.triggerPaths).toStrictEqual(triggers);
     expect(isActive(links!)).toBe(triggers.length > 0);
 });
+
+test.each([
+    ['vitest', 'app/value.test.ts'],
+    ['jest', 'app/value.test.js'],
+    ['pytest', 'app/test_value.py'],
+])(
+    '%s/tests starts on a changed template or a deleted fixture of its scope, and not on a sibling scope',
+    async (configuration, testFile) => {
+        await using sandbox = await createGitSandbox({
+            'gspot.toml': buildSandboxSettings([], {
+                scopes: [{ path: 'app', configurations: [configuration] }, { path: 'site' }],
+            }),
+            [testFile]: '\n',
+            'app/templates/reminder.html': '<p>Reminder</p>\n',
+            'app/fixtures/reminder.json': '{}\n',
+            'site/index.html': '<p>Site</p>\n',
+        });
+        commitAll(sandbox.path);
+        runGitStep(sandbox.path, ['rm', '--quiet', 'app/fixtures/reminder.json']);
+        const session = await openSession(sandbox.path);
+        const planApp = (path: string) =>
+            planChecks(session, {
+                stage: 'push',
+                only: [`${configuration}/tests`],
+                selection: { content: 'working-tree', paths: [path] },
+            }).find((planned) => planned.scope.path === 'app')!;
+        expect(isActive(planApp('app/templates/reminder.html'))).toBe(true);
+        expect(planApp('app/fixtures/reminder.json').triggerPaths).toStrictEqual(['app/fixtures/reminder.json']);
+        expect(isActive(planApp('site/index.html'))).toBe(false);
+    },
+);

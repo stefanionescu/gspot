@@ -23,6 +23,7 @@ export const SETUP_CASES = [
     ['gitlab', 0],
     ['gitlab', 29],
 ] as const;
+export const TESTS_PIPELINE = { ...LINUX_PIPELINE, testChecks: ['jest/tests', 'pytest/tests'] };
 
 // git hooks
 const BIN_FOLDER_START = { program: 'node', launcher: 'node_modules/.bin/gspot', prefix: [] } as const;

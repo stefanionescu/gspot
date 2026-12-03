@@ -2,12 +2,14 @@ import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { rm, writeFile } from 'node:fs/promises';
+import { commitAll } from '#tests/setup/system/git.ts';
 import { createFileTree, type TestdirResult } from 'testdirs';
 import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
+import { REMINDER_TEMPLATE_EDIT, REMINDER_TEMPLATE_FILES } from '#tests/config/integration/general.ts';
 
 const COVERAGE_ZERO_LIMITS = `[coverage]
 min_line_percent = { value = 0, reason = "This test checks execution without coverage collection." }
@@ -149,4 +151,24 @@ test('vitest/tests without a Vitest config runs none of the test files that othe
     const checked = parseCheckReport(await spawnGspot(sandbox.path, ['check', '--only', 'vitest/tests', '--json']));
     expect(checked.code, checked.stdout + checked.stderr).toBe(0);
     expect(existsSync(marker)).toBe(false);
+});
+
+test('vitest/tests runs when only a template that a test reads changes, and names the failed test file', async () => {
+    await using sandbox = await createGitSandbox({
+        ...vitestProjectFiles,
+        ...REMINDER_TEMPLATE_FILES,
+        'gspot.toml': buildSandboxSettings(['vitest']),
+    });
+    commitAll(sandbox.path);
+    await linkInstalledModules(join(sandbox.path, 'node_modules'));
+    const passed = await spawnGspot(sandbox.path, ['check', '--only', 'vitest/tests']);
+    expect(passed.code, passed.stdout + passed.stderr).toBe(0);
+    await writeFile(join(sandbox.path, 'src/template.html'), REMINDER_TEMPLATE_EDIT);
+    const failed = parseCheckReport(
+        await spawnGspot(sandbox.path, ['check', '--base', 'HEAD', '--only', 'vitest/tests', '--json']),
+    );
+    expect(failed.code, failed.stdout + failed.stderr).toBe(1);
+    expect(failed.report.checks.flatMap(({ findings }) => findings.map(({ file }) => file))).toStrictEqual([
+        'src/template.test.ts',
+    ]);
 });

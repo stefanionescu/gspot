@@ -58,7 +58,7 @@ test.each([...PROJECT_PATH_IGNORES])(
     },
 );
 
-test(`a scope's per-scope check plans every file of its scope and covers only its test files`, async () => {
+test(`a scope's test check plans and covers every file of its scope, apart from a nested scope`, async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['jest'], {
             scopes: [{ path: 'apps/web' }, { path: 'apps/web/nested' }],
@@ -79,9 +79,9 @@ test(`a scope's per-scope check plans every file of its scope and covers only it
         'apps/web/jest.config.json',
         'apps/web/value.test.js',
     ]);
-    expect(listCheckedFiles(session.scopes, project).map((file) => file.path)).toStrictEqual([
-        'apps/web/value.test.js',
-    ]);
+    expect(listCheckedFiles(session.scopes, project).map((file) => file.path)).toStrictEqual(
+        project.files.map((file) => file.path),
+    );
 });
 
 test('deleting a file starts a check that any edit starts, with the deleted path as its trigger', async () => {

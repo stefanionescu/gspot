@@ -15,6 +15,16 @@ its minimum. For a test runner that gspot has no configuration for, write a [com
 
 When gspot does not detect your runner, run `gspot add <runner>`, such as `gspot add vitest`.
 
+## What starts the tests
+
+A push that changes any file of a scope runs the whole suite of that scope, because a test reads templates, fixtures,
+and lockfiles too. In CI, the tests job runs every suite in full, as [CI](/use/ci/#what-the-job-checks) shows. To keep a
+folder that no test reads from starting the suite, ignore its paths for the check:
+
+```shell
+gspot ignore vitest/tests --paths "docs/**" --reason "No test reads the docs."
+```
+
 ## Coverage minimums
 
 At level `basic`, the minimums are 0. At level `all`, each one is 80. To set your own:

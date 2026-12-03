@@ -33,6 +33,10 @@ The pre-push hook checks only the newest commit of each pushed branch, so a newe
 one. It leaves out the commit checks, because the pre-commit hook ran them on each commit, and CI runs both. Checks that read the whole project, such as the type checker, report findings in files you did not
 change, so the first push fails until you fix or ignore them.
 
+A test check, such as `vitest/tests`, runs the whole suite of a scope when a push changes any file of that scope, because
+a test reads templates, fixtures, and lockfiles too. To keep a folder from starting the suite, ignore its paths for the
+check, as [Tests](/topics/testing/#what-starts-the-tests) shows.
+
 Hooks in npm, pnpm, and Bun repositories start gspot from `node_modules/.bin`, so they need `node` on the `PATH` that the
 Git client gives hooks, and Yarn and mise repositories need `yarn` or `mise` there instead. That `PATH` can differ from
 the one in your terminal, so a hook can find an older Node.js and stop on the Node.js minimum. When a hook cannot start

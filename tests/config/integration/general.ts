@@ -301,3 +301,16 @@ WHERE
 
 // tsc
 export const COMPILER_SOURCE = 'export const value = missing;\n';
+
+// vitest template
+export const REMINDER_TEMPLATE_EDIT = '<p>Your note</p>\n';
+export const REMINDER_TEMPLATE_FILES = {
+    'src/template.html': '<p>Your reminder</p>\n',
+    'src/template.test.ts': `import { test, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+
+test('the template names the reminder', () => {
+    expect(readFileSync(new URL('template.html', import.meta.url), 'utf8')).toContain('reminder');
+});
+`,
+};

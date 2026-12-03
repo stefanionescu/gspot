@@ -49,7 +49,7 @@ coverage_arguments = ["--cov", "--cov-config", "--cov-fail-under"]
 cwd = "scope"
 example = "pytest-cov reports `FAIL Required test coverage of 90% not reached. Total coverage: 85%`. Add a Python test for the uncovered behavior."
 exit_codes = [1, 5]
-files = { extensions = [".py"] }
+files = { paths = ["**"], kinds = ["source", "generated", "vendored", "binary"] }
 help = "Fix each failed test, and add tests for the code that the report marks uncovered. Lower `coverage.min_line_percent` only with a reason."
 name = "tests"
 needs = ["project-code", "python-environment"]

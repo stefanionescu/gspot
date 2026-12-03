@@ -5,6 +5,7 @@ import { join, delimiter } from 'node:path';
 import { GspotError } from '#cli/system/errors.ts';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
+import { GSPOT_CHECK } from '#cli/config/manifests.ts';
 import { CI_PINS } from '#cli/config/settings/tables.ts';
 import type { Pipeline } from '#cli/types/generation.ts';
 import { CI_NODE } from '#cli/config/tools/installers.ts';
@@ -16,14 +17,21 @@ import { readEnvironmentVariable } from '#cli/system/environment.ts';
 import { EMPTY_DEFAULT_SOURCE } from '#tests/config/setup/languages.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { readCallRecords, writeProgramCommand } from '#tests/setup/system/programs.ts';
-import { MISE_EXEC, SETUP_CASES, LINUX_PIPELINE } from '#tests/config/generation/builders.ts';
-import { CI_CHECK_COMMAND, GITHUB_EXPRESSION_MESSAGE } from '#cli/config/generation/builders.ts';
 import type { CallRecord, ProcessOutput, GithubWorkflow, GitlabPipeline } from '#tests/types/setup.ts';
+import { MISE_EXEC, SETUP_CASES, LINUX_PIPELINE, TESTS_PIPELINE } from '#tests/config/generation/builders.ts';
+import { CI_STEP_NAMES, CI_CHECK_COMMAND, GITHUB_EXPRESSION_MESSAGE } from '#cli/config/generation/builders.ts';
 import { buildGithubWorkflow, buildGitlabWorkflow, listProjectInstallLines } from '#cli/generation/builders/ci.ts';
 
 async function runPipelineScript(
     provider: 'github' | 'gitlab',
-    options: { mise: string; env?: Record<string, string>; setupExit?: number; untracked?: string },
+    options: {
+        mise: string;
+        env?: Record<string, string>;
+        setupExit?: number;
+        untracked?: string;
+        job?: string;
+        testChecks?: string[];
+    },
 ): Promise<ProcessOutput & { calls: CallRecord[] }> {
     await using sandbox = await createGitSandbox({});
     if (options.untracked !== undefined) {
@@ -37,7 +45,7 @@ async function runPipelineScript(
     await writeFile(join(bin, 'mise'), `#!/bin/bash\n${options.mise}`, { mode: 0o755 });
     const recording = ['--record', commands, '--environment', 'MISE_LOADED', '--'];
     await writeProgramCommand(programs.path, 'bin/gspot', 'fakes/tool', ...recording);
-    let pipeline: Pipeline = LINUX_PIPELINE;
+    let pipeline: Pipeline = { ...LINUX_PIPELINE, testChecks: options.testChecks ?? [] };
     if (options.setupExit !== undefined) {
         const output = ['--stdout', 'setup out\n', '--stderr', 'setup err\n', '--exit', String(options.setupExit)];
         await writeProgramCommand(
@@ -49,13 +57,13 @@ async function runPipelineScript(
             ...output,
             '--',
         );
-        pipeline = { ...LINUX_PIPELINE, setupCommand: [join(bin, 'project setup'), ...SETUP_ARGUMENTS] };
+        pipeline = { ...pipeline, setupCommand: [join(bin, 'project setup'), ...SETUP_ARGUMENTS] };
     }
     const script =
         provider === 'github'
-            ? (parse(buildGithubWorkflow(pipeline).content) as GithubWorkflow).jobs['lint']!.steps.flatMap(
-                  (step) => step.run ?? [],
-              )
+            ? (parse(buildGithubWorkflow(pipeline).content) as GithubWorkflow).jobs[
+                  options.job ?? 'lint'
+              ]!.steps.flatMap((step) => step.run ?? [])
             : (parse(buildGitlabWorkflow(pipeline).content) as GitlabPipeline).gspot.script;
     const result = await runCommand(['bash', '-e', '-c', script.join('\n')], {
         cwd: sandbox.path,
@@ -95,14 +103,17 @@ test('each operating system gets a lint job and a tests job, and only the Linux 
     ]);
 });
 
-test('test checks move to a tests job that differs from the lint job only in its check command', () => {
-    const { jobs } = parse(
-        buildGithubWorkflow({ ...LINUX_PIPELINE, testChecks: ['jest/tests', 'pytest/tests'] }).content,
-    ) as GithubWorkflow;
+test('test checks run in full with no base, in the Test step of the tests job and last in the GitLab job', () => {
+    const { jobs } = parse(buildGithubWorkflow(TESTS_PIPELINE).content) as GithubWorkflow;
     expect(Object.keys(jobs)).toStrictEqual(['lint', 'tests']);
     expect(jobs['lint']!.steps.at(-1)?.run).toEndWith(` -- ${CI_CHECK_COMMAND} --skip jest/tests,pytest/tests\n`);
-    expect(jobs['tests']!.steps.at(-1)?.run).toEndWith(` -- ${CI_CHECK_COMMAND} --only jest/tests,pytest/tests\n`);
+    const tests = jobs['tests']!.steps.at(-1)!;
+    expect(tests.run).toEndWith(` -- ${GSPOT_CHECK} --only jest/tests,pytest/tests\n`);
+    expect([tests.name, tests.env]).toStrictEqual([CI_STEP_NAMES.test, undefined]);
     expect(jobs['tests']!.steps.slice(0, -1)).toStrictEqual(jobs['lint']!.steps.slice(0, -1));
+    const { script } = (parse(buildGitlabWorkflow(TESTS_PIPELINE).content) as GitlabPipeline).gspot;
+    expect(script.at(-2)).toEndWith(` -- ${CI_CHECK_COMMAND} --skip jest/tests,pytest/tests`);
+    expect(script.at(-1)).toEndWith(` -- ${GSPOT_CHECK} --only jest/tests,pytest/tests`);
 });
 
 test('a selected testing configuration gets a tests job on GitHub and one job on GitLab', async () => {
@@ -120,7 +131,7 @@ test('a selected testing configuration gets a tests job on GitHub and one job on
         )!.content,
     ) as GithubWorkflow;
     expect(workflow.jobs['lint']?.steps.at(-1)?.run).toEndWith(` -- ${CI_CHECK_COMMAND} --skip jest/tests\n`);
-    expect(workflow.jobs['tests']?.steps.at(-1)?.run).toEndWith(` -- ${CI_CHECK_COMMAND} --only jest/tests\n`);
+    expect(workflow.jobs['tests']?.steps.at(-1)?.run).toEndWith(` -- ${GSPOT_CHECK} --only jest/tests\n`);
     await using gitlab = await createGitSandbox({
         ...files,
         'gspot.toml': buildSandboxSettings(['javascript', 'jest'], {
@@ -132,7 +143,7 @@ test('a selected testing configuration gets a tests job on GitHub and one job on
             .content,
     ) as GitlabPipeline;
     expect(Object.keys(pipeline)).toStrictEqual(['gspot']);
-    expect(pipeline.gspot.script.at(-1)).toEndWith(CI_CHECK_COMMAND);
+    expect(pipeline.gspot.script.at(-1)).toEndWith(`${GSPOT_CHECK} --only jest/tests`);
 });
 
 test('a scope with the swift configuration defaults the CI jobs to Linux and macOS', async () => {
@@ -184,6 +195,24 @@ test('the GitLab job compares with the merge request base, or else with the comm
     });
     expect(merged.code).toBe(0);
     expect(merged.calls.map((call) => call.arguments)).toStrictEqual([['install'], ['check', '--base', 'target']]);
+});
+
+test.each<['github' | 'gitlab', string, string[][]]>([
+    ['github', 'tests', [['install'], ['check', '--only', 'vitest/tests']]],
+    [
+        'gitlab',
+        'gspot',
+        [['install'], ['check', '--base', 'before', '--skip', 'vitest/tests'], ['check', '--only', 'vitest/tests']],
+    ],
+])('the %s job %s runs the test checks without a base', async (provider, job, calls) => {
+    const result = await runPipelineScript(provider, {
+        mise: MISE_EXEC,
+        env: { CI_MERGE_REQUEST_DIFF_BASE_SHA: '', CI_COMMIT_BEFORE_SHA: 'before' },
+        job,
+        testChecks: ['vitest/tests'],
+    });
+    expect(result.code, result.stdout + result.stderr).toBe(0);
+    expect(result.calls.map((call) => call.arguments)).toStrictEqual(calls);
 });
 
 test('the GitLab job keeps its untracked cache folder out of the install check', async () => {

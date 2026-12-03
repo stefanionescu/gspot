@@ -1,6 +1,13 @@
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import type { YamlValue, YamlScalar, YamlCollection, SetupReference } from '#docs/types/reference.ts';
-import { YAML_INDENT, GITLAB_PATH_LINES, GITHUB_BASE_LABELS, GITLAB_BASE_LABELS } from '#docs/config/reference.ts';
+
+import {
+    YAML_INDENT,
+    GITLAB_PATH_LINES,
+    GITHUB_BASE_LABELS,
+    GITLAB_BASE_LABELS,
+    TEST_CHECKS_EXAMPLE,
+} from '#docs/config/reference.ts';
 
 const { ci } = CLI_REFERENCE;
 
@@ -47,8 +54,14 @@ function listInstallLines({ clone }: SetupReference): string[] {
     return clone.slice(0, -1);
 }
 
-function buildCheckLine({ start }: SetupReference): string {
-    return `${start} check --base "$${ci.baseVariable}"`;
+/**
+List the two check commands: the checks without the tests against the base, then every test suite in full.
+*/
+function listCheckLines({ start }: SetupReference): [string, string] {
+    return [
+        `${start} check --base "$${ci.baseVariable}" --skip ${TEST_CHECKS_EXAMPLE}`,
+        `${start} check --only ${TEST_CHECKS_EXAMPLE}`,
+    ];
 }
 
 /**
@@ -63,23 +76,21 @@ export function listCiBaseRows(): Array<{ label: string; base: string }> {
 
 /**
 List the steps that any pipeline runs once it sets the base: the frozen install of the dependencies, gspot install,
-the check that it changed no file, and gspot check against the base.
+the check that it changed no file, gspot check against the base, and the tests.
 */
 export function listPipelineSteps(setup: SetupReference): string[] {
-    return [...listInstallLines(setup), ...ci.gitlab.diffLines, buildCheckLine(setup)];
+    return [...listInstallLines(setup), ...ci.gitlab.diffLines, ...listCheckLines(setup)];
 }
 
 export function buildGithubWorkflowExample(setup: SetupReference): string {
     const { checkout, mise } = ci.pins.actions;
+    const [lint, tests] = listCheckLines(setup);
     const steps = [
         [`uses: ${formatActionPin(checkout)}`, 'with:', ...indentLines(formatYamlBlock(ci.checkout))],
         [`uses: ${formatActionPin(mise)}`, 'with:', ...indentLines(formatYamlBlock({ version: ci.pins.mise.version }))],
         ['run: |', ...indentLines([...listInstallLines(setup), ...ci.github.diffLines])],
-        [
-            'env:',
-            ...indentLines(formatYamlBlock({ [ci.baseVariable]: ci.github.base })),
-            `run: ${buildCheckLine(setup)}`,
-        ],
+        ['env:', ...indentLines(formatYamlBlock({ [ci.baseVariable]: ci.github.base })), `run: ${lint}`],
+        [`run: ${tests}`],
     ];
     const job = [
         `runs-on: ${ci.pins.githubRunners.linux.label}`,
@@ -94,7 +105,7 @@ export function buildGithubWorkflowExample(setup: SetupReference): string {
         ['on:', ...indentLines(formatYamlBlock(ci.github.events))],
         formatYamlBlock({ permissions: { contents: 'read' } }),
         ['concurrency:', ...indentLines(formatYamlBlock(ci.github.concurrency))],
-        ['jobs:', ...indentLines(['lint:', ...indentLines(job)])],
+        ['jobs:', ...indentLines(['gspot:', ...indentLines(job)])],
     ];
     return `${workflow.map((lines) => lines.join('\n')).join('\n\n')}\n`;
 }

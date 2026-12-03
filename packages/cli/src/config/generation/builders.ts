@@ -49,6 +49,7 @@ export const CI_STEP_NAMES = {
     projectInstall: 'Install project dependencies',
     install: 'Install gspot tools',
     check: 'Lint',
+    test: 'Test',
     gspot: 'Install gspot',
 } as const;
 export const CI_SYSTEMS_SETTING = 'ci.operating_systems';
