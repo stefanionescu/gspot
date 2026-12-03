@@ -1,4 +1,5 @@
 import type { Level } from '#cli/types/settings.ts';
+import type { CheckResult } from '#cli/types/engine/run.ts';
 
 export type SizeCase = { rule: string; line: number; limit: number; source: string; corrected: string };
 
@@ -28,4 +29,9 @@ export type KnipConfig = {
     ignore: string[];
     ignoreBinaries: string[];
     workspaces: Record<string, { entry: string[] }>;
+};
+
+export type WeakeningReport = {
+    checks: Array<Pick<CheckResult, 'status' | 'cause' | 'note'> & { rules: Array<string | undefined> }>;
+    notes: string[];
 };

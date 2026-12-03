@@ -7,20 +7,20 @@ import { commitAll } from '#tests/setup/system/git.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import type { RunSelection } from '#cli/types/engine/plan.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import type { WeakeningReport } from '#tests/types/configurations.ts';
 import { WEAKENING_SKIP_NOTE } from '#cli/config/configurations/gspot.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
-async function readCheckStates(
-    root: string,
-    selection?: RunSelection,
-): Promise<Array<{ status: string; note?: string | undefined; rules: Array<string | undefined> }>> {
+async function readWeakeningReport(root: string, selection?: RunSelection): Promise<WeakeningReport> {
     const session = await openSession(root);
     const { report } = await runChecks(session, buildRunOptions({ only: ['gspot/weakenings'], selection }));
-    return report.checks.map(({ status, note, findings }) => ({
+    const checks = report.checks.map(({ status, cause, note, findings }) => ({
         status,
+        cause,
         note,
         rules: findings.map(({ rule }) => rule),
     }));
+    return { checks, notes: report.notes };
 }
 
 test('gspot/weakenings compares with the base of the run, not the last commit', async () => {
@@ -28,9 +28,10 @@ test('gspot/weakenings compares with the base of the run, not the last commit', 
     const base = commitAll(sandbox.path);
     await writeFile(join(sandbox.path, 'gspot.toml'), buildSandboxSettings([], { level: 'basic' }));
     commitAll(sandbox.path, 'lower the level');
-    expect(await readCheckStates(sandbox.path, { content: 'working-tree', reference: base, base })).toStrictEqual([
-        { status: 'failed', note: undefined, rules: ['level'] },
-    ]);
+    expect(await readWeakeningReport(sandbox.path, { content: 'working-tree', reference: base, base })).toStrictEqual({
+        checks: [{ status: 'failed', cause: undefined, note: undefined, rules: ['level'] }],
+        notes: [],
+    });
 });
 
 test('gspot/weakenings keeps quiet about a scope whose folder went with it', async () => {
@@ -43,29 +44,33 @@ test('gspot/weakenings keeps quiet about a scope whose folder went with it', asy
     await rm(join(sandbox.path, 'gone'), { recursive: true });
     await writeFile(join(sandbox.path, 'gspot.toml'), buildSandboxSettings([]));
     commitAll(sandbox.path, 'scope gone');
-    expect(await readCheckStates(sandbox.path, { content: 'working-tree', reference: base, base })).toStrictEqual([
-        { status: 'passed', note: undefined, rules: [] },
-    ]);
+    expect(await readWeakeningReport(sandbox.path, { content: 'working-tree', reference: base, base })).toStrictEqual({
+        checks: [{ status: 'passed', cause: undefined, note: undefined, rules: [] }],
+        notes: [],
+    });
 });
 
 test('gspot/weakenings reports a skip when the run has no base and gspot.toml matches HEAD', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
     const base = commitAll(sandbox.path);
-    expect(await readCheckStates(sandbox.path)).toStrictEqual([
-        { status: 'skipped', note: WEAKENING_SKIP_NOTE, rules: [] },
-    ]);
-    expect(await readCheckStates(sandbox.path, { content: 'working-tree', reference: base, base })).toStrictEqual([
-        { status: 'passed', note: undefined, rules: [] },
-    ]);
+    expect(await readWeakeningReport(sandbox.path)).toStrictEqual({
+        checks: [{ status: 'skipped', cause: 'condition', note: WEAKENING_SKIP_NOTE, rules: [] }],
+        notes: [],
+    });
+    expect(await readWeakeningReport(sandbox.path, { content: 'working-tree', reference: base, base })).toStrictEqual({
+        checks: [{ status: 'passed', cause: undefined, note: undefined, rules: [] }],
+        notes: [],
+    });
 });
 
 test('gspot/weakenings compares with the shipped defaults when gspot refuses the base gspot.toml', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': 'unknown_key = true\n' });
     commitAll(sandbox.path);
     await writeFile(join(sandbox.path, 'gspot.toml'), buildSandboxSettings([]));
-    expect(await readCheckStates(sandbox.path)).toStrictEqual([
-        { status: 'failed', note: undefined, rules: ['hooks', 'rule-files'] },
-    ]);
+    expect(await readWeakeningReport(sandbox.path)).toStrictEqual({
+        checks: [{ status: 'failed', cause: undefined, note: undefined, rules: ['hooks', 'rule-files'] }],
+        notes: [],
+    });
 });
 
 test('a base file with an unknown key still compares its level and switches', async () => {
@@ -75,7 +80,8 @@ test('a base file with an unknown key still compares its level and switches', as
     });
     commitAll(sandbox.path);
     await writeFile(join(sandbox.path, 'gspot.toml'), head);
-    expect(await readCheckStates(sandbox.path)).toStrictEqual([
-        { status: 'failed', note: undefined, rules: ['level'] },
-    ]);
+    expect(await readWeakeningReport(sandbox.path)).toStrictEqual({
+        checks: [{ status: 'failed', cause: undefined, note: undefined, rules: ['level'] }],
+        notes: [],
+    });
 });
