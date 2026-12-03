@@ -1,9 +1,9 @@
 import type { z } from 'zod';
 import type { Linter } from 'eslint';
 import type { Level } from '#cli/types/settings.ts';
-import type { Finding } from '#cli/types/engine/run.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import type { miseLockfileSchema } from '#cli/schemas/tools.ts';
+import type { Finding, CheckResult } from '#cli/types/engine/run.ts';
 
 export type SandboxWrite = {
     files: Record<string, string>;
@@ -108,6 +108,12 @@ export type CallRecord = {
     environment: Record<string, string | null>;
     cwd: string;
     stdin?: string;
+};
+
+// The status of each check of a staged run, with the file and rule of each finding.
+export type StagedRun = {
+    exitCode: number;
+    checks: Array<Pick<CheckResult, 'check' | 'status'> & { findings: Array<Pick<Finding, 'file' | 'rule'>> }>;
 };
 
 export type FindingRow = { file: string; line: number | undefined; rule: string | undefined };

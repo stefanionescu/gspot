@@ -60,7 +60,7 @@ function renameIndex(state: SchemaState, previous: string, name: string): void {
     if (index.constraint !== '') index.constraint = name;
 }
 
-export function renameTable(state: SchemaState, table: string, renamed: string): void {
+function renameTable(state: SchemaState, table: string, renamed: string): void {
     const source = state.tables.get(table);
     if (source !== undefined) {
         state.tables.set(renamed, source);

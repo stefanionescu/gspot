@@ -1,10 +1,8 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
-import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
 import { matchFields } from '#tests/setup/matchers.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
+import { runStagedChecks } from '#tests/setup/cli/run.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -35,22 +33,13 @@ test('a commit that deletes the newest committed migration and adds an earlier v
     runGitStep(sandbox.path, ['rm', '--quiet', deleted]);
     await writeFile(join(sandbox.path, added), 'SELECT 1;\n');
     runGitStep(sandbox.path, ['add', added]);
-    const { report } = await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({
-            stage: 'commit',
-            only: ['postgres/migration-order', 'postgres/edited-migrations'],
-            selection: { content: 'index', paths: [deleted, added] },
-        }),
+    const run = await runStagedChecks(
+        sandbox.path,
+        ['postgres/migration-order', 'postgres/edited-migrations'],
+        [deleted, added],
     );
-    expect(report.exitCode).toBe(1);
-    expect(
-        report.checks.map(({ check, status, findings }) => ({
-            check,
-            status,
-            findings: findings.map(({ file, rule }) => ({ file, rule })),
-        })),
-    ).toStrictEqual([
+    expect(run.exitCode).toBe(1);
+    expect(run.checks).toStrictEqual([
         { check: 'postgres/migration-order', status: 'passed', findings: [] },
         { check: 'postgres/edited-migrations', status: 'failed', findings: [{ file: deleted, rule: 'frozen' }] },
     ]);
