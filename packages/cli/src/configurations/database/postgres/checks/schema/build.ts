@@ -4,7 +4,7 @@ import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
 import { applyCreateIndex } from '#cli/configurations/database/postgres/checks/schema/indexes.ts';
 import { applyRename, renameTable } from '#cli/configurations/database/postgres/checks/schema/renames.ts';
-import { qualifyName, buildDefaultName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import { qualifyName, buildConstraintName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
 import {
     dropPolicy,
@@ -60,32 +60,6 @@ function applyViewOptions(
     else if (source !== undefined) state.unprotectedViews.set(view, source);
 }
 
-function listConstraintNames(state: SchemaState, schema: string): Set<string> {
-    const isInSchema = (table: string) => table.slice(0, table.indexOf('.')) === schema;
-    const keyNames = state.constraints
-        .entries()
-        .filter(([table]) => isInSchema(table))
-        .flatMap(([, constraints]) => constraints.keys());
-    const indexNames = state.indexes
-        .filter((index) => index.constraint !== '' && isInSchema(index.table))
-        .map((index) => index.constraint);
-    return new Set([...keyNames, ...indexNames]);
-}
-
-// Postgres adds 1, 2, and so on to the label of a default name that another constraint of the schema has.
-function buildConstraintName(state: SchemaState, table: string, node: Constraint, keys: string[]): string {
-    const constraintName = node.conname ?? '';
-    if (constraintName !== '') return constraintName;
-    const taken = listConstraintNames(state, table.slice(0, table.indexOf('.')));
-    const tableName = table.slice(table.indexOf('.') + 1);
-    const columns = node.contype === 'CONSTR_PRIMARY' ? [] : keys;
-    const label = CONSTRAINT_SUFFIXES[node.contype ?? ''] ?? '';
-    let name = buildDefaultName(tableName, columns, label);
-    for (let pass = 1; taken.has(name); pass += 1)
-        name = buildDefaultName(tableName, columns, `${label}${String(pass)}`);
-    return name;
-}
-
 function addForeignKey(state: SchemaState, location: Location, node: Constraint, columns: string[]): void {
     const constraints = state.constraints.get(location.table) ?? new Map<string, ForeignKey>();
     constraints.set(buildConstraintName(state, location.table, node, columns), {
@@ -104,6 +78,28 @@ function addForeignKey(state: SchemaState, location: Location, node: Constraint,
 function dropForeignKeys(state: SchemaState, isDropped: (key: ForeignKey) => boolean): void {
     for (const constraints of state.constraints.values())
         for (const [name, key] of constraints) if (isDropped(key)) constraints.delete(name);
+}
+
+// Dropping a unique index with CASCADE drops the foreign keys that reference its columns, and when it is the primary key,
+// those that name no columns.
+function dropIndexes(
+    state: SchemaState,
+    isDropped: (index: SchemaState['indexes'][number]) => boolean,
+    { isCascading }: { isCascading: boolean },
+): void {
+    const dropped = state.indexes.filter((index) => isDropped(index));
+    state.indexes = state.indexes.filter((index) => !dropped.includes(index));
+    if (!isCascading) return;
+    dropForeignKeys(state, (key) =>
+        dropped.some(
+            (index) =>
+                index.unique &&
+                key.referencedTable === index.table &&
+                (key.referencedColumns.length === 0
+                    ? index.primary
+                    : new Set(index.columns).symmetricDifference(new Set(key.referencedColumns)).size === 0),
+        ),
+    );
 }
 
 // A primary or unique key added with USING INDEX takes over an existing unique index, and Postgres renames the index to
@@ -169,17 +165,9 @@ const ALTERATIONS: SchemaAlterations = {
     AT_DropConstraint: (state, at, command) => {
         const name = command.name ?? '';
         state.constraints.get(at.table)?.delete(name);
-        const key = state.indexes.find((index) => index.table === at.table && index.constraint === name);
-        state.indexes = state.indexes.filter((index) => index !== key);
-        if (key === undefined || command.behavior !== 'DROP_CASCADE') return;
-        dropForeignKeys(
-            state,
-            (foreignKey) =>
-                foreignKey.referencedTable === at.table &&
-                (foreignKey.referencedColumns.length === 0
-                    ? key.primary
-                    : new Set(key.columns).symmetricDifference(new Set(foreignKey.referencedColumns)).size === 0),
-        );
+        dropIndexes(state, (index) => index.table === at.table && index.constraint === name, {
+            isCascading: command.behavior === 'DROP_CASCADE',
+        });
     },
     AT_AddColumn: (state, at, command) => {
         const column = findNodeFields(command.def, 'ColumnDef');
@@ -198,9 +186,9 @@ const ALTERATIONS: SchemaAlterations = {
         const constraints = state.constraints.get(at.table);
         if (constraints !== undefined)
             for (const [key, constraint] of constraints) if (constraint.columns.includes(name)) constraints.delete(key);
-        state.indexes = state.indexes.filter(
-            (index) => index.table !== at.table || ![...index.columns, ...index.notNull].includes(name),
-        );
+        dropIndexes(state, (index) => index.table === at.table && [...index.columns, ...index.notNull].includes(name), {
+            isCascading: command.behavior === 'DROP_CASCADE',
+        });
     },
     AT_AddConstraint: (state, at, command) => {
         const node = findNodeFields(command.def, 'Constraint');
@@ -233,8 +221,8 @@ const DROP_APPLIERS: Partial<
     OBJECT_VIEW: (state, name) => {
         state.unprotectedViews.delete(name);
     },
-    OBJECT_INDEX: (state, name) => {
-        state.indexes = state.indexes.filter((index) => qualifyName(index.schema, index.name) !== name);
+    OBJECT_INDEX: (state, name, _names, isCascading) => {
+        dropIndexes(state, (index) => qualifyName(index.schema, index.name) === name, { isCascading });
     },
 };
 

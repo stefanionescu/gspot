@@ -39,6 +39,8 @@ function renameIndex(state: SchemaState, previous: string, name: string): void {
     const index = state.indexes.find((otherIndex) => qualifyName(otherIndex.schema, otherIndex.name) === previous);
     if (index === undefined) return;
     index.name = name;
+    // Postgres renames the key that owns the index with it.
+    if (index.constraint !== '') index.constraint = name;
 }
 
 export function renameTable(state: SchemaState, table: string, renamed: string): void {

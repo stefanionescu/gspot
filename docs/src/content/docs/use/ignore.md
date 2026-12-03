@@ -45,7 +45,7 @@ gspot ignore javascript/eslint --rule no-console --paths "scripts/**" --reason "
 
 Leave out `--rule` to ignore the whole check, and `--paths` to cover every file. An ignore also hides new findings of
 that rule in those paths, so name the rule and the paths. gspot rejects a rule name that the tool does not know, except
-for the checks in the next table, which take the fingerprint of a finding. A check that names no lint rules takes
+for the checks that give a fingerprint, which take it in place of a rule name. A check that names no lint rules takes
 `--paths` instead. A commit reads `gspot.toml` as you staged it, so stage `gspot.toml` and the generated files that the
 command wrote with your change.
 
