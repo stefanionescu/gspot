@@ -8,8 +8,12 @@ function renameColumn(state: SchemaState, table: string, previous: string | unde
             table,
             names.map((column) => (column === previous ? name : column)),
         );
-    const keys = state.constraints.get(table)?.values() ?? [];
-    for (const key of keys) key.columns = key.columns.map((column) => (column === previous ? name : column));
+    const foreignKeys = state.constraints.values().flatMap((keys) => keys.values());
+    for (const key of foreignKeys) {
+        if (key.table === table) key.columns = key.columns.map((column) => (column === previous ? name : column));
+        if (key.referencedTable === table)
+            key.referencedColumns = key.referencedColumns.map((column) => (column === previous ? name : column));
+    }
     for (const index of state.indexes) {
         if (index.table !== table) continue;
         index.columns = index.columns.map((column) => (column === previous ? name : column));
@@ -62,6 +66,8 @@ export function renameTable(state: SchemaState, table: string, renamed: string):
         );
         state.constraints.delete(table);
     }
+    const foreignKeys = state.constraints.values().flatMap((keys) => keys.values());
+    for (const key of foreignKeys) if (key.referencedTable === table) key.referencedTable = renamed;
     state.indexes = state.indexes.map((index) =>
         index.table === table ? { ...index, table: renamed, schema: renamed.slice(0, renamed.indexOf('.')) } : index,
     );

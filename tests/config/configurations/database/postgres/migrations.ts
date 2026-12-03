@@ -1,4 +1,48 @@
 // foreign key indexes
+export const CASCADE_DROP_CASES = [
+    {
+        name: 'dropping a key with CASCADE drops the foreign keys that reference its columns',
+        files: {
+            'migrations/1_users.sql': `CREATE TABLE users (id int PRIMARY KEY, email text UNIQUE);
+CREATE TABLE posts (author_id int REFERENCES users, author_email text REFERENCES users (email));
+CREATE TABLE comments (user_id int REFERENCES users (id));
+ALTER TABLE users DROP CONSTRAINT users_pkey CASCADE;
+ALTER TABLE users ADD PRIMARY KEY (id);
+ALTER TABLE posts ADD FOREIGN KEY (author_id) REFERENCES users;
+ALTER TABLE users DROP CONSTRAINT users_email_key CASCADE;
+`,
+        },
+        fingerprints: ['public.posts.posts_author_id_fkey'],
+    },
+    {
+        name: 'dropping a table with CASCADE drops the foreign keys that reference it',
+        files: {
+            'migrations/1_users.sql': `CREATE TABLE users (id int PRIMARY KEY);
+CREATE TABLE posts (author_id int REFERENCES users (id));
+DROP TABLE users CASCADE;
+CREATE TABLE users (id int PRIMARY KEY);
+ALTER TABLE posts ADD FOREIGN KEY (author_id) REFERENCES users (id);
+`,
+        },
+        fingerprints: ['public.posts.posts_author_id_fkey'],
+    },
+    {
+        name: 'a foreign key follows the renamed table and columns that it references, so CASCADE still drops it',
+        files: {
+            'migrations/1_users.sql': `CREATE TABLE users (id int UNIQUE);
+CREATE TABLE posts (author_id int REFERENCES users (id));
+CREATE TABLE teams (id int PRIMARY KEY);
+CREATE TABLE members (team_id int REFERENCES teams);
+ALTER TABLE users RENAME COLUMN id TO user_id;
+ALTER TABLE users RENAME TO accounts;
+ALTER TABLE teams SET SCHEMA app;
+ALTER TABLE accounts DROP CONSTRAINT users_id_key CASCADE;
+DROP TABLE app.teams CASCADE;
+`,
+        },
+        fingerprints: [],
+    },
+] as const;
 export const COMPOSITE_INDEX_CASES = [
     { index: 'CREATE INDEX orders_lookup ON orders (tenant_id, user_id);', expected: [] },
     { index: 'CREATE INDEX orders_lookup ON orders (user_id, tenant_id, id);', expected: [] },

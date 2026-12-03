@@ -86,16 +86,24 @@ function buildConstraintName(state: SchemaState, table: string, node: Constraint
     return name;
 }
 
-function addForeignKey(state: SchemaState, location: Location, name: string, columns: string[]): void {
+function addForeignKey(state: SchemaState, location: Location, node: Constraint, columns: string[]): void {
     const constraints = state.constraints.get(location.table) ?? new Map<string, ForeignKey>();
-    constraints.set(name, {
+    constraints.set(buildConstraintName(state, location.table, node, columns), {
         table: location.table,
         columns,
+        referencedTable: qualifyName(node.pktable?.schemaname, node.pktable?.relname),
+        referencedColumns: listNodeFields(node.pk_attrs, 'String').map((stringNode) => stringNode.sval ?? ''),
         path: location.migration.path,
         offset: location.statement.start,
         text: location.migration.text,
     });
     state.constraints.set(location.table, constraints);
+}
+
+// Dropping a table or key with CASCADE drops the foreign keys that reference it.
+function dropForeignKeys(state: SchemaState, isDropped: (key: ForeignKey) => boolean): void {
+    for (const constraints of state.constraints.values())
+        for (const [name, key] of constraints) if (isDropped(key)) constraints.delete(name);
 }
 
 // A primary or unique key added with USING INDEX takes over an existing unique index, and Postgres renames the index to
@@ -105,6 +113,7 @@ function adoptIndex(state: SchemaState, table: string, node: Constraint): void {
     if (index === undefined) return;
     index.name = node.conname ?? index.name;
     index.constraint = index.name;
+    index.primary = node.contype === 'CONSTR_PRIMARY';
 }
 
 function addConstraint(state: SchemaState, location: Location, node: Constraint, column?: string): void {
@@ -117,9 +126,9 @@ function addConstraint(state: SchemaState, location: Location, node: Constraint,
                   columns: listNodeFields(node.fk_attrs, 'String').map((stringNode) => stringNode.sval ?? ''),
               }
             : { keys: [column], columns: [column] };
-    const isForeign = kind === 'CONSTR_FOREIGN';
-    const name = buildConstraintName(state, location.table, node, isForeign ? columns : keys);
-    if (!isForeign && keys.length > 0)
+    if (kind === 'CONSTR_FOREIGN') addForeignKey(state, location, node, columns);
+    else if (keys.length > 0) {
+        const name = buildConstraintName(state, location.table, node, keys);
         state.indexes.push({
             table: location.table,
             schema: location.table.slice(0, location.table.indexOf('.')),
@@ -128,8 +137,9 @@ function addConstraint(state: SchemaState, location: Location, node: Constraint,
             notNull: [],
             unique: true,
             constraint: name,
+            primary: kind === 'CONSTR_PRIMARY',
         });
-    if (isForeign) addForeignKey(state, location, name, columns);
+    }
 }
 
 const applyCreateTable: StatementApplier<'CreateStmt'> = (statement, state, migration) => {
@@ -159,7 +169,17 @@ const ALTERATIONS: SchemaAlterations = {
     AT_DropConstraint: (state, at, command) => {
         const name = command.name ?? '';
         state.constraints.get(at.table)?.delete(name);
-        state.indexes = state.indexes.filter((index) => index.table !== at.table || index.constraint !== name);
+        const key = state.indexes.find((index) => index.table === at.table && index.constraint === name);
+        state.indexes = state.indexes.filter((index) => index !== key);
+        if (key === undefined || command.behavior !== 'DROP_CASCADE') return;
+        dropForeignKeys(
+            state,
+            (foreignKey) =>
+                foreignKey.referencedTable === at.table &&
+                (foreignKey.referencedColumns.length === 0
+                    ? key.primary
+                    : new Set(key.columns).symmetricDifference(new Set(foreignKey.referencedColumns)).size === 0),
+        );
     },
     AT_AddColumn: (state, at, command) => {
         const column = findNodeFields(command.def, 'ColumnDef');
@@ -202,10 +222,13 @@ const applyAlterTable: StatementApplier<'AlterTableStmt'> = (statement, state, m
         if (command.subtype !== undefined) ALTERATIONS[command.subtype]?.(state, at, command);
 };
 
-const DROP_APPLIERS: Partial<Record<string, (state: SchemaState, name: string, names: string[]) => void>> = {
+const DROP_APPLIERS: Partial<
+    Record<string, (state: SchemaState, name: string, names: string[], isCascading: boolean) => void>
+> = {
     OBJECT_POLICY: dropPolicy,
-    OBJECT_TABLE: (state, name) => {
+    OBJECT_TABLE: (state, name, _names, isCascading) => {
         removeTable(state, name);
+        if (isCascading) dropForeignKeys(state, (key) => key.referencedTable === name);
     },
     OBJECT_VIEW: (state, name) => {
         state.unprotectedViews.delete(name);
@@ -216,11 +239,12 @@ const DROP_APPLIERS: Partial<Record<string, (state: SchemaState, name: string, n
 };
 
 const applyDrop: StatementApplier<'DropStmt'> = (statement, state) => {
-    const { removeType: droppedKind = '' } = statement.fields;
+    const { removeType: droppedKind = '', behavior } = statement.fields;
     if (droppedKind === 'OBJECT_FUNCTION') dropFunctions(statement, state);
     for (const nodeField of listNodeFields(statement.fields.objects, 'List')) {
         const names = listNodeFields(nodeField.items, 'String').map((stringNode) => stringNode.sval ?? '');
-        DROP_APPLIERS[droppedKind]?.(state, qualifyName(names.at(SCHEMA_NAME_INDEX), names.at(-1)), names);
+        const name = qualifyName(names.at(SCHEMA_NAME_INDEX), names.at(-1));
+        DROP_APPLIERS[droppedKind]?.(state, name, names, behavior === 'DROP_CASCADE');
     }
 };
 

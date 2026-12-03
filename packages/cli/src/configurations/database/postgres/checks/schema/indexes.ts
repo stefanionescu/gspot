@@ -37,5 +37,6 @@ export const applyCreateIndex: StatementApplier<'IndexStmt'> = (statement, state
         notNull,
         unique: statement.fields.unique === true,
         constraint: '',
+        primary: false,
     });
 };
