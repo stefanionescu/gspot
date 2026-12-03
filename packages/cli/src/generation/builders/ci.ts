@@ -9,15 +9,15 @@ import { readMisePin } from '#cli/repository/projects/pin.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { STRICT_MODE } from '#cli/config/configurations/bash.ts';
 import { formatHeader } from '#cli/generation/builders/header.ts';
-import type { PackageManagerPin } from '#cli/types/repository.ts';
 import type { Session, GeneratedFile } from '#cli/types/tools.ts';
 import { GSPOT_CHECK, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { quoteCommand, quoteArgument } from '#cli/system/text/quoting.ts';
+import type { SetupReference, PackageManagerPin } from '#cli/types/repository.ts';
 import { WORKFLOW_EXPRESSION } from '#cli/config/configurations/github-actions.ts';
 import { FROZEN_INSTALLS, PACKAGE_MANAGERS } from '#cli/config/repository/projects.ts';
 import { Scalar, Document, type Node, stringify, type YAMLMap, type YAMLSeq } from 'yaml';
-import type { Pipeline, ActionPin, JobCommand, FrozenLockfile } from '#cli/types/generation.ts';
+import type { Pipeline, ActionPin, JobCommand, CiReference, FrozenLockfile } from '#cli/types/generation.ts';
 
 import {
     findPackageManagerPin,
@@ -36,15 +36,18 @@ import {
     TEST_CHECK_NAME,
     CHECKOUT_OPTIONS,
     CI_BASE_VARIABLE,
-    CI_CHECK_COMMAND,
     GITLAB_BASE_LINE,
     GITLAB_VARIABLES,
+    CI_BASE_ARGUMENTS,
     CI_PACKAGE_RUNNER,
     CI_TESTS_JOB_NAME,
     GITLAB_MISE_IMAGE,
     CI_TIMEOUT_MINUTES,
     GITHUB_CONCURRENCY,
+    GITHUB_EVENT_BASES,
+    GITLAB_EVENT_BASES,
     GITHUB_PUSH_CONDITION,
+    CI_EXAMPLE_TEST_CHECKS,
     GITHUB_BASE_EXPRESSION,
     GITHUB_EXPRESSION_MESSAGE,
 } from '#cli/config/generation/builders.ts';
@@ -71,54 +74,60 @@ function buildCheckLine(tools: string, checkCommand: string): string {
     return `mise exec ${tools} -- ${checkCommand}`;
 }
 
-function buildJob(
-    pipeline: Pipeline,
-    platform: Pipeline['operatingSystems'][number],
-    { command, isComparingBase }: JobCommand,
-): Record<string, unknown> {
-    const machine = CI_PINS.githubRunners[platform];
-    const tools = buildGspotTools(pipeline);
-    const checkStep = isComparingBase
-        ? { name: CI_STEP_NAMES.check, env: { [CI_BASE_VARIABLE]: GITHUB_BASE_EXPRESSION } }
-        : { name: CI_STEP_NAMES.test };
+function buildGithubJob(runner: string, steps: Array<Record<string, unknown>>): Record<string, unknown> {
     return {
-        'runs-on': platform === 'linux' ? pipeline.linuxRunner : machine.label,
+        'runs-on': runner,
         'timeout-minutes': CI_TIMEOUT_MINUTES,
         if: GITHUB_PUSH_CONDITION,
         defaults: { run: { shell: 'bash' } },
-        steps: [
-            { name: CI_STEP_NAMES.checkout, uses: buildActionPin(CI_PINS.actions.checkout), with: CHECKOUT_OPTIONS },
-            {
-                name: CI_STEP_NAMES.mise,
-                uses: buildActionPin(CI_PINS.actions.mise),
-                with: { version: CI_PINS.mise.version, cache: false },
-            },
-            {
-                name: CI_STEP_NAMES.gspot,
-                run: `mise install ${tools}\nmise bin-paths ${tools} >> "$GITHUB_PATH"`,
-            },
-            ...(pipeline.setupCommand === undefined
-                ? []
-                : [{ name: CI_STEP_NAMES.setup, run: quoteCommand(pipeline.setupCommand) }]),
-            ...(pipeline.projectInstall.length === 0
-                ? []
-                : [{ name: CI_STEP_NAMES.projectInstall, run: pipeline.projectInstall.join('\n') }]),
-            { name: CI_STEP_NAMES.install, run: [GSPOT_INSTALL, ...CI_DIFF_LINES.github].join('\n') },
-            { ...checkStep, run: `${buildCheckLine(tools, command)}\n` },
-        ],
+        steps,
     };
 }
 
+function buildCheckStep({ isComparingBase }: JobCommand, run: string): Record<string, unknown> {
+    return isComparingBase ? { env: { [CI_BASE_VARIABLE]: GITHUB_BASE_EXPRESSION }, run } : { run };
+}
+
+function buildJob(
+    pipeline: Pipeline,
+    platform: Pipeline['operatingSystems'][number],
+    jobCommand: JobCommand,
+): Record<string, unknown> {
+    const machine = CI_PINS.githubRunners[platform];
+    const tools = buildGspotTools(pipeline);
+    return buildGithubJob(platform === 'linux' ? pipeline.linuxRunner : machine.label, [
+        { name: CI_STEP_NAMES.checkout, uses: buildActionPin(CI_PINS.actions.checkout), with: CHECKOUT_OPTIONS },
+        {
+            name: CI_STEP_NAMES.mise,
+            uses: buildActionPin(CI_PINS.actions.mise),
+            with: { version: CI_PINS.mise.version, cache: false },
+        },
+        { name: CI_STEP_NAMES.gspot, run: `mise install ${tools}\nmise bin-paths ${tools} >> "$GITHUB_PATH"` },
+        ...(pipeline.setupCommand === undefined
+            ? []
+            : [{ name: CI_STEP_NAMES.setup, run: quoteCommand(pipeline.setupCommand) }]),
+        ...(pipeline.projectInstall.length === 0
+            ? []
+            : [{ name: CI_STEP_NAMES.projectInstall, run: pipeline.projectInstall.join('\n') }]),
+        { name: CI_STEP_NAMES.install, run: [GSPOT_INSTALL, ...CI_DIFF_LINES.github].join('\n') },
+        {
+            name: jobCommand.isComparingBase ? CI_STEP_NAMES.check : CI_STEP_NAMES.test,
+            ...buildCheckStep(jobCommand, `${buildCheckLine(tools, jobCommand.command)}\n`),
+        },
+    ]);
+}
+
 /**
-Give each job its check command. The lint job compares with the base. The tests job runs every suite in full, because
-a test reads files that no list of extensions names, such as templates and fixtures.
+Give each job its check command, which starts with gspotCheck. The lint job compares with the base. The tests job runs
+every suite in full, because a test reads files that no list of extensions names, such as templates and fixtures.
 */
-function buildJobCommands({ testChecks }: Pipeline): Record<string, JobCommand> {
-    if (testChecks.length === 0) return { [CI_JOB_NAME]: { command: CI_CHECK_COMMAND, isComparingBase: true } };
+function buildJobCommands(testChecks: readonly string[], gspotCheck: string): Record<string, JobCommand> {
+    const lint = `${gspotCheck} ${CI_BASE_ARGUMENTS}`;
+    if (testChecks.length === 0) return { [CI_JOB_NAME]: { command: lint, isComparingBase: true } };
     const checks = testChecks.join(',');
     return {
-        [CI_JOB_NAME]: { command: `${CI_CHECK_COMMAND} --skip ${checks}`, isComparingBase: true },
-        [CI_TESTS_JOB_NAME]: { command: `${GSPOT_CHECK} --only ${checks}`, isComparingBase: false },
+        [CI_JOB_NAME]: { command: `${lint} --skip ${checks}`, isComparingBase: true },
+        [CI_TESTS_JOB_NAME]: { command: `${gspotCheck} --only ${checks}`, isComparingBase: false },
     };
 }
 
@@ -131,6 +140,32 @@ function spaceWorkflowGroups(workflow: Document): void {
         const steps = (value as YAMLMap<Scalar, Node>).get('steps') as YAMLSeq<Node>;
         for (const step of steps.items.slice(1)) step.spaceBefore = true;
     }
+}
+
+function formatGithubWorkflow(jobs: Record<string, unknown>): string {
+    const workflow = new Document(
+        { name: 'gspot', on: GITHUB_EVENTS, permissions: { contents: 'read' }, concurrency: GITHUB_CONCURRENCY, jobs },
+        { aliasDuplicateObjects: false },
+    );
+    spaceWorkflowGroups(workflow);
+    return workflow.toString({ lineWidth: 0 });
+}
+
+function listMisePathLines(tools: readonly string[]): string[] {
+    const binPaths = ['mise bin-paths', ...tools].join(' ');
+    return [['mise install', ...tools].join(' '), `PATH="$(${binPaths} | paste -sd : -):\${PATH}"`, 'export PATH'];
+}
+
+function buildGitlabJob(script: readonly string[], stage?: string): Record<string, unknown> {
+    return {
+        image: GITLAB_MISE_IMAGE,
+        ...(stage !== undefined && { stage }),
+        timeout: `${String(CI_TIMEOUT_MINUTES)}m`,
+        variables: GITLAB_VARIABLES,
+        cache: GITLAB_CACHE,
+        rules: GITLAB_RULES,
+        script,
+    };
 }
 
 function readProjectPackageManager(
@@ -155,6 +190,32 @@ function buildFrozenInstall(
 }
 
 /**
+List the commands that a pipeline of the user's own runs after it installs gspot: the checks against the base, then the
+tests. Each starts the way the package manager of the setup starts gspot.
+*/
+function listExampleCommands({ start }: SetupReference): JobCommand[] {
+    return Object.values(buildJobCommands(CI_EXAMPLE_TEST_CHECKS, `${start} check`));
+}
+
+/**
+List the lines of the clone setup that install, without its last line, which runs gspot check without a base. Then
+list the check that gspot install changed no file.
+*/
+function listInstallLines({ clone }: SetupReference, diffLines: readonly string[]): string[] {
+    return [...clone.slice(0, -1), ...diffLines];
+}
+
+function buildGithubWorkflowExample(setup: SetupReference): string {
+    const steps = [
+        { uses: buildActionPin(CI_PINS.actions.checkout), with: CHECKOUT_OPTIONS },
+        { uses: buildActionPin(CI_PINS.actions.mise), with: { version: CI_PINS.mise.version } },
+        { run: `${listInstallLines(setup, CI_DIFF_LINES.github).join('\n')}\n` },
+        ...listExampleCommands(setup).map((jobCommand) => buildCheckStep(jobCommand, jobCommand.command)),
+    ];
+    return formatGithubWorkflow({ gspot: buildGithubJob(CI_PINS.githubRunners.linux.label, steps) });
+}
+
+/**
 Select the Node.js that CI runs gspot and the package managers with: the one that mise.toml pins, so CI runs what the
 developers run, or the one that gspot is tested with when mise.toml pins none.
 */
@@ -173,52 +234,49 @@ export function buildGithubWorkflow(pipeline: Pipeline): GeneratedFile {
     if (commands.some((command) => command.includes(WORKFLOW_EXPRESSION)))
         throw new GspotError('settings', GITHUB_EXPRESSION_MESSAGE);
     const platforms = pipeline.operatingSystems;
-    const jobs = Object.entries(buildJobCommands(pipeline)).flatMap(([name, command]) =>
+    const jobs = Object.entries(buildJobCommands(pipeline.testChecks, GSPOT_CHECK)).flatMap(([name, command]) =>
         platforms.map((platform): [string, Record<string, unknown>] =>
             platforms.length === 1
                 ? [name, buildJob(pipeline, platform, command)]
                 : [`${name}-${platform}`, { name: `${name} (${platform})`, ...buildJob(pipeline, platform, command) }],
         ),
     );
-    const workflow = new Document(
-        {
-            name: 'gspot',
-            on: GITHUB_EVENTS,
-            permissions: { contents: 'read' },
-            concurrency: GITHUB_CONCURRENCY,
-            jobs: Object.fromEntries(jobs),
-        },
-        { aliasDuplicateObjects: false },
-    );
-    spaceWorkflowGroups(workflow);
-    const content = `${formatHeader(GITHUB_WORKFLOW)}${workflow.toString({ lineWidth: 0 })}`;
+    const content = `${formatHeader(GITHUB_WORKFLOW)}${formatGithubWorkflow(Object.fromEntries(jobs))}`;
     return { path: GITHUB_WORKFLOW, content };
 }
 
 export function buildGitlabWorkflow(pipeline: Pipeline): GeneratedFile {
     const tools = buildGspotTools(pipeline);
     const setup = pipeline.setupCommand === undefined ? pipeline.projectInstall : [quoteCommand(pipeline.setupCommand)];
-    const install = [
-        `mise install ${tools}`,
-        `PATH="$(mise bin-paths ${tools} | paste -sd : -):\${PATH}"`,
-        'export PATH',
-    ];
-    const [lint, ...tests] = Object.values(buildJobCommands(pipeline)).map(({ command }) =>
+    const [lint, ...tests] = Object.values(buildJobCommands(pipeline.testChecks, GSPOT_CHECK)).map(({ command }) =>
         buildCheckLine(tools, command),
     );
     const check = [GITLAB_BASE_LINE, lint].join('\n');
-    const content = stringify({
-        gspot: {
-            image: GITLAB_MISE_IMAGE,
-            stage: '.pre',
-            timeout: `${String(CI_TIMEOUT_MINUTES)}m`,
-            variables: GITLAB_VARIABLES,
-            cache: GITLAB_CACHE,
-            rules: GITLAB_RULES,
-            script: [STRICT_MODE, ...install, ...setup, GSPOT_INSTALL, ...CI_DIFF_LINES.gitlab, check, ...tests],
-        },
-    });
+    const install = [STRICT_MODE, ...listMisePathLines([tools]), ...setup, GSPOT_INSTALL, ...CI_DIFF_LINES.gitlab];
+    const content = stringify({ gspot: buildGitlabJob([...install, check, ...tests], '.pre') });
     return { path: GITLAB_WORKFLOW, content: `${formatHeader(GITLAB_WORKFLOW)}${content}` };
+}
+
+/**
+Build what the CI page shows for each package manager: the steps of a pipeline of the user's own, and the GitHub
+workflow and the GitLab job that run them.
+*/
+export function buildCiReference(setups: readonly SetupReference[]): CiReference {
+    const pipelines = setups.map((setup) => {
+        const steps = [
+            ...listInstallLines(setup, CI_DIFF_LINES.gitlab),
+            ...listExampleCommands(setup).map(({ command }) => command),
+        ];
+        const job = buildGitlabJob([...listMisePathLines([]), GITLAB_BASE_LINE, ...steps]);
+        const gitlab = stringify({ gspot: job }, { lineWidth: 0 });
+        return { label: setup.label, steps: steps.join('\n'), github: buildGithubWorkflowExample(setup), gitlab };
+    });
+    return {
+        baseVariable: CI_BASE_VARIABLE,
+        timeoutMinutes: CI_TIMEOUT_MINUTES,
+        bases: { github: GITHUB_EVENT_BASES, gitlab: GITLAB_EVENT_BASES },
+        pipelines,
+    };
 }
 
 /**

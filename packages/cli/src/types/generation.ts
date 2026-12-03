@@ -6,6 +6,7 @@ import type { PRINTED_RULE_TOOLS } from '#cli/config/generation/setup.ts';
 import type { FROZEN_INSTALLS } from '#cli/config/repository/projects.ts';
 import type { Tool, Config, Configuration } from '#cli/types/manifests.ts';
 import type { Session, Generation, GeneratedFile, ExecutableSearch } from '#cli/types/tools.ts';
+import type { GITHUB_EVENT_BASES, GITLAB_EVENT_BASES } from '#cli/config/generation/builders.ts';
 import type { Level, Scope, Settings, TomlTable, AvailableSettings } from '#cli/types/settings.ts';
 import type { ConfigOwner, IgnoreSection, SourcedConfig } from '#cli/types/configurations/shared.ts';
 
@@ -87,6 +88,13 @@ export type Pipeline = {
 };
 
 export type JobCommand = { command: string; isComparingBase: boolean };
+
+export type CiReference = {
+    baseVariable: string;
+    timeoutMinutes: number;
+    bases: { github: typeof GITHUB_EVENT_BASES; gitlab: typeof GITLAB_EVENT_BASES };
+    pipelines: Array<{ label: string; steps: string; github: string; gitlab: string }>;
+};
 
 export type FrozenLockfile = keyof typeof FROZEN_INSTALLS;
 

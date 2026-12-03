@@ -35,9 +35,6 @@ export const GITLAB_BASE_LABELS = [
     ['merge_request_event', 'GitLab merge request'],
     ['push', 'GitLab push'],
 ] as const;
-export const GITLAB_PATH_LINES = ['mise install', 'PATH="$(mise bin-paths | paste -sd : -):$PATH"', 'export PATH'];
-export const TEST_CHECKS_EXAMPLE = 'vitest/tests';
-export const YAML_INDENT = '  ';
 
 // command pages
 export const COMMANDS_OPENING = `gspot reads the \`gspot.toml\` at the top of the Git repository, so you can run it from any folder. Start each command the way [your repository installs gspot](/start/install/#add-gspot), such as \`bunx --no-install gspot\` or \`mise exec -- gspot\`.\n\n`;

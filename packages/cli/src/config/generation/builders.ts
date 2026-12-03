@@ -1,7 +1,7 @@
 import { BASE_FLAG } from '#cli/config/engine.ts';
 import { NODE_PROGRAM } from '#cli/config/system.ts';
+import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { CI_PINS } from '#cli/config/settings/tables.ts';
-import { GSPOT_CHECK, GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { GENERATED_HEADER_MARK } from '#cli/config/repository/files.ts';
 
 import {
@@ -23,7 +23,7 @@ export const RULE_OPENING_PREFIX = 'Read this rule ';
 // ci workflow
 export const CHECKOUT_OPTIONS = { 'fetch-depth': 0, 'persist-credentials': false } as const;
 export const CI_BASE_VARIABLE = 'GSPOT_CI_BASE';
-export const CI_CHECK_COMMAND = `${GSPOT_CHECK} ${BASE_FLAG} "\${${CI_BASE_VARIABLE}}"`;
+export const CI_BASE_ARGUMENTS = `${BASE_FLAG} "\${${CI_BASE_VARIABLE}}"`;
 const CI_DIFF_MESSAGE = 'gspot install changed files. Run gspot install, then commit the files that it changed.';
 // GitLab caches only paths inside the project folder, so the job keeps its caches there and leaves them out of the diff.
 const GITLAB_CACHE_FOLDER = '.cache';
@@ -34,6 +34,7 @@ export const CI_DIFF_LINES = {
         `git diff --exit-code || { echo "${CI_DIFF_MESSAGE}"; exit 1; }`,
     ],
 } as const;
+export const CI_EXAMPLE_TEST_CHECKS = ['vitest/tests'] as const;
 export const GITHUB_WORKFLOW = `${GITHUB_WORKFLOWS_FOLDER}gspot.yml`;
 export const GITLAB_WORKFLOW = `${GITLAB_CI_FOLDER}gspot.yml`;
 export const CI_FILES = { github: GITHUB_WORKFLOW, gitlab: GITLAB_WORKFLOW } as const satisfies Record<
@@ -74,8 +75,7 @@ export const GITLAB_EVENT_BASES = {
     merge_request_event: 'CI_MERGE_REQUEST_DIFF_BASE_SHA',
     push: 'CI_COMMIT_BEFORE_SHA',
 } as const;
-export const GITLAB_BASE_EXPRESSION = `\${${GITLAB_EVENT_BASES.merge_request_event}:-\${${GITLAB_EVENT_BASES.push}:-}}`;
-export const GITLAB_BASE_LINE = `${CI_BASE_VARIABLE}="${GITLAB_BASE_EXPRESSION}"`;
+export const GITLAB_BASE_LINE = `${CI_BASE_VARIABLE}="\${${GITLAB_EVENT_BASES.merge_request_event}:-\${${GITLAB_EVENT_BASES.push}:-}}"`;
 const GITLAB_MISE_FOLDER = `${GITLAB_CACHE_FOLDER}/mise`;
 export const GITLAB_CACHE = {
     key: { files: [GSPOT_PATHS.miseProject, GSPOT_PATHS.miseLockfile] },

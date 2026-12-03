@@ -8,14 +8,15 @@ import { readConfigurations } from '#cli/manifests/read.ts';
 import { GROUP_LABELS } from '#cli/config/commands/setup.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
+import { buildCiReference } from '#cli/generation/builders/ci.ts';
 import { MINIMUM_NODE_VERSION } from '#cli/system/package/runtime.ts';
 import { RELEASE_AGE_VERSIONS } from '#cli/config/tools/installers.ts';
 import { SETTINGS_BY_CONFIGURATION } from '#cli/settings/available.ts';
+import { GLOBAL_OPTIONS, PROGRAM_EXIT_CODES } from '#cli/config/main.ts';
 import { buildSetupReference } from '#cli/repository/projects/runner.ts';
 import { HOOK_PROGRAM_MISSING } from '#cli/config/generation/builders.ts';
 import { LEVEL_SUMMARY, ALL_LEVEL_SUMMARY } from '#cli/config/settings/file.ts';
 import { buildJsonSchema, buildSettingsReference } from '#cli/settings/reference.ts';
-import { CI_REFERENCE, GLOBAL_OPTIONS, PROGRAM_EXIT_CODES } from '#cli/config/main.ts';
 import { FROZEN_INSTALLS, YARN_BERRY_INSTALL } from '#cli/config/repository/projects.ts';
 import { listRuleReferences, formatDetectionConditions } from '#cli/manifests/reference.ts';
 import type { CliReference, CommandReference, ConfigurationReference } from '#cli/types/main.ts';
@@ -90,6 +91,7 @@ function readCliReference(): CliReference {
             return { check, configuration, ...describeCheck(check, configurations, explanations), explanations };
         })
         .toArray();
+    const setup = buildSetupReference();
     const minimumLevelTools = new Set(
         checks.filter(({ check }) => check.level === 'basic').flatMap(({ tools }) => tools),
     );
@@ -102,7 +104,7 @@ function readCliReference(): CliReference {
         checks,
         settings: buildSettingsReference(configurations),
         schema: buildJsonSchema(),
-        setup: buildSetupReference(),
+        setup,
         hookProgramMissing: HOOK_PROGRAM_MISSING,
         runtimeMinimums: { node: MINIMUM_NODE_VERSION },
         packageManagerMinimums: RELEASE_AGE_VERSIONS,
@@ -119,7 +121,7 @@ function readCliReference(): CliReference {
                 command: command.join(' '),
             })),
         ],
-        ci: CI_REFERENCE,
+        ci: buildCiReference(setup),
         suppressions: new Map(
             configurations.flatMap(({ tools }) =>
                 tools.flatMap((tool) =>

@@ -1,48 +1,4 @@
-import { CI_PINS } from '#cli/config/settings/tables.ts';
 import { VERSION_FLAG } from '#cli/config/tools/programs.ts';
-
-import {
-    GITLAB_CACHE,
-    GITLAB_RULES,
-    CI_DIFF_LINES,
-    GITHUB_EVENTS,
-    CHECKOUT_OPTIONS,
-    CI_BASE_VARIABLE,
-    GITLAB_VARIABLES,
-    GITLAB_MISE_IMAGE,
-    CI_TIMEOUT_MINUTES,
-    GITHUB_CONCURRENCY,
-    GITHUB_EVENT_BASES,
-    GITLAB_EVENT_BASES,
-    GITHUB_PUSH_CONDITION,
-    GITHUB_BASE_EXPRESSION,
-    GITLAB_BASE_EXPRESSION,
-} from '#cli/config/generation/builders.ts';
-
-// cli reference
-export const CI_REFERENCE = {
-    baseVariable: CI_BASE_VARIABLE,
-    checkout: CHECKOUT_OPTIONS,
-    pins: CI_PINS,
-    timeoutMinutes: CI_TIMEOUT_MINUTES,
-    github: {
-        base: GITHUB_BASE_EXPRESSION,
-        bases: GITHUB_EVENT_BASES,
-        concurrency: GITHUB_CONCURRENCY,
-        diffLines: CI_DIFF_LINES.github,
-        events: GITHUB_EVENTS,
-        pushCondition: GITHUB_PUSH_CONDITION,
-    },
-    gitlab: {
-        base: GITLAB_BASE_EXPRESSION,
-        bases: GITLAB_EVENT_BASES,
-        cache: GITLAB_CACHE,
-        diffLines: CI_DIFF_LINES.gitlab,
-        image: GITLAB_MISE_IMAGE,
-        rules: GITLAB_RULES,
-        variables: GITLAB_VARIABLES,
-    },
-} as const;
 
 // commander errors
 export const ALLOWED_CHOICES = /^Allowed choices are (.+)\.$/u;

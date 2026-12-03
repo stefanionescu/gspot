@@ -11,7 +11,7 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import type { GithubWorkflow, GitlabPipeline } from '#tests/types/setup.ts';
 import { LINUX_PIPELINE, TESTS_PIPELINE } from '#tests/config/generation/builders.ts';
 import { buildGithubWorkflow, buildGitlabWorkflow } from '#cli/generation/builders/ci.ts';
-import { CI_STEP_NAMES, CI_CHECK_COMMAND, GITHUB_EXPRESSION_MESSAGE } from '#cli/config/generation/builders.ts';
+import { CI_STEP_NAMES, CI_BASE_ARGUMENTS, GITHUB_EXPRESSION_MESSAGE } from '#cli/config/generation/builders.ts';
 
 test.each<Partial<Pipeline>>([
     { setupCommand: ['echo', '${{ secrets.DEPLOY_KEY }}'] },
@@ -43,13 +43,15 @@ test('each operating system gets a lint job and a tests job, and only the Linux 
 test('test checks run in full with no base, in the Test step of the tests job and last in the GitLab job', () => {
     const { jobs } = parse(buildGithubWorkflow(TESTS_PIPELINE).content) as GithubWorkflow;
     expect(Object.keys(jobs)).toStrictEqual(['lint', 'tests']);
-    expect(jobs['lint']!.steps.at(-1)?.run).toEndWith(` -- ${CI_CHECK_COMMAND} --skip jest/tests,pytest/tests\n`);
+    expect(jobs['lint']!.steps.at(-1)?.run).toEndWith(
+        ` -- ${GSPOT_CHECK} ${CI_BASE_ARGUMENTS} --skip jest/tests,pytest/tests\n`,
+    );
     const tests = jobs['tests']!.steps.at(-1)!;
     expect(tests.run).toEndWith(` -- ${GSPOT_CHECK} --only jest/tests,pytest/tests\n`);
     expect([tests.name, tests.env]).toStrictEqual([CI_STEP_NAMES.test, undefined]);
     expect(jobs['tests']!.steps.slice(0, -1)).toStrictEqual(jobs['lint']!.steps.slice(0, -1));
     const { script } = (parse(buildGitlabWorkflow(TESTS_PIPELINE).content) as GitlabPipeline).gspot;
-    expect(script.at(-2)).toEndWith(` -- ${CI_CHECK_COMMAND} --skip jest/tests,pytest/tests`);
+    expect(script.at(-2)).toEndWith(` -- ${GSPOT_CHECK} ${CI_BASE_ARGUMENTS} --skip jest/tests,pytest/tests`);
     expect(script.at(-1)).toEndWith(` -- ${GSPOT_CHECK} --only jest/tests,pytest/tests`);
 });
 
@@ -67,7 +69,9 @@ test('a selected testing configuration gets a tests job on GitHub and one job on
             ({ path }) => path === '.github/workflows/gspot.yml',
         )!.content,
     ) as GithubWorkflow;
-    expect(workflow.jobs['lint']?.steps.at(-1)?.run).toEndWith(` -- ${CI_CHECK_COMMAND} --skip jest/tests\n`);
+    expect(workflow.jobs['lint']?.steps.at(-1)?.run).toEndWith(
+        ` -- ${GSPOT_CHECK} ${CI_BASE_ARGUMENTS} --skip jest/tests\n`,
+    );
     expect(workflow.jobs['tests']?.steps.at(-1)?.run).toEndWith(` -- ${GSPOT_CHECK} --only jest/tests\n`);
     await using gitlab = await createGitSandbox({
         ...files,
@@ -97,7 +101,9 @@ test('a scope with the swift configuration defaults the CI jobs to Linux and mac
         )!.content,
     ) as GithubWorkflow;
     expect(Object.keys(workflow.jobs)).toStrictEqual(['lint-linux', 'lint-macos', 'tests-linux', 'tests-macos']);
-    expect(workflow.jobs['lint-macos']?.steps.at(-1)?.run).toEndWith(` -- ${CI_CHECK_COMMAND} --skip swift/tests\n`);
+    expect(workflow.jobs['lint-macos']?.steps.at(-1)?.run).toEndWith(
+        ` -- ${GSPOT_CHECK} ${CI_BASE_ARGUMENTS} --skip swift/tests\n`,
+    );
     expect(workflow.jobs['tests-macos']?.steps.at(-1)?.run).toEndWith(` -- ${GSPOT_CHECK} --only swift/tests\n`);
 });
 

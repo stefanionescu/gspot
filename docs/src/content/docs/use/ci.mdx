@@ -4,12 +4,7 @@ title: CI
 
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
-import {
-    listCiBaseRows,
-    listPipelineSteps,
-    buildGitlabJobExample,
-    buildGithubWorkflowExample,
-} from '#docs/reference/ci.ts';
+import { listCiBaseRows } from '#docs/reference/ci.ts';
 
 gspot runs in CI in one of two ways:
 
@@ -31,9 +26,9 @@ runtime of your project, and set `GITHUB_TOKEN`, which mise uses to look up tool
 start each gspot command the way your package manager does, as [Add gspot](/start/install/#add-gspot) shows:
 
 <Tabs syncKey="package-manager">
-    {CLI_REFERENCE.setup.map((setup) => (
-        <TabItem label={setup.label}>
-            <Code lang="shell" code={listPipelineSteps(setup).join('\n')} />
+    {CLI_REFERENCE.ci.pipelines.map(({ label, steps }) => (
+        <TabItem label={label}>
+            <Code lang="shell" code={steps} />
         </TabItem>
     ))}
 </Tabs>
@@ -109,9 +104,9 @@ On GitHub, this workflow runs the steps on each pull request, in the merge queue
 branch. It installs mise and the tools that `mise.toml` pins, so pin Node.js and your package manager there.
 
 <Tabs syncKey="package-manager">
-    {CLI_REFERENCE.setup.map((setup) => (
-        <TabItem label={setup.label}>
-            <Code lang="yaml" code={buildGithubWorkflowExample(setup)} />
+    {CLI_REFERENCE.ci.pipelines.map(({ label, github }) => (
+        <TabItem label={label}>
+            <Code lang="yaml" code={github} />
         </TabItem>
     ))}
 </Tabs>
@@ -125,9 +120,9 @@ branch, in an image that holds mise. It installs the tools that `mise.toml` pins
 there. Then it sets the base and runs the steps.
 
 <Tabs syncKey="package-manager">
-    {CLI_REFERENCE.setup.map((setup) => (
-        <TabItem label={setup.label}>
-            <Code lang="yaml" code={buildGitlabJobExample(setup)} />
+    {CLI_REFERENCE.ci.pipelines.map(({ label, gitlab }) => (
+        <TabItem label={label}>
+            <Code lang="yaml" code={gitlab} />
         </TabItem>
     ))}
 </Tabs>

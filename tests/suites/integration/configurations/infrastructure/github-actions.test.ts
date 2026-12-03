@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
+import { CLI_REFERENCE } from '#cli/reference.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -77,6 +78,26 @@ test('the generated GitHub workflow passes actionlint', async () => {
     expect(result.code, result.stderr + result.stdout).toBe(0);
     expect(result.report.checks).toMatchObject([
         { check: 'github-actions/actionlint', status: 'passed', findings: [] },
+    ]);
+});
+
+test('the GitHub workflows that the CI page documents pass actionlint, zizmor, and workflow-shape', async () => {
+    const workflows = CLI_REFERENCE.ci.pipelines.map(({ label, github }): [string, string] => [
+        `.github/workflows/${label.toLowerCase()}.yml`,
+        github,
+    ]);
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['github-actions'], { level: 'all' }),
+        ...Object.fromEntries(workflows),
+    });
+    await applyGeneratedFiles(sandbox.path);
+    const checks = 'github-actions/actionlint,github-actions/zizmor,github-actions/workflow-shape';
+    const result = parseCheckReport(await spawnGspot(sandbox.path, ['check', '--only', checks, '--json']));
+    expect(result.code, result.stderr + result.stdout).toBe(0);
+    expect(result.report.checks.map(({ check, status, findings }) => ({ check, status, findings }))).toStrictEqual([
+        { check: 'github-actions/actionlint', status: 'passed', findings: [] },
+        { check: 'github-actions/workflow-shape', status: 'passed', findings: [] },
+        { check: 'github-actions/zizmor', status: 'passed', findings: [] },
     ]);
 });
 
