@@ -44,9 +44,10 @@ gspot ignore javascript/eslint --rule no-console --paths "scripts/**" --reason "
 ```
 
 Leave out `--rule` to ignore the whole check, and `--paths` to cover every file. An ignore also hides new findings of
-that rule in those paths, so name the rule and the paths. gspot rejects a rule name that the tool does not know, and a
-check that names no lint rules takes `--paths` instead. A commit reads `gspot.toml` as you staged it, so stage
-`gspot.toml` and the generated files that the command wrote with your change.
+that rule in those paths, so name the rule and the paths. gspot rejects a rule name that the tool does not know, except
+for the checks in the next table, which take the fingerprint of a finding. A check that names no lint rules takes
+`--paths` instead. A commit reads `gspot.toml` as you staged it, so stage `gspot.toml` and the generated files that the
+command wrote with your change.
 
 To cover one finding alone, give `--rule` its fingerprint. These checks give one, and `gspot check --json` prints it
 for each finding:
@@ -57,7 +58,8 @@ for each finding:
 | `postgres/foreign-key-indexes`                          | `<schema>.<table>.<constraint>`, with the name that the foreign key has in the database |
 | `secrets/gitleaks-staged` and `secrets/gitleaks-pushed` | The value that Gitleaks gives, which holds the line of the finding                      |
 
-The message of a bucket or foreign key finding starts with its fingerprint:
+The message of a bucket or foreign key finding starts with its fingerprint. To ignore the finding of the `avatars`
+bucket:
 
 ```shell
 gspot ignore supabase/storage-policies --rule storage.buckets.avatars --reason "<why>"
