@@ -181,8 +181,8 @@ include:
 ### What the job checks
 
 On GitHub, a job named `lint` runs for pull requests, merge queues, and pushes to the default branch, so open a pull
-request to check another branch. When your repository uses jest, vitest, or pytest, the workflow also runs a `tests` job,
-so the lint result does not wait for your tests. On GitLab, one job runs the lint checks, then the tests.
+request to check another branch. When your repository uses jest, vitest, pytest, or Swift, the workflow also runs a
+`tests` job, so the lint result does not wait for your tests. On GitLab, one job runs the lint checks, then the tests.
 
 To run your tests only in a workflow of your own, run `gspot ignore vitest/tests --reason "<why>"`. gspot then stops
 running them, and the lint rules and coding agent rules of `vitest` stay.

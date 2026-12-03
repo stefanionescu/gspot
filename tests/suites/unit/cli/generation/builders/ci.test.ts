@@ -146,7 +146,7 @@ test('a selected testing configuration gets a tests job on GitHub and one job on
     expect(pipeline.gspot.script.at(-1)).toEndWith(`${GSPOT_CHECK} --only jest/tests`);
 });
 
-test('a scope with the swift configuration defaults the CI jobs to Linux and macOS', async () => {
+test('a scope with the swift configuration defaults the CI jobs to Linux and macOS, with swift/tests in the tests jobs', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript'], {
             tables: '[ci]\nenabled = true\n',
@@ -159,7 +159,9 @@ test('a scope with the swift configuration defaults the CI jobs to Linux and mac
             ({ path }) => path === '.github/workflows/gspot.yml',
         )!.content,
     ) as GithubWorkflow;
-    expect(Object.keys(workflow.jobs)).toStrictEqual(['lint-linux', 'lint-macos']);
+    expect(Object.keys(workflow.jobs)).toStrictEqual(['lint-linux', 'lint-macos', 'tests-linux', 'tests-macos']);
+    expect(workflow.jobs['lint-macos']?.steps.at(-1)?.run).toEndWith(` -- ${CI_CHECK_COMMAND} --skip swift/tests\n`);
+    expect(workflow.jobs['tests-macos']?.steps.at(-1)?.run).toEndWith(` -- ${GSPOT_CHECK} --only swift/tests\n`);
 });
 
 /**

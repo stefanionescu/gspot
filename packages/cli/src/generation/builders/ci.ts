@@ -33,6 +33,7 @@ import {
     GITHUB_EVENTS,
     GITHUB_WORKFLOW,
     GITLAB_WORKFLOW,
+    TEST_CHECK_NAME,
     CHECKOUT_OPTIONS,
     CI_BASE_VARIABLE,
     CI_CHECK_COMMAND,
@@ -220,9 +221,16 @@ export function buildGitlabWorkflow(pipeline: Pipeline): GeneratedFile {
     return { path: GITLAB_WORKFLOW, content: `${formatHeader(GITLAB_WORKFLOW)}${content}` };
 }
 
+/**
+List the checks that run a test suite. Each one takes the name tests, in a testing configuration such as vitest and in a
+language configuration such as swift.
+*/
 export function listTestChecks(session: Session): string[] {
     const checks = session.configuredChecks
-        .filter(({ configuration }) => configuration?.group === 'testing')
+        .filter(
+            ({ check, configuration }) =>
+                configuration !== undefined && check.id === `${configuration.name}/${TEST_CHECK_NAME}`,
+        )
         .map(({ check }) => check.id);
     return [...new Set(checks)];
 }

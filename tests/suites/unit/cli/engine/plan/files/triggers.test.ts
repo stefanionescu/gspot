@@ -230,17 +230,18 @@ test.each([
 });
 
 test.each([
-    ['vitest', 'app/value.test.ts'],
-    ['jest', 'app/value.test.js'],
-    ['pytest', 'app/test_value.py'],
+    ['vitest', 'app/value.test.ts', '\n'],
+    ['jest', 'app/value.test.js', '\n'],
+    ['pytest', 'app/test_value.py', '\n'],
+    ['swift', 'app/Tests/AppTests/AppTests.swift', 'import XCTest\n'],
 ])(
     '%s/tests starts on a changed template or a deleted fixture of its scope, and not on a sibling scope',
-    async (configuration, testFile) => {
+    async (configuration, testFile, testText) => {
         await using sandbox = await createGitSandbox({
             'gspot.toml': buildSandboxSettings([], {
                 scopes: [{ path: 'app', configurations: [configuration] }, { path: 'site' }],
             }),
-            [testFile]: '\n',
+            [testFile]: testText,
             'app/templates/reminder.html': '<p>Reminder</p>\n',
             'app/fixtures/reminder.json': '{}\n',
             'site/index.html': '<p>Site</p>\n',
