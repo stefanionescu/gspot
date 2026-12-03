@@ -54,6 +54,10 @@ The job fails when `gspot install` changes a file in the clone, such as a genera
 a lockfile that is missing or out of date. To fix the job, run `gspot install` on your machine and commit the changed
 files.
 
+Each job stops after {CLI_REFERENCE.ci.timeoutMinutes} minutes, and the limit covers the whole job, installs included.
+When your checks need longer, or when `tool_timeout_seconds` lets a tool run past that limit, run gspot in
+[your own pipeline](#use-your-own-pipeline).
+
 ## Run on more systems
 
 On GitHub, the job runs on Linux, plus macOS when your repository uses the `swift` configuration. To add other systems:

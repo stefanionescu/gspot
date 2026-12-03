@@ -55,6 +55,7 @@ export type CliReference = {
     allLevelTools: string[];
     yarnClassicInstall: string;
     cloneInstalls: Array<{ lockfile: string; note: string | undefined; command: string }>;
+    ci: { timeoutMinutes: number };
     suppressions: Array<{ name: string; form: NonNullable<Tool['suppression']> }>;
 };
 
