@@ -26,12 +26,14 @@ export type Migration = {
     statements: SqlStatement[];
 };
 
+export type TableIndex = { columns: string[]; unique: boolean };
+
 export type Schema = {
     tables: Map<string, SourceStatement>;
     secured: Set<string>;
     unprotectedViews: Map<string, SourceStatement>;
     foreignKeys: Array<SourceStatement & { table: string; columns: string[] }>;
-    indexed: Map<string, string[][]>;
+    indexed: Map<string, TableIndex[]>;
     policies: Map<string, Map<string, SqlNodeFields['CreatePolicyStmt']>>;
     functions: Map<string, DatabaseFunction>;
     // The column names of each table in their order, as its statements name them. A table made with LIKE has none.
@@ -46,7 +48,7 @@ export type SchemaState = Pick<
     Schema,
     'tables' | 'secured' | 'unprotectedViews' | 'policies' | 'functions' | 'columns'
 > & {
-    indexes: Array<{ schema: string | undefined; table: string; name: string; columns: string[]; constraint: string }>;
+    indexes: Array<TableIndex & { schema: string | undefined; table: string; name: string; constraint: string }>;
     constraints: Map<string, Map<string, Schema['foreignKeys'][number]>>;
     publicCallDefaults: PublicCallDefaults;
 };

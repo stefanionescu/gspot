@@ -1,8 +1,17 @@
 // foreign key indexes
 export const COMPOSITE_INDEX_CASES = [
-    { columns: 'tenant_id, user_id', expected: [] },
-    { columns: 'user_id, tenant_id, id', expected: [] },
-    { columns: 'id, tenant_id, user_id', expected: ['foreign-key-index'] },
+    { index: 'CREATE INDEX orders_lookup ON orders (tenant_id, user_id);', expected: [] },
+    { index: 'CREATE INDEX orders_lookup ON orders (user_id, tenant_id, id);', expected: [] },
+    { index: 'CREATE INDEX orders_lookup ON orders (id, tenant_id, user_id);', expected: ['foreign-key-index'] },
+    { index: 'CREATE UNIQUE INDEX orders_lookup ON orders (user_id);', expected: [] },
+    { index: 'ALTER TABLE orders ADD PRIMARY KEY (user_id);', expected: [] },
+    { index: 'CREATE INDEX orders_lookup ON orders (user_id);', expected: ['foreign-key-index'] },
+    { index: 'CREATE UNIQUE INDEX orders_lookup ON orders (user_id, id);', expected: ['foreign-key-index'] },
+    {
+        index: 'CREATE UNIQUE INDEX orders_lookup ON orders (user_id) WHERE user_id > 0;',
+        expected: ['foreign-key-index'],
+    },
+    { index: 'CREATE UNIQUE INDEX orders_lookup ON orders ((user_id + 0));', expected: ['foreign-key-index'] },
 ] as const;
 
 // migrations

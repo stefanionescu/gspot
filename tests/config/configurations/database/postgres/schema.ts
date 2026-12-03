@@ -32,7 +32,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
             tables: ['public.groups'],
             secured: ['public.groups'],
             foreignKeys: ['public.groups (organization_id, user_id)'],
-            indexed: [['public.groups', [['organization_id', 'user_id']]]],
+            indexed: [['public.groups', ['(organization_id, user_id)']]],
         },
     },
     {
@@ -45,7 +45,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
             tables: ['public.posts'],
             secured: [],
             foreignKeys: ['public.posts (author_id)', 'public.posts (team_id)'],
-            indexed: [['public.posts', [['id'], ['author_id', 'id']]]],
+            indexed: [['public.posts', ['unique (id)', '(author_id, id)']]],
         },
     },
     {
@@ -68,7 +68,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
             tables: ['public.posts'],
             secured: ['public.posts'],
             foreignKeys: ['public.posts (author_id)'],
-            indexed: [['public.posts', [['author_id']]]],
+            indexed: [['public.posts', ['(author_id)']]],
         },
     },
     {
@@ -83,7 +83,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
             tables: ['public.posts'],
             secured: [],
             foreignKeys: ['public.posts (team_id)'],
-            indexed: [['public.posts', [['author_id']]]],
+            indexed: [['public.posts', ['(author_id)']]],
         },
     },
     {
@@ -98,7 +98,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
             tables: ['public.posts'],
             secured: [],
             foreignKeys: ['public.posts (author_id)'],
-            indexed: [['public.posts', [['id'], ['title']]]],
+            indexed: [['public.posts', ['unique (id)', 'unique (title)']]],
         },
     },
     {
@@ -108,7 +108,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
             tables: ['public.posts'],
             secured: [],
             foreignKeys: [],
-            indexed: [['public.posts', [['id'], ['title']]]],
+            indexed: [['public.posts', ['unique (id)', 'unique (title)']]],
         },
     },
     {
@@ -118,7 +118,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
             tables: ['public.posts'],
             secured: [],
             foreignKeys: ['public.posts (user_id)'],
-            indexed: [['public.posts', [['user_id']]]],
+            indexed: [['public.posts', ['(user_id)']]],
         },
     },
     {
@@ -134,7 +134,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         schema: { tables: ['public.posts'], secured: [], foreignKeys: [], indexed: [] },
     },
     {
-        name: 'partial indexes do not cover foreign keys, and schema changes retain security and index ownership',
+        name: 'the check does not read partial indexes, and schema changes retain security and index ownership',
         migrations: [
             'CREATE TABLE posts (id int, user_id int REFERENCES users(id)); CREATE INDEX partial_users ON posts(user_id) WHERE user_id > 0; ALTER TABLE posts ENABLE ROW LEVEL SECURITY; ALTER TABLE posts SET SCHEMA client;',
         ],
@@ -144,6 +144,25 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
             foreignKeys: ['client.posts (user_id)'],
             indexed: [],
         },
+    },
+    {
+        name: 'a unique index keeps its flag when it is renamed',
+        migrations: [
+            'CREATE TABLE posts (author_id int REFERENCES users(id)); CREATE UNIQUE INDEX author_index ON posts(author_id); ALTER INDEX author_index RENAME TO authors;',
+        ],
+        schema: {
+            tables: ['public.posts'],
+            secured: [],
+            foreignKeys: ['public.posts (author_id)'],
+            indexed: [['public.posts', ['unique (author_id)']]],
+        },
+    },
+    {
+        name: 'a key added with USING INDEX takes over the index, so dropping the key drops the index',
+        migrations: [
+            'CREATE TABLE posts (author_id int REFERENCES users(id)); CREATE UNIQUE INDEX author_index ON posts(author_id); ALTER TABLE posts ADD CONSTRAINT author_key UNIQUE USING INDEX author_index; ALTER TABLE posts DROP CONSTRAINT author_key;',
+        ],
+        schema: { tables: ['public.posts'], secured: [], foreignKeys: ['public.posts (author_id)'], indexed: [] },
     },
 ] as const;
 export const FUNCTION_SETTINGS_CASE = {

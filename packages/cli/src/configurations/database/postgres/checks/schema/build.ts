@@ -20,6 +20,7 @@ import type {
     Schema,
     Location,
     Migration,
+    TableIndex,
     SchemaState,
     SourceStatement,
     StatementApplier,
@@ -77,6 +78,15 @@ function addForeignKey(state: SchemaState, location: Location, name: string, col
     state.constraints.set(location.table, constraints);
 }
 
+// A primary or unique key added with USING INDEX takes over an existing unique index, and Postgres renames the index to
+// the name of the key. Dropping the key then drops the index.
+function adoptIndex(state: SchemaState, table: string, node: Constraint): void {
+    const index = state.indexes.find((other) => other.table === table && other.name === node.indexname);
+    if (index === undefined) return;
+    index.name = node.conname ?? index.name;
+    index.constraint = index.name;
+}
+
 function addConstraint(state: SchemaState, location: Location, node: Constraint, column?: string): void {
     const kind = node.contype ?? '';
     if (!Reflect.has(CONSTRAINT_SUFFIXES, kind)) return;
@@ -95,6 +105,7 @@ function addConstraint(state: SchemaState, location: Location, node: Constraint,
             schema: location.table.slice(0, location.table.indexOf('.')),
             name,
             columns: keys,
+            unique: true,
             constraint: name,
         });
     if (isForeign) addForeignKey(state, location, name, columns);
@@ -150,7 +161,8 @@ const ALTERATIONS: SchemaAlterations = {
     },
     AT_AddConstraint: (state, at, command) => {
         const node = findNodeFields(command.def, 'Constraint');
-        if (node !== undefined) addConstraint(state, at, node);
+        if (node?.indexname !== undefined) adoptIndex(state, at.table, node);
+        else if (node !== undefined) addConstraint(state, at, node);
     },
     AT_SetRelOptions: (state, at, command) => {
         applyViewOptions(state, at.table, findNodeFields(command.def, 'List')?.items);
@@ -226,6 +238,7 @@ const STATEMENT_APPLIERS: SqlStatementVisitors<void, [SchemaState, Migration]> =
             schema: statement.fields.relation?.schemaname,
             name: statement.fields.idxname ?? '',
             columns,
+            unique: statement.fields.unique === true,
             constraint: '',
         });
     },
@@ -252,11 +265,11 @@ export function buildDatabaseSchema(migrations: Migration[]): Schema {
         .values()
         .flatMap((constraints) => constraints.values().toArray())
         .toArray();
-    const indexed = new Map<string, string[][]>();
+    const indexed = new Map<string, TableIndex[]>();
     for (const index of state.indexes) {
-        const columns = indexed.get(index.table) ?? [];
-        columns.push(index.columns);
-        indexed.set(index.table, columns);
+        const indexes = indexed.get(index.table) ?? [];
+        indexes.push({ columns: index.columns, unique: index.unique });
+        indexed.set(index.table, indexes);
     }
     return {
         tables: state.tables,

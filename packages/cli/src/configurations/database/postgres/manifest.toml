@@ -97,8 +97,8 @@ help = "Create an index that starts with all columns of the foreign key."
 name = "foreign-key-indexes"
 runs = "scope"
 stage = "commit"
-summary = "Checks that an index, a primary key, or a unique key starts with all columns of each foreign key."
-why = "Deleting a parent row scans the whole child table when the foreign key has no index."
+summary = "Checks that each foreign key has an index that starts with all its columns, or a primary or unique key whose columns all belong to the foreign key."
+why = "Deleting or updating a parent row looks up the child rows by every column of the foreign key, and without such an index that lookup reads the whole child table."
 
 [[check]]
 example = "A PL/pgSQL function of 140 code lines reports `function-lines`. Move each job into a helper function, or the query that builds the result into a view."

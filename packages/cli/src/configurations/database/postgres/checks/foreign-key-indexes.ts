@@ -9,22 +9,27 @@ import { buildDatabaseSchema } from '#cli/configurations/database/postgres/check
 async function checkForeignKeyIndexes(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const migrations = await readParsedMigrations(session, planned);
     const schema = buildDatabaseSchema(migrations);
+    // Postgres finds the child rows of a parent row with an equality on every column of the foreign key. An index serves
+    // that lookup when it starts with those columns, in any order. A unique index made only of key columns finds at
+    // most one row.
     return schema.foreignKeys
-        .filter(
-            (key) =>
+        .filter((key) => {
+            const columns = new Set(key.columns);
+            return (
                 schema.indexed
                     .get(key.table)
                     ?.some(
                         (index) =>
-                            index.length >= key.columns.length &&
-                            new Set(index.slice(0, key.columns.length)).isSupersetOf(new Set(key.columns)),
-                    ) !== true,
-        )
+                            new Set(index.columns.slice(0, columns.size)).isSupersetOf(columns) ||
+                            (index.unique && columns.isSupersetOf(new Set(index.columns))),
+                    ) !== true
+            );
+        })
         .map((key) => ({
             file: key.path,
             ...getPosition(key.text, key.offset),
             rule: FOREIGN_KEY_INDEX_RULE,
-            message: `${key.table} (${key.columns.join(', ')}) is a foreign key and no index leads with these columns.`,
+            message: `${key.table} (${key.columns.join(', ')}) is a foreign key, but no index starts with these columns and no primary or unique key uses only these columns.`,
         }));
 }
 

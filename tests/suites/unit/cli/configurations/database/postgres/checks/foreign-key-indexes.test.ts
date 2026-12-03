@@ -7,13 +7,13 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { COMPOSITE_INDEX_CASES } from '#tests/config/configurations/database/postgres/migrations.ts';
 
 test.each([...COMPOSITE_INDEX_CASES])(
-    'a composite foreign key with index ($columns) reports $expected',
-    async ({ columns, expected }) => {
+    'a composite foreign key after $index reports $expected',
+    async ({ index, expected }) => {
         await using sandbox = await createGitSandbox({
             'gspot.toml': buildSandboxSettings(['postgres'], { level: 'all' }),
             'migrations/1_orders.sql':
                 'CREATE TABLE orders (tenant_id int, user_id int, id int, FOREIGN KEY (tenant_id, user_id) REFERENCES users (tenant_id, user_id));\n' +
-                `CREATE INDEX orders_lookup ON orders (${columns});\n`,
+                `${index}\n`,
         });
         const findings = await runSandboxCheck(sandbox.path, 'postgres/foreign-key-indexes');
         expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual(

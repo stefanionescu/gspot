@@ -34,7 +34,10 @@ test.each([...DATABASE_SCHEMA_CASES])('$name', async ({ migrations, schema: expe
         tables: schema.tables.keys().toArray(),
         secured: [...schema.secured],
         foreignKeys: schema.foreignKeys.map(({ table, columns }) => `${table} (${columns.join(', ')})`),
-        indexed: [...schema.indexed],
+        indexed: [...schema.indexed].map(([table, indexes]) => [
+            table,
+            indexes.map(({ columns, unique }) => `${unique ? 'unique ' : ''}(${columns.join(', ')})`),
+        ]),
     }).toStrictEqual(expected);
 });
 
