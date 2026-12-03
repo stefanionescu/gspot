@@ -1,7 +1,9 @@
 import { isDeepStrictEqual } from 'node:util';
 import { isTable } from '#cli/system/tables.ts';
 import { LEVELS } from '#cli/config/manifests.ts';
+import { CheckStop } from '#cli/system/errors.ts';
 import { isInScope } from '#cli/repository/scopes.ts';
+import { findText } from '#cli/system/files/reads.ts';
 import { parseAcceptedSettings } from '#cli/settings/parse.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { isWeakening } from '#cli/settings/validation/reasons.ts';
@@ -20,6 +22,7 @@ import {
     EVERY_CHECK,
     WEAKENING_FIXES,
     WEAKENING_RULES,
+    WEAKENING_SKIP_NOTE,
     SHIPPED_ESLINT_RULES,
     WEAKENING_IGNORE_HELP,
 } from '#cli/config/configurations/gspot.ts';
@@ -193,11 +196,18 @@ function listRuleOptionWeakenings(base: Settings, head: Settings): Weakening[] {
     });
 }
 
+/**
+Compare gspot.toml with the base of the run, or with HEAD when the run has none. A run that has no base, such as one
+whose base the clone lacks, and whose gspot.toml matches HEAD, has nothing to compare, so the check reports a skip and
+not a pass.
+*/
 async function checkWeakenings(session: CheckSession): Promise<BuiltInCheckResult> {
     const { root, settings, cancelSignal, repository, selection } = session;
     const paths = [SETTINGS_FILE];
     const texts = await readCommittedTexts(root, paths, selection?.base ?? 'HEAD', cancelSignal);
     const settingsText = texts.get(SETTINGS_FILE);
+    if (selection?.base === undefined && settingsText === findText(session.cache, SETTINGS_FILE))
+        throw new CheckStop('skipped', WEAKENING_SKIP_NOTE);
     const tracked = repository.files.map(({ path }) => path);
     // A base that gspot still refuses compares as the shipped defaults, so each weakening of the current file needs a
     // reason.

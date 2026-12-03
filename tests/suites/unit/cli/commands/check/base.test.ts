@@ -8,6 +8,7 @@ import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { buildReportingCheck } from '#tests/setup/cli/settings.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
+import { WEAKENING_SKIP_NOTE } from '#cli/config/configurations/gspot.ts';
 import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 async function prepareChangedRepository(root: string, files: Record<string, string>): Promise<void> {
@@ -42,7 +43,7 @@ test.each([
     expect(result.report.notes).toContain(note);
 });
 
-test('an absent full base hash in a shallow clone checks every file and names the base and the fix', async () => {
+test('an absent full base hash in a shallow clone checks every file, names the base and the fix, and skips gspot/weakenings', async () => {
     await using sandbox = await testdir();
     const source = join(sandbox.path, 'source');
     await prepareChangedRepository(source, { 'api/source.txt': 'before' });
@@ -55,7 +56,7 @@ test('an absent full base hash in a shallow clone checks every file and names th
     const result = await runGspot(join(sandbox.path, 'checkout'), [
         'check',
         '--only',
-        'sandbox/paths',
+        'sandbox/paths,gspot/weakenings',
         '--base',
         base,
         '--json',
@@ -64,6 +65,10 @@ test('an absent full base hash in a shallow clone checks every file and names th
     expect(result.code, result.stdout + result.stderr).toBe(1);
     const note = checked.report.notes.find((text) => text.includes(base));
     expect(note).toContain('git fetch --unshallow');
+    expect(checked.report.checks.find(({ check }) => check === 'gspot/weakenings')).toMatchObject({
+        status: 'skipped',
+        note: WEAKENING_SKIP_NOTE,
+    });
 });
 
 test('--base origin/HEAD in a repository that never set it names the fix', async () => {
