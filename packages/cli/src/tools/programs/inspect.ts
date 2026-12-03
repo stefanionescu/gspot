@@ -35,10 +35,14 @@ import type {
 
 const TOOL_LOOKUPS = Symbol('tool lookups');
 
+function hasProjectDependency(folder: string, name: string): boolean {
+    const project = readPackageJson(folder, PACKAGE_JSON);
+    return project?.dependencies?.[name] !== undefined || project?.devDependencies?.[name] !== undefined;
+}
+
 function buildProjectInstallHelp(folders: ToolFolders, name: string): string {
     const { root, cwd } = folders;
-    const project = readPackageJson(cwd, PACKAGE_JSON);
-    if (project?.dependencies?.[name] !== undefined || project?.devDependencies?.[name] !== undefined) {
+    if (hasProjectDependency(cwd, name)) {
         const scopePath = relative(root, cwd);
         return PROJECT_DEPENDENCIES_MESSAGE.replace('{folder}', () =>
             scopePath === '' ? ROOT_FOLDER_NAME : scopePath,
@@ -48,17 +52,25 @@ function buildProjectInstallHelp(folders: ToolFolders, name: string): string {
     return `Run ${installCommand.replace('<package>@<version>', () => name)}.`;
 }
 
-function buildSystemInstallHelp(tool: Tool, folders: ToolFolders | undefined): string {
+/**
+Say how to supply a system tool. An outdated tool that the project can install needs a newer version, so its help names
+the minimum instead of the install command or the node_modules folder.
+*/
+function buildSystemInstallHelp(tool: Tool, inspection: ToolInspection, folders: ToolFolders | undefined): string {
     if (tool.install_help !== undefined) return tool.install_help;
     const npm = tool.installers['npm'];
-    return npm === undefined || folders === undefined
-        ? `Install ${tool.name}.`
-        : buildProjectInstallHelp(folders, npm.name);
+    if (npm === undefined || folders === undefined) return `Install ${tool.name}.`;
+    if (inspection.state !== 'outdated') return buildProjectInstallHelp(folders, npm.name);
+    const minimum = inspection.minimumVersion ?? '?';
+    return hasProjectDependency(folders.cwd, npm.name)
+        ? `Raise ${npm.name} to ${minimum} or later in package.json, then install the project dependencies.`
+        : `Install ${tool.name} ${minimum} or later.`;
 }
 
-function buildInstallHelp(tool: Tool, folders?: ToolFolders): string {
+function buildInstallHelp(tool: Tool, inspection: ToolInspection, folders?: ToolFolders): string {
     const toolProjectPackage = findPackagePin(tool);
-    if (toolProjectPackage === undefined && tool.system === true) return buildSystemInstallHelp(tool, folders);
+    if (toolProjectPackage === undefined && tool.system === true)
+        return buildSystemInstallHelp(tool, inspection, folders);
     return toolProjectPackage === undefined && findProgram(MISE_PROGRAM) === undefined
         ? `Install mise (${MISE_INSTALL_URL}), or install ${tool.name} ${tool.version ?? ''} yourself.`
         : INSTALL_HELP;
@@ -201,7 +213,7 @@ function buildInspectedTool(search: ToolSearch, tool: Tool): InspectedTool {
 }
 
 export function formatUnavailableNote(tool: Tool, inspection: ToolInspection): string {
-    const help = inspection.help ?? buildInstallHelp(tool);
+    const help = inspection.help ?? buildInstallHelp(tool, inspection);
     if (inspection.state === 'missing' && inspection.path === undefined && inspection.note !== undefined)
         return inspection.note;
     return inspection.state === 'outdated'
@@ -212,9 +224,9 @@ export function formatUnavailableNote(tool: Tool, inspection: ToolInspection): s
 export async function inspectTool(search: ToolSearch, tool: Tool): Promise<ToolInspection> {
     const inspected = buildInspectedTool(search, tool);
     const inspection = await (tool.kind === 'package' ? inspectPackage(inspected) : inspectExecutable(inspected));
-    return inspection.state === 'ok'
-        ? inspection
-        : { ...inspection, help: buildInstallHelp(tool, { root: search.root, cwd: search.cwd ?? search.root }) };
+    if (inspection.state === 'ok') return inspection;
+    const folders = { root: search.root, cwd: search.cwd ?? search.root };
+    return { ...inspection, help: buildInstallHelp(tool, inspection, folders) };
 }
 
 /**

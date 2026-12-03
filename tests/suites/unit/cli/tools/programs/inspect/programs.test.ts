@@ -200,6 +200,29 @@ test('a project tool names the install command of its package manager, or the mi
     expect(inProject.help).toBe('Install the project dependencies first: node_modules is missing in app.');
 });
 
+test('an outdated project tool names the version to raise to, in package.json when the project lists it', async () => {
+    await using sandbox = await testdir({
+        'package.json': '{"private":true}',
+        'app/package.json': '{"devDependencies":{"teller":"1.0.0"}}',
+    });
+    await writeProgramCommand(sandbox.path, 'node_modules/.bin/teller', 'fakes/tool', '--line', '1.0.0');
+    using _which = fakeExecutableLookup(null);
+    const tool: Tool = {
+        name: 'teller',
+        kind: 'program',
+        system: true,
+        min_version: '2.0.0',
+        installers: { npm: { name: 'teller' } },
+    };
+    const root = await inspectTool(buildToolSearch(sandbox.path), tool);
+    expect(root).toMatchObject({ state: 'outdated', help: 'Install teller 2.0.0 or later.' });
+    const inProject = await inspectTool(buildToolSearch(sandbox.path, { cwd: join(sandbox.path, 'app') }), tool);
+    expect(inProject).toMatchObject({
+        state: 'outdated',
+        help: 'Raise teller to 2.0.0 or later in package.json, then install the project dependencies.',
+    });
+});
+
 test('a mise-pinned program keeps the refusal of the mise lookup when PATH holds only an older one', async () => {
     await using sandbox = await testdir();
     await writeProgramCommand(sandbox.path, 'active/vale', 'fakes/tool', '--line', '0.0.1');
