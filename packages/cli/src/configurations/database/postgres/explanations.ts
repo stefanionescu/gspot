@@ -32,10 +32,11 @@ export const DYNAMIC_SQL_EXPLANATIONS = {
 
 export const EDITED_MIGRATION_EXPLANATIONS = {
     [FROZEN_RULE]: {
-        description: 'A committed migration keeps its committed text.',
+        description: 'A committed migration keeps its path and its committed text.',
         why: 'A database that already ran the migration skips the new text, so it drifts from a new database.',
-        fix: 'Undo the edit, and put the change in a new migration.',
-        example: 'A changed column type in a committed `20260101_create_orders.sql` reports `frozen`.',
+        fix: 'Undo the edit, the rename, or the deletion, and put the change in a new migration.',
+        example:
+            'A changed column type in a committed `20260101_create_orders.sql` reports `frozen`, and so does deleting that file.',
     },
     [DRIFT_GUARD_RULE]: {
         description:

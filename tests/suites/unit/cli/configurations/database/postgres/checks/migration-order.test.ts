@@ -1,9 +1,12 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
+import { openSession } from '#cli/engine/session.ts';
+import { runChecks } from '#cli/engine/run/checks.ts';
 import { matchFields } from '#tests/setup/matchers.ts';
-import { runGitStep } from '#tests/setup/system/git.ts';
+import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
+import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox, createMigrationHistory } from '#tests/setup/sandboxes/repositories.ts';
 
@@ -21,6 +24,36 @@ test('migration-order reports a new migration older than a committed one and pas
     ]);
     runGitStep(sandbox.path, ['mv', 'migrations/20240101_early.sql', 'migrations/20240301_later.sql']);
     expect(await runSandboxCheck(sandbox.path, 'postgres/migration-order')).toStrictEqual([]);
+});
+
+test('a commit that deletes the newest committed migration and adds an earlier version fails through frozen', async () => {
+    await using sandbox = await createMigrationHistory();
+    const deleted = 'migrations/20240301_members.sql';
+    const added = 'migrations/20240215_early.sql';
+    await writeFile(join(sandbox.path, deleted), 'SELECT 1;\n');
+    commitAll(sandbox.path, 'members');
+    runGitStep(sandbox.path, ['rm', '--quiet', deleted]);
+    await writeFile(join(sandbox.path, added), 'SELECT 1;\n');
+    runGitStep(sandbox.path, ['add', added]);
+    const { report } = await runChecks(
+        await openSession(sandbox.path),
+        buildRunOptions({
+            stage: 'commit',
+            only: ['postgres/migration-order', 'postgres/edited-migrations'],
+            selection: { content: 'index', paths: [deleted, added] },
+        }),
+    );
+    expect(report.exitCode).toBe(1);
+    expect(
+        report.checks.map(({ check, status, findings }) => ({
+            check,
+            status,
+            findings: findings.map(({ file, rule }) => ({ file, rule })),
+        })),
+    ).toStrictEqual([
+        { check: 'postgres/migration-order', status: 'passed', findings: [] },
+        { check: 'postgres/edited-migrations', status: 'failed', findings: [{ file: deleted, rule: 'frozen' }] },
+    ]);
 });
 
 test('a migration file without a version is reported', async () => {

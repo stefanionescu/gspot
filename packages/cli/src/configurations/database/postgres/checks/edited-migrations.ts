@@ -6,17 +6,18 @@ import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/ru
 import { EDITED_MIGRATION_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 
 import {
-    FROZEN_RULE,
-    DRIFT_GUARD_RULE,
-    DRIFT_GUARD_MESSAGE,
-    FROZEN_EDIT_MESSAGE,
-} from '#cli/config/configurations/postgres/migrations.ts';
-import {
     extractForwardText,
     readParsedMigrations,
     listUnfrozenMigrations,
     readCommittedMigrations,
 } from '#cli/configurations/database/postgres/checks/migrations.ts';
+import {
+    FROZEN_RULE,
+    DRIFT_GUARD_RULE,
+    DRIFT_GUARD_MESSAGE,
+    FROZEN_EDIT_MESSAGE,
+    DELETED_MIGRATION_MESSAGE,
+} from '#cli/config/configurations/postgres/migrations.ts';
 
 function hasDriftGuard(statement: SqlStatement): boolean {
     if (statement.kind === 'IndexStmt')
@@ -41,7 +42,7 @@ async function checkEditedMigrations(session: CheckSession, planned: PlannedChec
                 help: EDITED_MIGRATION_EXPLANATIONS[DRIFT_GUARD_RULE].fix,
             })),
     );
-    const texts = await readCommittedMigrations(session, migrations);
+    const texts = await readCommittedMigrations(session, planned);
     const edited = migrations.flatMap((migration): CheckFinding[] => {
         const committed = texts.get(migration.path);
         if (committed === undefined || extractForwardText(committed) === migration.text) return [];
@@ -55,7 +56,20 @@ async function checkEditedMigrations(session: CheckSession, planned: PlannedChec
             },
         ];
     });
-    return [...edited, ...guards];
+    // The planned files leave out a file over the size limit, a file that is not UTF-8, and a file under a path
+    // ignore, so a deletion compares with every file of the repository.
+    const tracked = new Set(session.repository.files.map(({ path }) => path));
+    const deleted = texts
+        .keys()
+        .filter((path) => !tracked.has(path))
+        .map((path) => ({
+            file: path,
+            rule: FROZEN_RULE,
+            message: DELETED_MIGRATION_MESSAGE,
+            help: EDITED_MIGRATION_EXPLANATIONS[FROZEN_RULE].fix,
+        }))
+        .toArray();
+    return [...edited, ...deleted, ...guards];
 }
 
 export const POSTGRES_EDITED_MIGRATIONS_CHECKS: Readonly<Record<string, CheckCode>> = {

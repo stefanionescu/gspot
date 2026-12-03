@@ -10,6 +10,8 @@ Use the roles and schemas the application declares.
 - Create each migration file with the command the project uses, such as `supabase migration new`, then write its SQL.
 - Repair migration history only when the user asks.
 - Make every durable change through a migration. Never use a web console or SQL editor on a remote database.
+- Leave a committed migration as it is: do not edit, rename, or delete it; write each change as a new migration. A down
+  section may change, because a rollback runs it as it stands.
 - Start every migration with `SET lock_timeout = '1s';` and `SET statement_timeout = '60s';`, or the limits that the
   project uses.
 - Reads and writes of a table wait behind a migration that waits to lock it. Keep the lock wait below the shortest

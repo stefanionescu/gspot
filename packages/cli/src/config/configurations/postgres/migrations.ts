@@ -1,4 +1,6 @@
 // edited-migrations check
+export const DELETED_MIGRATION_MESSAGE =
+    'This committed migration is deleted or renamed. Restore it, and write the change as a new migration.';
 export const DRIFT_GUARD_MESSAGE =
     '`IF NOT EXISTS` hides schema drift. Use it only on `CREATE INDEX CONCURRENTLY`, which cannot run in a transaction.';
 export const DRIFT_GUARD_RULE = 'drift-guard';

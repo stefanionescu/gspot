@@ -109,9 +109,41 @@ needs a reason:
 gspot set limits.sql.max_function_lines 120 --reason "The billing function keeps its steps in one transaction."
 ```
 
-An applied migration never runs again, so the size, trivial, and shape checks read a function only when its last
-definition sits in a migration after `postgres.frozen_through`. The other function checks read every migration,
-because a new migration fixes what they report, with `ALTER FUNCTION`, `REVOKE`, or `CREATE OR REPLACE FUNCTION`.
+The size, trivial, and shape checks skip a function whose last definition sits in a migration at or before
+[`postgres.frozen_through`](#migration-history). The other function checks read every migration, because a new
+migration fixes what they report, with `ALTER FUNCTION`, `REVOKE`, or `CREATE OR REPLACE FUNCTION`.
+
+## Migration history
+
+A database that ran a migration keeps what the migration made, and never runs it again. `postgres/edited-migrations`
+compares each migration of the base revision with its file, and reports `frozen` when a change edits, renames, or
+deletes it. Write each change as a new migration instead. The check leaves the down section of a migration and each
+`.down.sql` file alone. A rollback runs the down part as it stands, and an edit is how a broken rollback gets fixed.
+
+`postgres/migration-order` reports a migration without a version, two migrations with one version, and a new migration
+that sorts before a committed one.
+
+`postgres.frozen_through` names the last migration version that has run on every database: `none`, `all`, or a
+version. Once a database keeps the migrations it ran, set it to the newest version that every database has run:
+
+```shell
+gspot set postgres.frozen_through 20240601120000
+```
+
+A check skips the migrations at or before that version when only an edit of their text, or a rewrite of shipped code
+for style, fixes what it reports:
+
+- Squawk, the `drift-guard` rule of `postgres/edited-migrations`, the `grant-all` rule of `postgres/grants`, and the
+  `policy-without-roles`, `per-row-identity-call`, and `open-policy` rules of `postgres/row-level-security`.
+- `postgres/policy-names`, `postgres/sections`, `postgres/grant-order`, `postgres/statement-layout`,
+  `postgres/list-layout`, and `postgres/comment-layout`.
+- `postgres/function-size`, `postgres/function-shape`, and `postgres/trivial-functions`, for a function whose last
+  definition sits in one of those migrations.
+
+The other checks read every migration. The `frozen` rule and `postgres/migration-order` guard the history itself.
+`postgres/foreign-key-indexes`, `postgres/definer-search-path`, `postgres/function-declarations`,
+`postgres/dynamic-sql`, and the other rules of `postgres/grants` and `postgres/row-level-security` report what a new
+migration fixes.
 
 ## Migration layout
 

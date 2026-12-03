@@ -1,3 +1,11 @@
+// edited migrations
+export const CHILD_SCOPE_MIGRATION_PATH = 'app/supabase/migrations/20240201_teams.sql';
+export const CHILD_SCOPE_MIGRATIONS = {
+    'supabase/migrations/20240201_teams.sql': 'SELECT 1;\n',
+    [CHILD_SCOPE_MIGRATION_PATH]: 'SELECT 1;\n',
+    'app/supabase/migrations/20240301_members.sql': 'SELECT 1;\n',
+} as const;
+
 // foreign key indexes
 export const CASCADE_DROP_CASES = [
     {

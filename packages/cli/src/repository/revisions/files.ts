@@ -62,16 +62,15 @@ export async function listCrlfIndexPaths(root: string, cancelSignal?: AbortSigna
 
 export async function readCommittedTexts(
     root: string,
-    paths: string[],
+    isSelected: (path: string) => boolean,
     revision: string,
     cancelSignal?: AbortSignal,
 ): Promise<Map<string, string>> {
     const commit = revision === 'HEAD' ? await readHead(root, cancelSignal) : revision;
     if (commit === undefined) return new Map();
-    const selected = new Set(paths);
     const committed = await listRevisionFiles(root, { kind: 'commit', hash: commit }, cancelSignal);
     const files = committed.filter(
-        (file) => selected.has(file.path) && file.mode !== SYMLINK_MODE && file.mode !== GITLINK_MODE,
+        (file) => file.mode !== SYMLINK_MODE && file.mode !== GITLINK_MODE && isSelected(file.path),
     );
     if (files.length === 0) return new Map();
     const hashes = [...new Set(files.map((file) => file.hash))];

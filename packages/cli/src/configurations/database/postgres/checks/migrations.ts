@@ -11,10 +11,12 @@ import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
 import { SQL_EXTENSION } from '#cli/config/configurations/shared.ts';
+import { listCoveredPaths } from '#cli/repository/files/selection.ts';
 import { parseSqlFile, listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { FROZEN_ALL, FROZEN_NONE } from '#cli/config/settings/tables.ts';
 import type { CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { readHead, readCommittedTexts } from '#cli/repository/revisions/files.ts';
+import { listNestedScopes, isOutsideChildScopes } from '#cli/repository/scopes.ts';
 import type { Migration, MigrationRead } from '#cli/types/configurations/database.ts';
 
 import {
@@ -149,15 +151,37 @@ export function extractForwardText(text: string): string {
 
 const COMMITTED_MIGRATIONS = Symbol('committed migrations');
 
+/**
+Read the text of every migration of the scope in the base revision, also of a migration that the change deletes or
+renames. The migration files of the Squawk check select the paths, as they select the planned migrations.
+*/
 export async function readCommittedMigrations(
     session: CheckSession,
-    migrations: Migration[],
+    planned: PlannedCheck,
 ): Promise<Map<string, string>> {
-    const paths = migrations.map((migration) => migration.path);
     const revision = session.selection?.base ?? 'HEAD';
     const commit = revision === 'HEAD' ? await readHead(session.root, session.cancelSignal) : revision;
     if (commit === undefined) return new Map<string, string>();
-    return remember(session.cache, COMMITTED_MIGRATIONS, `${commit}\0${JSON.stringify(paths)}`, async () =>
-        readCommittedTexts(session.root, paths, commit, session.cancelSignal),
+    const { scope } = planned;
+    const tables = scope.configurations.flatMap((configuration) =>
+        configuration.checks
+            .filter((check) => check.id === SQUAWK_CHECK)
+            .map((check) => check.files ?? configuration.files),
+    );
+    const children = listNestedScopes(
+        session.scopes.map(({ path }) => path),
+        scope.path,
+    );
+    return remember(session.cache, COMMITTED_MIGRATIONS, `${commit}\0${scope.path}`, async () =>
+        readCommittedTexts(
+            session.root,
+            (path) =>
+                path.endsWith(SQL_EXTENSION) &&
+                !path.endsWith(DOWN_MIGRATION_SUFFIX) &&
+                isOutsideChildScopes(path, children) &&
+                tables.some((table) => listCoveredPaths(table, [path], scope).length > 0),
+            commit,
+            session.cancelSignal,
+        ),
     );
 }

@@ -1,21 +1,34 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
-import { writeFile } from 'node:fs/promises';
+import { createFileTree } from 'testdirs';
+import { rm, writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
+import { runChecks } from '#cli/engine/run/checks.ts';
 import { matchFields } from '#tests/setup/matchers.ts';
+import { buildRunOptions } from '#tests/setup/cli/run.ts';
+import { BYTES_PER_KILOBYTE } from '#cli/config/system.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { TEAMS_TABLE_SQL, TEAMS_MIGRATION_PATH } from '#tests/config/setup/sandboxes.ts';
 import { getBuiltInCheck, runSandboxCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { createGitSandbox, createMigrationHistory } from '#tests/setup/sandboxes/repositories.ts';
 
+import {
+    CHILD_SCOPE_MIGRATIONS,
+    CHILD_SCOPE_MIGRATION_PATH,
+} from '#tests/config/configurations/database/postgres/migrations.ts';
+
 const NAME_COLUMN_SQL = 'ALTER TABLE teams ADD COLUMN name text;\n';
 
-test('edited-migrations compares committed migration changes with the selected base revision', async () => {
+test.each([
+    { change: 'edit', apply: (path: string) => writeFile(path, TEAMS_TABLE_SQL + NAME_COLUMN_SQL) },
+    { change: 'deletion', apply: (path: string) => rm(path) },
+])('edited-migrations compares a committed $change with the selected base revision', async ({ apply }) => {
     await using sandbox = await createMigrationHistory();
-    const base = runGitStep(sandbox.path, ['rev-parse', 'HEAD']);
-    await writeFile(join(sandbox.path, TEAMS_MIGRATION_PATH), TEAMS_TABLE_SQL + NAME_COLUMN_SQL);
-    commitAll(sandbox.path, 'edit');
+    await writeFile(join(sandbox.path, 'migrations/20240301_members.sql'), 'SELECT 1;\n');
+    const base = commitAll(sandbox.path, 'members');
+    await apply(join(sandbox.path, TEAMS_MIGRATION_PATH));
+    commitAll(sandbox.path, 'change');
     const session = await openSession(sandbox.path);
     const planned = planSandboxCheck(session, 'postgres/edited-migrations');
     expect(await getBuiltInCheck('postgres/edited-migrations')(session, planned)).toStrictEqual([]);
@@ -26,6 +39,111 @@ test('edited-migrations compares committed migration changes with the selected b
     expect(changed.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([
         { file: TEAMS_MIGRATION_PATH, rule: 'frozen' },
     ]);
+});
+
+test('edited-migrations reports a deleted committed migration with no line', async () => {
+    await using sandbox = await createMigrationHistory();
+    await writeFile(join(sandbox.path, 'migrations/20240301_members.sql'), 'SELECT 1;\n');
+    commitAll(sandbox.path, 'members');
+    await rm(join(sandbox.path, TEAMS_MIGRATION_PATH));
+    const findings = await runSandboxCheck(sandbox.path, 'postgres/edited-migrations');
+    expect(findings.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual([
+        { file: TEAMS_MIGRATION_PATH, line: undefined, rule: 'frozen' },
+    ]);
+});
+
+test('edited-migrations reports only the old path of a renamed migration', async () => {
+    await using sandbox = await createMigrationHistory();
+    runGitStep(sandbox.path, ['mv', TEAMS_MIGRATION_PATH, 'migrations/20240301_teams.sql']);
+    const findings = await runSandboxCheck(sandbox.path, 'postgres/edited-migrations');
+    expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([
+        { file: TEAMS_MIGRATION_PATH, rule: 'frozen' },
+    ]);
+});
+
+test.each(['migrations/20240201_teams.down.sql', 'queries/20240201_report.sql'])(
+    'deleting the committed %s gives no finding',
+    async (path) => {
+        await using sandbox = await createMigrationHistory();
+        await createFileTree(sandbox.path, { [path]: 'SELECT 1;\n' });
+        commitAll(sandbox.path, 'add');
+        await rm(join(sandbox.path, path));
+        expect(await runSandboxCheck(sandbox.path, 'postgres/edited-migrations')).toStrictEqual([]);
+    },
+);
+
+test.each([
+    {
+        name: 'over repository.max_file_kilobytes',
+        tables: '[repository]\nmax_file_kilobytes = 1\n',
+        text: `-- ${'x'.repeat(BYTES_PER_KILOBYTE)}\n`,
+    },
+    {
+        name: 'under a path-only ignore',
+        tables: `[[ignore]]\ncheck = "postgres/edited-migrations"\npaths = ["migrations/2_members.sql"]\nreason = "A generator writes it."\n`,
+        text: 'SELECT 1;\n',
+    },
+])('a committed migration $name is not reported as deleted', async ({ tables, text }) => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres'], { tables }),
+        'migrations/1_teams.sql': TEAMS_TABLE_SQL,
+        'migrations/2_members.sql': text,
+    });
+    commitAll(sandbox.path);
+    expect(await runSandboxCheck(sandbox.path, 'postgres/edited-migrations')).toStrictEqual([]);
+});
+
+test('a deleted migration of a child scope is reported once, by its own scope', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres'], { scopes: [{ path: 'app', configurations: ['postgres'] }] }),
+        ...CHILD_SCOPE_MIGRATIONS,
+    });
+    commitAll(sandbox.path);
+    await rm(join(sandbox.path, CHILD_SCOPE_MIGRATION_PATH));
+    const root = await runSandboxCheck(sandbox.path, 'postgres/edited-migrations', { scope: '' });
+    const child = await runSandboxCheck(sandbox.path, 'postgres/edited-migrations', { scope: 'app' });
+    expect(root).toStrictEqual([]);
+    expect(child.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([
+        { file: CHILD_SCOPE_MIGRATION_PATH, rule: 'frozen' },
+    ]);
+});
+
+test('a staged run whose only change deletes a committed migration fails with the finding', async () => {
+    await using sandbox = await createMigrationHistory();
+    await writeFile(join(sandbox.path, 'migrations/20240301_members.sql'), 'SELECT 1;\n');
+    commitAll(sandbox.path, 'members');
+    runGitStep(sandbox.path, ['rm', '--quiet', TEAMS_MIGRATION_PATH]);
+    const { report } = await runChecks(
+        await openSession(sandbox.path),
+        buildRunOptions({
+            stage: 'commit',
+            only: ['postgres/edited-migrations'],
+            selection: { content: 'index', paths: [TEAMS_MIGRATION_PATH] },
+        }),
+    );
+    expect(
+        report.checks.map(({ check, status, findings }) => ({
+            check,
+            status,
+            findings: findings.map(({ file, rule }) => ({ file, rule })),
+        })),
+    ).toStrictEqual([
+        {
+            check: 'postgres/edited-migrations',
+            status: 'failed',
+            findings: [{ file: TEAMS_MIGRATION_PATH, rule: 'frozen' }],
+        },
+    ]);
+});
+
+test('edited-migrations accepts committed migrations with CRLF line ends that the change leaves alone', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres']),
+        'migrations/1_a.sql': 'SELECT 1;\r\nSELECT 2;\r\n',
+        'migrations/2_b.sql': 'SELECT 1;\r\n',
+    });
+    commitAll(sandbox.path);
+    expect(await runSandboxCheck(sandbox.path, 'postgres/edited-migrations')).toStrictEqual([]);
 });
 
 test('edited-migrations reports an edited committed migration', async () => {

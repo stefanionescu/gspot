@@ -203,8 +203,8 @@ not a pass.
 */
 async function checkWeakenings(session: CheckSession): Promise<BuiltInCheckResult> {
     const { root, settings, cancelSignal, repository, selection } = session;
-    const paths = [SETTINGS_FILE];
-    const texts = await readCommittedTexts(root, paths, selection?.base ?? 'HEAD', cancelSignal);
+    const paths = new Set([SETTINGS_FILE]);
+    const texts = await readCommittedTexts(root, (path) => paths.has(path), selection?.base ?? 'HEAD', cancelSignal);
     const settingsText = texts.get(SETTINGS_FILE);
     if (selection?.base === undefined && settingsText === findText(session.cache, SETTINGS_FILE))
         throw new CheckStop('skipped', WEAKENING_SKIP_NOTE);
@@ -224,7 +224,7 @@ async function checkWeakenings(session: CheckSession): Promise<BuiltInCheckResul
                   ...listRuleOptionWeakenings(base, settings),
               ];
     return {
-        files: paths.filter((path) => tracked.includes(path)),
+        files: [...paths].filter((path) => tracked.includes(path)),
         findings: weakenings
             .filter(({ reason }) => reason === undefined)
             .map(({ rule, file, change }) => ({

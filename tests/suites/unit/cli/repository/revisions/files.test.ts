@@ -96,8 +96,8 @@ test('committed texts leave out a link even when its path is asked for', async (
     await using sandbox = await createGitSandbox({ 'target.txt': 'linked text\n' });
     await symlink('target.txt', join(sandbox.path, 'link'));
     commitAll(sandbox.path);
-    expect(await readCommittedTexts(sandbox.path, ['link', 'target.txt'], 'HEAD')).toStrictEqual(
+    expect(await readCommittedTexts(sandbox.path, () => true, 'HEAD')).toStrictEqual(
         new Map([['target.txt', 'linked text\n']]),
     );
-    expect(await readCommittedTexts(sandbox.path, ['link'], 'HEAD')).toStrictEqual(new Map());
+    expect(await readCommittedTexts(sandbox.path, (path) => path === 'link', 'HEAD')).toStrictEqual(new Map());
 });
