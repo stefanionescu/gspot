@@ -2,8 +2,8 @@ import type { Node, Constraint } from '@pgsql/types';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
-import { qualifyName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { applyRename, renameTable } from '#cli/configurations/database/postgres/checks/schema/renames.ts';
+import { qualifyName, buildDefaultName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
 import {
     dropPolicy,
@@ -16,16 +16,6 @@ import {
     DISABLED_OPTION_VALUES,
     SECURITY_INVOKER_OPTION,
 } from '#cli/config/configurations/postgres/schema.ts';
-import type {
-    Schema,
-    Location,
-    Migration,
-    TableIndex,
-    SchemaState,
-    SourceStatement,
-    StatementApplier,
-    SchemaAlterations,
-} from '#cli/types/configurations/database.ts';
 import {
     dropFunctions,
     applyAlterFunction,
@@ -33,6 +23,17 @@ import {
     applyCreateFunction,
     applyDefaultFunctionPrivileges,
 } from '#cli/configurations/database/postgres/checks/schema/functions.ts';
+import type {
+    Schema,
+    Location,
+    Migration,
+    ForeignKey,
+    TableIndex,
+    SchemaState,
+    SourceStatement,
+    StatementApplier,
+    SchemaAlterations,
+} from '#cli/types/configurations/database.ts';
 
 function removeTable(state: SchemaState, table: string): void {
     state.tables.delete(table);
@@ -58,16 +59,34 @@ function applyViewOptions(
     else if (source !== undefined) state.unprotectedViews.set(view, source);
 }
 
-function buildConstraintName(node: Constraint, table: string, kind: string, keys: string[]): string {
+function listConstraintNames(state: SchemaState, schema: string): Set<string> {
+    const isInSchema = (table: string) => table.slice(0, table.indexOf('.')) === schema;
+    const keyNames = state.constraints
+        .entries()
+        .filter(([table]) => isInSchema(table))
+        .flatMap(([, constraints]) => constraints.keys());
+    const indexNames = state.indexes
+        .filter((index) => index.constraint !== '' && isInSchema(index.table))
+        .map((index) => index.constraint);
+    return new Set([...keyNames, ...indexNames]);
+}
+
+// Postgres adds 1, 2, and so on to the label of a default name that another constraint of the schema has.
+function buildConstraintName(state: SchemaState, table: string, node: Constraint, keys: string[]): string {
     const constraintName = node.conname ?? '';
     if (constraintName !== '') return constraintName;
+    const taken = listConstraintNames(state, table.slice(0, table.indexOf('.')));
     const tableName = table.slice(table.indexOf('.') + 1);
-    const suffix = CONSTRAINT_SUFFIXES[kind];
-    return [tableName, ...(kind === 'CONSTR_PRIMARY' ? [] : keys), suffix].join('_');
+    const columns = node.contype === 'CONSTR_PRIMARY' ? [] : keys;
+    const label = CONSTRAINT_SUFFIXES[node.contype ?? ''] ?? '';
+    let name = buildDefaultName(tableName, columns, label);
+    for (let pass = 1; taken.has(name); pass += 1)
+        name = buildDefaultName(tableName, columns, `${label}${String(pass)}`);
+    return name;
 }
 
 function addForeignKey(state: SchemaState, location: Location, name: string, columns: string[]): void {
-    const constraints = state.constraints.get(location.table) ?? new Map<string, Schema['foreignKeys'][number]>();
+    const constraints = state.constraints.get(location.table) ?? new Map<string, ForeignKey>();
     constraints.set(name, {
         table: location.table,
         columns,
@@ -98,7 +117,7 @@ function addConstraint(state: SchemaState, location: Location, node: Constraint,
               }
             : { keys: [column], columns: [column] };
     const isForeign = kind === 'CONSTR_FOREIGN';
-    const name = buildConstraintName(node, location.table, kind, isForeign ? columns : keys);
+    const name = buildConstraintName(state, location.table, node, isForeign ? columns : keys);
     if (!isForeign && keys.length > 0)
         state.indexes.push({
             table: location.table,
@@ -263,7 +282,7 @@ export function buildDatabaseSchema(migrations: Migration[]): Schema {
         }
     const foreignKeys = state.constraints
         .values()
-        .flatMap((constraints) => constraints.values().toArray())
+        .flatMap((constraints) => constraints.entries().map(([name, key]) => ({ ...key, name })))
         .toArray();
     const indexed = new Map<string, TableIndex[]>();
     for (const index of state.indexes) {

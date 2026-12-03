@@ -14,6 +14,7 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runSandboxCheck, openFakeToolSession } from '#tests/setup/cli/checks.ts';
 
 import {
+    TWO_BUCKETS,
     STORAGE_POLICIES,
     SERVICE_KEY_SETTINGS,
     AVATARS_BUCKET_CONFIG,
@@ -37,6 +38,14 @@ test('supabase/storage-policies reports a syntax finding for malformed TOML', as
     expect(await runSandboxCheck(sandbox.path, 'supabase/storage-policies', { scope: 'apps/api' })).toStrictEqual([
         expect.objectContaining({ file: 'apps/api/supabase/config.toml', line: 1, rule: 'syntax' }),
     ]);
+});
+
+test('supabase/storage-policies gives each bucket without a policy the fingerprint of its table path', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['supabase']),
+        'supabase/config.toml': TWO_BUCKETS.config,
+    });
+    expect(await runSandboxCheck(sandbox.path, 'supabase/storage-policies')).toMatchObject([...TWO_BUCKETS.findings]);
 });
 
 test.each([...STORAGE_POLICIES])(

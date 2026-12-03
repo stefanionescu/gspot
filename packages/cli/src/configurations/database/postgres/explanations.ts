@@ -1,5 +1,6 @@
 import { SYNTAX_EXPLANATIONS } from '#cli/configurations/syntax.ts';
 import type { RuleExplanation, RuleExplanations } from '#cli/types/tools.ts';
+import { FOREIGN_KEY_INDEX_RULE } from '#cli/config/configurations/postgres/schema.ts';
 import { FROZEN_RULE, MIGRATION_RULES, DRIFT_GUARD_RULE } from '#cli/config/configurations/postgres/migrations.ts';
 
 import {
@@ -42,6 +43,17 @@ export const EDITED_MIGRATION_EXPLANATIONS = {
         why: 'The guard skips the statement when the object exists in another shape, so the schema drifts unnoticed.',
         fix: 'Remove `IF NOT EXISTS`, so that the migration fails when the object already exists.',
         example: '`CREATE TABLE IF NOT EXISTS orders (id bigint)` reports `drift-guard`.',
+    },
+} as const satisfies RuleExplanations;
+
+export const FOREIGN_KEY_INDEX_EXPLANATIONS = {
+    [FOREIGN_KEY_INDEX_RULE]: {
+        description:
+            'Each foreign key has an index that starts with all its columns, in any order, or a primary or unique key whose columns all belong to the foreign key.',
+        why: 'Deleting or updating a parent row looks up the child rows by every column of the foreign key. Without such an index, that lookup reads the whole child table.',
+        fix: 'Create an index that starts with all columns of the foreign key, in a new migration.',
+        example:
+            'A foreign key on `orders.customer_id` with no index that starts with `customer_id` reports `foreign-key-index`.',
     },
 } as const satisfies RuleExplanations;
 

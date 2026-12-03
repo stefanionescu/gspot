@@ -11,6 +11,7 @@ import { ignoreSchema } from '#cli/schemas/settings/file.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
 import { EVERY_CHECK } from '#cli/config/configurations/gspot.ts';
 import { RUFF_RULE_PREFIX } from '#cli/config/settings/tables.ts';
+import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildArgumentPaths } from '#cli/settings/values/paths.ts';
 import { IGNORE_CHECK_MESSAGE } from '#cli/config/commands/edits.ts';
 import { validateReason } from '#cli/settings/validation/reasons.ts';
@@ -34,6 +35,8 @@ async function assertDocumentedRule(
     const check = findRuleCheck(checkId, session.settings.commandChecks, refusal)?.check;
     if (check === undefined) throw new GspotError('arguments', refusal);
     if (findToolName(check) === 'ruff' && RUFF_RULE_PREFIX.test(rule)) return;
+    // A value that names no rule of a check with fingerprints is the fingerprint of one finding.
+    if (selectCheckCode(check)?.fingerprints === true) return;
     await readListedRuleExplanation(session.root, check, rule, session);
 }
 

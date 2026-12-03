@@ -4,7 +4,12 @@ import { writeFile } from 'node:fs/promises';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { COMPOSITE_INDEX_CASES } from '#tests/config/configurations/database/postgres/migrations.ts';
+
+import {
+    ORDER_KEYS,
+    RENAMED_ORDER_KEYS,
+    COMPOSITE_INDEX_CASES,
+} from '#tests/config/configurations/database/postgres/migrations.ts';
 
 test.each([...COMPOSITE_INDEX_CASES])(
     'a composite foreign key after $index reports $expected',
@@ -19,8 +24,8 @@ test.each([...COMPOSITE_INDEX_CASES])(
         expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual(
             expected.map((rule) => ({ file: 'migrations/1_orders.sql', rule })),
         );
-        expect(findings.map(({ message }) => message)).toStrictEqual(
-            expected.map(() => expect.stringContaining('public.orders (tenant_id, user_id)') as string),
+        expect(findings.map(({ fingerprint }) => fingerprint)).toStrictEqual(
+            expected.map(() => 'public.orders.orders_tenant_id_user_id_fkey'),
         );
     },
 );
@@ -36,7 +41,7 @@ test('foreign-key-indexes reports a foreign key column that no index leads with 
             file: 'migrations/1_members.sql',
             line: 2,
             rule: 'foreign-key-index',
-            message: expect.stringContaining('public.members (team_id)') as string,
+            fingerprint: 'public.members.members_team_id_fkey',
         }),
     ]);
     await writeFile(
@@ -59,7 +64,25 @@ test('foreign-key-indexes reports a foreign key that ALTER TABLE ADD CONSTRAINT 
             file: 'migrations/2_team.sql',
             line: 1,
             rule: 'foreign-key-index',
-            message: expect.stringContaining('public.members (team_id)') as string,
+            fingerprint: 'public.members.members_team_fk',
         }),
     ]);
+});
+
+test('two foreign keys of one CREATE TABLE report on its line, each with the fingerprint of its constraint', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres']),
+        'migrations/1_orders.sql': ORDER_KEYS.sql,
+    });
+    expect(await runSandboxCheck(sandbox.path, 'postgres/foreign-key-indexes')).toMatchObject([...ORDER_KEYS.findings]);
+});
+
+test('the fingerprint of a foreign key follows a renamed constraint and a renamed table', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres']),
+        'migrations/1_orders.sql': ORDER_KEYS.sql,
+        'migrations/2_rename.sql': RENAMED_ORDER_KEYS.sql,
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'postgres/foreign-key-indexes');
+    expect(findings.map(({ fingerprint }) => fingerprint)).toStrictEqual([...RENAMED_ORDER_KEYS.fingerprints]);
 });

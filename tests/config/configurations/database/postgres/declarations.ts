@@ -144,3 +144,80 @@ export const SCHEMA_PATH_REPORT = {
     message:
         "app.count_items sets search_path = 'app', 'pg_temp'. Set search_path = '' and qualify every name in the body, or run ALTER FUNCTION ... SET search_path = '' in a new migration.",
 } as const;
+
+// schema functions
+export const FUNCTION_SETTINGS_CASE = {
+    migrations: [
+        "CREATE FUNCTION app.one() RETURNS integer LANGUAGE sql SET search_path TO pg_catalog, pg_temp SET work_mem = 0 SET lock_timeout = '1s' AS $$ SELECT 1 $$;\nCREATE FUNCTION app.two() RETURNS integer LANGUAGE sql SET work_mem = '1MB' SET search_path FROM CURRENT AS $$ SELECT 2 $$;\n",
+        'ALTER FUNCTION app.one() RESET lock_timeout;\nALTER FUNCTION app.two() SET work_mem TO DEFAULT;\n',
+    ],
+    settings: [
+        [
+            'app.one',
+            [
+                ['search_path', ['pg_catalog', 'pg_temp']],
+                ['work_mem', ['0']],
+            ],
+        ],
+        ['app.two', [['search_path', undefined]]],
+    ],
+} as const;
+export const FUNCTION_STATE_CASES = [
+    {
+        name: 'volatility comes from CREATE and a later ALTER, and a function that returns trigger is a trigger function',
+        migrations: [
+            'CREATE FUNCTION app.count_rows() RETURNS integer LANGUAGE sql STABLE AS $$ SELECT 1 $$;\nCREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;\n',
+            'ALTER FUNCTION app.touch() VOLATILE;\n',
+        ],
+        functions: [
+            { name: 'app.count_rows', volatility: 'stable', trigger: false, callableByPublic: true, grants: [] },
+            { name: 'app.touch', volatility: 'volatile', trigger: true, callableByPublic: true, grants: [] },
+        ],
+    },
+    {
+        name: 'a revoke from PUBLIC covers one function, or every function of a schema',
+        migrations: [
+            `CREATE FUNCTION app.one() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;
+CREATE FUNCTION app.two() RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;
+CREATE FUNCTION api.three() RETURNS integer LANGUAGE sql AS $$ SELECT 3 $$;
+REVOKE EXECUTE ON FUNCTION app.one() FROM PUBLIC;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA api FROM PUBLIC;
+`,
+        ],
+        functions: [
+            { name: 'app.one', volatility: undefined, trigger: false, callableByPublic: false, grants: [] },
+            { name: 'app.two', volatility: undefined, trigger: false, callableByPublic: true, grants: [] },
+            { name: 'api.three', volatility: undefined, trigger: false, callableByPublic: false, grants: [] },
+        ],
+    },
+    {
+        name: 'only global default privileges take EXECUTE from PUBLIC, and a schema default adds it back',
+        migrations: [
+            'ALTER DEFAULT PRIVILEGES IN SCHEMA app REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;\nCREATE FUNCTION app.early() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;\n',
+            `ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+CREATE FUNCTION app.late() RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;
+ALTER DEFAULT PRIVILEGES IN SCHEMA api GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
+CREATE FUNCTION api.open() RETURNS integer LANGUAGE sql AS $$ SELECT 3 $$;
+`,
+        ],
+        functions: [
+            { name: 'app.early', volatility: undefined, trigger: false, callableByPublic: true, grants: [] },
+            { name: 'app.late', volatility: undefined, trigger: false, callableByPublic: false, grants: [] },
+            { name: 'api.open', volatility: undefined, trigger: false, callableByPublic: true, grants: [] },
+        ],
+    },
+    {
+        name: 'named roles gain and lose EXECUTE, and CREATE OR REPLACE keeps the privileges',
+        migrations: [
+            `CREATE FUNCTION app.one() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;
+REVOKE ALL ON FUNCTION app.one() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION app.one() TO reader, writer;
+REVOKE EXECUTE ON FUNCTION app.one FROM writer;
+`,
+            'CREATE OR REPLACE FUNCTION app.one() RETURNS integer LANGUAGE sql IMMUTABLE AS $$ SELECT 2 $$;\n',
+        ],
+        functions: [
+            { name: 'app.one', volatility: 'immutable', trigger: false, callableByPublic: false, grants: ['reader'] },
+        ],
+    },
+] as const;

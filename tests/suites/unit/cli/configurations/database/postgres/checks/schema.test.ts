@@ -3,13 +3,12 @@ import { createRunCache } from '#cli/system/cache.ts';
 import { parseSqlFile } from '#cli/parsers/code/sql.ts';
 import type { Migration } from '#cli/types/configurations/database.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
+import { TABLE_COLUMN_CASES, DATABASE_SCHEMA_CASES } from '#tests/config/configurations/database/postgres/schema.ts';
 
 import {
-    TABLE_COLUMN_CASES,
     FUNCTION_STATE_CASES,
-    DATABASE_SCHEMA_CASES,
     FUNCTION_SETTINGS_CASE,
-} from '#tests/config/configurations/database/postgres/schema.ts';
+} from '#tests/config/configurations/database/postgres/declarations.ts';
 
 async function readMigrations(texts: readonly string[]): Promise<Migration[]> {
     const cache = createRunCache(process.cwd());
@@ -33,7 +32,7 @@ test.each([...DATABASE_SCHEMA_CASES])('$name', async ({ migrations, schema: expe
     expect<object>({
         tables: schema.tables.keys().toArray(),
         secured: [...schema.secured],
-        foreignKeys: schema.foreignKeys.map(({ table, columns }) => `${table} (${columns.join(', ')})`),
+        foreignKeys: schema.foreignKeys.map(({ table, name, columns }) => `${table}.${name} (${columns.join(', ')})`),
         indexed: [...schema.indexed].map(([table, indexes]) => [
             table,
             indexes.map(({ columns, unique }) => `${unique ? 'unique ' : ''}(${columns.join(', ')})`),

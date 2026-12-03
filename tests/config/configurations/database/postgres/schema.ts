@@ -31,7 +31,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         schema: {
             tables: ['public.groups'],
             secured: ['public.groups'],
-            foreignKeys: ['public.groups (organization_id, user_id)'],
+            foreignKeys: ['public.groups.teams_tenant_id_user_id_fkey (organization_id, user_id)'],
             indexed: [['public.groups', ['(organization_id, user_id)']]],
         },
     },
@@ -44,7 +44,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         schema: {
             tables: ['public.posts'],
             secured: [],
-            foreignKeys: ['public.posts (author_id)', 'public.posts (team_id)'],
+            foreignKeys: ['public.posts.posts_author_id_fkey (author_id)', 'public.posts.team_fk (team_id)'],
             indexed: [['public.posts', ['unique (id)', '(author_id, id)']]],
         },
     },
@@ -59,7 +59,12 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         CREATE TABLE posts (id int, author_id int REFERENCES users(id));
     `,
         ],
-        schema: { tables: ['public.posts'], secured: [], foreignKeys: ['public.posts (author_id)'], indexed: [] },
+        schema: {
+            tables: ['public.posts'],
+            secured: [],
+            foreignKeys: ['public.posts.posts_author_id_fkey (author_id)'],
+            indexed: [],
+        },
     },
     {
         name: 'removing one of two equivalent indexes preserves the other',
@@ -67,14 +72,19 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         schema: {
             tables: ['public.posts'],
             secured: ['public.posts'],
-            foreignKeys: ['public.posts (author_id)'],
+            foreignKeys: ['public.posts.posts_author_id_fkey (author_id)'],
             indexed: [['public.posts', ['(author_id)']]],
         },
     },
     {
         name: 'removing the second equivalent index removes the index, and disabling row security removes it',
         migrations: [EQUIVALENT_INDEXES_SQL, 'DROP INDEX second;\nALTER TABLE posts DISABLE ROW LEVEL SECURITY;\n'],
-        schema: { tables: ['public.posts'], secured: [], foreignKeys: ['public.posts (author_id)'], indexed: [] },
+        schema: {
+            tables: ['public.posts'],
+            secured: [],
+            foreignKeys: ['public.posts.posts_author_id_fkey (author_id)'],
+            indexed: [],
+        },
     },
     {
         name: 'dropped foreign and unique constraints remove only the fields they own',
@@ -82,14 +92,14 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         schema: {
             tables: ['public.posts'],
             secured: [],
-            foreignKeys: ['public.posts (team_id)'],
+            foreignKeys: ['public.posts.team_fk (team_id)'],
             indexed: [['public.posts', ['(author_id)']]],
         },
     },
     {
         name: 'an index dropped after its unique constraint leaves no index',
         migrations: [DROPPED_CONSTRAINTS_SQL, 'DROP INDEX author_index;'],
-        schema: { tables: ['public.posts'], secured: [], foreignKeys: ['public.posts (team_id)'], indexed: [] },
+        schema: { tables: ['public.posts'], secured: [], foreignKeys: ['public.posts.team_fk (team_id)'], indexed: [] },
     },
     {
         name: 'an unnamed foreign key does not count as an index',
@@ -97,7 +107,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         schema: {
             tables: ['public.posts'],
             secured: [],
-            foreignKeys: ['public.posts (author_id)'],
+            foreignKeys: ['public.posts.posts_author_id_fkey (author_id)'],
             indexed: [['public.posts', ['unique (id)', 'unique (title)']]],
         },
     },
@@ -117,7 +127,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         schema: {
             tables: ['public.posts'],
             secured: [],
-            foreignKeys: ['public.posts (user_id)'],
+            foreignKeys: ['public.posts.posts_user_id_fkey (user_id)'],
             indexed: [['public.posts', ['(user_id)']]],
         },
     },
@@ -141,7 +151,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         schema: {
             tables: ['client.posts'],
             secured: ['client.posts'],
-            foreignKeys: ['client.posts (user_id)'],
+            foreignKeys: ['client.posts.posts_user_id_fkey (user_id)'],
             indexed: [],
         },
     },
@@ -153,7 +163,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         schema: {
             tables: ['public.posts'],
             secured: [],
-            foreignKeys: ['public.posts (author_id)'],
+            foreignKeys: ['public.posts.posts_author_id_fkey (author_id)'],
             indexed: [['public.posts', ['unique (author_id)']]],
         },
     },
@@ -162,82 +172,47 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         migrations: [
             'CREATE TABLE posts (author_id int REFERENCES users(id)); CREATE UNIQUE INDEX author_index ON posts(author_id); ALTER TABLE posts ADD CONSTRAINT author_key UNIQUE USING INDEX author_index; ALTER TABLE posts DROP CONSTRAINT author_key;',
         ],
-        schema: { tables: ['public.posts'], secured: [], foreignKeys: ['public.posts (author_id)'], indexed: [] },
+        schema: {
+            tables: ['public.posts'],
+            secured: [],
+            foreignKeys: ['public.posts.posts_author_id_fkey (author_id)'],
+            indexed: [],
+        },
     },
-] as const;
-export const FUNCTION_SETTINGS_CASE = {
-    migrations: [
-        "CREATE FUNCTION app.one() RETURNS integer LANGUAGE sql SET search_path TO pg_catalog, pg_temp SET work_mem = 0 SET lock_timeout = '1s' AS $$ SELECT 1 $$;\nCREATE FUNCTION app.two() RETURNS integer LANGUAGE sql SET work_mem = '1MB' SET search_path FROM CURRENT AS $$ SELECT 2 $$;\n",
-        'ALTER FUNCTION app.one() RESET lock_timeout;\nALTER FUNCTION app.two() SET work_mem TO DEFAULT;\n',
-    ],
-    settings: [
-        [
-            'app.one',
-            [
-                ['search_path', ['pg_catalog', 'pg_temp']],
-                ['work_mem', ['0']],
+    {
+        name: 'unnamed keys of one schema get numbered names when a default name is taken',
+        migrations: [
+            'CREATE TABLE posts (author_id int REFERENCES users(id), FOREIGN KEY (author_id) REFERENCES authors(id)); CREATE TABLE a (b_c int REFERENCES users(id)); CREATE TABLE a_b (c int REFERENCES users(id));',
+        ],
+        schema: {
+            tables: ['public.posts', 'public.a', 'public.a_b'],
+            secured: [],
+            foreignKeys: [
+                'public.posts.posts_author_id_fkey (author_id)',
+                'public.posts.posts_author_id_fkey1 (author_id)',
+                'public.a.a_b_c_fkey (b_c)',
+                'public.a_b.a_b_c_fkey1 (c)',
             ],
-        ],
-        ['app.two', [['search_path', undefined]]],
-    ],
-} as const;
-export const FUNCTION_STATE_CASES = [
-    {
-        name: 'volatility comes from CREATE and a later ALTER, and a function that returns trigger is a trigger function',
-        migrations: [
-            'CREATE FUNCTION app.count_rows() RETURNS integer LANGUAGE sql STABLE AS $$ SELECT 1 $$;\nCREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;\n',
-            'ALTER FUNCTION app.touch() VOLATILE;\n',
-        ],
-        functions: [
-            { name: 'app.count_rows', volatility: 'stable', trigger: false, callableByPublic: true, grants: [] },
-            { name: 'app.touch', volatility: 'volatile', trigger: true, callableByPublic: true, grants: [] },
-        ],
+            indexed: [],
+        },
     },
     {
-        name: 'a revoke from PUBLIC covers one function, or every function of a schema',
+        name: 'a long default name is cut at 63 bytes, and never inside a character',
         migrations: [
-            `CREATE FUNCTION app.one() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;
-CREATE FUNCTION app.two() RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;
-CREATE FUNCTION api.three() RETURNS integer LANGUAGE sql AS $$ SELECT 3 $$;
-REVOKE EXECUTE ON FUNCTION app.one() FROM PUBLIC;
-REVOKE ALL ON ALL FUNCTIONS IN SCHEMA api FROM PUBLIC;
-`,
+            'CREATE TABLE subscription_renewal_reminders_for_customers (notification_preference_identifier int REFERENCES users(id)); CREATE TABLE "étéétéétéétéétéétéétéétéétéétéétéété" ("çolumnçolumnçolumnçolumnçolumn" int REFERENCES users(id));',
         ],
-        functions: [
-            { name: 'app.one', volatility: undefined, trigger: false, callableByPublic: false, grants: [] },
-            { name: 'app.two', volatility: undefined, trigger: false, callableByPublic: true, grants: [] },
-            { name: 'api.three', volatility: undefined, trigger: false, callableByPublic: false, grants: [] },
-        ],
-    },
-    {
-        name: 'only global default privileges take EXECUTE from PUBLIC, and a schema default adds it back',
-        migrations: [
-            'ALTER DEFAULT PRIVILEGES IN SCHEMA app REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;\nCREATE FUNCTION app.early() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;\n',
-            `ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
-CREATE FUNCTION app.late() RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;
-ALTER DEFAULT PRIVILEGES IN SCHEMA api GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
-CREATE FUNCTION api.open() RETURNS integer LANGUAGE sql AS $$ SELECT 3 $$;
-`,
-        ],
-        functions: [
-            { name: 'app.early', volatility: undefined, trigger: false, callableByPublic: true, grants: [] },
-            { name: 'app.late', volatility: undefined, trigger: false, callableByPublic: false, grants: [] },
-            { name: 'api.open', volatility: undefined, trigger: false, callableByPublic: true, grants: [] },
-        ],
-    },
-    {
-        name: 'named roles gain and lose EXECUTE, and CREATE OR REPLACE keeps the privileges',
-        migrations: [
-            `CREATE FUNCTION app.one() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;
-REVOKE ALL ON FUNCTION app.one() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app.one() TO reader, writer;
-REVOKE EXECUTE ON FUNCTION app.one FROM writer;
-`,
-            'CREATE OR REPLACE FUNCTION app.one() RETURNS integer LANGUAGE sql IMMUTABLE AS $$ SELECT 2 $$;\n',
-        ],
-        functions: [
-            { name: 'app.one', volatility: 'immutable', trigger: false, callableByPublic: false, grants: ['reader'] },
-        ],
+        schema: {
+            tables: [
+                'public.subscription_renewal_reminders_for_customers',
+                'public.étéétéétéétéétéétéétéétéétéétéétéété',
+            ],
+            secured: [],
+            foreignKeys: [
+                'public.subscription_renewal_reminders_for_customers.subscription_renewal_reminder_notification_preference_iden_fkey (notification_preference_identifier)',
+                'public.étéétéétéétéétéétéétéétéétéétéétéété.étéétéétéétéétéét_çolumnçolumnçolumnçolumn_fkey (çolumnçolumnçolumnçolumnçolumn)',
+            ],
+            indexed: [],
+        },
     },
 ] as const;
 export const TABLE_COLUMN_CASES = [

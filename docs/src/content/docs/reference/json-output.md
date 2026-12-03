@@ -165,13 +165,13 @@ fields:
 Each finding has `check`, `file`, `message`, `fixable`, and `explain`, which holds the command that explains its check or
 lint rule. It can also have these fields, and a finding without a place in a file can have an empty `file`:
 
-| Field of a finding | Holds                                                                                                          |
-| ------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `line`, `column`   | The place in the file, counted from `1`.                                                                       |
-| `rule`             | The lint rule.                                                                                                 |
-| `fingerprint`      | The ID of this one finding, from a tool that gives one, such as Gitleaks. `gspot ignore --rule` also takes it. |
-| `help`             | How to fix this finding, when it differs from the `help` of its check.                                         |
-| `diff`             | With `--verbose`, the unified diff of a `gspot/generated-files` finding.                                       |
+| Field of a finding | Holds                                                                                                                                                       |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `line`, `column`   | The place in the file, counted from `1`.                                                                                                                    |
+| `rule`             | The lint rule.                                                                                                                                              |
+| `fingerprint`      | The ID of this one finding, from `supabase/storage-policies`, `postgres/foreign-key-indexes`, and the Gitleaks checks. `gspot ignore --rule` also takes it. |
+| `help`             | How to fix this finding, when it differs from the `help` of its check.                                                                                      |
+| `diff`             | With `--verbose`, the unified diff of a `gspot/generated-files` finding.                                                                                    |
 
 `gspot check --hook pre-push --json` checks the newest commit of each pushed ref. It returns these fields:
 

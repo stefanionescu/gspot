@@ -83,6 +83,8 @@ export type CheckCode = (
     { check: BuiltInCheck; fix?: BuiltInFix; run?: never } | { run?: CheckRun; check?: never; fix?: never }
 ) & {
     explanations?: RuleExplanations;
+    // Each finding names its object in its fingerprint, so `gspot ignore --rule` takes a value that is not a rule.
+    fingerprints?: true;
 };
 
 /**

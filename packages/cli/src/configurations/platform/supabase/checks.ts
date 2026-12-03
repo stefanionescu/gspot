@@ -32,6 +32,7 @@ import {
     STORAGE_POLICY_EXPLANATIONS,
 } from '#cli/configurations/platform/supabase/explanations.ts';
 import {
+    BUCKET_TABLE,
     DENO_LOCATION,
     SHARED_PREFIX,
     DENO_LINT_NAME,
@@ -201,11 +202,15 @@ async function checkStoragePolicies(session: Session, planned: PlannedCheck): Pr
     );
     return (parsed.value.storage?.buckets === undefined ? [] : Object.keys(parsed.value.storage.buckets))
         .filter((bucket) => !policed.has(bucket))
-        .map((bucket) => ({
-            ...place,
-            rule: SUPABASE_CHECK_RULES.bucketPolicy,
-            message: `The bucket ${bucket} has no policy on storage.objects in any migration.`,
-        }));
+        .map((bucket) => {
+            const fingerprint = `${BUCKET_TABLE}.${bucket}`;
+            return {
+                ...place,
+                rule: SUPABASE_CHECK_RULES.bucketPolicy,
+                fingerprint,
+                message: `${fingerprint} has no policy on storage.objects in any migration.`,
+            };
+        });
 }
 
 async function checkDenoLint(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
@@ -289,6 +294,10 @@ export const SUPABASE_CHECKS: Readonly<Record<string, CheckCode>> = {
     'supabase/deno-check': { check: checkDenoCheck, explanations: DENO_CHECK_EXPLANATIONS },
     'supabase/deno-lint': { check: checkDenoLint },
     'supabase/service-role-key': { check: checkServiceRoleKey },
-    'supabase/storage-policies': { check: checkStoragePolicies, explanations: STORAGE_POLICY_EXPLANATIONS },
+    'supabase/storage-policies': {
+        check: checkStoragePolicies,
+        explanations: STORAGE_POLICY_EXPLANATIONS,
+        fingerprints: true,
+    },
     'supabase/verify-jwt': { check: checkVerifyJwt },
 };

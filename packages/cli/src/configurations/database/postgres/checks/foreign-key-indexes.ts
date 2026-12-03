@@ -5,6 +5,7 @@ import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { FOREIGN_KEY_INDEX_RULE } from '#cli/config/configurations/postgres/schema.ts';
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
+import { FOREIGN_KEY_INDEX_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 
 async function checkForeignKeyIndexes(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const migrations = await readParsedMigrations(session, planned);
@@ -25,14 +26,22 @@ async function checkForeignKeyIndexes(session: Session, planned: PlannedCheck): 
                     ) !== true
             );
         })
-        .map((key) => ({
-            file: key.path,
-            ...getPosition(key.text, key.offset),
-            rule: FOREIGN_KEY_INDEX_RULE,
-            message: `${key.table} (${key.columns.join(', ')}) is a foreign key, but no index starts with these columns and no primary or unique key uses only these columns.`,
-        }));
+        .map((key) => {
+            const fingerprint = `${key.table}.${key.name}`;
+            return {
+                file: key.path,
+                ...getPosition(key.text, key.offset),
+                rule: FOREIGN_KEY_INDEX_RULE,
+                fingerprint,
+                message: `${fingerprint} (${key.columns.join(', ')}) is a foreign key, but no index starts with these columns and no primary or unique key uses only these columns.`,
+            };
+        });
 }
 
 export const FOREIGN_KEY_INDEXES_CHECKS: Readonly<Record<string, CheckCode>> = {
-    'postgres/foreign-key-indexes': { check: checkForeignKeyIndexes },
+    'postgres/foreign-key-indexes': {
+        check: checkForeignKeyIndexes,
+        explanations: FOREIGN_KEY_INDEX_EXPLANATIONS,
+        fingerprints: true,
+    },
 };

@@ -13,6 +13,27 @@ export const COMPOSITE_INDEX_CASES = [
     },
     { index: 'CREATE UNIQUE INDEX orders_lookup ON orders ((user_id + 0));', expected: ['foreign-key-index'] },
 ] as const;
+export const ORDER_KEYS = {
+    sql: 'CREATE TABLE orders.orders (id bigint PRIMARY KEY, currency_code text REFERENCES orders.currencies (code), customer_id bigint, CONSTRAINT orders_customer_fk FOREIGN KEY (customer_id) REFERENCES orders.customers (id));\n',
+    findings: [
+        {
+            line: 1,
+            fingerprint: 'orders.orders.orders_currency_code_fkey',
+            message:
+                'orders.orders.orders_currency_code_fkey (currency_code) is a foreign key, but no index starts with these columns and no primary or unique key uses only these columns.',
+        },
+        {
+            line: 1,
+            fingerprint: 'orders.orders.orders_customer_fk',
+            message:
+                'orders.orders.orders_customer_fk (customer_id) is a foreign key, but no index starts with these columns and no primary or unique key uses only these columns.',
+        },
+    ],
+} as const;
+export const RENAMED_ORDER_KEYS = {
+    sql: 'ALTER TABLE orders.orders RENAME CONSTRAINT orders_customer_fk TO orders_buyer_fk;\nALTER TABLE orders.orders RENAME TO purchases;\n',
+    fingerprints: ['orders.purchases.orders_currency_code_fkey', 'orders.purchases.orders_buyer_fk'],
+} as const;
 
 // migrations
 export const FROZEN_MIGRATION_PATHS = ['db/V20240101__init.sql', 'db/V20240202__users.sql'] as const;

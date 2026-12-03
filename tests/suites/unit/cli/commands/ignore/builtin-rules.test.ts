@@ -4,8 +4,10 @@ import { test, expect } from 'bun:test';
 import { parse } from '@decimalturn/toml-patch';
 import type { TomlTable } from '#cli/types/settings.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { TWO_BUCKETS } from '#tests/config/configurations/platform/supabase.ts';
+import { ORDER_KEYS } from '#tests/config/configurations/database/postgres/migrations.ts';
+import { runGspot, parseCheckReport, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
 
 test('gspot ignore takes a Ruff rule prefix, which Ruff has no page for', async () => {
     await using sandbox = await createGitSandbox({
@@ -63,4 +65,57 @@ test('a documented YAML exception suppresses only its rule and path', async () =
     expect(findings).toContainEqual({ file: 'stream.yml', rule: 'truthy' });
     expect(findings).toContainEqual({ file: 'other.yml', rule: 'documents' });
     expect(findings).not.toContainEqual({ file: 'stream.yml', rule: 'documents' });
+});
+
+test.each([
+    {
+        configuration: 'supabase',
+        check: 'supabase/storage-policies',
+        rule: TWO_BUCKETS.findings[1].fingerprint,
+        files: { 'supabase/config.toml': TWO_BUCKETS.config },
+        remaining: [TWO_BUCKETS.findings[0].fingerprint],
+    },
+    {
+        configuration: 'postgres',
+        check: 'postgres/foreign-key-indexes',
+        rule: ORDER_KEYS.findings[1].fingerprint,
+        files: { 'migrations/1_orders.sql': ORDER_KEYS.sql },
+        remaining: [ORDER_KEYS.findings[0].fingerprint],
+    },
+    {
+        configuration: 'postgres',
+        check: 'postgres/foreign-key-indexes',
+        rule: 'foreign-key-index',
+        files: { 'migrations/1_orders.sql': ORDER_KEYS.sql },
+        remaining: [],
+    },
+])(
+    'gspot ignore $check --rule $rule hides its findings, and the check reports $remaining',
+    async ({ configuration, check, rule, files, remaining }) => {
+        await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([configuration]), ...files });
+        const ignored = await runGspot(sandbox.path, [
+            'ignore',
+            check,
+            '--rule',
+            rule,
+            '--reason',
+            'The owner accepts it.',
+        ]);
+        expect(ignored.code, ignored.stdout + ignored.stderr).toBe(0);
+        const checked = parseCheckReport(await runGspot(sandbox.path, ['check', '--only', check, '--json']));
+        const fingerprints = checked.report.checks.flatMap(({ findings }) =>
+            findings.map(({ fingerprint }) => fingerprint),
+        );
+        expect(fingerprints).toStrictEqual([...remaining]);
+    },
+);
+
+test('gspot ignore refuses a value that is no rule of a check without fingerprints', async () => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['naming']) });
+    const failure = await assertRefusalWithoutWrites(
+        sandbox.path,
+        ['ignore', 'naming/identifiers', '--rule', 'storage.buckets.shows', '--reason', 'The owner accepts it.'],
+        'arguments',
+    );
+    expect(failure.message).toBe('gspot does not know rule storage.buckets.shows of naming/identifiers.');
 });

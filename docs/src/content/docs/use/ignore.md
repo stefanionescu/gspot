@@ -48,12 +48,23 @@ that rule in those paths, so name the rule and the paths. gspot rejects a rule n
 check that names no lint rules takes `--paths` instead. A commit reads `gspot.toml` as you staged it, so stage
 `gspot.toml` and the generated files that the command wrote with your change.
 
-To cover one finding alone, give `--rule` its fingerprint, which `gspot check --json` prints for each finding of a secret
-scan:
+To cover one finding alone, give `--rule` its fingerprint. These checks give one, and `gspot check --json` prints it
+for each finding:
+
+| Check                                                   | Fingerprint                                                                             |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `supabase/storage-policies`                             | `storage.buckets.<bucket>`, the table of the bucket in the Supabase config              |
+| `postgres/foreign-key-indexes`                          | `<schema>.<table>.<constraint>`, with the name that the foreign key has in the database |
+| `secrets/gitleaks-staged` and `secrets/gitleaks-pushed` | The value that Gitleaks gives, which holds the line of the finding                      |
+
+The message of a bucket or foreign key finding starts with its fingerprint:
 
 ```shell
-gspot ignore secrets/gitleaks-staged --rule "<fingerprint>" --reason "<why>"
+gspot ignore supabase/storage-policies --rule storage.buckets.avatars --reason "<why>"
 ```
+
+A fingerprint names the object, not the scope that holds it. In a repository with several scopes, add `--paths` to narrow
+the ignore to one scope.
 
 ## Choose the paths
 

@@ -9,8 +9,8 @@ A suppression turns a lint rule off for one place, and it carries a reason.
   why the lint rule misjudges this place.
 - A reason states a fact that a reader can check in the repository today. Never cite a plan, a table, a conversation, or
   a decision that the repository does not hold.
-- Scope a suppression to the narrowest thing that works: one lint rule, one line, one symbol. A file-wide suppression
-  needs a reason that holds for every line.
+- Scope a suppression to the narrowest thing that works: one lint rule, one line, one symbol, or one finding by its
+  fingerprint. A file-wide suppression needs a reason that holds for every line.
 - Suppress only when the lint rule misjudges this line. When the code breaks the lint rule, fix it.
 - gspot accepts no Semgrep or Vale suppression comment, and at level `all` no Biome one. Ask the user, then run
   `gspot ignore` with a reason.

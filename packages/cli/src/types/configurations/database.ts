@@ -28,11 +28,13 @@ export type Migration = {
 
 export type TableIndex = { columns: string[]; unique: boolean };
 
+export type ForeignKey = SourceStatement & { table: string; columns: string[] };
+
 export type Schema = {
     tables: Map<string, SourceStatement>;
     secured: Set<string>;
     unprotectedViews: Map<string, SourceStatement>;
-    foreignKeys: Array<SourceStatement & { table: string; columns: string[] }>;
+    foreignKeys: Array<ForeignKey & { name: string }>;
     indexed: Map<string, TableIndex[]>;
     policies: Map<string, Map<string, SqlNodeFields['CreatePolicyStmt']>>;
     functions: Map<string, DatabaseFunction>;
@@ -49,7 +51,7 @@ export type SchemaState = Pick<
     'tables' | 'secured' | 'unprotectedViews' | 'policies' | 'functions' | 'columns'
 > & {
     indexes: Array<TableIndex & { schema: string | undefined; table: string; name: string; constraint: string }>;
-    constraints: Map<string, Map<string, Schema['foreignKeys'][number]>>;
+    constraints: Map<string, Map<string, ForeignKey>>;
     publicCallDefaults: PublicCallDefaults;
 };
 

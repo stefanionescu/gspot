@@ -68,3 +68,27 @@ export const STORAGE_POLICIES = [
         allowed: true,
     },
 ] as const;
+export const TWO_BUCKETS = {
+    config: `[storage.buckets.avatars]
+public = false
+
+[storage.buckets.shows]
+public = true
+`,
+    findings: [
+        {
+            file: 'supabase/config.toml',
+            line: 1,
+            rule: 'bucket-policy',
+            fingerprint: 'storage.buckets.avatars',
+            message: 'storage.buckets.avatars has no policy on storage.objects in any migration.',
+        },
+        {
+            file: 'supabase/config.toml',
+            line: 1,
+            rule: 'bucket-policy',
+            fingerprint: 'storage.buckets.shows',
+            message: 'storage.buckets.shows has no policy on storage.objects in any migration.',
+        },
+    ],
+} as const;
