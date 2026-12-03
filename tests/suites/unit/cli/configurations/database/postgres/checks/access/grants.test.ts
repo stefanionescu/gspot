@@ -5,11 +5,22 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { PUBLIC_LEVEL_CASES, CALLER_GRANT_CASES } from '#tests/config/configurations/database/postgres/grants.ts';
 
+import {
+    GRANT_ALL_CASES,
+    DEFAULT_GRANT_ALL_CASES,
+} from '#tests/config/configurations/database/postgres/all-privileges.ts';
+import {
+    GRANT_ALL_DROP_CASES,
+    GRANT_ALL_RENAME_CASES,
+} from '#tests/config/configurations/database/postgres/target-changes.ts';
+
 test('grants reports GRANT ALL in both direct and default privileges', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres'], { level: 'all' }),
-        'migrations/1_grants.sql':
-            'GRANT ALL ON TABLE orders TO app_reader;\nALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO app_reader;\nALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO app_reader;\nALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM app_reader;\n',
+        'migrations/1_grants.sql': `GRANT ALL ON TABLE orders TO app_reader;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO app_reader;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO app_reader;
+`,
     });
     const findings = await runSandboxCheck(sandbox.path, 'postgres/grants');
     expect(findings).toStrictEqual(
@@ -17,24 +28,26 @@ test('grants reports GRANT ALL in both direct and default privileges', async () 
     );
 });
 
-test('grants in a child scope skip frozen migrations and report the newer ones', async () => {
+test('grants reports a GRANT ALL of a frozen migration until a later migration revokes it', async () => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['postgres'], {
-            level: 'all',
-            scopes: [{ path: 'app', configurations: ['postgres'] }],
-            tables: '[postgres]\nfrozen_through = "2"\n',
-        }),
-        'app/migrations/V1_before.sql': 'GRANT ALL ON TABLE before_table TO authenticated;\n',
-        'app/migrations/V2_at.sql': 'GRANT ALL ON TABLE at_table TO authenticated;\n',
-        'app/migrations/V3_after.sql': 'GRANT ALL ON TABLE after_table TO authenticated;\n',
+        'gspot.toml': buildSandboxSettings(['postgres'], { tables: '[postgres]\nfrozen_through = "2"\n' }),
+        'migrations/V1_orders.sql': 'GRANT ALL ON TABLE orders TO authenticated;\n',
+        'migrations/V2_items.sql': 'GRANT ALL ON TABLE "public"."items" TO "authenticated";\n',
+        'migrations/V3_revoke.sql': 'REVOKE ALL ON TABLE items FROM authenticated;\n',
     });
-    const findings = await runSandboxCheck(sandbox.path, 'postgres/grants', { scope: 'app' });
+    const findings = await runSandboxCheck(sandbox.path, 'postgres/grants');
     expect(findings.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual([
-        { file: 'app/migrations/V3_after.sql', line: 1, rule: 'grant-all' },
+        { file: 'migrations/V1_orders.sql', line: 1, rule: 'grant-all' },
     ]);
 });
 
-test.each([...CALLER_GRANT_CASES])('grants with $name', async ({ migrations, findings: expected }) => {
+test.each([
+    ...CALLER_GRANT_CASES,
+    ...GRANT_ALL_CASES,
+    ...DEFAULT_GRANT_ALL_CASES,
+    ...GRANT_ALL_DROP_CASES,
+    ...GRANT_ALL_RENAME_CASES,
+])('grants with $name', async ({ migrations, findings: expected }) => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres']),
         ...Object.fromEntries(migrations.map((sql, index) => [`migrations/${String(index + 1)}_change.sql`, sql])),

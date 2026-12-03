@@ -57,8 +57,9 @@ async function checkEditedMigrations(session: CheckSession, planned: PlannedChec
         ];
     });
     // The planned files leave out a file over the size limit, a file that is not UTF-8, and a file under a path
-    // ignore, so a deletion compares with every file of the repository.
-    const tracked = new Set(session.repository.files.map(({ path }) => path));
+    // ignore, so a deletion compares with every file of the repository. At commit, only a staged deletion counts.
+    const files = session.selection?.content === 'index' ? session.repository.index : session.repository.files;
+    const tracked = new Set(files.map(({ path }) => path));
     const deleted = texts
         .keys()
         .filter((path) => !tracked.has(path))

@@ -7,6 +7,7 @@ import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { POLICY_HISTORY_CASES } from '#tests/config/configurations/database/postgres/policies.ts';
 
 test('row security reports a table without row level security and passes after the fix', async () => {
     const path = 'migrations/1_tables.sql';
@@ -76,6 +77,10 @@ test.each([
     'CREATE VIEW public.team_names AS SELECT 1;\nALTER VIEW public.team_names SET (security_invoker = true);',
     'CREATE VIEW private.team_names AS SELECT 1;',
     'CREATE VIEW public.team_names AS SELECT 1;\nDROP VIEW public.team_names;',
+    'CREATE POLICY reader ON teams USING (id = 1);\nDROP POLICY reader ON teams;',
+    `CREATE POLICY reader ON teams TO anon USING (true);
+-- The catalog is public.
+ALTER POLICY reader ON teams USING (true);`,
 ])('row security accepts %s', async (statement) => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres'], { tables: '[postgres]\nclient_schemas = ["public"]\n' }),
@@ -84,13 +89,29 @@ test.each([
     expect(await runSandboxCheck(sandbox.path, 'postgres/row-level-security')).toStrictEqual([]);
 });
 
-test('row security leaves the policies of a frozen migration alone', async () => {
+test.each([...POLICY_HISTORY_CASES])('row security with $name', async ({ migrations, findings: expected }) => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres'], { tables: '[postgres]\nclient_schemas = ["public"]\n' }),
+        ...Object.fromEntries(migrations.map((sql, index) => [`migrations/${String(index + 1)}_change.sql`, sql])),
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'postgres/row-level-security');
+    expect(findings.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual([...expected]);
+});
+
+test('row security reports a policy of a frozen migration until a later migration alters it', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres'], {
             tables: '[postgres]\nclient_schemas = ["public"]\nfrozen_through = "1"\n',
         }),
-        'migrations/1_tables.sql':
-            'CREATE TABLE teams (id int);\nALTER TABLE teams ENABLE ROW LEVEL SECURITY;\nCREATE POLICY reader ON teams USING (id = 1);\n',
+        'migrations/1_tables.sql': `CREATE TABLE teams (id int);
+ALTER TABLE teams ENABLE ROW LEVEL SECURITY;
+CREATE POLICY reader ON teams USING (id = 1);
+`,
     });
+    const findings = await runSandboxCheck(sandbox.path, 'postgres/row-level-security');
+    expect(findings.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual([
+        { file: 'migrations/1_tables.sql', line: 3, rule: 'policy-without-roles' },
+    ]);
+    await writeFile(join(sandbox.path, 'migrations/2_roles.sql'), 'ALTER POLICY reader ON teams TO authenticated;\n');
     expect(await runSandboxCheck(sandbox.path, 'postgres/row-level-security')).toStrictEqual([]);
 });

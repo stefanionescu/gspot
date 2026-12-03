@@ -155,7 +155,7 @@ export const GRANT_EXPLANATIONS = {
     [GRANT_ALL_RULE]: {
         description: 'A migration names the privileges it grants instead of `ALL`.',
         why: 'A full grant includes truncating the table, adding triggers, and each privilege a later Postgres adds.',
-        fix: 'Name the privileges that the role needs, such as `SELECT` alone.',
+        fix: 'Name the privileges that the role needs, such as `SELECT` alone. For a grant of a committed migration, run `REVOKE ALL` in a new migration, then grant those privileges.',
         example: '`GRANT ALL ON TABLE public.items TO app_reader;` reports `grant-all`.',
     },
     [PUBLIC_CALL_RULE]: {
@@ -211,22 +211,21 @@ export const ROW_SECURITY_EXPLANATIONS = {
             '`CREATE VIEW public.order_totals AS SELECT ...` without the option reports `view-without-security-invoker`.',
     },
     [POLICY_RULES.roles]: {
-        description: 'After the frozen migrations, each policy names its roles with `TO`.',
+        description: 'Each policy names its roles with `TO`.',
         why: 'A policy without `TO` applies to every role, `anon` included.',
-        fix: 'Name the roles after `TO`, such as `TO authenticated`.',
+        fix: 'Name the roles after `TO`, such as `TO authenticated`, or run `ALTER POLICY ... TO authenticated` in a new migration.',
         example: '`CREATE POLICY read_own ON orders USING (...)` without `TO` reports `policy-without-roles`.',
     },
     [POLICY_RULES.identityCall]: {
-        description:
-            'After the frozen migrations, a policy wraps `auth.uid()` and `current_setting()` in `(select ...)`.',
+        description: 'A policy wraps `auth.uid()` and `current_setting()` in `(select ...)`.',
         why: 'A bare call runs once for each row, which slows queries on large tables.',
-        fix: 'Write `(select auth.uid())` instead of `auth.uid()`.',
+        fix: 'Write `(select auth.uid())` instead of `auth.uid()`, or run `ALTER POLICY` with that expression in a new migration.',
         example: '`USING (user_id = auth.uid())` reports `per-row-identity-call`.',
     },
     [POLICY_RULES.open]: {
-        description: 'After the frozen migrations, a `USING (true)` policy has a comment that gives the reason.',
+        description: 'A `USING (true)` policy has a comment that gives the reason.',
         why: 'An open policy gives the covered roles every row, and a reader needs to know that it is on purpose.',
-        fix: 'Write a `--` comment next to the policy with the reason.',
+        fix: 'Write a `--` comment next to the policy with the reason. For a policy of a committed migration, put the comment above an `ALTER POLICY ... USING (true)` in a new migration.',
         example: '`CREATE POLICY read_all ON plans USING (true);` with no comment reports `open-policy`.',
     },
 } as const satisfies RuleExplanations;

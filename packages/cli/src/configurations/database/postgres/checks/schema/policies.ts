@@ -1,7 +1,27 @@
 import type { SqlNodeFields } from '#cli/types/parsers.ts';
 import { qualifyName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
-import type { SchemaState, StatementApplier } from '#cli/types/configurations/database.ts';
-import { SCHEMA_NAME_INDEX, POLICY_SCHEMA_INDEX } from '#cli/config/configurations/postgres/schema.ts';
+import { POLICY_CLAUSES, SCHEMA_NAME_INDEX, POLICY_SCHEMA_INDEX } from '#cli/config/configurations/postgres/schema.ts';
+
+import type {
+    SchemaState,
+    DatabasePolicy,
+    StatementApplier,
+    MigrationStatement,
+} from '#cli/types/configurations/database.ts';
+
+/**
+Change the clauses of a policy that an ALTER POLICY names. Each clause keeps the statement that set it.
+*/
+function alterPolicy(
+    policy: DatabasePolicy,
+    fields: SqlNodeFields['AlterPolicyStmt'],
+    source: MigrationStatement,
+): void {
+    if (fields.roles !== undefined) policy.roles = fields.roles;
+    if (fields.qual !== undefined) policy.qual = fields.qual;
+    if (fields.with_check !== undefined) policy.with_check = fields.with_check;
+    for (const clause of POLICY_CLAUSES) if (fields[clause] !== undefined) policy.sources[clause] = source;
+}
 
 export function dropPolicy(state: SchemaState, _name: string, names: string[]): void {
     state.policies
@@ -9,17 +29,18 @@ export function dropPolicy(state: SchemaState, _name: string, names: string[]): 
         ?.delete(names.at(-1) ?? '');
 }
 
-export const applyCreatePolicy: StatementApplier<'CreatePolicyStmt'> = (statement, state) => {
+export const applyCreatePolicy: StatementApplier<'CreatePolicyStmt'> = (statement, state, migration) => {
     const { fields } = statement;
     const table = qualifyName(fields.table?.schemaname, fields.table?.relname);
-    const policies = state.policies.get(table) ?? new Map<string, SqlNodeFields['CreatePolicyStmt']>();
-    policies.set(fields.policy_name ?? '', fields);
+    const policies = state.policies.get(table) ?? new Map<string, DatabasePolicy>();
+    const source = { migration, statement };
+    policies.set(fields.policy_name ?? '', { ...fields, sources: { roles: source, qual: source, with_check: source } });
     state.policies.set(table, policies);
 };
 
-export const applyAlterPolicy: StatementApplier<'AlterPolicyStmt'> = (statement, state) => {
+export const applyAlterPolicy: StatementApplier<'AlterPolicyStmt'> = (statement, state, migration) => {
     const { fields } = statement;
     const policies = state.policies.get(qualifyName(fields.table?.schemaname, fields.table?.relname));
     const policy = policies?.get(fields.policy_name ?? '');
-    if (policy !== undefined) policies?.set(fields.policy_name ?? '', { ...policy, ...fields });
+    if (policy !== undefined) alterPolicy(policy, fields, { migration, statement });
 };

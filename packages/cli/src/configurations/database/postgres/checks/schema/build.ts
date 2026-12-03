@@ -3,27 +3,29 @@ import type { SqlStatement } from '#cli/types/parsers.ts';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
 import { applyCreateIndex } from '#cli/configurations/database/postgres/checks/schema/indexes.ts';
-import { applyRename, renameTable } from '#cli/configurations/database/postgres/checks/schema/renames.ts';
+import { applyRename, applySetSchema } from '#cli/configurations/database/postgres/checks/schema/renames.ts';
 import { qualifyName, buildConstraintName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import { applyDrop, dropIndexes, removeTable } from '#cli/configurations/database/postgres/checks/schema/drops.ts';
+import { applyAlterPolicy, applyCreatePolicy } from '#cli/configurations/database/postgres/checks/schema/policies.ts';
 
 import {
-    dropPolicy,
-    applyAlterPolicy,
-    applyCreatePolicy,
-} from '#cli/configurations/database/postgres/checks/schema/policies.ts';
-import {
-    SCHEMA_NAME_INDEX,
     CONSTRAINT_SUFFIXES,
     DISABLED_OPTION_VALUES,
     SECURITY_INVOKER_OPTION,
 } from '#cli/config/configurations/postgres/schema.ts';
 import {
-    dropFunctions,
     applyAlterFunction,
     applyFunctionGrant,
     applyCreateFunction,
     applyDefaultFunctionPrivileges,
 } from '#cli/configurations/database/postgres/checks/schema/functions.ts';
+import {
+    applyGrantAll,
+    addOwnedSequences,
+    dropOwnedSequences,
+    applySequenceOwner,
+    applyDefaultGrantAll,
+} from '#cli/configurations/database/postgres/checks/schema/grants.ts';
 import type {
     Schema,
     Location,
@@ -35,15 +37,6 @@ import type {
     StatementApplier,
     SchemaAlterations,
 } from '#cli/types/configurations/database.ts';
-
-function removeTable(state: SchemaState, table: string): void {
-    state.tables.delete(table);
-    state.columns.delete(table);
-    state.secured.delete(table);
-    state.policies.delete(table);
-    state.constraints.delete(table);
-    state.indexes = state.indexes.filter((index) => index.table !== table);
-}
 
 function applyViewOptions(
     state: SchemaState,
@@ -72,35 +65,6 @@ function addForeignKey(state: SchemaState, location: Location, node: Constraint,
         text: location.migration.text,
     });
     state.constraints.set(location.table, constraints);
-}
-
-// Dropping a table or key with CASCADE drops the foreign keys that reference it.
-function dropForeignKeys(state: SchemaState, isDropped: (key: ForeignKey) => boolean): void {
-    for (const constraints of state.constraints.values())
-        for (const [name, key] of constraints) if (isDropped(key)) constraints.delete(name);
-}
-
-// Dropping a unique index with CASCADE drops the foreign keys that reference its columns, and when it is the primary key,
-// those that name no columns. No foreign key references a partial index.
-function dropIndexes(
-    state: SchemaState,
-    isDropped: (index: SchemaState['indexes'][number]) => boolean,
-    { isCascading }: { isCascading: boolean },
-): void {
-    const dropped = state.indexes.filter((index) => isDropped(index));
-    state.indexes = state.indexes.filter((index) => !dropped.includes(index));
-    if (!isCascading) return;
-    dropForeignKeys(state, (key) =>
-        dropped.some(
-            (index) =>
-                index.unique &&
-                index.notNull.length === 0 &&
-                key.referencedTable === index.table &&
-                (key.referencedColumns.length === 0
-                    ? index.primary
-                    : new Set(index.columns).symmetricDifference(new Set(key.referencedColumns)).size === 0),
-        ),
-    );
 }
 
 // A primary or unique key added with USING INDEX takes over an existing unique index, and Postgres renames the index to
@@ -147,6 +111,7 @@ const applyCreateTable: StatementApplier<'CreateStmt'> = (statement, state, migr
     const at = { migration, statement, table };
     state.tables.set(table, { path: migration.path, offset: statement.start, text: migration.text });
     const columns = listNodeFields(statement.fields.tableElts, 'ColumnDef');
+    addOwnedSequences(state, table, columns);
     // A LIKE clause copies columns that the statement does not name.
     if (listNodeFields(statement.fields.tableElts, 'TableLikeClause').length === 0)
         state.columns.set(
@@ -174,6 +139,7 @@ const ALTERATIONS: SchemaAlterations = {
     AT_AddColumn: (state, at, command) => {
         const column = findNodeFields(command.def, 'ColumnDef');
         state.columns.get(at.table)?.push(column?.colname ?? '');
+        addOwnedSequences(state, at.table, [column]);
         const constraints = listNodeFields(column?.constraints, 'Constraint');
         for (const node of constraints) addConstraint(state, at, node, column?.colname ?? '');
     },
@@ -196,11 +162,19 @@ const ALTERATIONS: SchemaAlterations = {
                 isCascading: command.behavior === 'DROP_CASCADE',
             },
         );
+        dropOwnedSequences(state, ({ table, column }) => table === at.table && column === name);
     },
     AT_AddConstraint: (state, at, command) => {
         const node = findNodeFields(command.def, 'Constraint');
         if (node?.indexname !== undefined) adoptIndex(state, at.table, node);
         else if (node !== undefined) addConstraint(state, at, node);
+    },
+    AT_AddIdentity: (state, at, command) => {
+        const constraints = command.def === undefined ? [] : [command.def];
+        addOwnedSequences(state, at.table, [{ colname: command.name ?? '', constraints }]);
+    },
+    AT_DropIdentity: (state, at, { name }) => {
+        dropOwnedSequences(state, (owner) => owner.identity && owner.table === at.table && owner.column === name);
     },
     AT_SetRelOptions: (state, at, command) => {
         applyViewOptions(state, at.table, findNodeFields(command.def, 'List')?.items);
@@ -217,32 +191,6 @@ const applyAlterTable: StatementApplier<'AlterTableStmt'> = (statement, state, m
         if (command.subtype !== undefined) ALTERATIONS[command.subtype]?.(state, at, command);
 };
 
-const DROP_APPLIERS: Partial<
-    Record<string, (state: SchemaState, name: string, names: string[], options: { isCascading: boolean }) => void>
-> = {
-    OBJECT_POLICY: dropPolicy,
-    OBJECT_TABLE: (state, name, _names, { isCascading }) => {
-        removeTable(state, name);
-        if (isCascading) dropForeignKeys(state, (key) => key.referencedTable === name);
-    },
-    OBJECT_VIEW: (state, name) => {
-        state.unprotectedViews.delete(name);
-    },
-    OBJECT_INDEX: (state, name, _names, options) => {
-        dropIndexes(state, (index) => qualifyName(index.schema, index.name) === name, options);
-    },
-};
-
-const applyDrop: StatementApplier<'DropStmt'> = (statement, state) => {
-    const { removeType: droppedKind = '', behavior } = statement.fields;
-    if (droppedKind === 'OBJECT_FUNCTION') dropFunctions(statement, state);
-    for (const nodeField of listNodeFields(statement.fields.objects, 'List')) {
-        const names = listNodeFields(nodeField.items, 'String').map((stringNode) => stringNode.sval ?? '');
-        const name = qualifyName(names.at(SCHEMA_NAME_INDEX), names.at(-1));
-        DROP_APPLIERS[droppedKind]?.(state, name, names, { isCascading: behavior === 'DROP_CASCADE' });
-    }
-};
-
 const STATEMENT_APPLIERS: SqlStatementVisitors<void, [SchemaState, Migration]> = {
     DropStmt: applyDrop,
     CreateStmt: applyCreateTable,
@@ -257,19 +205,20 @@ const STATEMENT_APPLIERS: SqlStatementVisitors<void, [SchemaState, Migration]> =
     },
     CreateFunctionStmt: applyCreateFunction,
     AlterFunctionStmt: applyAlterFunction,
-    GrantStmt: applyFunctionGrant,
-    AlterDefaultPrivilegesStmt: applyDefaultFunctionPrivileges,
+    GrantStmt: (statement, state, migration) => {
+        applyFunctionGrant(statement, state, migration);
+        applyGrantAll(statement, state, migration);
+    },
+    AlterDefaultPrivilegesStmt: (statement, state, migration) => {
+        applyDefaultFunctionPrivileges(statement, state, migration);
+        applyDefaultGrantAll(statement, state, migration);
+    },
+    CreateSeqStmt: applySequenceOwner,
+    AlterSeqStmt: applySequenceOwner,
     CreatePolicyStmt: applyCreatePolicy,
     AlterPolicyStmt: applyAlterPolicy,
     RenameStmt: applyRename,
-    AlterObjectSchemaStmt: ({ fields }, state) => {
-        if (fields.objectType === 'OBJECT_TABLE')
-            renameTable(
-                state,
-                qualifyName(fields.relation?.schemaname, fields.relation?.relname),
-                qualifyName(fields.newschema, fields.relation?.relname),
-            );
-    },
+    AlterObjectSchemaStmt: applySetSchema,
     IndexStmt: applyCreateIndex,
 };
 
@@ -284,6 +233,8 @@ export function buildDatabaseSchema(migrations: Migration[]): Schema {
         functions: new Map(),
         columns: new Map(),
         publicCallDefaults: { global: true, schemas: new Set() },
+        grantAllStatements: new Map(),
+        sequences: new Map(),
     };
     for (const migration of migrations)
         for (const statement of migration.statements) {
@@ -309,5 +260,6 @@ export function buildDatabaseSchema(migrations: Migration[]): Schema {
         policies: state.policies,
         functions: state.functions,
         columns: state.columns,
+        grantAllStatements: state.grantAllStatements,
     };
 }

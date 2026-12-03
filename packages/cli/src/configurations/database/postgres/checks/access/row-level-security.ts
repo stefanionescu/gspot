@@ -1,19 +1,17 @@
 import { isTable } from '#cli/system/tables.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
+import type { TextPosition } from '#cli/types/system.ts';
+import type { SqlNodeFields } from '#cli/types/parsers.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import type { Migration } from '#cli/types/configurations/database.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
-import type { SqlStatement, SqlNodeFields } from '#cli/types/parsers.ts';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
+import type { DatabasePolicy, MigrationStatement } from '#cli/types/configurations/database.ts';
+import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { ROW_SECURITY_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 
-import {
-    readParsedMigrations,
-    listUnfrozenMigrations,
-} from '#cli/configurations/database/postgres/checks/migrations.ts';
 import {
     SQL_COMMENT,
     POLICY_RULES,
@@ -38,28 +36,40 @@ function listIdentityCalls(node: unknown): string[] {
     ];
 }
 
-function isUnexplainedOpenPolicy(migration: Migration, statement: SqlStatement<'CreatePolicyStmt'>): boolean {
-    if (findNodeFields(statement.fields.qual, 'A_Const')?.boolval?.boolval !== true) return false;
+function isUnexplainedOpenPolicy({ qual, sources }: DatabasePolicy): boolean {
+    if (findNodeFields(qual, 'A_Const')?.boolval?.boolval !== true) return false;
+    const { migration, statement } = sources.qual;
     const { text } = migration;
     const lineStart = text.lastIndexOf('\n', text.lastIndexOf('\n', statement.start - 1) - 1) + 1;
     const lineEnd = text.indexOf('\n', text.indexOf(';', statement.start));
     return !SQL_COMMENT.test(text.slice(lineStart, lineEnd === -1 ? text.length : lineEnd));
 }
 
-function listPolicyFindings(migration: Migration, statement: SqlStatement): CheckFinding[] {
-    if (statement.kind !== 'CreatePolicyStmt') return [];
-    const policy = statement.fields;
+function locate({ migration, statement }: MigrationStatement): TextPosition & { file: string } {
+    return { file: migration.path, ...getPosition(migration.text, statement.start) };
+}
+
+/**
+Report a policy as the migrations leave it, so that an ALTER POLICY in a new migration fixes a policy that a migration
+already made. Each rule reports at the statement that last set the part it reads.
+*/
+function listPolicyFindings(policy: DatabasePolicy): CheckFinding[] {
     const [role] = listNodeFields(policy.roles, 'RoleSpec');
-    const position = { file: migration.path, ...getPosition(migration.text, statement.start) };
+    const identityCalls = [
+        ...listIdentityCalls(policy.qual).map(() => policy.sources.qual),
+        ...listIdentityCalls(policy.with_check).map(() => policy.sources.with_check),
+    ];
     return [
-        ...(role?.location === -1 ? [{ ...position, rule: POLICY_RULES.roles, message: POLICY_ROLES_MESSAGE }] : []),
-        ...listIdentityCalls([policy.qual, policy.with_check]).map(() => ({
-            ...position,
+        ...(role?.location === -1
+            ? [{ ...locate(policy.sources.roles), rule: POLICY_RULES.roles, message: POLICY_ROLES_MESSAGE }]
+            : []),
+        ...identityCalls.map((source) => ({
+            ...locate(source),
             rule: POLICY_RULES.identityCall,
             message: IDENTITY_CALL_MESSAGE,
         })),
-        ...(isUnexplainedOpenPolicy(migration, statement)
-            ? [{ ...position, rule: POLICY_RULES.open, message: OPEN_POLICY_MESSAGE }]
+        ...(isUnexplainedOpenPolicy(policy)
+            ? [{ ...locate(policy.sources.qual), rule: POLICY_RULES.open, message: OPEN_POLICY_MESSAGE }]
             : []),
     ];
 }
@@ -87,9 +97,10 @@ async function checkRowLevelSecurity(session: Session, planned: PlannedCheck): P
                 rule: POLICY_RULES.view,
                 message: SECURITY_INVOKER_MESSAGE,
             })),
-        ...listUnfrozenMigrations(migrations, planned).flatMap((migration) =>
-            migration.statements.flatMap((statement) => listPolicyFindings(migration, statement)),
-        ),
+        ...schema.policies
+            .values()
+            .flatMap((policies) => policies.values())
+            .flatMap((policy) => listPolicyFindings(policy)),
     ];
 }
 

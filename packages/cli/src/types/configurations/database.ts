@@ -1,6 +1,7 @@
-import type { AlterTableCmd } from '@pgsql/types';
 import type { TextRange } from '#cli/types/system.ts';
+import type { GrantStmt, AlterTableCmd } from '@pgsql/types';
 import type { CheckFinding } from '#cli/types/engine/run.ts';
+import type { POLICY_CLAUSES } from '#cli/config/configurations/postgres/schema.ts';
 import type { STATEMENT_CLAUSES } from '#cli/config/configurations/postgres/layout.ts';
 import type { MIGRATION_SECTIONS } from '#cli/config/configurations/postgres/sections.ts';
 import type { SqlFile, SqlStatement, BodyStatement, SqlNodeFields, PlpgsqlFunction } from '#cli/types/parsers.ts';
@@ -43,10 +44,16 @@ export type Schema = {
     unprotectedViews: Map<string, SourceStatement>;
     foreignKeys: Array<ForeignKey & { name: string }>;
     indexed: Map<string, TableIndex[]>;
-    policies: Map<string, Map<string, SqlNodeFields['CreatePolicyStmt']>>;
+    policies: Map<string, Map<string, DatabasePolicy>>;
     functions: Map<string, DatabaseFunction>;
     // The column names of each table in their order, as its statements name them. A table made with LIKE has none.
     columns: Map<string, string[]>;
+    // The GRANT ALL statements that still hold, by object and then by role, where PUBLIC is its role type. The key of an
+    // object in a schema starts with the schema and a dot: a relation is its qualified name, a function adds its
+    // argument types, a type adds its kind, and the objects that a grant on all of them or a default privilege reach add
+    // their kind. A default privilege keys one schema and one role, as Postgres keeps them. The key of an object outside
+    // a schema, and of a default privilege for every schema, starts with its kind.
+    grantAllStatements: Map<string, Map<string, MigrationStatement>>;
 };
 
 // Postgres gives PUBLIC the EXECUTE privilege on a new function unless the global default privileges revoke it. A
@@ -55,7 +62,7 @@ type PublicCallDefaults = { global: boolean; schemas: Set<string> };
 
 export type SchemaState = Pick<
     Schema,
-    'tables' | 'secured' | 'unprotectedViews' | 'policies' | 'functions' | 'columns'
+    'tables' | 'secured' | 'unprotectedViews' | 'policies' | 'functions' | 'columns' | 'grantAllStatements'
 > & {
     // The included columns are those of an INCLUDE clause. Dropping one drops the index, but no lookup can use them.
     indexes: Array<
@@ -70,15 +77,30 @@ export type SchemaState = Pick<
     >;
     constraints: Map<string, Map<string, ForeignKey>>;
     publicCallDefaults: PublicCallDefaults;
+    // The sequences that the migrations create, by qualified name, with the column that owns each one.
+    sequences: Map<string, SequenceOwner | undefined>;
 };
+
+// The column that owns a sequence. Postgres drops the sequence with the column and moves it with the table to another
+// schema. Dropping the identity of a column drops its identity sequence.
+export type SequenceOwner = { table: string; column: string; identity: boolean };
 
 export type Location = { migration: Migration; statement: SqlStatement; table: string };
 
 export type MigrationRead = { migrations: Migration[]; findings: CheckFinding[] };
 
-type MigrationStatement = { migration: Migration; statement: SqlStatement };
+export type MigrationStatement = { migration: Migration; statement: SqlStatement };
+
+// A GRANT or a REVOKE, and the keys of the objects that it names.
+export type GrantTargets = { grant: GrantStmt; targets: string[] };
 
 type FunctionGrant = MigrationStatement & { role: string };
+
+// The fields of a policy after each ALTER POLICY. Each part that a rule reads keeps the last statement that set it: the
+// roles, the USING expression, and the WITH CHECK expression.
+export type DatabasePolicy = SqlNodeFields['CreatePolicyStmt'] & {
+    sources: Record<(typeof POLICY_CLAUSES)[number], MigrationStatement>;
+};
 
 // The statement is the last one that changed the security or the search path, and the definition is the last CREATE.
 // The settings hold the values of each SET clause by setting name. A `SET ... FROM CURRENT` keeps no value: it copies

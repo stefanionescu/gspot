@@ -80,7 +80,11 @@ test.each([
     },
     {
         name: 'under a path-only ignore',
-        tables: `[[ignore]]\ncheck = "postgres/edited-migrations"\npaths = ["migrations/2_members.sql"]\nreason = "A generator writes it."\n`,
+        tables: `[[ignore]]
+check = "postgres/edited-migrations"
+paths = ["migrations/2_members.sql"]
+reason = "A generator writes it."
+`,
         text: 'SELECT 1;\n',
     },
 ])('a committed migration $name is not reported as deleted', async ({ tables, text }) => {
@@ -133,6 +137,26 @@ test('a staged run whose only change deletes a committed migration fails with th
             status: 'failed',
             findings: [{ file: TEAMS_MIGRATION_PATH, rule: 'frozen' }],
         },
+    ]);
+});
+
+test('a staged run leaves out a committed migration that the working tree deletes and the index keeps', async () => {
+    await using sandbox = await createMigrationHistory();
+    await writeFile(join(sandbox.path, 'migrations/20240301_members.sql'), 'SELECT 1;\n');
+    commitAll(sandbox.path, 'members');
+    await rm(join(sandbox.path, TEAMS_MIGRATION_PATH));
+    await writeFile(join(sandbox.path, 'migrations/20240401_roles.sql'), 'SELECT 2;\n');
+    runGitStep(sandbox.path, ['add', 'migrations/20240401_roles.sql']);
+    const { report } = await runChecks(
+        await openSession(sandbox.path),
+        buildRunOptions({
+            stage: 'commit',
+            only: ['postgres/edited-migrations'],
+            selection: { content: 'index', paths: ['migrations/20240401_roles.sql'] },
+        }),
+    );
+    expect(report.checks.map(({ check, status, findings }) => ({ check, status, findings }))).toStrictEqual([
+        { check: 'postgres/edited-migrations', status: 'passed', findings: [] },
     ]);
 });
 

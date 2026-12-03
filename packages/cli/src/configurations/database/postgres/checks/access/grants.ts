@@ -1,16 +1,11 @@
-import type { GrantStmt } from '@pgsql/types';
 import type { Level } from '#cli/types/settings.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
-import type { Migration, DatabaseFunction } from '#cli/types/configurations/database.ts';
 import { GRANT_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
+import type { Schema, Migration, DatabaseFunction } from '#cli/types/configurations/database.ts';
+import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 
-import {
-    readParsedMigrations,
-    listUnfrozenMigrations,
-} from '#cli/configurations/database/postgres/checks/migrations.ts';
 import {
     GRANT_ALL_RULE,
     PUBLIC_CALL_RULE,
@@ -18,21 +13,25 @@ import {
     TRIGGER_GRANT_RULE,
 } from '#cli/config/configurations/postgres/access.ts';
 
-function listGrantAll(migrations: Migration[], planned: PlannedCheck): CheckFinding[] {
-    return listUnfrozenMigrations(migrations, planned)
-        .flatMap((migration) => migration.statements.map((statement) => ({ migration, statement })))
-        .filter(({ statement }) => {
-            let grant: GrantStmt | undefined;
-            if (statement.kind === 'GrantStmt') grant = statement.fields;
-            else if (statement.kind === 'AlterDefaultPrivilegesStmt') grant = statement.fields.action;
-            return grant?.is_grant === true && grant.privileges === undefined;
-        })
-        .map(({ migration, statement }) => ({
-            file: migration.path,
-            ...getPosition(migration.text, statement.start),
-            rule: GRANT_ALL_RULE,
-            message: GRANT_ALL_MESSAGE,
-        }));
+/**
+Report each GRANT ALL that still holds once every migration has run, so that a REVOKE ALL in a new migration fixes a
+grant that a migration already made. A statement that grants to several roles or objects is reported once.
+*/
+function listGrantAll(migrations: Migration[], schema: Schema): CheckFinding[] {
+    const holding = schema.grantAllStatements
+        .values()
+        .flatMap((grants) => grants.values())
+        .toArray();
+    return migrations.flatMap((migration) =>
+        [...new Set(holding.filter((held) => held.migration === migration).map(({ statement }) => statement.start))]
+            .toSorted((first, second) => first - second)
+            .map((start) => ({
+                file: migration.path,
+                ...getPosition(migration.text, start),
+                rule: GRANT_ALL_RULE,
+                message: GRANT_ALL_MESSAGE,
+            })),
+    );
 }
 
 /**
@@ -57,8 +56,7 @@ function listPublicFindings(target: DatabaseFunction, level: Level): CheckFindin
 Report who may call each function, from the final state of every migration: a REVOKE in a new migration fixes a grant
 that a migration already made.
 */
-function listCallerFindings(migrations: Migration[], level: Level): CheckFinding[] {
-    const { functions } = buildDatabaseSchema(migrations);
+function listCallerFindings({ functions }: Schema, level: Level): CheckFinding[] {
     return functions
         .values()
         .flatMap((target) => [
@@ -79,7 +77,8 @@ export const POSTGRES_GRANTS_CHECKS: Readonly<Record<string, CheckCode>> = {
     'postgres/grants': {
         check: async (session, planned) => {
             const migrations = await readParsedMigrations(session, planned);
-            return [...listGrantAll(migrations, planned), ...listCallerFindings(migrations, session.settings.level)];
+            const schema = buildDatabaseSchema(migrations);
+            return [...listGrantAll(migrations, schema), ...listCallerFindings(schema, session.settings.level)];
         },
         explanations: GRANT_EXPLANATIONS,
     },

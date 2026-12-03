@@ -1,12 +1,13 @@
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
-import type { Node, DefElem, RoleSpec, TypeName, GrantStmt, VariableSetStmt } from '@pgsql/types';
+import type { Node, DefElem, RoleSpec, TypeName, GrantStmt, ObjectWithArgs, VariableSetStmt } from '@pgsql/types';
 import type { Migration, SchemaState, DatabaseFunction, StatementApplier } from '#cli/types/configurations/database.ts';
 
 import {
     PUBLIC_SCHEMA,
     CALL_PRIVILEGE,
     FUNCTION_KINDS,
+    BUILT_IN_SCHEMA,
     SCHEMA_NAME_INDEX,
     SEARCH_PATH_SETTING,
     TRIGGER_RETURN_TYPES,
@@ -19,14 +20,41 @@ function qualifyFunction(names: Node[] | undefined): [string, string] {
     return [schema, name];
 }
 
+/**
+Build the key of a function from its name and its argument types. The grammar puts `pg_catalog` before the SQL spelling
+of a built-in type, such as `integer`, and not before its catalog name, such as `int4`, so the key leaves it out.
+*/
 function buildFunctionKey(names: Node[] | undefined, parameters: Array<TypeName | undefined>): string {
     return JSON.stringify([
         qualifyFunction(names),
-        parameters.map((parameter) => [
-            listNodeFields(parameter?.names, 'String').map(({ sval = '' }) => sval),
-            (parameter?.arrayBounds?.length ?? 0) > 0,
-        ]),
+        parameters.map((parameter) => {
+            const path = listNodeFields(parameter?.names, 'String').map(({ sval = '' }) => sval);
+            return [path[0] === BUILT_IN_SCHEMA ? path.slice(1) : path, (parameter?.arrayBounds?.length ?? 0) > 0];
+        }),
     ]);
+}
+
+/**
+List the keys of the functions that a statement names. A name without an argument list names the one function of that
+name, so it reaches each overload that the replay knows from a definition or a GRANT ALL. A function that the replay
+does not know keys as one without arguments.
+*/
+function listFunctionKeys(
+    state: SchemaState,
+    { objname, objargs, args_unspecified: isNameOnly }: ObjectWithArgs,
+): string[] {
+    const key = buildFunctionKey(objname, listNodeFields(objargs, 'TypeName'));
+    if (isNameOnly !== true) return [key];
+    const qualified = qualifyFunction(objname);
+    const granted = state.grantAllStatements
+        .keys()
+        .filter((target) => target.startsWith(`${qualified[0]}.`))
+        .map((target) => target.slice(qualified[0].length + 1));
+    const start = `[${JSON.stringify(qualified)},`;
+    const overloads = [...new Set([...state.functions.keys(), ...granted])].filter((functionKey) =>
+        functionKey.startsWith(start),
+    );
+    return overloads.length === 0 ? [key] : overloads;
 }
 
 function buildDatabaseFunction(
@@ -122,28 +150,15 @@ function setFunctionCalls(target: DatabaseFunction, action: DefElem): void {
     else if (action.defname === 'strict') target.strict = findNodeFields(action.arg, 'Boolean')?.boolval === true;
 }
 
-function grantsCall(grant: GrantStmt): boolean {
-    if (!FUNCTION_KINDS.has(grant.objtype ?? '')) return false;
-    const privileges = listNodeFields(grant.privileges, 'AccessPriv');
-    return grant.privileges === undefined || privileges.some(({ priv_name: name }) => name === CALL_PRIVILEGE);
-}
-
 function listGrantedFunctions(grant: GrantStmt, state: SchemaState): DatabaseFunction[] {
     const defined = state.functions.values().toArray();
     if (grant.targtype === 'ACL_TARGET_ALL_IN_SCHEMA') {
         const schemas = new Set(listNodeFields(grant.objects, 'String').map(({ sval = '' }) => sval));
         return defined.filter(({ schema }) => schemas.has(schema));
     }
-    return listNodeFields(grant.objects, 'ObjectWithArgs').flatMap((granted) => {
-        if (granted.args_unspecified === true) {
-            const name = qualifyFunction(granted.objname).join('.');
-            return defined.filter((overload) => overload.name === name);
-        }
-        const found = state.functions.get(
-            buildFunctionKey(granted.objname, listNodeFields(granted.objargs, 'TypeName')),
-        );
-        return found === undefined ? [] : [found];
-    });
+    return listNodeFields(grant.objects, 'ObjectWithArgs').flatMap((granted) =>
+        listFunctionKeys(state, granted).flatMap((key) => state.functions.get(key) ?? []),
+    );
 }
 
 function applyGrantee(
@@ -161,6 +176,46 @@ function applyGrantee(
 function listDefaultSchemas(options: Node[] | undefined): string[] {
     const option = listNodeFields(options, 'DefElem').find(({ defname }) => defname === 'schemas');
     return listNodeFields(findNodeFields(option?.arg, 'List')?.items, 'String').map(({ sval = '' }) => sval);
+}
+
+export function grantsCall(grant: GrantStmt): boolean {
+    if (!FUNCTION_KINDS.has(grant.objtype ?? '')) return false;
+    const privileges = listNodeFields(grant.privileges, 'AccessPriv');
+    return grant.privileges === undefined || privileges.some(({ priv_name: name }) => name === CALL_PRIVILEGE);
+}
+
+/**
+List the keys of the GRANT ALL statements on the functions that a statement names: the schema and a dot, then the
+function key, so that a REVOKE on all functions of the schema and a DROP SCHEMA find them by prefix.
+*/
+export function listFunctionGrantKeys(state: SchemaState, routine: ObjectWithArgs): string[] {
+    const [schema] = qualifyFunction(routine.objname);
+    return listFunctionKeys(state, routine).map((key) => `${schema}.${key}`);
+}
+
+/**
+Move a function that ALTER FUNCTION renames or moves to another schema, with its grants.
+*/
+export function moveFunctions(
+    state: SchemaState,
+    { object, newname, newschema }: { object?: Node; newname?: string; newschema?: string },
+): void {
+    const routine = findNodeFields(object, 'ObjectWithArgs');
+    if (routine === undefined) return;
+    const [schema, name] = qualifyFunction(routine.objname);
+    const movedSchema = newschema ?? schema;
+    const path = [movedSchema, newname ?? name];
+    const start = `[${JSON.stringify([schema, name])},`;
+    for (const key of listFunctionKeys(state, routine)) {
+        const movedKey = `[${JSON.stringify(path)},${key.slice(start.length)}`;
+        const defined = state.functions.get(key);
+        state.functions.delete(key);
+        if (defined !== undefined)
+            state.functions.set(movedKey, { ...defined, schema: movedSchema, name: path.join('.') });
+        const grants = state.grantAllStatements.get(`${schema}.${key}`);
+        state.grantAllStatements.delete(`${schema}.${key}`);
+        if (grants !== undefined) state.grantAllStatements.set(`${movedSchema}.${movedKey}`, grants);
+    }
 }
 
 export const applyCreateFunction: StatementApplier<'CreateFunctionStmt'> = (statement, state, migration) => {
@@ -223,6 +278,11 @@ export const applyDefaultFunctionPrivileges: StatementApplier<'AlterDefaultPrivi
 };
 
 export function dropFunctions(statement: SqlStatement<'DropStmt'>, state: SchemaState): void {
-    for (const dropped of listNodeFields(statement.fields.objects, 'ObjectWithArgs'))
-        state.functions.delete(buildFunctionKey(dropped.objname, listNodeFields(dropped.objargs, 'TypeName')));
+    for (const dropped of listNodeFields(statement.fields.objects, 'ObjectWithArgs')) {
+        const [schema] = qualifyFunction(dropped.objname);
+        for (const key of listFunctionKeys(state, dropped)) {
+            state.functions.delete(key);
+            state.grantAllStatements.delete(`${schema}.${key}`);
+        }
+    }
 }

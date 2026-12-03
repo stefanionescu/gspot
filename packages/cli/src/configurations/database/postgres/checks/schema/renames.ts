@@ -1,5 +1,13 @@
 import { qualifyName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import type { SchemaState, StatementApplier } from '#cli/types/configurations/database.ts';
+import { FUNCTION_KINDS, RELATION_KINDS } from '#cli/config/configurations/postgres/schema.ts';
+import { moveFunctions } from '#cli/configurations/database/postgres/checks/schema/functions.ts';
+
+import {
+    renameOwnerColumn,
+    moveOwnedSequences,
+    renameRelationGrants,
+} from '#cli/configurations/database/postgres/checks/schema/grants.ts';
 
 function renameColumn(state: SchemaState, table: string, previous: string | undefined, name: string): void {
     const names = state.columns.get(table);
@@ -36,6 +44,14 @@ function renameConstraint(state: SchemaState, table: string, previous: string, n
     }
 }
 
+function renamePolicy(state: SchemaState, table: string, previous: string, name: string): void {
+    const policies = state.policies.get(table);
+    const policy = policies?.get(previous);
+    if (policy === undefined) return;
+    policies?.delete(previous);
+    policies?.set(name, policy);
+}
+
 function renameIndex(state: SchemaState, previous: string, name: string): void {
     const index = state.indexes.find((otherIndex) => qualifyName(otherIndex.schema, otherIndex.name) === previous);
     if (index === undefined) return;
@@ -61,6 +77,7 @@ export function renameTable(state: SchemaState, table: string, renamed: string):
         state.policies.set(renamed, policies);
         state.policies.delete(table);
     }
+    renameRelationGrants(state, table, renamed);
     const constraints = state.constraints.get(table);
     if (constraints !== undefined) {
         state.constraints.set(
@@ -77,13 +94,14 @@ export function renameTable(state: SchemaState, table: string, renamed: string):
 }
 
 export const applyRename: StatementApplier<'RenameStmt'> = (statement, state) => {
-    const { relation = {}, newname: name = '', subname: previous = '', renameType } = statement.fields;
+    const { relation = {}, newname: name = '', subname: previous = '', renameType = '' } = statement.fields;
     const table = qualifyName(relation.schemaname, relation.relname);
+    if (FUNCTION_KINDS.has(renameType)) moveFunctions(state, statement.fields);
+    if (RELATION_KINDS.has(renameType)) {
+        renameTable(state, table, qualifyName(relation.schemaname, name));
+        return;
+    }
     switch (renameType) {
-        case 'OBJECT_TABLE': {
-            renameTable(state, table, qualifyName(relation.schemaname, name));
-            break;
-        }
         case 'OBJECT_INDEX': {
             renameIndex(state, table, name);
             break;
@@ -94,10 +112,30 @@ export const applyRename: StatementApplier<'RenameStmt'> = (statement, state) =>
         }
         case 'OBJECT_COLUMN': {
             renameColumn(state, table, previous, name);
+            renameOwnerColumn(state, table, previous, name);
+            break;
+        }
+        case 'OBJECT_POLICY': {
+            renamePolicy(state, table, previous, name);
             break;
         }
         default: {
             break;
         }
     }
+};
+
+/**
+Apply an ALTER ... SET SCHEMA of a relation or a function. A table takes the sequences that it owns along.
+*/
+export const applySetSchema: StatementApplier<'AlterObjectSchemaStmt'> = ({ fields }, state) => {
+    const { objectType = '', relation } = fields;
+    if (FUNCTION_KINDS.has(objectType)) moveFunctions(state, fields);
+    if (!RELATION_KINDS.has(objectType)) return;
+    renameTable(
+        state,
+        qualifyName(relation?.schemaname, relation?.relname),
+        qualifyName(fields.newschema, relation?.relname),
+    );
+    moveOwnedSequences(state, fields);
 };
