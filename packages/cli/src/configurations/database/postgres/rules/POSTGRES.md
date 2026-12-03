@@ -10,15 +10,18 @@ Use the roles and schemas the application declares.
 - Create each migration file with the command the project uses, such as `supabase migration new`, then write its SQL.
 - Repair migration history only when the user asks.
 - Make every durable change through a migration. Never use a web console or SQL editor on a remote database.
-- Start every migration with `SET lock_timeout = '5s';` and `SET statement_timeout = '60s';`, or the limits that the
+- Start every migration with `SET lock_timeout = '1s';` and `SET statement_timeout = '60s';`, or the limits that the
   project uses.
+- Reads and writes of a table wait behind a migration that waits to lock it. Keep the lock wait below the shortest
+  time the application gives a request, and run a stopped migration again.
 - Run each migration in one transaction. With `postgres.assume_in_transaction = false`, wrap the migration in
   `BEGIN;` and `COMMIT;`.
 - Use `IF NOT EXISTS` only on a statement that cannot run in a transaction, such as `CREATE INDEX CONCURRENTLY`. Do not
   hide schema drift with `IF NOT EXISTS` anywhere else.
 - To index a table that an earlier migration created:
     - With `postgres.assume_in_transaction = false`, write `CREATE INDEX CONCURRENTLY IF NOT EXISTS` alone in its
-      own migration, after the timeouts and without `BEGIN`.
+      own migration, after the timeouts and without `BEGIN`. It blocks no reads or writes, so set `lock_timeout = 0`
+      in it and let the statement limit end it. Before a failed build runs again, drop the invalid index that it left.
     - With `postgres.assume_in_transaction = true`, a plain `CREATE INDEX` blocks writes while it builds. Ask the user to accept that, then run
       `gspot ignore postgres/squawk --rule require-concurrent-index-creation --paths <migration> --reason "<why>"`.
 

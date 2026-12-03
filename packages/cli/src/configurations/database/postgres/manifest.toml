@@ -91,7 +91,7 @@ summary = "Checks that every SECURITY DEFINER function sets its search_path to a
 why = "A definer function runs with its owner's rights, and a caller who controls the search path chooses the objects it touches."
 
 [[check]]
-example = "A foreign key on `orders.customer_id` without an index starting with that column reports a missing index. Add `SET lock_timeout = '5s'; SET statement_timeout = '60s'; CREATE INDEX orders_customer_id_idx ON orders (customer_id);` in the migration set."
+example = "A foreign key on `orders.customer_id` without an index starting with that column reports a missing index. Add `SET lock_timeout = '1s'; SET statement_timeout = '60s'; CREATE INDEX orders_customer_id_idx ON orders (customer_id);` in the migration set."
 files = { extensions = [".sql"] }
 help = "Create an index that starts with all columns of the foreign key."
 name = "foreign-key-indexes"
