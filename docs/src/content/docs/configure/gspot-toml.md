@@ -31,10 +31,10 @@ configuration, and `gspot add nextjs` undoes the removal. gspot refuses to remov
 configuration in use needs. You cannot add or remove a configuration that is always on, such as `spelling`, so ignore
 its checks instead. When the configurations need new tools, run `gspot install`.
 
-## When files of a language appear or go
+## When files of a new kind appear or go
 
-When you add files of a language or framework that no configuration in use covers, `gspot/detected-configurations` fails
-and names the command to run:
+`gspot/detected-configurations` fails when you add files or dependencies that a configuration not in use reads, such as
+a `.sh` file, a GitHub Actions workflow, or a `vitest` dependency. The finding names the command to run:
 
 ```text
 gspot.toml:1  detected-configuration  No check reads bash (1 .sh file). Run gspot add bash, or gspot remove bash --reason "<why>".

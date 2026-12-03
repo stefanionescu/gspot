@@ -4,6 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { GENERATED_WORKFLOW_FILES } from '#tests/config/configurations/general/gspot/detected-configurations.ts';
 
 async function listDetectedNames(root: string): Promise<Array<string | undefined>> {
     const findings = await runSandboxCheck(root, 'gspot/detected-configurations');
@@ -99,4 +100,25 @@ test('gspot/detected-configurations says that a configuration with no check chan
     expect(findings.map(({ message }) => message)).toContainEqual(
         expect.stringContaining('zustand changes the lint rules for this code') as string,
     );
+});
+
+test('gspot/detected-configurations names github-actions for a hand-written workflow', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['markdown']),
+        '.github/workflows/ci.yml': 'name: ci\non: push\n',
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'gspot/detected-configurations');
+    expect(findings.map(({ message }) => message)).toContainEqual(
+        expect.stringContaining(
+            'No check reads github-actions (.github/workflows/ci.yml). Run gspot add github-actions',
+        ) as string,
+    );
+});
+
+test('gspot/detected-configurations reads no evidence in a workflow that gspot generated', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['markdown']),
+        ...GENERATED_WORKFLOW_FILES,
+    });
+    expect(await listDetectedNames(sandbox.path)).toStrictEqual([]);
 });

@@ -138,7 +138,11 @@ several commands, name a script that runs them.
 
 Write your own pipeline when you use another CI provider, when your project installs private packages, or when its tests
 need a database or another service. The job that gspot writes passes no secret to the install step and starts no service
-container, so in these cases, keep `ci.enabled` off.
+container. When your own pipeline runs gspot, keep `ci.enabled` off.
+
+On GitHub, gspot also checks the workflow you write. In the commit that adds it, run `gspot add github-actions` and
+`gspot install`, and commit the files they write. Until then, `gspot/detected-configurations` reports
+`No check reads github-actions` and names the same command.
 
 Clone with the full Git history, so that gspot can compare with the base revision. When a shallow clone lacks the base,
 gspot checks every file and skips the checks that read history, and the report names the fix. Install mise and the

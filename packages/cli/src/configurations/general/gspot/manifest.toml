@@ -59,7 +59,7 @@ name = "detected-configurations"
 runs = "once"
 stage = "commit"
 summary = "Reports each configuration that the files of a scope suggest and that gspot.toml neither selects nor removes."
-why = "A language that no configuration selects passes every check, because no check reads it."
+why = "Files that no selected configuration covers pass every check, because no check reads them."
 
 [[check]]
 example = "A push that raises `limits.max_file_lines` with no reason reports `setting`. Run `gspot set limits.max_file_lines 400 --reason \"the generated parser needs it\"`."
