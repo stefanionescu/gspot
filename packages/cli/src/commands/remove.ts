@@ -8,13 +8,13 @@ import { buildSettingsFromTable } from '#cli/settings/parse.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
 import { validateReason } from '#cli/settings/validation/reasons.ts';
 import { listSettingsTables } from '#cli/settings/values/written.ts';
-import { selectConfigurationsForScope } from '#cli/settings/scopes.ts';
 import { SCOPE_OPTION, REASON_OPTION } from '#cli/config/commands/help.ts';
 import { REMOVAL_REASON_SUGGESTION } from '#cli/config/settings/validation.ts';
 import { listDetectedAdditions } from '#cli/repository/detection/proposals.ts';
 import { findRequirementChain, formatRequiredRemoval } from '#cli/manifests/select.ts';
 import type { ScopeFlags, RemoveOptions, CommandDefinition } from '#cli/types/commands.ts';
 import { formatCount, formatNameList, formatNameState } from '#cli/system/text/messages.ts';
+import { listWrittenSelections, selectConfigurationsForScope } from '#cli/settings/scopes.ts';
 import { addScopeTable, removeUnknownKeys, removeUnselectedIgnores } from '#cli/settings/toml/edit.ts';
 
 import {
@@ -49,10 +49,7 @@ function removeUnreadSettings(table: TomlTable, scopePath: string): string {
         removed.push(...keys.map((key) => (written.scopePath === '' ? key : `${key} (scope ${written.scopePath})`)));
     }
     const summary = removed.length === 0 ? '' : ` Removed settings ${formatNameList(removed)}.`;
-    const selections = listSettingsTables(edited).map(({ scopePath: path }) => ({
-        configurations: selectConfigurationsForScope(edited, path),
-    }));
-    const ignores = removeUnselectedIgnores(table, selections);
+    const ignores = removeUnselectedIgnores(table, listWrittenSelections(edited));
     if (ignores.length === 0) return summary;
     const checks = [...new Set(ignores.map(({ check }) => check))];
     return `${summary} Removed ${formatCount(ignores.length, 'ignore')} of ${formatNameList(checks)}.`;

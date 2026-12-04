@@ -137,3 +137,15 @@ test('a bare unignore exits 2, names --paths, and keeps every ignore', async () 
     const refusal = await assertRefusalWithoutWrites(sandbox.path, ['unignore'], 'arguments');
     expect(refusal.message).toContain('gspot unignore --paths <path>');
 });
+
+test('unignore deletes an ignore of a check that no scope selects', async () => {
+    const ignore = { check: 'sql/sqlfluff', reason: 'The dumps keep their spacing.' };
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['bash'], { tables: stringify({ ignore: [ignore] }) }),
+        'entry.sh': 'echo example\n',
+    });
+    const result = await runGspot(sandbox.path, ['unignore', 'sql/sqlfluff']);
+    expect(result.code, result.stdout + result.stderr).toBe(0);
+    const written = await readFile(join(sandbox.path, 'gspot.toml'), 'utf8');
+    expect(parse(written)).not.toHaveProperty('ignore');
+});

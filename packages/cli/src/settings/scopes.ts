@@ -10,6 +10,7 @@ import type {
     Settings,
     IgnoreRecord,
     UnselectedIgnore,
+    ScopeConfigurations,
     RemovedConfiguration,
     SelectedConfigurations,
 } from '#cli/types/settings.ts';
@@ -63,6 +64,17 @@ export function findUnselectedConfiguration(
 ): string | undefined {
     const owner = readShippedChecks().get(checkId)?.configuration.name;
     return owner === undefined || isConfigurationSelected(scopes, owner) ? undefined : owner;
+}
+
+/**
+List the configurations that the root table and each [[scope]] table select. It reads the settings alone, not the scope
+folders of the repository, so the list holds what gspot.toml states, also for a [[scope]] whose folder is missing.
+*/
+export function listWrittenSelections(selected: SelectedConfigurations): ScopeConfigurations[] {
+    return ['', ...selected.scopes.keys()].map((scopePath) => ({
+        scopePath,
+        configurations: selectConfigurationsForScope(selected, scopePath),
+    }));
 }
 
 /**

@@ -11,12 +11,12 @@ import type { SessionOptions } from '#cli/types/engine/plan.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
 import { selectToolConfigurations } from '#cli/engine/plan/tools.ts';
 import { selectStartRunner } from '#cli/repository/projects/runner.ts';
-import { selectConfigurationsForScope } from '#cli/settings/scopes.ts';
 import { downloadSwiftGrammar } from '#cli/tools/installers/grammars.ts';
 import { listPackagePins, pinProjectTypescript } from '#cli/tools/pins.ts';
 import { readRepository, listRepositoryFiles } from '#cli/repository/read.ts';
 import type { Session, SessionBase, DownloadSession } from '#cli/types/tools.ts';
 import { listConfigurationGeneratedPaths } from '#cli/repository/files/classify.ts';
+import { listWrittenSelections, selectConfigurationsForScope } from '#cli/settings/scopes.ts';
 import type { Repository, UntrackedFiles, RepositoryListing } from '#cli/types/repository.ts';
 import { detectPackageManager, selectToolPackageManager } from '#cli/repository/projects/package-manager.ts';
 
@@ -55,7 +55,7 @@ async function readSessionRepository({
 }): Promise<Repository> {
     const listed = listing ?? (await listSessionFiles(cache, { untracked, settings, cancelSignal }));
     const selected = new Map(
-        ['', ...settings.scopes.keys()].map((path) => [path, selectConfigurationsForScope(settings, path)]),
+        listWrittenSelections(settings).map(({ scopePath, configurations }) => [scopePath, configurations]),
     );
     return readRepository(
         cache,

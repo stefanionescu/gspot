@@ -227,3 +227,68 @@ export const UNMATCHED_PATH_CASES = [
         unmatched: [['tools/**', '[[import_rule]]']],
     },
 ] as const;
+export const UNSELECTED_IGNORE_CASES = [
+    {
+        name: 'an ignore of a check that no scope selects gets no unmatched-path for its paths',
+        files: { 'source.sh': 'echo example\n' },
+        tables: `[[ignore]]
+check = "sql/sqlfluff"
+paths = ["db/**"]
+reason = "The dumps keep their spacing."
+`,
+        findings: [
+            {
+                rule: 'unselected-check',
+                message:
+                    'sql/sqlfluff under [[ignore]] belongs to sql, which no scope selects. Run gspot unignore sql/sqlfluff, or gspot add sql.',
+            },
+        ],
+    },
+    {
+        name: 'a [[scope]] with no folder still selects the check of an ignore, and only its path is unmatched',
+        files: { 'source.sh': 'echo example\n' },
+        tables: `[[ignore]]
+check = "sql/sqlfluff"
+reason = "The dumps keep their spacing."
+
+[[scope]]
+path = "db"
+configurations = ["sql"]
+`,
+        findings: [{ rule: 'unmatched-path', message: 'db under scope.0.path matches no tracked file or folder.' }],
+    },
+] as const;
+export const UNSELECTED_IGNORE_SAMPLE = {
+    files: { 'src/kept.txt': 'kept\n', 'scripts/build.sh': 'echo build\n' },
+    tables: `[[command_check]]
+id = "reports/count"
+command = ["true"]
+paths = ["src/**"]
+stage = "manual"
+
+[[ignore]]
+check = "reports/count"
+paths = ["src/**"]
+reason = "The counter reads only its own output."
+
+[[ignore]]
+check = "gspot/suppressions"
+paths = ["src/**"]
+reason = "The vendored sources keep their own comments."
+
+[[ignore]]
+check = "bash/shellcheck"
+paths = ["scripts/**"]
+reason = "The vendored scripts keep their upstream style."
+
+[[ignore]]
+check = "python/ruff"
+reason = "The Python tools moved to another repository."
+
+[[scope]]
+path = "scripts"
+configurations = ["bash"]
+`,
+    message:
+        'python/ruff under [[ignore]] belongs to python, which no scope selects. Run gspot unignore python/ruff, or gspot add python.',
+} as const;

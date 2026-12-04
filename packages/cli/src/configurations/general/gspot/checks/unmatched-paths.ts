@@ -10,9 +10,11 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { listSettingsTables } from '#cli/settings/values/written.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
+import { formatUnselectedConfiguration } from '#cli/manifests/select.ts';
 import type { PathVisitor, SettingLocation } from '#cli/types/settings.ts';
 import { scopeSchema, settingsSchema } from '#cli/schemas/settings/file.ts';
 import { mapSettingPaths, joinScopeSelector } from '#cli/settings/values/paths.ts';
+import { listWrittenSelections, listUnselectedIgnores } from '#cli/settings/scopes.ts';
 import { buildRuleLookup } from '#cli/configurations/general/structure/checks/rule-lookup.ts';
 import { UNMATCHED_PATH_EXPLANATIONS } from '#cli/configurations/general/gspot/explanations.ts';
 import { quoteRuleNames } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
@@ -63,11 +65,16 @@ function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFin
     const trackedPaths = session.repository.files.map((file) => file.path);
     const repositoryPaths = [...includeParentFolders(trackedPaths)];
     const { text } = readSettingsText(session.root);
+    const unselected = listUnselectedIgnores(listWrittenSelections(session.settings), session.settings.ignore);
     const unmatchedPathFindings = listSettingsTables(session.settings).flatMap(({ table, scopePath, path }) => {
         const sources: Array<{ pattern: string; selector: string; location: SettingLocation; isRule: boolean }> = [];
         const visit: PathVisitor = (pattern, location, role) => {
             const selector = location.keys[0] === 'path' ? pattern : joinScopeSelector(pattern, scopePath);
-            if (role === 'source')
+            // An ignore of a check that no scope selects gets only its unselected-check finding, because gspot unignore
+            // removes the whole record.
+            const isUnselected =
+                location.keys[0] === 'ignore' && unselected.some(({ index }) => index === location.keys[1]);
+            if (role === 'source' && !isUnselected)
                 sources.push({ pattern, selector, location, isRule: location.keys[0] === 'import_rule' });
             return pattern;
         };
@@ -99,7 +106,21 @@ function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFin
                 };
             });
     });
-    return [...unmatchedPathFindings, ...listEmptyRuleFindings(session, text, trackedPaths)];
+    const unselectedCheckFindings = unselected.map(({ index, check, configuration }) => ({
+        file: SETTINGS_FILE,
+        line: findSettingLine(text, session.settings.written, ['ignore', index]),
+        rule: GSPOT_RULES.unselectedCheck,
+        message: formatUnselectedConfiguration(
+            `${check} under [[ignore]]`,
+            configuration,
+            `Run gspot unignore ${check}, or gspot add ${configuration}.`,
+        ),
+    }));
+    return [
+        ...unmatchedPathFindings,
+        ...unselectedCheckFindings,
+        ...listEmptyRuleFindings(session, text, trackedPaths),
+    ];
 }
 
 export const GSPOT_UNMATCHED_PATHS_CHECKS: Readonly<Record<string, CheckCode>> = {

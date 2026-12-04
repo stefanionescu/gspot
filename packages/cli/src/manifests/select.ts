@@ -94,10 +94,14 @@ export function formatRequiredRemoval(configuration: string, chain: string[]): s
 }
 
 /**
-Say that a setting or a check belongs to a configuration that no scope selects.
+Say that a setting or a check belongs to a configuration that no scope selects, and what to run about it.
 */
-export function formatUnselectedConfiguration(subject: string, configuration: string): string {
-    return `${subject} belongs to ${configuration}, which no scope selects. Run gspot add ${configuration}.`;
+export function formatUnselectedConfiguration(
+    subject: string,
+    configuration: string,
+    advice = `Run gspot add ${configuration}.`,
+): string {
+    return `${subject} belongs to ${configuration}, which no scope selects. ${advice}`;
 }
 
 export function assertConfigurationsExist(names: string[]): void {

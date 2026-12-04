@@ -15,6 +15,7 @@ import {
 export const GSPOT_RULES = {
     unmatchedPath: 'unmatched-path',
     emptyImportRule: 'empty-import-rule',
+    unselectedCheck: 'unselected-check',
     conflictingConfig: 'conflicting-config',
     detectedConfiguration: 'detected-configuration',
     lintCommand: 'lint-command',

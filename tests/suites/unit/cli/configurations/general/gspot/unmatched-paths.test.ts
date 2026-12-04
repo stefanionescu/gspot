@@ -15,7 +15,9 @@ import {
     EXTGLOB_SCOPE_TABLES,
     CHILD_SCOPE_RULE_SAMPLE,
     EMPTY_IMPORT_RULE_CASES,
+    UNSELECTED_IGNORE_CASES,
     FOLDERS_ONLY_RULE_SAMPLE,
+    UNSELECTED_IGNORE_SAMPLE,
 } from '#tests/config/configurations/general/gspot/unmatched-paths.ts';
 
 test.each([...UNMATCHED_PATH_CASES])(
@@ -163,4 +165,24 @@ test('a full run and a commit that stages only gspot.toml report a rule that own
             report.checks.flatMap(({ check, findings: each }) => each.map(({ rule }) => ({ check, rule }))),
         ).toStrictEqual([...findings]);
     }
+});
+
+test('an ignore of a check that no scope selects reports unselected-check at its record, and an ignore of a check that the root or a child scope selects, or of an own check, does not', async () => {
+    const { files, tables, message } = UNSELECTED_IGNORE_SAMPLE;
+    const text = buildSandboxSettings([], { tables });
+    await using sandbox = await createGitSandbox({ ...files, 'gspot.toml': text });
+    commitAll(sandbox.path);
+    expect(await runSandboxCheck(sandbox.path, 'gspot/unmatched-paths')).toMatchObject([
+        { rule: 'unselected-check', line: text.split('\n').lastIndexOf('[[ignore]]') + 1, message },
+    ]);
+});
+
+test.each([...UNSELECTED_IGNORE_CASES])('$name', async ({ files, tables, findings }) => {
+    await using sandbox = await createGitSandbox({
+        ...files,
+        'gspot.toml': buildSandboxSettings(['bash'], { tables }),
+    });
+    commitAll(sandbox.path);
+    const reported = await runSandboxCheck(sandbox.path, 'gspot/unmatched-paths');
+    expect(reported.map(({ rule, message }) => ({ rule, message }))).toStrictEqual([...findings]);
 });
