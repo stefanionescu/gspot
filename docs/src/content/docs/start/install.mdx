@@ -27,7 +27,7 @@ Each kind of tool needs its own programs:
 | Tools from PyPI                                          | uv, which mise installs. When a tool needs Python, gspot installs the Python version that it pins.                                                                                                                              |
 | Other tools                                              | mise, or each tool at its pinned version on `PATH`. `gspot doctor` lists the tools that are missing.                                                                                                                            |
 | Your project's own commands, such as its tests and build | Your project's runtime, dependencies, and build tools.                                                                                                                                                                          |
-| Some checks                                              | The Swift toolchain, a running Docker daemon, a running local Supabase database, or network access. The [configuration reference](/reference/configurations/) says what each check needs.                                       |
+| Some checks                                              | The Swift toolchain, a running Docker daemon, or network access. The [configuration reference](/reference/configurations/) says what each check needs.                                                                          |
 
 `gspot install` downloads from these hosts, which a firewall must allow:
 

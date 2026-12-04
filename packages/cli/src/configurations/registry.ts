@@ -96,6 +96,7 @@ import { NAMING_ALLOWED_NAMES_CHECKS } from '#cli/configurations/general/naming/
 import { STRUCTURE_LONE_FILES_CHECKS } from '#cli/configurations/general/structure/checks/lone-files.ts';
 import { STRUCTURE_LONG_FILES_CHECKS } from '#cli/configurations/general/structure/checks/long-files.ts';
 import { PYTHON_FUNCTION_SIZE_CHECKS } from '#cli/configurations/language/python/checks/function-size.ts';
+import { SUPABASE_STALE_TYPES_CHECKS } from '#cli/configurations/platform/supabase/checks/stale-types.ts';
 import { POSTGRES_SECTIONS_CHECKS } from '#cli/configurations/database/postgres/checks/layout/sections.ts';
 import { GSPOT_GENERATED_FILES_CHECKS } from '#cli/configurations/general/gspot/checks/generated-files.ts';
 import { GSPOT_UNMATCHED_PATHS_CHECKS } from '#cli/configurations/general/gspot/checks/unmatched-paths.ts';
@@ -227,6 +228,7 @@ export const CHECK_CODE = joinTables<CheckCode>([
     SUPABASE_DENO_CHECK_CHECKS,
     SUPABASE_DENO_LINT_CHECKS,
     SERVICE_ROLE_KEY_CHECKS,
+    SUPABASE_STALE_TYPES_CHECKS,
     SUPABASE_STORAGE_POLICIES_CHECKS,
     SUPABASE_VERIFY_JWT_CHECKS,
     SVELTE_CHECKS,
@@ -277,7 +279,10 @@ export const CONFIG_BUILDERS = joinTables<ConfigBuilder>([
 ]);
 
 export function selectCheckCode(check: Check): CheckCode | undefined {
-    if (check.generator_outputs !== undefined)
-        return { check: checkGeneratorOutputs, explanations: GENERATOR_OUTPUT_EXPLANATIONS };
-    return CHECK_CODE[check.id];
+    return (
+        CHECK_CODE[check.id] ??
+        (check.generator_outputs === undefined
+            ? undefined
+            : { check: checkGeneratorOutputs, explanations: GENERATOR_OUTPUT_EXPLANATIONS })
+    );
 }

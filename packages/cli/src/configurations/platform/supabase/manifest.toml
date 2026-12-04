@@ -109,7 +109,7 @@ example = "A types file that differs from the local Supabase schema reports drif
 generator_outputs = [{ stdout = "{setting:supabase.types_file}" }]
 help = "Apply this commit's migrations to the local database with `supabase migration up`, then write the output of `supabase gen types typescript --local` to the file."
 name = "stale-types"
-needs = ["docker", "supabase-database"]
+needs = ["docker"]
 runs = "scope"
 stage = "push"
 summary = "Compares `supabase.types_file` with the output the Supabase CLI writes from the local database."

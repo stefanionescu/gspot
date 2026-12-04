@@ -11,6 +11,7 @@ import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { SUPABASE_DATABASE_NOTE } from '#cli/config/configurations/supabase.ts';
 import { runSandboxCheck, openFakeToolSession } from '#tests/setup/cli/checks.ts';
 
 import {
@@ -18,6 +19,7 @@ import {
     STORAGE_POLICIES,
     SERVICE_KEY_SETTINGS,
     AVATARS_BUCKET_CONFIG,
+    STOPPED_DATABASE_OUTPUTS,
 } from '#tests/config/configurations/platform/supabase.ts';
 
 async function prepareDenoSession(root: string) {
@@ -287,3 +289,20 @@ test('a deno lint error entry becomes a syntax finding at its repository path', 
         { file: 'supabase/functions/greet/index.ts', line: 1, rule: 'syntax' },
     ]);
 });
+
+test.each([...STOPPED_DATABASE_OUTPUTS])(
+    'a stopped local database leaves supabase/stale-types missing with the fix, as CLI $cli prints it',
+    async ({ result }) => {
+        await using sandbox = await createGitSandbox({
+            'gspot.toml': buildSandboxSettings(['supabase'], { tables: '[supabase]\ntypes_file = "database.ts"\n' }),
+            'supabase/config.toml': '',
+            'database.ts': '',
+        });
+        using resources = new DisposableStack();
+        resources.use(fakeCommands('docker', () => Promise.resolve(buildProcessResult())));
+        resources.use(fakeCommands('supabase', () => Promise.resolve(buildProcessResult(result))));
+        const session = await openFakeToolSession(sandbox.path, ['supabase', 'docker'], resources);
+        const run = await runChecks(session, buildRunOptions({ only: ['supabase/stale-types'] }));
+        expect(run.report.checks).toMatchObject([{ status: 'missing', note: SUPABASE_DATABASE_NOTE }]);
+    },
+);

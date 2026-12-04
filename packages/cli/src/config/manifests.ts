@@ -96,7 +96,6 @@ export const CHECK_NEEDS = [
     'network',
     'project-code',
     'python-environment',
-    'supabase-database',
 ] as const;
 export const CHECK_RUNS = ['files', 'scope', 'once', 'history'] as const;
 export const FILE_KINDS = ['source', 'generated', 'vendored', 'binary'] as const;

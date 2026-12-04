@@ -6,15 +6,25 @@ path = "apps/web"
 
 test_files = ["qa/**", "verification/**"]
 `;
-// Recorded from `supabase status` of CLI 3 with Docker running and no local stack. CLI 2 prints the same stderr and no
-// stdout, and both exit with code 1.
-export const STOPPED_DATABASE_STATUS = {
-    code: 1,
-    stdout: 'Not linked.\n',
-    stderr: `failed to inspect container health: Error response from daemon: No such container: supabase_db_types-sample
-Try rerunning the command with --debug to troubleshoot the error.
-`,
-} as const;
+// Recorded from `supabase gen types typescript --local` with Docker running and no local stack.
+export const STOPPED_DATABASE_OUTPUTS = [
+    {
+        cli: '2.72.7',
+        result: {
+            code: 1,
+            stdout: '',
+            stderr: 'supabase start is not running.\nTry rerunning the command with --debug to troubleshoot the error.\n',
+        },
+    },
+    {
+        cli: '3.5.0',
+        result: {
+            code: 1,
+            stdout: '{"target":{"kind":"local","host":"127.0.0.1","port":54322},"_tag":"Error","error":{"code":"GenTypesLocalDbNotRunningError","message":"supabase start is not running."}}\n',
+            stderr: "Warning: --local isn't needed (local is the default) and will be removed in v4\nTarget: local stack (127.0.0.1:54322)\n",
+        },
+    },
+] as const;
 export const STORAGE_POLICIES = [
     {
         name: 'dropped policy',
