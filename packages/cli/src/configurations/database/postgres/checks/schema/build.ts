@@ -159,7 +159,7 @@ const STATEMENT_APPLIERS: SqlStatementVisitors<void, [SchemaState, Migration]> =
 export function buildDatabaseSchema(migrations: Migration[]): Schema {
     const state: SchemaState = {
         indexes: [],
-        constraints: new Map(),
+        foreignKeys: new Map(),
         tables: new Map(),
         secured: new Set(),
         unprotectedViews: new Map(),
@@ -173,9 +173,9 @@ export function buildDatabaseSchema(migrations: Migration[]): Schema {
             const apply = STATEMENT_APPLIERS[statement.kind] as StatementApplier<SqlStatement['kind']> | undefined;
             apply?.(statement, state, migration);
         }
-    const foreignKeys = state.constraints
+    const foreignKeys = state.foreignKeys
         .values()
-        .flatMap((constraints) => constraints.values())
+        .flatMap((keys) => keys.values())
         .toArray();
     const indexed = new Map<string, TableIndex[]>();
     for (const index of state.indexes) {

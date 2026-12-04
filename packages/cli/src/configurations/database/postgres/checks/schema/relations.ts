@@ -19,7 +19,7 @@ export function removeTable(state: SchemaState, table: string): void {
     state.columns.delete(table);
     state.secured.delete(table);
     state.policies.delete(table);
-    state.constraints.delete(table);
+    state.foreignKeys.delete(table);
     dropIndexes(state, (index) => index.table === table);
     // Postgres drops a table that a foreign key references only with CASCADE, which drops that foreign key.
     dropForeignKeys(state, (key) => key.referencedTable === table);
@@ -72,7 +72,7 @@ export function renameColumn(state: SchemaState, table: string, previous: string
             table,
             names.map((column) => (column === previous ? name : column)),
         );
-    const foreignKeys = state.constraints.values().flatMap((keys) => keys.values());
+    const foreignKeys = state.foreignKeys.values().flatMap((keys) => keys.values());
     for (const key of foreignKeys)
         if (key.table === table) key.columns = key.columns.map((column) => (column === previous ? name : column));
     for (const index of state.indexes) {
@@ -85,9 +85,9 @@ export function renameRelation(state: SchemaState, table: string, renamed: strin
     moveEntry(state.unprotectedViews, table, renamed);
     moveEntry(state.columns, table, renamed);
     moveEntry(state.policies, table, renamed);
-    moveEntry(state.constraints, table, renamed);
+    moveEntry(state.foreignKeys, table, renamed);
     if (state.secured.delete(table)) state.secured.add(renamed);
-    const foreignKeys = state.constraints.values().flatMap((keys) => keys.values());
+    const foreignKeys = state.foreignKeys.values().flatMap((keys) => keys.values());
     for (const key of foreignKeys) {
         if (key.table === table) key.table = renamed;
         if (key.referencedTable === table) key.referencedTable = renamed;

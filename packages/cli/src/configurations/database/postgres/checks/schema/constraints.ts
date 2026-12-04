@@ -26,12 +26,12 @@ export function addConstraint(state: SchemaState, location: Location, node: Cons
 
 export function dropConstraint(state: SchemaState, at: Location, command: AlterTableCmd): void {
     const name = command.name ?? '';
-    state.constraints.get(at.table)?.delete(name);
+    state.foreignKeys.get(at.table)?.delete(name);
     dropIndexes(state, (index) => index.table === at.table && index.constraint === name);
 }
 
 export function renameConstraint(state: SchemaState, table: string, previous: string, name: string): void {
-    moveEntry(state.constraints.get(table), previous, name);
+    moveEntry(state.foreignKeys.get(table), previous, name);
     for (const index of state.indexes) {
         if (index.table !== table || index.constraint !== previous) continue;
         index.constraint = name;

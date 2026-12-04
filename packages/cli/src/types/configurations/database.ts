@@ -56,7 +56,7 @@ export type SchemaState = Pick<
     'tables' | 'secured' | 'unprotectedViews' | 'policies' | 'functions' | 'columns'
 > & {
     indexes: Array<TableIndex & { schema: string; table: string; name: string; constraint: string }>;
-    constraints: Map<string, Map<string, ForeignKey>>;
+    foreignKeys: Map<string, Map<string, ForeignKey>>;
     publicCallDefaults: PublicCallDefaults;
 };
 
