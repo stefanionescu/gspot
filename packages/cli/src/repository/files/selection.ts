@@ -79,9 +79,16 @@ export function listCoveredFiles(
     );
 }
 
-export function listCoveredPaths(table: Configuration['files'], paths: string[], scope: CoverageScope): string[] {
+/**
+Build a test of whether a files table covers a path of the scope from the path alone, also for a path that the working
+tree deletes.
+*/
+export function buildCoveredPathMatcher(
+    table: Configuration['files'],
+    scope: CoverageScope,
+): (path: string) => boolean {
     const isCovered = buildCoverageMatcher(table, scope);
-    return paths.filter((path) => isInScope(path, scope.path) && isCovered({ path, tags: listPathTags(path) }));
+    return (path) => isInScope(path, scope.path) && isCovered({ path, tags: listPathTags(path) });
 }
 
 export function listSourcePaths(files: TrackedFile[], endings: readonly string[]): string[] {

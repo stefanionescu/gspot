@@ -11,10 +11,10 @@ import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
 import { SQL_EXTENSION } from '#cli/config/configurations/shared.ts';
-import { listCoveredPaths } from '#cli/repository/files/selection.ts';
 import { parseSqlFile, listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { FROZEN_ALL, FROZEN_NONE } from '#cli/config/settings/tables.ts';
 import type { CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
+import { buildCoveredPathMatcher } from '#cli/repository/files/selection.ts';
 import { readHead, readCommittedTexts } from '#cli/repository/revisions/files.ts';
 import { listNestedScopes, isOutsideChildScopes } from '#cli/repository/scopes.ts';
 import type { Migration, MigrationRead } from '#cli/types/configurations/database.ts';
@@ -163,10 +163,10 @@ export async function readCommittedMigrations(
     const commit = revision === 'HEAD' ? await readHead(session.root, session.cancelSignal) : revision;
     if (commit === undefined) return new Map<string, string>();
     const { scope } = planned;
-    const tables = scope.configurations.flatMap((configuration) =>
+    const matchers = scope.configurations.flatMap((configuration) =>
         configuration.checks
             .filter((check) => check.id === SQUAWK_CHECK)
-            .map((check) => check.files ?? configuration.files),
+            .map((check) => buildCoveredPathMatcher(check.files ?? configuration.files, scope)),
     );
     const children = listNestedScopes(
         session.scopes.map(({ path }) => path),
@@ -179,7 +179,7 @@ export async function readCommittedMigrations(
                 path.endsWith(SQL_EXTENSION) &&
                 !path.endsWith(DOWN_MIGRATION_SUFFIX) &&
                 isOutsideChildScopes(path, children) &&
-                tables.some((table) => listCoveredPaths(table, [path], scope).length > 0),
+                matchers.some((isCovered) => isCovered(path)),
             commit,
             session.cancelSignal,
         ),
