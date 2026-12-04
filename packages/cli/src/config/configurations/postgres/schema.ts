@@ -25,21 +25,6 @@ export const EXPRESSION_KEYWORDS: Readonly<Record<string, string>> = {
     IS_GREATEST: 'greatest',
     IS_LEAST: 'least',
     RowExpr: 'row',
-    SVFOP_CURRENT_CATALOG: 'current_catalog',
-    SVFOP_CURRENT_DATE: 'current_date',
-    SVFOP_CURRENT_ROLE: 'current_role',
-    SVFOP_CURRENT_SCHEMA: 'current_schema',
-    SVFOP_CURRENT_TIME: 'current_time',
-    SVFOP_CURRENT_TIMESTAMP: 'current_timestamp',
-    SVFOP_CURRENT_TIMESTAMP_N: 'current_timestamp',
-    SVFOP_CURRENT_TIME_N: 'current_time',
-    SVFOP_CURRENT_USER: 'current_user',
-    SVFOP_LOCALTIME: 'localtime',
-    SVFOP_LOCALTIMESTAMP: 'localtimestamp',
-    SVFOP_LOCALTIMESTAMP_N: 'localtimestamp',
-    SVFOP_LOCALTIME_N: 'localtime',
-    SVFOP_SESSION_USER: 'session_user',
-    SVFOP_USER: 'user',
 };
 export const FUNCTION_KINDS: ReadonlySet<string> = new Set(['OBJECT_FUNCTION', 'OBJECT_PROCEDURE', 'OBJECT_ROUTINE']);
 // Postgres ends the name that it gives an unnamed index with this suffix.

@@ -23,12 +23,10 @@ or of the operation of a node that stands for several keywords.
 */
 function getCallName(expression: Node): string | undefined {
     const call = findNodeFields(expression, 'FuncCall');
-    // A node holds one key, its kind.
+    // A node holds one entry: its kind, with its fields.
+    const [[kind] = ['']] = Object.entries(expression);
     const operation =
-        findNodeFields(expression, 'A_Expr')?.kind ??
-        findNodeFields(expression, 'MinMaxExpr')?.op ??
-        findNodeFields(expression, 'SQLValueFunction')?.op ??
-        Object.keys(expression).join('');
+        findNodeFields(expression, 'A_Expr')?.kind ?? findNodeFields(expression, 'MinMaxExpr')?.op ?? kind;
     return call === undefined ? EXPRESSION_KEYWORDS[operation] : splitName(qualifyNameList(call.funcname))[1];
 }
 
