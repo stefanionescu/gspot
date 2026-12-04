@@ -7,8 +7,8 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 import {
     ORDER_KEYS,
+    TABLE_DROP_CASES,
     RENAMED_ORDER_KEYS,
-    CASCADE_DROP_CASES,
     COMPOSITE_INDEX_CASES,
 } from '#tests/config/configurations/database/postgres/migrations.ts';
 
@@ -88,8 +88,7 @@ test('the fingerprint of a foreign key follows a renamed table and keeps its col
     expect(findings.map(({ fingerprint }) => fingerprint)).toStrictEqual([...RENAMED_ORDER_KEYS.fingerprints]);
 });
 
-test.each([...CASCADE_DROP_CASES])('$name', async ({ files, fingerprints }) => {
+test.each([...TABLE_DROP_CASES])('$name', async ({ files }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['postgres']), ...files });
-    const findings = await runSandboxCheck(sandbox.path, 'postgres/foreign-key-indexes');
-    expect(findings.map(({ fingerprint }) => fingerprint)).toStrictEqual([...fingerprints]);
+    expect(await runSandboxCheck(sandbox.path, 'postgres/foreign-key-indexes')).toStrictEqual([]);
 });

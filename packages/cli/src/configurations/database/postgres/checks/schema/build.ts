@@ -77,28 +77,27 @@ const applyAlterTable: StatementApplier<'AlterTableStmt'> = (statement, state, m
         if (command.subtype !== undefined) ALTERATIONS[command.subtype]?.(state, at, command);
 };
 
-const DROP_APPLIERS: Partial<
-    Record<string, (state: SchemaState, name: string, names: string[], options: { isCascading: boolean }) => void>
-> = {
+const DROP_APPLIERS: Partial<Record<string, (state: SchemaState, name: string, names: string[]) => void>> = {
     OBJECT_POLICY: dropPolicy,
-    OBJECT_TABLE: (state, name, _names, { isCascading }) => {
+    OBJECT_TABLE: (state, name) => {
         removeTable(state, name);
-        if (isCascading) dropForeignKeys(state, (key) => key.referencedTable === name);
+        // Postgres drops a table that a foreign key references only with CASCADE, which drops that foreign key.
+        dropForeignKeys(state, (key) => key.referencedTable === name);
     },
     OBJECT_VIEW: (state, name) => state.unprotectedViews.delete(name),
-    OBJECT_INDEX: (state, name, _names, options) => {
-        dropIndexes(state, (index) => qualifyName(index.schema, index.name) === name, options);
+    OBJECT_INDEX: (state, name) => {
+        dropIndexes(state, (index) => qualifyName(index.schema, index.name) === name);
     },
 };
 
 const applyDrop: StatementApplier<'DropStmt'> = (statement, state) => {
-    const { removeType: droppedKind = '', behavior } = statement.fields;
+    const { removeType: droppedKind = '' } = statement.fields;
     if (FUNCTION_KINDS.has(droppedKind)) dropFunctions(statement, state);
     else if (droppedKind === 'OBJECT_SCHEMA') dropSchema(statement, state);
     for (const nodeField of listNodeFields(statement.fields.objects, 'List')) {
         const names = listNodeFields(nodeField.items, 'String').map((stringNode) => stringNode.sval ?? '');
         const name = qualifyName(names.at(SCHEMA_NAME_INDEX), names.at(-1));
-        DROP_APPLIERS[droppedKind]?.(state, name, names, { isCascading: behavior === 'DROP_CASCADE' });
+        DROP_APPLIERS[droppedKind]?.(state, name, names);
     }
 };
 

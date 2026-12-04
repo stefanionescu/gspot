@@ -27,8 +27,6 @@ export function addConstraint(state: SchemaState, location: Location, node: Cons
             notNull: [],
             unique: true,
             constraint: name,
-            primary: kind === 'CONSTR_PRIMARY',
-            included: listNodeFields(node.including, 'String').map((stringNode) => stringNode.sval ?? ''),
         });
     }
 }
@@ -36,9 +34,7 @@ export function addConstraint(state: SchemaState, location: Location, node: Cons
 export function dropConstraint(state: SchemaState, at: Location, command: AlterTableCmd): void {
     const name = command.name ?? '';
     state.constraints.get(at.table)?.delete(name);
-    dropIndexes(state, (index) => index.table === at.table && index.constraint === name, {
-        isCascading: command.behavior === 'DROP_CASCADE',
-    });
+    dropIndexes(state, (index) => index.table === at.table && index.constraint === name);
 }
 
 export function renameConstraint(state: SchemaState, table: string, previous: string, name: string): void {

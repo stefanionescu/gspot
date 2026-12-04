@@ -7,161 +7,26 @@ export const CHILD_SCOPE_MIGRATIONS = {
 } as const;
 
 // foreign key indexes
-export const CASCADE_DROP_CASES = [
+export const TABLE_DROP_CASES = [
     {
-        name: 'dropping a key with CASCADE drops the foreign keys that reference its columns',
-        files: {
-            'migrations/1_users.sql': `CREATE TABLE users (id int PRIMARY KEY, email text UNIQUE);
-CREATE TABLE posts (author_id int REFERENCES users, author_email text REFERENCES users (email));
-CREATE TABLE comments (user_id int REFERENCES users (id));
-ALTER TABLE users DROP CONSTRAINT users_pkey CASCADE;
-ALTER TABLE users ADD PRIMARY KEY (id);
-ALTER TABLE posts ADD FOREIGN KEY (author_id) REFERENCES users;
-ALTER TABLE users DROP CONSTRAINT users_email_key CASCADE;
-`,
-        },
-        fingerprints: ['public.posts(author_id)'],
-    },
-    {
-        name: 'dropping a table with CASCADE drops the foreign keys that reference it',
+        name: 'dropping a table drops the foreign keys that reference it',
         files: {
             'migrations/1_users.sql': `CREATE TABLE users (id int PRIMARY KEY);
 CREATE TABLE posts (author_id int REFERENCES users (id));
-DROP TABLE users CASCADE;
-CREATE TABLE users (id int PRIMARY KEY);
-ALTER TABLE posts ADD FOREIGN KEY (author_id) REFERENCES users (id);
+DROP TABLE users;
 `,
         },
-        fingerprints: ['public.posts(author_id)'],
     },
     {
-        name: 'a foreign key follows the renamed table and columns that it references, so CASCADE still drops it',
+        name: 'a foreign key follows the renamed table that it references, so dropping that table drops it',
         files: {
-            'migrations/1_users.sql': `CREATE TABLE users (id int UNIQUE);
-CREATE TABLE posts (author_id int REFERENCES users (id));
-CREATE TABLE teams (id int PRIMARY KEY);
+            'migrations/1_teams.sql': `CREATE TABLE teams (id int PRIMARY KEY);
 CREATE TABLE members (team_id int REFERENCES teams);
-ALTER TABLE users RENAME COLUMN id TO user_id;
-ALTER TABLE users RENAME TO accounts;
-ALTER TABLE teams SET SCHEMA app;
-ALTER TABLE accounts DROP CONSTRAINT users_id_key CASCADE;
-DROP TABLE app.teams CASCADE;
+ALTER TABLE teams RENAME TO squads;
+ALTER TABLE squads SET SCHEMA app;
+DROP TABLE app.squads;
 `,
         },
-        fingerprints: [],
-    },
-    {
-        name: 'dropping a primary key column with CASCADE drops the foreign keys that reference it',
-        files: {
-            'migrations/1_users.sql': `CREATE TABLE users (id int PRIMARY KEY);
-CREATE TABLE posts (author_id int REFERENCES users (id));
-ALTER TABLE users DROP COLUMN id CASCADE;
-ALTER TABLE users ADD COLUMN id int PRIMARY KEY;
-ALTER TABLE posts ADD FOREIGN KEY (author_id) REFERENCES users (id);
-`,
-        },
-        fingerprints: ['public.posts(author_id)'],
-    },
-    {
-        name: 'dropping a unique column with CASCADE drops the foreign keys that reference it',
-        files: {
-            'migrations/1_users.sql': `CREATE TABLE users (id int PRIMARY KEY, email text UNIQUE);
-CREATE TABLE posts (author_email text REFERENCES users (email));
-ALTER TABLE users DROP COLUMN email CASCADE;
-ALTER TABLE users ADD COLUMN email text UNIQUE;
-ALTER TABLE posts ADD FOREIGN KEY (author_email) REFERENCES users (email);
-`,
-        },
-        fingerprints: ['public.posts(author_email)'],
-    },
-    {
-        name: 'dropping a primary key column with CASCADE drops a foreign key of the same table that references it',
-        files: {
-            'migrations/1_nodes.sql': `CREATE TABLE nodes (id int PRIMARY KEY, parent_id int REFERENCES nodes);
-ALTER TABLE nodes DROP COLUMN id CASCADE;
-ALTER TABLE nodes ADD COLUMN id int PRIMARY KEY;
-ALTER TABLE nodes ADD FOREIGN KEY (parent_id) REFERENCES nodes;
-`,
-        },
-        fingerprints: ['public.nodes(parent_id)'],
-    },
-    {
-        name: 'dropping a unique index with CASCADE drops the foreign keys that reference its columns, and dropping an index that is not unique keeps them',
-        files: {
-            'migrations/1_users.sql': `CREATE TABLE users (id int PRIMARY KEY, email text);
-CREATE UNIQUE INDEX users_email_index ON users (email);
-CREATE INDEX users_id_index ON users (id);
-CREATE TABLE posts (author_id int REFERENCES users (id), author_email text REFERENCES users (email));
-DROP INDEX users_id_index CASCADE;
-DROP INDEX users_email_index CASCADE;
-CREATE UNIQUE INDEX users_email_index ON users (email);
-ALTER TABLE posts ADD FOREIGN KEY (author_email) REFERENCES users (email);
-`,
-        },
-        fingerprints: ['public.posts(author_id)', 'public.posts(author_email)'],
-    },
-    {
-        name: 'dropping a partial unique index with CASCADE keeps the foreign keys, which reference a full one',
-        files: {
-            'migrations/1_users.sql': `CREATE TABLE users (id int PRIMARY KEY, email text UNIQUE);
-CREATE UNIQUE INDEX users_email_present ON users (email) WHERE email IS NOT NULL;
-CREATE TABLE posts (author_email text REFERENCES users (email));
-DROP INDEX users_email_present CASCADE;
-ALTER TABLE posts ADD FOREIGN KEY (author_email) REFERENCES users (email);
-`,
-        },
-        fingerprints: ['public.posts(author_email)'],
-    },
-    {
-        name: 'dropping the predicate column of a partial unique index with CASCADE keeps the foreign keys',
-        files: {
-            'migrations/1_users.sql': `CREATE TABLE users (id int PRIMARY KEY, email text UNIQUE, name text);
-CREATE UNIQUE INDEX users_named_email ON users (email) WHERE name IS NOT NULL;
-CREATE TABLE posts (author_email text REFERENCES users (email));
-ALTER TABLE users DROP COLUMN name CASCADE;
-ALTER TABLE posts ADD FOREIGN KEY (author_email) REFERENCES users (email);
-`,
-        },
-        fingerprints: ['public.posts(author_email)'],
-    },
-    {
-        name: 'dropping an INCLUDE column of a unique index with CASCADE drops the index and its foreign keys',
-        files: {
-            'migrations/1_users.sql': `CREATE TABLE users (id int PRIMARY KEY, email text, note text);
-CREATE UNIQUE INDEX users_email_index ON users (email) INCLUDE (note);
-CREATE TABLE posts (author_email text REFERENCES users (email));
-ALTER TABLE users RENAME COLUMN note TO remark;
-ALTER TABLE users DROP COLUMN remark CASCADE;
-CREATE UNIQUE INDEX users_email_index ON users (email);
-ALTER TABLE posts ADD FOREIGN KEY (author_email) REFERENCES users (email);
-`,
-        },
-        fingerprints: ['public.posts(author_email)'],
-    },
-    {
-        name: 'dropping an INCLUDE column of a primary key with CASCADE drops the key and its foreign keys',
-        files: {
-            'migrations/1_users.sql': `CREATE TABLE users (id int, note text, PRIMARY KEY (id) INCLUDE (note));
-CREATE TABLE posts (author_id int REFERENCES users);
-ALTER TABLE users DROP COLUMN note CASCADE;
-ALTER TABLE users ADD PRIMARY KEY (id);
-ALTER TABLE posts ADD FOREIGN KEY (author_id) REFERENCES users;
-`,
-        },
-        fingerprints: ['public.posts(author_id)'],
-    },
-    {
-        name: 'renaming the index of a key renames the key, so dropping the key by its new name still cascades',
-        files: {
-            'migrations/1_users.sql': `CREATE TABLE users (id int PRIMARY KEY);
-CREATE TABLE posts (author_id int REFERENCES users);
-ALTER INDEX users_pkey RENAME TO users_pk;
-ALTER TABLE users DROP CONSTRAINT users_pk CASCADE;
-ALTER TABLE users ADD PRIMARY KEY (id);
-ALTER TABLE posts ADD FOREIGN KEY (author_id) REFERENCES users;
-`,
-        },
-        fingerprints: ['public.posts(author_id)'],
     },
 ] as const;
 export const COMPOSITE_INDEX_CASES = [

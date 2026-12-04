@@ -30,13 +30,7 @@ export type Migration = {
 // The not-null columns are those that the predicate of a partial index tests with IS NOT NULL. A full index has none.
 export type TableIndex = { columns: string[]; notNull: string[]; unique: boolean };
 
-// A foreign key that names no referenced columns references the primary key of the referenced table.
-export type ForeignKey = SourceStatement & {
-    table: string;
-    columns: string[];
-    referencedTable: string;
-    referencedColumns: string[];
-};
+export type ForeignKey = SourceStatement & { table: string; columns: string[]; referencedTable: string };
 
 export type Schema = {
     tables: Map<string, SourceStatement>;
@@ -58,17 +52,7 @@ export type SchemaState = Pick<
     Schema,
     'tables' | 'secured' | 'unprotectedViews' | 'policies' | 'functions' | 'columns'
 > & {
-    // The included columns are those of an INCLUDE clause. Dropping one drops the index, but no lookup can use them.
-    indexes: Array<
-        TableIndex & {
-            schema: string | undefined;
-            table: string;
-            name: string;
-            constraint: string;
-            primary: boolean;
-            included: string[];
-        }
-    >;
+    indexes: Array<TableIndex & { schema: string | undefined; table: string; name: string; constraint: string }>;
     constraints: Map<string, Map<string, ForeignKey>>;
     publicCallDefaults: PublicCallDefaults;
 };

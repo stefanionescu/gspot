@@ -2,7 +2,6 @@ import type { Node, Constraint } from '@pgsql/types';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import { qualifyName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import type { SchemaState, StatementApplier } from '#cli/types/configurations/database.ts';
-import { dropForeignKeys } from '#cli/configurations/database/postgres/checks/schema/foreign-keys.ts';
 
 function listConjuncts(predicate: Node): Node[] {
     const joined = findNodeFields(predicate, 'BoolExpr');
@@ -38,8 +37,6 @@ export const applyCreateIndex: StatementApplier<'IndexStmt'> = (statement, state
         notNull,
         unique: statement.fields.unique === true,
         constraint: '',
-        primary: false,
-        included: listNodeFields(statement.fields.indexIncludingParams, 'IndexElem').map((column) => column.name ?? ''),
     });
 };
 
@@ -50,30 +47,10 @@ export function adoptIndex(state: SchemaState, table: string, node: Constraint):
     if (index === undefined) return;
     index.name = node.conname ?? index.name;
     index.constraint = index.name;
-    index.primary = node.contype === 'CONSTR_PRIMARY';
 }
 
-// Dropping a unique index with CASCADE drops the foreign keys that reference its columns, and when it is the primary key,
-// those that name no columns. No foreign key references a partial index.
-export function dropIndexes(
-    state: SchemaState,
-    isDropped: (index: SchemaState['indexes'][number]) => boolean,
-    { isCascading }: { isCascading: boolean },
-): void {
-    const dropped = state.indexes.filter((index) => isDropped(index));
-    state.indexes = state.indexes.filter((index) => !dropped.includes(index));
-    if (!isCascading) return;
-    dropForeignKeys(state, (key) =>
-        dropped.some(
-            (index) =>
-                index.unique &&
-                index.notNull.length === 0 &&
-                key.referencedTable === index.table &&
-                (key.referencedColumns.length === 0
-                    ? index.primary
-                    : new Set(index.columns).symmetricDifference(new Set(key.referencedColumns)).size === 0),
-        ),
-    );
+export function dropIndexes(state: SchemaState, isDropped: (index: SchemaState['indexes'][number]) => boolean): void {
+    state.indexes = state.indexes.filter((index) => !isDropped(index));
 }
 
 export function renameIndex(state: SchemaState, previous: string, name: string): void {
