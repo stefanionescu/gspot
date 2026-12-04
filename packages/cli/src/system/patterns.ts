@@ -12,17 +12,20 @@ import {
 
 const matcherCache = new Map<string, (path: string) => boolean>();
 
-export function buildPathMatcher(patterns: string[]): (path: string) => boolean {
-    const key = JSON.stringify(patterns);
+export function buildPathMatcher(
+    patterns: string[],
+    { dot = true }: { dot?: boolean } = {},
+): (path: string) => boolean {
+    const key = JSON.stringify([dot, patterns]);
     const cached = matcherCache.get(key);
     if (cached) return cached;
     const included = includeFolderContents(patterns);
     const includes = included
         .filter((pattern) => !GLOB_EXCLUSION.test(pattern))
-        .map((pattern) => new RegExp(picomatch.makeRe(pattern, { dot: true }).source, 's'));
+        .map((pattern) => new RegExp(picomatch.makeRe(pattern, { dot }).source, 's'));
     const excludes = included
         .filter((pattern) => GLOB_EXCLUSION.test(pattern))
-        .map((pattern) => new RegExp(picomatch.makeRe(pattern.slice(1), { dot: true }).source, 's'));
+        .map((pattern) => new RegExp(picomatch.makeRe(pattern.slice(1), { dot }).source, 's'));
     const isMatch = (path: string): boolean =>
         includes.some((pattern) => pattern.test(path)) && excludes.every((pattern) => !pattern.test(path));
     matcherCache.set(key, isMatch);

@@ -105,4 +105,13 @@ export const UNMATCHED_PATH_CASES = [
             ['.reports/unused.json', '[[ignore]]'],
         ],
     },
+    {
+        name: 'an import rule path that matches only names that start with a dot',
+        files: { 'tools/.config/lint.sh': 'echo lint\n', 'src/kept.txt': 'kept\n' },
+        settings: {
+            configurations: ['bash'],
+            import_rule: [{ name: 'tools', paths: ['tools/**', 'tools/.config/**'] }],
+        },
+        unmatched: [['tools/**', '[[import_rule]]']],
+    },
 ] as const;

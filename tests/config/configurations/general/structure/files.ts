@@ -17,6 +17,12 @@ from unrelated import getenv as other
 fifth = other("KEY")
 `;
 
+// import rules
+export const CATCH_ALL_RULE_TABLES = `[[import_rule]]
+name = "all"
+paths = ["**"]
+`;
+
 // lone files
 export const ROUTE_FILE_CASES = [
     {

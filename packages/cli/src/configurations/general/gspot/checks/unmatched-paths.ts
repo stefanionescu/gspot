@@ -44,9 +44,9 @@ function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFin
             keys: [],
             names: [],
         });
-        // An import rule owns files, not folders, so a path of one must match a tracked file.
+        // An import rule owns files, not folders, and its paths skip names that start with a dot, as in its lookup.
         const isUnmatched = ({ selector, isRule }: (typeof sources)[number]): boolean => {
-            const isMatched = buildPathMatcher([selector.replace(GLOB_EXCLUSION, '')]);
+            const isMatched = buildPathMatcher([selector.replace(GLOB_EXCLUSION, '')], { dot: !isRule });
             const paths = isRule ? trackedPaths : repositoryPaths;
             return paths.every((path) => !isMatched(path));
         };
