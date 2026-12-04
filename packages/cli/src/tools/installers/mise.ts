@@ -32,9 +32,11 @@ import {
     MISE_CHECKSUM_PATTERN,
     MISE_LOCK_ENVIRONMENT,
     MISE_RELEASE_PROTOCOL,
+    MISE_CHECKSUM_MISMATCH,
     MISE_INSTALL_ARGUMENTS,
     MISE_LOCKED_ENVIRONMENT,
     MISE_BIN_PATHS_ARGUMENTS,
+    CHECKSUM_MISMATCH_MESSAGE,
     MISE_CEILING_PATHS_VARIABLE,
     MISE_TRUSTED_PATHS_VARIABLE,
 } from '#cli/config/tools/mise.ts';
@@ -60,6 +62,17 @@ function isGithubLimit(result: Pick<SpawnResult, 'stdout' | 'stderr'>): boolean 
     return GITHUB_RATE_LIMIT.test(`${result.stdout}\n${result.stderr}`);
 }
 
+/**
+Pick the advice that follows the output of a failed mise install. The output names the address and both checksums of a
+mismatch, so the advice only says what to do next.
+*/
+function selectInstallAdvice(result: Pick<SpawnResult, 'stdout' | 'stderr'>): string {
+    if (isGithubLimit(result)) return GITHUB_TOKEN_MESSAGE;
+    return MISE_CHECKSUM_MISMATCH.test(`${result.stdout}\n${result.stderr}`)
+        ? CHECKSUM_MISMATCH_MESSAGE
+        : NETWORK_ADVICE;
+}
+
 function getMiseProject(install: ToolInstall): GeneratedFile {
     const [project] = install.generated.files.filter(({ path }) => path === GSPOT_PATHS.miseProject) as [GeneratedFile];
     return project;
@@ -74,7 +87,7 @@ async function runMiseInstall(install: ToolInstall, command: string[]): Promise<
         env: { ...MISE_LOCKED_ENVIRONMENT, ...trust.variables },
         step: `installing mise tools from ${GSPOT_PATHS.miseProject}`,
         name: `The command ${command.join(' ')}`,
-        readAdvice: (result) => (isGithubLimit(result) ? GITHUB_TOKEN_MESSAGE : NETWORK_ADVICE),
+        readAdvice: selectInstallAdvice,
     });
 }
 

@@ -11,14 +11,15 @@ import { parse, stringify } from '@decimalturn/toml-patch';
 import { captureRejection } from '#tests/setup/matchers.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { NETWORK_ADVICE } from '#cli/config/tools/installers.ts';
+import { CHECKSUM_MISMATCH_OUTPUT } from '#tests/config/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import type { Session, MiseToolPin, ToolInstall } from '#cli/types/tools.ts';
-import { GITHUB_TOKEN_MESSAGE, MISE_PROJECT_MESSAGE } from '#cli/config/tools/mise.ts';
 import { buildToolLockfiles, buildSandboxToolInstall } from '#tests/setup/cli/tools.ts';
 import { installMiseTools, reinstallMiseTools, isMiseLockfileFresh } from '#cli/tools/installers/mise.ts';
+import { GITHUB_TOKEN_MESSAGE, MISE_PROJECT_MESSAGE, CHECKSUM_MISMATCH_MESSAGE } from '#cli/config/tools/mise.ts';
 
 async function openMiseInstall(root: string): Promise<{ session: Session; install: ToolInstall }> {
     const session = await openSession(root);
@@ -228,6 +229,22 @@ test('a GitHub limit named before the output is cut names the token, and not the
     });
     const { message } = await captureRejection(installMiseTools(install));
     expect(message).toContain(GITHUB_TOKEN_MESSAGE);
+    expect(message).not.toContain(NETWORK_ADVICE);
+});
+
+test('a checksum mismatch keeps the address and both checksums that mise prints, then names a rerun', async () => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['spelling']) });
+    const { session, install } = await openMiseInstall(sandbox.path);
+    const project = install.generated.files.find(({ path }) => path === GSPOT_PATHS.miseProject)!;
+    await createFileTree(sandbox.path, {
+        [project.path]: project.content,
+        [GSPOT_PATHS.miseLockfile]: buildToolLockfiles(session.toolConfigurations)[GSPOT_PATHS.miseLockfile]!,
+    });
+    using _commands = fakeCommands('mise', () =>
+        Promise.resolve(buildProcessResult({ code: 1, stderr: CHECKSUM_MISMATCH_OUTPUT })),
+    );
+    const { message } = await captureRejection(installMiseTools(install));
+    expect(message).toEndWith(`${CHECKSUM_MISMATCH_OUTPUT.trim()}\n${CHECKSUM_MISMATCH_MESSAGE}`);
     expect(message).not.toContain(NETWORK_ADVICE);
 });
 

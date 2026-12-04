@@ -2,9 +2,12 @@ import { MISE_PROGRAM } from '#cli/config/system.ts';
 import { MISE_LOCKFILE, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 
 // mise install
+export const CHECKSUM_MISMATCH_MESSAGE =
+    'A downloaded file does not match the checksum that gspot pins. Run gspot install again; mise downloads the file again. If it fails again with mise 2026.12.0 or later, report the tool to gspot, and keep the checksum.';
 export const GITHUB_RATE_LIMIT = /rate limit|No lockfile URL found/iu;
 export const GITHUB_TOKEN_MESSAGE =
     'GitHub limits the release lookups of mise without a token. Set GITHUB_TOKEN to a GitHub token, then run gspot install again.';
+export const MISE_CHECKSUM_MISMATCH = /Checksum mismatch for file/u;
 export const MISE_CHECKSUM_PATTERN = /^(?:sha256|blake3):[a-f0-9]{64}$/u;
 export const MISE_FORCE_FLAG = '--force';
 export const MISE_INSTALL_ARGUMENTS = [MISE_PROGRAM, 'install'] as const;
