@@ -1,7 +1,7 @@
 import { listIgnores } from '#cli/settings/tables.ts';
 import { GLOB_EXCLUSION } from '#cli/config/system.ts';
+import type { ScopeSettings } from '#cli/types/settings.ts';
 import { isAnchoredPattern } from '#cli/repository/files/gitignore.ts';
-import type { IgnoreRecord, ScopeSettings } from '#cli/types/settings.ts';
 import type { IgnoreSection, PlannedConfig } from '#cli/types/configurations/shared.ts';
 
 export function convertToGlob(pattern: string): string {
@@ -26,18 +26,19 @@ export function listPlannedIgnoreSections(planned: PlannedConfig, checkId: strin
 }
 
 /**
-Leave out each [[ignore]] record with an exclusion path, for a config that cannot state such an exception, such as a
-Ruff exclude. The tool then reads the files of the record, and gspot's matcher drops its findings after the run. A
-section that no record wrote, such as the patterns of .gitignore, stays.
+Tell whether the paths of an [[ignore]] record put a file back. An extglob such as !(generated)/** puts none back.
 */
-export function removeExclusionIgnores<Ignore extends IgnoreRecord | IgnoreSection>(
-    ignores: readonly Ignore[],
-): Ignore[] {
-    return ignores.filter((ignore) => {
-        const isRecord = !('patterns' in ignore) || ignore.key === 'settings';
-        const paths = 'patterns' in ignore ? ignore.patterns : (ignore.paths ?? []);
-        return !isRecord || !paths.some((path) => GLOB_EXCLUSION.test(path));
-    });
+export function hasExclusionPath(paths: readonly string[]): boolean {
+    return paths.some((path) => GLOB_EXCLUSION.test(path));
+}
+
+/**
+Leave out each section of an [[ignore]] record with an exclusion path, for a config that cannot state such an
+exception, such as a Ruff exclude. The tool then reads the files of the record, and gspot's matcher drops its findings
+after the run. A section that no record wrote, such as the patterns of .gitignore, stays.
+*/
+export function removeExclusionIgnores(sections: readonly IgnoreSection[]): IgnoreSection[] {
+    return sections.filter((section) => section.key !== 'settings' || !hasExclusionPath(section.patterns));
 }
 
 export function keepFirstPatterns(sections: IgnoreSection[]): IgnoreSection[] {

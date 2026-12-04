@@ -14,8 +14,13 @@ import { readPyproject } from '#cli/configurations/language/python/pyproject.ts'
 import { isInScope, joinScope, listNestedScopes } from '#cli/repository/scopes.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { getLimit, getTable, listIgnores, selectFormat, listIgnoredRules } from '#cli/settings/tables.ts';
-import { convertToGlobs, removeExclusionIgnores, listCheckIgnoreSections } from '#cli/configurations/ignores.ts';
 
+import {
+    convertToGlobs,
+    hasExclusionPath,
+    removeExclusionIgnores,
+    listCheckIgnoreSections,
+} from '#cli/configurations/ignores.ts';
 import {
     RUFF_CHECK,
     RUFF_ISORT,
@@ -122,8 +127,10 @@ function buildRuffFile(planned: PlannedConfig): string {
             [...RUFF_CONSOLE_RULES],
         ]),
     ]);
-    const pathRules = removeExclusionIgnores(listIgnores(planned.scope.settings, { id: RUFF_CHECK })).flatMap(
-        ({ rule, paths }) => (rule === undefined || paths === undefined ? [] : paths.map((path) => ({ path, rule }))),
+    const pathRules = listIgnores(planned.scope.settings, { id: RUFF_CHECK }).flatMap(({ rule, paths }) =>
+        rule === undefined || paths === undefined || hasExclusionPath(paths)
+            ? []
+            : paths.map((path) => ({ path, rule })),
     );
     for (const { path, rule } of pathRules) {
         const target = `${pythonScopePath}/${relative(planned.scope.path, path)}`;
