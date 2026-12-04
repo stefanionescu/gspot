@@ -11,14 +11,17 @@ test('JSX text is not an environment read and destructuring records the original
     expect(reads.map(({ key }) => key)).toStrictEqual(['API_KEY']);
 });
 
-test('component JSX script blocks preserve their environment read locations', async () => {
-    const reads = await listJavascriptEnvironmentReads(
-        'App.vue',
-        '<p>process.env.FAKE</p>\n<script lang="tsx">const x = <p>process.env.TEXT</p>;\nconst y = process.env.ACTUAL;\n</script>',
-        [],
-    );
-    expect(reads.map(({ key, line }) => ({ key, line }))).toStrictEqual([{ key: 'ACTUAL', line: 3 }]);
-});
+test.each(['App.vue', 'App.VUE'])(
+    'the JSX script blocks of %s preserve their environment read locations',
+    async (path) => {
+        const reads = await listJavascriptEnvironmentReads(
+            path,
+            '<p>process.env.FAKE</p>\n<script lang="tsx">const x = <p>process.env.TEXT</p>;\nconst y = process.env.ACTUAL;\n</script>',
+            [],
+        );
+        expect(reads.map(({ key, line }) => ({ key, line }))).toStrictEqual([{ key: 'ACTUAL', line: 3 }]);
+    },
+);
 
 test.each([
     ['process.env.ALPHA', 'ALPHA'],

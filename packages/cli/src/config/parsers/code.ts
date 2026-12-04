@@ -150,7 +150,7 @@ export const TAG_GRAMMARS: Readonly<Record<string, (typeof GRAMMAR_NAMES)[number
 // javascript
 export const ASTRO_EXTENSION = '.astro';
 export const ASTRO_FRONT_MATTER = /^\u{FEFF}?---[\t ]*\r?\n((?:[^\n]*\n)*?)---[\t ]*(?:\r?\n|$)/u;
-export const COMPONENT_EXTENSION = /\.(?:vue|svelte|astro)$/u;
+export const COMPONENT_EXTENSION = /\.(?:vue|svelte|astro)$/iu;
 export const SCRIPT_LANGUAGE_ATTRIBUTE = /\blang\s*=\s*["'](?<language>[^"']+)["']/u;
 export const TSX_LANGUAGES: readonly string[] = ['jsx', 'tsx', 'mtsx'];
 

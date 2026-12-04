@@ -16,12 +16,12 @@ test.each(COMMENT_BOUNDARIES.map(([label, path, source, line, tags]) => ({ label
     },
 );
 
-test.each([...COMPONENT_SCRIPT_COMMENTS])(
-    'component comments keep script and markup positions in $path',
-    async ({ path, source, lines }) => {
-        expect(await listMarkedLines(path, source, [])).toStrictEqual([...lines]);
-    },
-);
+test.each([
+    ...COMPONENT_SCRIPT_COMMENTS,
+    ...COMPONENT_SCRIPT_COMMENTS.map((sample) => ({ ...sample, path: sample.path.toUpperCase() })),
+])('component comments keep script and markup positions in $path', async ({ path, source, lines }) => {
+    expect(await listMarkedLines(path, source, [])).toStrictEqual([...lines]);
+});
 
 test('MDX recognizes expression and HTML comments without reading comments from exported strings or code', async () => {
     const comments = await parseComments(

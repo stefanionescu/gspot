@@ -1,4 +1,5 @@
 import type { Node } from 'web-tree-sitter';
+import { extractExtension } from '#cli/system/paths.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
 import type { ComponentScript } from '#cli/types/parsers.ts';
 import { blankText, replaceRanges } from '#cli/system/text/positions.ts';
@@ -31,7 +32,7 @@ export async function parseComponentSources(
     path: string,
 ): Promise<{ markup: string; scripts: ComponentScript[] }> {
     const masked = blankText(text);
-    const front = path.endsWith(ASTRO_EXTENSION) ? ASTRO_FRONT_MATTER.exec(text) : null;
+    const front = extractExtension(path) === ASTRO_EXTENSION ? ASTRO_FRONT_MATTER.exec(text) : null;
     const markup = front === null ? text : masked.slice(0, front[0].length) + text.slice(front[0].length);
     using tree = await parseSource('html', markup);
     const scripts = tree.rootNode
