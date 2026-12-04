@@ -16,6 +16,7 @@ import {
     PATH_IGNORE,
     EXPLAIN_SETTINGS,
     SYNTAX_CHECK_TABLES,
+    SUBFOLDER_UNDO_CASES,
     UNKNOWN_SUBJECT_CASES,
 } from '#tests/config/commands/lookup.ts';
 
@@ -214,29 +215,24 @@ test('explain names the ignores of a check and the removals of a configuration, 
     );
 });
 
-test('the undo command of an ignore, printed in a subfolder, removes the ignore from there', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['bash'], {
-            tables: [
-                '[[ignore]]',
-                'check = "bash/shellcheck"',
-                'paths = ["scripts/entry.sh"]',
-                'reason = "The script splits words on purpose."',
-                '',
-            ].join('\n'),
-        }),
-        'scripts/entry.sh': CLEAN_BASH_SCRIPT,
-    });
-    const folder = join(sandbox.path, 'scripts');
-    const explained = await runGspot(folder, ['explain', 'bash/shellcheck', '--json']);
-    const { ignores } = JSON.parse(explained.stdout) as { ignores: Array<{ command: string }> };
-    const command = ignores[0]?.command ?? '';
-    expect(command).toBe('gspot unignore bash/shellcheck --paths entry.sh');
-    const parsed = await parseBashScript(command);
-    const removed = await runGspot(folder, parsed.commands[0]!.arguments as string[]);
-    expect(removed.code, removed.stdout + removed.stderr).toBe(0);
-    expect(await readFile(join(sandbox.path, 'gspot.toml'), 'utf8')).not.toContain('[[ignore]]');
-});
+test.each(SUBFOLDER_UNDO_CASES)(
+    'the undo command $undo, printed in a subfolder, removes the ignore from there',
+    async ({ tables, undo }) => {
+        await using sandbox = await createGitSandbox({
+            'gspot.toml': buildSandboxSettings(['bash'], { tables }),
+            'scripts/entry.sh': CLEAN_BASH_SCRIPT,
+        });
+        const folder = join(sandbox.path, 'scripts');
+        const explained = await runGspot(folder, ['explain', 'bash/shellcheck', '--json']);
+        const { ignores } = JSON.parse(explained.stdout) as { ignores: Array<{ command: string }> };
+        const command = ignores[0]?.command ?? '';
+        expect(command).toBe(undo);
+        const parsed = await parseBashScript(command);
+        const removed = await runGspot(folder, parsed.commands[0]!.arguments as string[]);
+        expect(removed.code, removed.stdout + removed.stderr).toBe(0);
+        expect(await readFile(join(sandbox.path, 'gspot.toml'), 'utf8')).not.toContain('[[ignore]]');
+    },
+);
 
 test.each([
     { commandArguments: ['explain', 'gspot/weakenings'] },

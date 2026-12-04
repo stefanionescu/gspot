@@ -34,6 +34,30 @@ test('repeated --paths keeps commas literal and leaves the following check posit
 });
 
 test.each([
+    { folder: '.', written: '!(generated)/**' },
+    { folder: 'src', written: 'src/!(generated)/**' },
+])(
+    'ignore run in $folder reads an extglob path that starts with !( as a glob there, not as an exclusion',
+    async ({ folder, written }) => {
+        await using sandbox = await createGitSandbox({
+            'gspot.toml': buildSandboxSettings([]),
+            'src/notes/input.txt': 'Input.\n',
+        });
+        const ignored = await runGspot(join(sandbox.path, folder), [
+            'ignore',
+            'structure/lone-files',
+            '--paths',
+            '!(generated)/**',
+            '--reason',
+            'These samples deliberately contain one file each.',
+        ]);
+        expect(ignored.code, ignored.stdout + ignored.stderr).toBe(0);
+        const saved = parse(await readFile(join(sandbox.path, 'gspot.toml'), 'utf8')) as TomlTable;
+        expect(saved['ignore']).toMatchObject([{ check: 'structure/lone-files', paths: [written] }]);
+    },
+);
+
+test.each([
     {
         path: 'bash/shellcheck',
         message: '--paths bash/shellcheck names a check. Give the check as a positional argument.',

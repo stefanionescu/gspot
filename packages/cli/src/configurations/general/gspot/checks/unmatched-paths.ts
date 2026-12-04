@@ -1,4 +1,5 @@
 import type { Session } from '#cli/types/tools.ts';
+import { GLOB_EXCLUSION } from '#cli/config/system.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { includeParentFolders } from '#cli/system/paths.ts';
 import { findSettingLine } from '#cli/settings/toml/text.ts';
@@ -11,14 +12,14 @@ import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import type { PathVisitor, SettingLocation } from '#cli/types/settings.ts';
 import { scopeSchema, settingsSchema } from '#cli/schemas/settings/file.ts';
 import { mapSettingPaths, joinScopeSelector } from '#cli/settings/values/paths.ts';
-import { GSPOT_RULES, BRACKET_HELP, NEGATED_PATTERN, UNESCAPED_BRACKET } from '#cli/config/configurations/gspot.ts';
+import { GSPOT_RULES, BRACKET_HELP, UNESCAPED_BRACKET } from '#cli/config/configurations/gspot.ts';
 
 /**
 Name the scope-relative form of a pattern that starts at the repository root. The pattern qualifies only when it
 matches a tracked path from the root, so a pattern with a plain typo keeps the short message.
 */
 function formatScopeHelp(pattern: string, scopePath: string, repositoryPaths: readonly string[]): string {
-    const fromRoot = pattern.replace(NEGATED_PATTERN, '');
+    const fromRoot = pattern.replace(GLOB_EXCLUSION, '');
     if (scopePath === '' || !fromRoot.startsWith(`${scopePath}/`)) return '';
     const isMatched = buildPathMatcher([fromRoot]);
     if (!repositoryPaths.some((repositoryPath) => isMatched(repositoryPath))) return '';
@@ -44,7 +45,7 @@ function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFin
         });
         const unmatched = new Set(
             [...new Set(sources.map(({ selector }) => selector))].filter((selector) => {
-                const isMatched = buildPathMatcher([selector.replace(NEGATED_PATTERN, '')]);
+                const isMatched = buildPathMatcher([selector.replace(GLOB_EXCLUSION, '')]);
                 return repositoryPaths.every((repositoryPath) => !isMatched(repositoryPath));
             }),
         );

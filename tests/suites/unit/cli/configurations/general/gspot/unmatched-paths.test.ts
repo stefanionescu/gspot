@@ -5,7 +5,11 @@ import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { TERMS_SOURCE } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { UNMATCHED_PATH_CASES } from '#tests/config/configurations/general/gspot/unmatched-paths.ts';
+
+import {
+    UNMATCHED_PATH_CASES,
+    EXTGLOB_SCOPE_TABLES,
+} from '#tests/config/configurations/general/gspot/unmatched-paths.ts';
 
 test.each([...UNMATCHED_PATH_CASES])(
     'gspot/unmatched-paths reports each setting path without a tracked match: $name',
@@ -70,6 +74,29 @@ test('a scope pattern that starts at the repository root names its scope-relativ
         'api/api/functions/*/index.js under scope.0.javascript.entry_files matches no tracked file or folder. A path in a [[scope]] table is relative to that scope, so write "functions/*/index.js".',
         'api/api/absent/*.js under scope.0.javascript.entry_files matches no tracked file or folder.',
     ]);
+});
+
+test('an extglob path that starts with !( is a glob, not a negation', async () => {
+    const tables = stringify({ format: { override: [{ paths: ['!(generated)/**'], quotes: 'single' }] } });
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['format'], { level: 'all', tables }),
+        'src/kept.txt': 'kept\n',
+    });
+    commitAll(sandbox.path);
+    expect(await runSandboxCheck(sandbox.path, 'gspot/unmatched-paths')).toStrictEqual([]);
+});
+
+test('an extglob path that starts with !( in a scope table is a glob under the scope folder', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['format'], {
+            level: 'all',
+            scopes: [{ path: 'app' }],
+            tables: EXTGLOB_SCOPE_TABLES,
+        }),
+        'app/src/kept.txt': 'kept\n',
+    });
+    commitAll(sandbox.path);
+    expect(await runSandboxCheck(sandbox.path, 'gspot/unmatched-paths')).toStrictEqual([]);
 });
 
 test('a negated path that names an existing file is matched', async () => {

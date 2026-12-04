@@ -1,6 +1,7 @@
 import { GspotError } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
+import { GLOB_EXCLUSION } from '#cli/config/system.ts';
 import { findToolName } from '#cli/manifests/tools.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
 import { mergeIgnore } from '#cli/settings/toml/edit.ts';
@@ -53,7 +54,7 @@ function assertNoCheckPaths(context: EditContext, paths: string[]): void {
 
 function assertSelectorsMatch(context: EditContext, selectors: string[]): void {
     for (const selector of selectors) {
-        const path = selector.startsWith('!') ? selector.slice(1) : selector;
+        const path = selector.replace(GLOB_EXCLUSION, '');
         const isMatched = buildPathMatcher([path]);
         if (
             context.listing.files.every(

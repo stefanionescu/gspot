@@ -80,6 +80,24 @@ rule = "${PATH_IGNORE.rule}"
 paths = ["api/build.sh"]
 reason = "${PATH_IGNORE.reason}"
 `;
+export const SUBFOLDER_UNDO_CASES = [
+    {
+        tables: `[[ignore]]
+check = "bash/shellcheck"
+paths = ["scripts/entry.sh"]
+reason = "The script splits words on purpose."
+`,
+        undo: 'gspot unignore bash/shellcheck --paths entry.sh',
+    },
+    {
+        tables: `[[ignore]]
+check = "bash/shellcheck"
+paths = ["!(generated)/**"]
+reason = "The script splits words on purpose."
+`,
+        undo: "gspot unignore bash/shellcheck --paths '../!(generated)/**'",
+    },
+];
 export const SYNTAX_CHECK_TABLES = `[[command_check]]
 id = "project/syntax"
 command = ["bash", "-n", "{files}"]

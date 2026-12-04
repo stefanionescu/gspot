@@ -1,11 +1,10 @@
 import { findText } from '#cli/system/files/reads.ts';
-import { TRAILING_SLASH } from '#cli/config/system.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
-import { NEGATED_PATTERN } from '#cli/config/configurations/gspot.ts';
+import { TRAILING_SLASH, GLOB_EXCLUSION } from '#cli/config/system.ts';
 import { PYRIGHT_CONFIG_FILE } from '#cli/config/generation/builders.ts';
 import { BASEDPYRIGHT_CHECK } from '#cli/config/configurations/python.ts';
 import type { CarryoverInput, CarryoverSection } from '#cli/types/generation.ts';
@@ -60,7 +59,7 @@ export function readPyrightCarryover({ repository, tools, trackedPaths }: Carryo
                       const base = path.replace(TRAILING_SLASH, '');
                       return [`!${base}`, `!${base}/**`];
                   }),
-              ].filter((selector) => trackedPaths.some(buildPathMatcher([selector.replace(NEGATED_PATTERN, '')])));
+              ].filter((selector) => trackedPaths.some(buildPathMatcher([selector.replace(GLOB_EXCLUSION, '')])));
     const excluded = listExcludedPaths(found.exclude, tracked);
     const paths = [...unchecked, ...excluded];
     return {

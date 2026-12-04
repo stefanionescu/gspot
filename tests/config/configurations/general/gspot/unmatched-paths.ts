@@ -1,3 +1,7 @@
+export const EXTGLOB_SCOPE_TABLES = `[[scope.format.override]]
+paths = ["!(generated)/**"]
+quotes = "single"
+`;
 export const UNMATCHED_PATH_CASES = [
     {
         name: 'primitive lists and nested record paths',
