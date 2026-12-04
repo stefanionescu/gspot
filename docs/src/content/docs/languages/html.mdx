@@ -49,5 +49,26 @@ To turn off one html-validate rule, ignore it with a reason, or allow one elemen
 `<!-- [html-validate-disable-next no-inline-style -- reason: the email client strips classes] -->`:
 
 ```shell
-gspot ignore html/html-validate --rule no-inline-style --reason "The email template needs inline styles."
+gspot ignore html/html-validate --rule no-inline-style --paths "emails/*.html" --reason "The email template needs inline styles."
 ```
+
+### Email templates
+
+An email template that classic Outlook draws needs old markup, so it trips rules that a web page passes:
+
+- `no-deprecated-attr`, at every level, for the table attributes that Outlook reads, such as `bgcolor`, `width`,
+  `height`, `align`, `valign`, `border`, `cellpadding`, and `cellspacing`.
+- `no-conditional-comment`, at every level, for the `<!--[if mso]>` blocks that only Outlook reads.
+- `no-inline-style`, at level `all`, for the `style` attributes that email templates use in place of a stylesheet.
+
+Ignore each rule in the folder of the templates, with a reason. In these commands, `<templates-folder>` is the folder
+that holds the templates, relative to the folder you run the commands in:
+
+```shell
+gspot ignore html/html-validate --rule no-deprecated-attr --paths "<templates-folder>/*.html" --reason "Classic Outlook reads the table attributes."
+gspot ignore html/html-validate --rule no-conditional-comment --paths "<templates-folder>/*.html" --reason "Classic Outlook reads the conditional comments."
+gspot ignore html/html-validate --rule no-inline-style --paths "<templates-folder>/*.html" --reason "Email clients apply the inline styles."
+```
+
+Fix the other findings in the markup instead: add `<tbody>` to each table for `prefer-tbody`, and replace `<font>` and
+`<center>` with CSS for `deprecated` and `element-permitted-content`.

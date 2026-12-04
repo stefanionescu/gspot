@@ -17,6 +17,40 @@ export const answer = 42;
 `;
 export const COMPONENT_TSCONFIG = { compilerOptions: STRICT_COMPILER_OPTIONS, include: ['src'] } as const;
 
+// html email
+export const OUTLOOK_EMAIL_FILES = {
+    'emails/reminder.html': `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" /><title>Your reminder</title></head>
+<body style="margin: 0;">
+<!--[if mso]><p>Your reminder is due today.</p><![endif]-->
+<table width="100%" height="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#f4f4f4">
+<tbody><tr><td align="center" valign="top" style="padding: 24px;">Your reminder is due today.</td></tr></tbody>
+</table>
+</body>
+</html>
+`,
+} as const;
+export const OUTLOOK_EMAIL_IGNORES = `[[ignore]]
+check = "html/html-validate"
+rule = "no-deprecated-attr"
+paths = ["emails/*.html"]
+reason = "Classic Outlook reads the table attributes."
+
+[[ignore]]
+check = "html/html-validate"
+rule = "no-conditional-comment"
+paths = ["emails/*.html"]
+reason = "Classic Outlook reads the conditional comments."
+
+[[ignore]]
+check = "html/html-validate"
+rule = "no-inline-style"
+paths = ["emails/*.html"]
+reason = "Email clients apply the inline styles."
+`;
+export const OUTLOOK_EMAIL_RULES = ['no-conditional-comment', 'no-deprecated-attr', 'no-inline-style'];
+
 // ignores with exclusions
 const EXCLUSION_COPY_SCRIPT = String.raw`count() {
     local total=0
