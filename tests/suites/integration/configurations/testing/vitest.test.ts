@@ -4,79 +4,24 @@ import { test, expect } from 'bun:test';
 import { rm, writeFile } from 'node:fs/promises';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { createFileTree, type TestdirResult } from 'testdirs';
-import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
-import { REMINDER_TEMPLATE_EDIT, REMINDER_TEMPLATE_FILES } from '#tests/config/integration/general.ts';
 
-const COVERAGE_ZERO_LIMITS = `[coverage]
-min_line_percent = { value = 0, reason = "This test checks execution without coverage collection." }
-min_branch_percent = { value = 0, reason = "This test checks execution without coverage collection." }
-min_function_percent = { value = 0, reason = "This test checks execution without coverage collection." }
-min_statement_percent = { value = 0, reason = "This test checks execution without coverage collection." }
-`;
-
-const VITEST_SOURCE = `// Arithmetic the test tests call.
-
-/**
-Adds positive values.
-@param values the values to total
-@returns the positive total
-*/
-export function positiveTotal(values: number[]): number {
-    let total = 0;
-    for (const value of values) {
-        if (value > 0) total += value;
-    }
-    return total;
-}
-`;
-
-const UNTESTED_SOURCE = `${VITEST_SOURCE}
-/**
-Triples a number.
-@param value the number.
-@returns three times the number.
-*/
-export function triple(value: number): number {
-    return value * 3;
-}
-`;
-
-const VITEST_MATH_TEST = `import { test, expect } from 'vitest';
-import { positiveTotal } from './public.js';
-
-test('adds only positive values', () => {
-    expect(positiveTotal([2, 3])).toBe(5);
-    expect(positiveTotal([-2, 3])).toBe(3);
-    expect(positiveTotal([])).toBe(0);
-});
-`;
-
-const VITEST_PROJECT_FILES = {
-    '.gitignore': 'node_modules\ncoverage\n',
-    'vitest.config.mjs': "export default { test: { include: ['src/*.test.ts'] } };\n",
-    'src/public.ts': VITEST_SOURCE,
-    'src/math.test.ts': VITEST_MATH_TEST,
-} as const;
-
-const vitestProjectFiles = {
-    ...VITEST_PROJECT_FILES,
-    'package.json': `${JSON.stringify({
-        name: 'example',
-        version: '1.0.0',
-        private: true,
-        type: 'module',
-        devDependencies: { vitest: SANDBOX_PACKAGES.vitest },
-    })}\n`,
-};
+import {
+    UNTESTED_SOURCE,
+    VITEST_CONFIG_FILES,
+    COVERAGE_ZERO_LIMITS,
+    VITEST_PROJECT_FILES,
+    REMINDER_TEMPLATE_EDIT,
+    REMINDER_TEMPLATE_FILES,
+} from '#tests/config/integration/vitest.ts';
 
 async function createVitestProject(tables: string): Promise<TestdirResult> {
     await using resources = new AsyncDisposableStack();
-    const sandbox = resources.use(await createGitSandbox(vitestProjectFiles));
-    await createFileTree(join(sandbox.path, 'app'), vitestProjectFiles);
+    const sandbox = resources.use(await createGitSandbox(VITEST_PROJECT_FILES));
+    await createFileTree(join(sandbox.path, 'app'), VITEST_PROJECT_FILES);
     await linkInstalledModules(join(sandbox.path, 'node_modules'));
     await writeFile(
         join(sandbox.path, 'gspot.toml'),
@@ -113,7 +58,7 @@ test('vitest/tests reports coverage under its limit and passes after the fix, in
             ],
         },
     ]);
-    await writeFile(source, VITEST_SOURCE);
+    await writeFile(source, VITEST_PROJECT_FILES['src/public.ts']);
     const corrected = parseCheckReport(await spawnGspot(sandbox.path, ['check', '--only', 'vitest/tests', '--json']));
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
     expect(corrected.report.checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual([
@@ -124,7 +69,7 @@ test('vitest/tests reports coverage under its limit and passes after the fix, in
 
 test('vitest/tests at the root leaves out a nested scope with its own config that a root project also reads', async () => {
     await using sandbox = await createGitSandbox({
-        ...vitestProjectFiles,
+        ...VITEST_PROJECT_FILES,
         'gspot.toml': buildSandboxSettings(['vitest'], {
             scopes: [{ path: 'packages/a', configurations: ['vitest'] }],
         }),
@@ -155,7 +100,7 @@ test('vitest/tests without a Vitest config runs none of the test files that othe
 
 test('vitest/tests runs when only a template that a test reads changes, and names the failed test file', async () => {
     await using sandbox = await createGitSandbox({
-        ...vitestProjectFiles,
+        ...VITEST_CONFIG_FILES,
         ...REMINDER_TEMPLATE_FILES,
         'gspot.toml': buildSandboxSettings(['vitest']),
     });
