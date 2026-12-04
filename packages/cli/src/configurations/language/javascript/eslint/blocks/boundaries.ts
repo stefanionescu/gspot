@@ -120,17 +120,14 @@ export function buildBoundaryBlocks(planned: Pick<PlannedEslintFile, 'session' |
     const trpcScopes = scopes.filter(({ configurations }) =>
         configurations.some((configuration) => configuration.name === TRPC_CONFIGURATION),
     );
-    const serverFiles = [
+    const serverFiles = includeFolderContents([
         ...new Set(trpcScopes.flatMap(({ settings: scopeSettings }) => scopeSettings.tables.trpc?.server_files ?? [])),
-    ];
+    ]);
     const trpcPaths = serverFiles.length === 0 ? [] : trpcScopes.map(({ path }) => joinScopeGlob(path, '**/*'));
     const hasFixedPolicies = trpcPaths.length > 0 || isEnforceTests;
     if (!hasFixedPolicies && importRules.length === 0) return [];
-    const tests = isEnforceTests
-        ? listCodePatterns([
-              ...new Set(javascriptScopes.flatMap(({ settings: scopeSettings }) => scopeSettings.test_files)),
-          ])
-        : [];
+    const testFiles = [...new Set(javascriptScopes.flatMap(({ settings: scopeSettings }) => scopeSettings.test_files))];
+    const tests = isEnforceTests ? includeFolderContents(listCodePatterns(testFiles)) : [];
     const externals = listExternals(javascriptScopes);
     const boundaries = {
         importRules,

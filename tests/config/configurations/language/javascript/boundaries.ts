@@ -21,6 +21,30 @@ can_import = []
 name = "inner"
 paths = ["app/inner/**"]
 `;
+export const BARE_FOLDER_SETTING_CASES = [
+    {
+        setting: 'test_files',
+        configurations: ['javascript'],
+        level: 'all',
+        tables: 'test_files = ["tests"]\n',
+        files: {
+            'package.json': '{"private":true,"type":"module"}\n',
+            'app/source.js': "import { value } from '../tests/value.js';\nconsole.log(value);\n",
+            'tests/value.js': 'export const value = 1;\n',
+        },
+    },
+    {
+        setting: 'trpc.server_files',
+        configurations: ['javascript', 'trpc'],
+        level: 'basic',
+        tables: '[trpc]\nserver_files = ["server"]\n',
+        files: {
+            'package.json': '{"private":true,"type":"module"}\n',
+            'app/source.js': "import { router } from '../server/router.js';\nconsole.log(router);\n",
+            'server/router.js': 'export const router = {};\n',
+        },
+    },
+] as const;
 export const COMPONENT_IMPORT_CASES = [
     {
         configuration: 'vue',
