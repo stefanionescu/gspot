@@ -13,6 +13,15 @@ export const CONSTRAINT_SUFFIXES: Readonly<Record<string, string>> = {
 };
 export const DISABLED_OPTION_VALUES: ReadonlySet<string> = new Set(['false', 'off', '0']);
 export const FUNCTION_KINDS: ReadonlySet<string> = new Set(['OBJECT_FUNCTION', 'OBJECT_PROCEDURE', 'OBJECT_ROUTINE']);
+// Postgres reserves the role name public for PUBLIC.
+export const PUBLIC_ROLE = 'public';
+// The name of each role that a keyword stands for, by the type that the parser gives it.
+export const KEYWORD_ROLES: Readonly<Record<string, string>> = {
+    ROLESPEC_CURRENT_ROLE: 'current_role',
+    ROLESPEC_CURRENT_USER: 'current_user',
+    ROLESPEC_PUBLIC: PUBLIC_ROLE,
+    ROLESPEC_SESSION_USER: 'session_user',
+};
 // Postgres cuts a longer name to this many bytes.
 export const MAX_NAME_BYTES = 63;
 // The clauses of a policy that an ALTER POLICY sets: TO, USING, and WITH CHECK.

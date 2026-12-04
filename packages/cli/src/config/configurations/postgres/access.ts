@@ -19,7 +19,6 @@ export const POLICY_ROLE_JOINER = '_and_';
 // A policy name may write a role with this word, such as `user_can_read_cards` for the authenticated role.
 export const POLICY_ROLE_WORDS: Readonly<Record<string, string>> = { authenticated: 'user' };
 export const POLICY_SUBJECT_PATTERN = /^[a-z\d]+(?:_[a-z\d]+)*$/u;
-export const PUBLIC_ROLE = 'public';
 
 // row-level-security check
 export const IDENTITY_CALL_MESSAGE =

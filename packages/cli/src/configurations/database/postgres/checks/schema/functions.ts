@@ -1,10 +1,16 @@
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { Node, DefElem, RoleSpec, TypeName, GrantStmt, ObjectWithArgs, VariableSetStmt } from '@pgsql/types';
-import { splitName, qualifyName, qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import type { Migration, SchemaState, DatabaseFunction, StatementApplier } from '#cli/types/configurations/database.ts';
 
 import {
+    splitName,
+    getRoleName,
+    qualifyName,
+    qualifyNameList,
+} from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import {
+    PUBLIC_ROLE,
     CALL_PRIVILEGE,
     FUNCTION_KINDS,
     BUILT_IN_SCHEMA,
@@ -160,9 +166,11 @@ function applyGrantee(
     grantee: RoleSpec,
     { isGrant, ...location }: { isGrant: boolean; migration: Migration; statement: SqlStatement },
 ): void {
-    if (grantee.roletype === 'ROLESPEC_PUBLIC') target.callableByPublic = isGrant;
-    const role = grantee.rolename;
-    if (role === undefined) return;
+    const role = getRoleName(grantee);
+    if (role === PUBLIC_ROLE) {
+        target.callableByPublic = isGrant;
+        return;
+    }
     target.grants = target.grants.filter((granted) => granted.role !== role);
     if (isGrant) target.grants.push({ role, ...location });
 }
@@ -256,7 +264,7 @@ export const applyFunctionGrant: StatementApplier<'GrantStmt'> = (statement, sta
 export const applyDefaultFunctionPrivileges: StatementApplier<'AlterDefaultPrivilegesStmt'> = (statement, state) => {
     const { options, action } = statement.fields;
     if (action === undefined || !grantsCall(action)) return;
-    if (!listNodeFields(action.grantees, 'RoleSpec').some(({ roletype }) => roletype === 'ROLESPEC_PUBLIC')) return;
+    if (!listNodeFields(action.grantees, 'RoleSpec').some((grantee) => getRoleName(grantee) === PUBLIC_ROLE)) return;
     const schemas = listDefaultSchemas(options);
     const isGrant = action.is_grant === true;
     if (schemas.length === 0) state.publicCallDefaults.global = isGrant;

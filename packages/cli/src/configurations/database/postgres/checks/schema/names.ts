@@ -1,7 +1,8 @@
 import { listNodeFields } from '#cli/parsers/code/sql.ts';
-import type { Node, RangeVar, Constraint } from '@pgsql/types';
+import type { Node, RangeVar, RoleSpec, Constraint } from '@pgsql/types';
 
 import {
+    KEYWORD_ROLES,
     PUBLIC_SCHEMA,
     MAX_NAME_BYTES,
     SCHEMA_NAME_INDEX,
@@ -48,6 +49,10 @@ export function qualifyNameList(names: Node[] | undefined): string {
 
 export function qualifyRelation(relation: RangeVar | undefined): string {
     return qualifyName(relation?.schemaname, relation?.relname);
+}
+
+export function getRoleName({ roletype, rolename }: RoleSpec): string {
+    return rolename ?? KEYWORD_ROLES[roletype ?? ''] ?? '';
 }
 
 // The replay keeps no name with a dot in it, so the first dot of a key ends its schema.

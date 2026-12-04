@@ -16,6 +16,11 @@ export const POLICY_NAME_CASES = [
         reported: false,
     },
     {
+        name: 'the current user written as its keyword',
+        sql: 'CREATE POLICY current_user_can_read_orders ON app.orders FOR SELECT TO current_user USING (true);\n',
+        reported: false,
+    },
+    {
         name: 'two roles joined in the order of TO',
         sql: 'CREATE POLICY shopper_and_reader_can_read_orders ON app.orders FOR SELECT TO shopper, reader USING (true);\n',
         reported: false,

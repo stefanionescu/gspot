@@ -43,6 +43,13 @@ export const CALLER_GRANT_CASES = [
         findings: [{ file: 'migrations/1_change.sql', line: 2, rule: 'trigger-execute-grant' }],
     },
     {
+        name: 'a grant to the current user on a trigger function',
+        migrations: [
+            "CREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$ BEGIN RETURN NEW; END $$;\nGRANT EXECUTE ON FUNCTION app.touch() TO CURRENT_USER;\n",
+        ],
+        findings: [{ file: 'migrations/1_change.sql', line: 2, rule: 'trigger-execute-grant' }],
+    },
+    {
         name: 'a SECURITY DEFINER function that a later migration renames',
         migrations: [DEFINER_PROMOTE_SQL, 'ALTER FUNCTION app.promote(uuid) RENAME TO elevate;\n'],
         findings: [{ file: 'migrations/1_change.sql', line: 1, rule: 'public-execute' }],

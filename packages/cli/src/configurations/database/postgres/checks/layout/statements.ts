@@ -8,6 +8,7 @@ import { buildStatementFinding } from '#cli/configurations/database/postgres/che
 
 import {
     splitName,
+    getRoleName,
     qualifyNameList,
     qualifyRelation,
 } from '#cli/configurations/database/postgres/checks/schema/names.ts';
@@ -110,9 +111,7 @@ function readSecuredTable(statement: SqlStatement): SecuredTable | undefined {
     if (statement.kind === 'AlterTableStmt')
         return { table: qualifyRelation(statement.fields.relation), roles: undefined };
     if (statement.kind !== 'CreatePolicyStmt' && statement.kind !== 'AlterPolicyStmt') return undefined;
-    const roles = listNodeFields(statement.fields.roles, 'RoleSpec').map(
-        ({ rolename = '', roletype = '' }) => rolename || roletype,
-    );
+    const roles = listNodeFields(statement.fields.roles, 'RoleSpec').map((role) => getRoleName(role));
     return { table: qualifyRelation(statement.fields.table), roles: roles.join(',') };
 }
 

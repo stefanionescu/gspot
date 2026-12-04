@@ -4,6 +4,8 @@ import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
+import { PUBLIC_ROLE } from '#cli/config/configurations/postgres/schema.ts';
+import { getRoleName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { POLICY_NAME_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 
 import {
@@ -11,7 +13,6 @@ import {
     listUnfrozenMigrations,
 } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import {
-    PUBLIC_ROLE,
     POLICY_ACTIONS,
     POLICY_NAME_RULE,
     POLICY_NAME_VERB,
@@ -25,9 +26,7 @@ List the spellings of the roles that a policy name may start with: each role of 
 or as itself, joined in the order of `TO`. A policy without `TO` applies to PUBLIC.
 */
 function listRoleSpellings(policy: CreatePolicyStmt): string[] {
-    const named = listNodeFields(policy.roles, 'RoleSpec').map(({ rolename = '', roletype }) =>
-        roletype === 'ROLESPEC_PUBLIC' ? PUBLIC_ROLE : rolename,
-    );
+    const named = listNodeFields(policy.roles, 'RoleSpec').map((role) => getRoleName(role));
     const roles = named.length === 0 ? [PUBLIC_ROLE] : named;
     let spellings = [''];
     for (const role of roles) {
