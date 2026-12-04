@@ -181,23 +181,18 @@ test('oversized and invalid UTF-8 files stay out of the planned files of a tool'
     expect(paths).not.toContain('latin1.md');
 });
 
-test('an ignore that names a fingerprint accepts that finding and not a sibling with the same check, rule, and file', () => {
-    const records = [
-        { check: 'supabase/storage-policies', rule: 'storage.buckets.shows', reason: 'Posters are public.' },
-    ];
+test('an ignore that names a fingerprint accepts that finding and not a sibling with the same rule and file', () => {
+    const records = [{ rule: 'storage.buckets.shows', reason: 'Posters are public.' }];
     const finding = { file: 'supabase/config.toml', rule: 'bucket-policy' };
     expect(isAcceptedFinding(records, { ...finding, fingerprint: 'storage.buckets.shows' })).toBe(true);
     expect(isAcceptedFinding(records, { ...finding, fingerprint: 'storage.buckets.avatars' })).toBe(false);
 });
 
 test('an ignore with paths accepts no finding that names no file, and an ignore with no paths does', () => {
-    const findings = [
-        { check: 'secrets/gitleaks-staged', file: '' },
-        { check: 'commits/references', file: '', rule: 'session-link' },
-    ];
+    const findings = [{ file: '' }, { file: '', rule: 'session-link' }];
     for (const finding of findings) {
         const reason = 'The record puts one file back.';
-        expect(isAcceptedFinding([{ check: finding.check, paths: ['**', '!NOTES.md'], reason }], finding)).toBe(false);
-        expect(isAcceptedFinding([{ check: finding.check, reason }], finding)).toBe(true);
+        expect(isAcceptedFinding([{ paths: ['**', '!NOTES.md'], reason }], finding)).toBe(false);
+        expect(isAcceptedFinding([{ reason }], finding)).toBe(true);
     }
 });
