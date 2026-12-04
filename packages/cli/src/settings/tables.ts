@@ -67,13 +67,15 @@ export function buildScopeSettings(
     scopePath: string,
 ): ScopeSettings {
     const listed = listInheritedSettings(availableSettings, settings, scopePath);
-    const valuesByKey = Object.fromEntries(listed.map((row) => [row.key, row.value]));
-    const namespaces: Record<string, unknown> = {};
+    const listedKeys = new Set(listed.map(({ key }) => key));
     const variants = [...NAMING_VARIANT_KEYS, ...listLimitVariantKeys(availableSettings)]
-        .filter((key) => !availableSettings.settings.has(key) && !Object.hasOwn(valuesByKey, key))
+        .filter((key) => !availableSettings.settings.has(key) && !listedKeys.has(key))
         .map((key) => getSettingValue(availableSettings, settings, key, scopePath))
         .filter((row) => row !== undefined);
-    fillTableValues(namespaces, [...listed, ...variants]);
+    const rows = [...listed, ...variants];
+    const valuesByKey = Object.fromEntries(rows.map((row) => [row.key, row.value]));
+    const namespaces: Record<string, unknown> = {};
+    fillTableValues(namespaces, rows);
     return {
         configurations: configurations.map((configuration) => configuration.name),
         valuesByKey,

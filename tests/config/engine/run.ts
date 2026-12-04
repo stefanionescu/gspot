@@ -113,6 +113,23 @@ export const FIXER_RESULTS = [
 ] as const;
 
 // placeholders
+export const INHERITED_LIMIT_CASE = { settings: '[limits]\nmax_file_lines = 120\n', expected: '120' } as const;
+const MISSPELLED_SETTING_NOTE =
+    'A placeholder in scope . cannot be filled. There is no setting called hooks.enable. Did you mean hooks.enabled? The settings that exist under that table are hooks.enabled.';
+export const UNKNOWN_SETTING_CASES = [
+    { placeholder: '{setting:hooks.enable}', scopes: [], note: MISSPELLED_SETTING_NOTE },
+    { placeholder: '{each:--flag:hooks.enable}', scopes: [], note: MISSPELLED_SETTING_NOTE },
+    {
+        placeholder: '{setting:swift.xcode_destination}',
+        scopes: [{ path: 'app', configurations: ['swift', 'bash'] }],
+        note: 'A placeholder in scope . names swift.xcode_destination. Scope app has it, because it selects swift. Select swift in scope . too, or write the value into the command.',
+    },
+    {
+        placeholder: '{setting:limits.sql.trivial_function_lines}',
+        scopes: [{ path: 'app', configurations: ['postgres', 'bash'] }],
+        note: 'A placeholder in scope . names limits.sql.trivial_function_lines. Scope app has it, because it selects postgres. Select postgres in scope . too, or write the value into the command.',
+    },
+] as const;
 export const WORKSPACE_SCOPE_CASES = [
     { scopePath: '', expected: [] },
     { scopePath: 'package', expected: ['--workspace', 'package'] },

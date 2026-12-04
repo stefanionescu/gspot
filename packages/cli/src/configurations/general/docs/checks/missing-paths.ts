@@ -48,7 +48,7 @@ import {
     RELATIVE_PATH_PREFIXES,
 } from '#cli/config/configurations/docs.ts';
 
-function listGeneratorPaths(planned: PlannedCheck): string[] {
+function listGeneratorPaths(session: Session, planned: PlannedCheck): string[] {
     const paths: string[] = [];
     const generatorOutputs = planned.scope.configurations.flatMap((configuration) =>
         configuration.checks.flatMap((check) => check.generator_outputs ?? []),
@@ -56,7 +56,7 @@ function listGeneratorPaths(planned: PlannedCheck): string[] {
     for (const output of generatorOutputs) {
         if (output.kind === 'pattern') continue;
         const path = output.path.replaceAll(SETTING_PLACEHOLDER, (_placeholder, name: string) =>
-            getScalarSetting(planned.scope.settings, name),
+            getScalarSetting(session, planned.scope, name),
         );
         if (path !== '') paths.push(path);
     }
@@ -69,7 +69,7 @@ function listRepositoryPaths(session: Session, planned: PlannedCheck): Set<strin
     for (const path of generatedPaths) repositoryPaths.add(path);
     const configs = planned.scope.configurations.flatMap((configuration) => configuration.configs);
     for (const config of configs) repositoryPaths.add(config.target);
-    for (const path of listGeneratorPaths(planned)) repositoryPaths.add(path);
+    for (const path of listGeneratorPaths(session, planned)) repositoryPaths.add(path);
     // A check ID reads like a path, such as docs/lychee, and a document may name it.
     const checkNames = [
         ...readConfigurations()

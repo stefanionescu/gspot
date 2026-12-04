@@ -1,11 +1,16 @@
 import { statSync } from 'node:fs';
 import { sep, join } from 'node:path';
 import { GspotError } from '#cli/system/errors.ts';
+import type { Session } from '#cli/types/tools.ts';
+import type { Scope } from '#cli/types/settings.ts';
 import { formatScope } from '#cli/repository/scopes.ts';
-import type { ScopeSettings } from '#cli/types/settings.ts';
 import type { CheckSession } from '#cli/types/engine/run.ts';
+import { findSetting } from '#cli/settings/values/inherit.ts';
+import { formatNameList } from '#cli/system/text/messages.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
+import { listConfigurationsOffering } from '#cli/settings/available.ts';
+import { formatUnknownSetting } from '#cli/settings/validation/keys.ts';
 import { addPluginExtensions } from '#cli/repository/files/selection.ts';
 import { listWorkspaceFolders } from '#cli/repository/projects/workspaces.ts';
 import { getConfigPath, selectPointerPath } from '#cli/engine/run/tool-runs/configs.ts';
@@ -26,11 +31,42 @@ function assertArgumentList(value: unknown, name: string): string[] {
     throw new GspotError('settings', `Command setting ${name} must contain only string arguments.`);
 }
 
-function expandEachPlaceholder(planned: PlannedCheck, argument: string): string[] | undefined {
+/**
+Get the value that a scope holds for the setting a placeholder names. An optional setting that no table sets has no
+value. A name that the scope has no setting for is refused. When another scope has the setting, the note names that
+scope and the configurations it selects that offer the setting. Otherwise the note adds the text of
+formatUnknownSetting, which names a misspelled setting, the settings of a table, or a configuration to add.
+*/
+function getScopeSetting(session: Pick<Session, 'scopes'>, scope: Scope, name: string): unknown {
+    const { valuesByKey } = scope.settings;
+    if (Object.hasOwn(valuesByKey, name)) return valuesByKey[name];
+    const place = formatScope(scope.path);
+    const owner = session.scopes.find((each) => Object.hasOwn(each.settings.valuesByKey, name));
+    if (owner === undefined) {
+        const offered = new Set(session.scopes.flatMap((each) => each.availableSettings.settings.keys().toArray()));
+        const available = scope.availableSettings.settings.keys().toArray();
+        throw new GspotError(
+            'settings',
+            `A placeholder in scope ${place} cannot be filled. ${formatUnknownSetting(name, { available, offered })}`,
+        );
+    }
+    const offering = listConfigurationsOffering(findSetting(owner.availableSettings, name)?.setting.name ?? name);
+    const missing = formatNameList(
+        owner.settings.configurations.filter(
+            (each) => !scope.settings.configurations.includes(each) && offering.includes(each),
+        ),
+    );
+    throw new GspotError(
+        'settings',
+        `A placeholder in scope ${place} names ${name}. Scope ${formatScope(owner.path)} has it, because it selects ${missing}. Select ${missing} in scope ${place} too, or write the value into the command.`,
+    );
+}
+
+function expandEachPlaceholder(session: CheckSession, planned: PlannedCheck, argument: string): string[] | undefined {
     const groups = EACH_PLACEHOLDER.exec(argument)?.groups;
     if (groups === undefined) return undefined;
     const name = groups['setting'] as string;
-    return assertArgumentList(planned.scope.settings.valuesByKey[name] ?? [], name).flatMap((value) => [
+    return assertArgumentList(getScopeSetting(session, planned.scope, name) ?? [], name).flatMap((value) => [
         groups['flag'] as string,
         value.split('/').join(sep),
     ]);
@@ -69,7 +105,7 @@ function buildPlaceholderReaders(
     substitutions: Substitutions,
 ): Record<string, (value: string) => string> {
     return {
-        setting: (name) => getScalarSetting(planned.scope.settings, name),
+        setting: (name) => getScalarSetting(session, planned.scope, name),
         config_file: (name) =>
             join(substitutions.root, getConfigPath(session, planned, name))
                 .split('/')
@@ -97,8 +133,8 @@ export function isPackageFolderRun(root: string, planned: PlannedCheck): boolean
     );
 }
 
-export function getScalarSetting(scopeSettings: ScopeSettings, name: string): string {
-    const found = scopeSettings.valuesByKey[name];
+export function getScalarSetting(session: Pick<Session, 'scopes'>, scope: Scope, name: string): string {
+    const found = getScopeSetting(session, scope, name);
     if (Array.isArray(found))
         throw new GspotError('settings', `List setting ${name} must occupy a whole command argument.`);
     return typeof found === 'string' || typeof found === 'number' || typeof found === 'boolean' ? String(found) : '';
@@ -130,11 +166,11 @@ export function expandCommand(
     return command.flatMap((argument) => {
         const name = SETTING_ONLY_PLACEHOLDER.exec(argument)?.groups?.['name'];
         if (name !== undefined) {
-            const value = planned.scope.settings.valuesByKey[name];
+            const value = getScopeSetting(session, planned.scope, name);
             if (Array.isArray(value)) return assertArgumentList(value, name);
         }
 
-        const replaced = expandEachPlaceholder(planned, argument);
+        const replaced = expandEachPlaceholder(session, planned, argument);
         return replaced ?? expandArgument(session, planned, argument, substitutions);
     });
 }

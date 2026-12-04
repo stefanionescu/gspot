@@ -6,7 +6,6 @@ import { openSession } from '#cli/engine/session.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
-import { WORKSPACE_SCOPE_CASES } from '#tests/config/engine/run.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { buildCommandLaunch } from '#cli/engine/run/tool-runs/check.ts';
@@ -14,6 +13,7 @@ import { runChecks, buildCheckSession } from '#cli/engine/run/checks.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { GENERATED_HEADER_TEXT } from '#cli/config/generation/builders.ts';
 import { expandCommand, replacePlaceholders } from '#cli/engine/run/tool-runs/placeholders.ts';
+import { INHERITED_LIMIT_CASE, UNKNOWN_SETTING_CASES, WORKSPACE_SCOPE_CASES } from '#tests/config/engine/run.ts';
 
 const GENERATE_ARGUMENTS = [process.execPath, 'generate.ts', '', 'two words'];
 
@@ -157,6 +157,63 @@ test('a setting value that holds a placeholder stays literal', async () => {
     expect(replacePlaceholders(session, planned, '{root}:{setting:example}', substitutions)).toBe(
         `${sandbox.path}:{root}/{scope}/{config_file:shellcheckrc}`,
     );
+});
+
+test('a language variant of a setting expands to the value that it inherits from the setting', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['swift'], { tables: INHERITED_LIMIT_CASE.settings }),
+        'Example.swift': 'let example = 1\n',
+    });
+    const session = buildCheckSession(await openSession(sandbox.path), CHECK_GENERATION);
+    const planned = planChecks(session, { stage: 'all', only: ['swift/swiftlint'] })[0]!;
+    const substitutions = { scopePath: '', files: [], root: sandbox.path };
+    expect(replacePlaceholders(session, planned, '{setting:limits.swift.max_file_lines}', substitutions)).toBe(
+        INHERITED_LIMIT_CASE.expected,
+    );
+});
+
+test.each([...UNKNOWN_SETTING_CASES])(
+    'a placeholder that names no setting of its scope is refused: $placeholder',
+    async ({ placeholder, scopes, note }) => {
+        const command = [...buildProgramCommand('fakes/tool'), placeholder];
+        await using sandbox = await createGitSandbox({
+            'gspot.toml': buildSandboxSettings([], {
+                scopes: [...scopes],
+                tables: stringify({
+                    command_check: [{ id: 'sandbox/arguments', command, paths: ['*.txt'], stage: 'push' }],
+                }),
+            }),
+            'notes.txt': '',
+            ...Object.fromEntries(scopes.map(({ path }) => [`${path}/notes.txt`, ''])),
+        });
+        const { report } = await runChecks(
+            await openSession(sandbox.path),
+            buildRunOptions({ only: ['sandbox/arguments'] }),
+        );
+        expect(report.checks.map(({ check, status, note: text }) => ({ check, status, note: text }))).toStrictEqual([
+            { check: 'sandbox/arguments', status: 'error', note },
+        ]);
+    },
+);
+
+test('an optional setting that no table sets expands to an empty argument, and an each placeholder to none', async () => {
+    const check = {
+        id: 'sandbox/arguments',
+        command: buildProgramCommand('fakes/tool'),
+        paths: ['*.txt'],
+        stage: 'push',
+    };
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['openapi'], { tables: stringify({ command_check: [check] }) }),
+        'notes.txt': '',
+    });
+    const session = buildCheckSession(await openSession(sandbox.path), CHECK_GENERATION);
+    const planned = planChecks(session, { stage: 'push', only: ['sandbox/arguments'] })[0]!;
+    const command = ['{setting:openapi.document}', '{each:--document:openapi.document}', 'after'];
+    expect(expandCommand(session, planned, command, { files: [], scopePath: '', root: sandbox.path })).toStrictEqual([
+        '',
+        'after',
+    ]);
 });
 
 test('editorconfig-checker leaves out the extensions of the selected formatters', async () => {
