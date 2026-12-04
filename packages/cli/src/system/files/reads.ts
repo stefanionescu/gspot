@@ -35,6 +35,10 @@ function decodeCachedText(source: string | RunCache, path: string, label: string
 /**
 Read file bytes inside a folder, and refuse a link outside it. A run cache keeps the bytes of the first read.
 */
+export function readBytes(source: string | RunCache, path: string): Buffer;
+
+export function readBytes(source: RunCache, path: string, options: { limit: number }): Buffer;
+
 export function readBytes(source: string | RunCache, path: string, options?: { limit: number }): Buffer {
     if (typeof source === 'string') return readFileSync(readContainedPath(realpathSync(source), path));
     const held = source.sources.get(path);

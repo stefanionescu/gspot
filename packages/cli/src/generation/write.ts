@@ -18,8 +18,8 @@ import { selectLockfileName } from '#cli/tools/installers/npm/lockfiles.ts';
 import { readGspotGeneratedPatterns } from '#cli/repository/git/attributes.ts';
 import { AGENTS_FILE, GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
 import type { ApplyReport, GeneratedWritePlans } from '#cli/types/generation.ts';
-import { GSPOT_FOLDER, EXECUTABLE_FILE, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
-import { TEMPORARY_FILE_NAME, LEADING_PATH_SEGMENTS, INSTALLED_TOOL_FOLDERS } from '#cli/config/generation/files.ts';
+import { LEADING_PATH_SEGMENTS, INSTALLED_TOOL_FOLDERS } from '#cli/config/generation/files.ts';
+import { GSPOT_FOLDER, EXECUTABLE_FILE, OWNER_WRITABLE_FILE, TEMPORARY_FILE_NAME } from '#cli/config/system.ts';
 
 import {
     planBlock,

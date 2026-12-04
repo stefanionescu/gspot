@@ -15,9 +15,9 @@ import type { Files, FileContents } from '#cli/types/system.ts';
 import { openFiles, walkFiles } from '#cli/system/files/open.ts';
 import { isProcessRunning } from '#cli/system/processes/stop.ts';
 import { CheckStop, GspotError, hasErrorCode } from '#cli/system/errors.ts';
-import { MODE_BITS, PRIVATE_FILE, PRIVATE_FOLDER } from '#cli/config/system.ts';
 import type { SwiftBuildPlan, SwiftBuildSetup } from '#cli/types/configurations/language.ts';
 import { rmSync, statSync, lstatSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { MODE_BITS, PRIVATE_FILE, PRIVATE_FOLDER, MISSING_TRACKED_FILE_MESSAGE } from '#cli/config/system.ts';
 
 import {
     BUILD_LOG,
@@ -57,9 +57,11 @@ function readBuildSources(root: string, paths: string[]): Map<string, FileConten
             mode = statSync(source.readCanonicalPath(file)).mode & MODE_BITS;
         } catch (error) {
             if (!hasErrorCode(error, 'ENOENT')) throw error;
-            throw new GspotError('filesystem', `${file} is tracked but missing. Restore it or commit its deletion.`, {
-                cause: error,
-            });
+            throw new GspotError(
+                'filesystem',
+                MISSING_TRACKED_FILE_MESSAGE.replace('{path}', () => file),
+                { cause: error },
+            );
         }
         wantedFiles.set(`${BUILD_SOURCE_FOLDER}/${file}`, { bytes: readBytes(root, file), mode });
     }

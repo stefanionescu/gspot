@@ -1,6 +1,6 @@
+import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { COPIES_FOLDER } from '#cli/config/repository/git.ts';
-import { GSPOT_FOLDER, TEMPORARY_FILE_PREFIX, TEMPORARY_FILE_SUFFIX } from '#cli/config/system.ts';
 
 // config targets
 export const CONFIG_SCOPES_FOLDER = 'scopes';
@@ -16,10 +16,6 @@ export const INSTALLED_TOOL_FOLDERS = {
     vale: GSPOT_PATHS.valePackages,
 } as const;
 export const LEADING_PATH_SEGMENTS = 2;
-export const TEMPORARY_FILE_NAME = new RegExp(
-    `^\\${TEMPORARY_FILE_PREFIX}(?<pid>[1-9]\\d{0,8})-[\\da-f-]{36}\\${TEMPORARY_FILE_SUFFIX}$`,
-    'u',
-);
 
 // gitattributes
 export const ATTRIBUTE_GLOB_CHARACTERS = /[\\*?[]/gu;

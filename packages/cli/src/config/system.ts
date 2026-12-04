@@ -125,6 +125,10 @@ export const UNSTOPPED = { timedOut: false, canceled: false } as const;
 // temporary files
 export const TEMPORARY_FILE_PREFIX = '.gspot-';
 export const TEMPORARY_FILE_SUFFIX = '.tmp';
+export const TEMPORARY_FILE_NAME = new RegExp(
+    `^\\${TEMPORARY_FILE_PREFIX}(?<pid>[1-9]\\d{0,8})-[\\da-f-]{36}\\${TEMPORARY_FILE_SUFFIX}$`,
+    'u',
+);
 export const TEMPORARY_REMOVAL_OPTIONS = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 } as const;
 
 // terminal and exit codes
