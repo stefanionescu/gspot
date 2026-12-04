@@ -18,6 +18,7 @@ import { buildArgumentPaths } from '#cli/settings/values/paths.ts';
 import { IGNORE_CHECK_MESSAGE } from '#cli/config/commands/edits.ts';
 import { validateReason } from '#cli/settings/validation/reasons.ts';
 import { listCheckIds, assertCheckExists } from '#cli/manifests/checks.ts';
+import { assertCheckSelected, listWrittenSelections } from '#cli/settings/scopes.ts';
 import { RULE_OPTION, PATHS_OPTION, REASON_OPTION } from '#cli/config/commands/help.ts';
 import { findRuleCheck, readListedRuleExplanation } from '#cli/configurations/lint-rules.ts';
 import { readEditContext, writeSettingsEdit, formatIgnoreSubject } from '#cli/commands/edits.ts';
@@ -78,7 +79,10 @@ function buildIgnorePaths(context: EditContext, cwd: string, paths: string[] | u
 async function runIgnoreCommand(options: IgnoreOptions): Promise<CommandResult> {
     const context = await readEditContext(options.root);
     const { root, file, settings, cache, listing } = context;
-    if (options.check !== undefined) assertCheckExists(options.check, Object.values(settings.commandChecks));
+    if (options.check !== undefined) {
+        assertCheckExists(options.check, Object.values(settings.commandChecks));
+        assertCheckSelected(listWrittenSelections(settings), options.check);
+    }
     if (options.rule !== undefined && options.check !== undefined) {
         const session = await openSession(root, { settings, cache, listing });
         await assertDocumentedRule(session, { checkId: options.check, rule: options.rule });

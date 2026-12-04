@@ -1,9 +1,10 @@
+import { GspotError } from '#cli/system/errors.ts';
 import { extractParentFolder } from '#cli/system/paths.ts';
 import { readShippedChecks } from '#cli/manifests/checks.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { NO_ROOT_SCOPE_MESSAGE } from '#cli/config/settings/file.ts';
-import { listAlwaysSelected, selectConfigurations } from '#cli/manifests/select.ts';
 import { isInScope, selectScopePath, compareScopeDepth } from '#cli/repository/scopes.ts';
+import { listAlwaysSelected, selectConfigurations, formatUnselectedConfiguration } from '#cli/manifests/select.ts';
 
 import type {
     Scope,
@@ -64,6 +65,11 @@ export function findUnselectedConfiguration(
 ): string | undefined {
     const owner = readShippedChecks().get(checkId)?.configuration.name;
     return owner === undefined || isConfigurationSelected(scopes, owner) ? undefined : owner;
+}
+
+export function assertCheckSelected(scopes: ReadonlyArray<{ configurations: Configuration[] }>, checkId: string): void {
+    const owner = findUnselectedConfiguration(scopes, checkId);
+    if (owner !== undefined) throw new GspotError('arguments', formatUnselectedConfiguration(checkId, owner));
 }
 
 /**

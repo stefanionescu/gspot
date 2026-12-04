@@ -9,14 +9,13 @@ import type { CommandResult } from '#cli/types/system.ts';
 import { printProgress } from '#cli/engine/run/progress.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { findSettingsSkip } from '#cli/engine/plan/skips.ts';
+import { assertCheckSelected } from '#cli/settings/scopes.ts';
 import type { RunSelection } from '#cli/types/engine/plan.ts';
 import { formatRunReport } from '#cli/commands/check/report.ts';
 import { findProgram } from '#cli/system/processes/programs.ts';
 import { readHookStatus } from '#cli/tools/installers/hooks.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
-import { findUnselectedConfiguration } from '#cli/settings/scopes.ts';
 import { readChangedPaths } from '#cli/repository/revisions/changes.ts';
-import { formatUnselectedConfiguration } from '#cli/manifests/select.ts';
 import { listCheckIds, assertCheckExists } from '#cli/manifests/checks.ts';
 import type { CheckOptions, RevisionSource } from '#cli/types/commands.ts';
 import { formatFixes, printFailedFixers } from '#cli/commands/check/fixes.ts';
@@ -81,8 +80,7 @@ function assertNamedChecks(session: Session, options: Pick<CheckOptions, 'only' 
     for (const id of skip) assertCheckExists(id, commandChecks);
     return only.flatMap((id) => {
         assertCheckExists(id, commandChecks);
-        const owner = findUnselectedConfiguration(session.scopes, id);
-        if (owner !== undefined) throw new GspotError('arguments', formatUnselectedConfiguration(id, owner));
+        assertCheckSelected(session.scopes, id);
         const match = selected.find(({ check }) => check.id === id);
         return match !== undefined && findSettingsSkip(settings, match.scope, match.check)?.cause === 'level'
             ? [id]

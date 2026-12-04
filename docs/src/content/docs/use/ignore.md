@@ -128,7 +128,8 @@ gspot unignore javascript/eslint --rule no-console --paths "scripts/**"
 Each `--paths` value must still match a file, so after you delete the files that an ignore covers, leave `--paths` out.
 An ignore with no check goes with `gspot unignore --paths <path>`, which also works once you delete the files.
 
-Once no scope selects a configuration, `gspot remove` deletes the ignores of its checks. `gspot/unmatched-paths` reports
-an ignore of a check that no scope selects, and `gspot unignore <check>` removes it.
+Once no scope selects a configuration, `gspot remove` deletes the ignores of its checks, and `gspot ignore` refuses its
+checks. `gspot/unmatched-paths` reports an ignore of a check that no scope selects, and `gspot unignore <check>` removes
+it.
 
 `gspot check --verbose` lists each ignore that applies, with its reason.

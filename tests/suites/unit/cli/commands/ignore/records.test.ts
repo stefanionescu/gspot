@@ -23,6 +23,35 @@ test('ignore of an unknown check exits 2, names the close check, and leaves gspo
     expect(failure.message).toBe('There is no check called bash/shelcheck. Did you mean bash/shellcheck?');
 });
 
+test('ignore of a check that no scope selects exits 2, names its configuration, and leaves gspot.toml byte for byte', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['bash']),
+        'entry.sh': 'echo example\n',
+    });
+    const failure = await assertRefusalWithoutWrites(
+        sandbox.path,
+        ['ignore', 'sql/sqlfluff', '--reason', 'The dumps keep their spacing.'],
+        'arguments',
+    );
+    expect(failure.message).toBe('sql/sqlfluff belongs to sql, which no scope selects. Run gspot add sql.');
+});
+
+test('ignore accepts a check that a [[scope]] with no folder selects in gspot.toml', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['bash'], { scopes: [{ path: 'db', configurations: ['sql'] }] }),
+        'entry.sh': 'echo example\n',
+    });
+    const result = await runGspot(sandbox.path, [
+        'ignore',
+        'sql/sqlfluff',
+        '--reason',
+        'The dumps keep their spacing.',
+    ]);
+    expect(result.code, result.stdout + result.stderr).toBe(0);
+    const written = parse(await readFile(join(sandbox.path, 'gspot.toml'), 'utf8')) as TomlTable;
+    expect(written['ignore']).toMatchObject([{ check: 'sql/sqlfluff' }]);
+});
+
 test('ignore merges matching paths, keeps different reasons apart, and a record without paths covers the scope', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash'], { tables: BASH_SYNTAX_CHECK }),
