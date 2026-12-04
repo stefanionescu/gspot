@@ -24,9 +24,9 @@ import {
     EVERY_CHECK,
     WEAKENING_FIXES,
     WEAKENING_RULES,
-    WEAKENING_SKIP_NOTE,
     SHIPPED_ESLINT_RULES,
     WEAKENING_IGNORE_HELP,
+    WEAKENING_UNCHANGED_NOTE,
 } from '#cli/config/configurations/gspot.ts';
 
 function listIgnoreWeakenings(base: IgnoreRecord[], head: IgnoreRecord[]): Weakening[] {
@@ -209,7 +209,7 @@ async function checkWeakenings(session: CheckSession): Promise<BuiltInCheckResul
     const texts = await readCommittedTexts(root, (path) => paths.has(path), selection?.base ?? 'HEAD', cancelSignal);
     const settingsText = texts.get(SETTINGS_FILE);
     if (selection?.base === undefined && settingsText === findText(session.cache, SETTINGS_FILE))
-        throw new CheckStop('skipped', WEAKENING_SKIP_NOTE);
+        throw new CheckStop('skipped', WEAKENING_UNCHANGED_NOTE);
     const tracked = repository.files.map(({ path }) => path);
     // A base that gspot still refuses compares as the shipped defaults, so each weakening of the current file needs a
     // reason.

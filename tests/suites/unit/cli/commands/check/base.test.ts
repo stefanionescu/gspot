@@ -8,8 +8,8 @@ import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { buildReportingCheck } from '#tests/setup/cli/settings.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
-import { WEAKENING_SKIP_NOTE } from '#cli/config/configurations/gspot.ts';
 import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
+import { WEAKENING_UNCHANGED_NOTE } from '#cli/config/configurations/gspot.ts';
 
 async function prepareChangedRepository(root: string, files: Record<string, string>): Promise<void> {
     const gspotToml = stringify({
@@ -67,7 +67,7 @@ test('an absent full base hash in a shallow clone checks every file, names the b
     expect(note).toContain('git fetch --unshallow');
     expect(checked.report.checks.find(({ check }) => check === 'gspot/weakenings')).toMatchObject({
         status: 'skipped',
-        note: WEAKENING_SKIP_NOTE,
+        note: WEAKENING_UNCHANGED_NOTE,
     });
 });
 

@@ -8,8 +8,8 @@ import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import type { RunSelection } from '#cli/types/engine/plan.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import type { WeakeningReport } from '#tests/types/configurations.ts';
-import { WEAKENING_SKIP_NOTE } from '#cli/config/configurations/gspot.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { WEAKENING_UNCHANGED_NOTE } from '#cli/config/configurations/gspot.ts';
 
 async function readWeakeningReport(root: string, selection?: RunSelection): Promise<WeakeningReport> {
     const session = await openSession(root);
@@ -54,7 +54,7 @@ test('gspot/weakenings reports a skip when the run has no base and gspot.toml ma
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
     const base = commitAll(sandbox.path);
     expect(await readWeakeningReport(sandbox.path)).toStrictEqual({
-        checks: [{ status: 'skipped', cause: 'condition', note: WEAKENING_SKIP_NOTE, rules: [] }],
+        checks: [{ status: 'skipped', cause: 'condition', note: WEAKENING_UNCHANGED_NOTE, rules: [] }],
         notes: [],
     });
     expect(await readWeakeningReport(sandbox.path, { content: 'working-tree', reference: base, base })).toStrictEqual({
