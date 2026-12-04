@@ -1,5 +1,33 @@
 import { STRICT_COMPILER_OPTIONS } from '#tests/config/setup/languages.ts';
 
+// copies with exclusions
+const EXCLUSION_COPY_SCRIPT = String.raw`count() {
+    local total=0
+    for value in "$@"; do
+        if [[ "$value" -gt 0 ]]; then
+            total=$((total + value))
+        else
+            printf 'skip %s\n' "$value"
+        fi
+    done
+    printf 'total %s\n' "$total"
+    printf 'mean %s\n' "$((total / $#))"
+    printf 'count %s\n' "$#"
+}
+`;
+export const EXCLUSION_COPIES_SAMPLE = {
+    tables: `[[ignore]]
+paths = ["copies/**", "!copies/kept.sh"]
+reason = "The copies stay as their upstream wrote them."
+`,
+    files: {
+        'base/first.sh': EXCLUSION_COPY_SCRIPT,
+        'copies/kept.sh': EXCLUSION_COPY_SCRIPT,
+        'copies/later.sh': EXCLUSION_COPY_SCRIPT,
+    },
+    findings: [{ file: 'copies/kept.sh' }],
+} as const;
+
 // dependencies
 export const SYNCPACK_PACKAGE_FILES = {
     'package.json': '{"name":"root","private":true,"dependencies":{"shared-library":"1.0.0"}}\n',

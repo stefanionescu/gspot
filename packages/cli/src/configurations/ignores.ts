@@ -1,10 +1,11 @@
 import { listIgnores } from '#cli/settings/tables.ts';
-import type { ScopeSettings } from '#cli/types/settings.ts';
+import { GLOB_EXCLUSION } from '#cli/config/system.ts';
 import { isAnchoredPattern } from '#cli/repository/files/gitignore.ts';
+import type { IgnoreRecord, ScopeSettings } from '#cli/types/settings.ts';
 import type { IgnoreSection, PlannedConfig } from '#cli/types/configurations/shared.ts';
 
 export function convertToGlob(pattern: string): string {
-    const negative = pattern.startsWith('!') ? '!' : '';
+    const negative = GLOB_EXCLUSION.test(pattern) ? '!' : '';
     let path = negative === '' ? pattern : pattern.slice(1);
     const isAnchored = path.startsWith('/');
     if (isAnchored) path = path.slice(1);
@@ -24,6 +25,21 @@ export function listPlannedIgnoreSections(planned: PlannedConfig, checkId: strin
     return [...planned.ignoreSections, ...listCheckIgnoreSections(planned.scope.settings, checkId)];
 }
 
+/**
+Leave out each [[ignore]] record with an exclusion path, for a config that cannot state such an exception, such as a
+Ruff exclude. The tool then reads the files of the record, and gspot's matcher drops its findings after the run. A
+section that no record wrote, such as the patterns of .gitignore, stays.
+*/
+export function removeExclusionIgnores<Ignore extends IgnoreRecord | IgnoreSection>(
+    ignores: readonly Ignore[],
+): Ignore[] {
+    return ignores.filter((ignore) => {
+        const isRecord = !('patterns' in ignore) || ignore.key === 'settings';
+        const paths = 'patterns' in ignore ? ignore.patterns : (ignore.paths ?? []);
+        return !isRecord || !paths.some((path) => GLOB_EXCLUSION.test(path));
+    });
+}
+
 export function keepFirstPatterns(sections: IgnoreSection[]): IgnoreSection[] {
     const seen = new Set<string>();
     return sections.map((section) => ({
@@ -38,8 +54,8 @@ export function keepFirstPatterns(sections: IgnoreSection[]): IgnoreSection[] {
 
 export function convertToGlobs(sections: IgnoreSection[]): string[] {
     const patterns = sections.flatMap((section) => [
-        ...section.patterns.filter((pattern) => !pattern.startsWith('!')),
-        ...section.patterns.filter((pattern) => pattern.startsWith('!')),
+        ...section.patterns.filter((pattern) => !GLOB_EXCLUSION.test(pattern)),
+        ...section.patterns.filter((pattern) => GLOB_EXCLUSION.test(pattern)),
     ]);
     return [...new Set(patterns.map((pattern) => convertToGlob(pattern)))];
 }

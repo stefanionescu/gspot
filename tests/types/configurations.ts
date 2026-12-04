@@ -21,6 +21,7 @@ export type ScriptFindingCase = {
 };
 
 export type RuffConfig = {
+    'extend-exclude': string[];
     lint: { 'per-file-ignores'?: Record<string, string[]> };
     format: { 'quote-style': string };
 };

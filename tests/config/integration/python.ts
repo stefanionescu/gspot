@@ -114,3 +114,30 @@ import math
 
 TOTAL: int = "one"
 `;
+
+// ignores with exclusions
+export const EXCLUSION_IGNORE_SAMPLE = {
+    tables: `[[ignore]]
+paths = ["lib/**", "!lib/keep.py"]
+reason = "The library copies an upstream package."
+
+[[ignore]]
+check = "python/ruff"
+rule = "F401"
+paths = ["src/**", "!src/keep.py"]
+reason = "The sources import modules for their side effects."
+`,
+    files: {
+        'lib/drop.py': UNUSED_IMPORT_SOURCE,
+        'lib/keep.py': UNUSED_IMPORT_SOURCE,
+        'src/drop.py': UNUSED_IMPORT_SOURCE,
+        'src/keep.py': UNUSED_IMPORT_SOURCE,
+    },
+    findings: [
+        { check: 'python/ruff', file: 'lib/keep.py', line: 3, rule: 'F401' },
+        { check: 'python/ruff', file: 'src/keep.py', line: 3, rule: 'F401' },
+        { check: 'python/basedpyright', file: 'lib/keep.py', line: 5, rule: 'reportAssignmentType' },
+        { check: 'python/basedpyright', file: 'src/drop.py', line: 5, rule: 'reportAssignmentType' },
+        { check: 'python/basedpyright', file: 'src/keep.py', line: 5, rule: 'reportAssignmentType' },
+    ],
+} as const;

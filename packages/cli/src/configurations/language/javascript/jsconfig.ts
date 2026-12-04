@@ -4,12 +4,12 @@ import { join, dirname, relative } from 'node:path';
 import { listOwnFiles } from '#cli/repository/scopes.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import type { ParsedTsconfig } from '#cli/types/parsers.ts';
-import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
-import { convertToGlobs } from '#cli/configurations/ignores.ts';
 import { readTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { STANDALONE_OPTIONS } from '#cli/config/configurations/shared.ts';
 import { extractExtension, convertToPosixPath } from '#cli/system/paths.ts';
 import { JSCONFIG_FILE, TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
+import { GLOB_EXCLUSION, DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
+import { convertToGlobs, removeExclusionIgnores } from '#cli/configurations/ignores.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 
 import {
@@ -88,12 +88,14 @@ function buildJsconfigFile(planned: PlannedConfig): string {
     const scopePath = planned.scope.path;
     const importStyle = getTable(planned.scope.settings, 'javascript').import_extension;
     const ignoredGlobs = convertToGlobs(
-        planned.ignoreSections.filter((section) => planned.level !== 'all' || section.key !== 'build'),
+        removeExclusionIgnores(planned.ignoreSections).filter(
+            (section) => planned.level !== 'all' || section.key !== 'build',
+        ),
     );
     const rootPrefix = `${convertToPosixPath(relative(dirname(target), '.'))}/`;
     const scopePrefix = `${convertToPosixPath(relative(dirname(target), scopePath))}/`;
     const excluded = [...new Set([...ignoredGlobs, ...JAVASCRIPT_IGNORED_GLOBS])]
-        .filter((path) => !path.startsWith('!'))
+        .filter((path) => !GLOB_EXCLUSION.test(path))
         .flatMap((path) => {
             if (path.startsWith('**/')) return [`${scopePrefix}${path}`];
             return scopePath === '' || path.startsWith(`${scopePath}/`) ? [`${rootPrefix}${path}`] : [];

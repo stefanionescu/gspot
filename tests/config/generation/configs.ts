@@ -50,6 +50,10 @@ export const UNPARSED_CONFIGS = [
 ] as const;
 
 // ignore files
+export const EXTGLOB_IGNORE_TABLES = `[[ignore]]
+paths = ["!(generated)/**"]
+reason = "Only the generated folder holds code that jscpd reads."
+`;
 export const IGNORE_LIST_SETTINGS = {
     level: 'all',
     rules: true,

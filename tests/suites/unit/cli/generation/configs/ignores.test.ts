@@ -22,11 +22,12 @@ import {
     LANGUAGE_IGNORES,
     PATH_IGNORE_CASES,
     IGNORE_LIST_SETTINGS,
+    EXTGLOB_IGNORE_TABLES,
     PRETTIER_IGNORE_CASES,
     PRETTIER_IGNORE_SETTINGS,
 } from '#tests/config/generation/configs.ts';
 
-test('negative ignores follow positives for ordered tools and stay out of tools without negation', async () => {
+test('negative ignores follow positives for ordered tools, and their ignore stays out of tools without negation', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript', 'typescript', 'format', 'spelling'], {
             level: 'all',
@@ -58,13 +59,19 @@ test('negative ignores follow positives for ordered tools and stay out of tools 
     const jsconfig = JSON.parse(output.files.find(({ path }) => path.endsWith('/jsconfig.json'))!.content) as {
         exclude: string[];
     };
-    expect(jsconfig.exclude).toContain('../../../src/**');
-    expect(jsconfig.exclude.some((path) => path.includes('!'))).toBe(false);
+    expect(jsconfig.exclude.filter((path) => path.includes('src'))).toStrictEqual([]);
     const jscpd = JSON.parse(output.files.find(({ path }) => path.endsWith('/jscpd.json'))!.content) as {
         ignore: string[];
     };
-    expect(jscpd.ignore).toContain('src/**');
-    expect(jscpd.ignore.some((path) => path.startsWith('!'))).toBe(false);
+    expect(jscpd.ignore.filter((path) => path.includes('src'))).toStrictEqual([]);
+});
+
+test('an ignore path that starts with an extglob such as !(generated) stays in the jscpd ignore', async () => {
+    const settings = buildSandboxSettings(['bash'], { level: 'all', tables: EXTGLOB_IGNORE_TABLES });
+    const jscpd = JSON.parse(
+        await buildGeneratedFile(settings, getManifestTarget('structure', 'jscpd.json'), { 'run.sh': 'echo run\n' }),
+    ) as { ignore: string[] };
+    expect(jscpd.ignore).toContain('!(generated)/**');
 });
 
 test.each([true, false])('generated file lists include the CI workflow only when enabled: %p', async (enabled) => {

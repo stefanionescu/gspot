@@ -9,6 +9,23 @@ export const DEPTRY_SCOPE_PATHS = {
     other: { excluded: ['.gspot/tool.py'], kept: ['main.py'] },
 } as const;
 
+// ignores with exclusions
+export const EXCLUSION_IGNORE_KINDS_TABLES = `[[ignore]]
+paths = ["exclusions/lib/**", "!exclusions/lib/keep.py"]
+reason = "The library copies an upstream package."
+
+[[ignore]]
+check = "python/ruff"
+paths = ["exclusions/tools/**", "!exclusions/tools/keep.py"]
+reason = "The tools are generated."
+
+[[ignore]]
+check = "python/ruff"
+rule = "F401"
+paths = ["exclusions/src/**", "!exclusions/src/keep.py"]
+reason = "The sources import modules for their side effects."
+`;
+
 // pip installs
 export const REQUIREMENTS_FILE_FINDINGS = [
     { file: 'locked/requirements.txt', line: 1, rule: 'requirements-file' },

@@ -5,16 +5,16 @@ import type { Pyproject } from '#cli/types/parsers.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { pyprojectSchema } from '#cli/schemas/parsers.ts';
 import { UV_LOCKFILE } from '#cli/config/parsers/projects.ts';
+import { PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { DEFAULT_QUOTES } from '#cli/config/configurations/shared.ts';
 import { listDisabledRules } from '#cli/configurations/rule-options.ts';
 import { FASTAPI_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { JSON_INDENT, CONFIG_TOML_FORMAT } from '#cli/config/tools/programs.ts';
 import { readPyproject } from '#cli/configurations/language/python/pyproject.ts';
-import { GLOB_EXCLUSION, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { isInScope, joinScope, listNestedScopes } from '#cli/repository/scopes.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
-import { convertToGlobs, listCheckIgnoreSections } from '#cli/configurations/ignores.ts';
 import { getLimit, getTable, listIgnores, selectFormat, listIgnoredRules } from '#cli/settings/tables.ts';
+import { convertToGlobs, removeExclusionIgnores, listCheckIgnoreSections } from '#cli/configurations/ignores.ts';
 
 import {
     RUFF_CHECK,
@@ -35,14 +35,14 @@ import {
 } from '#cli/config/configurations/python.ts';
 
 function listIgnoredGlobs(planned: PlannedConfig, checkId: string, root: string): string[] {
-    const shared = convertToGlobs(planned.ignoreSections).filter(
+    const shared = convertToGlobs(removeExclusionIgnores(planned.ignoreSections)).filter(
         (pattern) =>
             pattern.endsWith('/**') ||
             planned.configuration.files.extensions.some((extension) => pattern.endsWith(extension)),
     );
-    const own = listCheckIgnoreSections(planned.scope.settings, checkId)
-        .filter(({ patterns }) => !patterns.some((pattern) => GLOB_EXCLUSION.test(pattern)))
-        .flatMap(({ patterns }) => patterns);
+    const own = removeExclusionIgnores(listCheckIgnoreSections(planned.scope.settings, checkId)).flatMap(
+        ({ patterns }) => patterns,
+    );
     return [...shared, ...own].map((path) => `${root}/${path}`);
 }
 
@@ -122,8 +122,8 @@ function buildRuffFile(planned: PlannedConfig): string {
             [...RUFF_CONSOLE_RULES],
         ]),
     ]);
-    const pathRules = listIgnores(planned.scope.settings, { id: RUFF_CHECK }).flatMap(({ rule, paths }) =>
-        rule === undefined || paths === undefined ? [] : paths.map((path) => ({ path, rule })),
+    const pathRules = removeExclusionIgnores(listIgnores(planned.scope.settings, { id: RUFF_CHECK })).flatMap(
+        ({ rule, paths }) => (rule === undefined || paths === undefined ? [] : paths.map((path) => ({ path, rule }))),
     );
     for (const { path, rule } of pathRules) {
         const target = `${pythonScopePath}/${relative(planned.scope.path, path)}`;

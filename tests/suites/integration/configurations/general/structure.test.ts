@@ -6,6 +6,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
+import { EXCLUSION_COPIES_SAMPLE } from '#tests/config/integration/general.ts';
 
 const DUPLICATED_METADATA = JSON.stringify(
     Array.from({ length: 40 }, (_, value) => ({ name: `entry-${String(value)}`, value })),
@@ -125,4 +126,14 @@ test('structure/jscpd skips shared Python imports and reports duplicated executa
     expect(copied.checks).toMatchObject([
         { check: 'structure/jscpd', status: 'failed', findings: [{ rule: 'clone' }] },
     ]);
+});
+
+test('structure/jscpd reads the file that the ! path of an ignore puts back, and gspot drops the clones in its other files', async () => {
+    const { tables, files, findings } = EXCLUSION_COPIES_SAMPLE;
+    const { root } = installedSandbox();
+    await using _change = await writeSandboxChanges(installedSandbox(), {
+        files: { 'gspot.toml': buildSandboxSettings(['bash'], { level: 'all', tables }), ...files },
+    });
+    const report = await runJscpdCheck(root, 1);
+    expect(report.checks.flatMap((check) => check.findings)).toMatchObject([...findings]);
 });

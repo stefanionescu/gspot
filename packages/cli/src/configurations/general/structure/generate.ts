@@ -1,8 +1,9 @@
 import { getTable } from '#cli/settings/tables.ts';
+import { GLOB_EXCLUSION } from '#cli/config/system.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
-import { convertToGlobs, listPlannedIgnoreSections } from '#cli/configurations/ignores.ts';
 import { JSCPD_CHECK, JSCPD_IGNORED, JSCPD_IMPORT_PATTERNS } from '#cli/config/configurations/structure.ts';
+import { convertToGlobs, removeExclusionIgnores, listPlannedIgnoreSections } from '#cli/configurations/ignores.ts';
 
 function buildJscpdFile(planned: PlannedConfig): string {
     const limits = getTable(planned.scope.settings, 'structure');
@@ -15,8 +16,8 @@ function buildJscpdFile(planned: PlannedConfig): string {
         ignorePattern: JSCPD_IMPORT_PATTERNS,
         ignore: [
             ...JSCPD_IGNORED,
-            ...convertToGlobs(listPlannedIgnoreSections(planned, JSCPD_CHECK)).filter(
-                (pattern) => !pattern.startsWith('!'),
+            ...convertToGlobs(removeExclusionIgnores(listPlannedIgnoreSections(planned, JSCPD_CHECK))).filter(
+                (pattern) => !GLOB_EXCLUSION.test(pattern),
             ),
         ],
     };

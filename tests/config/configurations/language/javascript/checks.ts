@@ -6,6 +6,14 @@ const ARGUMENT_TYPE_FINDING = {
     column: 28,
     rule: 'TS2345',
 } as const;
+export const EXCLUSION_LIBRARY_SAMPLE = {
+    tables: `[[ignore]]
+paths = ["lib/**", "!lib/keep.js"]
+reason = "The library copies an upstream package."
+`,
+    files: { 'lib/drop.js': 'export const value = missing;\n', 'lib/keep.js': 'export const value = missing;\n' },
+    findings: [{ file: 'lib/keep.js' }],
+} as const;
 const FORMAT_SOURCE = '/** @param {string} value */\nexport function format(value) { return value.toUpperCase(); }\n';
 export const JAVASCRIPT_PROJECT_FILES = {
     'package.json': '{"private":true,"type":"module"}\n',

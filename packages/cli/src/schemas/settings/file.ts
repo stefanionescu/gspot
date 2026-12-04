@@ -55,7 +55,7 @@ export const ignoreSchema = z
         }),
         paths: nonemptyPathsSchema.optional().meta({
             description:
-                'Where the ignore applies. A path that starts with `!` puts files back for Prettier, typos, Knip, and tsc, and for ESLint when the path before it ends in `/**/*`, such as `src/**/*`.',
+                'Where the ignore applies. A path that starts with `!` puts files back. A tool whose config cannot state that, such as Ruff, then reads every path of the ignore. gspot drops its findings in the ignored files, but an editor still shows them, and `gspot check --fix` may apply its fixes there. ESLint puts files back only when the path before the `!` ends in `/**/*`, such as `src/**/*`.',
         }),
         reason: z.string({ error: 'needs a reason. Add reason = "..." to this record.' }).meta({
             description: 'Why you ignore the findings.',

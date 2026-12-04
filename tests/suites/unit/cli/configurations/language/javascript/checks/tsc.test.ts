@@ -19,7 +19,12 @@ import { stat, chmod, unlink, readFile, writeFile } from 'node:fs/promises';
 import { LINGUIST_GENERATED_PATTERN } from '#tests/config/configurations/shared.ts';
 import { getConfigPath, getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { linkTypescript, linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
-import { JSCONFIG_CASES, JAVASCRIPT_PROJECT_FILES } from '#tests/config/configurations/language/javascript/checks.ts';
+
+import {
+    JSCONFIG_CASES,
+    EXCLUSION_LIBRARY_SAMPLE,
+    JAVASCRIPT_PROJECT_FILES,
+} from '#tests/config/configurations/language/javascript/checks.ts';
 
 async function listTscResults(root: string): Promise<readonly CheckResult[]> {
     const session = await openSession(root);
@@ -81,6 +86,18 @@ test('javascript/tsc at level all also checks the build and dist folders', async
     await applyGeneratedFiles(sandbox.path);
     const broken = await runSandboxCheck(sandbox.path, 'javascript/tsc');
     expect(broken.map(({ file }) => file)).toStrictEqual(paths.toSorted(compareText));
+});
+
+test('javascript/tsc reads the file that the ! path of an ignore puts back, and gspot drops the findings of its other files', async () => {
+    const { tables, files, findings } = EXCLUSION_LIBRARY_SAMPLE;
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['javascript'], { tables }),
+        ...files,
+    });
+    await linkTypescript(join(sandbox.path, 'node_modules'));
+    await applyGeneratedFiles(sandbox.path);
+    const results = await listTscResults(sandbox.path);
+    expect(results.flatMap((result) => result.findings)).toMatchObject([...findings]);
 });
 
 test("javascript/tsc keeps generated module resolution and ignores gspot's own @types without an authored jsconfig", async () => {

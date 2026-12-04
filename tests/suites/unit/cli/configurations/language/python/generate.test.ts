@@ -3,6 +3,7 @@ import { parse } from '@decimalturn/toml-patch';
 import type { RuffConfig } from '#tests/types/configurations.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { getManifestTarget, buildGeneratedFile } from '#tests/setup/cli/generated-files.ts';
+import { EXCLUSION_IGNORE_KINDS_TABLES } from '#tests/config/configurations/language/python.ts';
 
 async function buildRuffIgnore(tables: string): Promise<string[]> {
     const ruff = parse(
@@ -67,6 +68,23 @@ test('ignores of one test path share one Ruff per-file-ignores list', async () =
         ),
     ) as RuffConfig;
     expect(ignored.lint['per-file-ignores']?.['../../../**/test_*.py']).toStrictEqual(['S101', 'D102', 'D103']);
+});
+
+test('an ignore with a ! path stays out of the Ruff per-file-ignores and excludes, and of the basedpyright exclude', async () => {
+    const settings = buildSandboxSettings(['python'], { tables: EXCLUSION_IGNORE_KINDS_TABLES });
+    const files = { 'exclusions/src/keep.py': 'VALUE = 1\n' };
+    const ruff = parse(
+        await buildGeneratedFile(settings, getManifestTarget('python', 'ruff.toml'), files),
+    ) as RuffConfig;
+    const basedpyright = JSON.parse(
+        await buildGeneratedFile(settings, getManifestTarget('python', 'basedpyright.json'), files),
+    ) as { exclude: string[] };
+    const written = [
+        ...Object.keys(ruff.lint['per-file-ignores']!),
+        ...ruff['extend-exclude'],
+        ...basedpyright.exclude,
+    ];
+    expect(written.filter((path) => path.includes('exclusions'))).toStrictEqual([]);
 });
 
 test('tools.ruff.rules turns on a rule that gspot leaves off, and an ignore of it still wins', async () => {
