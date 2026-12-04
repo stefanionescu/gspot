@@ -63,7 +63,7 @@ function listUncoveredFiles(planned: PlannedCheck, lookup: RuleLookup): CheckFin
 }
 
 function findRefusedOwner(lookup: RuleLookup, from: number, owners: Array<number | undefined>): string | undefined {
-    const allowed = lookup.allowed[from] ?? [];
+    const allowed = lookup.allowed[from] as string[];
     const refused = owners
         .map((owner) => (owner === undefined ? undefined : lookup.rules[owner]?.name))
         .filter((name) => name !== undefined)
@@ -83,7 +83,7 @@ async function validateFileImports(
     return listImports(tree.rootNode).flatMap(({ node, module, owners }) => {
         const owner = findRefusedOwner(lookup, from, owners);
         if (owner === undefined) return [];
-        const message = formatRefusedImport(lookup.allowed[from] ?? [], module, owner);
+        const message = formatRefusedImport(lookup.allowed[from] as string[], module, owner);
         return [
             {
                 file: source.path,

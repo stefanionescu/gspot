@@ -84,7 +84,7 @@ function listRefusedUses(
     lookup: RuleLookup,
     declarations: SwiftDeclarations,
 ): CheckFinding[] {
-    const allowed = lookup.allowed[lookup.findOwner(path) as number] ?? [];
+    const allowed = lookup.allowed[lookup.findOwner(path) as number] as string[];
     const findings = new Map<string, CheckFinding>();
     for (const node of rootNode.descendantsOfType(USE_NODES)) {
         const name = node.text;
