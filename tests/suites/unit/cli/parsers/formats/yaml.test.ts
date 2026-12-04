@@ -10,12 +10,14 @@ test('YAML files resolve merge keys before returning the document', () => {
     });
 });
 
-test('YAML syntax errors name the file and keep the parser failure', () => {
-    expect(() => parseYamlFile('apps/api/compose.yaml', 'key: [')).toThrow(
+test('YAML syntax errors name the file, carry the line and column, and keep the parser failure', () => {
+    expect(() => parseYamlFile('apps/api/compose.yaml', 'name: api\nname: web\n')).toThrow(
         matchFields<GspotError>({
             name: 'GspotError',
             code: 'parse',
             message: expect.stringContaining('apps/api/compose.yaml') as string,
+            line: 2,
+            column: 1,
             cause: expect.any(Error),
         }),
     );

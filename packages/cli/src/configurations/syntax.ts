@@ -2,12 +2,21 @@ import { posix } from 'node:path';
 import { GspotError } from '#cli/system/errors.ts';
 import type { RuleExplanations } from '#cli/types/tools.ts';
 import type { CheckFinding } from '#cli/types/engine/run.ts';
+import type { Parsed, GrammarName } from '#cli/types/parsers.ts';
 import { findGrammarByExtension } from '#cli/parsers/code/grammars.ts';
-import type { Parsed, SqlFile, GrammarName } from '#cli/types/parsers.ts';
 import { SYNTAX_RULE, GRAMMAR_CONFIGURATIONS } from '#cli/config/configurations/shared.ts';
 
-export function buildSyntaxFinding(file: string, error: NonNullable<SqlFile['error']>): CheckFinding {
-    return { file, line: error.line, column: error.column, rule: SYNTAX_RULE, message: error.text };
+export function buildSyntaxFinding(
+    file: string,
+    error: { line: number; column?: number | undefined; text: string },
+): CheckFinding {
+    return {
+        file,
+        line: error.line,
+        ...(error.column !== undefined && { column: error.column }),
+        rule: SYNTAX_RULE,
+        message: error.text,
+    };
 }
 
 export function parseCheckedFile<Value>(path: string, parse: () => Value): Parsed<Value, CheckFinding> {
@@ -16,12 +25,7 @@ export function parseCheckedFile<Value>(path: string, parse: () => Value): Parse
     } catch (error) {
         if (!(error instanceof GspotError) || error.code !== 'parse') throw error;
         return {
-            error: {
-                file: path,
-                line: 1,
-                rule: SYNTAX_RULE,
-                message: error.message,
-            },
+            error: buildSyntaxFinding(path, { line: error.line ?? 1, column: error.column, text: error.message }),
         };
     }
 }

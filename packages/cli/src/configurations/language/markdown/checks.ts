@@ -8,7 +8,7 @@ import { FENCE_GRAMMARS } from '#cli/config/parsers/code.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { JSONC_OPTIONS } from '#cli/config/parsers/formats.ts';
 import { listCodeFences } from '#cli/parsers/formats/markdown.ts';
-import { SYNTAX_RULE } from '#cli/config/configurations/shared.ts';
+import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
 import type { CodeFence, ParseCache } from '#cli/types/parsers.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { parse, type ParseError, type ParseOptions, printParseErrorCode } from 'jsonc-parser/lib/esm/main.js';
@@ -114,12 +114,9 @@ async function checkFences(session: Session, planned: PlannedCheck): Promise<Che
         const text = readText(session.cache, file.path);
         const errors = await validateCodeFences(text, session);
         findings.push(
-            ...errors.map((error) => ({
-                file: file.path,
-                line: error.line,
-                rule: SYNTAX_RULE,
-                message: `Fix this code example: ${error.message}`,
-            })),
+            ...errors.map((error) =>
+                buildSyntaxFinding(file.path, { line: error.line, text: `Fix this code example: ${error.message}` }),
+            ),
         );
     }
     return findings;

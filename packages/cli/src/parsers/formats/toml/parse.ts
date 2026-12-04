@@ -16,11 +16,13 @@ export function parseTomlFile(path: string, text: string, schema?: z.ZodType): u
         const issue = error as Error;
         const position =
             'line' in issue && typeof issue.line === 'number' && 'column' in issue && typeof issue.column === 'number'
-                ? `${path}:${String(issue.line)}:${String(issue.column + 1)}`
-                : path;
+                ? { line: issue.line, column: issue.column + 1 }
+                : undefined;
+        const location = position === undefined ? path : `${path}:${String(position.line)}:${String(position.column)}`;
         const detail = issue.message.trimEnd().split('\n').slice(-1).join('').replace(MESSAGE_END, '');
-        throw new GspotError('parse', `${position} is not valid TOML: ${detail}. Fix the file.`, {
+        throw new GspotError('parse', `${location} is not valid TOML: ${detail}. Fix the file.`, {
             cause: issue,
+            ...position,
         });
     }
     return schema === undefined ? value : parseFileFields(path, value, schema);

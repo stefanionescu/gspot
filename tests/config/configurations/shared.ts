@@ -40,3 +40,14 @@ export const BUN_PROJECT_FILES = {
 
 // gitattributes
 export const LINGUIST_GENERATED_PATTERN = 'emitted/** linguist-generated\n';
+
+// syntax positions
+const BROKEN_ASSET_CONTENTS = 'App/Assets.xcassets/Logo.imageset/Contents.json';
+export const BROKEN_JSON_SAMPLE = {
+    files: { [BROKEN_ASSET_CONTENTS]: `${'\n'.repeat(11)}{` },
+    finding: { file: BROKEN_ASSET_CONTENTS, line: 12, column: 2, rule: 'syntax' },
+} as const;
+export const BROKEN_TOML_SAMPLE = {
+    files: { 'mise.toml': `${'\n'.repeat(39)}[tools` },
+    finding: { file: 'mise.toml', line: 40, column: 7, rule: 'syntax' },
+} as const;

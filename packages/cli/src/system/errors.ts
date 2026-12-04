@@ -1,12 +1,18 @@
-import type { ErrorCode } from '#cli/types/system.ts';
+import type { ErrorCode, TextPosition } from '#cli/types/system.ts';
 
 export class GspotError extends Error {
     readonly code: ErrorCode;
 
-    constructor(code: ErrorCode, message: string, options?: ErrorOptions) {
+    readonly line: number | undefined;
+
+    readonly column: number | undefined;
+
+    constructor(code: ErrorCode, message: string, options?: ErrorOptions & Partial<TextPosition>) {
         super(message, options);
         this.name = 'GspotError';
         this.code = code;
+        this.line = options?.line;
+        this.column = options?.column;
     }
 }
 

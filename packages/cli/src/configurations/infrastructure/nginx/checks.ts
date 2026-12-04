@@ -7,7 +7,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { readBytes } from '#cli/system/files/reads.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
-import { SYNTAX_RULE } from '#cli/config/configurations/shared.ts';
+import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
 import { parseNginxDirectives } from '#cli/parsers/formats/nginx.ts';
 import { listSourcePaths } from '#cli/repository/files/selection.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
@@ -82,12 +82,10 @@ function buildSyntaxResult(path: string, copies: Map<string, Mount>, message: st
     const copy = copies.get(location?.['file'] ?? '');
     return {
         findings: [
-            {
-                file: copy === undefined ? path : copy.path,
+            buildSyntaxFinding(copy === undefined ? path : copy.path, {
                 line: Number(location?.['line'] ?? '1'),
-                rule: SYNTAX_RULE,
-                message,
-            },
+                text: message,
+            }),
         ],
         files: copy === undefined ? [] : [copy.path],
     };

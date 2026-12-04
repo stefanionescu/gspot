@@ -18,10 +18,11 @@ export function parseJsonFile(path: string, text: string, schema?: z.ZodType): u
     const value: unknown = parse(text.slice(offset), errors, JSONC_OPTIONS);
     const error = errors[0];
     if (error !== undefined) {
-        const { line, column } = getPosition(text, error.offset + offset);
+        const position = getPosition(text, error.offset + offset);
         throw new GspotError(
             'parse',
-            `${path}:${String(line)}:${String(column)} is not valid JSON: ${printParseErrorCode(error.error)}. Fix the file.`,
+            `${path}:${String(position.line)}:${String(position.column)} is not valid JSON: ${printParseErrorCode(error.error)}. Fix the file.`,
+            position,
         );
     }
     if (!isTable(value)) throw new GspotError('parse', `${path} must contain a JSON object. Fix the file.`);

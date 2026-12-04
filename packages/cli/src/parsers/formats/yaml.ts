@@ -2,7 +2,7 @@ import type { z } from 'zod';
 import { GspotError } from '#cli/system/errors.ts';
 import type { PositionedYaml } from '#cli/types/parsers.ts';
 import { parseFileFields } from '#cli/parsers/validation.ts';
-import { parse, LineCounter, parseAllDocuments } from 'yaml';
+import { parse, YAMLError, LineCounter, parseAllDocuments } from 'yaml';
 import { MESSAGE_END, YAML_OPTIONS, YAML_POSITION_OPTIONS } from '#cli/config/parsers/formats.ts';
 
 export function parseYamlFile(path: string, text: string): unknown;
@@ -16,7 +16,11 @@ export function parseYamlFile(path: string, text: string, schema?: z.ZodType): u
     } catch (error) {
         const syntaxError = error as Error;
         const detail = syntaxError.message.split('\n', 1).join('').replace(MESSAGE_END, '');
-        throw new GspotError('parse', `${path} is not valid YAML: ${detail}. Fix the file.`, { cause: syntaxError });
+        const start = syntaxError instanceof YAMLError ? syntaxError.linePos?.[0] : undefined;
+        throw new GspotError('parse', `${path} is not valid YAML: ${detail}. Fix the file.`, {
+            cause: syntaxError,
+            ...(start !== undefined && { line: start.line, column: start.col }),
+        });
     }
     return schema === undefined ? value : parseFileFields(path, value, schema);
 }
