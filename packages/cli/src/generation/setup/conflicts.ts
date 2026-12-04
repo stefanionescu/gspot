@@ -4,8 +4,8 @@ import { writePlans } from '#cli/repository/files/writes.ts';
 import { isSameContents } from '#cli/system/files/bounded.ts';
 import type { Files, FileContents } from '#cli/types/system.ts';
 import { DROPPED_LINE_SETTINGS } from '#cli/config/generation/setup.ts';
-import { listCommittedPaths } from '#cli/repository/revisions/files.ts';
 import { parsePrettierFile } from '#cli/generation/setup/format/prettier.ts';
+import { readHead, listCommittedPaths } from '#cli/repository/revisions/files.ts';
 import type { WritePlan, ManagedKeys, RepositorySetup, ConflictingConfig } from '#cli/types/repository.ts';
 import type { InitPlan, ConflictSearch, PrettierScripts, ConflictingConfigs } from '#cli/types/generation.ts';
 
@@ -67,7 +67,8 @@ export function readConflictingConfigs(
 Refuse to replace a config file unless Git holds it unchanged in the last commit, so that the user can restore it.
 */
 export async function assertFilesCommitted(root: string, paths: string[]): Promise<void> {
-    const committed = await listCommittedPaths(root, paths);
+    const head = await readHead(root);
+    const committed = head === undefined ? new Set<string>() : await listCommittedPaths(root, paths, head);
     const uncommitted = paths.filter((path) => !committed.has(path));
     if (uncommitted.length === 0) return;
     const pronoun = uncommitted.length === 1 ? 'it' : 'them';

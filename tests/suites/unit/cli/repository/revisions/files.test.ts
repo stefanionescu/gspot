@@ -66,12 +66,11 @@ test('a revision lists the entries of its tree, with SHA-1 and SHA-256 hashes', 
     }
 });
 
-test('committed paths leave out files that changed since HEAD, and an unborn history has none', async () => {
+test('committed paths leave out files that changed since the commit', async () => {
     await using sandbox = await createGitSandbox({ a: 'kept\n', b: 'kept\n' });
-    expect(await listCommittedPaths(sandbox.path, ['a', 'b'])).toStrictEqual(new Set());
-    commitAll(sandbox.path);
+    const head = commitAll(sandbox.path);
     await writeFile(join(sandbox.path, 'b'), 'changed\n');
-    expect(await listCommittedPaths(sandbox.path, ['a', 'b'])).toStrictEqual(new Set(['a']));
+    expect(await listCommittedPaths(sandbox.path, ['a', 'b'], head)).toStrictEqual(new Set(['a']));
 });
 
 test('an unmerged index refuses the index revision and names the path', async () => {
@@ -95,9 +94,9 @@ test('a nested root lists only its own files for the index and a commit', async 
 test('committed texts leave out a link even when its path is asked for', async () => {
     await using sandbox = await createGitSandbox({ 'target.txt': 'linked text\n' });
     await symlink('target.txt', join(sandbox.path, 'link'));
-    commitAll(sandbox.path);
-    expect(await readCommittedTexts(sandbox.path, () => true, 'HEAD')).toStrictEqual(
+    const head = commitAll(sandbox.path);
+    expect(await readCommittedTexts(sandbox.path, () => true, head)).toStrictEqual(
         new Map([['target.txt', 'linked text\n']]),
     );
-    expect(await readCommittedTexts(sandbox.path, (path) => path === 'link', 'HEAD')).toStrictEqual(new Map());
+    expect(await readCommittedTexts(sandbox.path, (path) => path === 'link', head)).toStrictEqual(new Map());
 });

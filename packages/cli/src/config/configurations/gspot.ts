@@ -74,6 +74,7 @@ export const SHIPPED_ESLINT_RULES: Readonly<Record<string, unknown>> = {
     ...PACKAGE_JSON_RULES,
     ...ENVIRONMENT_RULES,
 };
+export const WEAKENING_ADDED_FILE_NOTE = 'The revision {revision} has no gspot.toml to compare with.';
 export const WEAKENING_FIXES = {
     [WEAKENING_RULES.configuration]: 'Run `gspot remove <configuration> --reason "<why>"`, or select it again.',
     [WEAKENING_RULES.importRule]:

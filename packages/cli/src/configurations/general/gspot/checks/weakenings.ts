@@ -3,7 +3,6 @@ import { isTable } from '#cli/system/tables.ts';
 import { LEVELS } from '#cli/config/manifests.ts';
 import { CheckStop } from '#cli/system/errors.ts';
 import { isInScope } from '#cli/repository/scopes.ts';
-import { findText } from '#cli/system/files/reads.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
 import { parseAcceptedSettings } from '#cli/settings/parse.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
@@ -11,13 +10,13 @@ import { isWeakening } from '#cli/settings/validation/reasons.ts';
 import { getSettingValue } from '#cli/settings/values/inherit.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
 import type { Weakening } from '#cli/types/configurations/general.ts';
-import { readCommittedTexts } from '#cli/repository/revisions/files.ts';
 import type { Settings, IgnoreRecord, SettingsTable } from '#cli/types/settings.ts';
 import { listWrittenKeys, listSettingsTables } from '#cli/settings/values/written.ts';
 import { WEAKENING_EXPLANATIONS } from '#cli/configurations/general/gspot/explanations.ts';
 import type { CheckCode, CheckSession, BuiltInCheckResult } from '#cli/types/engine/run.ts';
 import { buildRuleLookup } from '#cli/configurations/general/structure/checks/rule-lookup.ts';
 import { listRemovedConfigurations, selectConfigurationsForScope } from '#cli/settings/scopes.ts';
+import { readHead, listCommittedPaths, readCommittedTexts } from '#cli/repository/revisions/files.ts';
 import { quoteRuleNames, listAllowedRules } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
 
 import {
@@ -27,6 +26,7 @@ import {
     SHIPPED_ESLINT_RULES,
     WEAKENING_IGNORE_HELP,
     WEAKENING_UNCHANGED_NOTE,
+    WEAKENING_ADDED_FILE_NOTE,
 } from '#cli/config/configurations/gspot.ts';
 
 function listIgnoreWeakenings(base: IgnoreRecord[], head: IgnoreRecord[]): Weakening[] {
@@ -198,35 +198,48 @@ function listRuleOptionWeakenings(base: Settings, head: Settings): Weakening[] {
     });
 }
 
+function buildAddedFileStop(revision = 'HEAD'): CheckStop {
+    return new CheckStop(
+        'skipped',
+        WEAKENING_ADDED_FILE_NOTE.replace('{revision}', () => revision),
+    );
+}
+
 /**
-Compare gspot.toml with the base of the run, or with HEAD when the run has none. A run that has no base, such as one
-whose base the clone lacks, and whose gspot.toml matches HEAD, has nothing to compare, so the check reports a skip and
-not a pass.
+Read the gspot.toml that the run compares with: the one of its base, or of HEAD when the run has none. With nothing to
+compare, stop with a skip and not a pass. That happens when the revision lacks gspot.toml, or when the run has no base
+and Git holds gspot.toml unchanged at HEAD.
 */
+async function readBaseSettingsText({ root, cancelSignal, selection }: CheckSession): Promise<string> {
+    const base = selection?.base;
+    const commit = base ?? (await readHead(root, cancelSignal));
+    if (commit === undefined) throw buildAddedFileStop(base);
+    if (base === undefined) {
+        const committed = await listCommittedPaths(root, [SETTINGS_FILE], commit, cancelSignal);
+        if (committed.has(SETTINGS_FILE)) throw new CheckStop('skipped', WEAKENING_UNCHANGED_NOTE);
+    }
+    const texts = await readCommittedTexts(root, (path) => path === SETTINGS_FILE, commit, cancelSignal);
+    const text = texts.get(SETTINGS_FILE);
+    if (text === undefined) throw buildAddedFileStop(base);
+    return text;
+}
+
 async function checkWeakenings(session: CheckSession): Promise<BuiltInCheckResult> {
-    const { root, settings, cancelSignal, repository, selection } = session;
-    const paths = new Set([SETTINGS_FILE]);
-    const texts = await readCommittedTexts(root, (path) => paths.has(path), selection?.base ?? 'HEAD', cancelSignal);
-    const settingsText = texts.get(SETTINGS_FILE);
-    if (selection?.base === undefined && settingsText === findText(session.cache, SETTINGS_FILE))
-        throw new CheckStop('skipped', WEAKENING_UNCHANGED_NOTE);
-    const tracked = repository.files.map(({ path }) => path);
+    const { settings, repository } = session;
     // A base that gspot still refuses compares as the shipped defaults, so each weakening of the current file needs a
     // reason.
-    const base = settingsText === undefined ? undefined : parseAcceptedSettings(settingsText);
-    const weakenings =
-        base === undefined
-            ? []
-            : [
-                  ...listIgnoreWeakenings(base.ignore, settings.ignore),
-                  ...listConfigurationWeakenings(base, settings, tracked),
-                  ...listSwitchWeakenings(base, settings),
-                  ...listSettingMoves(base, settings),
-                  ...listImportRuleWeakenings(base, settings, tracked),
-                  ...listRuleOptionWeakenings(base, settings),
-              ];
+    const base = parseAcceptedSettings(await readBaseSettingsText(session));
+    const tracked = repository.files.map(({ path }) => path);
+    const weakenings = [
+        ...listIgnoreWeakenings(base.ignore, settings.ignore),
+        ...listConfigurationWeakenings(base, settings, tracked),
+        ...listSwitchWeakenings(base, settings),
+        ...listSettingMoves(base, settings),
+        ...listImportRuleWeakenings(base, settings, tracked),
+        ...listRuleOptionWeakenings(base, settings),
+    ];
     return {
-        files: [...paths].filter((path) => tracked.includes(path)),
+        files: tracked.includes(SETTINGS_FILE) ? [SETTINGS_FILE] : [],
         findings: weakenings
             .filter(({ reason }) => reason === undefined)
             .map(({ rule, file, change }) => ({

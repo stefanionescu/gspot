@@ -107,8 +107,10 @@ A change with a reason prints as a note, and a change without one fails the chec
 its version before your change: where the pushed commits start, the revision that `--base` names, or the last commit.
 When that version does not fit the schema, as after an upgrade, the check reads it without the keys that the schema
 refuses. When it still does not fit, the check compares with the shipped defaults. Only CI or a run by hand reports the
-change when the hooks are off. Without a base, when `gspot.toml` matches the last commit, the check has nothing to
-compare and reports a skip.
+change when the hooks are off.
+
+When `gspot.toml` has no version before your change, the check has nothing to compare and reports a skip. Without a
+base, the check also skips when Git holds `gspot.toml` unchanged in the last commit.
 
 `level`, `hooks.enabled`, `rule_files`, `javascript.import_boundaries`, and `tools.eslint.rules` hold no reason, so
 `gspot set` refuses `--reason` on them, and an `[[import_rule]]` record holds none either. Give the reason with an

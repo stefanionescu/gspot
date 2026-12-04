@@ -63,11 +63,9 @@ export async function listCrlfIndexPaths(root: string, cancelSignal?: AbortSigna
 export async function readCommittedTexts(
     root: string,
     isSelected: (path: string) => boolean,
-    revision: string,
+    commit: string,
     cancelSignal?: AbortSignal,
 ): Promise<Map<string, string>> {
-    const commit = revision === 'HEAD' ? await readHead(root, cancelSignal) : revision;
-    if (commit === undefined) return new Map();
     const committed = await listRevisionFiles(root, { kind: 'commit', hash: commit }, cancelSignal);
     const files = committed.filter(
         (file) => file.mode !== SYMLINK_MODE && file.mode !== GITLINK_MODE && isSelected(file.path),
@@ -116,13 +114,17 @@ export async function readHead(root: string, cancelSignal?: AbortSignal): Promis
 }
 
 /**
-List the tracked paths among `paths` whose working-tree and index contents match HEAD. An unborn history has none.
+List the tracked paths among `paths` whose working-tree and index contents match the commit `head`.
 */
-export async function listCommittedPaths(root: string, paths: string[]): Promise<Set<string>> {
-    if ((await readHead(root)) === undefined) return new Set();
+export async function listCommittedPaths(
+    root: string,
+    paths: string[],
+    head: string,
+    cancelSignal?: AbortSignal,
+): Promise<Set<string>> {
     const [tracked, changed] = await Promise.all([
-        runGitBytes(root, [...GIT_COMMITTED_PATHS_ARGUMENTS, ...paths], {}),
-        runGitBytes(root, [...GIT_CHANGED_PATHS_ARGUMENTS, ...paths], {}),
+        runGitBytes(root, [...GIT_COMMITTED_PATHS_ARGUMENTS, ...paths], { cancelSignal }),
+        runGitBytes(root, [...GIT_CHANGED_PATHS_ARGUMENTS, head, '--', ...paths], { cancelSignal }),
     ]);
     if (tracked.code !== 0 || changed.code !== 0) throw new GspotError('git', READ_COMMITTED_MESSAGE);
     const modified = new Set(decodeGitPaths(changed.stdout));

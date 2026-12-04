@@ -3,13 +3,13 @@ import { test, expect } from 'bun:test';
 import { rm, writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
-import { commitAll } from '#tests/setup/system/git.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import type { RunSelection } from '#cli/types/engine/plan.ts';
+import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import type { WeakeningReport } from '#tests/types/configurations.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { WEAKENING_UNCHANGED_NOTE } from '#cli/config/configurations/gspot.ts';
+import { WEAKENING_UNCHANGED_NOTE, WEAKENING_ADDED_FILE_NOTE } from '#cli/config/configurations/gspot.ts';
 
 async function readWeakeningReport(root: string, selection?: RunSelection): Promise<WeakeningReport> {
     const session = await openSession(root);
@@ -61,6 +61,42 @@ test('gspot/weakenings reports a skip when the run has no base and gspot.toml ma
         checks: [{ status: 'passed', cause: undefined, note: undefined, rules: [] }],
         notes: [],
     });
+});
+
+test('gspot/weakenings reports a skip for a CRLF checkout of gspot.toml that Git holds unchanged at HEAD', async () => {
+    const settings = buildSandboxSettings([]);
+    await using sandbox = await createGitSandbox({ 'gspot.toml': settings });
+    runGitStep(sandbox.path, ['config', 'core.autocrlf', 'true']);
+    commitAll(sandbox.path);
+    await writeFile(join(sandbox.path, 'gspot.toml'), settings.replaceAll('\n', '\r\n'));
+    expect(await readWeakeningReport(sandbox.path)).toStrictEqual({
+        checks: [{ status: 'skipped', cause: 'condition', note: WEAKENING_UNCHANGED_NOTE, rules: [] }],
+        notes: [],
+    });
+});
+
+test('gspot/weakenings reports a skip that names the revision it compares with when that revision lacks gspot.toml', async () => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]), 'a.md': '# A\n' });
+    const unborn = await readWeakeningReport(sandbox.path);
+    runGitStep(sandbox.path, ['add', 'a.md']);
+    runGitStep(sandbox.path, ['commit', '-qm', 'before gspot']);
+    const base = runGitStep(sandbox.path, ['rev-parse', 'HEAD']);
+    const uncommitted = await readWeakeningReport(sandbox.path);
+    commitAll(sandbox.path, 'add gspot');
+    const added = await readWeakeningReport(sandbox.path, { content: 'working-tree', reference: base, base });
+    expect([unborn, uncommitted, added]).toStrictEqual(
+        ['HEAD', 'HEAD', base].map((revision) => ({
+            checks: [
+                {
+                    status: 'skipped',
+                    cause: 'condition',
+                    note: WEAKENING_ADDED_FILE_NOTE.replace('{revision}', () => revision),
+                    rules: [],
+                },
+            ],
+            notes: [],
+        })),
+    );
 });
 
 test('gspot/weakenings compares with the shipped defaults when gspot refuses the base gspot.toml', async () => {
