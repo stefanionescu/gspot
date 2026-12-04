@@ -88,6 +88,20 @@ export const JEST_PATHS = [
     'sibling/qa/read.js',
 ] as const;
 
+// file tags
+export const DOCKERFILE_TAG_CASES = [
+    { path: 'Dockerfile', isTagged: true },
+    { path: 'Dockerfile-dev', isTagged: true },
+    { path: 'Dockerfile_base', isTagged: true },
+    { path: 'Dockerfile.prod', isTagged: true },
+    { path: 'app.Dockerfile', isTagged: true },
+    { path: 'Dockerfile.dockerignore', isTagged: false },
+    { path: 'Dockerfile.md', isTagged: false },
+    { path: 'Dockerfile-dev.bak', isTagged: false },
+    { path: 'docs/Dockerfile-notes.md', isTagged: false },
+    { path: 'src/DockerfileBuilder.ts', isTagged: false },
+] as const;
+
 // git output
 export const ATTRIBUTE_LINES = [
     { line: String.raw`"na\303\257ve.txt" binary`, expected: [{ pattern: '**/naïve.txt', attributes: ['binary'] }] },

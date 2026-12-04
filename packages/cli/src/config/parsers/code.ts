@@ -19,6 +19,7 @@ export const BASH_COMPOUND_NODES: readonly string[] = [
 ];
 export const END_OF_OPTIONS = '--';
 export const EXPANSION_NODES: readonly string[] = ['simple_expansion', 'expansion'];
+export const FLAG_PREFIX = /^(?:--[^=]+=|-+)/u;
 export const FOR_HEADER_FIELDS = ['initializer', 'condition', 'update'] as const;
 export const GETOPTS_COMMAND = 'getopts';
 export const GLOBAL_DECLARATION_FLAG = /^-[a-zA-Z]*g/u;

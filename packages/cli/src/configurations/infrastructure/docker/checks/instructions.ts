@@ -1,12 +1,11 @@
 import { posix } from 'node:path';
-import type { Node } from 'web-tree-sitter';
 import type { Session } from '#cli/types/tools.ts';
 import { readText } from '#cli/system/files/reads.ts';
-import { parseSource } from '#cli/parsers/code/grammars.ts';
+import type { ScriptSyntax } from '#cli/types/parsers.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import { listScriptForms } from '#cli/parsers/code/bash/forms.ts';
 import { INTERPRETER_COMMANDS } from '#cli/config/parsers/code.ts';
+import { parseBashScript } from '#cli/parsers/code/bash/script.ts';
 import { LINE_CONTINUATION } from '#cli/config/parsers/projects.ts';
 import { NPM_PROGRAM, WHITESPACE_RUN } from '#cli/config/system.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
@@ -26,34 +25,35 @@ import {
     INSTRUCTION_PATTERNS,
 } from '#cli/config/configurations/docker.ts';
 
-function isUnlockedInstall(command: Node): boolean {
-    const [verb = '', ...rest] = command.childrenForFieldName('argument').map(({ text }) => text);
-    const name = posix.basename(command.childForFieldName('name')?.text ?? '');
-    if (name === NPM_PROGRAM) return NPM_INSTALL_VERBS.has(verb) && rest.every((word) => word.startsWith('-'));
+/**
+Tell whether a command installs without its lockfile. An argument that the parser cannot read, such as `$FLAGS`, matches
+no verb and no flag.
+*/
+function isUnlockedInstall(command: ScriptSyntax['commands'][number]): boolean {
+    const [verb = '', ...rest] = command.arguments;
+    const name = posix.basename(command.name);
+    if (name === NPM_PROGRAM)
+        return NPM_INSTALL_VERBS.has(verb) && rest.every((word) => word?.startsWith('-') === true);
     const locked = LOCKED_INSTALLS[name];
-    return locked?.verbs.includes(verb) === true && rest.every((word) => !locked.flags.includes(word));
+    return (
+        locked?.verbs.includes(verb) === true &&
+        rest.every((word) => word === undefined || !locked.flags.includes(word))
+    );
 }
 
 /**
-List the rules that a RUN script breaks. A download that runs in a shell is the curl-pipe-shell form of the Bash
-parser, so this check and bash/safety report the same commands.
+List the rules that a RUN script breaks, through the Bash parser of bash/safety, so both checks report the same
+commands. The parser reads a quoted argument such as `"install"` as the shell passes it, and a download that runs in a
+shell is its curl-pipe-shell form.
 */
 async function listRunHits(session: Session, text: string): Promise<Array<keyof typeof INSTRUCTION_RULES>> {
-    using tree = await parseSource('bash', text, session);
+    const { commands, forms } = await parseBashScript(text, session);
     return [
-        ...tree.rootNode
-            .descendantsOfType('command')
-            .flatMap((command) => (isUnlockedInstall(command) ? ['lockfile' as const] : [])),
-        ...tree.rootNode
-            .descendantsOfType('command')
-            .flatMap((command) =>
-                command.childrenForFieldName('argument').some(({ text }) => SECOND_INDEX_FLAG.test(text))
-                    ? ['secondIndex' as const]
-                    : [],
-            ),
-        ...listScriptForms(tree.rootNode)
-            .filter(({ form }) => form === 'curl-pipe-shell')
-            .map(() => 'pipedDownload' as const),
+        ...commands.filter((command) => isUnlockedInstall(command)).map(() => 'lockfile' as const),
+        ...commands
+            .filter((command) => command.arguments.some((word) => word !== undefined && SECOND_INDEX_FLAG.test(word)))
+            .map(() => 'secondIndex' as const),
+        ...forms.filter(({ form }) => form === 'curl-pipe-shell').map(() => 'pipedDownload' as const),
     ];
 }
 

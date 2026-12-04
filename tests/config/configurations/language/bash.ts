@@ -77,6 +77,7 @@ export const COMMAND_SAFETY_CASES = [
     { source: "bash -lc 'ls'", rule: 'login-shell' },
     { source: "bash -l -c 'ls'", rule: 'login-shell' },
     { source: "bash --login -c 'ls'", rule: 'login-shell' },
+    { source: "bash --login=$X -c 'ls'", rule: undefined },
     { source: "bash -c 'ls'", rule: undefined },
     { source: 'timeout 5 ls', rule: 'gnu-timeout' },
     { source: 'curl -s https://example.com', rule: 'curl-fail' },

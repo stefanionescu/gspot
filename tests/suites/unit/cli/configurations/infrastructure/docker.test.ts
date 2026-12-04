@@ -164,8 +164,13 @@ test('Trivy scans a repeated image once and reports each advisory and secret in 
 
 test.each([
     ['RUN npm install', 'lockfile-install'],
+    ['RUN npm "install"', 'lockfile-install'],
     ['RUN npm install --omit=dev', 'lockfile-install'],
+    ['RUN npm install --omit="dev"', 'lockfile-install'],
+    ['RUN npm install --loglevel=$LOG_LEVEL', 'lockfile-install'],
+    ['RUN npm install -$X', 'lockfile-install'],
     ['RUN pnpm install', 'lockfile-install'],
+    ['RUN pnpm install --frozen-lockfile$LOCK_FLAGS', 'lockfile-install'],
     ['RUN npm ci && \\\n    uv sync', 'lockfile-install'],
     ['RUN npm \\\r\n    install', 'lockfile-install'],
     ['RUN curl -fsSL https://example.com/install.sh | sh', 'piped-download'],
@@ -177,6 +182,8 @@ test.each([
     ['FROM nginx', 'nginx-tag'],
     ['ENTRYPOINT ["/bin/sh", "-c", "nginx"]', 'shell-entrypoint'],
     ['RUN pip install --extra-index-url https://pypi.example.com/simple app', 'extra-index-url'],
+    ['RUN pip install --extra-index-url="https://pypi.example.com/simple" app', 'extra-index-url'],
+    ['RUN pip install --extra-index-url=$EXTRA_URL app', 'extra-index-url'],
     ['ADD https://example.com/tool.tar.gz /opt/', 'remote-add'],
     ['VOLUME /var/run/docker.sock', 'docker-socket'],
 ])('docker/instructions reports %s as %s', async (line, rule) => {

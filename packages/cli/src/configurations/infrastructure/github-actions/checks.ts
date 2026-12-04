@@ -176,13 +176,14 @@ Report each `run:` script that pipes a download into a shell or runs a test runn
 parser of bash/safety. A block scalar starts its script on the line after `run:`.
 */
 async function listRunFindings(
+    session: Session,
     path: string,
     runs: Scalar[],
     findPosition: PositionedYaml['findPosition'],
 ): Promise<CheckFinding[]> {
     const found = await Promise.all(
         runs.map(async (run) => {
-            const { forms, commands } = await parseBashScript(String(run.value));
+            const { forms, commands } = await parseBashScript(String(run.value), session);
             const { line } = findPosition(run.range?.[0]);
             const start = line - (run.type === 'BLOCK_LITERAL' || run.type === 'BLOCK_FOLDED' ? 0 : 1);
             const hits = [
@@ -280,7 +281,7 @@ async function checkWorkflowShape(session: Session, planned: PlannedCheck): Prom
                 ? jobs.items.flatMap(({ key, value }) => (isScalar(key) && isMap(value) ? listJobHits(key, value) : []))
                 : [];
             const workflow = document as Document & { contents: YAMLMap };
-            const runFindings = await listRunFindings(path, listRunScripts(jobs), findPosition);
+            const runFindings = await listRunFindings(session, path, listRunScripts(jobs), findPosition);
             const shapeFindings = [...listConcurrencyHits(workflow), ...listSecretHits(workflow), ...jobHits].flatMap(
                 ({ kind, node }) => {
                     const { line } = findPosition(node.range?.[0]);

@@ -3,6 +3,7 @@ import { parseSource } from '#cli/parsers/code/grammars.ts';
 import type { ParseCache, TrapScript, ScriptSyntax } from '#cli/types/parsers.ts';
 
 import {
+    FLAG_PREFIX,
     TRAP_COMMAND,
     END_OF_OPTIONS,
     TRAP_SOURCE_ROWS,
@@ -38,9 +39,20 @@ function isLiteralString(node: Node): boolean {
     );
 }
 
+/**
+Read an argument as the shell passes it when every piece of it is literal, such as `--omit="dev"`. A literal piece is a
+word, a number, or a string without expansions. When a literal flag goes on with a piece that is not literal, the
+argument reads only as far as the flag is sure. A long flag with `=` in its literal piece reads as its name and `=`,
+such as `--index-url=` for `--index-url=$URL`. Any other flag reads as its dashes alone, such as `-` for `-$X` and
+`--` for `--frozen-lockfile$X`, whose name may go on. So the checks of flags still see a flag, and never a whole flag
+that the shell may not pass.
+*/
 function getLiteralArgument(argument: Node): string | undefined {
     if (argument.type === 'word' || argument.type === 'number') return argument.text;
-    return isLiteralString(argument) ? argument.text.slice(1, -1) : undefined;
+    if (argument.type !== 'concatenation') return isLiteralString(argument) ? argument.text.slice(1, -1) : undefined;
+    const literals = argument.children.map((piece) => getLiteralArgument(piece));
+    if (literals.every((literal) => literal !== undefined)) return literals.join('');
+    return FLAG_PREFIX.exec(literals[0] ?? '')?.[0];
 }
 
 function findSwallowingCommand(list: Node): Node | undefined {

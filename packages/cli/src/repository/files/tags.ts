@@ -11,15 +11,16 @@ import {
     SCRIPT_TAG,
     RUNTIME_TAG,
     SHEBANG_TAGS,
+    DOCKERIGNORE,
     DOTENV_PREFIX,
     FILENAME_TAGS,
     ENV_SPLIT_FLAG,
     EXTENSION_TAGS,
     SHEBANG_PREFIX,
     DEFAULT_DIALECT,
-    DOCKERFILE_NAME,
     TRAILING_VERSION,
     BINARY_EXTENSIONS,
+    DOCKERFILE_FILENAME,
     DOCKERFILE_EXTENSION,
     INTERPRETER_DIALECTS,
     SHEBANG_INTERPRETERS,
@@ -49,6 +50,17 @@ function tagTextFile(tags: Set<string>, firstLine: string): FileTags {
     return { tags: [...tags], isBinary: false };
 }
 
+/**
+Tell whether a file name takes the dockerfile tag. `Dockerfile` does, and so does a name such as `Dockerfile-dev` or
+`Dockerfile_base` with no dot. `Dockerfile.prod` does when its last extension has no tags of its own and is not
+`.dockerignore`. So does a name whose extension is `.dockerfile` in any letter case.
+*/
+function isDockerfileName(base: string): boolean {
+    const extension = posix.extname(base).toLowerCase();
+    if (extension === DOCKERFILE_EXTENSION) return true;
+    return DOCKERFILE_FILENAME.test(base) && extension !== DOCKERIGNORE && EXTENSION_TAGS[extension] === undefined;
+}
+
 function parseShebang(firstLine: string): string | undefined {
     if (!firstLine.startsWith(SHEBANG_PREFIX)) return undefined;
     const tokens = firstLine.slice(SHEBANG_PREFIX.length).trim().split(WHITESPACE_RUN);
@@ -64,7 +76,7 @@ export function listPathTags(path: string): string[] {
     const base = posix.basename(path);
     const flags: Array<[boolean, string]> = [
         [LOCKFILES.some((lockfile) => lockfile.file === base), 'lockfile'],
-        [base.startsWith(DOCKERFILE_NAME) || extension === DOCKERFILE_EXTENSION, 'dockerfile'],
+        [isDockerfileName(base), 'dockerfile'],
         [base.startsWith(DOTENV_PREFIX), 'dotenv'],
     ];
     return [

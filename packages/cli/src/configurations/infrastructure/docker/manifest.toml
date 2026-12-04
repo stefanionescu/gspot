@@ -49,7 +49,7 @@ tool = "trivy"
 [[check]]
 command = ["hadolint", "--no-color", "--config", "{config_file:hadolint}", "{files}"]
 example = "`FROM node:latest` reports DL3007, because that tag moves. Pin an explicit version tag or a digest."
-files = { paths = ["**/Dockerfile", "**/Dockerfile.*", "**/*.dockerfile", "!**/*.dockerignore"] }
+files = { tags = ["dockerfile"] }
 help = "Change the instruction the way the rule says."
 name = "hadolint"
 output = { format = "regex", pattern = "^(?<file>.+?):(?<line>\\d+) (?<rule>[A-Z]+\\d+) [a-z]+: (?<message>.*)$" }
@@ -80,7 +80,7 @@ why = "Each of these hands the container control of the host, so one bug in the 
 
 [[check]]
 example = "`RUN npm install` reports `lockfile-install`. Write `RUN npm ci`, which installs the lockfile as it is."
-files = { paths = ["**/Dockerfile", "**/Dockerfile.*", "**/*.dockerfile", "!**/*.dockerignore"] }
+files = { tags = ["dockerfile"] }
 help = "Apply the fix that the message names."
 name = "instructions"
 stage = "commit"
@@ -98,10 +98,10 @@ summary = "Checks that an ignore file beside every Dockerfile keeps `.git`, inst
 why = "Without it, the daemon receives the whole folder, and a `COPY` of it puts the history and secrets into the image."
 
 [[check]]
-command = ["trivy", "config", "--misconfig-scanners", "dockerfile", "--quiet", "--skip-check-update", "--config", "{config_file:trivy}", "--ignorefile", "{config_file:trivyignore}", "--exit-code", "10", "--format", "json", "."]
+command = ["trivy", "config", "--misconfig-scanners", "dockerfile", "--file-patterns", "dockerfile:(^|/)Dockerfile[-_][^./]+$", "--quiet", "--skip-check-update", "--config", "{config_file:trivy}", "--ignorefile", "{config_file:trivyignore}", "--exit-code", "10", "--format", "json", "."]
 example = "A Dockerfile whose final stage runs as root reports a finding. Create an unprivileged user, and switch to it with `USER` before the application starts."
 exit_codes = [10]
-files = { paths = ["**/Dockerfile", "**/Dockerfile.*", "**/*.dockerfile", "!**/*.dockerignore"] }
+files = { tags = ["dockerfile"] }
 help = "Change the file the way the message says."
 name = "trivy-config"
 output = { format = "json", list = "Results", children = ["Misconfigurations"], fields = { file = "Target", line = "CauseMetadata.StartLine", rule = "ID", message = "Message" } }

@@ -4,7 +4,6 @@ import { GSPOT_FOLDER, NODE_MODULES, GIT_METADATA_NAME } from '#cli/config/syste
 export const COMPOSE_CHECK = 'docker/compose';
 export const COMPOSE_FILE_FLAG = '-f';
 export const COMPOSE_OVERRIDE = /^(?<base>compose|docker-compose)\.[^.]+\.ya?ml$/u;
-export const DOCKERIGNORE = '.dockerignore';
 
 // dockerignore check
 export const COPY_FROM_FLAG = '--from=';

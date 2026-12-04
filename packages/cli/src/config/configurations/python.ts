@@ -114,7 +114,7 @@ export const RUFF_TIDY_IMPORTS = {
 export const RUFF_UNFIXABLE = ['F401'];
 
 // pip-installs check
-export const INSTALL_FILE_SUFFIXES = ['.sh', '.bash', '.yml', '.yaml', '.toml', 'Dockerfile'] as const;
+export const INSTALL_FILE_TAGS = ['shell', 'dockerfile', 'yaml', 'toml'] as const;
 export const NO_LOCKFILE_NOTE = 'This check needs uv.lock, poetry.lock, or pdm.lock in this scope.';
 export const PIP_INSTALL = /\bpip3? install\b/u;
 export const PIP_INSTALL_MESSAGE = 'Add the package to pyproject.toml and install it from the lockfile.';

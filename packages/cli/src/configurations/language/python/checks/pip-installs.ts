@@ -12,8 +12,8 @@ import {
     PIP_INSTALL,
     PYTHON_RULES,
     NO_LOCKFILE_NOTE,
+    INSTALL_FILE_TAGS,
     PIP_INSTALL_MESSAGE,
-    INSTALL_FILE_SUFFIXES,
     REQUIREMENTS_FOLDER_FILE,
     REQUIREMENTS_FILE_MESSAGE,
 } from '#cli/config/configurations/python.ts';
@@ -35,7 +35,7 @@ function checkPipInstalls(session: Session, planned: PlannedCheck): CheckFinding
             message: REQUIREMENTS_FILE_MESSAGE,
         }));
     const installs = files
-        .filter((file) => INSTALL_FILE_SUFFIXES.some((ending) => file.path.endsWith(ending)))
+        .filter((file) => INSTALL_FILE_TAGS.some((tag) => file.tags.includes(tag)))
         .flatMap((file) =>
             listMatchingLines(
                 readText(session.cache, file.path),

@@ -95,7 +95,7 @@ export const COMMAND_FORMS: Readonly<Record<string, BashCommandForm | undefined>
     bash: {
         rule: SAFETY_RULES.loginShell,
         message: 'Run the command without a login shell, which reads the profile of the host.',
-        present: [/^(?:--login|-(?=[a-z]*l))/u, /^-(?=[a-z]*c)/u],
+        present: [/^(?:--login$|-(?=[a-z]*l))/u, /^-(?=[a-z]*c)/u],
     },
     set: {
         rule: SAFETY_RULES.traceMode,

@@ -36,14 +36,20 @@ test('a requirements file is reported only in a scope with a lockfile', async ()
     expect(listFindingRows(report)).toStrictEqual([...REQUIREMENTS_FILE_FINDINGS]);
 });
 
-test('an unmanaged pip install reports its file and rule, and a commented one does not', async () => {
+test('an unmanaged pip install in a shell script or Dockerfile.prod reports its file and rule, and a commented one does not', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['python']),
         'uv.lock': 'version = 1\n',
         'install.sh': 'pip install requests\n# pip install requests\n',
+        'Dockerfile.prod': 'FROM python:3.13\nRUN pip install requests\n',
     });
     const findings = await runSandboxCheck(sandbox.path, 'python/pip-installs');
     expect(findings.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual([
+        {
+            file: 'Dockerfile.prod',
+            line: 2,
+            rule: 'pip-install',
+        },
         {
             file: 'install.sh',
             line: 1,

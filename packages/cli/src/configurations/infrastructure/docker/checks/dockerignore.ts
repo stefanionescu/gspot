@@ -5,6 +5,7 @@ import { LEADING_DOT_SLASH } from '#cli/config/engine.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
+import { DOCKERIGNORE } from '#cli/config/repository/files.ts';
 import { findText, readText } from '#cli/system/files/reads.ts';
 import { WHITESPACE_RUN, FOLDER_CONTENTS } from '#cli/config/system.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
@@ -15,7 +16,6 @@ import { listDockerInstructions } from '#cli/configurations/infrastructure/docke
 
 import {
     DOCKER_RULES,
-    DOCKERIGNORE,
     EDGE_SLASHES,
     COPY_FROM_FLAG,
     EXCLUDE_ALL_LINES,
@@ -88,7 +88,7 @@ function checkDockerignore(session: Session, planned: PlannedCheck): CheckFindin
     return [
         ...findings,
         ...planned.files
-            .filter((file) => file.tags.includes('dockerfile') && !file.path.endsWith(DOCKERIGNORE))
+            .filter((file) => file.tags.includes('dockerfile'))
             .flatMap(({ path: dockerfile }): CheckFinding[] => {
                 const scope = selectScope(dockerfile, session.scopes);
                 const required = [

@@ -9,12 +9,12 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { composeSchema } from '#cli/schemas/configurations.ts';
 import { assertCommandCheck } from '#cli/engine/plan/checks.ts';
 import { parseCheckedFile } from '#cli/configurations/syntax.ts';
-import { DOCKERFILE_NAME } from '#cli/config/repository/files.ts';
 import { YAML_EXTENSIONS } from '#cli/config/repository/setup.ts';
 import { runCommandBatches } from '#cli/engine/run/tool-runs/check.ts';
+import { DOCKERIGNORE, DOCKERFILE_NAME } from '#cli/config/repository/files.ts';
 import type { CheckCode, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
+import { COMPOSE_CHECK, COMPOSE_OVERRIDE, COMPOSE_FILE_FLAG } from '#cli/config/configurations/docker.ts';
 import type { ComposeFiles, ComposeDocuments, ComposeDeclaration } from '#cli/types/configurations/infrastructure.ts';
-import { DOCKERIGNORE, COMPOSE_CHECK, COMPOSE_OVERRIDE, COMPOSE_FILE_FLAG } from '#cli/config/configurations/docker.ts';
 
 function listComposeFiles(files: TrackedFile[]): ComposeFiles[] {
     const groups = new Map<string, ComposeFiles>();

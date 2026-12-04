@@ -94,3 +94,10 @@ test('a quoted arithmetic expansion is not a literal argument', async () => {
     const parsed = await parseBashScript('echo "$((1 + 2))"\n');
     expect(parsed.commands[0]?.arguments).toStrictEqual([undefined]);
 });
+
+test('literal pieces join into one argument, and a flag that goes on with a piece that is not literal reads as far as it is sure', async () => {
+    const parsed = await parseBashScript(
+        'npm "ins"tall --omit="dev" --loglevel=$LEVEL -$X --frozen-lockfile$Y "$NAME"-x\n',
+    );
+    expect(parsed.commands[0]?.arguments).toStrictEqual(['install', '--omit=dev', '--loglevel=', '-', '--', undefined]);
+});
