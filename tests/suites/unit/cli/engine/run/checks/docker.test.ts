@@ -1,7 +1,10 @@
+import { join } from 'node:path';
 import { test, expect } from 'bun:test';
+import { mkdir, symlink } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
+import { isWindows } from '#tests/setup/system/platform.ts';
 import { openFakeToolSession } from '#tests/setup/cli/checks.ts';
 import { DOCKER_DAEMON_NOTE } from '#cli/config/tools/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -36,6 +39,19 @@ test('a Docker check without the docker program is missing before any process ru
     const result = await runChecks(await openSession(sandbox.path), buildRunOptions({ only: ['nginx/syntax'] }));
     expect(result.report.checks).toMatchObject([{ check: 'nginx/syntax', status: 'missing' }]);
     expect(run).not.toHaveBeenCalled();
+});
+
+// Windows looks up docker.exe, and it makes a link only in developer mode.
+test.skipIf(isWindows)('a Docker lookup that throws ends its own check as an error, not the run', async () => {
+    await using sandbox = await createGitSandbox({
+        '.gitignore': 'node_modules/\n',
+        'gspot.toml': buildSandboxSettings(['nginx']),
+        'nginx.conf': 'events {}',
+    });
+    await mkdir(join(sandbox.path, 'node_modules/.bin'), { recursive: true });
+    await symlink('docker', join(sandbox.path, 'node_modules/.bin/docker'));
+    const result = await runChecks(await openSession(sandbox.path), buildRunOptions({ only: ['nginx/syntax'] }));
+    expect(result.report.checks).toMatchObject([{ check: 'nginx/syntax', status: 'error' }]);
 });
 
 test('a canceled docker info cancels the check', async () => {

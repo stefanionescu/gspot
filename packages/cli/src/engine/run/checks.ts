@@ -70,10 +70,10 @@ function classifyCheckError(
 async function runPlannedCheck(run: Run, planned: PlannedCheck): Promise<CheckResult> {
     const { session } = run;
     const base = buildBaseResult(planned, session);
-    const unrunnable = await findUnrunnableResult(session, planned, base);
-    if (unrunnable) return unrunnable;
     const started = performance.now();
     try {
+        const unrunnable = await findUnrunnableResult(session, planned, base);
+        if (unrunnable) return unrunnable;
         return await runCheckCode(session, planned, run.codes.get(planned), { verbose: run.options.verbose });
     } catch (error) {
         return {
