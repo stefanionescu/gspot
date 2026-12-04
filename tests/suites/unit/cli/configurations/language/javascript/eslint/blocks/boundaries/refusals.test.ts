@@ -1,0 +1,23 @@
+import { testdir } from 'testdirs';
+import { test, expect } from 'bun:test';
+import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { buildEslint, listLintMessages } from '#tests/setup/eslint/lint.ts';
+import { IMPORT_RULE_FILES, IMPORT_RULE_TABLES } from '#tests/config/configurations/language/javascript/boundaries.ts';
+
+test('each file holds one import rule, the tRPC category comes first, and a refused import names the rules, also one with template braces', async () => {
+    await using sandbox = await testdir({
+        ...IMPORT_RULE_FILES,
+        'gspot.toml': buildSandboxSettings(['trpc', 'typescript'], {
+            level: 'all',
+            tables: `[trpc]\nserver_files = ["storage/**"]\n\n[[import_rule]]\nname = "{{core}}"\npaths = [ "core/**" ]\n\n${IMPORT_RULE_TABLES.root}`,
+        }),
+        'app/source.ts': "import type { Value } from '../storage/value.js';\nexport type Result = Value;\n",
+        'storage/value.ts': 'export type Value = number;\n',
+    });
+
+    const eslint = await buildEslint(sandbox.path);
+    const messages = await listLintMessages(eslint, 'app/source.ts', 'boundaries/dependencies');
+    expect(messages).toHaveLength(1);
+    for (const text of ['rule "app"', 'its own files and "{{core}}", not', 'from rule "storage"'])
+        expect(messages[0]).toContain(text);
+});
