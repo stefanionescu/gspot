@@ -4,6 +4,7 @@ import { LEVELS } from '#cli/config/manifests.ts';
 import { CheckStop } from '#cli/system/errors.ts';
 import { isInScope } from '#cli/repository/scopes.ts';
 import { findText } from '#cli/system/files/reads.ts';
+import { formatNameList } from '#cli/system/text/messages.ts';
 import { parseAcceptedSettings } from '#cli/settings/parse.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { isWeakening } from '#cli/settings/validation/reasons.ts';
@@ -16,7 +17,7 @@ import { listWrittenKeys, listSettingsTables } from '#cli/settings/values/writte
 import { WEAKENING_EXPLANATIONS } from '#cli/configurations/general/gspot/explanations.ts';
 import type { CheckCode, CheckSession, BuiltInCheckResult } from '#cli/types/engine/run.ts';
 import { listRemovedConfigurations, selectConfigurationsForScope } from '#cli/settings/scopes.ts';
-import { listAllowedRules } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
+import { quoteRuleNames, listAllowedRules } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
 
 import {
     EVERY_CHECK,
@@ -125,21 +126,21 @@ function listImportRuleWeakenings(base: Settings, head: Settings): Weakening[] {
         ...base.import_rule.flatMap(({ name, paths }) => {
             const index = head.import_rule.findIndex((each) => each.name === name);
             const kept = head.import_rule[index];
-            if (kept === undefined) return [{ rule, file, change: `The import rule ${name} goes` }];
+            if (kept === undefined) return [{ rule, file, change: `The import rule "${name}" goes` }];
             // The first name is the rule itself. Compare only the names that can_import or the rules above give.
             const [, ...allowed] = listAllowedRules(
                 base.import_rule,
                 base.import_rule.findIndex((each) => each.name === name),
             );
             const [, ...reached] = listAllowedRules(head.import_rule, index);
-            const imports = reached.filter((each) => names.has(each) && !allowed.includes(each));
+            const imports = quoteRuleNames(reached.filter((each) => names.has(each) && !allowed.includes(each)));
             const added = kept.paths.filter((path) => !paths.includes(path));
             return [
                 ...(imports.length > 0
-                    ? [{ rule, file, change: `The import rule ${name} may import ${imports.join(', ')}` }]
+                    ? [{ rule, file, change: `The import rule "${name}" may import ${formatNameList(imports)}` }]
                     : []),
                 ...(added.length > 0
-                    ? [{ rule, file, change: `The import rule ${name} covers ${added.join(', ')}` }]
+                    ? [{ rule, file, change: `The import rule "${name}" covers ${added.join(', ')}` }]
                     : []),
             ];
         }),

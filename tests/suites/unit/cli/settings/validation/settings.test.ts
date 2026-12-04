@@ -82,14 +82,14 @@ test('unknown configurations are refused where they are written, with a suggesti
 test('can_import names only declared rules', () => {
     expect(
         validateSettingsText(BOUNDARY_IMPORT_RULES.replace('can_import = ["storage"]', 'can_import = ["missing"]')),
-    ).toStrictEqual(['gspot.toml:8: import_rule.1.can_import.0: There is no import rule called missing.']);
+    ).toStrictEqual(['gspot.toml:8: import_rule.1.can_import.0: There is no import rule called "missing".']);
 });
 
 test('an import rule refuses a leading ! and accepts an extglob', () => {
     using sandbox = createTemporaryFolder();
     const refused = ORDERED_IMPORT_RULES.replace('["app/**"]', '["app/**", "!app/generated.ts"]');
     expect(validateSettingsText(refused)).toStrictEqual([
-        'gspot.toml:7: import_rule.1.paths.1: The import rule app cannot exclude !app/generated.ts. Put a narrower rule for those files first, and list what it may import in can_import.',
+        'gspot.toml:7: import_rule.1.paths.1: The import rule "app" cannot exclude !app/generated.ts. Put a narrower rule for those files first, and list what it may import in can_import.',
     ]);
     const extglobs = ['app/!(procedures).*', '!(procedures)/**'];
     const text = ORDERED_IMPORT_RULES.replace('["app/**"]', () => JSON.stringify(extglobs));

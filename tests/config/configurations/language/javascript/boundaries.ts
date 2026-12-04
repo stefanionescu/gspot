@@ -129,6 +129,21 @@ export const OUTSIDE_TEST_TRPC_TABLES = `${OUTSIDE_TEST_TABLES}
 [trpc]
 server_files = ["server/**"]
 `;
+export const REFUSED_IMPORT_SAMPLE = {
+    tables: `[trpc]
+server_files = ["storage/**"]
+
+[[import_rule]]
+name = "{{core}}"
+paths = [ "core/**" ]
+
+[[import_rule]]
+name = "util"
+paths = [ "util/**" ]
+
+${IMPORT_RULE_TABLES.root}`,
+    texts: ['rule "app"', 'its own files, "{{core}}", and "util", not', 'from rule "storage"'],
+} as const;
 export const STYLESHEET_IMPORT_CASES = [
     {
         name: 'css-owned-below',

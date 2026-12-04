@@ -101,13 +101,13 @@ function validateImportRules(rules: ImportRule[]): SettingsError[] {
         ...(rule.can_import ?? []).flatMap((name, edge) =>
             names.has(name)
                 ? []
-                : { path: [index, 'can_import', edge], message: `There is no import rule called ${name}.` },
+                : { path: [index, 'can_import', edge], message: `There is no import rule called "${name}".` },
         ),
         ...rule.paths.flatMap((path, position) =>
             GLOB_EXCLUSION.test(path)
                 ? {
                       path: [index, 'paths', position],
-                      message: `The import rule ${rule.name} cannot exclude ${path}. Put a narrower rule for those files first, and list what it may import in can_import.`,
+                      message: `The import rule "${rule.name}" cannot exclude ${path}. Put a narrower rule for those files first, and list what it may import in can_import.`,
                   }
                 : [],
         ),

@@ -54,35 +54,38 @@ test.each([
     {
         name: 'an import rule that gains a can_import entry at the head is a weakening',
         head: IMPORT_RULE_TABLES.replace('can_import = ["core"]', 'can_import = ["core", "store"]'),
-        rules: ['import-rule'],
+        changes: ['The import rule "app" may import "store", with no reason.'],
     },
     {
-        name: 'an import rule that moves below another one may import it, which is a weakening',
+        name: 'an import rule that moves below others may import them, which is a weakening',
         head: `${IMPORT_RULE_TABLES.slice(IMPORT_RULE_TABLES.indexOf('[[import_rule]]\nname = "store"'))}\n${IMPORT_RULE_TABLES.slice(0, IMPORT_RULE_TABLES.indexOf('[[import_rule]]\nname = "store"'))}`,
-        rules: ['import-rule'],
+        changes: ['The import rule "core" may import "store" and "app", with no reason.'],
     },
     {
         name: 'an import rule that gains a path at the head is a weakening',
         head: IMPORT_RULE_TABLES.replace('paths = ["src/app/**"]', 'paths = ["src/app/**", "scripts/**"]'),
-        rules: ['import-rule'],
+        changes: ['The import rule "app" covers scripts/**, with no reason.'],
     },
     {
         name: 'an import rule removed at the head is a weakening',
         head: IMPORT_RULE_TABLES.slice(0, IMPORT_RULE_TABLES.indexOf('[[import_rule]]\nname = "app"')),
-        rules: ['import-rule'],
+        changes: ['The import rule "app" goes, with no reason.'],
     },
     {
         name: 'an import rule added at the head and unchanged rules are no weakening',
         head: `${IMPORT_RULE_TABLES}\n[[import_rule]]\nname = "main"\npaths = ["src/main.ts"]\n`,
-        rules: [],
+        changes: [],
     },
-])('$name', async ({ head, rules }) => {
+])('$name', async ({ head, changes }) => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], { tables: IMPORT_RULE_TABLES }),
     });
     commitAll(sandbox.path);
     await writeFile(join(sandbox.path, 'gspot.toml'), buildSandboxSettings([], { tables: head }));
-    expect(await listWeakeningRules(sandbox.path)).toStrictEqual([...rules]);
+    const findings = await runSandboxCheck(sandbox.path, 'gspot/weakenings');
+    expect(findings.map(({ rule, message }) => ({ rule, message }))).toStrictEqual(
+        changes.map((change) => ({ rule: 'import-rule', message: expect.stringContaining(change) as string })),
+    );
 });
 
 test('an entry removed from javascript.import_boundaries is a weakening, and an added one is not', async () => {
