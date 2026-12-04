@@ -148,7 +148,8 @@ export function getMaxFileBytes(scopes: Scope[], path: string): number {
 
 /**
 Tell whether an [[ignore]] record accepts a finding: a record that names its check or no check, its rule, its
-fingerprint, or no rule, and a path of its file or no path.
+fingerprint, or no rule, and a path of its file or no path. A finding with no file, such as a failure of the whole
+check, matches no path, so only a record with no paths accepts it.
 */
 export function isAcceptedFinding(
     records: readonly IgnoreRecord[],
@@ -158,7 +159,10 @@ export function isAcceptedFinding(
         const isOtherFinding =
             (record.check !== undefined && record.check !== finding.check) ||
             (record.rule !== undefined && record.rule !== finding.rule && record.rule !== finding.fingerprint);
-        return !isOtherFinding && (record.paths === undefined || buildPathMatcher(record.paths)(finding.file));
+        return (
+            !isOtherFinding &&
+            (record.paths === undefined || (finding.file !== '' && buildPathMatcher(record.paths)(finding.file)))
+        );
     });
 }
 
