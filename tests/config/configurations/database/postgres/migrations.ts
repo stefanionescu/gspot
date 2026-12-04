@@ -7,28 +7,6 @@ export const CHILD_SCOPE_MIGRATIONS = {
 } as const;
 
 // foreign key indexes
-export const TABLE_DROP_CASES = [
-    {
-        name: 'dropping a table drops the foreign keys that reference it',
-        files: {
-            'migrations/1_users.sql': `CREATE TABLE users (id int PRIMARY KEY);
-CREATE TABLE posts (author_id int REFERENCES users (id));
-DROP TABLE users;
-`,
-        },
-    },
-    {
-        name: 'a foreign key follows the renamed table that it references, so dropping that table drops it',
-        files: {
-            'migrations/1_teams.sql': `CREATE TABLE teams (id int PRIMARY KEY);
-CREATE TABLE members (team_id int REFERENCES teams);
-ALTER TABLE teams RENAME TO squads;
-ALTER TABLE squads SET SCHEMA app;
-DROP TABLE app.squads;
-`,
-        },
-    },
-] as const;
 export const COMPOSITE_INDEX_CASES = [
     { index: 'CREATE INDEX orders_lookup ON orders (tenant_id, user_id);', expected: [] },
     { index: 'CREATE INDEX orders_lookup ON orders (user_id, tenant_id, id);', expected: [] },
@@ -49,6 +27,30 @@ export const COMPOSITE_INDEX_CASES = [
     {
         index: 'CREATE INDEX orders_lookup ON orders (tenant_id, user_id) WHERE user_id IS NOT NULL;',
         expected: ['foreign-key-index'],
+    },
+] as const;
+export const DROP_CASES = [
+    {
+        name: 'dropping a table drops the foreign keys that reference it',
+        files: {
+            'migrations/1_users.sql': `CREATE TABLE users (id int PRIMARY KEY);
+CREATE TABLE posts (author_id int REFERENCES users (id));
+DROP TABLE users;
+`,
+        },
+        fingerprints: [],
+    },
+    {
+        name: 'a foreign key follows the renamed table that it references, so dropping that table drops it',
+        files: {
+            'migrations/1_teams.sql': `CREATE TABLE teams (id int PRIMARY KEY);
+CREATE TABLE members (team_id int REFERENCES teams);
+ALTER TABLE teams RENAME TO squads;
+ALTER TABLE squads SET SCHEMA app;
+DROP TABLE app.squads;
+`,
+        },
+        fingerprints: [],
     },
 ] as const;
 export const ORDER_KEYS = {
