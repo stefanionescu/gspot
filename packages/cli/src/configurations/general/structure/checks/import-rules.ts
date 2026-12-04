@@ -3,7 +3,6 @@ import type { Node } from 'web-tree-sitter';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { readText } from '#cli/system/files/reads.ts';
-import type { ImportRule } from '#cli/types/settings.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
@@ -16,11 +15,12 @@ import { listScriptFiles } from '#cli/configurations/language/javascript/sources
 import type { RuleLookup, ImportOwners } from '#cli/types/configurations/structure.ts';
 import { IMPORT_EXPLANATIONS } from '#cli/configurations/general/structure/explanations.ts';
 import { SWIFT_CONFIGURATION, PYTHON_CONFIGURATION } from '#cli/config/settings/detected.ts';
+import { buildRuleLookup } from '#cli/configurations/general/structure/checks/rule-lookup.ts';
 import { listSwiftModules } from '#cli/configurations/general/structure/checks/swift-modules.ts';
 import { SWIFT_EXTENSION, PYTHON_EXTENSIONS, SWIFT_IMPORT_NODE } from '#cli/config/parsers/code.ts';
+import { formatRefusedImport } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
 import { listRefusedSwiftTypes } from '#cli/configurations/general/structure/checks/refused-types.ts';
 import { NODE_SHEBANG_TAG, IMPORT_RULE_CATEGORY, ESLINT_SETTINGS_TABLE } from '#cli/config/configurations/shared.ts';
-import { listAllowedRules, formatRefusedImport } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
 
 import {
     CONFIG_PATTERNS,
@@ -29,18 +29,6 @@ import {
     UNCOVERED_FILE_MESSAGE,
     IMPORT_RULE_CHECK_RULES,
 } from '#cli/config/configurations/structure.ts';
-
-function buildRuleLookup(rules: ImportRule[]): RuleLookup {
-    const matchers = rules.map((rule) => buildPathMatcher(rule.paths));
-    return {
-        rules,
-        findOwner: (path) => {
-            const index = matchers.findIndex((matches) => matches(path));
-            return index === -1 ? undefined : index;
-        },
-        allowed: rules.map((_rule, index) => listAllowedRules(rules, index)),
-    };
-}
 
 function buildExemption(planned: PlannedCheck): (file: TrackedFile) => boolean {
     const { settings } = planned.scope;

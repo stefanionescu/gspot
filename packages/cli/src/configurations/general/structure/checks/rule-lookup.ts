@@ -1,0 +1,16 @@
+import type { ImportRule } from '#cli/types/settings.ts';
+import { buildPathMatcher } from '#cli/system/patterns.ts';
+import type { RuleLookup } from '#cli/types/configurations/structure.ts';
+import { listAllowedRules } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
+
+export function buildRuleLookup(rules: ImportRule[]): RuleLookup {
+    const matchers = rules.map((rule) => buildPathMatcher(rule.paths));
+    return {
+        rules,
+        findOwner: (path) => {
+            const index = matchers.findIndex((matches) => matches(path));
+            return index === -1 ? undefined : index;
+        },
+        allowed: rules.map((_rule, index) => listAllowedRules(rules, index)),
+    };
+}
