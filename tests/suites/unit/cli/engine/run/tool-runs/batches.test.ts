@@ -1,7 +1,14 @@
 import { test, expect } from 'bun:test';
+import { stringify } from '@decimalturn/toml-patch';
+import { openSession } from '#cli/engine/session.ts';
 import type { CheckStop } from '#cli/system/errors.ts';
 import { matchFields } from '#tests/setup/matchers.ts';
-import { splitFileArguments } from '#cli/engine/run/tool-runs/batches.ts';
+import { planChecks } from '#cli/engine/plan/checks.ts';
+import { CHECK_GENERATION } from '#cli/generation/stale.ts';
+import { buildCheckSession } from '#cli/engine/run/checks.ts';
+import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { buildCommandLines, splitFileArguments } from '#cli/engine/run/tool-runs/batches.ts';
 import { UNIX_COMMAND_LIMIT, WINDOWS_COMMAND_LIMIT, WINDOWS_PROCESS_LIMIT } from '#cli/config/engine.ts';
 
 test('Windows batches leave room for quoted paths and the absolute executable path', () => {
@@ -42,3 +49,38 @@ test('a long Unicode list splits under the byte limit in order, and a path or to
     expect(() => splitFileArguments(['x'.repeat(UNIX_COMMAND_LIMIT + 1)], ['tool'], 'linux')).toThrow(refusal);
     expect(() => splitFileArguments([], ['x'.repeat(UNIX_COMMAND_LIMIT + 1)], 'linux')).toThrow(refusal);
 });
+
+test.skipIf(process.platform === 'win32')(
+    'a batch leaves room for {processes} at the size of the pool, which ten or more files give',
+    async () => {
+        const command = ['tool', '--processes', '{processes}', '{files}'];
+        await using sandbox = await createGitSandbox({
+            'gspot.toml': buildSandboxSettings([], {
+                tables: stringify({
+                    command_check: [{ id: 'sandbox/processes', command, paths: ['*.txt'], stage: 'commit' }],
+                }),
+            }),
+            'a.txt': '',
+        });
+        const session = buildCheckSession(await openSession(sandbox.path), CHECK_GENERATION);
+        session.limitProcess.concurrency = 12;
+        const planned = planChecks(session, { stage: 'all', only: ['sandbox/processes'] })[0]!;
+        // Each argument takes its bytes and one separator. With one character after --processes, these twelve files
+        // fill the command line to its limit, so the two characters of 12 need a second batch.
+        const small = Array.from({ length: 11 }, (_, index) => `f${String(index).padStart(7, '0')}`);
+        const filled = ['tool', '--processes', '1', ...small].join(' ').length + 1;
+        const files = ['b'.repeat(UNIX_COMMAND_LIMIT - filled - 1), ...small];
+        const lines = buildCommandLines(planned, {
+            session,
+            command,
+            substitutions: { files, scopePath: '', root: sandbox.path },
+        });
+        expect(lines.flatMap(({ commandArguments }) => commandArguments.slice(command.length - 1))).toStrictEqual(
+            files,
+        );
+        for (const { commandArguments } of lines)
+            expect(
+                commandArguments.reduce((size, argument) => size + Buffer.byteLength(argument) + 1, 0),
+            ).toBeLessThanOrEqual(UNIX_COMMAND_LIMIT);
+    },
+);

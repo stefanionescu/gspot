@@ -120,9 +120,11 @@ test('SQLFluff marks only the findings that its fixer corrects, and --fix rewrit
         { file: 'keywords.sql', column: 11, rule: 'CP01', fixable: true },
         { file: 'wildcard.sql', column: 8, rule: 'AM04', fixable: false },
     ]);
-    const fixed = await spawnGspot(root, ['check', 'keywords.sql', '--only', 'sql/sqlfluff', '--fix', '--json']);
-    expect(fixed.code, fixed.stdout + fixed.stderr).toBe(0);
+    const fixed = parseCheckReport(await spawnGspot(root, ['check', '--only', 'sql/sqlfluff', '--fix', '--json']));
+    expect(fixed.code, fixed.stdout + fixed.stderr).toBe(1);
+    expect(listFindingRows(fixed.report)).toStrictEqual([{ file: 'wildcard.sql', line: 1, rule: 'AM04' }]);
     expect(await readFile(join(root, 'keywords.sql'), 'utf8')).toBe('SELECT id FROM user_accounts;\n');
+    expect(await readFile(join(root, 'wildcard.sql'), 'utf8')).toBe('SELECT * FROM orders;\n');
 });
 
 test('SQLFluff reads the SQL inside a Postgres function body, without a fix and without the reference rules', async () => {

@@ -216,6 +216,22 @@ test('an optional setting that no table sets expands to an empty argument, and a
     ]);
 });
 
+test('{processes} gives one process per file of the command line, up to the size of the pool', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['bash']),
+        'entry.sh': 'echo ready\n',
+    });
+    const session = buildCheckSession(await openSession(sandbox.path), CHECK_GENERATION);
+    session.limitProcess.concurrency = 3;
+    const planned = planChecks(session, { stage: 'all', only: ['bash/shellcheck'] })[0]!;
+    const substitutions = { scopePath: '', root: sandbox.path };
+    const twoFiles = { ...substitutions, files: ['a.sh', 'b.sh'] };
+    const fiveFiles = { ...substitutions, files: ['a.sh', 'b.sh', 'c.sh', 'd.sh', 'e.sh'] };
+    expect(replacePlaceholders(session, planned, '{processes}', twoFiles)).toBe('2');
+    expect(replacePlaceholders(session, planned, '{processes}', fiveFiles)).toBe('3');
+    expect(replacePlaceholders(session, planned, '{processes}', { ...substitutions, files: [] })).toBe('3');
+});
+
 test('editorconfig-checker leaves out the extensions of the selected formatters', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['python']),

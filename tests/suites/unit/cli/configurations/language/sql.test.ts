@@ -110,8 +110,8 @@ test('sql/sqlfluff runs the copy of bodies without the rules that sqlfluff.cfg a
     });
     const { commands } = await runFakeSqlfluff(sandbox.path, [{ code: 'CP01', line: 3, column: 5 }]);
     expect(commands.map((command) => command.slice(command.indexOf('json') + 1))).toStrictEqual([
-        [MIGRATION],
-        ['--exclude-rules', BODY_EXCLUDED_RULES, '--ignore', 'parsing', MIGRATION],
+        ['--processes', '1', MIGRATION],
+        ['--processes', '1', '--exclude-rules', BODY_EXCLUDED_RULES, '--ignore', 'parsing', MIGRATION],
     ]);
 });
 

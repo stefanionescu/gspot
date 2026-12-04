@@ -115,6 +115,14 @@ function buildPlaceholderReaders(
         scope: () => formatScope(substitutions.scopePath),
         root: () => substitutions.root,
         message_file: () => substitutions.messageFile ?? '',
+        // A tool that starts its own workers takes one slot of the pool. It gets one worker per slot of the pool, but no
+        // more workers than the files of its command line. The batches measure a command without its files, and a
+        // command without files gets the size of the pool, its widest value.
+        processes: () => {
+            const { concurrency } = session.limitProcess;
+            const files = substitutions.files.length;
+            return String(files === 0 ? concurrency : Math.min(concurrency, files));
+        },
     };
 }
 
