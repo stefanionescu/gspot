@@ -12,7 +12,6 @@ export const RUNTIME_COMMAND = new RegExp(String.raw`^\s*(${JAVASCRIPT_RUNTIMES.
 
 // lockfiles
 export const BUN_LOCKFILE = 'bun.lock';
-export const DEPENDENCY_SECTIONS = ['dependencies', 'devDependencies', 'optionalDependencies'] as const;
 export const UV_LOCKFILE = 'uv.lock';
 export const LOCKFILES = [
     { file: BUN_LOCKFILE, configuration: 'javascript', packageManager: 'bun', toolProject: true, copied: true },
@@ -33,6 +32,7 @@ export const LOCKFILES = [
 export const IMPORTER_LOCKFILES = ['bun.lock', 'package-lock.json', 'pnpm-lock.yaml'] as const satisfies ReadonlyArray<
     (typeof LOCKFILES)[number]['file']
 >;
+export const INSTALLED_DEPENDENCY_SECTIONS = ['dependencies', 'devDependencies', 'optionalDependencies'] as const;
 export const JAVASCRIPT_LOCKFILES = LOCKFILES.flatMap((row) =>
     'configuration' in row && row.configuration === 'javascript' && !('binary' in row) ? [row.file] : [],
 );

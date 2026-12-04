@@ -25,12 +25,12 @@ import {
     PNPM_PEER_START,
     NPM_PACKAGE_FOLDER,
     PNPM_ROOT_IMPORTER,
-    DEPENDENCY_SECTIONS,
     LOCKFILE_URL_FIELDS,
     YARN_CLASSIC_HEADER,
     JAVASCRIPT_LOCKFILES,
     YARN_CLASSIC_PROPERTY,
     type IMPORTER_LOCKFILES,
+    INSTALLED_DEPENDENCY_SECTIONS,
 } from '#cli/config/parsers/projects.ts';
 
 function parseNpmVersions(path: string, text: string, folder: string): Map<string, string> {
@@ -66,7 +66,7 @@ function parsePnpmVersions(path: string, text: string, folder: string): Map<stri
     const workspace = dependencySectionsSchema.safeParse(importers[folder === '' ? PNPM_ROOT_IMPORTER : folder]);
     if (!workspace.success) return new Map();
     return new Map(
-        DEPENDENCY_SECTIONS.flatMap((section) => {
+        INSTALLED_DEPENDENCY_SECTIONS.flatMap((section) => {
             const dependencies = workspace.data[section];
             if (dependencies === undefined) return [];
             return Object.entries(dependencies).flatMap(([name, locked]): Array<[string, string]> => {
@@ -154,7 +154,9 @@ export function parsePnpmProjectLock(path: string, text: string): unknown {
 
 export function listSpecifiers(
     workspace: unknown,
-    sections: ReadonlyArray<(typeof DEPENDENCY_SECTIONS)[number] | 'peerDependencies'> = DEPENDENCY_SECTIONS,
+    sections: ReadonlyArray<
+        (typeof INSTALLED_DEPENDENCY_SECTIONS)[number] | 'peerDependencies'
+    > = INSTALLED_DEPENDENCY_SECTIONS,
 ): Map<string, string> {
     const parsed = dependencySectionsSchema.safeParse(workspace);
     if (!parsed.success) return new Map();
