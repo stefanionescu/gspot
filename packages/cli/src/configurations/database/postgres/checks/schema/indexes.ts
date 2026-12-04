@@ -61,6 +61,11 @@ function getExpressionName(expression: Node | undefined): string {
     return ownName ?? outerName ?? EXPRESSION_COLUMN_NAME;
 }
 
+// An index lives in the schema of its table.
+export function addIndex(state: SchemaState, index: Omit<SchemaState['indexes'][number], 'schema'>): void {
+    state.indexes.push({ ...index, schema: splitName(index.table)[0] });
+}
+
 export const applyCreateIndex: StatementApplier<'IndexStmt'> = (statement, state) => {
     if (statement.fields.whereClause !== undefined) return;
     const elements = listNodeFields(statement.fields.indexParams, 'IndexElem');
@@ -68,9 +73,8 @@ export const applyCreateIndex: StatementApplier<'IndexStmt'> = (statement, state
     const table = qualifyRelation(statement.fields.relation);
     // Postgres adds a number to an index name that another relation holds, and the replay leaves out that number.
     const names = elements.map(({ name, expr }) => name ?? getExpressionName(expr));
-    state.indexes.push({
+    addIndex(state, {
         table,
-        schema: statement.fields.relation?.schemaname,
         name: statement.fields.idxname ?? buildDefaultName(splitName(table)[1], names, INDEX_SUFFIX),
         // Postgres indexes `((column))` as the column itself.
         columns: elements.map(({ name, expr }) => name ?? getColumnName(expr) ?? ''),
