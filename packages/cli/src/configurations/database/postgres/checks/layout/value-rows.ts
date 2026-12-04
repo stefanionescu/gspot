@@ -1,8 +1,7 @@
-import type { TextRange } from '#cli/types/system.ts';
 import { findNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
-import type { LayoutEdit, LayoutFormat } from '#cli/types/configurations/database.ts';
 import { readLineIndent } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
+import type { LayoutEdit, LayoutFormat, InsertedRows } from '#cli/types/configurations/database.ts';
 
 import {
     ROW_GAP,
@@ -17,9 +16,6 @@ import {
     coverNestedText,
     listTopParentheses,
 } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
-
-// The VALUES of an INSERT, as offsets in its statement: the word VALUES, and the values of each row.
-type InsertedRows = { at: number; rows: TextRange[][]; end: number };
 
 /**
 List the brackets of the rows after VALUES: those with only a comma and white space between neighbors.

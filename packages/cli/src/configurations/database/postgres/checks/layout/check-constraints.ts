@@ -1,7 +1,7 @@
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { findClosingBracket } from '#cli/parsers/code/sql.ts';
-import type { LayoutEdit, LayoutFormat } from '#cli/types/configurations/database.ts';
 import { readLineIndent } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
+import type { LayoutEdit, LayoutFormat, CheckConstraint } from '#cli/types/configurations/database.ts';
 
 import {
     canLayOut,
@@ -17,10 +17,6 @@ import {
     CHECK_LAYOUT_MESSAGES,
     STATEMENT_LAYOUT_RULES,
 } from '#cli/config/configurations/postgres/layout.ts';
-
-// A CHECK of a statement: the offsets in the migration text where it starts, where its bracket opens, and where it
-// closes.
-type CheckConstraint = { start: number; open: number; close: number };
 
 /**
 List where the conditions of a CHECK start: at its top AND and OR words, each of which starts the condition after it.

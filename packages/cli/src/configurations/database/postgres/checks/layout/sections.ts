@@ -10,18 +10,13 @@ import { TRIGGER_RETURN_TYPES } from '#cli/config/configurations/postgres/schema
 import { readMigrationLayout } from '#cli/configurations/database/postgres/checks/layout/banners.ts';
 import { listStatementFindings } from '#cli/configurations/database/postgres/checks/layout/statements.ts';
 import { SECTION_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
+import type { Sections, Migration, MigrationLayout, MigrationSection } from '#cli/types/configurations/database.ts';
 
 import {
     splitName,
     qualifyNameList,
     qualifyRelation,
 } from '#cli/configurations/database/postgres/checks/schema/names.ts';
-import type {
-    Migration,
-    MigrationLayout,
-    MigrationSection,
-    MigrationSectionName,
-} from '#cli/types/configurations/database.ts';
 import {
     readParsedMigrations,
     buildStatementFinding,
@@ -45,8 +40,6 @@ import {
     ROW_SECURITY_SUBTYPES,
     SECTION_TOPIC_SEPARATOR,
 } from '#cli/config/configurations/postgres/sections.ts';
-
-type Sections = readonly MigrationSectionName[] | undefined;
 
 function readRowSections(relation: RangeVar | undefined): Sections {
     return qualifyRelation(relation) === BUCKETS_TABLE ? PLACED_SECTIONS.buckets : PLACED_SECTIONS.rows;

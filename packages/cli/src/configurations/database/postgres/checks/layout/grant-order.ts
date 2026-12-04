@@ -29,8 +29,6 @@ import {
     PRIVILEGE_ORDER_MESSAGE,
 } from '#cli/config/configurations/postgres/layout.ts';
 
-type GrantStatement = SqlStatement<'GrantStmt'>;
-
 /**
 Read the group of a statement in the Grants section: schema grants and default privileges, table grants, function
 revokes, then function grants. A grant on another kind of object belongs to no group.
@@ -57,13 +55,13 @@ function listGroupFindings(migration: Migration, statements: readonly SqlStateme
     });
 }
 
-function listPrivilegeRanks(statement: GrantStatement): number[] {
+function listPrivilegeRanks(statement: SqlStatement<'GrantStmt'>): number[] {
     return listNodeFields(statement.fields.privileges, 'AccessPriv')
         .map(({ priv_name: name = '' }) => PRIVILEGE_ORDER.indexOf(name as (typeof PRIVILEGE_ORDER)[number]))
         .filter((rank) => rank !== -1);
 }
 
-function listTables(statement: GrantStatement): string[] {
+function listTables(statement: SqlStatement<'GrantStmt'>): string[] {
     return listNodeFields(statement.fields.objects, 'RangeVar').map((relation) => qualifyRelation(relation));
 }
 
@@ -71,7 +69,7 @@ function listTables(statement: GrantStatement): string[] {
 Tell whether a table grant lists its privileges out of order, or comes after a grant on the same table whose first
 privilege comes later. It records the first privilege of each grant in `reached`.
 */
-function breaksPrivilegeOrder(statement: GrantStatement, reached: Map<string, number>): boolean {
+function breaksPrivilegeOrder(statement: SqlStatement<'GrantStmt'>, reached: Map<string, number>): boolean {
     const ranks = listPrivilegeRanks(statement);
     const isSorted = ranks.every((rank, index) => index === 0 || rank > (ranks[index - 1] ?? -1));
     const [first] = ranks;
@@ -91,7 +89,7 @@ function listPrivilegeFindings(migration: Migration, statements: readonly SqlSta
     });
 }
 
-function breaksColumnOrder(statement: GrantStatement, order: readonly string[]): boolean {
+function breaksColumnOrder(statement: SqlStatement<'GrantStmt'>, order: readonly string[]): boolean {
     return listNodeFields(statement.fields.privileges, 'AccessPriv').some(({ cols }) => {
         const ranks = listNodeFields(cols, 'String').map(({ sval = '' }) => order.indexOf(sval));
         return !ranks.includes(-1) && ranks.some((rank, index) => index > 0 && rank < (ranks[index - 1] ?? -1));

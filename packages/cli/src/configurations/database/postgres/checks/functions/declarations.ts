@@ -1,10 +1,10 @@
 import type { Session } from '#cli/types/tools.ts';
 import type { RunCache } from '#cli/types/system.ts';
-import type { SqlStatement } from '#cli/types/parsers.ts';
+import type { SqlNodeFields } from '#cli/types/parsers.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { parseSqlFile, walkSqlNodes } from '#cli/parsers/code/sql.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
-import type { DatabaseFunction } from '#cli/types/configurations/database.ts';
+import type { DatabaseFunction, LastCreateFunction } from '#cli/types/configurations/database.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 import { FUNCTION_DECLARATION_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 import { parsePlpgsql, walkStatements, findFunctionBody, readFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
@@ -24,14 +24,10 @@ import {
     FUNCTION_DECLARATION_RULES,
 } from '#cli/config/configurations/postgres/functions.ts';
 
-type Definition = NonNullable<DatabaseFunction['definition']>;
-
-type SelectFields = SqlStatement<'SelectStmt'>['fields'];
-
 /**
 Tell whether the PL/pgSQL body of a definition commits or rolls back.
 */
-async function controlsTransactions({ migration, statement }: Definition, cache: RunCache): Promise<boolean> {
+async function controlsTransactions({ migration, statement }: LastCreateFunction, cache: RunCache): Promise<boolean> {
     if (readFunctionLanguage(statement) !== 'plpgsql') return false;
     const parsed = await parsePlpgsql(migration.text.slice(statement.start, statement.end), cache);
     return walkStatements(parsed?.body ?? []).some(({ kind }) => TRANSACTION_CONTROL_KINDS.has(kind));
@@ -41,7 +37,7 @@ async function controlsTransactions({ migration, statement }: Definition, cache:
 Tell whether a SELECT is one that the planner inlines as a scalar expression: one result, no subquery, no set
 operation, and none of the clauses that read rows, such as FROM.
 */
-function isScalarSelect(select: SelectFields): boolean {
+function isScalarSelect(select: SqlNodeFields['SelectStmt']): boolean {
     const { targetList = [], op } = select;
     if (targetList.length !== 1 || (op !== undefined && op !== 'SETOP_NONE')) return false;
     const hasSubquery = walkSqlNodes(targetList).some(([kind]) => kind === 'SubLink');
@@ -53,9 +49,9 @@ Read the one SELECT of a SQL function, which the planner may inline. A function 
 another statement or of more than one statement, have none.
 */
 async function readInlineSelect(
-    { migration, statement }: Definition,
+    { migration, statement }: LastCreateFunction,
     cache: RunCache,
-): Promise<SelectFields | undefined> {
+): Promise<SqlNodeFields['SelectStmt'] | undefined> {
     const body = findFunctionBody(migration.text, statement);
     if (readFunctionLanguage(statement) !== 'sql' || body === undefined) return undefined;
     const { statements } = await parseSqlFile(body.text, cache);
@@ -69,7 +65,7 @@ wiki: a function that is not STRICT and has no SET clause of any setting, with a
 set-returning and STABLE or IMMUTABLE, or scalar with a SELECT that isScalarSelect accepts. A SECURITY DEFINER function
 never gets here.
 */
-async function isInlined(routine: DatabaseFunction, definition: Definition, cache: RunCache): Promise<boolean> {
+async function isInlined(routine: DatabaseFunction, definition: LastCreateFunction, cache: RunCache): Promise<boolean> {
     if (routine.settings.size > 0 || routine.strict) return false;
     const select = await readInlineSelect(definition, cache);
     if (select === undefined) return false;
@@ -84,7 +80,11 @@ function, and Postgres resolves the names of a SQL-standard body, `BEGIN ATOMIC 
 the function. Postgres refuses COMMIT and ROLLBACK in a procedure that has a SET clause, and a SET clause stops the
 planner from inlining a SQL function.
 */
-async function needsSearchPath(routine: DatabaseFunction, definition: Definition, cache: RunCache): Promise<boolean> {
+async function needsSearchPath(
+    routine: DatabaseFunction,
+    definition: LastCreateFunction,
+    cache: RunCache,
+): Promise<boolean> {
     if (routine.definer || definition.statement.fields.sql_body !== undefined) return false;
     if (definition.statement.fields.is_procedure === true) return !(await controlsTransactions(definition, cache));
     return !(await isInlined(routine, definition, cache));
@@ -97,7 +97,7 @@ function that sets none, that copies one FROM CURRENT, or whose search_path name
 */
 async function formatSearchPathIssue(
     routine: DatabaseFunction,
-    definition: Definition,
+    definition: LastCreateFunction,
     cache: RunCache,
 ): Promise<string | undefined> {
     const kind = detectSearchPath(routine.settings);

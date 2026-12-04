@@ -4,8 +4,8 @@ import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import type { CheckCode } from '#cli/types/engine/run.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
-import type { Migration, LayoutEdit } from '#cli/types/configurations/database.ts';
 import { COMMENT_LAYOUT_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
+import type { Migration, Paragraph, LayoutEdit, SourceLine, CommentLine } from '#cli/types/configurations/database.ts';
 
 import {
     fixLayoutEdits,
@@ -22,16 +22,6 @@ import {
     COMMENT_LAYOUT_RULES,
     COMMENT_LAYOUT_MESSAGES,
 } from '#cli/config/configurations/postgres/layout.ts';
-
-// A line of a migration: its offsets without the line break, its text, and the line break after it.
-type SourceLine = { start: number; end: number; text: string; lineBreak: string };
-
-// A comment on a line of its own: its line, its indent, the white space after `--` that COMMENT_GAP matches, the text
-// after it, and whether it sits in the body of a function or a DO block. A banner line is no comment here.
-type CommentLine = { line: SourceLine; indent: string; gap: string; text: string; isBody: boolean };
-
-// The comment lines of one paragraph, and the marker of the list item that the paragraph holds, if any.
-type Paragraph = { lines: CommentLine[]; marker: string };
 
 function listSourceLines(text: string): SourceLine[] {
     const lines: SourceLine[] = [];

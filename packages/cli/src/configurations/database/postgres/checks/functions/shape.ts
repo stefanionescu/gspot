@@ -5,11 +5,11 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
 import { blankText, replaceRanges } from '#cli/system/text/positions.ts';
-import type { FunctionBody } from '#cli/types/configurations/database.ts';
+import type { FunctionBody, ShapeContext } from '#cli/types/configurations/database.ts';
+import type { PlpgsqlCatch, PlpgsqlVariable, PlpgsqlStatement } from '#cli/types/parsers.ts';
 import { buildStatementFinding } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { FUNCTION_SHAPE_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 import { readFunctionBodies } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
-import type { PlpgsqlCatch, PlpgsqlFunction, PlpgsqlVariable, PlpgsqlStatement } from '#cli/types/parsers.ts';
 
 import {
     LITERAL_PATTERNS,
@@ -23,8 +23,6 @@ import {
     RAISE_EXCEPTION_LEVEL,
     UNUSED_PARAMETER_PREFIX,
 } from '#cli/config/configurations/postgres/functions.ts';
-
-type ShapeContext = { entry: FunctionBody; parsed: PlpgsqlFunction; texts: string[] };
 
 /**
 Blank the string literals and comments of an expression, so that a name inside them reads nothing.

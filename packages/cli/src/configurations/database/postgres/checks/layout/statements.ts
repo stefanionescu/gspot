@@ -3,7 +3,6 @@ import { escapeRegExp } from '#cli/system/patterns.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import type { CheckFinding } from '#cli/types/engine/run.ts';
 import { walkSqlNodes, listNodeFields } from '#cli/parsers/code/sql.ts';
-import type { Migration, MigrationLayout } from '#cli/types/configurations/database.ts';
 import { buildStatementFinding } from '#cli/configurations/database/postgres/checks/migrations.ts';
 
 import {
@@ -12,6 +11,14 @@ import {
     qualifyNameList,
     qualifyRelation,
 } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import type {
+    Migration,
+    TableCalls,
+    SecuredTable,
+    SecurityOrder,
+    CheckFunction,
+    MigrationLayout,
+} from '#cli/types/configurations/database.ts';
 import {
     SECTION_RULES,
     TABLE_ORDER_MESSAGE,
@@ -20,8 +27,6 @@ import {
     CHECK_FUNCTIONS_SECTION,
     ROW_SECURITY_FIRST_MESSAGE,
 } from '#cli/config/configurations/postgres/sections.ts';
-
-type TableCalls = { qualified: Set<string>; bare: Set<string> };
 
 /**
 List the functions that the tables of a migration call in a check, a default, or a generated column: the qualified
@@ -41,8 +46,6 @@ function listTableCalls(migration: Migration): TableCalls {
     }
     return calls;
 }
-
-type CheckFunction = { statement: SqlStatement; qualified: string; name: string };
 
 function listCheckFunctions(layout: MigrationLayout): CheckFunction[] {
     return layout.sections
@@ -104,9 +107,6 @@ function listAlterationFindings(migration: Migration, created: ReadonlySet<strin
     });
 }
 
-// A policy carries the roles of its TO, and a line that turns on row level security carries none.
-type SecuredTable = { table: string; roles: string | undefined };
-
 function readSecuredTable(statement: SqlStatement): SecuredTable | undefined {
     if (statement.kind === 'AlterTableStmt')
         return { table: qualifyRelation(statement.fields.relation), roles: undefined };
@@ -114,10 +114,6 @@ function readSecuredTable(statement: SqlStatement): SecuredTable | undefined {
     const roles = listNodeFields(statement.fields.roles, 'RoleSpec').map((role) => getRoleName(role));
     return { table: qualifyRelation(statement.fields.table), roles: roles.join(',') };
 }
-
-// The furthest table that the lines turning on row level security, under the empty key, and the policies of each role
-// have reached in the order of the tables.
-type SecurityOrder = { order: string[]; reached: Map<string, number>; isAfterPolicy: boolean };
 
 function listSecurityMessages(secured: SecuredTable, state: SecurityOrder): string[] {
     const { table, roles } = secured;

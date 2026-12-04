@@ -1,8 +1,8 @@
 import type { TextRange } from '#cli/types/system.ts';
-import type { Node, AlterTableCmd } from '@pgsql/types';
 import type { CheckFinding } from '#cli/types/engine/run.ts';
 import type { STATEMENT_CLAUSES } from '#cli/config/configurations/postgres/layout.ts';
 import type { MIGRATION_SECTIONS } from '#cli/config/configurations/postgres/sections.ts';
+import type { Node, RenameStmt, AlterTableCmd, AlterObjectSchemaStmt } from '@pgsql/types';
 import type { SqlFile, SqlStatement, BodyStatement, SqlNodeFields, PlpgsqlFunction } from '#cli/types/parsers.ts';
 
 export type StatementApplier<Kind extends keyof SqlNodeFields> = (
@@ -14,6 +14,9 @@ export type StatementApplier<Kind extends keyof SqlNodeFields> = (
 export type SchemaAlterations = Partial<
     Record<NonNullable<AlterTableCmd['subtype']>, (state: SchemaState, at: Location, command: AlterTableCmd) => void>
 >;
+
+// What an ALTER FUNCTION that renames a function, or moves it to another schema, names.
+export type FunctionMove = Pick<RenameStmt, 'object' | 'newname'> & Pick<AlterObjectSchemaStmt, 'object' | 'newschema'>;
 
 export type Migration = {
     error?: NonNullable<SqlFile['error']>;
@@ -105,7 +108,15 @@ export type FunctionBody = Pick<DatabaseFunction, 'name' | 'trigger' | 'grants'>
     codeLines: number;
 };
 
-export type MigrationSectionName = (typeof MIGRATION_SECTIONS)[number];
+export type ShapeContext = { entry: FunctionBody; parsed: PlpgsqlFunction; texts: string[] };
+
+export type LastCreateFunction = NonNullable<DatabaseFunction['definition']>;
+
+type MigrationSectionName = (typeof MIGRATION_SECTIONS)[number];
+
+export type Sections = readonly MigrationSectionName[] | undefined;
+
+export type OuterComment = { start: number; end: number; text: string };
 
 // A banner is the comment lines between two lines of `=` signs. The line is the line of its first title.
 export type MigrationBanner = { start: number; line: number; titles: string[]; valid: boolean; header: boolean };
@@ -136,3 +147,40 @@ export type LayoutFinding = Omit<LayoutEdit, 'form'> & Partial<Pick<LayoutEdit, 
 // How the guard of a layout fix compares the statements before and after: in the same order, in any order, or in the
 // same order with the line comments and the white space of the bodies of functions and DO blocks left out.
 export type RewriteCompare = 'same' | 'reordered' | 'comments';
+
+export type TableCalls = { qualified: Set<string>; bare: Set<string> };
+
+export type CheckFunction = { statement: SqlStatement; qualified: string; name: string };
+
+// A policy carries the roles of its TO, and a line that turns on row level security carries none.
+export type SecuredTable = { table: string; roles: string | undefined };
+
+// The furthest table that the lines turning on row level security, under the empty key, and the policies of each role
+// have reached in the order of the tables.
+export type SecurityOrder = { order: string[]; reached: Map<string, number>; isAfterPolicy: boolean };
+
+// A grant on several objects, split at its object list: the text through ON and the kind, the targets, and the rest.
+export type SplitGrant = { head: string; targets: string[]; tail: string };
+
+// The offsets of a list point into the migration text: its parentheses, and the range of each entry without spaces.
+export type SqlList = { open: number; close: number; entries: TextRange[] };
+
+// The lines that hold the lists of a statement, written in their forms, and the offset of each joined list in them.
+export type WrittenLists = { written: string; joined: Map<SqlList, number> };
+
+// A CHECK of a statement: the offsets in the migration text where it starts, where its bracket opens, and where it
+// closes.
+export type CheckConstraint = { start: number; open: number; close: number };
+
+// The VALUES of an INSERT, as offsets in its statement: the word VALUES, and the values of each row.
+export type InsertedRows = { at: number; rows: TextRange[][]; end: number };
+
+// A line of a migration: its offsets without the line break, its text, and the line break after it.
+export type SourceLine = { start: number; end: number; text: string; lineBreak: string };
+
+// A comment on a line of its own: its line, its indent, the white space after `--` that COMMENT_GAP matches, the text
+// after it, and whether it sits in the body of a function or a DO block. A banner line is no comment here.
+export type CommentLine = { line: SourceLine; indent: string; gap: string; text: string; isBody: boolean };
+
+// The comment lines of one paragraph, and the marker of the list item that the paragraph holds, if any.
+export type Paragraph = { lines: CommentLine[]; marker: string };

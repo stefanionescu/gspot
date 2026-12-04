@@ -2,7 +2,6 @@ import type { SqlStatement } from '#cli/types/parsers.ts';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import { moveEntry } from '#cli/configurations/database/postgres/checks/schema/state.ts';
 import type { Node, DefElem, RoleSpec, TypeName, GrantStmt, ObjectWithArgs, VariableSetStmt } from '@pgsql/types';
-import type { Migration, SchemaState, DatabaseFunction, StatementApplier } from '#cli/types/configurations/database.ts';
 
 import {
     splitName,
@@ -10,6 +9,13 @@ import {
     qualifyName,
     qualifyNameList,
 } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import type {
+    Migration,
+    SchemaState,
+    FunctionMove,
+    DatabaseFunction,
+    StatementApplier,
+} from '#cli/types/configurations/database.ts';
 import {
     PUBLIC_ROLE,
     CALL_PRIVILEGE,
@@ -194,10 +200,7 @@ function grantsCall(grant: GrantStmt): boolean {
 /**
 Move a function that ALTER FUNCTION renames or moves to another schema.
 */
-export function moveFunctions(
-    state: SchemaState,
-    { object, newname, newschema }: { object?: Node; newname?: string; newschema?: string },
-): void {
+export function moveFunctions(state: SchemaState, { object, newname, newschema }: FunctionMove): void {
     const routine = findNodeFields(object, 'ObjectWithArgs');
     if (routine === undefined) return;
     const [schema, bareName] = splitName(qualifyNameList(routine.objname));

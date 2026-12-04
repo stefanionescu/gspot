@@ -1,7 +1,7 @@
 import type { TextRange } from '#cli/types/system.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { readLineIndent } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
-import type { LayoutEdit, LayoutFormat, StatementClauses } from '#cli/types/configurations/database.ts';
+import type { SplitGrant, LayoutEdit, LayoutFormat, StatementClauses } from '#cli/types/configurations/database.ts';
 
 import {
     joinSqlText,
@@ -18,9 +18,6 @@ import {
     GRANT_LAYOUT_MESSAGES,
     STATEMENT_LAYOUT_RULES,
 } from '#cli/config/configurations/postgres/layout.ts';
-
-// A grant on several objects, split at its object list: the text through ON and the kind, the targets, and the rest.
-type SplitGrant = { head: string; targets: string[]; tail: string };
 
 /**
 List the offsets where the clauses of a statement start after its first line: each top word that starts a clause,

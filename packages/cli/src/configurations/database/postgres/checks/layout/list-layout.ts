@@ -1,10 +1,9 @@
-import type { TextRange } from '#cli/types/system.ts';
 import type { CheckCode } from '#cli/types/engine/run.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { maskSqlText, listSqlTokens } from '#cli/parsers/code/sql.ts';
-import type { Migration, LayoutEdit, LayoutFormat } from '#cli/types/configurations/database.ts';
 import { LIST_LAYOUT_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 import { splitEntries, listTopParentheses } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
+import type { SqlList, Migration, LayoutEdit, LayoutFormat, WrittenLists } from '#cli/types/configurations/database.ts';
 
 import {
     fixLayoutEdits,
@@ -18,12 +17,6 @@ import {
     LIST_JOIN_MESSAGE,
     LIST_LAYOUT_MESSAGE,
 } from '#cli/config/configurations/postgres/layout.ts';
-
-// The offsets of a list point into the migration text: its parentheses, and the range of each entry without spaces.
-type SqlList = { open: number; close: number; entries: TextRange[] };
-
-// The lines that hold the lists of a statement, written in their forms, and the offset of each joined list in them.
-type WrittenLists = { written: string; joined: Map<SqlList, number> };
 
 /**
 List the lists of a statement that this check lays out: two entries or more, with no comment and no item that spans

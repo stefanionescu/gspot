@@ -4,6 +4,7 @@ import { getPosition } from '#cli/system/text/positions.ts';
 
 import type {
     Migration,
+    OuterComment,
     MigrationBanner,
     MigrationLayout,
     MigrationSection,
@@ -18,13 +19,11 @@ import {
     SECTION_TOPIC_SEPARATOR,
 } from '#cli/config/configurations/postgres/sections.ts';
 
-type CommentLine = { start: number; end: number; text: string };
-
 /**
 List the line comments that sit between statements, in file order. A comment inside a statement, such as one between
 the columns of a table, stays out.
 */
-function listOuterComments(migration: Migration): CommentLine[] {
+function listOuterComments(migration: Migration): OuterComment[] {
     const { statements, text } = migration;
     let next = 0;
     return listSqlTokens(text)
@@ -37,8 +36,8 @@ function listOuterComments(migration: Migration): CommentLine[] {
         .toArray();
 }
 
-function groupCommentLines(text: string, lines: readonly CommentLine[]): CommentLine[][] {
-    const groups: CommentLine[][] = [];
+function groupOuterComments(text: string, lines: readonly OuterComment[]): OuterComment[][] {
+    const groups: OuterComment[][] = [];
     for (const [index, line] of lines.entries()) {
         const previous = lines[index - 1];
         const group = groups.at(-1);
@@ -53,7 +52,7 @@ function groupCommentLines(text: string, lines: readonly CommentLine[]): Comment
 Read the banners of one block of comment lines: the lines between each two lines of `=` signs. Two banners may share
 the line between them, as a file header of a title and a purpose does.
 */
-function readGroupBanners(text: string, group: readonly CommentLine[], firstStatement: number): MigrationBanner[] {
+function readGroupBanners(text: string, group: readonly OuterComment[], firstStatement: number): MigrationBanner[] {
     const rules = group.flatMap((line, index) => (SECTION_BANNER_PATTERN.test(line.text) ? [index] : []));
     return rules.slice(1).flatMap((close, index) => {
         const open = rules[index] ?? close;
@@ -92,7 +91,7 @@ above it.
 */
 export function readMigrationLayout(migration: Migration): MigrationLayout {
     const firstStatement = migration.statements[0]?.start ?? migration.text.length;
-    const banners = groupCommentLines(migration.text, listOuterComments(migration)).flatMap((group) =>
+    const banners = groupOuterComments(migration.text, listOuterComments(migration)).flatMap((group) =>
         readGroupBanners(migration.text, group, firstStatement),
     );
     const owners = new Map(banners.map((banner) => [banner, readSection(banner)]));
