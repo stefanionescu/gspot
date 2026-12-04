@@ -189,7 +189,7 @@ max_block_nesting = 1
 max_function_parameters = 2
 `;
 export const FUNCTION_SIZE_FINDINGS = [
-    { line: 1, rule: 'function-lines', message: 'app.settle has 8 code lines, over the limit of 7.' },
+    { line: 1, rule: 'function-lines', message: 'app.settle has 11 code lines, over the limit of 7.' },
     { line: 1, rule: 'function-statements', message: 'app.settle has 5 statements, over the limit of 4.' },
     { line: 1, rule: 'block-nesting', message: 'app.settle has 2 levels of nesting, over the limit of 1.' },
     { line: 1, rule: 'function-parameters', message: 'app.settle has 3 parameters, over the limit of 2.' },
@@ -203,6 +203,8 @@ BEGIN
             v_total := v_total + i;
         END LOOP;
     END IF;
+
+    -- Add the third value last.
     v_total := v_total + p_three;
     RETURN v_total;
 END $$;
@@ -220,11 +222,14 @@ export const DOUBLE_FUNCTION_SQL =
     'CREATE FUNCTION app.double(p int) RETURNS int LANGUAGE sql AS $$ SELECT p * 2 $$;\n';
 export const FIVE_LINE_FUNCTION_SQL = `CREATE FUNCTION app.clamp(p int) RETURNS int LANGUAGE plpgsql AS $$
 BEGIN
-    IF p < 0 THEN
-        RETURN 0;
-    END IF;
+    p := greatest(p, 0);
     p := p + 1;
     RETURN p;
+END $$;
+`;
+export const THREE_LINE_FUNCTION_SQL = `CREATE FUNCTION app.bump(p int) RETURNS int LANGUAGE plpgsql AS $$
+BEGIN
+    RETURN p + 1;
 END $$;
 `;
 export const TOTAL_FUNCTION_SQL =

@@ -9,6 +9,7 @@ import {
     DOUBLE_FUNCTION_SQL,
     TRIGGER_FUNCTION_SQL,
     FIVE_LINE_FUNCTION_SQL,
+    THREE_LINE_FUNCTION_SQL,
 } from '#tests/config/configurations/database/postgres/functions.ts';
 
 const SETTINGS = buildSandboxSettings(['postgres'], { level: 'all' });
@@ -70,6 +71,21 @@ test('trivial_function_lines sets how many code lines a trivial function may hav
             rule: 'trivial-function',
             message:
                 'app.clamp has 5 code lines, and one place calls it at most. Inline it into its caller and delete it.',
+        },
+    ]);
+});
+
+test('trivial-functions counts BEGIN and END, so BEGIN, one statement, and END reach the default of 3 code lines', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': SETTINGS,
+        'migrations/1_bump.sql': THREE_LINE_FUNCTION_SQL,
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'postgres/trivial-functions');
+    expect(findings.map(({ rule, message }) => ({ rule, message }))).toStrictEqual([
+        {
+            rule: 'trivial-function',
+            message:
+                'app.bump has 3 code lines, and one place calls it at most. Inline it into its caller and delete it.',
         },
     ]);
 });

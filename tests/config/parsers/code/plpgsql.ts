@@ -80,7 +80,6 @@ export const PLPGSQL_PLACED_QUERIES = [
     },
     { line: 34, column: 40, text: 'SELECT SQLERRM;', source: 'SQLERRM', fills: true, blanked: [] },
 ] as const;
-export const PLPGSQL_CODE_LINES = 25;
 // PL/pgSQL counts lines from the line where the body opens, which is line 5 of the file.
 export const PLPGSQL_VARIABLES = [
     { name: 'c_limit', line: 3, constant: true, initial: '50', cursor: undefined },

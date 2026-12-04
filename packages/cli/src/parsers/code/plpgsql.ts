@@ -2,7 +2,6 @@ import { remember } from '#cli/system/cache.ts';
 import { isTable } from '#cli/system/tables.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { plpgsqlResultSchema } from '#cli/schemas/parsers.ts';
-import { blankText, replaceRanges } from '#cli/system/text/positions.ts';
 import { listSqlTokens, findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 
 import type {
@@ -15,7 +14,6 @@ import type {
     PlpgsqlStatement,
 } from '#cli/types/parsers.ts';
 import {
-    BARE_BLOCK_LINE,
     RECORD_TYPE_NAME,
     ASSIGNMENT_TARGET,
     PLPGSQL_QUERY_FIELDS,
@@ -299,16 +297,4 @@ export function parsePlpgsql(text: string, cache: RunCache): Promise<PlpgsqlFunc
             }),
         };
     });
-}
-
-/**
-Count the code lines of a function body: lines that hold code, other than a bare DECLARE, BEGIN, or END.
-*/
-export function countFunctionCodeLines(body: string): number {
-    const comments = listSqlTokens(body)
-        .filter(({ kind }) => kind === 'line-comment' || kind === 'block-comment')
-        .toArray();
-    return replaceRanges(body, blankText(body), comments)
-        .split('\n')
-        .filter((line) => line.trim() !== '' && !BARE_BLOCK_LINE.test(line.trim())).length;
 }

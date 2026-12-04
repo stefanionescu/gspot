@@ -166,7 +166,6 @@ export const TSX_LANGUAGES: readonly string[] = ['jsx', 'tsx', 'mtsx'];
 
 // plpgsql
 export const ASSIGNMENT_TARGET = /^[^:=]*(?::=|=)/u;
-export const BARE_BLOCK_LINE = /^(?:declare|begin|end(?:\s*;)?)$/iu;
 // PERFORM runs a query and discards its rows. The parser hands its query back as SELECT, one character shorter.
 export const DISCARDED_QUERY_SHIFT = 'PERFORM'.length - 'SELECT'.length;
 // The keyword that turns an expression of a body into a statement that a SQL linter reads.

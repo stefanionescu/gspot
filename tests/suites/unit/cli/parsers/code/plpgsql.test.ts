@@ -2,11 +2,10 @@ import { test, expect } from 'bun:test';
 import { createRunCache } from '#cli/system/cache.ts';
 import { parseSqlFile } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement, PlpgsqlFunction } from '#cli/types/parsers.ts';
-import { parsePlpgsql, walkStatements, findFunctionBody, countFunctionCodeLines } from '#cli/parsers/code/plpgsql.ts';
+import { parsePlpgsql, walkStatements } from '#cli/parsers/code/plpgsql.ts';
 
 import {
     PLPGSQL_VARIABLES,
-    PLPGSQL_CODE_LINES,
     UNDECLARED_LOOP_SQL,
     PLPGSQL_FUNCTION_SQL,
     PLPGSQL_TOP_STATEMENTS,
@@ -57,12 +56,6 @@ test('an exception block lists the conditions and statements of each catch', asy
             statements: statements.map(({ kind, expressions }) => ({ kind, expressions })),
         })),
     ).toStrictEqual([{ conditions: ['others'], statements: [{ kind: 'raise', expressions: ['SQLERRM'] }] }]);
-});
-
-test('code lines leave out blank lines, comments, and bare DECLARE, BEGIN, and END lines', async () => {
-    const statement = await readFunction(PLPGSQL_FUNCTION_SQL);
-    const body = findFunctionBody(PLPGSQL_FUNCTION_SQL, statement);
-    expect(countFunctionCodeLines(body?.text ?? '')).toBe(PLPGSQL_CODE_LINES);
 });
 
 test('a body that Postgres would refuse gives no function', async () => {
