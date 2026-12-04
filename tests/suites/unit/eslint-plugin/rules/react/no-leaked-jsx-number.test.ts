@@ -20,6 +20,21 @@ buildTypedRuleTester().run('no-leaked-jsx-number', noLeakedJsxNumber, {
             ],
         },
         {
+            code: 'enum Count { None, One }\ndeclare const count: Count;\nexport const view = <div>{count && <b />}</div>;',
+            errors: [
+                {
+                    messageId: 'leaked',
+                    line: 3,
+                    suggestions: [
+                        {
+                            messageId: 'convert',
+                            output: 'enum Count { None, One }\ndeclare const count: Count;\nexport const view = <div>{!!(count) && <b />}</div>;',
+                        },
+                    ],
+                },
+            ],
+        },
+        {
             code: 'import { Text } from "react-native";\ndeclare const name: string;\nexport const view = <Text>{name && <Text />}</Text>;',
             errors: [
                 {

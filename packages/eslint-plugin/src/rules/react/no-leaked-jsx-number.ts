@@ -1,6 +1,6 @@
 import { createRule } from '../../rule.ts';
-import { getTypes } from '../../language/checker.ts';
 import { listImportedModules } from '../../language/modules.ts';
+import { getTypes, getTypeCategory } from '../../language/checker.ts';
 import { type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 import { LEAKING_TYPES, NATIVE_LEAKING_TYPES } from '../../config/react.ts';
 
@@ -44,10 +44,7 @@ export const noLeakedJsxNumber = createRule<[], 'leaked' | 'convert'>({
         return {
             'JSXExpressionContainer > LogicalExpression[operator="&&"]': function (node: TSESTree.LogicalExpression) {
                 const operands = listOperands(node.left);
-                const leaked = operands.filter((operand) => {
-                    const type = types.checker.getBaseTypeOfLiteralType(types.get(operand));
-                    return leaking.has(types.checker.typeToString(type));
-                });
+                const leaked = operands.filter((operand) => leaking.has(getTypeCategory(types, types.get(operand))));
                 for (const operand of leaked)
                     context.report({
                         node: operand,

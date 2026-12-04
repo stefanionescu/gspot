@@ -65,6 +65,7 @@ buildRuleTester({ root }).run('require-test-assertions', requireTestAssertions, 
             'import { expect } from "chai";\nit.concurrent("adds", () => { add(1, 2); });',
             'import { expect } from "chai";\ntest.each([1])("adds %i", (value) => { add(value); });',
             'import { test as base } from "@playwright/test";\nconst test = base.extend({});\ntest("opens", async ({ page }) => { await page.goto("/"); });',
+            'import { expect } from "chai";\nfunction check(run) { expect(1).to.equal(1); it("runs", () => { run(); }); }',
         ].map((code) => ({ code, errors: [{ messageId: 'missing' as const }] })),
         {
             code: 'it("shows", () => { cy.get("a").click(); });',

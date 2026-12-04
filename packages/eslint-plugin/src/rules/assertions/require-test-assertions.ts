@@ -3,6 +3,7 @@ import { getTypes } from '../../language/checker.ts';
 import { listChildren } from '../../language/syntax.ts';
 import type { TypeReader } from '../../types/plugin.ts';
 import { isModuleUsed } from '../../language/packages.ts';
+import { findFunction } from '../../language/functions.ts';
 import { getCalleeChain } from '../../libraries/testing.ts';
 import type { AssertionSearch } from '../../types/assertions.ts';
 import { readAssertionKind } from '../../libraries/assertions.ts';
@@ -46,12 +47,6 @@ function isDoneUsed(
     return isFirst && done?.references.some((reference) => doneUses.has(reference.identifier)) === true;
 }
 
-function getLocalBody(node: TSESTree.Node | undefined): TSESTree.Node | undefined {
-    const value = node?.type === AST_NODE_TYPES.VariableDeclarator ? node.init : node;
-    const isFunction = value !== null && value !== undefined && ASTUtils.isFunction(value);
-    return isFunction ? value.body : undefined;
-}
-
 function getCallDeclaration(callee: TSESTree.Node, types: TypeReader) {
     return types.get(callee).getCallSignatures().at(0)?.getDeclaration();
 }
@@ -72,11 +67,7 @@ function getImportedText(callee: TSESTree.Node, types: TypeReader): string {
 
 function hasCalleeAssertion(node: TSESTree.CallExpression, search: AssertionSearch): boolean {
     const { callee } = node;
-    const variable =
-        callee.type === AST_NODE_TYPES.Identifier
-            ? ASTUtils.findVariable(search.source.getScope(callee), callee)
-            : null;
-    const body = getLocalBody(variable?.defs.at(0)?.node);
+    const body = findFunction(callee, search.source)?.body;
     const text = body !== undefined || search.types === undefined ? '' : getImportedText(callee, search.types);
     return body === undefined ? ASSERTION_TEXT.test(text) : hasAssertion(body, search);
 }

@@ -1,18 +1,8 @@
 import { createRule } from '../../rule.ts';
+import type { TSESTree } from '@typescript-eslint/utils';
 import { getModuleName } from '../../language/modules.ts';
-import { ASTUtils, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
+import { getOptionProperties } from '../../language/expressions.ts';
 import { AXIOS_CANCEL_TOKEN, AXIOS_DEPRECATIONS, AXIOS_CONFIG_POSITIONS } from '../../config/utilities.ts';
-
-function listCancelTokens(node: TSESTree.CallExpression, name: string): TSESTree.Property[] {
-    const configs = (AXIOS_CONFIG_POSITIONS.get(name) ?? []).map((position) => node.arguments[position]);
-    const options = configs.flatMap((config) =>
-        config?.type === AST_NODE_TYPES.ObjectExpression ? config.properties : [],
-    );
-    return options.filter(
-        (option): option is TSESTree.Property =>
-            option.type === AST_NODE_TYPES.Property && ASTUtils.getPropertyName(option) === 'cancelToken',
-    );
-}
 
 export const preferNativeAxios = createRule<[], 'helper' | 'cancelToken'>({
     name: 'prefer-native-axios',
@@ -41,8 +31,11 @@ export const preferNativeAxios = createRule<[], 'helper' | 'cancelToken'>({
                 const name = getModuleName(node.callee, source) ?? '';
                 const deprecation = AXIOS_DEPRECATIONS.get(name);
                 if (deprecation !== undefined) context.report({ node, messageId: 'helper', data: deprecation });
-                for (const option of listCancelTokens(node, name))
-                    context.report({ node: option, messageId: 'cancelToken' });
+                const positions = AXIOS_CONFIG_POSITIONS.get(name) ?? [];
+                for (const position of positions) {
+                    const option = getOptionProperties(node.arguments[position], source).get('cancelToken');
+                    if (option !== undefined) context.report({ node: option, messageId: 'cancelToken' });
+                }
             },
             'MemberExpression[property.name="CancelToken"]': function (node: TSESTree.MemberExpression) {
                 const name = getModuleName(node, source);

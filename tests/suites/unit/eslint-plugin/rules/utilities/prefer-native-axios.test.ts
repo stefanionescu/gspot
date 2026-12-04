@@ -19,5 +19,9 @@ buildRuleTester().run('prefer-native-axios', preferNativeAxios, {
                 { messageId: 'cancelToken', line: 3 },
             ],
         },
+        {
+            code: 'import axios from "axios";\nconst config = { cancelToken: token };\nawait axios.get(url, config);',
+            errors: [{ messageId: 'cancelToken', line: 2 }],
+        },
     ],
 });

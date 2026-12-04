@@ -24,7 +24,9 @@ function isFixedWait(node: TSESTree.CallExpression, source: TSESLint.SourceCode)
     if (callee.property.name === 'waitForTimeout')
         return callee.object.type === AST_NODE_TYPES.Identifier && callee.object.name === 'page';
     return (
-        callee.property.name === 'wait' && isCypressChain(callee.object) && isNumericDelay(node.arguments[0], source)
+        callee.property.name === 'wait' &&
+        isCypressChain(callee.object, source) &&
+        isNumericDelay(node.arguments[0], source)
     );
 }
 

@@ -1,6 +1,6 @@
 import { createRule } from '../../rule.ts';
-import { getCallText } from '../../language/modules.ts';
-import { INSECURE_MODES, CIPHER_FUNCTION, MODELESS_CIPHERS } from '../../config/cryptography.ts';
+import { getCallText } from '../../libraries/cryptography.ts';
+import { INSECURE_MODES, MODELESS_CIPHERS } from '../../config/cryptography.ts';
 
 export const encryptionSecureMode = createRule<[], 'insecure'>({
     name: 'encryption-secure-mode',
@@ -22,7 +22,7 @@ export const encryptionSecureMode = createRule<[], 'insecure'>({
     create(context) {
         return {
             CallExpression(node) {
-                const cipher = getCallText(node, context.sourceCode, CIPHER_FUNCTION);
+                const cipher = getCallText(node, context.sourceCode);
                 const text = cipher?.text ?? '';
                 if (cipher && (INSECURE_MODES.test(text) || MODELESS_CIPHERS.has(text.toLowerCase())))
                     context.report({ node: cipher.argument, messageId: 'insecure' });

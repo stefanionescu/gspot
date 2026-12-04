@@ -42,7 +42,8 @@ export function getOptionProperties(
 
 /**
 Read one option of an options object. The value is evaluated in the scope that writes it, which a call in another
-scope does not share.
+scope does not share. A value that is not constant, such as a variable that one later assignment or a parameter
+default writes, takes the value of that one write.
 */
 export function getOptionValue(
     options: TSESTree.Node | undefined,
@@ -51,7 +52,10 @@ export function getOptionValue(
 ): { property: TSESTree.Property; value: unknown; isKnown: boolean } | undefined {
     const property = getOptionProperties(options, source).get(key);
     if (property === undefined) return undefined;
-    const found = ASTUtils.getStaticValue(property.value, source.getScope(property.value));
+    const written = getExpressionValue(property.value, source) ?? property.value;
+    const found =
+        ASTUtils.getStaticValue(property.value, source.getScope(property.value)) ??
+        ASTUtils.getStaticValue(written, source.getScope(written));
     return { property, value: found?.value, isKnown: found !== null };
 }
 

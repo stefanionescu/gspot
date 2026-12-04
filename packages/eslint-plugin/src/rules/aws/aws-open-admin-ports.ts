@@ -6,6 +6,7 @@ import { type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint
 import { getCdkName, getCdkResult, getCdkArgument, getCdkProperty } from '../../libraries/aws.ts';
 
 import {
+    getOptionValue,
     getLiteralValue,
     getExpressionValue,
     listArgumentValues,
@@ -34,12 +35,6 @@ import {
     SECURITY_GROUP_INGRESS,
 } from '../../config/aws.ts';
 
-function getField(source: Readonly<TSESLint.SourceCode>, options: TSESTree.Node | undefined, key: string): unknown {
-    const property = getOptionProperties(options, source).get(key);
-    if (!property) return undefined;
-    return getLiteralValue(property.value, source);
-}
-
 function findArgument(
     source: Readonly<TSESLint.SourceCode>,
     node: TSESTree.Node | undefined,
@@ -57,8 +52,8 @@ function isAdminRange(start: number, end: number): boolean {
 function isAdminPortOptions(source: Readonly<TSESLint.SourceCode>, node: TSESTree.Node | undefined): boolean {
     const protocol = getOptionProperties(node, source).get('protocol');
     const isTcp = protocol !== undefined && TCP_PROTOCOL_NAMES.has(getCdkName(source, protocol.value));
-    const start = Number.parseInt(String(getField(source, node, 'fromPort')), DECIMAL_RADIX);
-    const end = Number.parseInt(String(getField(source, node, 'toPort')), DECIMAL_RADIX);
+    const start = Number.parseInt(String(getOptionValue(node, 'fromPort', source)?.value), DECIMAL_RADIX);
+    const end = Number.parseInt(String(getOptionValue(node, 'toPort', source)?.value), DECIMAL_RADIX);
     return isTcp && isAdminRange(start, end);
 }
 
@@ -121,9 +116,9 @@ function listAdminAccess(source: Readonly<TSESLint.SourceCode>, node: TSESTree.C
 }
 
 function listOpenIngress(source: Readonly<TSESLint.SourceCode>, node: TSESTree.Node | undefined): AdminAccess[] {
-    const protocol = getField(source, node, 'ipProtocol');
-    const start = Number.parseInt(String(getField(source, node, 'fromPort')), DECIMAL_RADIX);
-    const end = Number.parseInt(String(getField(source, node, 'toPort')), DECIMAL_RADIX);
+    const protocol = getOptionValue(node, 'ipProtocol', source)?.value;
+    const start = Number.parseInt(String(getOptionValue(node, 'fromPort', source)?.value), DECIMAL_RADIX);
+    const end = Number.parseInt(String(getOptionValue(node, 'toPort', source)?.value), DECIMAL_RADIX);
     const isAdmin = protocol === ALL_PROTOCOLS || (TCP_PROTOCOLS.has(protocol) && isAdminRange(start, end));
     return Object.entries(OPEN_ADDRESSES).flatMap(([key, address]) => {
         const property = getOptionProperties(node, source).get(key);

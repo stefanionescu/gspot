@@ -17,9 +17,12 @@ export function getNextStatement(node: TSESTree.VariableDeclaration): TSESTree.N
     return statements[statements.indexOf(node) + 1];
 }
 
+/**
+Get the value that a chain of members starts at, past the type assertions and optional chains of each step.
+*/
 export function getMemberRoot(node: TSESTree.Node): TSESTree.Node {
-    let value = node;
-    while (value.type === AST_NODE_TYPES.MemberExpression) value = value.object;
+    let value = unwrapExpression(node);
+    while (value.type === AST_NODE_TYPES.MemberExpression) value = unwrapExpression(value.object);
     return value;
 }
 

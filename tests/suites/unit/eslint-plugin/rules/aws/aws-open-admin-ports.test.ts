@@ -21,5 +21,23 @@ buildRuleTester().run('aws-open-admin-ports', awsOpenAdminPorts, {
                 { messageId: 'anyAddress', line: 12 },
             ],
         },
+        {
+            code: "import * as ec2 from 'aws-cdk-lib/aws-ec2';\nconst PORTS = { ssh: 22 };\nnew ec2.CfnSecurityGroupIngress(this, 'i', { cidrIp: '0.0.0.0/0', ipProtocol: 'tcp', fromPort: PORTS.ssh, toPort: PORTS.ssh });",
+            errors: [{ messageId: 'openRange', line: 3 }],
+        },
+        {
+            code: `import * as ec2 from 'aws-cdk-lib/aws-ec2';
+let port;
+port = 22;
+new ec2.CfnSecurityGroupIngress(this, 'i', { cidrIp: '0.0.0.0/0', ipProtocol: 'tcp', fromPort: port, toPort: port });`,
+            errors: [{ messageId: 'openRange', line: 4 }],
+        },
+        {
+            code: `import * as ec2 from 'aws-cdk-lib/aws-ec2';
+function open(scope, port = 22) {
+    new ec2.CfnSecurityGroupIngress(scope, 'i', { cidrIp: '0.0.0.0/0', ipProtocol: 'tcp', fromPort: port, toPort: port });
+}`,
+            errors: [{ messageId: 'openRange', line: 3 }],
+        },
     ],
 });

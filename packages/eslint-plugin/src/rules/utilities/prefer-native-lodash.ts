@@ -1,6 +1,6 @@
 import { createRule } from '../../rule.ts';
 import type { TypeReader } from '../../types/plugin.ts';
-import { getModuleName } from '../../language/modules.ts';
+import { getQualifiedName } from '../../language/modules.ts';
 import { getExpressionValue } from '../../language/expressions.ts';
 import { getTypes, getTypeCategory } from '../../language/checker.ts';
 import { isCalleeNamed, unwrapExpression } from '../../language/syntax.ts';
@@ -26,7 +26,7 @@ function isDirectMember(callee: TSESTree.Node): boolean {
 }
 
 function getLibraryCall(node: TSESTree.CallExpression, source: TSESLint.SourceCode): LibraryCall | undefined {
-    const name = (getModuleName(node.callee, source) ?? '').replaceAll('/', '.');
+    const name = getQualifiedName(node.callee, source) ?? '';
     const separator = name.indexOf('.');
     const library = LIBRARY_NAMES.get(name.slice(0, separator));
     const method = methodNames.get(name.slice(separator + 1).toLowerCase());

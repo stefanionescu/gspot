@@ -1,5 +1,6 @@
 import { createRule } from '../../rule.ts';
 import { getTypes } from '../../language/checker.ts';
+import { getMemberRoot } from '../../language/syntax.ts';
 import { readAssertion } from '../../libraries/assertions.ts';
 import type { TypeReader, CheckedType } from '../../types/plugin.ts';
 import { OPEN_CATEGORIES, TYPE_CATEGORIES } from '../../config/assertions/matchers.ts';
@@ -14,9 +15,7 @@ function getCategories(types: TypeReader, type: CheckedType): string[] {
 }
 
 function getRootVariable(node: TSESTree.Node, source: TSESLint.SourceCode): TSESLint.Scope.Variable | null {
-    let value = node;
-    while (value.type === AST_NODE_TYPES.ChainExpression || value.type === AST_NODE_TYPES.MemberExpression)
-        value = value.type === AST_NODE_TYPES.ChainExpression ? value.expression : value.object;
+    const value = getMemberRoot(node);
     return value.type === AST_NODE_TYPES.Identifier ? ASTUtils.findVariable(source.getScope(value), value) : null;
 }
 

@@ -1,7 +1,7 @@
 import { createRule } from '../../rule.ts';
 import { UNDEFINED_NAME } from '../../config/plugin.ts';
-import { getModuleName } from '../../language/modules.ts';
 import type { LocalFunction } from '../../types/plugin.ts';
+import { getQualifiedName } from '../../language/modules.ts';
 import { MEMOIZE_FUNCTIONS } from '../../config/utilities.ts';
 import { getLocalFunction } from '../../language/functions.ts';
 import { type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
@@ -17,7 +17,7 @@ function isMissingKey(keyFunction: TSESTree.CallExpressionArgument | undefined):
 
 function getMemoizedFunction(node: TSESTree.CallExpression, source: TSESLint.SourceCode): LocalFunction | undefined {
     const [target, keyFunction] = node.arguments;
-    const name = (getModuleName(node.callee, source) ?? '').replaceAll('/', '.');
+    const name = getQualifiedName(node.callee, source) ?? '';
     const isUnkeyed = MEMOIZE_FUNCTIONS.has(name) && isMissingKey(keyFunction);
     return isUnkeyed && target !== undefined ? getLocalFunction(target, source) : undefined;
 }

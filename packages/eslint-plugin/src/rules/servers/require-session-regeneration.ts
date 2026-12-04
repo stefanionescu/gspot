@@ -3,12 +3,20 @@ import type { FunctionNode } from '../../types/plugin.ts';
 import { findFunction } from '../../language/functions.ts';
 import { getQualifiedName } from '../../language/modules.ts';
 import { getOptionValue } from '../../language/expressions.ts';
-import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
+import { ASTUtils, TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 import { REGENERATE_METHOD, AUTHENTICATE_FUNCTION, ROUTE_CALLBACK_POSITION } from '../../config/servers.ts';
 
+/**
+Check whether the options set `session` to `false`. A value that a parameter holds is unknown, because a caller can pass
+one other than the default.
+*/
 function isStateless(source: Readonly<TSESLint.SourceCode>, options: TSESTree.Node | undefined): boolean {
     if (options?.type !== AST_NODE_TYPES.ObjectExpression) return false;
-    return getOptionValue(options, 'session', source)?.value === false;
+    const session = getOptionValue(options, 'session', source);
+    if (session?.value !== false) return false;
+    const { value } = session.property;
+    const variable = ASTUtils.isIdentifier(value) ? ASTUtils.findVariable(source.getScope(value), value) : null;
+    return variable?.defs[0]?.type !== TSESLint.Scope.DefinitionType.Parameter;
 }
 
 function findAuthenticatedCallback(

@@ -9,6 +9,7 @@ buildRuleTester().run('no-fixed-test-waits', noFixedTestWaits, {
         { filename: 'page.test.ts', code: 'page["waitForTimeout"](1000); cy["wait"](1000);' },
         { filename: 'page.test.ts', code: 'let delay = 1000; delay = other; cy.wait(delay);' },
         { filename: 'page.test.ts', code: 'cy.wait(~1000);' },
+        { filename: 'page.test.ts', code: 'const cy = { wait() {} };\ncy.wait(500);' },
     ],
     invalid: [
         { filename: 'page.e2e.cts', code: 'page.waitForTimeout(delay);', errors: [{ messageId: 'wait' }] },

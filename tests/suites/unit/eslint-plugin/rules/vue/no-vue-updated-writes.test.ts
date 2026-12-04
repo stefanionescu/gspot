@@ -15,6 +15,7 @@ buildRuleTester().run('no-vue-updated-writes', noVueUpdatedWrites, {
             'onUpdated((value) => { value.total++; });',
             'register({ updated() { count.value++; } });',
             'let renders = 0;\nonUpdated(() => { renders++; });',
+            'function useCounter(hook) { count.value++; onUpdated(hook); }',
         ].map(
             (body) =>
                 `import { ref, reactive, onUpdated, onMounted } from "vue";\nconst count = ref(0);\nconst state = reactive({ total: 0 });\nlet other = { value: 0 };\n${body}`,

@@ -3,7 +3,7 @@ import { listBodyNodes } from '../../language/syntax.ts';
 import { getModuleName } from '../../language/modules.ts';
 import { TERMINATING_STATEMENTS } from '../../config/plugin.ts';
 import { getExpressionValue } from '../../language/expressions.ts';
-import { listFunctionAncestors } from '../../language/functions.ts';
+import { findFunction, listFunctionAncestors } from '../../language/functions.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 import {
@@ -15,15 +15,6 @@ import {
     VUE_DEFINE_COMPONENT,
     VUE_OPTION_PROPERTIES,
 } from '../../config/vue.ts';
-
-function getHookBody(node: TSESTree.Node | undefined, source: TSESLint.SourceCode): TSESTree.Node | undefined {
-    const variable =
-        node?.type === AST_NODE_TYPES.Identifier ? ASTUtils.findVariable(source.getScope(node), node) : null;
-    const owner = [getExpressionValue(node, source), variable?.defs.at(0)?.node].find(
-        (value) => value !== undefined && ASTUtils.isFunction(value),
-    );
-    return owner?.body;
-}
 
 function isUpdatedOption(node: TSESTree.Property, source: TSESLint.SourceCode): boolean {
     const owner = node.parent.parent;
@@ -111,11 +102,11 @@ export const noVueUpdatedWrites = createRule<[], 'loop'>({
         return {
             CallExpression(node) {
                 const isHook = getModuleName(node.callee, source) === VUE_ON_UPDATED;
-                const body = isHook ? getHookBody(node.arguments[0], source) : undefined;
+                const body = isHook ? findFunction(node.arguments[0], source)?.body : undefined;
                 if (body !== undefined) bodies.add(body);
             },
             [VUE_OPTION_PROPERTIES]: (node: TSESTree.Property) => {
-                const body = isUpdatedOption(node, source) ? getHookBody(node.value, source) : undefined;
+                const body = isUpdatedOption(node, source) ? findFunction(node.value, source)?.body : undefined;
                 if (body !== undefined) bodies.add(body);
             },
             'Program:exit': () => {

@@ -1,13 +1,13 @@
 import { createRule } from '../../rule.ts';
 import type { MemberCall } from '../../types/plugin.ts';
-import { getModuleName } from '../../language/modules.ts';
+import { getQualifiedName } from '../../language/modules.ts';
 import { ASTUtils, type TSESLint, type TSESTree } from '@typescript-eslint/utils';
 import { JQUERY_GLOBALS, JQUERY_METHODS, JQUERY_ORIGINS } from '../../config/utilities.ts';
 
 function isJquery(receiver: TSESTree.Identifier, source: TSESLint.SourceCode): boolean {
     const variable = ASTUtils.findVariable(source.getScope(receiver), receiver);
     if ((variable?.defs.length ?? 0) === 0) return JQUERY_GLOBALS.has(receiver.name);
-    const origin = (getModuleName(receiver, source) ?? '').replaceAll('/', '.');
+    const origin = getQualifiedName(receiver, source) ?? '';
     return JQUERY_ORIGINS.has(origin);
 }
 

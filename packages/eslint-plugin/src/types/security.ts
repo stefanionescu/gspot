@@ -13,6 +13,8 @@ export type ClearTextReport = TSESLint.ReportDescriptor<
 
 export type MethodCall = { call: TSESTree.CallExpression; method: string | null };
 
+export type CallText = { argument: TSESTree.CallExpressionArgument; text: string };
+
 export type EscapingSetting = { argument: number; property: string; value: boolean };
 
 export type UploadForm = { node: TSESTree.Node; hasFolder: boolean; keepsExtensions: boolean };

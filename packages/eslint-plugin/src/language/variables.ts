@@ -65,6 +65,15 @@ export function getStoredValue(
     return isAssignment ? expression.right : undefined;
 }
 
+/**
+Check whether a node is an identifier of the name that no declaration of the file binds, such as the `cy` of Cypress.
+*/
+export function isGlobalName(node: TSESTree.Node | undefined, name: string, source: TSESLint.SourceCode): boolean {
+    const isNamed = node?.type === AST_NODE_TYPES.Identifier && node.name === name;
+    const variable = isNamed ? ASTUtils.findVariable(source.getScope(node), node) : null;
+    return isNamed && (variable === null || variable.defs.length === 0);
+}
+
 export function isAlias(node: TSESTree.Node | null, scope: TSESLint.Scope.Scope): boolean {
     if (node === null) return false;
     let value = unwrapExpression(node);

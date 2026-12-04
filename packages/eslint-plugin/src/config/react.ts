@@ -17,8 +17,8 @@ export const TIMER_WORDS: ReadonlyMap<string | undefined, Record<string, string>
 export const GENERATED_KEY_CALLS = new Set(['Math.random', 'Date.now']);
 
 // no-leaked-jsx-number rule
-export const LEAKING_TYPES = new Set(['number', 'bigint']);
-export const NATIVE_LEAKING_TYPES = new Set(['number', 'bigint', 'string']);
+export const LEAKING_TYPES = new Set(['number']);
+export const NATIVE_LEAKING_TYPES = new Set(['number', 'string']);
 
 // no-setter-in-component rule
 export const COMPONENT_NAME = /^[^a-z]/u;

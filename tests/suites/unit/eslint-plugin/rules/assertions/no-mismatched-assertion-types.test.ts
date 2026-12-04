@@ -10,6 +10,7 @@ buildTypedRuleTester().run('no-mismatched-assertion-types', noMismatchedAssertio
         'import { expect } from "vitest";\nfunction check<T>(value: T) { expect(value).toBe("3"); }',
         'import { expect } from "vitest";\ndeclare function parse(): any;\nconst count: number = parse();\nexpect(count).toBe("3");',
         'import { expect } from "vitest";\nconst clock = { now: () => 1 };\nclock.now = () => 2;\nexpect(clock.now()).toBe("2");',
+        'import { expect } from "vitest";\nconst clock = { now: () => 1 };\n(clock as { now: () => number | string }).now = () => "2";\nexpect(clock.now()).toBe("2");',
         'import { assert } from "chai";\ndeclare const count: number;\nassert.equal(count, "3");',
     ],
     invalid: [

@@ -20,7 +20,7 @@ function isDebugCommand(callee: TSESTree.Node, source: TSESLint.SourceCode): boo
     if (callee.type !== AST_NODE_TYPES.MemberExpression) return isTestingLibraryDebugger(callee, source);
     const receiver = callee.object;
     const kinds = new Set([
-        ...(isCypressChain(receiver) ? ['cypress'] : []),
+        ...(isCypressChain(receiver, source) ? ['cypress'] : []),
         ...(ASTUtils.isIdentifier(receiver) && receiver.name === 'page' ? ['page'] : []),
         ...(isTestingLibraryDebugger(callee, source) ? ['library'] : []),
     ]);

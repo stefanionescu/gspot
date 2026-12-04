@@ -1,8 +1,9 @@
 import { createRule } from '../../rule.ts';
 import { listBodyNodes } from '../../language/syntax.ts';
-import { isTestRelatedPath } from '../../libraries/testing.ts';
+import { isGlobalName } from '../../language/variables.ts';
 import type { MemberCall, FunctionNode } from '../../types/plugin.ts';
 import type { ThenCall, CallbackScope } from '../../types/assertions.ts';
+import { isCypressChain, isTestRelatedPath } from '../../libraries/testing.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 import {
@@ -50,12 +51,6 @@ function listChain(node: TSESTree.Node): TSESTree.Node[] {
     return chain;
 }
 
-function isGlobalName(node: TSESTree.Node | undefined, name: string, source: TSESLint.SourceCode): boolean {
-    const isNamed = node?.type === AST_NODE_TYPES.Identifier && node.name === name;
-    const variable = isNamed ? ASTUtils.findVariable(source.getScope(node), node) : null;
-    return isNamed && (variable === null || variable.defs.length === 0);
-}
-
 function isSafeArgument(
     argument: TSESTree.CallExpressionArgument,
     { isSelector, source }: { isSelector: boolean; source: TSESLint.SourceCode },
@@ -77,9 +72,8 @@ function isRetriedQuery(node: TSESTree.CallExpression, source: TSESLint.SourceCo
 }
 
 function isQueryChain(node: TSESTree.Node, source: TSESLint.SourceCode): boolean {
-    const chain = listChain(node);
-    const calls = chain.filter((value) => value.type === AST_NODE_TYPES.CallExpression);
-    const isCalled = node.type === AST_NODE_TYPES.CallExpression && isGlobalName(chain.at(-1), 'cy', source);
+    const calls = listChain(node).filter((value) => value.type === AST_NODE_TYPES.CallExpression);
+    const isCalled = node.type === AST_NODE_TYPES.CallExpression && isCypressChain(node, source);
     return isCalled && calls.every((call) => isRetriedQuery(call, source));
 }
 

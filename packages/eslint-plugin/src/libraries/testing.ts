@@ -1,3 +1,4 @@
+import { isGlobalName } from '../language/variables.ts';
 import type { MemberCall, FileContext } from '../types/plugin.ts';
 import { isModuleUsed, readPackageFacts } from '../language/packages.ts';
 import { findFunction, findEnclosingFunction } from '../language/functions.ts';
@@ -193,9 +194,13 @@ export function isLocatorQuery(node: TSESTree.Node): node is MemberCall {
     );
 }
 
-export function isCypressChain(node: TSESTree.Node): boolean {
+/**
+Check whether a chain of members and calls starts at the global `cy` of Cypress. A local variable named `cy` is not
+Cypress.
+*/
+export function isCypressChain(node: TSESTree.Node, source: TSESLint.SourceCode): boolean {
     let value = node;
     while (value.type === AST_NODE_TYPES.MemberExpression || value.type === AST_NODE_TYPES.CallExpression)
         value = value.type === AST_NODE_TYPES.MemberExpression ? value.object : value.callee;
-    return value.type === AST_NODE_TYPES.Identifier && value.name === 'cy';
+    return isGlobalName(value, 'cy', source);
 }

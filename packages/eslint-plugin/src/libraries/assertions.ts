@@ -125,12 +125,16 @@ function getCypressChecks(chainer: TSESTree.Node | undefined): AssertionChecks |
     };
 }
 
-function getCypressCall(node: TSESTree.CallExpression, styles: AssertionStyles): Assertion | undefined {
+function getCypressCall(
+    node: TSESTree.CallExpression,
+    styles: AssertionStyles,
+    source: TSESLint.SourceCode,
+): Assertion | undefined {
     const { callee } = node;
     const [chainer, ...values] = node.arguments;
     const isMethod =
         callee.type === AST_NODE_TYPES.MemberExpression && CYPRESS_ASSERTIONS.has(ASTUtils.getPropertyName(callee));
-    return isMethod && styles.cypress && values.length === 1 && isCypressChain(callee.object)
+    return isMethod && styles.cypress && values.length === 1 && isCypressChain(callee.object, source)
         ? getCheckedCall(node, getCypressChecks(chainer), callee.property, [callee.object, ...values])
         : undefined;
 }
@@ -201,7 +205,7 @@ function isRunnerAssertion(
         styles.cypress &&
         callee.type === AST_NODE_TYPES.MemberExpression &&
         CYPRESS_ASSERTIONS.has(ASTUtils.getPropertyName(callee)) &&
-        isCypressChain(callee.object);
+        isCypressChain(callee.object, source);
     return isRunner || isCypress || (styles.globalExpect && isGlobalExpect(node, source));
 }
 
@@ -243,7 +247,7 @@ export function readAssertion(
     return (
         getExpectAssertion(node, styles.expect) ??
         getChaiCall(node, styles) ??
-        getCypressCall(node, styles) ??
+        getCypressCall(node, styles, source) ??
         getCheckedCall(node, checks, node.callee, node.arguments)
     );
 }

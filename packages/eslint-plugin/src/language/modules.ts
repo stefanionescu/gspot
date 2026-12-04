@@ -1,5 +1,5 @@
 import { getAssignedValue } from './variables.ts';
-import type { CallText, ImportSource } from '../types/plugin.ts';
+import type { ImportSource } from '../types/plugin.ts';
 import { isCallOf, getMemberRoot, isCalleeNamed, unwrapExpression } from './syntax.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
@@ -135,17 +135,6 @@ export function getQualifiedName(node: TSESTree.Node, source: TSESLint.SourceCod
     const name = getModuleName(node, source);
     if (name === undefined) return undefined;
     return name.replace(NODE_PREFIX, '').split('/').join(MODULE_SEPARATOR);
-}
-
-export function getCallText(
-    node: TSESTree.CallExpression,
-    source: TSESLint.SourceCode,
-    name: string,
-): CallText | undefined {
-    const [argument] = node.arguments;
-    if (argument === undefined || getQualifiedName(node, source) !== name) return undefined;
-    const value = ASTUtils.getStaticValue(argument, source.getScope(argument))?.value;
-    return typeof value === 'string' ? { argument, text: value } : undefined;
 }
 
 export function getRequiredModule(node: TSESTree.Node): string | undefined {
