@@ -20,7 +20,7 @@ export const limitFields = addLimitLanguages({
     max_file_lines: allowReasonedValue(nonnegativeIntegerSchema, {
         configurations: ['sql', 'structure'],
         description: 'The most lines one file may have, not counting blank lines and comment-only lines.',
-        language_defaults: { sql: 400, bash: 140 },
+        language_defaults: { sql: 2000, bash: 140 },
         default: 300,
     }),
     max_function_lines: allowReasonedValue(nonnegativeIntegerSchema, {
