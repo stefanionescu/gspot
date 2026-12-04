@@ -1,3 +1,26 @@
+const MODULE_TSCONFIG =
+    '{"compilerOptions":{"strict":true,"noEmit":true,"target":"ES2022","module":"NodeNext","moduleResolution":"NodeNext","types":[]},"include":["app/**/*.ts","storage/**/*.ts"]}\n';
+export const BARE_FOLDER_RULE_FILES = {
+    'package.json': '{"private":true,"type":"module"}\n',
+    'tsconfig.json': MODULE_TSCONFIG,
+    'app/inner/source.ts': "import { value } from '../../storage/value.js';\nexport const result = value;\n",
+    'storage/value.ts': 'export const value = 1;\n',
+} as const;
+export const BARE_FOLDER_RULE_MESSAGE =
+    'Import rule "app" may import only its own files, not ../../storage/value.js from rule "storage". Move the code, move that rule above this one, or list the rules it may import in can_import.';
+export const BARE_FOLDER_RULE_TABLES = `[[import_rule]]
+name = "storage"
+paths = ["storage/**"]
+
+[[import_rule]]
+name = "app"
+paths = ["app"]
+can_import = []
+
+[[import_rule]]
+name = "inner"
+paths = ["app/inner/**"]
+`;
 export const COMPONENT_IMPORT_CASES = [
     {
         configuration: 'vue',
@@ -19,8 +42,6 @@ export const IMPORT_RULE_CASES = [
     { level: 'basic', declarations: 'scoped' },
     { level: 'all', declarations: 'none' },
 ] as const;
-const MODULE_TSCONFIG =
-    '{"compilerOptions":{"strict":true,"noEmit":true,"target":"ES2022","module":"NodeNext","moduleResolution":"NodeNext","types":[]},"include":["app/**/*.ts","storage/**/*.ts"]}\n';
 export const IMPORT_RULE_FILES = {
     'package.json': '{"private":true,"type":"module"}\n',
     'tsconfig.json': MODULE_TSCONFIG,

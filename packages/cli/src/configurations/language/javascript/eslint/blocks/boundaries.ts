@@ -1,4 +1,5 @@
 import { joinScopeGlob } from '#cli/repository/scopes.ts';
+import { includeFolderContents } from '#cli/system/patterns.ts';
 import { TRPC_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { IMPORT_RULE_CATEGORY } from '#cli/config/configurations/shared.ts';
 import { listAllowedRules, formatRefusedImport } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
@@ -90,7 +91,7 @@ function buildBoundarySettings({
     const files: Array<{ category: string; pattern: readonly string[]; stopMatching?: boolean }> = importRules.map(
         (rule) => ({
             category: `${IMPORT_RULE_CATEGORY}${rule.name}`,
-            pattern: rule.paths,
+            pattern: includeFolderContents(rule.paths),
             stopMatching: true,
         }),
     );
