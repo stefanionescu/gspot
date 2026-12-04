@@ -14,6 +14,11 @@ that nothing uses:
 framework configurations add their own. Level `all` adds sorted imports, size limits, and no default exports.
 `gspot explain javascript/eslint <rule>` explains one rule.
 
+At level `all`, `no-new` and `no-labels` report every case of `gspot/no-unthrown-error` and
+`gspot/no-switch-case-labels`, so gspot turns off the two gspot rules. They stay on when your settings ignore their
+ESLint rule or give it options. Where they are off, ESLint reports a comment that disables one of them as unused. Its
+fix removes the rule name, or the whole comment when the comment names no other rule.
+
 A `package.json` turns on `javascript` when it lists a package other than the tools that gspot runs itself, such as
 `eslint` or `typescript`. A dependency on `vitest` or `wrangler` counts. Declaration files alone do not turn on
 `typescript`.

@@ -15,6 +15,11 @@ export const ESLINT_PLUGIN_PACKAGES = [
     'eslint-plugin-regexp',
     'eslint-plugin-security',
 ] as const;
+// Each ESLint rule, with its default options, reports every case that its gspot rule reports.
+export const ESLINT_RULE_DUPLICATES = {
+    'no-labels': 'gspot/no-switch-case-labels',
+    'no-new': 'gspot/no-unthrown-error',
+} as const;
 export const LEVEL_ALL_PLUGIN_PACKAGE = 'eslint-plugin-perfectionist';
 export const UNICORN_PLUGIN_PACKAGE = 'eslint-plugin-unicorn';
 

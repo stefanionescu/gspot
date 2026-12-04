@@ -1,7 +1,6 @@
 import { basename } from 'node:path/posix';
 import { extractParentFolder } from '#cli/system/paths.ts';
 import { DENO_CONFIG_FILES } from '#cli/config/configurations/shared.ts';
-import { GSPOT_PRESET_LEVELS } from '#cli/config/configurations/javascript/eslint.ts';
 import { readScopeAliases } from '#cli/configurations/language/javascript/aliases.ts';
 import { buildScopeFiles } from '#cli/configurations/language/javascript/eslint/files.ts';
 import { listNestedScopeGlobs } from '#cli/configurations/language/javascript/eslint/scopes.ts';
@@ -11,6 +10,11 @@ import { buildSelectorBlocks } from '#cli/configurations/language/javascript/esl
 import { buildPackageJsonBlocks } from '#cli/configurations/language/javascript/eslint/blocks/package-json.ts';
 import { buildLocalPluginBlocks } from '#cli/configurations/language/javascript/eslint/blocks/local-plugins.ts';
 
+import {
+    ESLINT_CHECK,
+    GSPOT_PRESET_LEVELS,
+    ESLINT_RULE_DUPLICATES,
+} from '#cli/config/configurations/javascript/eslint.ts';
 import {
     listScriptFiles,
     listCodePatterns,
@@ -70,6 +74,21 @@ function buildProjectBlocks(planned: PlannedEslintFile, boundaryBlocks: EslintBl
     }));
 }
 
+/**
+List the gspot rules that level all turns off, because an ESLint rule that it runs reports every case of them. A gspot
+rule stays on when the settings ignore its ESLint rule or give that rule options, which can narrow what it reports.
+*/
+function listDuplicateRules({ session, blockWriter }: PlannedEslintFile): string[] {
+    if (blockWriter.level !== 'all') return [];
+    const changed = new Set([
+        ...session.settings.ignore.filter(({ check }) => check === ESLINT_CHECK).map(({ rule }) => rule),
+        ...blockWriter.ruleOptions.flatMap(({ rules }) => Object.keys(rules)),
+    ]);
+    return Object.entries(ESLINT_RULE_DUPLICATES)
+        .filter(([eslintRule]) => !changed.has(eslintRule))
+        .map(([, duplicate]) => duplicate);
+}
+
 function buildRootBlock(
     planned: PlannedEslintFile,
     plugins: ListedPlugins,
@@ -93,6 +112,7 @@ function buildRootBlock(
             settings: { 'import-x/ignore': buildImportIgnores(ignoredGlobs) },
             rules: {
                 ...rules.code,
+                ...Object.fromEntries(listDuplicateRules(planned).map((name) => [name, 'off'])),
                 ...pluginOptions,
                 [IMPORT_BOUNDARIES_RULE]: buildImportBoundariesRule(
                     session.scopes,

@@ -48,6 +48,19 @@ path = "literal"
 configurations = ["typescript"]
 `;
 
+// levels
+export const ESLINT_RULE_SETTING_CASES = [
+    {
+        kept: 'gspot/no-unthrown-error',
+        tables: `[[ignore]]
+check = "javascript/eslint"
+rule = "no-new"
+reason = "The sample builds objects for their side effects."
+`,
+    },
+    { kept: 'gspot/no-switch-case-labels', tables: '[tools.eslint.rules]\n"no-labels" = [{ allowLoop = true }]\n' },
+] as const;
+
 // limits
 const COMMENTED_MODULE = `/**
  * The port of the service.

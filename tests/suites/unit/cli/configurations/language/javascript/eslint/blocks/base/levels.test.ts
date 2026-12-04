@@ -5,34 +5,60 @@ import { LEVELS } from '#cli/config/manifests.ts';
 import type { EslintConfiguration } from '#tests/types/setup.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { ESLINT_RULE_DUPLICATES } from '#cli/config/configurations/javascript/eslint.ts';
 import { buildEslint, readEslintRules, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { ESLINT_RULE_SETTING_CASES } from '#tests/config/configurations/language/javascript/blocks.ts';
 
-test.each([...LEVELS])('%s runs each gspot rule of its level in JavaScript and TypeScript files', async (level) => {
-    await using sandbox = await testdir({
-        'gspot.toml': buildSandboxSettings(['typescript'], { level }),
-        'package.json': '{"private":true,"type":"module"}\n',
-        'tsconfig.json': '{"compilerOptions":{"strict":true,"noEmit":true,"jsx":"preserve"},"include":["view.tsx"]}\n',
-        'source.js': '',
-        'view.tsx': '',
-    });
+test.each([...LEVELS])(
+    '%s runs each gspot rule of its level in JavaScript and TypeScript files, except a duplicate of an ESLint rule it runs',
+    async (level) => {
+        await using sandbox = await testdir({
+            'gspot.toml': buildSandboxSettings(['typescript'], { level }),
+            'package.json': '{"private":true,"type":"module"}\n',
+            'tsconfig.json':
+                '{"compilerOptions":{"strict":true,"noEmit":true,"jsx":"preserve"},"include":["view.tsx"]}\n',
+            'source.js': '',
+            'view.tsx': '',
+        });
 
-    const eslint = await buildEslint(sandbox.path);
-    const levels = new Set(level === 'all' ? ['recommended', 'all'] : ['recommended']);
-    const expected = Object.fromEntries(
-        Object.entries(plugin.rules)
-            .filter(([, rule]) => rule.meta.docs?.level !== 'none')
-            .map(([name, rule]): [string, number] => [
-                `gspot/${name}`,
-                levels.has(rule.meta.docs?.level ?? 'none') ? 2 : 0,
-            ]),
-    );
-    const tables = await readEslintRules(eslint, ['source.js', 'view.tsx']);
-    for (const [file, table] of Object.entries(tables))
-        expect(
-            Object.fromEntries(Object.keys(expected).map((name): [string, number] => [name, table[name]?.[0] ?? 0])),
-            file,
-        ).toStrictEqual(expected);
-});
+        const eslint = await buildEslint(sandbox.path);
+        const levels = new Set(level === 'all' ? ['recommended', 'all'] : ['recommended']);
+        const duplicates = new Set<string>(level === 'all' ? ESLINT_RULE_SETTING_CASES.map(({ kept }) => kept) : []);
+        const expected = Object.fromEntries(
+            Object.entries(plugin.rules)
+                .filter(([, rule]) => rule.meta.docs?.level !== 'none')
+                .map(([name, rule]): [string, number] => [
+                    `gspot/${name}`,
+                    levels.has(rule.meta.docs?.level ?? 'none') && !duplicates.has(`gspot/${name}`) ? 2 : 0,
+                ]),
+        );
+        const tables = await readEslintRules(eslint, ['source.js', 'view.tsx']);
+        for (const [file, table] of Object.entries(tables))
+            expect(
+                Object.fromEntries(
+                    Object.keys(expected).map((name): [string, number] => [name, table[name]?.[0] ?? 0]),
+                ),
+                file,
+            ).toStrictEqual(expected);
+    },
+);
+
+test.each([...ESLINT_RULE_SETTING_CASES])(
+    'level all keeps $kept on when the settings change its ESLint rule',
+    async ({ kept, tables }) => {
+        await using sandbox = await testdir({
+            'gspot.toml': buildSandboxSettings(['javascript'], { level: 'all', tables }),
+            'package.json': '{"private":true,"type":"module"}\n',
+            'source.js': '',
+        });
+        const eslint = await buildEslint(sandbox.path);
+        const { 'source.js': table } = await readEslintRules(eslint, ['source.js']);
+        const duplicates = ESLINT_RULE_SETTING_CASES.map(({ kept }) => kept);
+        expect(duplicates.map((name) => [name, table?.[name]?.[0] ?? 0])).toStrictEqual(
+            duplicates.map((name) => [name, name === kept ? 2 : 0]),
+        );
+    },
+);
 
 test('level all keeps every rule that level basic turns on for a React file', async () => {
     const rules: Record<string, EslintConfiguration['rules']> = {};
@@ -48,7 +74,13 @@ test('level all keeps every rule that level basic turns on for a React file', as
     }
     const active = Object.entries(rules['basic']!).filter(([, value]) => Array.isArray(value) && value[0] !== 0);
     expect(active.map(([name]) => name)).toContain('@eslint-react/no-missing-key');
-    for (const [name] of active) expect((rules['all']![name] as unknown[])[0], name).not.toBe(0);
+    const eslintRules = new Map<string, string>(
+        Object.entries(ESLINT_RULE_DUPLICATES).map(([eslintRule, duplicate]) => [duplicate, eslintRule]),
+    );
+    for (const [name] of active) {
+        const kept = eslintRules.get(name) ?? name;
+        expect((rules['all']![kept] as unknown[])[0], kept).not.toBe(0);
+    }
 });
 
 test('--fix keeps a suppression for a rule that level basic does not run', async () => {
