@@ -1,7 +1,7 @@
 import { getTable } from '#cli/settings/tables.ts';
-import { RAN_STATUSES } from '#cli/config/engine.ts';
 import { PRIVATE_FILE } from '#cli/config/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
+import { findToolName } from '#cli/manifests/tools.ts';
 import { parseSqlFile } from '#cli/parsers/code/sql.ts';
 import { createCopy } from '#cli/engine/copies/files.ts';
 import { blankText } from '#cli/system/text/positions.ts';
@@ -11,12 +11,20 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { findText, readText } from '#cli/system/files/reads.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
+import { RAN_STATUSES, FILES_PLACEHOLDER } from '#cli/config/engine.ts';
+import { listDisabledRules } from '#cli/configurations/rule-options.ts';
 import { listPlacedQueries } from '#cli/parsers/code/placed-queries.ts';
 import { POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
 import { mergeCheckResults, restoreCommandPaths } from '#cli/engine/results.ts';
+import { assertCommandCheck, assertShippedCheck } from '#cli/engine/plan/checks.ts';
 import type { CheckCode, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
 import type { CopiedBodies, SqlfluffSource } from '#cli/types/configurations/language.ts';
 
+import {
+    SQLFLUFF_EXCLUDE_FLAG,
+    SQLFLUFF_BODY_RULES_OFF,
+    SQLFLUFF_IGNORE_PARSING_ARGUMENTS,
+} from '#cli/config/configurations/sql.ts';
 import {
     keepsCopyFinding,
     listSelectRanges,
@@ -76,6 +84,29 @@ async function listBodyCopies(session: CheckSession, planned: PlannedCheck): Pro
 }
 
 /**
+Build the SQLFluff command for the copy of function bodies, which skips the rules that gspot drops in a body before
+SQLFluff computes them. `--exclude-rules` replaces the list in sqlfluff.cfg, so the list repeats the rules that the
+generator of sqlfluff.cfg turns off for the tool.
+*/
+function buildBodyCommand(session: CheckSession, planned: PlannedCheck): string[] {
+    assertCommandCheck(planned);
+    assertShippedCheck(planned);
+    const { configuration, scope, check } = planned;
+    const config = { tool: [findToolName(check) ?? []].flat() };
+    const disabled = listDisabledRules({ config, configuration, scope, level: session.settings.level });
+    const rules = new Set([...disabled, ...SQLFLUFF_BODY_RULES_OFF]);
+    const { command } = planned.check;
+    const files = command.findIndex((argument) => FILES_PLACEHOLDER.test(argument));
+    return command.toSpliced(
+        files,
+        0,
+        SQLFLUFF_EXCLUDE_FLAG,
+        [...rules].join(','),
+        ...SQLFLUFF_IGNORE_PARSING_ARGUMENTS,
+    );
+}
+
+/**
 Run SQLFluff on the SQL files, then, for the Postgres dialect, on copies that hold only the SQL inside function bodies:
 SQLFluff reads a dollar-quoted body as one string. The fixer runs on the files, where a body stays a string, so a
 finding inside a body has no fix.
@@ -100,7 +131,8 @@ async function checkSqlfluff(session: CheckSession, planned: PlannedCheck): Prom
     const writer = openFiles(folder.path);
     for (const { file, copy } of copies) writer.write(file.path, { bytes: Buffer.from(copy), mode: PRIVATE_FILE });
     const files = copies.map(({ file }) => file);
-    const checked = await runCommandCheck({ ...session, root: folder.path }, { ...planned, files });
+    const command = buildBodyCommand(session, planned);
+    const checked = await runCommandCheck({ ...session, root: folder.path }, { ...planned, files }, { command });
     const copySources = new Map(copies.map(({ file, copy }) => [file.path, readSqlfluffSource(copy)]));
     const copiedBodies = new Map(copies.map(({ file, bodies }) => [file.path, bodies]));
     return mergeCheckResults(result, {

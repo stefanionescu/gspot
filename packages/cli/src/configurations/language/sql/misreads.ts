@@ -30,7 +30,6 @@ import {
     SQLFLUFF_TARGETS_RULE,
     SQLFLUFF_SPACING_RULES,
     SQLFLUFF_SUBQUERY_RULE,
-    SQLFLUFF_BODY_RULES_OFF,
     SQLFLUFF_REFERENCE_RULE,
 } from '#cli/config/configurations/sql.ts';
 
@@ -207,7 +206,7 @@ export function listSelectRanges(query: PlacedQuery): TextRange[] {
 }
 
 /**
-Keep a finding of the copy of function bodies unless its rule is off in bodies, or the copy causes it:
+Keep a finding of the copy of function bodies unless the copy causes it:
 - a finding in the text that the copy blanks in front of a body on its line;
 - LT01 on a run of spaces that holds source text that the copy leaves blank, such as an INTO target mid-query;
 - AM04, AL03, or AL08 in the top select list of a query that fills variables or the function result by position.
@@ -215,7 +214,7 @@ Keep a finding of the copy of function bodies unless its rule is off in bodies, 
 export function keepsCopyFinding(finding: Finding, lines: readonly string[], bodies: CopiedBodies): boolean {
     const { rule = '', line = 1, column = 1 } = finding;
     const text = lines[line - 1] ?? '';
-    if (SQLFLUFF_BODY_RULES_OFF.has(rule) || text.slice(0, column).trim() === '') return false;
+    if (text.slice(0, column).trim() === '') return false;
     const lineStart = bodies.starts[line - 1] ?? 0;
     // The run of spaces around the column, as offsets in the copy.
     const before = text.slice(0, column - 1);

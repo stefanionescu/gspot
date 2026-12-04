@@ -20,12 +20,23 @@ BEGIN
     RETURN v_id;
 END $$;
 `;
+// At level basic, with RF04 ignored: the ignored rule, the rules that only level all runs, then the rules that a body
+// skips.
+export const BODY_EXCLUDED_RULES = 'RF04,AM05,AM09,CV11,ST05,ST07,ST09,LT02,LT12,LT13,LT15,RF01,RF02,RF03';
 export const BODY_LINT_COPY_LINE = '    update app.items set seen = true where id = NEW.id;';
 export const BODY_LINT_FUNCTION = `CREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     update app.items set seen = true where id = NEW.id;
     RETURN NEW;
 END $$;
+`;
+export const BODY_RULES_SETTINGS = `[sql]
+dialect = "postgres"
+
+[[ignore]]
+check = "sql/sqlfluff"
+rule = "RF04"
+reason = "The tables name their columns after keywords."
 `;
 const ROWS_FROM_JOIN_SQL = `SELECT
     o.id,

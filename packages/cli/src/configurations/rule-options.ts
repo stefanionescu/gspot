@@ -2,7 +2,7 @@ import { GspotError } from '#cli/system/errors.ts';
 import { listIgnoredRules } from '#cli/settings/tables.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { getTool, findToolName } from '#cli/manifests/tools.ts';
-import type { PlannedConfig, RuleOptionsRun } from '#cli/types/configurations/shared.ts';
+import type { SourcedConfig, PlannedConfig, RuleOptionsRun } from '#cli/types/configurations/shared.ts';
 
 export function assertRunningRuleOptions({ configured, running, allLevelRules, level }: RuleOptionsRun): void {
     const refused = configured.filter((rule) => !running.has(rule));
@@ -19,7 +19,7 @@ export function assertRunningRuleOptions({ configured, running, allLevelRules, l
     );
 }
 
-export function readToolDisabledRules(planned: Pick<PlannedConfig, 'config'>): {
+export function readToolDisabledRules(planned: { config: Pick<SourcedConfig, 'tool'> }): {
     always: string[];
     levelOff: string[];
 } {
@@ -31,7 +31,7 @@ export function readToolDisabledRules(planned: Pick<PlannedConfig, 'config'>): {
 }
 
 export function listDisabledRules(
-    planned: Pick<PlannedConfig, 'config' | 'configuration' | 'scope' | 'level'>,
+    planned: Pick<PlannedConfig, 'configuration' | 'scope' | 'level'> & { config: Pick<SourcedConfig, 'tool'> },
 ): string[] {
     const { config, configuration, scope, level } = planned;
     const { always, levelOff } = readToolDisabledRules(planned);

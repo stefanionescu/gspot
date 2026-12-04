@@ -28,6 +28,15 @@ export const BODY_EXPRESSION_FINDINGS = [
 ] as const;
 
 // function bodies
+export const BODY_JOIN_FINDINGS = [{ line: 5, rule: 'AM05' }] as const;
+export const BODY_JOIN_SOURCE = `CREATE FUNCTION app.owner_items(p_name TEXT) RETURNS SETOF UUID LANGUAGE plpgsql AS $$
+BEGIN
+    RETURN QUERY select i.id
+        FROM app.items AS i
+        JOIN app.owners AS o ON i.owner_id = o.id
+        WHERE o.name = p_name;
+END $$;
+`;
 export const BODY_QUERY_FINDINGS = [{ line: 3, column: 18, rule: 'CP01', fixable: false }] as const;
 export const BODY_QUERY_SOURCE = `CREATE FUNCTION app.owner_items(p_name TEXT) RETURNS SETOF UUID LANGUAGE plpgsql AS $$
 BEGIN

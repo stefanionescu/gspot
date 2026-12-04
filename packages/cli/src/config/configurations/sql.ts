@@ -247,8 +247,8 @@ export const ROWS_FROM_TABLE_RULES: ReadonlySet<string> = new Set(['CP02', 'ST11
 export const SELECT_LIST_END = /\bfrom\b/giu;
 export const SELECT_LIST_START = /\bselect\b/giu;
 export const SQLFLUFF_ALIAS_RULE = 'AL03';
-// In a function body, indentation follows the PL/pgSQL blocks, the blanked copy starts and ends the file, and PL/pgSQL
-// variables look like unknown columns. Postgres checks the syntax of a body when the migration runs.
+// SQLFluff skips these rules in the copy of function bodies: indentation follows the PL/pgSQL blocks, the blanked copy
+// starts and ends the file, and PL/pgSQL variables look like unknown columns.
 export const SQLFLUFF_BODY_RULES_OFF: ReadonlySet<string> = new Set([
     'LT02',
     'LT12',
@@ -257,8 +257,11 @@ export const SQLFLUFF_BODY_RULES_OFF: ReadonlySet<string> = new Set([
     'RF01',
     'RF02',
     'RF03',
-    'PRS',
 ]);
+export const SQLFLUFF_EXCLUDE_FLAG = '--exclude-rules';
+// The run on the copy of function bodies drops parse errors: Postgres checks the syntax of a body when the migration
+// runs.
+export const SQLFLUFF_IGNORE_PARSING_ARGUMENTS = ['--ignore', 'parsing'] as const;
 export const SQLFLUFF_JOIN_RULE = 'AM08';
 // These rules read the names of the columns of a select list, which a positional list does not give.
 export const SQLFLUFF_NAME_RULES: ReadonlySet<string> = new Set(['AL03', 'AL08']);

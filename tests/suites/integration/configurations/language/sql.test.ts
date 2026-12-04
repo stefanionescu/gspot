@@ -9,9 +9,11 @@ import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/
 import {
     INTO_GAP_SQL,
     ROWS_FROM_SQL,
+    BODY_JOIN_SOURCE,
     SPECIAL_NAMES_SQL,
     KEYWORD_CALLS_SQL,
     BODY_QUERY_SOURCE,
+    BODY_JOIN_FINDINGS,
     FILLING_QUERIES_SQL,
     BODY_QUERY_FINDINGS,
     BODY_EXPRESSIONS_SQL,
@@ -136,6 +138,33 @@ test('SQLFluff reads the SQL inside a Postgres function body, without a fix and 
     expect(
         failed.report.checks[0]!.findings.map(({ line, column, rule, fixable }) => ({ line, column, rule, fixable })),
     ).toStrictEqual([...BODY_QUERY_FINDINGS]);
+});
+
+test('SQLFluff reports a bare JOIN in a function body only at level all, which runs AM05', async () => {
+    const { root } = installedSandbox();
+    await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
+        files: {
+            'gspot.toml': buildSandboxSettings(['sql'], { tables: '[sql]\ndialect = "postgres"\n' }),
+            'items.sql': BODY_JOIN_SOURCE,
+        },
+    });
+    const command = ['check', 'items.sql', '--only', 'sql/sqlfluff', '--json'];
+    const defaultLevel = parseCheckReport(await spawnGspot(root, command));
+    expect(defaultLevel.code, defaultLevel.stdout + defaultLevel.stderr).toBe(1);
+    expect(listFindingRows(defaultLevel.report)).toMatchObject(
+        BODY_QUERY_FINDINGS.map(({ line, rule }) => ({ line, rule })),
+    );
+    await using _levelChange = await writeSandboxChanges(installedSandbox(), {
+        files: {
+            'gspot.toml': buildSandboxSettings(['sql'], { level: 'all', tables: '[sql]\ndialect = "postgres"\n' }),
+        },
+    });
+    const allLevel = parseCheckReport(await spawnGspot(root, command));
+    expect(
+        allLevel.report.checks.flatMap(({ findings }) =>
+            findings.filter(({ rule }) => rule === 'AM05').map(({ line, rule }) => ({ line, rule })),
+        ),
+    ).toStrictEqual([...BODY_JOIN_FINDINGS]);
 });
 
 test('SQLFluff reads ANY and EXISTS before a bracket as keywords', async () => {

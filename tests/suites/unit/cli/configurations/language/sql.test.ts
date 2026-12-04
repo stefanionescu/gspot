@@ -27,6 +27,8 @@ import {
 import {
     INTO_GAP_FUNCTION,
     BODY_LINT_FUNCTION,
+    BODY_RULES_SETTINGS,
+    BODY_EXCLUDED_RULES,
     BODY_LINT_COPY_LINE,
     SQLFLUFF_MISREAD_CASES,
     FILLING_QUERIES_FUNCTION,
@@ -48,7 +50,8 @@ async function writeSqlProject(root: string, dialect: string, source: string): P
 
 /**
 Run sql/sqlfluff with a fake SQLFluff that reports nothing on the file itself and the given findings on the copy
-of its function bodies, and return the findings with the text of each copy that SQLFluff read.
+of its function bodies, and return the findings with the text of each copy that SQLFluff read and the commands it
+received.
 */
 async function runFakeSqlfluff(
     root: string,
@@ -56,6 +59,7 @@ async function runFakeSqlfluff(
 ): Promise<{
     findings: Array<{ rule: string | undefined; line: number | undefined; fixable: boolean }>;
     copies: string[];
+    commands: string[][];
 }> {
     const copies: string[] = [];
     using _pins = fakeToolExecutables([getTool(readConfigurations().values(), 'sqlfluff')]);
@@ -74,7 +78,11 @@ async function runFakeSqlfluff(
         return buildProcessResult({ code: 1, stdout: JSON.stringify([{ filepath: file, violations: reported }]) });
     });
     const findings = await runSandboxCheck(root, 'sql/sqlfluff');
-    return { findings: findings.map(({ rule, line, fixable }) => ({ rule, line, fixable })), copies };
+    return {
+        findings: findings.map(({ rule, line, fixable }) => ({ rule, line, fixable })),
+        copies,
+        commands: run.mock.calls.map(([command]) => [...command]),
+    };
 }
 
 test('sql/sqlfluff lints a copy that holds the SQL of each Postgres function body at its line and column', async () => {
@@ -82,7 +90,6 @@ test('sql/sqlfluff lints a copy that holds the SQL of each Postgres function bod
     await writeSqlProject(sandbox.path, 'postgres', BODY_LINT_FUNCTION);
     const { findings, copies } = await runFakeSqlfluff(sandbox.path, [
         { code: 'CP01', line: 3, column: 5 },
-        { code: 'LT02', line: 3, column: 1 },
         { code: 'LT01', line: 3, column: 2 },
         { code: 'CP02', line: 3, column: BODY_LINT_COPY_LINE.indexOf('NEW') + 1 },
         { code: 'CP02', line: 3, column: BODY_LINT_COPY_LINE.indexOf('app') + 1 },
@@ -92,6 +99,19 @@ test('sql/sqlfluff lints a copy that holds the SQL of each Postgres function bod
         { rule: 'CP01', line: 3, fixable: false },
         { rule: 'CP02', line: 3, fixable: false },
         { rule: 'CP02', line: 3, fixable: false },
+    ]);
+});
+
+test('sql/sqlfluff runs the copy of bodies without the rules that sqlfluff.cfg and the body copy turn off', async () => {
+    await using sandbox = await createGitSandbox({});
+    await writeSqlProject(sandbox.path, 'postgres', BODY_LINT_FUNCTION);
+    await createFileTree(sandbox.path, {
+        'gspot.toml': buildSandboxSettings(['sql'], { level: 'basic', tables: BODY_RULES_SETTINGS }),
+    });
+    const { commands } = await runFakeSqlfluff(sandbox.path, [{ code: 'CP01', line: 3, column: 5 }]);
+    expect(commands.map((command) => command.slice(command.indexOf('json') + 1))).toStrictEqual([
+        [MIGRATION],
+        ['--exclude-rules', BODY_EXCLUDED_RULES, '--ignore', 'parsing', MIGRATION],
     ]);
 });
 
