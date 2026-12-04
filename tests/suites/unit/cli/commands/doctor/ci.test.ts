@@ -1,32 +1,29 @@
 import { test, expect } from 'bun:test';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { doctorOutputSchema } from '#tests/schemas/setup.ts';
+import { CI_OFF_NOTES } from '#cli/config/commands/lookup.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-
-const GITHUB_CI = 'off; call gspot from your pipeline, or gspot set ci.enabled true writes one';
-const GITLAB_CI =
-    'off; call gspot from your pipeline, or gspot set ci.enabled true and gspot set ci.provider gitlab write one';
 
 test.each([
     {
         name: 'a GitHub workflow before a GitLab remote',
         tracked: ['.github/workflows/build.yml'],
         remote: 'git@gitlab.com:example/repo.git',
-        ci: GITHUB_CI,
+        ci: CI_OFF_NOTES.github,
     },
     {
         name: 'tracked GitLab before GitHub',
         tracked: ['.gitlab-ci.yml', '.github/workflows/build.yml'],
         remote: 'git@github.com:example/repo.git',
-        ci: GITLAB_CI,
+        ci: CI_OFF_NOTES.gitlab,
     },
     {
         name: 'GitHub remote',
         tracked: [],
         remote: 'git@github.com:example/repo.git',
-        ci: GITHUB_CI,
+        ci: CI_OFF_NOTES.github,
     },
     {
         name: 'unrecognized remote host',
