@@ -1,11 +1,11 @@
 import type { Node } from '@pgsql/types';
 import type { Session } from '#cli/types/tools.ts';
 import { openFiles } from '#cli/system/files/open.ts';
-import { selectFormat } from '#cli/settings/tables.ts';
 import { decodeUtf8 } from '#cli/system/files/reads.ts';
 import { SQL_FILES } from '#cli/config/configurations/sql.ts';
 import { isAcceptedFinding } from '#cli/engine/plan/files.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
+import { listIgnores, selectFormat } from '#cli/settings/tables.ts';
 import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import type { CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import type { SqlFile, SqlStatement, SqlNodeFields } from '#cli/types/parsers.ts';
@@ -181,7 +181,7 @@ export async function fixLayoutEdits(
     compare: RewriteCompare,
 ): Promise<string[]> {
     const migrations = listUnfrozenMigrations(await readParsedMigrations(session, planned), planned);
-    const check = planned.check.id;
+    const ignores = listIgnores(planned.scope.settings, planned.check);
     const written = await Promise.all(
         migrations.map(async (migration) => {
             let isChanged = false;
@@ -193,8 +193,7 @@ export async function fixLayoutEdits(
                         applyLayoutEdits(
                             read.text,
                             listEdits(read).filter(
-                                ({ rule }) =>
-                                    !isAcceptedFinding(session.settings.ignore, { check, file: read.path, rule }),
+                                ({ rule }) => !isAcceptedFinding(ignores, { file: read.path, rule }),
                             ),
                         ),
                     compare,

@@ -185,7 +185,7 @@ test('an ignore that names a fingerprint accepts that finding and not a sibling 
     const records = [
         { check: 'supabase/storage-policies', rule: 'storage.buckets.shows', reason: 'Posters are public.' },
     ];
-    const finding = { check: 'supabase/storage-policies', file: 'supabase/config.toml', rule: 'bucket-policy' };
+    const finding = { file: 'supabase/config.toml', rule: 'bucket-policy' };
     expect(isAcceptedFinding(records, { ...finding, fingerprint: 'storage.buckets.shows' })).toBe(true);
     expect(isAcceptedFinding(records, { ...finding, fingerprint: 'storage.buckets.avatars' })).toBe(false);
 });

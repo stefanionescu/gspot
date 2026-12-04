@@ -147,23 +147,19 @@ export function getMaxFileBytes(scopes: Scope[], path: string): number {
 }
 
 /**
-Tell whether an [[ignore]] record accepts a finding: a record that names its check or no check, its rule, its
-fingerprint, or no rule, and a path of its file or no path. A finding with no file, such as a failure of the whole
-check, matches no path, so only a record with no paths accepts it.
+Tell whether one of the [[ignore]] records that listIgnores selects for a check accepts a finding of that check. A
+record accepts it when it names its rule, its fingerprint, or no rule, and a path of its file or no path. A finding
+with no file, such as a failure of the whole check, matches no path, so only a record with no paths accepts it.
 */
 export function isAcceptedFinding(
     records: readonly IgnoreRecord[],
-    finding: Pick<Finding, 'check' | 'file' | 'rule' | 'fingerprint'>,
+    finding: Pick<Finding, 'file' | 'rule' | 'fingerprint'>,
 ): boolean {
-    return records.some((record) => {
-        const isOtherFinding =
-            (record.check !== undefined && record.check !== finding.check) ||
-            (record.rule !== undefined && record.rule !== finding.rule && record.rule !== finding.fingerprint);
-        return (
-            !isOtherFinding &&
-            (record.paths === undefined || (finding.file !== '' && buildPathMatcher(record.paths)(finding.file)))
-        );
-    });
+    return records.some(
+        (record) =>
+            [undefined, finding.rule, finding.fingerprint].includes(record.rule) &&
+            (record.paths === undefined || (finding.file !== '' && buildPathMatcher(record.paths)(finding.file))),
+    );
 }
 
 /**
@@ -176,7 +172,7 @@ export function stripIgnoredFiles<File extends Pick<TrackedFile, 'path'>>(
     scope: Scope,
 ): { files: File[]; skip?: PlannedCheck['skip'] } {
     const ignores = listIgnores(scope.settings, check).filter((ignore) => ignore.paths !== undefined);
-    const selected = files.filter((file) => !isAcceptedFinding(ignores, { check: check.id, file: file.path }));
+    const selected = files.filter((file) => !isAcceptedFinding(ignores, { file: file.path }));
     return {
         files: selected,
         ...(files.length > 0 &&
