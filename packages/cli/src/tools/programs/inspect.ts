@@ -53,18 +53,24 @@ function buildProjectInstallHelp(folders: ToolFolders, name: string): string {
 }
 
 /**
-Say how to supply a system tool. An outdated tool that the project can install needs a newer version, so its help names
-the minimum instead of the install command or the node_modules folder.
+Say how to replace an outdated system tool. It needs a newer version, so the help names the minimum instead of the
+install command or the node_modules folder, and names package.json when the project lists the tool there.
 */
+function buildOutdatedInstallHelp(tool: Tool, inspection: ToolInspection, folders: ToolFolders | undefined): string {
+    const name = tool.installers['npm']?.name ?? tool.name;
+    const minimum = inspection.minimumVersion ?? '?';
+    return folders !== undefined && hasProjectDependency(folders.cwd, name)
+        ? `Raise ${name} to ${minimum} or later in package.json, then install the project dependencies.`
+        : `Install ${tool.name} ${minimum} or later.`;
+}
+
 function buildSystemInstallHelp(tool: Tool, inspection: ToolInspection, folders: ToolFolders | undefined): string {
     if (tool.install_help !== undefined) return tool.install_help;
+    if (inspection.state === 'outdated') return buildOutdatedInstallHelp(tool, inspection, folders);
     const npm = tool.installers['npm'];
-    if (npm === undefined || folders === undefined) return `Install ${tool.name}.`;
-    if (inspection.state !== 'outdated') return buildProjectInstallHelp(folders, npm.name);
-    const minimum = inspection.minimumVersion ?? '?';
-    return hasProjectDependency(folders.cwd, npm.name)
-        ? `Raise ${npm.name} to ${minimum} or later in package.json, then install the project dependencies.`
-        : `Install ${tool.name} ${minimum} or later.`;
+    return npm === undefined || folders === undefined
+        ? `Install ${tool.name}.`
+        : buildProjectInstallHelp(folders, npm.name);
 }
 
 function buildInstallHelp(tool: Tool, inspection: ToolInspection, folders?: ToolFolders): string {
