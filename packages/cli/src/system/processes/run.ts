@@ -2,10 +2,10 @@ import { execa } from 'execa';
 import { setInterval, clearInterval } from 'node:timers';
 import { trackProcessTree } from '#cli/system/processes/stop.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
-import { findProgramCommand } from '#cli/system/processes/programs.ts';
 import { join, dirname, resolve, delimiter, isAbsolute } from 'node:path';
+import { findPathKey, buildSpawnEnvironment } from '#cli/system/environment.ts';
 import { openSync, statSync, closeSync, readFileSync, createWriteStream } from 'node:fs';
-import { foldVariableName, buildSpawnEnvironment, readEnvironmentVariable } from '#cli/system/environment.ts';
+import { findProgramCommand, listExecutableNames } from '#cli/system/processes/programs.ts';
 
 import type {
     ProcessEnd,
@@ -24,7 +24,6 @@ import {
     MISSING_CODE,
     OUTPUT_LIMIT,
     PATH_SEPARATORS,
-    PATHEXT_DEFAULT,
     UNSTARTED_COMPLETION,
     EMPTY_COMMAND_MESSAGE,
     OVER_LIMIT_COMPLETION,
@@ -34,7 +33,7 @@ import {
 
 function buildExecaOptions(options: SpawnOptions, executable: string) {
     const env: Record<string, string | undefined> = { ...buildSpawnEnvironment(options.env), PWD: options.cwd };
-    const path = Object.keys(env).find((name) => foldVariableName(name) === 'PATH');
+    const path = findPathKey(env);
     if (path !== undefined && isAbsolute(executable))
         env[path] = [dirname(executable), env[path]].filter((value) => value !== '').join(delimiter);
     return {
@@ -55,11 +54,8 @@ function buildExecaOptions(options: SpawnOptions, executable: string) {
 function isExecutableFilePresent(executable: string, cwd: string): boolean {
     // A bare command name has no path to test, so the program lookup decides.
     if (!PATH_SEPARATORS.test(executable)) return true;
-    const path = resolve(cwd, executable);
-    const extensions =
-        process.platform === 'win32' ? (readEnvironmentVariable('PATHEXT') ?? PATHEXT_DEFAULT).split(';') : [];
-    return [path, ...extensions.map((extension) => path + extension.toLowerCase())].some(
-        (executablePath) => statSync(executablePath, { throwIfNoEntry: false }) !== undefined,
+    return listExecutableNames(resolve(cwd, executable)).some(
+        (path) => statSync(path, { throwIfNoEntry: false }) !== undefined,
     );
 }
 
@@ -129,13 +125,13 @@ async function readProcessOutput(
 
 function findMissingExecutable(
     command: readonly string[],
+    program: readonly string[] | undefined,
     options: SpawnOptions,
     started: number,
 ): SpawnResult | undefined {
     const executable = command[0];
     if (executable === undefined) throw new Error(EMPTY_COMMAND_MESSAGE);
-    if (isExecutableFilePresent(executable, options.cwd) && findProgramCommand(command, options.env) !== undefined)
-        return undefined;
+    if (program !== undefined && isExecutableFilePresent(executable, options.cwd)) return undefined;
     return buildSpawnResult(
         {
             ...UNSTARTED_COMPLETION,
@@ -149,10 +145,11 @@ function findMissingExecutable(
 
 function findUnstartedProcess(
     command: readonly string[],
+    program: readonly string[] | undefined,
     options: CancelableSpawnOptions,
     started: number,
 ): SpawnResult | undefined {
-    const missing = findMissingExecutable(command, options, started);
+    const missing = findMissingExecutable(command, program, options, started);
     if (missing !== undefined || options.cancelSignal?.aborted !== true) return missing;
     return buildSpawnResult(
         { ...UNSTARTED_COMPLETION, code: undefined, shortMessage: CANCELED_START_MESSAGE },
@@ -161,11 +158,8 @@ function findUnstartedProcess(
     );
 }
 
-function findExecaCommand(command: readonly string[], options: SpawnOptions) {
-    const [executable, ...commandArguments] = findProgramCommand(command, options.env) as readonly [
-        string,
-        ...string[],
-    ];
+function buildExecaCommand(command: readonly string[], program: readonly string[] | undefined, options: SpawnOptions) {
+    const [executable, ...commandArguments] = program as readonly [string, ...string[]];
     return { executable, commandArguments, base: buildExecaOptions(options, command[0] as string) };
 }
 
@@ -198,7 +192,8 @@ drop the output that a pipe has not yet taken when a program calls `process.exit
 */
 export async function runProcess(command: readonly string[], options: CancelableSpawnOptions): Promise<SpawnResult> {
     const started = performance.now();
-    const unstarted = findUnstartedProcess(command, options, started);
+    const program = findProgramCommand(command, options.env);
+    const unstarted = findUnstartedProcess(command, program, options, started);
     if (unstarted !== undefined) return unstarted;
     using folder = createTemporaryFolder();
     const paths = [join(folder.path, 'stdout'), join(folder.path, 'stderr')] as const;
@@ -210,7 +205,7 @@ export async function runProcess(command: readonly string[], options: Cancelable
         try {
             // The child takes the descriptor of each stream, so it writes to the file itself.
             const [stdout, stderr] = descriptors.map((fd) => createWriteStream('', { fd, autoClose: false }));
-            const { executable, commandArguments, base } = findExecaCommand(command, options);
+            const { executable, commandArguments, base } = buildExecaCommand(command, program, options);
             child = execa(executable, commandArguments, { ...base, stdout, stderr });
         } catch (error) {
             // Under Bun, execa throws for a file that the system cannot execute, such as an empty one, where Node.js
@@ -238,9 +233,10 @@ export async function streamProcess(
     readStdout: StdoutReader,
 ): Promise<SpawnResult> {
     const started = performance.now();
-    const unstarted = findUnstartedProcess(command, options, started);
+    const program = findProgramCommand(command, options.env);
+    const unstarted = findUnstartedProcess(command, program, options, started);
     if (unstarted !== undefined) return unstarted;
-    const { executable, commandArguments, base } = findExecaCommand(command, options);
+    const { executable, commandArguments, base } = buildExecaCommand(command, program, options);
     const child = execa(executable, commandArguments, {
         ...base,
         stdout: 'pipe',

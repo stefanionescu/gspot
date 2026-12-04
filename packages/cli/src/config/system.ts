@@ -42,12 +42,10 @@ export const DECLARATION_EXTENSIONS: readonly string[] = ['.d.ts', '.d.mts', '.d
 export const DRIVE_LETTER = /^[a-z]:/iu;
 export const EXECUTABLE_LAYOUTS = {
     windows: {
-        executableSuffixes: ['.cmd', '.exe', ''],
         environmentFolder: 'Scripts',
         environmentSuffix: '.exe',
     },
     posix: {
-        executableSuffixes: [''],
         environmentFolder: 'bin',
         environmentSuffix: '',
     },
@@ -94,13 +92,18 @@ export const NPM_PROGRAM = 'npm';
 export const OUTPUT_CLOSE_MILLISECONDS = 5000;
 export const OUTPUT_LIMIT = 256 * BYTES_PER_MEGABYTE;
 export const OUTPUT_POLL_MILLISECONDS = 1000;
+export const TASKKILL_PROGRAM = 'taskkill';
 export const UV_PROGRAM = 'uv';
 export const OUTSIDE_PROGRAMS: ReadonlySet<string> = new Set([
+    'bun',
     GIT_PROGRAM,
     MISE_PROGRAM,
     NODE_PROGRAM,
     NPM_PROGRAM,
+    'pnpm',
+    TASKKILL_PROGRAM,
     UV_PROGRAM,
+    'yarn',
 ]);
 export const OVER_LIMIT_COMPLETION = {
     failed: true,
@@ -114,8 +117,8 @@ export const STOP_GRACE_MILLISECONDS = 3000;
 export const STOP_POLL_MILLISECONDS = 20;
 export const TASKKILL_FLAGS = ['/T', '/F'] as const;
 export const TASKKILL_GONE_CODE = 128;
+export const TASKKILL_MISSING_MESSAGE = `Cannot stop the tool and its child processes: ${TASKKILL_PROGRAM} is not on PATH.`;
 export const TASKKILL_PID_FLAG = '/pid';
-export const TASKKILL_PROGRAM = 'taskkill';
 export const UNSTARTED_COMPLETION = { failed: true, stdout: '', stderr: '' } as const;
 export const UNSTOPPED = { timedOut: false, canceled: false } as const;
 

@@ -5,7 +5,6 @@ import { join, delimiter } from 'node:path';
 import { runProcess } from '#cli/system/processes/run.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { readEnvironmentVariable } from '#cli/system/environment.ts';
-import { listExecutableNames } from '#cli/system/processes/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { buildProgramCommand, writeProgramCommand } from '#tests/setup/system/programs.ts';
 
@@ -14,7 +13,7 @@ test('a program runs its sibling commands before unrelated PATH tools', async ()
     await writeProgramCommand(sandbox.path, 'selected/parent', 'processes/command', 'sibling');
     await writeProgramCommand(sandbox.path, 'selected/sibling', 'fakes/tool', '--line', 'selected');
     await writeProgramCommand(sandbox.path, 'unrelated/sibling', 'fakes/tool', '--line', 'unrelated');
-    const result = await runProcess([join(sandbox.path, 'selected', listExecutableNames('parent')[0] as string)], {
+    const result = await runProcess([join(sandbox.path, 'selected', `parent${isWindows ? '.cmd' : ''}`)], {
         cwd: sandbox.path,
         env: { PATH: join(sandbox.path, 'unrelated') },
     });

@@ -3,6 +3,7 @@ import { onExit } from 'signal-exit';
 import type { ChildProcess } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
+import { findProgramCommand } from '#cli/system/processes/programs.ts';
 import type { ProcessTermination, ProcessTreeControl, CancelableSpawnOptions } from '#cli/types/system.ts';
 
 import {
@@ -15,6 +16,7 @@ import {
     MILLISECONDS_PER_SECOND,
     PROCESS_CLEANUP_MESSAGE,
     STOP_GRACE_MILLISECONDS,
+    TASKKILL_MISSING_MESSAGE,
     EXIT_CLEANUP_MILLISECONDS,
     OUTPUT_CLOSE_MILLISECONDS,
 } from '#cli/config/system.ts';
@@ -31,10 +33,10 @@ function killProcessTree(pid: number): void {
         process.kill(-pid, 'SIGKILL');
         return;
     }
-    const result = execaSync(TASKKILL_PROGRAM, [TASKKILL_PID_FLAG, String(pid), ...TASKKILL_FLAGS], {
-        reject: false,
-        timeout: OUTPUT_CLOSE_MILLISECONDS,
-    });
+    const [taskkill, ...commandArguments] =
+        findProgramCommand([TASKKILL_PROGRAM, TASKKILL_PID_FLAG, String(pid), ...TASKKILL_FLAGS], undefined) ?? [];
+    if (taskkill === undefined) throw new GspotError('tool', TASKKILL_MISSING_MESSAGE);
+    const result = execaSync(taskkill, commandArguments, { reject: false, timeout: OUTPUT_CLOSE_MILLISECONDS });
     const code = result.exitCode ?? FAILED_CODE;
     if (![0, TASKKILL_GONE_CODE].includes(code))
         throw new GspotError('tool', `Cannot stop the tool and its child processes: ${result.stderr}`);

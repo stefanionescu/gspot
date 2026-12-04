@@ -44,3 +44,7 @@ export function readHost(): { platform: string; arch: string } {
 export function foldVariableName(name: string): string {
     return process.platform === 'win32' ? name.toUpperCase() : name;
 }
+
+export function findPathKey(environment: Record<string, string | undefined>): string | undefined {
+    return Object.keys(environment).find((name) => foldVariableName(name) === 'PATH');
+}

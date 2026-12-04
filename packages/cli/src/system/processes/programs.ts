@@ -3,8 +3,8 @@ import { statSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import type { SpawnOptions } from '#cli/types/system.ts';
 import { isInside, convertToPosixPath } from '#cli/system/paths.ts';
-import { foldVariableName, buildSpawnEnvironment } from '#cli/system/environment.ts';
-import { OUTSIDE_PROGRAMS, GIT_METADATA_NAME, EXECUTABLE_LAYOUTS } from '#cli/config/system.ts';
+import { findPathKey, buildSpawnEnvironment, readEnvironmentVariable } from '#cli/system/environment.ts';
+import { PATHEXT_DEFAULT, OUTSIDE_PROGRAMS, GIT_METADATA_NAME, EXECUTABLE_LAYOUTS } from '#cli/config/system.ts';
 
 const programPaths = new Map<string, string>();
 
@@ -30,8 +30,14 @@ export function filterOutsidePaths(paths: readonly string[], keptFolder?: string
     });
 }
 
+/**
+List the file names that can start the program, the bare name last. On Windows each extension of PATHEXT comes first,
+so a command file such as eslint.cmd starts in place of the shell script beside it.
+*/
 export function listExecutableNames(name: string): string[] {
-    return executableLayout.executableSuffixes.map((suffix) => name + suffix);
+    if (process.platform !== 'win32') return [name];
+    const extensions = (readEnvironmentVariable('PATHEXT') ?? PATHEXT_DEFAULT).split(';');
+    return [...extensions.map((extension) => name + extension.toLowerCase()), name];
 }
 
 export function findProgram(name: string, searchPath?: string): string | undefined {
@@ -46,8 +52,9 @@ export function findProgramCommand(
 ): readonly string[] | undefined {
     const [name, ...commandArguments] = command as readonly [string, ...string[]];
     if (!OUTSIDE_PROGRAMS.has(name)) return command;
-    const variables = Object.entries(buildSpawnEnvironment(env));
-    const searchPath = variables.find(([key]) => foldVariableName(key) === 'PATH')?.[1];
+    const environment = buildSpawnEnvironment(env);
+    const pathKey = findPathKey(environment);
+    const searchPath = pathKey === undefined ? undefined : environment[pathKey];
     const key = JSON.stringify([name, process.cwd(), searchPath]);
     const path = programPaths.get(key) ?? findProgram(name, searchPath);
     if (path === undefined) return undefined;

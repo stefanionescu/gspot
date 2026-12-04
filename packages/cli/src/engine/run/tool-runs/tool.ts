@@ -10,8 +10,8 @@ import { getTool, findCommandTool } from '#cli/manifests/tools.ts';
 import { readToolCommandPrefix } from '#cli/tools/programs/packages.ts';
 import { lookUpTool, findToolPath } from '#cli/tools/programs/inspect.ts';
 import type { ProcessFailure, ToolRunOptions } from '#cli/types/tools.ts';
+import { findPathKey, readEnvironmentVariable } from '#cli/system/environment.ts';
 import { PROCESS_KILLED_LINE, RAISE_TIMEOUT_MESSAGE } from '#cli/config/engine.ts';
-import { foldVariableName, readEnvironmentVariable } from '#cli/system/environment.ts';
 import { formatOutputTail, formatCommandFailure } from '#cli/engine/run/tool-runs/failures.ts';
 import type { CheckTool, CheckToolOptions, ToolProcessResult } from '#cli/types/engine/tool-runs.ts';
 
@@ -83,7 +83,7 @@ export async function buildSecondaryToolEnvironment(
         .filter((path) => path !== undefined)
         .map((path) => dirname(path));
     if (folders.length === 0) return environment;
-    const pathKey = Object.keys(environment).find((name) => foldVariableName(name) === 'PATH') ?? 'PATH';
+    const pathKey = findPathKey(environment) ?? 'PATH';
     return {
         ...environment,
         [pathKey]: [...folders, environment[pathKey] ?? readEnvironmentVariable('PATH') ?? ''].join(delimiter),
