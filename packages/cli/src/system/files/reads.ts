@@ -22,12 +22,12 @@ function readFilePrefix(path: string, limit: number): Buffer {
     }
 }
 
-function decodeCachedText(source: string | RunCache, path: string): string {
+function decodeCachedText(source: string | RunCache, path: string, label: string): string {
     const bytes = readBytes(source, path);
-    if (typeof source === 'string') return decodeUtf8File(path, bytes);
+    if (typeof source === 'string') return decodeUtf8File(label, bytes);
     const held = source.texts.get(bytes);
     if (held !== undefined) return held;
-    const text = decodeUtf8File(path, bytes);
+    const text = decodeUtf8File(label, bytes);
     source.texts.set(bytes, text);
     return text;
 }
@@ -59,13 +59,13 @@ export function readContents(sourceRoot: string, paths: string[]): PathBytes {
     return contents;
 }
 
-export function findText(source: string | RunCache, path: string): string | undefined {
+export function findText(source: string | RunCache, path: string, label = path): string | undefined {
     try {
-        return decodeCachedText(source, path);
+        return decodeCachedText(source, path, label);
     } catch (error) {
         if (hasErrorCode(error, 'ENOENT')) return undefined;
         if (hasErrorCode(error, 'EACCES') || hasErrorCode(error, 'EPERM') || hasErrorCode(error, 'EISDIR'))
-            throw new GspotError('filesystem', `${path} could not be read. Check the file and its permissions.`, {
+            throw new GspotError('filesystem', `${label} could not be read. Check the file and its permissions.`, {
                 cause: error,
             });
         throw error;

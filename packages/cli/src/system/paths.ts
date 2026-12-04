@@ -20,6 +20,14 @@ export function isInside(local: string): boolean {
 }
 
 /**
+Name a path by its path from the root when it sits inside the root, and by its absolute path when it sits outside.
+*/
+export function labelPath(root: string, path: string): string {
+    const local = convertToPosixPath(relative(root, path));
+    return local === '' || !isInside(local) ? path : local;
+}
+
+/**
 Resolve a path argument from the working folder, relative to the root. The refusal of a path outside the root names
 the argument: a flag such as --paths, or Path for a positional argument.
 */

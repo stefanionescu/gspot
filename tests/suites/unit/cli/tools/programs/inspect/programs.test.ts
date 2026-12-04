@@ -16,8 +16,15 @@ import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { linkTypescript } from '#tests/setup/sandboxes/node-modules.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { inspectTool, formatUnavailableNote } from '#cli/tools/programs/inspect.ts';
-import { OUTDATED_TOOL, PROJECT_TOOL_HELP, OUTDATED_TOOL_CASES } from '#tests/config/tools/programs.ts';
 import { fakeNpmPackage, buildProgramPin, buildToolSearch, buildVenvExecutablePath } from '#tests/setup/cli/tools.ts';
+
+import {
+    OUTDATED_TOOL,
+    TELLER_NPM_TOOL,
+    PROJECT_TOOL_HELP,
+    MALFORMED_PACKAGES,
+    OUTDATED_TOOL_CASES,
+} from '#tests/config/tools/programs.ts';
 
 test('tool inspection finds the project compiler, and the repository compiler from a copy', async () => {
     await using sandbox = await testdir({
@@ -214,6 +221,14 @@ test.each([...OUTDATED_TOOL_CASES])(
         expect(inProject).toMatchObject({ state: 'outdated', help: help.project });
     },
 );
+
+test('a malformed package.json of the project fails the tool lookup with a parse error that names it by its path from the repository root', async () => {
+    await using sandbox = await testdir(MALFORMED_PACKAGES.files);
+    using _which = fakeExecutableLookup(null);
+    const search = buildToolSearch(sandbox.path, { cwd: join(sandbox.path, 'app') });
+    const error = await captureRejection(inspectTool(search, TELLER_NPM_TOOL));
+    expect(error.message).toBe(MALFORMED_PACKAGES.errors.project);
+});
 
 test('a mise-pinned program keeps the refusal of the mise lookup when PATH holds only an older one', async () => {
     await using sandbox = await testdir();

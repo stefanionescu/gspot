@@ -1,7 +1,8 @@
 import { statSync } from 'node:fs';
+import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { labelPath } from '#cli/system/paths.ts';
 import { CheckStop } from '#cli/system/errors.ts';
-import { join, posix, relative } from 'node:path';
 import { getTable } from '#cli/settings/tables.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
@@ -9,7 +10,6 @@ import { CONFIG_FLAG } from '#cli/config/tools/programs.ts';
 import type { CheckSession } from '#cli/types/engine/run.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
-import { isInside, convertToPosixPath } from '#cli/system/paths.ts';
 import { DENO_CONFIG_FILES } from '#cli/config/configurations/shared.ts';
 import type { FunctionEntrypoint, SupabaseProjectFile } from '#cli/types/configurations/platform.ts';
 
@@ -70,9 +70,7 @@ function listDefaultEntrypoints(planned: PlannedCheck): Map<string, FunctionEntr
 }
 
 export function normalizeDenoPath(root: string, locator: string): string {
-    const path = locator.startsWith(FILE_URL_PREFIX) ? fileURLToPath(locator) : locator;
-    const local = convertToPosixPath(relative(root, path));
-    return local === '' || !isInside(local) ? path : local;
+    return labelPath(root, locator.startsWith(FILE_URL_PREFIX) ? fileURLToPath(locator) : locator);
 }
 
 export function listFunctionEntrypoints(

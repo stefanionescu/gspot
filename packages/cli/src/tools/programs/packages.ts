@@ -2,17 +2,17 @@ import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import type { Files } from '#cli/types/system.ts';
 import type { Tool } from '#cli/types/manifests.ts';
-import { join, dirname, relative } from 'node:path';
 import { NODE_PROGRAM } from '#cli/config/system.ts';
 import { hasErrorCode } from '#cli/system/errors.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { PackageJson } from '#cli/types/parsers.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
+import { join, dirname, basename, relative } from 'node:path';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import type { InstalledDependency } from '#cli/types/tools.ts';
 import { BIN_FOLDER_NAME } from '#cli/config/tools/programs.ts';
 import { findProgram } from '#cli/system/processes/programs.ts';
+import { labelPath, convertToPosixPath } from '#cli/system/paths.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 
 export function readToolProjectPackage(files: Files, root: string, path: string): PackageJson | undefined {
@@ -24,6 +24,15 @@ export function readToolProjectPackage(files: Files, root: string, path: string)
         throw error;
     }
     return readPackageJson(root, convertToPosixPath(relative(root, target)));
+}
+
+/**
+Read a package.json by its absolute path, which can sit outside the repository, as the package of a global install
+does. The read stays in the folder of the file. An error names the file by its path from the repository root, or by its
+absolute path outside the repository.
+*/
+export function readPackageJsonAt(root: string, path: string): PackageJson | undefined {
+    return readPackageJson(dirname(path), basename(path), labelPath(root, path));
 }
 
 /**
@@ -53,5 +62,5 @@ export function findInstalledDependency(
         .paths(name)
         ?.map((folder) => join(folder, name, PACKAGE_JSON))
         .find((packagePath) => existsSync(packagePath));
-    return path === undefined ? undefined : { path, version: readPackageJson(dirname(path), PACKAGE_JSON)?.version };
+    return path === undefined ? undefined : { path, version: readPackageJsonAt(root, path)?.version };
 }

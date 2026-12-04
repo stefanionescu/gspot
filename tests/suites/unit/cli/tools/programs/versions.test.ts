@@ -1,14 +1,16 @@
 import { join } from 'node:path';
 import { testdir } from 'testdirs';
+import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import type { Tool } from '#cli/types/manifests.ts';
+import { captureRejection } from '#tests/setup/matchers.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { inspectTool } from '#cli/tools/programs/inspect.ts';
-import { VERSION_OUTPUTS } from '#tests/config/tools/programs.ts';
 import { fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
 import { buildProgramCommand, writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { fakeNpmPackage, buildProgramPin, buildToolSearch } from '#tests/setup/cli/tools.ts';
+import { VERSION_OUTPUTS, TELLER_NPM_TOOL, MALFORMED_PACKAGES } from '#tests/config/tools/programs.ts';
 
 test.each([
     ['1.2.3', 'outdated'],
@@ -106,4 +108,12 @@ test('a Python tool is the version of its dist-info folder, whatever it prints',
     };
     const inspection = await inspectTool(buildToolSearch(sandbox.path), tool);
     expect(inspection).toMatchObject({ found: '1.2.3', state: 'outdated' });
+});
+
+test('a malformed package.json of a project program is named by its path from the repository root', async () => {
+    await using sandbox = await testdir(MALFORMED_PACKAGES.files);
+    const root = realpathSync(sandbox.path);
+    await writeProgramCommand(root, 'node_modules/.bin/teller', 'fakes/tool');
+    const error = await captureRejection(inspectTool(buildToolSearch(root), TELLER_NPM_TOOL));
+    expect(error.message).toBe(MALFORMED_PACKAGES.errors.installed);
 });

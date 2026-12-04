@@ -188,9 +188,9 @@ export function listAllDependencies<Value>(manifest: DependencySections<Value>):
     return { ...listInstalledDependencies(manifest), ...manifest.peerDependencies };
 }
 
-export function readPackageJson(source: string | RunCache, path: string): PackageJson | undefined {
-    const text = findText(source, path);
-    return text === undefined ? undefined : parseJsonFile(path, text, packageJsonSchema);
+export function readPackageJson(source: string | RunCache, path: string, label = path): PackageJson | undefined {
+    const text = findText(source, path, label);
+    return text === undefined ? undefined : parseJsonFile(label, text, packageJsonSchema);
 }
 
 export const DEPENDENCY_FILE_PARSERS: ReadonlyMap<string, DependencyFileParser> = new Map<string, DependencyFileParser>(

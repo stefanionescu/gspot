@@ -10,11 +10,11 @@ import { findProgram } from '#cli/system/processes/programs.ts';
 import { findMisePin, findPackagePin } from '#cli/tools/pins.ts';
 import { GSPOT_FOLDER, MISE_PROGRAM } from '#cli/config/system.ts';
 import { selectInstallCommand } from '#cli/repository/projects/runner.ts';
+import { listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
 import { readToolVersion, classifyToolVersion } from '#cli/tools/programs/versions.ts';
-import { readToolProjectPackage, findInstalledDependency } from '#cli/tools/programs/packages.ts';
-import { readPackageJson, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 import { listExecutablePaths, listRepositoryExecutablePaths } from '#cli/tools/programs/locate.ts';
+import { readPackageJsonAt, readToolProjectPackage, findInstalledDependency } from '#cli/tools/programs/packages.ts';
 
 import {
     INSTALL_HELP,
@@ -35,14 +35,14 @@ import type {
 
 const TOOL_LOOKUPS = Symbol('tool lookups');
 
-function hasProjectDependency(folder: string, name: string): boolean {
-    const project = readPackageJson(folder, PACKAGE_JSON);
+function hasProjectDependency(folders: ToolFolders, name: string): boolean {
+    const project = readPackageJsonAt(folders.root, join(folders.cwd, PACKAGE_JSON));
     return project !== undefined && listInstalledDependencies(project)[name] !== undefined;
 }
 
 function buildProjectInstallHelp(folders: ToolFolders, name: string): string {
     const { root, cwd } = folders;
-    if (hasProjectDependency(cwd, name)) {
+    if (hasProjectDependency(folders, name)) {
         const scopePath = relative(root, cwd);
         return PROJECT_DEPENDENCIES_MESSAGE.replace('{folder}', () =>
             scopePath === '' ? ROOT_FOLDER_NAME : scopePath,
@@ -59,7 +59,7 @@ install command or the node_modules folder, and names package.json when the proj
 function buildOutdatedInstallHelp(tool: Tool, inspection: ToolInspection, folders: ToolFolders | undefined): string {
     const name = tool.installers['npm']?.name ?? tool.name;
     const minimum = inspection.minimumVersion ?? '?';
-    return folders !== undefined && hasProjectDependency(folders.cwd, name)
+    return folders !== undefined && hasProjectDependency(folders, name)
         ? `Raise ${name} to ${minimum} or later in package.json, then install the project dependencies.`
         : `Install ${tool.name} ${minimum} or later.`;
 }

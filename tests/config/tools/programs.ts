@@ -1,3 +1,31 @@
+// malformed packages
+export const MALFORMED_PACKAGES = {
+    files: { 'app/package.json': '{"name":"app"', 'node_modules/teller/package.json': '{"name":"teller"' },
+    errors: {
+        installed: 'node_modules/teller/package.json:1:17 is not valid JSON: CloseBraceExpected. Fix the file.',
+        project: 'app/package.json:1:14 is not valid JSON: CloseBraceExpected. Fix the file.',
+    },
+} as const;
+export const TELLER_NPM_TOOL = {
+    name: 'teller',
+    kind: 'program',
+    system: true,
+    min_version: '2.0.0',
+    installers: { npm: { name: 'teller' } },
+} as const;
+export const UNREADABLE_PACKAGES = [
+    {
+        name: 'a folder',
+        files: { 'node_modules/teller/package.json/.keep': '' },
+        error: 'node_modules/teller/package.json could not be read. Check the file and its permissions.',
+    },
+    {
+        name: 'not UTF-8',
+        files: { 'node_modules/teller/package.json': new Uint8Array([0xff]) },
+        error: 'node_modules/teller/package.json is not UTF-8 text. Save it as UTF-8, then run the command again.',
+    },
+] as const;
+
 // package inspection
 export const SYSTEM_PLUGIN_REPORTS = [
     {

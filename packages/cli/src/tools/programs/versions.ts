@@ -11,9 +11,9 @@ import { join, dirname, basename, relative } from 'node:path';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import type { Files, SpawnResult } from '#cli/types/system.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
-import { readToolProjectPackage } from '#cli/tools/programs/packages.ts';
+import { normalizePythonName } from '#cli/parsers/projects/dependencies.ts';
+import { readPackageJsonAt, readToolProjectPackage } from '#cli/tools/programs/packages.ts';
 import type { InspectedTool, ToolInspection, ParsedToolVersion } from '#cli/types/tools.ts';
-import { readPackageJson, normalizePythonName } from '#cli/parsers/projects/dependencies.ts';
 
 import {
     NO_VERSION,
@@ -31,7 +31,7 @@ function findVersionAbove(files: Files | undefined, root: string, start: string,
         if (files !== undefined && !isGspotPath(convertToPosixPath(relative(root, packageJsonPath)))) return undefined;
         const parsed =
             files === undefined
-                ? readPackageJson(folder, PACKAGE_JSON)
+                ? readPackageJsonAt(root, packageJsonPath)
                 : readToolProjectPackage(files, root, packageJsonPath);
         if (parsed?.name === name) return parsed.version;
     }
