@@ -90,8 +90,6 @@ export const GIT_SHALLOW_ARGUMENTS = ['rev-parse', '--is-shallow-repository'] as
 export const GIT_SYMBOLIC_HEAD_ARGUMENTS = ['symbolic-ref', '--quiet', 'HEAD'] as const;
 export const GIT_WRITE_TREE_ARGUMENTS = ['write-tree'] as const;
 export const PRIVATE_INDEX_FILE = 'index';
-export const READ_COMMITTED_MESSAGE =
-    'Cannot read your committed tool configs. Run git status, then commit or stash the change.';
 export const SETUP_PATHS = [SETTINGS_FILE, `${GSPOT_FOLDER}/`] as const;
 export const UNREADABLE_HISTORY_MESSAGE =
     'Cannot read committed Git history. Run git status, then commit or stash the change.';

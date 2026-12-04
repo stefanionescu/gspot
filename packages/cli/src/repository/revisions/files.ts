@@ -18,7 +18,6 @@ import {
     GIT_BLOBS_ARGUMENTS,
     GIT_LS_TREE_ARGUMENTS,
     GIT_SHALLOW_ARGUMENTS,
-    READ_COMMITTED_MESSAGE,
     GIT_WRITE_TREE_ARGUMENTS,
     GIT_SETUP_FILES_ARGUMENTS,
     GIT_LINE_ENDINGS_ARGUMENTS,
@@ -126,7 +125,7 @@ export async function listCommittedPaths(
         runGitBytes(root, [...GIT_COMMITTED_PATHS_ARGUMENTS, ...paths], { cancelSignal }),
         runGitBytes(root, [...GIT_CHANGED_PATHS_ARGUMENTS, head, '--', ...paths], { cancelSignal }),
     ]);
-    if (tracked.code !== 0 || changed.code !== 0) throw new GspotError('git', READ_COMMITTED_MESSAGE);
+    if (tracked.code !== 0 || changed.code !== 0) throw new GspotError('git', UNREADABLE_HISTORY_MESSAGE);
     const modified = new Set(decodeGitPaths(changed.stdout));
     return new Set(decodeGitPaths(tracked.stdout).filter((path) => !modified.has(path)));
 }

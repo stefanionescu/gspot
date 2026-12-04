@@ -4,6 +4,7 @@ import { test, expect } from 'bun:test';
 import type { GitFile } from '#cli/types/repository.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
 import { symlink, readFile, writeFile } from 'node:fs/promises';
+import { UNREADABLE_HISTORY_MESSAGE } from '#cli/config/repository/revisions.ts';
 import { commitAll, runGitStep, stageUnmergedFile } from '#tests/setup/system/git.ts';
 import { INDEX_PATH, HASH_FORMATS, NTFS_PROTECTION_OFF } from '#tests/config/repository.ts';
 import { createGitSandbox, prepareNestedRepository } from '#tests/setup/sandboxes/repositories.ts';
@@ -71,6 +72,12 @@ test('committed paths leave out files that changed since the commit', async () =
     const head = commitAll(sandbox.path);
     await writeFile(join(sandbox.path, 'b'), 'changed\n');
     expect(await listCommittedPaths(sandbox.path, ['a', 'b'], head)).toStrictEqual(new Set(['a']));
+});
+
+test('committed paths refuse a commit that Git cannot read', async () => {
+    await using sandbox = await createGitSandbox({});
+    const error = await captureRejection(listCommittedPaths(sandbox.path, ['a'], '0'.repeat(40)));
+    expect(error).toMatchObject({ name: 'GspotError', code: 'git', message: UNREADABLE_HISTORY_MESSAGE });
 });
 
 test('an unmerged index refuses the index revision and names the path', async () => {
