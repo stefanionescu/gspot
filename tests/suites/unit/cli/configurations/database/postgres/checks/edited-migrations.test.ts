@@ -112,52 +112,55 @@ test('a deleted migration of a child scope is reported once, by its own scope', 
     ]);
 });
 
-test('a staged run whose only change deletes a committed migration fails with the finding', async () => {
+test.each([
+    {
+        name: 'whose only change deletes a committed migration fails with the finding',
+        change: (path: string) => {
+            runGitStep(path, ['rm', '--quiet', TEAMS_MIGRATION_PATH]);
+        },
+        paths: [TEAMS_MIGRATION_PATH],
+        expected: {
+            exitCode: 1,
+            checks: [
+                {
+                    check: 'postgres/edited-migrations',
+                    status: 'failed',
+                    findings: [{ file: TEAMS_MIGRATION_PATH, rule: 'frozen' }],
+                },
+            ],
+        },
+    },
+    {
+        name: 'leaves out a committed migration that the working tree deletes and the index keeps',
+        change: async (path: string) => {
+            await rm(join(path, TEAMS_MIGRATION_PATH));
+            await writeFile(join(path, 'migrations/20240401_roles.sql'), 'SELECT 2;\n');
+            runGitStep(path, ['add', 'migrations/20240401_roles.sql']);
+        },
+        paths: ['migrations/20240401_roles.sql'],
+        expected: { exitCode: 0, checks: [{ check: 'postgres/edited-migrations', status: 'passed', findings: [] }] },
+    },
+])('a staged run $name', async ({ change, paths, expected }) => {
     await using sandbox = await createMigrationHistory();
     await writeFile(join(sandbox.path, 'migrations/20240301_members.sql'), 'SELECT 1;\n');
     commitAll(sandbox.path, 'members');
-    runGitStep(sandbox.path, ['rm', '--quiet', TEAMS_MIGRATION_PATH]);
+    await change(sandbox.path);
     const { report } = await runChecks(
         await openSession(sandbox.path),
         buildRunOptions({
             stage: 'commit',
             only: ['postgres/edited-migrations'],
-            selection: { content: 'index', paths: [TEAMS_MIGRATION_PATH] },
+            selection: { content: 'index', paths: [...paths] },
         }),
     );
-    expect(
-        report.checks.map(({ check, status, findings }) => ({
+    expect<object>({
+        exitCode: report.exitCode,
+        checks: report.checks.map(({ check, status, findings }) => ({
             check,
             status,
             findings: findings.map(({ file, rule }) => ({ file, rule })),
         })),
-    ).toStrictEqual([
-        {
-            check: 'postgres/edited-migrations',
-            status: 'failed',
-            findings: [{ file: TEAMS_MIGRATION_PATH, rule: 'frozen' }],
-        },
-    ]);
-});
-
-test('a staged run leaves out a committed migration that the working tree deletes and the index keeps', async () => {
-    await using sandbox = await createMigrationHistory();
-    await writeFile(join(sandbox.path, 'migrations/20240301_members.sql'), 'SELECT 1;\n');
-    commitAll(sandbox.path, 'members');
-    await rm(join(sandbox.path, TEAMS_MIGRATION_PATH));
-    await writeFile(join(sandbox.path, 'migrations/20240401_roles.sql'), 'SELECT 2;\n');
-    runGitStep(sandbox.path, ['add', 'migrations/20240401_roles.sql']);
-    const { report } = await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({
-            stage: 'commit',
-            only: ['postgres/edited-migrations'],
-            selection: { content: 'index', paths: ['migrations/20240401_roles.sql'] },
-        }),
-    );
-    expect(report.checks.map(({ check, status, findings }) => ({ check, status, findings }))).toStrictEqual([
-        { check: 'postgres/edited-migrations', status: 'passed', findings: [] },
-    ]);
+    }).toStrictEqual(expected);
 });
 
 test('edited-migrations accepts committed migrations with CRLF line ends that the change leaves alone', async () => {
