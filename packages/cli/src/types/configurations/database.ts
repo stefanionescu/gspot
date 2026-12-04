@@ -1,7 +1,6 @@
 import type { TextRange } from '#cli/types/system.ts';
 import type { Node, AlterTableCmd } from '@pgsql/types';
 import type { CheckFinding } from '#cli/types/engine/run.ts';
-import type { POLICY_CLAUSES } from '#cli/config/configurations/postgres/schema.ts';
 import type { STATEMENT_CLAUSES } from '#cli/config/configurations/postgres/layout.ts';
 import type { MIGRATION_SECTIONS } from '#cli/config/configurations/postgres/sections.ts';
 import type { SqlFile, SqlStatement, BodyStatement, SqlNodeFields, PlpgsqlFunction } from '#cli/types/parsers.ts';
@@ -69,7 +68,7 @@ type FunctionGrant = MigrationStatement & { role: string };
 // The fields of a policy after each ALTER POLICY. Each part that a rule reads keeps the last statement that set it: the
 // roles, the USING expression, and the WITH CHECK expression.
 export type DatabasePolicy = SqlNodeFields['CreatePolicyStmt'] & {
-    sources: Record<(typeof POLICY_CLAUSES)[number], MigrationStatement>;
+    sources: Record<'roles' | 'qual' | 'with_check', MigrationStatement>;
 };
 
 // The statement is the last one that changed the security or the search path, and the definition is the last CREATE.

@@ -1,7 +1,5 @@
 import type { Node } from '@pgsql/types';
 import { listNodeFields } from '#cli/parsers/code/sql.ts';
-import type { SqlNodeFields } from '#cli/types/parsers.ts';
-import { POLICY_CLAUSES } from '#cli/config/configurations/postgres/schema.ts';
 import { qualifyNameList, qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
 import type {
@@ -11,18 +9,15 @@ import type {
     MigrationStatement,
 } from '#cli/types/configurations/database.ts';
 
-/**
-Change the clauses of a policy that an ALTER POLICY names. Each clause keeps the statement that set it.
-*/
-function alterPolicy(
+function setPolicyClause<Clause extends keyof DatabasePolicy['sources']>(
     policy: DatabasePolicy,
-    fields: SqlNodeFields['AlterPolicyStmt'],
+    clause: Clause,
+    value: DatabasePolicy[Clause],
     source: MigrationStatement,
 ): void {
-    if (fields.roles !== undefined) policy.roles = fields.roles;
-    if (fields.qual !== undefined) policy.qual = fields.qual;
-    if (fields.with_check !== undefined) policy.with_check = fields.with_check;
-    for (const clause of POLICY_CLAUSES) if (fields[clause] !== undefined) policy.sources[clause] = source;
+    if (value === undefined) return;
+    policy[clause] = value;
+    policy.sources[clause] = source;
 }
 
 // A DROP POLICY names the table, then the policy.
@@ -40,9 +35,15 @@ export const applyCreatePolicy: StatementApplier<'CreatePolicyStmt'> = (statemen
     state.policies.set(table, policies);
 };
 
+/**
+Change the clauses of a policy that an ALTER POLICY names. Each clause keeps the statement that set it.
+*/
 export const applyAlterPolicy: StatementApplier<'AlterPolicyStmt'> = (statement, state, migration) => {
     const { fields } = statement;
-    const policies = state.policies.get(qualifyRelation(fields.table));
-    const policy = policies?.get(fields.policy_name ?? '');
-    if (policy !== undefined) alterPolicy(policy, fields, { migration, statement });
+    const policy = state.policies.get(qualifyRelation(fields.table))?.get(fields.policy_name ?? '');
+    if (policy === undefined) return;
+    const source = { migration, statement };
+    setPolicyClause(policy, 'roles', fields.roles, source);
+    setPolicyClause(policy, 'qual', fields.qual, source);
+    setPolicyClause(policy, 'with_check', fields.with_check, source);
 };

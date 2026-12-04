@@ -55,8 +55,6 @@ export const KEYWORD_ROLES: Readonly<Record<string, string>> = {
 };
 // Postgres cuts a longer name to this many bytes.
 export const MAX_NAME_BYTES = 63;
-// The clauses of a policy that an ALTER POLICY sets: TO, USING, and WITH CHECK.
-export const POLICY_CLAUSES = ['roles', 'qual', 'with_check'] as const;
 export const PUBLIC_SCHEMA = 'public';
 // The replay keeps state only for tables and views. A rename or a SET SCHEMA of one of them moves what the replay keeps
 // under its old name.
