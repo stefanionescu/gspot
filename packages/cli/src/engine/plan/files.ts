@@ -167,18 +167,16 @@ export function isAcceptedFinding(
 }
 
 /**
-Drop the files that an ignore with paths and no rule covers for this check.
+Drop the files that an ignore with paths and no rule accepts for this check, through the matcher of the findings
+filter. Each ignore matches alone, so a path that starts with `!` puts files back only for its own ignore.
 */
 export function stripIgnoredFiles<File extends Pick<TrackedFile, 'path'>>(
     files: File[],
     check: Check,
     scope: Scope,
 ): { files: File[]; skip?: PlannedCheck['skip'] } {
-    const paths = listIgnores(scope.settings, check).flatMap((ignore) =>
-        ignore.rule === undefined ? (ignore.paths ?? []) : [],
-    );
-    const isIgnored = buildPathMatcher(paths);
-    const selected = files.filter((file) => !isIgnored(file.path));
+    const ignores = listIgnores(scope.settings, check).filter((ignore) => ignore.paths !== undefined);
+    const selected = files.filter((file) => !isAcceptedFinding(ignores, { check: check.id, file: file.path }));
     return {
         files: selected,
         ...(files.length > 0 &&

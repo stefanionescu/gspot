@@ -9,7 +9,14 @@ import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { listCheckedFiles, isAcceptedFinding } from '#cli/engine/plan/files.ts';
-import { TSC_PUSH_OPTIONS, PROJECT_PATH_IGNORES, TYPESCRIPT_SCOPES_SETTINGS } from '#tests/config/engine/plan.ts';
+
+import {
+    TSC_PUSH_OPTIONS,
+    SPLIT_PATH_FILES,
+    SPLIT_PATH_TABLES,
+    PROJECT_PATH_IGNORES,
+    TYPESCRIPT_SCOPES_SETTINGS,
+} from '#tests/config/engine/plan.ts';
 
 test("a file named on the command line runs its scope's project check on every file of the scope", async () => {
     await using sandbox = await createGitSandbox({
@@ -57,6 +64,18 @@ test.each([...PROJECT_PATH_IGNORES])(
         expect(planned.flatMap((plannedCheck) => plannedCheck.triggerPaths)).toStrictEqual([]);
     },
 );
+
+test('planning leaves out each file that one ignore covers, though another ignore puts it back', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['python'], { level: 'all', tables: SPLIT_PATH_TABLES }),
+        ...SPLIT_PATH_FILES,
+    });
+    const session = await openSession(sandbox.path);
+    const planned = planChecks(session, { stage: 'all', only: ['structure/long-files'] });
+    expect(
+        planned.map(({ files, skip }) => ({ files: files.map(({ path }) => path), skip: skip?.cause })),
+    ).toStrictEqual([{ files: [], skip: 'ignore' }]);
+});
 
 test(`a scope's test check plans and covers every file of its scope, apart from a nested scope`, async () => {
     await using sandbox = await createGitSandbox({

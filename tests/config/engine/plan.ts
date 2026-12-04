@@ -108,6 +108,17 @@ export const PROJECT_PATH_IGNORES = [
         files: ['api/ignored.ts', 'api/kept.ts'],
     },
 ] as const;
+export const SPLIT_PATH_FILES = { 'src/generated.py': 'VALUE = 1\n', 'src/kept.py': 'VALUE = 1\n' } as const;
+export const SPLIT_PATH_TABLES = `[[ignore]]
+check = "structure/long-files"
+paths = ["src/**", "!src/kept.py"]
+reason = "The generator writes these modules."
+
+[[ignore]]
+check = "structure/long-files"
+paths = ["src/kept.py"]
+reason = "The kept module copies an upstream file."
+`;
 
 // file triggers
 export const LAST_FILE_CHANGES = [
