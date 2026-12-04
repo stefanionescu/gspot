@@ -66,11 +66,13 @@ export const TEST_BOUNDARY_CATEGORY = 'tests';
 export const TEST_IMPORT_POLICY = {
     from: { file: { categories: { noneOf: [TEST_BOUNDARY_CATEGORY] } } },
     disallow: { to: { file: { categories: TEST_BOUNDARY_CATEGORY } } },
+    message: `Only a test file may import ${BOUNDARY_SOURCE_TEMPLATE}, which is a test file. Move the code that both need out of the test file.`,
 } as const;
 export const TRPC_SERVER_CATEGORY = 'trpc:server';
 export const TRPC_SERVER_VALUE_POLICY = {
     from: { file: [{ isUnknown: true }, { categories: { noneOf: [TRPC_SERVER_CATEGORY] } }] },
     disallow: { to: { file: { categories: TRPC_SERVER_CATEGORY } }, dependency: { kind: 'value' } },
+    message: `Import only types from ${BOUNDARY_SOURCE_TEMPLATE}, which trpc.server_files lists as a server file. Write import type, or move the code that needs the value into a server file.`,
 } as const;
 export const UNKNOWN_IMPORT_POLICIES = [
     { from: { file: { isUnknown: true } }, allow: { to: { file: { path: '**/*' } } } },

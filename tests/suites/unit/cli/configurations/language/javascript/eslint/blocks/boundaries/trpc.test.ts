@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
 import { compareText } from '#cli/system/text/order.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { buildEslint, listLintMessages, listLintFindings } from '#tests/setup/eslint/lint.ts';
 
 import {
     TRPC_FILES,
@@ -10,9 +10,10 @@ import {
     TRPC_IMPORTS,
     TRPC_MODULES,
     TRPC_FAILURES,
+    TRPC_SERVER_MESSAGE,
 } from '#tests/config/configurations/language/javascript/boundaries.ts';
 
-test('a file outside tRPC server_files may not import a server value, and type-only imports pass', async () => {
+test('a file outside tRPC server_files may not import a server value and is told to import only types, and type-only imports pass', async () => {
     await using sandbox = await testdir();
     const settings = buildSandboxSettings(['trpc', 'typescript'], {
         level: 'all',
@@ -56,6 +57,9 @@ path = "flat"
             .map(([file, line]) => ({ file, rule: 'boundaries/dependencies', line }))
             .toSorted((left, right) => compareText(left.file, right.file) || left.line - right.line),
     );
+    expect(await listLintMessages(eslint, 'form-value.js', 'boundaries/dependencies')).toStrictEqual([
+        TRPC_SERVER_MESSAGE,
+    ]);
     for (const index of TRPC_IMPORTS.keys()) {
         const file = `form${String(index)}.ts`;
         await createFileTree(sandbox.path, { [file]: TRPC_TYPES });

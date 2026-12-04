@@ -62,6 +62,24 @@ name = "storage"
 paths = [ "apps/api/storage/**" ]
 `,
 } as const;
+export const OUTSIDE_TEST_FILES = {
+    'package.json': '{"private":true,"type":"module"}\n',
+    'app/source.js': "import { tested } from './value.test.js';\nconsole.log(tested);\n",
+    'app/value.test.js': 'export const tested = 1;\n',
+    'storage/value.js': 'export const value = 1;\n',
+    'tests/source.js': `import { tested } from '../app/value.test.js';
+import { value } from '../storage/value.js';
+console.log(tested + value);
+`,
+} as const;
+export const OUTSIDE_TEST_TABLES = `[[import_rule]]
+name = "app"
+paths = ["app/**"]
+
+[[import_rule]]
+name = "storage"
+paths = ["storage/**"]
+`;
 export const STYLESHEET_IMPORT_CASES = [
     {
         name: 'css-owned-below',
@@ -70,6 +88,8 @@ export const STYLESHEET_IMPORT_CASES = [
     },
     { name: 'css-code-globs', glob: '**/*.ts', findings: [] },
 ] as const;
+export const TEST_FILE_MESSAGE =
+    'Only a test file may import ./value.test.js, which is a test file. Move the code that both need out of the test file.';
 export const TEST_IMPORT_CASES = [
     { folder: 'src', source: "import { value } from '../tests/value.js';", rejected: true },
     { folder: 'src', source: "import type { Value } from '../tests/value.js';", rejected: true },
@@ -157,6 +177,8 @@ paths = ["client/**"]
 name = "storage"
 paths = ["storage/**"]
 `;
+export const TRPC_SERVER_MESSAGE =
+    'Import only types from ./private/router.js, which trpc.server_files lists as a server file. Write import type, or move the code that needs the value into a server file.';
 export const TRPC_TYPES = `import type { router } from "./private/router.js";
 import { type router as Router } from "./private/router.js";
 export type { router as RouterExport } from "./private/router.js";

@@ -4,10 +4,13 @@ import { writeFile } from 'node:fs/promises';
 import { testdir, createFileTree } from 'testdirs';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { APP_SCOPE_SETTINGS } from '#tests/config/setup/sandboxes.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { buildEslint, listLintMessages, listLintFindings } from '#tests/setup/eslint/lint.ts';
 
 import {
     TEST_IMPORT_CASES,
+    TEST_FILE_MESSAGE,
+    OUTSIDE_TEST_FILES,
+    OUTSIDE_TEST_TABLES,
     TEST_IMPORT_TSCONFIG,
     TEST_IMPORT_RULE_FILES,
     TEST_IMPORT_RULE_TABLES,
@@ -27,6 +30,17 @@ test('import rules skip your test files in each scope and check other files', as
     expect(
         await listLintFindings(eslint, sandbox.path, Object.keys(TEST_IMPORT_RULE_FILES), ['boundaries/dependencies']),
     ).toStrictEqual([...TEST_IMPORT_RULE_FINDINGS]);
+});
+
+test('at level all, a file may not import a test file, and the message says why', async () => {
+    await using sandbox = await testdir({
+        ...OUTSIDE_TEST_FILES,
+        'gspot.toml': buildSandboxSettings(['javascript'], { level: 'all', tables: OUTSIDE_TEST_TABLES }),
+    });
+    const eslint = await buildEslint(sandbox.path);
+    expect(await listLintMessages(eslint, 'app/source.js', 'boundaries/dependencies')).toStrictEqual([
+        TEST_FILE_MESSAGE,
+    ]);
 });
 
 test('a file outside test_files may not import a test file, in root and child scopes, at all', async () => {
