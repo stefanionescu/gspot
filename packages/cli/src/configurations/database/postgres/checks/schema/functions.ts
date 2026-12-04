@@ -278,7 +278,16 @@ export const applyDefaultFunctionPrivileges: StatementApplier<'AlterDefaultPrivi
     }
 };
 
-export function dropFunctions(statement: SqlStatement<'DropStmt'>, state: SchemaState): void {
-    for (const dropped of listNodeFields(statement.fields.objects, 'ObjectWithArgs'))
-        for (const key of listFunctionKeys(state, dropped)) state.functions.delete(key);
+/**
+Apply a DROP FUNCTION, DROP PROCEDURE, or DROP ROUTINE.
+*/
+export function applyDropFunction(statement: SqlStatement<'DropStmt'>, state: SchemaState): void {
+    for (const routine of listNodeFields(statement.fields.objects, 'ObjectWithArgs')) {
+        const keys = new Set(listFunctionKeys(state, routine));
+        dropFunctions(state, (target) => keys.has(buildFunctionKey(target)));
+    }
+}
+
+export function dropFunctions(state: SchemaState, isDropped: (target: DatabaseFunction) => boolean): void {
+    for (const [key, target] of state.functions) if (isDropped(target)) state.functions.delete(key);
 }

@@ -2,6 +2,7 @@ import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import type { SchemaState } from '#cli/types/configurations/database.ts';
 import { splitName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import { dropFunctions } from '#cli/configurations/database/postgres/checks/schema/functions.ts';
 import { dropView, removeTable } from '#cli/configurations/database/postgres/checks/schema/relations.ts';
 
 /**
@@ -13,5 +14,5 @@ export function dropSchema(statement: SqlStatement<'DropStmt'>, state: SchemaSta
     const tables = [...state.tables.keys(), ...state.policies.keys()].filter((table) => isInSchemas(table));
     for (const table of tables) removeTable(state, table);
     for (const view of state.unprotectedViews.keys()) if (isInSchemas(view)) dropView(state, view);
-    for (const [key, { name }] of state.functions) if (isInSchemas(name)) state.functions.delete(key);
+    dropFunctions(state, ({ schema }) => schemas.has(schema));
 }

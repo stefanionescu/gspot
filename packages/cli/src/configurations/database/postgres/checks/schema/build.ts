@@ -37,8 +37,8 @@ import type {
     SchemaAlterations,
 } from '#cli/types/configurations/database.ts';
 import {
-    dropFunctions,
     moveFunctions,
+    applyDropFunction,
     applyAlterFunction,
     applyFunctionGrant,
     applyCreateFunction,
@@ -93,7 +93,7 @@ const DROP_APPLIERS: Partial<Record<string, (state: SchemaState, name: string, n
 
 const applyDrop: StatementApplier<'DropStmt'> = (statement, state) => {
     const { removeType: droppedKind = '' } = statement.fields;
-    if (FUNCTION_KINDS.has(droppedKind)) dropFunctions(statement, state);
+    if (FUNCTION_KINDS.has(droppedKind)) applyDropFunction(statement, state);
     else if (droppedKind === 'OBJECT_SCHEMA') dropSchema(statement, state);
     for (const { items } of listNodeFields(statement.fields.objects, 'List'))
         DROP_APPLIERS[droppedKind]?.(state, qualifyNameList(items), items);
