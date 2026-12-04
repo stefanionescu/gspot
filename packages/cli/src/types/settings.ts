@@ -164,7 +164,6 @@ export type WrittenSettings = z.input<typeof settingsSchema>;
 export type IgnoreRecord = NonNullable<ParsedSettings['ignore']>[number];
 
 export type IgnoreRemoval = {
-    kept: unknown[];
     deleted: number;
     changedIgnores: number;
     removedPaths: number;

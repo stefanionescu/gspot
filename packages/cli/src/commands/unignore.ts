@@ -35,7 +35,7 @@ async function runUnignoreCommand(options: Omit<IgnoreOptions, 'reason'>): Promi
     const context = await readEditContext(options.root);
     const { file, settings } = context;
     if (options.check !== undefined) assertCheckExists(options.check, Object.values(settings.commandChecks));
-    const { kept, deleted, changedIgnores, removedPaths, everywhere } = removeIgnores(file.table, {
+    const { deleted, changedIgnores, removedPaths, everywhere } = removeIgnores(file.table, {
         ...options,
         paths: buildArgumentPaths(context.root, options.cwd, options.paths),
     });
@@ -58,8 +58,6 @@ async function runUnignoreCommand(options: Omit<IgnoreOptions, 'reason'>): Promi
         .filter(({ count }) => count !== 0)
         .map(({ message }) => message)
         .join(' ');
-    if (kept.length === 0) delete file.table['ignore'];
-    else file.table['ignore'] = kept;
     return await writeSettingsEdit(context, { summary, notes });
 }
 

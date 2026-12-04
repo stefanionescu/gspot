@@ -209,8 +209,9 @@ export function removeIgnores(
     const changed = kept.filter((ignore) => !ignores.includes(ignore));
     const narrowed = ignores.filter((ignore) => matching.has(ignore) && !kept.includes(ignore));
     const everyPath = [...matching].filter((ignore) => ignore.paths === undefined);
+    if (kept.length === 0) delete table['ignore'];
+    else table['ignore'] = kept;
     return {
-        kept,
         deleted: ignores.length - kept.length,
         changedIgnores: changed.length,
         removedPaths:
