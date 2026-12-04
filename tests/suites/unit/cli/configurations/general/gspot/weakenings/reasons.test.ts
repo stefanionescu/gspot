@@ -8,15 +8,6 @@ import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
-async function runWeakenings(root: string): Promise<{ rules: Array<string | undefined>; notes: string[] }> {
-    const session = await openSession(root);
-    const { report } = await runChecks(session, buildRunOptions({ only: ['gspot/weakenings'] }));
-    return {
-        rules: report.checks.flatMap(({ findings }) => findings.map(({ rule }) => rule)),
-        notes: report.notes,
-    };
-}
-
 test.each([
     {
         name: 'an added ignore',
@@ -41,10 +32,10 @@ test.each([
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]), 'a.md': '# A\n' });
     commitAll(sandbox.path);
     await writeFile(join(sandbox.path, 'gspot.toml'), head);
-    expect(await runWeakenings(sandbox.path)).toStrictEqual({
-        rules: [],
-        notes: [expect.stringContaining(reason) as string],
-    });
+    const only = ['gspot/weakenings'];
+    const { report } = await runChecks(await openSession(sandbox.path), buildRunOptions({ only }));
+    expect(report.checks).toMatchObject([{ check: 'gspot/weakenings', status: 'passed', findings: [] }]);
+    expect(report.notes).toStrictEqual([expect.stringContaining(reason) as string]);
 });
 
 test('gspot/weakenings reports only the path that widens an ignore', async () => {
@@ -59,8 +50,9 @@ test('gspot/weakenings reports only the path that widens an ignore', async () =>
         join(sandbox.path, 'gspot.toml'),
         buildSandboxSettings([], { tables: tables.replace('"a.md"', '"a.md", "b.md"') }),
     );
-    const { notes } = await runWeakenings(sandbox.path);
-    expect(notes).toStrictEqual(['An ignore of docs/missing-paths covers b.md: two words']);
+    const only = ['gspot/weakenings'];
+    const { report } = await runChecks(await openSession(sandbox.path), buildRunOptions({ only }));
+    expect(report.notes).toStrictEqual(['An ignore of docs/missing-paths covers b.md: two words']);
 });
 
 test('gspot/weakenings takes a reason through an ignore of the rule', async () => {
@@ -68,8 +60,8 @@ test('gspot/weakenings takes a reason through an ignore of the rule', async () =
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([], { level: 'all' }) });
     commitAll(sandbox.path);
     await writeFile(join(sandbox.path, 'gspot.toml'), buildSandboxSettings([], { level: 'basic', tables }));
-    expect(await runWeakenings(sandbox.path)).toStrictEqual({
-        rules: [],
-        notes: ['An ignore of gspot/weakenings level covers every path: the team chose basic'],
-    });
+    const only = ['gspot/weakenings'];
+    const { report } = await runChecks(await openSession(sandbox.path), buildRunOptions({ only }));
+    expect(report.checks).toMatchObject([{ check: 'gspot/weakenings', status: 'passed', findings: [] }]);
+    expect(report.notes).toStrictEqual(['An ignore of gspot/weakenings level covers every path: the team chose basic']);
 });
