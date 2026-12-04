@@ -11,7 +11,7 @@ import { buildSandboxToolInstall } from '#tests/setup/cli/tools.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { UV_LOCKFILE_CREDENTIAL_MESSAGE } from '#cli/config/tools/installers.ts';
-import { PYTHON_TOOL_PROJECT, PYTHON_INSTALL_FILES, PYTHON_TOOL_LOCKFILE } from '#tests/config/tools.ts';
+import { PYTHON_TOOL_PROJECT, PYTHON_INSTALL_FILES, PYTHON_TOOL_LOCKFILE } from '#tests/config/tools/installers.ts';
 import { installPythonTools, planPythonLockfile, installPythonProjects } from '#cli/tools/installers/python/project.ts';
 
 test('a failed uv sync hides index passwords', async () => {

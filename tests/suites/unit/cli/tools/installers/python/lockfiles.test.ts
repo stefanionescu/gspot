@@ -8,7 +8,7 @@ import {
     UV_LOCKFILE_ORIGINS,
     PYTHON_TOOL_LOCKFILE,
     UV_LOCKFILE_MISMATCHES,
-} from '#tests/config/tools.ts';
+} from '#tests/config/tools/installers.ts';
 
 const pythonProject = (parse(PYTHON_TOOL_PROJECT) as { project: PythonToolProject }).project;
 

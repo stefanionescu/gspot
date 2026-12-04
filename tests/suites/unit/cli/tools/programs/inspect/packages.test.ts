@@ -9,9 +9,9 @@ import { buildToolSearch } from '#tests/setup/cli/tools.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
 import { inspectTool } from '#cli/tools/programs/inspect.ts';
 import { unlink, symlink, writeFile } from 'node:fs/promises';
-import { SYSTEM_PLUGIN_REPORTS } from '#tests/config/tools.ts';
 import { fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
+import { SYSTEM_PLUGIN_REPORTS } from '#tests/config/tools/programs.ts';
 
 test('a system library is read from the requested project, not from the tool project', async () => {
     await using sandbox = await testdir({

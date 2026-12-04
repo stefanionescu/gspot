@@ -15,7 +15,7 @@ import { packageJsonSchema } from '#cli/schemas/parsers.ts';
 import { buildProgramPin } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { TYPESCRIPT_PIN_CASES, TOOL_PROJECT_PACKAGES } from '#tests/config/tools.ts';
+import { TYPESCRIPT_PIN_CASES, TOOL_PROJECT_PACKAGES } from '#tests/config/tools/installers.ts';
 import { findPackagePin, listPackagePins, findMissingBuild, listNpmProjectPins } from '#cli/tools/pins.ts';
 
 function readToolDependencies(session: Session): Record<string, string> | undefined {

@@ -68,24 +68,6 @@ mise ERROR Version: 2026.12.0 macos-arm64 (2026-12-01)
 mise ERROR Run with --verbose or MISE_VERBOSE=1 for more information
 `;
 
-// package inspection
-export const SYSTEM_PLUGIN_REPORTS = [
-    {
-        name: 'installed',
-        stdout: 'registered third-party plugins:\n  pytest-cov-7.1.0 at /project/.venv/pytest_cov/plugin.py',
-        code: 0,
-        inspection: { state: 'system', found: '7.1.0', minimumVersion: undefined },
-        noted: undefined,
-    },
-    {
-        name: 'absent',
-        stdout: 'pytest 9.1.1',
-        code: 0,
-        inspection: { state: 'missing' },
-        noted: 'pytest-cov',
-    },
-] as const;
-
 // python installer
 export const INVALID_UV_SETTINGS = [
     { file: 'uv.toml', field: 'find-links', text: 'find-links = "https://example.com/wheels"\n' },
@@ -271,30 +253,5 @@ export const TYPESCRIPT_PIN_CASES = [
         files: { 'package.json': '{"name":"example","private":true,"devDependencies":{"typescript":"3.9.10"}}\n' },
         untracked: [],
         isProjectPin: false,
-    },
-] as const;
-
-// tool versions
-export const VERSION_OUTPUTS = [
-    {
-        name: 'text without a version',
-        toolArguments: ['--line', 'unrecognized output'],
-        state: 'error',
-        found: undefined,
-        note: 'unrecognized output',
-    },
-    {
-        name: 'a version on stderr',
-        toolArguments: ['--stderr', '3.8.1\n'],
-        state: 'system',
-        found: '3.8.1',
-        note: undefined,
-    },
-    {
-        name: 'a version between color codes',
-        toolArguments: ['--line', 'version-teller \u{1B}[1;36m3.8.1\u{1B}[0m using more'],
-        state: 'system',
-        found: '3.8.1',
-        note: undefined,
     },
 ] as const;

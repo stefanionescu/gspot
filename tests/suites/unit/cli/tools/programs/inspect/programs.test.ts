@@ -16,6 +16,7 @@ import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { linkTypescript } from '#tests/setup/sandboxes/node-modules.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { inspectTool, formatUnavailableNote } from '#cli/tools/programs/inspect.ts';
+import { OUTDATED_TOOL, PROJECT_TOOL_HELP, OUTDATED_TOOL_CASES } from '#tests/config/tools/programs.ts';
 import { fakeNpmPackage, buildProgramPin, buildToolSearch, buildVenvExecutablePath } from '#tests/setup/cli/tools.ts';
 
 test('tool inspection finds the project compiler, and the repository compiler from a copy', async () => {
@@ -189,52 +190,24 @@ test('a missing managed program names mise being absent from PATH instead of cla
 test('a project tool names the install command of its package manager, or the missing install', async () => {
     const tool = getTool(readConfigurations().values(), 'vitest');
     using _which = fakeExecutableLookup(null);
-    await using sandbox = await testdir({
-        'pnpm-lock.yaml': '',
-        'package.json': '{"packageManager":"pnpm@10.0.0"}',
-        'app/package.json': '{"devDependencies":{"vitest":"4.0.0"}}',
-    });
-    const root = await inspectTool(buildToolSearch(sandbox.path), tool);
-    expect(root.help).toBe('Run pnpm add --save-dev --save-exact vitest.');
-    const inProject = await inspectTool(buildToolSearch(sandbox.path, { cwd: join(sandbox.path, 'app') }), tool);
-    expect(inProject.help).toBe('Install the project dependencies first: node_modules is missing in app.');
+    await using sandbox = await testdir(PROJECT_TOOL_HELP.files);
+    const helps = await Promise.all(
+        Object.keys(PROJECT_TOOL_HELP.helps).map(async (folder) => {
+            const search = buildToolSearch(sandbox.path, { cwd: join(sandbox.path, folder) });
+            const { help } = await inspectTool(search, tool);
+            return [folder, help];
+        }),
+    );
+    expect(Object.fromEntries(helps)).toStrictEqual(PROJECT_TOOL_HELP.helps);
 });
 
-test.each([
-    {
-        source: 'an npm package of another name',
-        fields: { installers: { npm: { name: 'teller-cli' } } },
-        dependency: 'teller-cli',
-        help: {
-            root: 'Install teller 2.0.0 or later.',
-            project: 'Raise teller-cli to 2.0.0 or later in package.json, then install the project dependencies.',
-        },
-    },
-    {
-        source: 'no npm installer',
-        fields: { installers: {} },
-        dependency: 'teller',
-        help: {
-            root: 'Install teller 2.0.0 or later.',
-            project: 'Raise teller to 2.0.0 or later in package.json, then install the project dependencies.',
-        },
-    },
-    {
-        source: 'its own install help',
-        fields: { installers: {}, install_help: 'Install teller from its vendor.' },
-        dependency: 'teller',
-        help: { root: 'Install teller from its vendor.', project: 'Install teller from its vendor.' },
-    },
-])(
+test.each([...OUTDATED_TOOL_CASES])(
     'an outdated system tool with $source names how to get a newer version, in package.json when the project lists it',
-    async ({ fields, dependency, help }) => {
-        await using sandbox = await testdir({
-            'package.json': '{"private":true}',
-            'app/package.json': JSON.stringify({ devDependencies: { [dependency]: '1.0.0' } }),
-        });
+    async ({ fields, files, help }) => {
+        await using sandbox = await testdir(files);
         await writeProgramCommand(sandbox.path, 'node_modules/.bin/teller', 'fakes/tool', '--line', '1.0.0');
         using _which = fakeExecutableLookup(null);
-        const tool: Tool = { name: 'teller', kind: 'program', system: true, min_version: '2.0.0', ...fields };
+        const tool: Tool = { ...OUTDATED_TOOL, ...fields };
         const root = await inspectTool(buildToolSearch(sandbox.path), tool);
         expect(root).toMatchObject({ state: 'outdated', help: help.root });
         const inProject = await inspectTool(buildToolSearch(sandbox.path, { cwd: join(sandbox.path, 'app') }), tool);

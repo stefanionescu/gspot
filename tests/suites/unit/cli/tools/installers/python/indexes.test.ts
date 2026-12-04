@@ -23,7 +23,7 @@ import {
     INVALID_UV_SETTINGS,
     PYTHON_TOOL_PROJECT,
     PYTHON_TOOL_LOCKFILE,
-} from '#tests/config/tools.ts';
+} from '#tests/config/tools/installers.ts';
 
 const pythonProject = (parse(PYTHON_TOOL_PROJECT) as { project: PythonToolProject }).project;
 
