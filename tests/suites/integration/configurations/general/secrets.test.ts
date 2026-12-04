@@ -7,7 +7,6 @@ import { compareText } from '#cli/system/text/order.ts';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import type { CheckResult } from '#cli/types/engine/run.ts';
 import { assertCheckSample } from '#tests/setup/cli/samples.ts';
-import { API_TOKEN } from '#tests/config/integration/general.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import type { GitleaksHistory } from '#tests/types/integration.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -15,28 +14,13 @@ import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
-const AWS_KEY_ID = ['AKIA', 'IOSFODNN7', 'EXAMPLA'].join('');
-
-const AWS_CREDENTIALS = `aws_access_key_id = "${AWS_KEY_ID}"\n`;
-
-const SECRET_FILES = {
-    'credential,é.py': `api_key = "${API_TOKEN}"\n`,
-    'identity.py': AWS_CREDENTIALS,
-} as const;
-
-const FIXED_SECRET_FILES = {
-    'credential,é.py': 'import os\napi_key = os.environ["API_KEY"]\n',
-    'identity.py': 'import os\naws_access_key_id = os.environ["AWS_ACCESS_KEY_ID"]\n',
-} as const;
-
-const DOTENV_LINTER_SAMPLE = {
-    check: 'secrets/dotenv-linter',
-    files: {
-        '.env.example': 'PORT=3000\nsecret_key=example\n',
-    },
-    expected: { file: '.env.example', rule: 'LowercaseKey', line: 2 },
-    corrected: { files: { '.env.example': 'PORT=3000\n' } },
-} as const;
+import {
+    API_TOKEN,
+    AWS_KEY_ID,
+    SECRET_FILES,
+    FIXED_SECRET_FILES,
+    DOTENV_LINTER_SAMPLE,
+} from '#tests/config/integration/general.ts';
 
 async function prepareSecrets(root: string): Promise<void> {
     runGitStep(root, ['init', '-q']);
