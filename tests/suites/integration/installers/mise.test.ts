@@ -5,6 +5,7 @@ import { stringify } from '@decimalturn/toml-patch';
 import { readHost } from '#cli/system/environment.ts';
 import { runCommand } from '#tests/setup/system/processes.ts';
 import { MISE_CHECKSUM_MISMATCH } from '#cli/config/tools/mise.ts';
+import { buildMiseFolderEnvironment } from '#tests/setup/system/environment.ts';
 
 test('a locked mise install of a download with another checksum prints the mismatch that gspot advises on', async () => {
     using server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response('teller archive') });
@@ -27,10 +28,7 @@ test('a locked mise install of a download with another checksum prints the misma
         cwd: sandbox.path,
         env: {
             MISE_LOCKED: '1',
-            MISE_CONFIG_DIR: join(sandbox.path, 'config'),
-            MISE_DATA_DIR: join(sandbox.path, 'data'),
-            MISE_STATE_DIR: join(sandbox.path, 'state'),
-            MISE_CACHE_DIR: join(sandbox.path, 'cache'),
+            ...buildMiseFolderEnvironment(sandbox.path),
             MISE_TRUSTED_CONFIG_PATHS: join(sandbox.path, 'mise.toml'),
             MISE_CEILING_PATHS: dirname(sandbox.path),
         },

@@ -10,6 +10,7 @@ import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { readEnvironmentVariable } from '#cli/system/environment.ts';
 import { spawnGspot, runGspotStep } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { buildMiseFolderEnvironment } from '#tests/setup/system/environment.ts';
 import { runCommand, runBlockingCommand } from '#tests/setup/system/processes.ts';
 
 test.each([true, false])(
@@ -53,10 +54,7 @@ test('the generated GitHub command installs gspot with empty mise state', async 
     const command = workflow.jobs['lint']!.steps.find((step) => step.name === 'Install gspot')!.run!;
     const env = {
         GITHUB_PATH: join(sandbox.path, 'github-path'),
-        MISE_CONFIG_DIR: join(sandbox.path, 'config'),
-        MISE_DATA_DIR: join(sandbox.path, 'data'),
-        MISE_STATE_DIR: join(sandbox.path, 'state'),
-        MISE_CACHE_DIR: join(sandbox.path, 'cache'),
+        ...buildMiseFolderEnvironment(sandbox.path),
         MISE_CEILING_PATHS: dirname(sandbox.path),
     };
 

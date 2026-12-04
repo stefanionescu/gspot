@@ -13,6 +13,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { SWIFT_TUTORIAL, PYTHON_TUTORIAL } from '#tests/config/e2e.ts';
+import { buildMiseFolderEnvironment } from '#tests/setup/system/environment.ts';
 import { listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { runCommand, runBlockingCommand } from '#tests/setup/system/processes.ts';
 
@@ -21,10 +22,7 @@ async function runQuickstart(tutorial: typeof PYTHON_TUTORIAL | typeof SWIFT_TUT
     const root = join(sandbox.path, tutorial.folder);
     await mkdir(root);
     const environment = {
-        MISE_CONFIG_DIR: join(sandbox.path, 'config'),
-        MISE_DATA_DIR: join(sandbox.path, 'data'),
-        MISE_STATE_DIR: join(sandbox.path, 'state'),
-        MISE_CACHE_DIR: join(sandbox.path, 'cache'),
+        ...buildMiseFolderEnvironment(sandbox.path),
         MISE_CEILING_PATHS: dirname(root),
         // The quickstart page pins Node.js, so the version that the CI job on the minimum Node.js sets does not apply.
         MISE_NODE_VERSION: undefined,
