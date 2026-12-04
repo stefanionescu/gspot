@@ -54,7 +54,7 @@ export function dropColumn(state: SchemaState, at: Location, command: AlterTable
     const constraints = state.constraints.get(at.table);
     if (constraints !== undefined)
         for (const [key, constraint] of constraints) if (constraint.columns.includes(name)) constraints.delete(key);
-    dropIndexes(state, (index) => index.table === at.table && [...index.columns, ...index.notNull].includes(name));
+    dropIndexes(state, (index) => index.table === at.table && index.columns.includes(name));
 }
 
 export function renameColumn(state: SchemaState, table: string, previous: string | undefined, name: string): void {
@@ -68,9 +68,7 @@ export function renameColumn(state: SchemaState, table: string, previous: string
     for (const key of foreignKeys)
         if (key.table === table) key.columns = key.columns.map((column) => (column === previous ? name : column));
     for (const index of state.indexes) {
-        if (index.table !== table) continue;
-        index.columns = index.columns.map((column) => (column === previous ? name : column));
-        index.notNull = index.notNull.map((column) => (column === previous ? name : column));
+        if (index.table === table) index.columns = index.columns.map((column) => (column === previous ? name : column));
     }
 }
 

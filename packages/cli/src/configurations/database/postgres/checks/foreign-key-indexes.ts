@@ -12,7 +12,7 @@ async function checkForeignKeyIndexes(session: Session, planned: PlannedCheck): 
     const schema = buildDatabaseSchema(migrations);
     // Postgres finds the child rows of a parent row with an equality on every column of the foreign key. An index serves
     // that lookup when it starts with those columns, in any order. A unique index made only of key columns finds at
-    // most one row. The equality also proves a predicate that only requires key columns to be not null.
+    // most one row.
     return schema.foreignKeys
         .filter((key) => {
             const columns = new Set(key.columns);
@@ -21,9 +21,8 @@ async function checkForeignKeyIndexes(session: Session, planned: PlannedCheck): 
                     .get(key.table)
                     ?.some(
                         (index) =>
-                            columns.isSupersetOf(new Set(index.notNull)) &&
-                            (new Set(index.columns.slice(0, columns.size)).isSupersetOf(columns) ||
-                                (index.unique && columns.isSupersetOf(new Set(index.columns)))),
+                            new Set(index.columns.slice(0, columns.size)).isSupersetOf(columns) ||
+                            (index.unique && columns.isSupersetOf(new Set(index.columns))),
                     ) !== true
             );
         })

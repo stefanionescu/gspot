@@ -186,7 +186,7 @@ export function buildDatabaseSchema(migrations: Migration[]): Schema {
     const indexed = new Map<string, TableIndex[]>();
     for (const index of state.indexes) {
         const indexes = indexed.get(index.table) ?? [];
-        indexes.push({ columns: index.columns, notNull: index.notNull, unique: index.unique });
+        indexes.push({ columns: index.columns, unique: index.unique });
         indexed.set(index.table, indexes);
     }
     return {

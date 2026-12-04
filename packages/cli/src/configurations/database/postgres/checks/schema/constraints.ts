@@ -24,7 +24,6 @@ export function addConstraint(state: SchemaState, location: Location, node: Cons
             schema: location.table.slice(0, location.table.indexOf('.')),
             name,
             columns: keys,
-            notNull: [],
             unique: true,
             constraint: name,
         });
