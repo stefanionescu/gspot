@@ -175,6 +175,38 @@ export const TABLE_COLUMN_CASES = [
     },
 ] as const;
 
+// schema drops
+export const DROPPED_SCHEMA_CASE = {
+    migrations: [
+        `ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES IN SCHEMA app GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
+ALTER DEFAULT PRIVILEGES IN SCHEMA api GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
+CREATE TABLE members (team_id int REFERENCES app.teams (id));
+CREATE INDEX ON app.guests (team_id);
+CREATE INDEX ON api.guests (team_id);
+ALTER TABLE app.guests ENABLE ROW LEVEL SECURITY, ADD FOREIGN KEY (team_id) REFERENCES teams (id);
+ALTER TABLE api.guests ENABLE ROW LEVEL SECURITY, ADD FOREIGN KEY (team_id) REFERENCES teams (id);
+CREATE FUNCTION app.early() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;
+CREATE FUNCTION api.early() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;
+`,
+        `DROP SCHEMA app CASCADE;
+CREATE SCHEMA app;
+CREATE FUNCTION app.late() RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;
+CREATE FUNCTION api.late() RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;
+`,
+    ],
+    remaining: {
+        indexed: ['api.guests'],
+        foreignKeys: ['api.guests'],
+        secured: ['api.guests'],
+        functions: [
+            ['api.early', true],
+            ['app.late', false],
+            ['api.late', true],
+        ],
+    },
+} as const;
+
 // schema functions
 export const FUNCTION_SETTINGS_CASE = {
     migrations: [

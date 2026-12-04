@@ -48,7 +48,7 @@ import {
     dropView,
     addColumn,
     dropColumn,
-    removeTable,
+    dropTables,
     renameColumn,
     renameRelation,
     applyCreateView,
@@ -84,7 +84,9 @@ const applyAlterTable: StatementApplier<'AlterTableStmt'> = (statement, state, m
 
 const DROP_APPLIERS: Partial<Record<string, (state: SchemaState, name: string, names: Node[] | undefined) => void>> = {
     OBJECT_POLICY: dropPolicy,
-    OBJECT_TABLE: removeTable,
+    OBJECT_TABLE: (state, name) => {
+        dropTables(state, (table) => table === name);
+    },
     OBJECT_VIEW: dropView,
     OBJECT_INDEX: (state, name) => {
         dropIndexes(state, (index) => qualifyName(index.schema, index.name) === name);

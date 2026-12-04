@@ -14,21 +14,23 @@ import type {
     MigrationStatement,
 } from '#cli/types/configurations/database.ts';
 
-export function removeTable(state: SchemaState, table: string): void {
-    state.tables.delete(table);
-    state.columns.delete(table);
-    state.secured.delete(table);
-    state.policies.delete(table);
-    state.foreignKeys.delete(table);
-    dropIndexes(state, (index) => index.table === table);
+/**
+Drop the tables that a test selects, with what the replay keeps for them. A migration may index, secure, or add a key to
+a table that no migration creates, so each part of the state drops the entries that the test selects.
+*/
+export function dropTables(state: SchemaState, isDropped: (table: string) => boolean): void {
+    for (const entries of [state.tables, state.columns, state.policies, state.foreignKeys])
+        for (const table of entries.keys()) if (isDropped(table)) entries.delete(table);
+    for (const table of state.secured) if (isDropped(table)) state.secured.delete(table);
+    dropIndexes(state, (index) => isDropped(index.table));
     // Postgres drops a table that a foreign key references only with CASCADE, which drops that foreign key.
-    dropForeignKeys(state, (key) => key.referencedTable === table);
+    dropForeignKeys(state, (key) => isDropped(key.referencedTable));
 }
 
 export const applyCreateTable: StatementApplier<'CreateStmt'> = (statement, state, migration) => {
     const table = qualifyRelation(statement.fields.relation);
     if (state.tables.has(table) && statement.fields.if_not_exists === true) return;
-    removeTable(state, table);
+    dropTables(state, (name) => name === table);
     const at = { migration, statement, table };
     state.tables.set(table, { migration, statement });
     const columns = listNodeFields(statement.fields.tableElts, 'ColumnDef');
