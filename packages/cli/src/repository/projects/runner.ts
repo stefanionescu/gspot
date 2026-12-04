@@ -7,7 +7,6 @@ import { readPackageJson, listInstalledDependencies } from '#cli/parsers/project
 import { detectPackageManager, buildFrozenInstallArguments } from '#cli/repository/projects/package-manager.ts';
 
 import {
-    START_RUNNERS,
     GSPOT_PROGRAM,
     YARN_BERRY_MAJOR,
     PNPM_WORKSPACE_FILE,
@@ -15,10 +14,11 @@ import {
     MISE_NODE_PIN_COMMAND,
     PACKAGE_MANAGER_LABELS,
     PNPM_WORKSPACE_INSTALL,
+    PACKAGE_MANAGER_RUNNERS,
 } from '#cli/config/repository/projects.ts';
 
 export function buildStartCommand(name: StartRunner['name']): string[] {
-    return [name, ...START_RUNNERS[name].execArguments, GSPOT_PROGRAM];
+    return [name, ...PACKAGE_MANAGER_RUNNERS[name].execArguments, GSPOT_PROGRAM];
 }
 
 export function readCliSpecifier(root: string): string | undefined {
@@ -32,13 +32,13 @@ Select the command that adds a package. pnpm refuses a plain add in the folder t
 export function selectInstallCommand(name: StartRunner['name'], folder: string): string {
     return name === 'pnpm' && existsSync(join(folder, PNPM_WORKSPACE_FILE))
         ? PNPM_WORKSPACE_INSTALL
-        : START_RUNNERS[name].installCommand;
+        : PACKAGE_MANAGER_RUNNERS[name].installCommand;
 }
 
 export function buildStartRunner(name: StartRunner['name'], root: string): StartRunner {
     const installCommand = selectInstallCommand(name, root).replace('<package>', () => cliPackage.name);
     const command = buildStartCommand(name).join(' ');
-    return { name, command, hasBinFolder: START_RUNNERS[name].hasBinFolder, installCommand };
+    return { name, command, hasBinFolder: PACKAGE_MANAGER_RUNNERS[name].hasBinFolder, installCommand };
 }
 
 export function selectStartRunner(root: string): StartRunner {
@@ -49,7 +49,7 @@ export function selectStartRunner(root: string): StartRunner {
 export function buildSetupReference(): SetupReference[] {
     return Object.entries(PACKAGE_MANAGER_LABELS).map(([key, label]) => {
         const name = key as StartRunner['name'];
-        const runner = START_RUNNERS[name];
+        const runner = PACKAGE_MANAGER_RUNNERS[name];
         const start = buildStartCommand(name).join(' ');
         const lockfile = LOCKFILES.find((file) => file.packageManager === name && 'copied' in file)?.file;
         const prerequisites = name === 'mise' ? [MISE_NODE_PIN_COMMAND] : [];

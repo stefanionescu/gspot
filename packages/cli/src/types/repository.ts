@@ -5,7 +5,7 @@ import type { Configuration } from '#cli/types/manifests.ts';
 import type { CI_PROVIDERS } from '#cli/config/repository/setup.ts';
 import type { KeyPath, DependencyFile } from '#cli/types/parsers.ts';
 import type { SpawnResult, FileContents } from '#cli/types/system.ts';
-import type { START_RUNNERS } from '#cli/config/repository/projects.ts';
+import type { PACKAGE_MANAGER_RUNNERS } from '#cli/config/repository/projects.ts';
 import type { SETTINGS_FILE, CONFIGURATION_ORIGINS } from '#cli/config/repository/files.ts';
 
 import type {
@@ -108,7 +108,7 @@ export type CoverageScope = {
 };
 
 export type StartRunner = {
-    name: keyof typeof START_RUNNERS;
+    name: keyof typeof PACKAGE_MANAGER_RUNNERS;
     command: string;
     hasBinFolder: boolean;
     installCommand: string;
