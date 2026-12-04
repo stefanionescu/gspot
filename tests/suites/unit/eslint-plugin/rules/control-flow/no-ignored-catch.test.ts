@@ -14,6 +14,6 @@ buildRuleTester().run('no-ignored-catch', noIgnoredCatch, {
         'try { run(); finish(); } catch (error) { /* Explanation */ fallback(); }',
         'try { retry: { run(); } } catch (error) {}',
         'try { run(); finish(); } catch {}',
-        'try { first(); second(); } catch { cleanup(); }',
+        'try { load(); save(); } catch { cleanup(); }',
     ].map((code) => ({ code, errors: [{ messageId: 'exception' as const }] })),
 });

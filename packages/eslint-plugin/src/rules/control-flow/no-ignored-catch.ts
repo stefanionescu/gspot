@@ -24,10 +24,10 @@ export const noIgnoredCatch = createRule<[], 'exception'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports ignored or omitted catch parameters around multiple statements, blocks, loops, or switches.',
+                'Reports catch clauses that drop the exception of a try body with several statements, a block, a loop, or a switch.',
             why: 'Discarding exceptions from a larger operation can hide which step failed and leave incomplete work.',
             fix: 'Handle or rethrow the exception, narrow the try body, or document why an empty catch intentionally ignores it.',
-            example: '`catch (error) { report(error); }` handles the caught exception.',
+            example: '`try { load(); save(); } catch { cleanup(); }` reports `exception`.',
         },
         schema: [],
         messages: {
