@@ -4,7 +4,7 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 import { planSwiftBuild } from '#cli/configurations/language/swift/checks/cache.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
-import { runCopiedTool, runSwiftBuild } from '#cli/configurations/language/swift/checks/build.ts';
+import { runCopiedTool, runSwiftBuild } from '#cli/configurations/language/swift/checks/runners.ts';
 
 import {
     UNUSED_RULE,
@@ -24,7 +24,7 @@ async function checkPeriphery(session: CheckSession, planned: PlannedCheck): Pro
         source: files.readCanonicalPath(BUILD_SOURCE_FOLDER),
         commandArguments: [...PERIPHERY_COMMAND, config, PERIPHERY_INDEX_STORE_FLAG, plan.store],
         defaultRule: UNUSED_RULE,
-        tool: 'periphery',
+        tool: PERIPHERY_TOOL,
     });
 }
 

@@ -5,7 +5,7 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 import { planSwiftBuild } from '#cli/configurations/language/swift/checks/cache.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
-import { runCopiedTool, runSwiftBuild } from '#cli/configurations/language/swift/checks/build.ts';
+import { runCopiedTool, runSwiftBuild } from '#cli/configurations/language/swift/checks/runners.ts';
 
 import {
     ANALYZER_RULE,
@@ -25,7 +25,7 @@ async function checkSwiftlintAnalyze(session: CheckSession, planned: PlannedChec
         source: build.source,
         commandArguments,
         defaultRule: ANALYZER_RULE,
-        tool: 'swiftlint',
+        tool: SWIFTLINT_TOOL,
     });
 }
 

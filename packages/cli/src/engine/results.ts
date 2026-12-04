@@ -7,12 +7,12 @@ import { listIgnores } from '#cli/settings/tables.ts';
 import { GSPOT_CHECK } from '#cli/config/manifests.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
-import { listRootPrefixes } from '#cli/engine/outputs/formats.ts';
 import { listConflictedPaths } from '#cli/repository/git/output.ts';
 import { buildDashSafePath } from '#cli/engine/run/tool-runs/batches.ts';
 import type { PlannedCheck, RunSelection } from '#cli/types/engine/plan.ts';
 import { buildArgumentPath, convertToPosixPath } from '#cli/system/paths.ts';
 import { listCheckedFiles, isAcceptedFinding } from '#cli/engine/plan/files.ts';
+import { listRootPrefixes, stripRootPrefixes } from '#cli/engine/outputs/formats.ts';
 import type { Run, RunOptions, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
 
 import {
@@ -103,11 +103,9 @@ function normalizeResultPaths(session: Session, result: CheckResult): CheckResul
         const roots = new Set([session.root, realpathSync(session.root)]);
         for (const root of roots) restored = restoreCommandPaths(restored, root, session.toolsRoot);
     }
-    let { note } = restored;
+    const { note } = restored;
     if (note === undefined) return restored;
-    const prefixes = listRootPrefixes(convertToPosixPath(session.toolsRoot));
-    for (const prefix of prefixes) note = note.replaceAll(prefix, '');
-    return { ...restored, note };
+    return { ...restored, note: stripRootPrefixes(note, listRootPrefixes(convertToPosixPath(session.toolsRoot))) };
 }
 
 function formatReproduceCommand(

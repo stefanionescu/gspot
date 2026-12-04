@@ -1,4 +1,11 @@
 // swift build
+export const COPIED_SOURCE_FINDING = {
+    file: 'Main.swift',
+    line: 4,
+    column: 2,
+    rule: 'compiler',
+    message: 'Missing value from Other.swift',
+} as const;
 export const FAILED_BUILD_FINDINGS = [
     {
         file: 'Main.swift',
@@ -9,14 +16,12 @@ export const FAILED_BUILD_FINDINGS = [
     },
 ] as const;
 export const PRIVATE_MAIN_FINDING = {
-    file: '/var/folders/project/Main.swift',
     line: 4,
     column: 2,
     rule: 'compiler',
     message: 'Missing value',
 } as const;
 export const PRIVATE_OTHER_FINDING = {
-    file: '/var/folders/project/Other.swift',
     line: 5,
     column: 3,
     rule: 'compiler',

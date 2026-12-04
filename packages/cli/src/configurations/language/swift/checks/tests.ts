@@ -11,13 +11,15 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { PACKAGE_SWIFT } from '#cli/config/parsers/projects.ts';
 import { MAX_PERCENTAGE } from '#cli/config/settings/fields.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
+import type { OutputPaths } from '#cli/types/engine/tool-runs.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
+import { buildRootRelativePath } from '#cli/engine/outputs/formats.ts';
 import { formatOutputTail } from '#cli/engine/run/tool-runs/failures.ts';
 import { join, resolve, basename, relative, isAbsolute } from 'node:path';
 import { planSwiftBuild } from '#cli/configurations/language/swift/checks/cache.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { SWIFT_TEST_EXPLANATIONS } from '#cli/configurations/language/swift/explanations.ts';
-import { runSwiftBuild, stripPrivatePrefix } from '#cli/configurations/language/swift/checks/build.ts';
+import { runSwiftBuild, stripPrivatePrefix } from '#cli/configurations/language/swift/checks/runners.ts';
 import type { CoverageRun, CoverageOutput, SwiftBuildPlan } from '#cli/types/configurations/language.ts';
 import { xccovSchema, swiftCoverageSchema, packageDescriptionSchema } from '#cli/schemas/configurations.ts';
 
@@ -43,19 +45,18 @@ import {
     SWIFT_TESTING_FAILURE_LINE,
 } from '#cli/config/configurations/swift.ts';
 
-function findFailureFile(planned: PlannedCheck, file: string, cwd: string): string | undefined {
+function findFailureFile(planned: PlannedCheck, file: string, { root, cwd }: OutputPaths): string | undefined {
     const restored = stripPrivatePrefix(file);
-    const root = stripPrivatePrefix(cwd);
-    if (isAbsolute(restored)) return joinScope(planned.scope.path, convertToPosixPath(relative(root, restored)));
+    if (isAbsolute(restored)) return buildRootRelativePath(restored, cwd, convertToPosixPath(stripPrivatePrefix(root)));
     const isTest = buildPathMatcher(planned.scope.settings.test_files);
     const matches = planned.files.filter((file) => isTest(file.path) && basename(file.path) === restored);
     return matches.length === 1 ? matches[0]?.path : undefined;
 }
 
-function parseFailureLine(planned: PlannedCheck, line: string, cwd: string): CheckFinding | undefined {
+function parseFailureLine(planned: PlannedCheck, line: string, paths: OutputPaths): CheckFinding | undefined {
     const groups = (XCTEST_FAILURE_LINE.exec(line) ?? SWIFT_TESTING_FAILURE_LINE.exec(line))?.groups;
     if (groups === undefined) return undefined;
-    const file = findFailureFile(planned, groups['file'] ?? '', cwd);
+    const file = findFailureFile(planned, groups['file'] ?? '', paths);
     if (file === undefined) return undefined;
     return {
         file,
@@ -74,10 +75,10 @@ Report the failed tests of a test run that exited with an error.
 function parseFailedTests(
     planned: PlannedCheck,
     tested: { stdout: string; stderr: string },
-    run: { cwd: string; message: string },
+    run: OutputPaths & { message: string },
 ): CoverageRun {
     const lines = new Set(`${tested.stdout}\n${tested.stderr}`.split('\n'));
-    const failures = [...lines].flatMap((line) => parseFailureLine(planned, line, run.cwd) ?? []);
+    const failures = [...lines].flatMap((line) => parseFailureLine(planned, line, run) ?? []);
     if (failures.length === 0) throw new CheckStop('error', run.message);
     return { targets: [], failures };
 }
@@ -85,11 +86,12 @@ function parseFailedTests(
 async function measurePackageCoverage(
     session: CheckSession,
     planned: PlannedCheck,
-    { plan, files, cwd }: { plan: Extract<SwiftBuildPlan, { kind: 'package' }>; files: Files; cwd: string },
+    { plan, files, paths }: { plan: Extract<SwiftBuildPlan, { kind: 'package' }>; files: Files; paths: OutputPaths },
 ): Promise<CoverageRun> {
+    const { cwd } = paths;
     const tested = await runCheckTool(session, planned, plan.testArguments, { cwd });
     if (tested.code !== 0)
-        return parseFailedTests(planned, tested, { cwd, message: formatOutputTail(tested, SWIFT_TESTS_MESSAGE) });
+        return parseFailedTests(planned, tested, { ...paths, message: formatOutputTail(tested, SWIFT_TESTS_MESSAGE) });
     const reported = await runCheckTool(session, planned, [...SWIFT_CODECOV_COMMAND, SCRATCH_PATH_FLAG, plan.scratch], {
         cwd,
         exitCodes: [],
@@ -106,15 +108,16 @@ async function measureXcodeCoverage(
     session: CheckSession,
     planned: PlannedCheck,
     plan: SwiftBuildPlan,
-    cwd: string,
+    paths: OutputPaths,
 ): Promise<CoverageRun> {
+    const { cwd } = paths;
     const bundle = join(plan.folder, COVERAGE_BUNDLE);
     const tested = await runCheckTool(session, planned, [...plan.testArguments, ...XCODE_COVERAGE_FLAGS, bundle], {
         cwd,
     });
     if (tested.code !== 0)
         return parseFailedTests(planned, tested, {
-            cwd,
+            ...paths,
             message: `Cannot measure coverage because the test run exited ${String(tested.code)}: ${formatOutputTail(tested, TEST_RUNNER_MESSAGE)}`,
         });
     const viewed = await runCheckTool(session, planned, [...XCCOV_COMMAND, bundle], { cwd, exitCodes: [] });
@@ -125,11 +128,11 @@ async function measureCoverage(session: CheckSession, planned: PlannedCheck): Pr
     const plan = planSwiftBuild(session, planned);
     const { code, files, source } = await runSwiftBuild(session, planned, plan, { clean: false });
     if (code !== 0) throw new CheckStop('skipped', FAILED_BUILD_NOTE);
-    const cwd = join(source, planned.scope.path);
+    const paths = { root: source, cwd: join(source, planned.scope.path) };
     files.deleteTree(COVERAGE_BUNDLE);
     return plan.kind === 'package'
-        ? await measurePackageCoverage(session, planned, { plan, files, cwd })
-        : await measureXcodeCoverage(session, planned, plan, cwd);
+        ? await measurePackageCoverage(session, planned, { plan, files, paths })
+        : await measureXcodeCoverage(session, planned, plan, paths);
 }
 
 function isLimitedTarget(name: string, limit: string): boolean {

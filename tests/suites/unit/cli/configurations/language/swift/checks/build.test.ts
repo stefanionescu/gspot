@@ -1,7 +1,7 @@
 import { testdir } from 'testdirs';
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
-import { join, relative } from 'node:path';
+import { join, posix, relative } from 'node:path';
 import { runChecks } from '#cli/engine/run/checks.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runGitStep } from '#tests/setup/system/git.ts';
@@ -13,11 +13,13 @@ import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { matchFields, captureRejection } from '#tests/setup/matchers.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { planSwiftBuild } from '#cli/configurations/language/swift/checks/cache.ts';
+import { stripPrivatePrefix } from '#cli/configurations/language/swift/checks/runners.ts';
 import { SWIFT_VALUE_SOURCE, SWIFT_LANGUAGE_PACKAGE } from '#tests/config/setup/languages.ts';
 import { getBuiltInCheck, runSandboxCheck, prepareSwiftCheck } from '#tests/setup/cli/checks.ts';
 
 import {
     PRIVATE_MAIN_FINDING,
+    COPIED_SOURCE_FINDING,
     FAILED_BUILD_FINDINGS,
     PRIVATE_OTHER_FINDING,
 } from '#tests/config/configurations/language/swift.ts';
@@ -105,24 +107,34 @@ test('compiler: swift/build refuses a response file outside the compiler cache a
     expect(await readFile(plan.log, 'utf8')).toBe('swiftc Sources/Main.swift Sources/Owner.swift\n');
 });
 
-test('compiler: Swift compiler messages drop the macOS /private prefix from source paths', async () => {
+test('compiler: a Swift source path outside the root drops the macOS /private prefix and is named from the root', async () => {
     await using sandbox = await createGitSandbox({});
-    await using prepared = await prepareSwiftCheck(sandbox, 'swift/build', { 'Main.swift': SWIFT_VALUE_SOURCE });
+    await using _prepared = await prepareSwiftCheck(sandbox, 'swift/build', { 'Main.swift': SWIFT_VALUE_SOURCE });
+    using _build = fakeCommands().mockResolvedValue(
+        buildProcessResult({
+            code: 1,
+            stderr: '/private/var/folders/project/Main.swift:4:2: error: Missing value\n/var/folders/project/Other.swift:5:3: error: Unknown name',
+        }),
+    );
+    const outside = posix.relative(stripPrivatePrefix(convertToPosixPath(sandbox.path)), '/var/folders/project');
+    expect(await runSandboxCheck(sandbox.path, 'swift/build')).toStrictEqual([
+        matchFields({ ...PRIVATE_MAIN_FINDING, file: `${outside}/Main.swift` }),
+        matchFields({ ...PRIVATE_OTHER_FINDING, file: `${outside}/Other.swift` }),
+    ]);
+});
 
-    const input = prepared.planned;
-    using resources = new DisposableStack();
-    resources.use(
-        fakeCommands().mockResolvedValue(
+test('compiler: a Swift message that names a copied source file names it relative to the root', async () => {
+    await using sandbox = await createGitSandbox({});
+    await using _prepared = await prepareSwiftCheck(sandbox, 'swift/build', { 'Main.swift': SWIFT_VALUE_SOURCE });
+    using _build = fakeCommands().mockImplementation((_command, options) =>
+        Promise.resolve(
             buildProcessResult({
                 code: 1,
-                stderr: '/private/var/folders/project/Main.swift:4:2: error: Missing value\n/var/folders/project/Other.swift:5:3: error: Unknown name',
+                stderr: `${options.cwd}/Main.swift:4:2: error: Missing value from ${options.cwd}/Other.swift`,
             }),
         ),
     );
-    expect(await getBuiltInCheck('swift/build')(prepared.session, input)).toStrictEqual([
-        matchFields(PRIVATE_MAIN_FINDING),
-        matchFields(PRIVATE_OTHER_FINDING),
-    ]);
+    expect(await runSandboxCheck(sandbox.path, 'swift/build')).toStrictEqual([matchFields(COPIED_SOURCE_FINDING)]);
 });
 
 test('swift/build preserves replacement tokens in checkout paths when reporting copied source files', async () => {

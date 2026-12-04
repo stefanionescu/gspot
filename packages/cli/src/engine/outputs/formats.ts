@@ -53,6 +53,15 @@ export function listRootPrefixes(root: string): string[] {
     return [...prefixes].toSorted((first, second) => second.length - first.length);
 }
 
+/**
+Remove the prefixes that listRootPrefixes lists from a text, so each path of the root in it reads from the root.
+*/
+export function stripRootPrefixes(text: string, prefixes: readonly string[]): string {
+    let stripped = text;
+    for (const prefix of prefixes) stripped = stripped.replaceAll(prefix, '');
+    return stripped;
+}
+
 export const OUTPUT_FORMATS = {
     none: { parse: () => [], namesFiles: () => false, namesRules: () => false },
     json: {
@@ -97,8 +106,7 @@ export function parseOutput(check: ParsingCheck, stdout: string, stderr: string,
     });
     const prefixes = listRootPrefixes(posixRoot);
     return findings.map((finding) => {
-        let message = finding.message;
-        for (const prefix of prefixes) message = message.replaceAll(prefix, '');
+        const message = stripRootPrefixes(finding.message, prefixes);
         const formatted = {
             ...finding,
             message,
