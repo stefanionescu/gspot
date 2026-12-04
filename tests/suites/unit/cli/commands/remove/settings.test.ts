@@ -51,7 +51,7 @@ test('remove licenses deletes its table and its records and names the deleted ke
         'The legal review moved elsewhere.',
     ]);
     expect(result.code, result.stdout + result.stderr).toBe(0);
-    expect(result.stdout).toContain('Removed settings licenses.allowed, licenses.allowed_package.');
+    expect(result.stdout).toContain('Removed settings licenses.allowed and licenses.allowed_package.');
     const written = parse(await readFile(join(sandbox.path, 'gspot.toml'), 'utf8')) as TomlTable;
     expect(written['licenses']).toBeUndefined();
 });

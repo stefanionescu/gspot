@@ -4,7 +4,6 @@ import { isInScope } from '#cli/repository/scopes.ts';
 import { GSPOT_REMOVE } from '#cli/config/manifests.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
 import type { CommandResult } from '#cli/types/system.ts';
-import { formatNameState } from '#cli/system/text/messages.ts';
 import { buildSettingsFromTable } from '#cli/settings/parse.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
 import { validateReason } from '#cli/settings/validation/reasons.ts';
@@ -14,6 +13,7 @@ import { SCOPE_OPTION, REASON_OPTION } from '#cli/config/commands/help.ts';
 import { addScopeTable, removeUnknownKeys } from '#cli/settings/toml/edit.ts';
 import { REMOVAL_REASON_SUGGESTION } from '#cli/config/settings/validation.ts';
 import { listDetectedAdditions } from '#cli/repository/detection/proposals.ts';
+import { formatNameList, formatNameState } from '#cli/system/text/messages.ts';
 import { findRequirementChain, formatRequiredRemoval } from '#cli/manifests/select.ts';
 import type { ScopeFlags, RemoveOptions, CommandDefinition } from '#cli/types/commands.ts';
 
@@ -43,7 +43,7 @@ function removeUnusedSettings(table: TomlTable, scopePath: string): string {
         const keys = removeUnknownKeys(addScopeTable(table, written.scopePath), written.table, available);
         removed.push(...keys.map((key) => (written.scopePath === '' ? key : `${key} (scope ${written.scopePath})`)));
     }
-    return removed.length === 0 ? '' : ` Removed settings ${removed.join(', ')}.`;
+    return removed.length === 0 ? '' : ` Removed settings ${formatNameList(removed)}.`;
 }
 
 async function runRemoveCommand(options: RemoveOptions): Promise<CommandResult> {
