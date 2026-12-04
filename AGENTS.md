@@ -102,6 +102,7 @@ Do not edit the files that gspot writes. `gspot/generated-files` reports an edit
 - Keep the owner's descriptions word for word: the first sentence of `README.md`, and the `description` in
   `packages/cli/package.json`.
 - List every content page of `docs/` in the sidebar.
+- The docs site serves only the pages of the current version. Add no redirect from an old URL.
 
 ## Folders
 
