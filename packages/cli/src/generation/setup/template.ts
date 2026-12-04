@@ -3,7 +3,6 @@ import { resolve } from 'node:path';
 import { isTable } from '#cli/system/tables.ts';
 import { statSync, readFileSync } from 'node:fs';
 import { decodeUtf8 } from '#cli/system/files/reads.ts';
-import type { TomlTable } from '#cli/types/settings.ts';
 import { LEFT_OUT_NOTES } from '#cli/config/settings/file.ts';
 import { settingsSchema } from '#cli/schemas/settings/file.ts';
 import { buildSettingsFromTable } from '#cli/settings/parse.ts';
@@ -11,11 +10,12 @@ import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
 import { parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
-import { setKey, removeUnknownKeys } from '#cli/settings/toml/edit.ts';
+import type { TomlTable, IgnoreRecord } from '#cli/types/settings.ts';
 import type { ProposedConfigurations } from '#cli/types/repository.ts';
 import type { Template, LeftOutSetting } from '#cli/types/generation.ts';
 import { findSettingSchema, unwrapSchemaPipes } from '#cli/settings/lookup.ts';
 import { LOCAL_RECORDS, UNREAD_SETTING_NOTE } from '#cli/config/generation/setup.ts';
+import { setKey, removeUnknownKeys, removeUnselectedIgnores } from '#cli/settings/toml/edit.ts';
 import { formatSettingsIssue, formatSettingsErrors } from '#cli/settings/validation/messages.ts';
 import { listAlwaysSelected, selectConfigurations, listUnknownConfigurations } from '#cli/manifests/select.ts';
 
@@ -43,6 +43,13 @@ function findIgnoreNote(ignore: TomlTable, commandChecks: Set<unknown>): string 
     return commandChecks.has(ignore['check']) ? LEFT_OUT_NOTES.check : undefined;
 }
 
+function formatIgnoreKey(record: TomlTable): string {
+    return ['[[ignore]]', record['check'], record['rule']]
+        .filter((segment) => segment !== undefined)
+        .map(String)
+        .join(' ');
+}
+
 function splitIgnores(
     records: TomlTable[],
     commandChecks: Set<unknown>,
@@ -51,11 +58,7 @@ function splitIgnores(
     const kept = records.filter((record) => {
         const note = findIgnoreNote(record, commandChecks);
         if (note === undefined) return true;
-        const key = ['[[ignore]]', record['check'], record['rule']]
-            .filter((segment) => segment !== undefined)
-            .map(String)
-            .join(' ');
-        leftOut.push({ key, note });
+        leftOut.push({ key: formatIgnoreKey(record), note });
         return false;
     });
     return { kept, leftOut };
@@ -117,22 +120,25 @@ function readTemplateBytes(file: string, cwd: string): Buffer {
     }
 }
 
+/**
+Leave out the settings that no selected configuration reads, and the ignores of the checks that no scope selects, which
+settings validation refuses or gspot/unmatched-paths reports.
+*/
 export function leaveOutUnreadSettings(template: Template, configurations: ProposedConfigurations): Template {
-    const offered = buildAvailableSettings(
-        selectConfigurations([
-            ...configurations.rootNames,
-            ...configurations.scopeConfigurations.values().toArray().flat(),
-            ...listAlwaysSelected(),
-        ]),
-        'basic',
-    );
+    const selected = selectConfigurations([
+        ...configurations.rootNames,
+        ...configurations.scopeConfigurations.values().toArray().flat(),
+        ...listAlwaysSelected(),
+    ]);
     const table = structuredClone(template.table);
     const written = buildSettingsFromTable(table);
-    const unread = removeUnknownKeys(table, written, offered);
+    const unread = removeUnknownKeys(table, written, buildAvailableSettings(selected, 'basic'));
+    const ignores = removeUnselectedIgnores(table, [{ configurations: selected }]);
+    const keys = [...unread, ...ignores.map(({ index }) => formatIgnoreKey(written.ignore[index] as IgnoreRecord))];
     return {
         ...template,
         table,
-        leftOut: [...template.leftOut, ...unread.map((key) => ({ key, note: UNREAD_SETTING_NOTE }))],
+        leftOut: [...template.leftOut, ...keys.map((key) => ({ key, note: UNREAD_SETTING_NOTE }))],
     };
 }
 

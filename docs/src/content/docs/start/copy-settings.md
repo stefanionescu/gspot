@@ -24,6 +24,8 @@ The plan lists under `left out of <file>` each setting that fits only the other 
 - `ci.enabled` and `ci.provider`, because CI stays off until you turn it on
 - settings of a configuration that the new repository does not select, such as `licenses.allowed`, with the note
   `no selected configuration reads it`. To keep one, run `gspot add licenses`, then set it again with `gspot set`
+- the ignores of the checks of such a configuration, with the same note. To keep one, run `gspot add` with the
+  configuration, then write the ignore again with `gspot ignore`
 
 When the new repository has code, init takes the indentation, line width, and quotes from it: from its own Prettier,
 EditorConfig, or Ruff file, or else from the Prettier defaults. The `[format]` table of the file sets only the other

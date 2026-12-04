@@ -9,6 +9,7 @@ import * as installers from '#cli/tools/installers/install.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { EMPTY_TOOL_INSTALL } from '#tests/config/setup/sandboxes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { UNSELECTED_IGNORE_TEMPLATE } from '#tests/config/commands/setup.ts';
 import { runGspot, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
 
 const TEAM_TEMPLATE = `# gspot settings for this repository. Change them with gspot set, unset, add, remove, ignore, and unignore.
@@ -200,6 +201,21 @@ rules = ["ANN"]
     expect(written).not.toHaveProperty('licenses');
     expect(written).not.toHaveProperty('tools');
     expect(written['limits']).toStrictEqual({ max_file_lines: 250 });
+});
+
+test('init --from lists an ignore of a check that no scope selects, and writes the other ignores', async () => {
+    using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
+    const { template, ignores, leftOut } = UNSELECTED_IGNORE_TEMPLATE;
+    await using team = await testdir({ 'gspot.toml': template });
+    await using sandbox = await createGitSandbox({});
+    const result = await runGspot(sandbox.path, ['init', '--from', join(team.path, 'gspot.toml'), '--json']);
+    expect(result.code, result.stdout + result.stderr).toBe(0);
+    const { plan } = JSON.parse(result.stdout) as {
+        plan: { from: { leftOutSettings: Array<{ key: string; note: string }> } };
+    };
+    expect(plan.from.leftOutSettings).toStrictEqual([...leftOut]);
+    const written = parseTomlFile('gspot.toml', await readFile(join(sandbox.path, 'gspot.toml'), 'utf8'));
+    expect(written['ignore']).toStrictEqual([...ignores]);
 });
 
 test('init --from keeps a setting of a configuration that the new repository selects by its files', async () => {

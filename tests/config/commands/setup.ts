@@ -8,6 +8,22 @@ export const HOOKS_PATH_CASES = [
 ] as const;
 export const HOOK_NAMED_SOURCE = 'export function useThing() { return true; }\n';
 
+// init template
+export const UNSELECTED_IGNORE_TEMPLATE = {
+    template: `configurations = ["markdown"]
+
+[[ignore]]
+check = "sql/sqlfluff"
+reason = "The dumps keep their spacing."
+
+[[ignore]]
+check = "markdown/markdownlint"
+reason = "The notes keep their upstream style."
+`,
+    ignores: [{ check: 'markdown/markdownlint', reason: 'The notes keep their upstream style.' }],
+    leftOut: [{ key: '[[ignore]] sql/sqlfluff', note: 'no selected configuration reads it' }],
+} as const;
+
 // scan report
 export const SCAN_RUN_REPORT: RunReport = {
     comparison: null,
