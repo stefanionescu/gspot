@@ -58,6 +58,17 @@ function buildActionPin({ name, sha, version }: ActionPin): Scalar {
     return node;
 }
 
+function buildActionSteps(): Array<Record<string, unknown>> {
+    return [
+        { name: CI_STEP_NAMES.checkout, uses: buildActionPin(CI_PINS.actions.checkout), with: CHECKOUT_OPTIONS },
+        {
+            name: CI_STEP_NAMES.mise,
+            uses: buildActionPin(CI_PINS.actions.mise),
+            with: { version: CI_PINS.mise.version, cache: false },
+        },
+    ];
+}
+
 function buildGspotTools(pipeline: Pipeline): string {
     const { packageManager } = pipeline;
     const tools = [pipeline.node, `npm:${cliPackage.name}[allow_low_downloads=true]@${pipeline.version}`];
@@ -96,12 +107,7 @@ function buildJob(
     const machine = CI_PINS.githubRunners[platform];
     const tools = buildGspotTools(pipeline);
     return buildGithubJob(platform === 'linux' ? pipeline.linuxRunner : machine.label, [
-        { name: CI_STEP_NAMES.checkout, uses: buildActionPin(CI_PINS.actions.checkout), with: CHECKOUT_OPTIONS },
-        {
-            name: CI_STEP_NAMES.mise,
-            uses: buildActionPin(CI_PINS.actions.mise),
-            with: { version: CI_PINS.mise.version, cache: false },
-        },
+        ...buildActionSteps(),
         { name: CI_STEP_NAMES.gspot, run: `mise install ${tools}\nmise bin-paths ${tools} >> "$GITHUB_PATH"` },
         ...(pipeline.setupCommand === undefined
             ? []
@@ -208,8 +214,7 @@ function listInstallLines({ clone }: SetupReference, diffLines: readonly string[
 
 function buildGithubWorkflowExample(setup: SetupReference): string {
     const steps = [
-        { uses: buildActionPin(CI_PINS.actions.checkout), with: CHECKOUT_OPTIONS },
-        { uses: buildActionPin(CI_PINS.actions.mise), with: { version: CI_PINS.mise.version } },
+        ...buildActionSteps(),
         { run: `${listInstallLines(setup, CI_DIFF_LINES.github).join('\n')}\n` },
         ...listExampleCommands(setup).map((jobCommand) => buildCheckStep(jobCommand, jobCommand.command)),
     ];
