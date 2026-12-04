@@ -1,5 +1,3 @@
-import { INSTALLED_DEPENDENCY_SECTIONS } from '#cli/config/parsers/projects.ts';
-
 // checks
 export const DEPENDENCY_RULES = {
     packageManagerPin: 'package-manager-pin',
@@ -22,7 +20,6 @@ export const LOCKFILE_UPDATE_COMMANDS = {
     'pnpm-lock.yaml': 'pnpm install',
 } as const;
 export const NPM_TOOL_PREFIX = 'npm:';
-export const STALE_LOCKFILE_SECTIONS = [...INSTALLED_DEPENDENCY_SECTIONS, 'peerDependencies'] as const;
 export const UNBUNDLED_PACKAGE_MANAGERS: readonly string[] = ['pnpm', 'yarn', 'bun'];
 
 // generated config

@@ -257,6 +257,13 @@ export const HASH_FORMATS = [
 export const INDEX_PATH = 'folder/a\n"é.sql';
 export const NTFS_PROTECTION_OFF = ['-c', 'core.protectNTFS=false'] as const;
 
+// start runner
+export const OPTIONAL_CLI_PIN = {
+    files: { 'package.json': '{"optionalDependencies":{"@gspothq/cli":"0.0.0-test"}}' },
+    specifier: '0.0.0-test',
+    runner: 'npm',
+} as const;
+
 // tracked source
 export const TRACKED_SOURCE = {
     kind: 'source' as const,

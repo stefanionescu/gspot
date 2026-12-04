@@ -11,6 +11,7 @@ import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { parseFileFields } from '#cli/parsers/validation.ts';
 import { parseYamlDocuments } from '#cli/parsers/formats/yaml.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
+import { listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 
 import {
     bunLockfileSchema,
@@ -18,6 +19,7 @@ import {
     yarnPackageSchema,
     pnpmLockfileSchema,
     yarnLockfileSchema,
+    importerSectionsSchema,
     dependencySectionsSchema,
 } from '#cli/schemas/parsers.ts';
 import {
@@ -30,12 +32,12 @@ import {
     JAVASCRIPT_LOCKFILES,
     YARN_CLASSIC_PROPERTY,
     type IMPORTER_LOCKFILES,
-    INSTALLED_DEPENDENCY_SECTIONS,
 } from '#cli/config/parsers/projects.ts';
 
 function parseNpmVersions(path: string, text: string, folder: string): Map<string, string> {
     const { packages } = parseJsonFile(path, text, npmLockfileSchema);
-    const specifiers = listSpecifiers(packages[folder]);
+    const sections = importerSectionsSchema.parse(packages[folder]);
+    const specifiers = listSpecifiers(listInstalledDependencies(sections));
     return new Map(
         specifiers.keys().flatMap((name): Array<[string, string]> => {
             const version = listEnclosingFolders(folder)
@@ -48,10 +50,10 @@ function parseNpmVersions(path: string, text: string, folder: string): Map<strin
 
 function parseBunVersions(path: string, text: string, folder: string): Map<string, string> {
     const lockfile = parseJsonFile(path, text, bunLockfileSchema);
-    const workspace = lockfile.workspaces[folder];
-    const importer = isTable(workspace) && typeof workspace['name'] === 'string' ? workspace['name'] : folder;
+    const sections = importerSectionsSchema.parse(lockfile.workspaces[folder]);
+    const importer = typeof sections['name'] === 'string' ? sections['name'] : folder;
     return new Map(
-        listSpecifiers(workspace)
+        listSpecifiers(listInstalledDependencies(sections))
             .keys()
             .flatMap((name): Array<[string, string]> => {
                 const identity = (lockfile.packages[posix.join(importer, name)] ?? lockfile.packages[name])?.[0];
@@ -63,16 +65,11 @@ function parseBunVersions(path: string, text: string, folder: string): Map<strin
 
 function parsePnpmVersions(path: string, text: string, folder: string): Map<string, string> {
     const { importers } = parseFileFields(path, parsePnpmProjectLock(path, text), pnpmLockfileSchema);
-    const workspace = dependencySectionsSchema.safeParse(importers[folder === '' ? PNPM_ROOT_IMPORTER : folder]);
-    if (!workspace.success) return new Map();
+    const sections = importerSectionsSchema.parse(importers[folder === '' ? PNPM_ROOT_IMPORTER : folder]);
     return new Map(
-        INSTALLED_DEPENDENCY_SECTIONS.flatMap((section) => {
-            const dependencies = workspace.data[section];
-            if (dependencies === undefined) return [];
-            return Object.entries(dependencies).flatMap(([name, locked]): Array<[string, string]> => {
-                const version = isTable(locked) ? locked['version'] : locked;
-                return typeof version === 'string' ? [[name, version.split(PNPM_PEER_START, 1).join('')]] : [];
-            });
+        Object.entries(listInstalledDependencies(sections)).flatMap(([name, locked]): Array<[string, string]> => {
+            const version = isTable(locked) ? locked['version'] : locked;
+            return typeof version === 'string' ? [[name, version.split(PNPM_PEER_START, 1).join('')]] : [];
         }),
     );
 }
@@ -152,22 +149,8 @@ export function parsePnpmProjectLock(path: string, text: string): unknown {
     );
 }
 
-export function listSpecifiers(
-    workspace: unknown,
-    sections: ReadonlyArray<
-        (typeof INSTALLED_DEPENDENCY_SECTIONS)[number] | 'peerDependencies'
-    > = INSTALLED_DEPENDENCY_SECTIONS,
-): Map<string, string> {
-    const parsed = dependencySectionsSchema.safeParse(workspace);
-    if (!parsed.success) return new Map();
-    return new Map(
-        sections.flatMap((section) => {
-            const dependencies = parsed.data[section];
-            return dependencies === undefined
-                ? []
-                : Object.entries(dependencies).flatMap((dependency) => parseSpecifier(dependency));
-        }),
-    );
+export function listSpecifiers(dependencies: Readonly<Record<string, unknown>>): Map<string, string> {
+    return new Map(Object.entries(dependencies).flatMap((dependency) => parseSpecifier(dependency)));
 }
 
 export const SPECIFIER_PARSERS: Readonly<
@@ -217,7 +200,9 @@ export function readLockedVersions(cache: RunCache, folder: string): Map<string,
             const specifiers =
                 content === undefined
                     ? new Map<string, string>()
-                    : listSpecifiers(parseJsonFile(manifest, content, dependencySectionsSchema));
+                    : listSpecifiers(
+                          listInstalledDependencies(parseJsonFile(manifest, content, dependencySectionsSchema)),
+                      );
             return parseYarnVersions(path, text, specifiers);
         },
     };

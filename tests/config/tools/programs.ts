@@ -50,10 +50,12 @@ export const PROJECT_TOOL_HELP = {
         'pnpm-lock.yaml': '',
         'package.json': '{"packageManager":"pnpm@10.0.0"}',
         'app/package.json': '{"devDependencies":{"vitest":"4.0.0"}}',
+        'lib/package.json': '{"optionalDependencies":{"vitest":"4.0.0"}}',
     },
     helps: {
         '': 'Run pnpm add --save-dev --save-exact vitest.',
         app: 'Install the project dependencies first: node_modules is missing in app.',
+        lib: 'Install the project dependencies first: node_modules is missing in lib.',
     },
 } as const;
 

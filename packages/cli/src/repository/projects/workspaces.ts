@@ -14,10 +14,10 @@ import { isInScope, joinScope } from '#cli/repository/scopes.ts';
 import { listMatchingPaths } from '#cli/system/files/folders.ts';
 import { workspaceGlobsSchema } from '#cli/schemas/repository.ts';
 import { join, posix, dirname, resolve, relative } from 'node:path';
-import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { readText, findContainedPath } from '#cli/system/files/reads.ts';
 import { PnpmTool, RushTool, LernaTool, InvalidMonorepoError } from '@manypkg/tools';
 import { listSourceFiles, readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
+import { readPackageJson, listAllDependencies } from '#cli/parsers/projects/dependencies.ts';
 import { RUSH_FILE, LERNA_FILE, PNPM_WORKSPACE_FILE } from '#cli/config/repository/projects.ts';
 import { convertToPosixPath, extractParentFolder, listEnclosingFolders } from '#cli/system/paths.ts';
 
@@ -142,12 +142,7 @@ export function listWorkspaceSources(cache: RunCache, scopePath: string, files: 
                     'filesystem',
                     `The workspace package.json is missing: ${posix.join(folder, PACKAGE_JSON)}`,
                 );
-            const names = Object.keys({
-                ...packageJson.dependencies,
-                ...packageJson.devDependencies,
-                ...packageJson.peerDependencies,
-                ...packageJson.optionalDependencies,
-            });
+            const names = Object.keys(listAllDependencies(packageJson));
             const sources = listWorkspaceImportFolders(cache, folder, ordered);
             const dependencies = [...packages]
                 .filter(([, dependency]) => dependency?.name !== undefined && names.includes(dependency.name))

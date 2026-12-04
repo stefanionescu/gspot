@@ -1,9 +1,9 @@
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import cliPackage from '#cli-package' with { type: 'json' };
-import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { LOCKFILES, PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import type { StartRunner, SetupReference } from '#cli/types/repository.ts';
+import { readPackageJson, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 import { detectPackageManager, buildFrozenInstallArguments } from '#cli/repository/projects/package-manager.ts';
 
 import {
@@ -17,9 +17,8 @@ import {
 } from '#cli/config/repository/projects.ts';
 
 export function readCliSpecifier(root: string): string | undefined {
-    const { name } = cliPackage;
     const manifest = readPackageJson(root, PACKAGE_JSON);
-    return manifest?.devDependencies?.[name] ?? manifest?.dependencies?.[name];
+    return manifest === undefined ? undefined : listInstalledDependencies(manifest)[cliPackage.name];
 }
 
 /**

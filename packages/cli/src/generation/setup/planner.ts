@@ -22,7 +22,6 @@ import { listSelectedConfigurations } from '#cli/settings/scopes.ts';
 import { buildStartRunner } from '#cli/repository/projects/runner.ts';
 import { openSession, listSessionFiles } from '#cli/engine/session.ts';
 import { readCarryover } from '#cli/generation/setup/carryover/read.ts';
-import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { listCrlfIndexPaths } from '#cli/repository/revisions/files.ts';
 import { readPrettierScripts } from '#cli/generation/setup/format/prettier.ts';
 import { CODE_LANGUAGES } from '#cli/config/configurations/javascript/projects.ts';
@@ -31,6 +30,7 @@ import { selectProposedConfigurations } from '#cli/repository/detection/proposal
 import { buildInitSettings, buildSettingsDraft } from '#cli/generation/setup/settings.ts';
 import { readGspotPin, writeMisePin, writePackagePin } from '#cli/repository/projects/pin.ts';
 import { listLintCommands, listOtherFormatScripts } from '#cli/repository/setup/lint-commands.ts';
+import { readPackageJson, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 import { readConflictingConfigs, deleteConflictingConfigs } from '#cli/generation/setup/conflicts.ts';
 
 import type {
@@ -55,7 +55,7 @@ function choosePin(
     const manifest = readPackageJson(root, PACKAGE_JSON);
     const hasManifest =
         manifest !== undefined &&
-        (Object.keys({ ...manifest.dependencies, ...manifest.devDependencies }).length > 0 ||
+        (Object.keys(listInstalledDependencies(manifest)).length > 0 ||
             repository.files.some(({ tags }) => CODE_LANGUAGES.some((tag) => tags.includes(tag))));
     const runner = hasManifest ? detectPackageManager(root, []).name : 'mise';
     return { startRunner: buildStartRunner(runner, root), pinPath: hasManifest ? PACKAGE_JSON : MISE_CONFIG_FILE };

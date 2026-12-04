@@ -9,13 +9,14 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { findText, readText } from '#cli/system/files/reads.ts';
 import { parseCheckedFile } from '#cli/configurations/syntax.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
+import { importerSectionsSchema } from '#cli/schemas/parsers.ts';
 import { MISE_FILES } from '#cli/config/configurations/general.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { getMiseToolVersion } from '#cli/repository/projects/pin.ts';
-import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { listWorkspaceFolders } from '#cli/repository/projects/workspaces.ts';
 import { findWrittenPackageManager } from '#cli/repository/projects/package-manager.ts';
+import { readPackageJson, listAllDependencies, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 
 import {
     LOCKFILE_EXPLANATIONS,
@@ -39,7 +40,6 @@ import {
     DEPENDENCY_RULES,
     DOWNLOAD_PROTOCOLS,
     LOCKFILE_KEY_SUFFIX,
-    STALE_LOCKFILE_SECTIONS,
     LOCKFILE_UPDATE_COMMANDS,
     UNBUNDLED_PACKAGE_MANAGERS,
 } from '#cli/config/configurations/dependencies.ts';
@@ -216,17 +216,18 @@ function checkStaleLockfile(session: Session, planned: PlannedCheck): CheckFindi
     const packageJsonPath = posix.join(folder, PACKAGE_JSON);
     const found = findNearestLockfile(session.cache, folder, IMPORTER_LOCKFILES);
     if (found === undefined) return [];
-    const sections =
-        found.lockfile === 'pnpm-lock.yaml'
-            ? STALE_LOCKFILE_SECTIONS.filter((section) => section !== 'peerDependencies')
-            : STALE_LOCKFILE_SECTIONS;
+    // A pnpm importer lists no peer dependencies, so neither side counts them.
+    const listDependencies = found.lockfile === 'pnpm-lock.yaml' ? listInstalledDependencies : listAllDependencies;
     const manifest = readPackageJson(session.cache, packageJsonPath);
     if (manifest === undefined) return [];
-    const specifiers = listSpecifiers(manifest, sections);
+    const specifiers = listSpecifiers(listDependencies(manifest));
     const relative = posix.relative(found.base, folder);
     let locked = new Map(
         SPECIFIER_PARSERS[found.lockfile](posix.join(found.base, found.lockfile), found.text).map(
-            ([key, workspace]) => [key === PNPM_ROOT_IMPORTER ? '' : key, listSpecifiers(workspace, sections)],
+            ([key, workspace]): [string, Map<string, string>] => {
+                const sections = importerSectionsSchema.parse(workspace);
+                return [key === PNPM_ROOT_IMPORTER ? '' : key, listSpecifiers(listDependencies(sections))];
+            },
         ),
     ).get(relative);
     if (locked === undefined) {

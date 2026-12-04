@@ -1,6 +1,7 @@
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { STYLELINT_PACKAGE_JSON } from '#tests/config/setup/configurations.ts';
 
+// config conflicts
 export const INVALID_CSS = `a {
     invalid-property: 1;
 }
@@ -57,5 +58,19 @@ export const STYLELINT_REPLACEMENT_CASES = [
         initArguments: ['--configurations', 'css'],
         changed: [],
         unchangedFiles: [{ path: 'package.json', text: '{"private":true,"type":"module"}' }],
+    },
+] as const;
+
+// init pin
+export const INIT_PIN_CASES = [
+    {
+        name: 'a package.json with no dependency and no script file',
+        files: { 'package.json': '{"name":"scripts","bin":{"run":"run.sh"}}\n', 'run.sh': '#!/bin/sh\nexit 0\n' },
+        pinPath: 'mise.toml',
+    },
+    {
+        name: 'a package.json with only optional dependencies',
+        files: { 'package.json': '{"name":"scripts","optionalDependencies":{"fsevents":"2.3.3"}}\n' },
+        pinPath: 'package.json',
     },
 ] as const;

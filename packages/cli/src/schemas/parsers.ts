@@ -98,6 +98,8 @@ export const dependencySectionsSchema = z.looseObject({
     optionalDependencies: z.record(z.string(), z.unknown()).optional(),
 });
 
+export const importerSectionsSchema = dependencySectionsSchema.catch({});
+
 const npmPackageSchema = z.looseObject({
     version: z.string().optional(),
 });

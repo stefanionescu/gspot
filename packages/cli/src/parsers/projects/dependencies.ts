@@ -15,6 +15,7 @@ import type {
     Dependencies,
     DependencyFile,
     PythonDependency,
+    DependencySections,
     DependencyFileParser,
 } from '#cli/types/parsers.ts';
 import {
@@ -32,6 +33,7 @@ import {
     JAVASCRIPT_RUNTIMES,
     REQUIREMENT_NAME_END,
     PYTHON_NAME_SEPARATORS,
+    INSTALLED_DEPENDENCY_SECTIONS,
 } from '#cli/config/parsers/projects.ts';
 
 function parseRequirementName(requirement: string): string | undefined {
@@ -101,28 +103,6 @@ function detectPackageRuntimes(path: string, packageJson: PackageJson): Record<s
     return runtimes;
 }
 
-function parsePackageJson(path: string, text: string): DependencyFile {
-    const parsed = parseJsonFile(path, text, packageJsonSchema);
-    const installed: Dependencies = {
-        ...parsed.dependencies,
-        ...parsed.devDependencies,
-        ...parsed.optionalDependencies,
-    };
-    const dependencies: Dependencies = {
-        ...installed,
-        ...parsed.peerDependencies,
-    };
-    return {
-        path,
-        kind: PACKAGE_JSON,
-        dependencies,
-        installed,
-        runtimes: detectPackageRuntimes(path, parsed),
-        ...(parsed.scripts !== undefined && { scripts: Object.values(parsed.scripts) }),
-        ...(parsed.type !== undefined && { moduleType: parsed.type }),
-    };
-}
-
 function parsePipfile(path: string, text: string): DependencyFile {
     const parsed = parseTomlFile(path, text, pipfileSchema);
     const dependencies = convertPythonDependencies(
@@ -187,6 +167,27 @@ export function parseRequirements(path: string, text: string): DependencyFile {
     };
 }
 
+/**
+Merge by name the dependencies of a package.json or of a lockfile importer that the package manager installs into the
+project.
+*/
+export function listInstalledDependencies<Value>(manifest: DependencySections<Value>): Record<string, Value> {
+    return Object.fromEntries(
+        INSTALLED_DEPENDENCY_SECTIONS.flatMap((section) => {
+            const dependencies = manifest[section];
+            return dependencies === undefined ? [] : Object.entries(dependencies);
+        }),
+    );
+}
+
+/**
+Merge by name every dependency of a package.json or of a lockfile importer: the installed ones, then the peer
+dependencies.
+*/
+export function listAllDependencies<Value>(manifest: DependencySections<Value>): Record<string, Value> {
+    return { ...listInstalledDependencies(manifest), ...manifest.peerDependencies };
+}
+
 export function readPackageJson(source: string | RunCache, path: string): PackageJson | undefined {
     const text = findText(source, path);
     return text === undefined ? undefined : parseJsonFile(path, text, packageJsonSchema);
@@ -194,7 +195,21 @@ export function readPackageJson(source: string | RunCache, path: string): Packag
 
 export const DEPENDENCY_FILE_PARSERS: ReadonlyMap<string, DependencyFileParser> = new Map<string, DependencyFileParser>(
     [
-        [PACKAGE_JSON, parsePackageJson],
+        [
+            PACKAGE_JSON,
+            (path, text) => {
+                const parsed = parseJsonFile(path, text, packageJsonSchema);
+                return {
+                    path,
+                    kind: PACKAGE_JSON,
+                    dependencies: listAllDependencies(parsed),
+                    installed: listInstalledDependencies(parsed),
+                    runtimes: detectPackageRuntimes(path, parsed),
+                    ...(parsed.scripts !== undefined && { scripts: Object.values(parsed.scripts) }),
+                    ...(parsed.type !== undefined && { moduleType: parsed.type }),
+                };
+            },
+        ],
         [PYPROJECT_TOML, parsePyproject],
         [PACKAGE_SWIFT, parseSwiftPackage],
         [PIPFILE, parsePipfile],

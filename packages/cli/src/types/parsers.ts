@@ -14,6 +14,7 @@ import type {
     tsconfigSchema,
     pyprojectSchema,
     packageJsonSchema,
+    dependencySectionsSchema,
 } from '#cli/schemas/parsers.ts';
 
 export type TrapScript = {
@@ -273,6 +274,10 @@ export type TomlCommentMove = { source: TomlAnchoredComment; found: TomlAnchored
 export type PackageJson = z.infer<typeof packageJsonSchema>;
 
 export type Dependencies = Record<string, string>;
+
+export type DependencySections<Value> = {
+    [Section in keyof typeof dependencySectionsSchema.shape]?: Record<string, Value> | undefined;
+};
 
 export type DependencyFile = {
     path: string;

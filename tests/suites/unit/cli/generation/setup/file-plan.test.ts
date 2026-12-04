@@ -5,6 +5,7 @@ import { symlink, readFile } from 'node:fs/promises';
 import { parseSettings } from '#cli/settings/parse.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { planInit } from '#cli/generation/setup/planner.ts';
+import { INIT_PIN_CASES } from '#tests/config/generation/setup.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { planSandboxInit, applySandboxInit } from '#tests/setup/cli/commands.ts';
@@ -102,15 +103,11 @@ test('init lists your .editorconfig under write and not under delete when the ge
     expect(await readFile(join(sandbox.path, '.editorconfig'), 'utf8')).not.toBe(authored);
 });
 
-test('init pins gspot in mise.toml for a package.json with no dependency and no script file', async () => {
-    const manifest = '{"name":"scripts","bin":{"run":"run.sh"}}\n';
-    await using sandbox = await testdir({ 'package.json': manifest, 'run.sh': '#!/bin/sh\nexit 0\n' });
+test.each([...INIT_PIN_CASES])('init pins gspot in $pinPath for $name', async ({ files, pinPath }) => {
+    await using sandbox = await testdir(files);
     const { plan } = await planSandboxInit(sandbox.path);
-    expect(plan.change).toContainEqual({
-        path: 'mise.toml',
-        note: expect.stringContaining(cliPackage.version) as string,
-    });
-    expect(plan.change.map(({ path }) => path)).not.toContain('package.json');
+    const pins = plan.change.filter(({ note }) => note.includes(cliPackage.version));
+    expect(pins.map(({ path }) => path)).toStrictEqual([pinPath]);
 });
 
 test('init distinguishes named, required and always selected configurations', async () => {
