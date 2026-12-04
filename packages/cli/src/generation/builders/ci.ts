@@ -283,8 +283,7 @@ export function buildCiReference(setups: readonly SetupReference[]): CiReference
             ...GITLAB_CACHE,
             key: { files: [GSPOT_PATHS.miseProject, setup.lockfile ?? MISE_CONFIG_FILE] },
         };
-        // test is the stage that GitLab gives a job that names none.
-        const gitlab = formatGitlabJob({ tools: [], install, checks, stage: 'test', cache });
+        const gitlab = formatGitlabJob({ tools: [], install, checks, cache });
         const github = buildGithubWorkflowExample(setup, commands);
         return { label: setup.label, steps: [...install, ...checks].join('\n'), github, gitlab };
     });

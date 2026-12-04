@@ -93,7 +93,7 @@ export type GitlabJob = {
     tools: readonly string[];
     install: readonly string[];
     checks: readonly string[];
-    stage: string;
+    stage?: string;
     cache: { key: { files: readonly string[] }; paths: readonly string[] };
 };
 
