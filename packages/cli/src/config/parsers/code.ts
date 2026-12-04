@@ -66,7 +66,7 @@ export const BLOCK_COMMENT_END = /\*\/\s*$/u;
 export const COMMENT_NODES = ['comment', 'multiline_comment'] as const;
 export const HTML_ALTERNATE_COMMENT_END = '--!>';
 export const HTML_COMMENT_END = /--!?>\s*$/u;
-export const MDX_COMMENT = /\{\/\*[\s\S]*?\*\/\}/gu;
+export const MDX_COMMENT = /\{\/\*(?:(?!\*\/)[\s\S])*\*\/\}/gu;
 export const MDX_ESM = /^(?:import|export) [\s\S]*?(?=\n[ \t]*\n|$)/gmu;
 export const YAML_SCALAR_TOKENS: ReadonlySet<string> = new Set(['doc-mode', 'flow-error-end', 'scalar']);
 

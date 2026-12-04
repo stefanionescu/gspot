@@ -100,6 +100,16 @@ Text.
         [],
     ],
     [
+        'MDX expression that holds a comment and code',
+        'page.mdx',
+        `<p>{/* marker: Literal sample text. */ count}</p>
+
+{/* marker: Required interface. */}
+`,
+        3,
+        [],
+    ],
+    [
         'Markdown line after an emoji',
         'source.md',
         `Example 😀

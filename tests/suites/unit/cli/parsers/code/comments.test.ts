@@ -5,7 +5,7 @@ import { COMMENT_BOUNDARIES, COMPONENT_SCRIPT_COMMENTS } from '#tests/config/par
 async function listMarkedLines(path: string, source: string, tags: readonly string[]): Promise<number[]> {
     const comments = await parseComments(path, source, tags);
     return comments
-        .filter((comment) => /^(?:\/\/|#|--|<!--) ?marker:/u.test(stripCommentEnd(comment.text)))
+        .filter((comment) => /^(?:\/\/|\/\*|#|--|<!--) ?marker:/u.test(stripCommentEnd(comment.text)))
         .map((comment) => comment.line);
 }
 
