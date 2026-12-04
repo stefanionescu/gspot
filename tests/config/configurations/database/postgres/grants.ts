@@ -18,6 +18,14 @@ export const CALLER_GRANT_CASES = [
         findings: [],
     },
     {
+        name: 'a revoke from PUBLIC that spells the argument type of the function another way',
+        migrations: [
+            "CREATE FUNCTION app.rank(p integer) RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$ SELECT 1 $$;\n",
+            'REVOKE EXECUTE ON FUNCTION app.rank(int4) FROM PUBLIC;\n',
+        ],
+        findings: [],
+    },
+    {
         name: 'a revoke from PUBLIC on every function of the schema',
         migrations: [DEFINER_PROMOTE_SQL, 'REVOKE ALL ON ALL FUNCTIONS IN SCHEMA app FROM PUBLIC;\n'],
         findings: [],
@@ -48,11 +56,6 @@ export const CALLER_GRANT_CASES = [
             "CREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$ BEGIN RETURN NEW; END $$;\nGRANT EXECUTE ON FUNCTION app.touch() TO CURRENT_USER;\n",
         ],
         findings: [{ file: 'migrations/1_change.sql', line: 2, rule: 'trigger-execute-grant' }],
-    },
-    {
-        name: 'a SECURITY DEFINER function that a later migration renames',
-        migrations: [DEFINER_PROMOTE_SQL, 'ALTER FUNCTION app.promote(uuid) RENAME TO elevate;\n'],
-        findings: [{ file: 'migrations/1_change.sql', line: 1, rule: 'public-execute' }],
     },
     {
         name: 'a SECURITY DEFINER function that a later migration renames, then revokes from PUBLIC',
@@ -149,3 +152,18 @@ export const PUBLIC_LEVEL_CASES = [
         findings: [],
     },
 ] as const;
+export const RENAMED_DEFINER_GRANTS = {
+    files: {
+        'migrations/1_change.sql': DEFINER_PROMOTE_SQL,
+        'migrations/2_change.sql': 'ALTER FUNCTION app.promote(uuid) RENAME TO elevate;\n',
+    },
+    findings: [
+        {
+            file: 'migrations/1_change.sql',
+            line: 1,
+            rule: 'public-execute',
+            message:
+                'PUBLIC can run app.elevate, a SECURITY DEFINER function. Revoke EXECUTE from PUBLIC, then grant it to the roles that call it.',
+        },
+    ],
+};

@@ -8,6 +8,7 @@ import {
     CALLER_GRANT_CASES,
     CHILD_SCOPE_GRANTS,
     GRANT_ALL_STATEMENTS,
+    RENAMED_DEFINER_GRANTS,
 } from '#tests/config/configurations/database/postgres/grants.ts';
 
 test('grants reports GRANT ALL in both direct and default privileges', async () => {
@@ -39,6 +40,17 @@ test.each([...CALLER_GRANT_CASES])('grants with $name', async ({ migrations, fin
     });
     const findings = await runSandboxCheck(sandbox.path, 'postgres/grants');
     expect(findings.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual([...expected]);
+});
+
+test('grants name a SECURITY DEFINER function by the name that a later migration gives it', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres']),
+        ...RENAMED_DEFINER_GRANTS.files,
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'postgres/grants');
+    expect(findings.map(({ file, line, rule, message }) => ({ file, line, rule, message }))).toStrictEqual(
+        RENAMED_DEFINER_GRANTS.findings,
+    );
 });
 
 test.each([...PUBLIC_LEVEL_CASES])('grants with $name', async ({ level, migrations, findings: expected }) => {
