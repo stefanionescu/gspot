@@ -33,7 +33,7 @@ function assertRemovable(names: string[], kept: string[]): void {
     }
 }
 
-function removeUnusedSettings(table: TomlTable, scopePath: string): string {
+function removeUnreadSettings(table: TomlTable, scopePath: string): string {
     const edited = buildSettingsFromTable(table);
     const removed: string[] = [];
     const affected = listSettingsTables(edited).filter((written) => isInScope(written.scopePath, scopePath));
@@ -71,7 +71,7 @@ async function runRemoveCommand(options: RemoveOptions): Promise<CommandResult> 
     const unchanged = options.configurations.filter((name) => !selected.includes(name));
     const summary =
         formatConfigurationChange({ action: 'Removed', changed: removed, where, unchanged, state: 'not selected' }) +
-        removeUnusedSettings(file.table, scopePath);
+        removeUnreadSettings(file.table, scopePath);
     return writeSettingsEdit(context, { summary });
 }
 
