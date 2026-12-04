@@ -1,6 +1,11 @@
 import { test, expect } from 'bun:test';
+import { openSession } from '#cli/engine/session.ts';
+import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import type { CheckResult } from '#cli/types/engine/run.ts';
-import { mergeCheckResults, restoreCommandPaths } from '#cli/engine/results.ts';
+import { buildCheckSession } from '#cli/engine/run/checks.ts';
+import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { mergeCheckResults, keepListedFindings, restoreCommandPaths } from '#cli/engine/results.ts';
 
 test('a result from a copy names repository paths in its command and its note', () => {
     const base: CheckResult = {
@@ -38,4 +43,32 @@ test('merged runs that overlap report the wall time from the first start to the 
     const merged = mergeCheckResults(mergeCheckResults(base, first), second);
     expect(merged.duration).toBe(1700);
     expect(merged.span).toStrictEqual({ start: 100, end: 1800 });
+});
+
+test('a finding keeps a name that Git lists, and a decomposed name that Git does not list takes its composed form', async () => {
+    const [paired, alone] = ['café.md', 'naïve.txt'];
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['secrets']),
+        [paired]: 'notes\n',
+        [alone]: 'notes\n',
+    });
+    const opened = buildCheckSession(await openSession(sandbox.path), CHECK_GENERATION);
+    const tracked = opened.repository.files.find(({ path }) => path === paired)!;
+    // Linux lets Git track two names that differ only in Unicode form, which macOS keeps as one file.
+    const files = [{ ...tracked, path: paired.normalize('NFD') }, ...opened.repository.files];
+    const session = { ...opened, repository: { ...opened.repository, files } };
+    const names = [paired.normalize('NFD'), paired, alone.normalize('NFD')];
+    const result: CheckResult = {
+        check: 'secrets/gitleaks-staged',
+        scope: '',
+        status: 'failed',
+        fileCount: names.length,
+        duration: 0,
+        findings: names.map((file) => ({ check: 'secrets/gitleaks-staged', file, message: '', fixable: false })),
+    };
+    expect(keepListedFindings(session, result).findings.map(({ file }) => file)).toStrictEqual([
+        paired.normalize('NFD'),
+        paired,
+        alone,
+    ]);
 });

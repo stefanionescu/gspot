@@ -174,11 +174,21 @@ export function mergeCheckResults(merged: CheckResult, next: CheckResult): Check
 }
 
 /**
-Keep the findings in the files that the repository lists, for a tool that walks the disk past what Git tracks.
+Keep the findings in the files that the repository lists, for a tool that walks the disk past what Git tracks. A tool
+may name a file in decomposed Unicode, as macOS returns it from the disk. A finding whose name Git lists keeps it, and
+one whose name Git does not list takes the listed name with the same composed form.
 */
 export function keepListedFindings(session: CheckSession, result: CheckResult): CheckResult {
-    const listed = new Set(session.repository.files.map(({ path }) => path));
-    return { ...result, findings: result.findings.filter(({ file }) => listed.has(file)) };
+    const paths = session.repository.files.map(({ path }) => path);
+    const listed = new Set(paths);
+    const listedByForm = new Map(paths.map((path) => [path.normalize('NFC'), path]));
+    return {
+        ...result,
+        findings: result.findings.flatMap((finding) => {
+            const file = listed.has(finding.file) ? finding.file : listedByForm.get(finding.file.normalize('NFC'));
+            return file === undefined ? [] : [{ ...finding, file }];
+        }),
+    };
 }
 
 export function restoreCommandPaths(result: CheckResult, copyRoot: string, sourceRoot: string): CheckResult {
