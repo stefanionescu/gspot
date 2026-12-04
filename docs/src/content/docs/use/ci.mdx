@@ -34,15 +34,15 @@ does, as [Add gspot](/start/install/#add-gspot) shows:
     ))}
 </Tabs>
 
-Apart from the mise steps, which start with `gspot install`, the first command installs the dependencies from the
-committed lockfile. Yarn Classic installs with the command <code>{CLI_REFERENCE.yarnClassicInstall}</code>.
+When you add gspot with mise, the steps start with `gspot install`. Otherwise, the first command installs the
+dependencies from the committed lockfile. Yarn Classic installs with <code>{CLI_REFERENCE.yarnClassicInstall}</code>.
 `git diff --exit-code` fails when `gspot install` changed a file, such as an out-of-date lockfile in `.gspot/`. The
 comparison leaves out `.cache/`, where the GitLab job below keeps its caches.
 
 The last two commands split the checks. The first runs every check except the tests, against the base. The second runs
-each test suite in full, because a test reads templates, fixtures, and lockfiles that no list of changed files ties to
-it. In place of <code>{CLI_REFERENCE.ci.exampleTestChecks.join(',')}</code>, write the test checks of your
-configurations, with commas between them. When you use no test runner, drop `--skip` and the last command.
+each test suite in full, as [What the job checks](#what-the-job-checks) explains. Write the test checks of your
+configurations in place of <code>{CLI_REFERENCE.ci.exampleTestChecks.join(',')}</code>, with commas between them. When
+you use no test runner, drop `--skip` and the last command.
 
 <code>{`$${CLI_REFERENCE.ci.baseVariable}`}</code> names the revision to compare with, so that gspot checks only the
 changed files, and it follows the rules of [What the job checks](#what-the-job-checks). Set it from your provider:
@@ -193,9 +193,8 @@ code 2. In a shallow clone, the note that says gspot checked every file and the 
 fetch the history.
 
 The tests job runs `gspot check --only` with the test checks and no base, so each suite runs in full on every event. A
-test reads templates, fixtures, and lockfiles that a list of changed files cannot tie to it, and a partial run misses
-the coverage minimum. On GitLab, the one job runs `gspot check --base` with `--skip` and the test checks, then
-`gspot check --only` with them.
+test reads templates, fixtures, and lockfiles that a list of changed files cannot tie to it. On GitLab, the one job runs
+`gspot check --base` with `--skip` and the test checks, then `gspot check --only` with them.
 
 The job fails when `gspot install` changes a file in the clone, such as a generated file that someone edited by hand, or
 a lockfile that is missing or out of date. To fix the job, run `gspot install` on your machine and commit the changed
