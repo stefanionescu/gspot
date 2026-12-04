@@ -12,7 +12,7 @@ import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { readGitPath, readGitSetting } from '#cli/repository/git/run.ts';
 import { statSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { listConflictingConfigs } from '#cli/repository/setup/conflicts.ts';
-import type { Repository, RepositoryHooks, RepositorySetup } from '#cli/types/repository.ts';
+import type { CiProvider, Repository, RepositoryHooks, RepositorySetup } from '#cli/types/repository.ts';
 
 import {
     LFS_HOOKS,
@@ -157,7 +157,7 @@ export async function readHooks(repository: Pick<Repository, 'root'>): Promise<R
     return { hooksPath, hooks };
 }
 
-export async function detectCiProvider(root: string, paths: string[]): Promise<(typeof CI_PROVIDERS)[number] | null> {
+export async function detectCiProvider(root: string, paths: string[]): Promise<CiProvider | null> {
     if (paths.includes(GITLAB_CI_FILE)) return 'gitlab';
     if (paths.some((path) => path.startsWith(GITHUB_WORKFLOWS_FOLDER))) return 'github';
     const remote = (await readGitSetting(root, ORIGIN_URL_SETTING)) ?? '';

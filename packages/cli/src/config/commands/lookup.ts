@@ -1,14 +1,14 @@
-import type { CI_PROVIDERS } from '#cli/config/repository/setup.ts';
+import type { CiProvider } from '#cli/types/repository.ts';
 
 // doctor
 export const CI_FILE_SUFFIXES = {
     github: '',
     gitlab: ' (include from .gitlab-ci.yml)',
-} as const satisfies Record<(typeof CI_PROVIDERS)[number], string>;
+} as const satisfies Record<CiProvider, string>;
 export const CI_OFF_NOTES = {
     github: 'off; call gspot from your pipeline, or gspot set ci.enabled true writes one',
     gitlab: 'off; call gspot from your pipeline, or gspot set ci.enabled true and gspot set ci.provider gitlab write one',
-} as const satisfies Record<(typeof CI_PROVIDERS)[number], string>;
+} as const satisfies Record<CiProvider, string>;
 export const LABEL_WIDTH = 9;
 export const TOOL_STATE_COLORS = {
     ok: 'green',

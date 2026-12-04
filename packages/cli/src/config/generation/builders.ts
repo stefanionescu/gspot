@@ -2,14 +2,9 @@ import { BASE_FLAG } from '#cli/config/engine.ts';
 import { NODE_PROGRAM } from '#cli/config/system.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { CI_PINS } from '#cli/config/settings/tables.ts';
+import type { CiProvider } from '#cli/types/repository.ts';
 import { GENERATED_HEADER_MARK } from '#cli/config/repository/files.ts';
-
-import {
-    GITLAB_CI_FOLDER,
-    LFS_GUARD_PREFIX,
-    type CI_PROVIDERS,
-    GITHUB_WORKFLOWS_FOLDER,
-} from '#cli/config/repository/setup.ts';
+import { GITLAB_CI_FOLDER, LFS_GUARD_PREFIX, GITHUB_WORKFLOWS_FOLDER } from '#cli/config/repository/setup.ts';
 
 // agent rule files
 export const ALL_LEVEL_MARKER = '<!-- level: all -->';
@@ -38,7 +33,7 @@ export const CI_EXAMPLE_TEST_CHECKS = ['vitest/tests'] as const;
 export const GITHUB_WORKFLOW = `${GITHUB_WORKFLOWS_FOLDER}gspot.yml`;
 export const GITLAB_WORKFLOW = `${GITLAB_CI_FOLDER}gspot.yml`;
 export const CI_FILES = { github: GITHUB_WORKFLOW, gitlab: GITLAB_WORKFLOW } as const satisfies Record<
-    (typeof CI_PROVIDERS)[number],
+    CiProvider,
     string
 >;
 export const CI_JOB_NAME = 'lint';

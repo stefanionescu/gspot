@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import type { Ignore } from 'ignore';
 import type { FILE_KINDS } from '#cli/config/manifests.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
+import type { CI_PROVIDERS } from '#cli/config/repository/setup.ts';
 import type { KeyPath, DependencyFile } from '#cli/types/parsers.ts';
 import type { SpawnResult, FileContents } from '#cli/types/system.ts';
 import type { START_RUNNERS } from '#cli/config/repository/projects.ts';
@@ -18,6 +19,8 @@ import type {
 } from '#cli/schemas/repository.ts';
 
 export type ConfigurationOrigin = (typeof CONFIGURATION_ORIGINS)[number];
+
+export type CiProvider = (typeof CI_PROVIDERS)[number];
 
 export type ProposedConfigurations = {
     scopes: ScopeFolder[];

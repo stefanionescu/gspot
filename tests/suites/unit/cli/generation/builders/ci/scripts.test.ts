@@ -4,6 +4,7 @@ import { test, expect } from 'bun:test';
 import { join, delimiter } from 'node:path';
 import { mkdir, writeFile } from 'node:fs/promises';
 import type { Pipeline } from '#cli/types/generation.ts';
+import type { CiProvider } from '#cli/types/repository.ts';
 import { runCommand } from '#tests/setup/system/processes.ts';
 import { readEnvironmentVariable } from '#cli/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -19,7 +20,7 @@ Run the script of a job with a fake mise and a fake gspot that records its calls
 also runs a fake setup command that prints to both streams and exits with that code.
 */
 async function runPipelineScript(
-    provider: 'github' | 'gitlab',
+    provider: CiProvider,
     options: {
         mise: string;
         env?: Record<string, string>;
@@ -101,7 +102,7 @@ test('the GitLab job compares with the merge request base, or else with the comm
     expect(merged.calls.map((call) => call.arguments)).toStrictEqual([['install'], ['check', '--base', 'target']]);
 });
 
-test.each<['github' | 'gitlab', string, string[][]]>([
+test.each<[CiProvider, string, string[][]]>([
     ['github', 'tests', [['install'], ['check', '--only', 'vitest/tests']]],
     [
         'gitlab',
