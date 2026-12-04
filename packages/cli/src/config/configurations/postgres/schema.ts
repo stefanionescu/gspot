@@ -17,7 +17,6 @@ export const FUNCTION_KINDS: ReadonlySet<string> = new Set(['OBJECT_FUNCTION', '
 export const MAX_NAME_BYTES = 63;
 // The clauses of a policy that an ALTER POLICY sets: TO, USING, and WITH CHECK.
 export const POLICY_CLAUSES = ['roles', 'qual', 'with_check'] as const;
-export const POLICY_SCHEMA_INDEX = -3;
 export const PUBLIC_SCHEMA = 'public';
 // The replay keeps state only for tables and views. A rename or a SET SCHEMA of one of them moves what the replay keeps
 // under its old name.

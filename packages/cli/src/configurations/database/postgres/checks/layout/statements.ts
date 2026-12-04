@@ -1,11 +1,11 @@
-import type { Node, RangeVar } from '@pgsql/types';
+import type { Node } from '@pgsql/types';
 import { escapeRegExp } from '#cli/system/patterns.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import type { CheckFinding } from '#cli/types/engine/run.ts';
 import { walkSqlNodes, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { Migration, MigrationLayout } from '#cli/types/configurations/database.ts';
-import { qualifyName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { buildStatementFinding } from '#cli/configurations/database/postgres/checks/migrations.ts';
+import { splitName, qualifyName, qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
 import {
     SECTION_RULES,
@@ -17,10 +17,6 @@ import {
 } from '#cli/config/configurations/postgres/sections.ts';
 
 type TableCalls = { qualified: Set<string>; bare: Set<string> };
-
-function qualifyTable(relation: RangeVar | undefined): string {
-    return qualifyName(relation?.schemaname, relation?.relname);
-}
 
 /**
 List the functions that the tables of a migration call in a check, a default, or a generated column: the qualified
@@ -57,7 +53,7 @@ function listCheckFunctions(layout: MigrationLayout): CheckFunction[] {
 }
 
 function callsFunction(text: string, caller: CheckFunction, callee: CheckFunction): boolean {
-    const schema = escapeRegExp(callee.qualified.slice(0, -callee.name.length - 1));
+    const schema = escapeRegExp(splitName(callee.qualified)[0]);
     const call = new RegExp(String.raw`(?<![\w$.])(?:${schema}\.)?${escapeRegExp(callee.name)}\s*\(`, 'iu');
     return call.test(text.slice(caller.statement.start, caller.statement.end));
 }
@@ -97,7 +93,7 @@ function listCheckFunctionFindings(migration: Migration, layout: MigrationLayout
 function listAlterationFindings(migration: Migration, created: ReadonlySet<string>): CheckFinding[] {
     return migration.statements.flatMap((statement) => {
         if (statement.kind !== 'AlterTableStmt') return [];
-        const table = qualifyTable(statement.fields.relation);
+        const table = qualifyRelation(statement.fields.relation);
         const commands = listNodeFields(statement.fields.cmds, 'AlterTableCmd');
         if (!created.has(table) || commands.every(({ subtype }) => ROW_SECURITY_SUBTYPES.has(subtype ?? ''))) return [];
         const message = `This migration creates ${table}, so put this change in its CREATE TABLE statement.`;
@@ -110,12 +106,12 @@ type SecuredTable = { table: string; roles: string | undefined };
 
 function readSecuredTable(statement: SqlStatement): SecuredTable | undefined {
     if (statement.kind === 'AlterTableStmt')
-        return { table: qualifyTable(statement.fields.relation), roles: undefined };
+        return { table: qualifyRelation(statement.fields.relation), roles: undefined };
     if (statement.kind !== 'CreatePolicyStmt' && statement.kind !== 'AlterPolicyStmt') return undefined;
     const roles = listNodeFields(statement.fields.roles, 'RoleSpec').map(
         ({ rolename = '', roletype = '' }) => rolename || roletype,
     );
-    return { table: qualifyTable(statement.fields.table), roles: roles.join(',') };
+    return { table: qualifyRelation(statement.fields.table), roles: roles.join(',') };
 }
 
 // The furthest table that the lines turning on row level security, under the empty key, and the policies of each role
@@ -160,7 +156,7 @@ a change to a table that the migration creates, and row level security out of or
 */
 export function listStatementFindings(migration: Migration, layout: MigrationLayout): CheckFinding[] {
     const order = migration.statements.flatMap((statement) =>
-        statement.kind === 'CreateStmt' ? [qualifyTable(statement.fields.relation)] : [],
+        statement.kind === 'CreateStmt' ? [qualifyRelation(statement.fields.relation)] : [],
     );
     return [
         ...listCheckFunctionFindings(migration, layout),

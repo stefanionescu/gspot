@@ -1,5 +1,12 @@
-import type { Constraint } from '@pgsql/types';
-import { PUBLIC_SCHEMA, MAX_NAME_BYTES, CONSTRAINT_SUFFIXES } from '#cli/config/configurations/postgres/schema.ts';
+import { listNodeFields } from '#cli/parsers/code/sql.ts';
+import type { Node, RangeVar, Constraint } from '@pgsql/types';
+
+import {
+    PUBLIC_SCHEMA,
+    MAX_NAME_BYTES,
+    SCHEMA_NAME_INDEX,
+    CONSTRAINT_SUFFIXES,
+} from '#cli/config/configurations/postgres/schema.ts';
 
 function clipName(name: string, bytes: number): string {
     let clipped = '';
@@ -33,13 +40,25 @@ export function qualifyName(schema: string | undefined, name: string | undefined
     return `${schema === undefined || schema === '' ? PUBLIC_SCHEMA : schema}.${name}`;
 }
 
+// A name list ends with the name, after the schema and the database when it names them.
+export function qualifyNameList(names: Node[] | undefined): string {
+    const path = listNodeFields(names, 'String').map(({ sval = '' }) => sval);
+    return qualifyName(path.at(SCHEMA_NAME_INDEX), path.at(-1));
+}
+
+export function qualifyRelation(relation: RangeVar | undefined): string {
+    return qualifyName(relation?.schemaname, relation?.relname);
+}
+
+// The replay keeps no name with a dot in it, so the first dot of a key ends its schema.
+export function splitName(key: string): [string, string] {
+    const dot = key.indexOf('.');
+    return [key.slice(0, dot), key.slice(dot + 1)];
+}
+
 export function buildConstraintName(table: string, node: Constraint, keys: string[]): string {
     const constraintName = node.conname ?? '';
     if (constraintName !== '') return constraintName;
     const columns = node.contype === 'CONSTR_PRIMARY' ? [] : keys;
-    return buildDefaultName(
-        table.slice(table.indexOf('.') + 1),
-        columns,
-        CONSTRAINT_SUFFIXES[node.contype ?? ''] ?? '',
-    );
+    return buildDefaultName(splitName(table)[1], columns, CONSTRAINT_SUFFIXES[node.contype ?? ''] ?? '');
 }

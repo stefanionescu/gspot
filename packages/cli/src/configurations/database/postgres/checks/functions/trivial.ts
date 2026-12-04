@@ -7,6 +7,7 @@ import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
 import type { Migration } from '#cli/types/configurations/database.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { blankText, getPosition, replaceRanges } from '#cli/system/text/positions.ts';
+import { splitName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { readFunctionBodies } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
 import { TRIVIAL_FUNCTION_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
@@ -33,10 +34,6 @@ function readCallerTexts(session: Session, migrations: Migration[]): string[] {
     return [...blanked, ...sources];
 }
 
-function readBareName(name: string): string {
-    return name.slice(name.lastIndexOf('.') + 1).toLowerCase();
-}
-
 function countPlaces(texts: readonly string[], names: readonly string[]): Map<string, number> {
     const counts = new Map<string, number>();
     if (names.length === 0) return counts;
@@ -60,12 +57,13 @@ async function checkTrivialFunctions(session: Session, planned: PlannedCheck): P
             !trigger && grants.length === 0 && body !== undefined && codeLines <= limit,
     );
     const migrations = await readParsedMigrations(session, planned);
+    const named = small.map((routine) => ({ routine, bareName: splitName(routine.name)[1].toLowerCase() }));
     const places = countPlaces(readCallerTexts(session, migrations), [
-        ...new Set(small.map(({ name }) => readBareName(name))),
+        ...new Set(named.map(({ bareName }) => bareName)),
     ]);
-    return small
-        .filter(({ name }) => (places.get(readBareName(name)) ?? 0) <= 1)
-        .map(({ name, codeLines, migration, statement }) => ({
+    return named
+        .filter(({ bareName }) => (places.get(bareName) ?? 0) <= 1)
+        .map(({ routine: { name, codeLines, migration, statement } }) => ({
             file: migration.path,
             ...getPosition(migration.text, statement.start),
             rule: TRIVIAL_FUNCTION_RULE,

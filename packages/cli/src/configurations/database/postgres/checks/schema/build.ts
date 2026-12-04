@@ -1,11 +1,16 @@
+import type { Node } from '@pgsql/types';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
-import { qualifyName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { dropSchema } from '#cli/configurations/database/postgres/checks/schema/schemas.ts';
+import { FUNCTION_KINDS, RELATION_KINDS } from '#cli/config/configurations/postgres/schema.ts';
 import { dropForeignKeys } from '#cli/configurations/database/postgres/checks/schema/foreign-keys.ts';
-import { FUNCTION_KINDS, RELATION_KINDS, SCHEMA_NAME_INDEX } from '#cli/config/configurations/postgres/schema.ts';
 
+import {
+    qualifyName,
+    qualifyNameList,
+    qualifyRelation,
+} from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import {
     addConstraint,
     dropConstraint,
@@ -71,13 +76,13 @@ const applyAlterTable: StatementApplier<'AlterTableStmt'> = (statement, state, m
     const at: Location = {
         migration,
         statement,
-        table: qualifyName(statement.fields.relation?.schemaname, statement.fields.relation?.relname),
+        table: qualifyRelation(statement.fields.relation),
     };
     for (const command of listNodeFields(statement.fields.cmds, 'AlterTableCmd'))
         if (command.subtype !== undefined) ALTERATIONS[command.subtype]?.(state, at, command);
 };
 
-const DROP_APPLIERS: Partial<Record<string, (state: SchemaState, name: string, names: string[]) => void>> = {
+const DROP_APPLIERS: Partial<Record<string, (state: SchemaState, name: string, names: Node[] | undefined) => void>> = {
     OBJECT_POLICY: dropPolicy,
     OBJECT_TABLE: (state, name) => {
         removeTable(state, name);
@@ -94,36 +99,33 @@ const applyDrop: StatementApplier<'DropStmt'> = (statement, state) => {
     const { removeType: droppedKind = '' } = statement.fields;
     if (FUNCTION_KINDS.has(droppedKind)) dropFunctions(statement, state);
     else if (droppedKind === 'OBJECT_SCHEMA') dropSchema(statement, state);
-    for (const nodeField of listNodeFields(statement.fields.objects, 'List')) {
-        const names = listNodeFields(nodeField.items, 'String').map((stringNode) => stringNode.sval ?? '');
-        const name = qualifyName(names.at(SCHEMA_NAME_INDEX), names.at(-1));
-        DROP_APPLIERS[droppedKind]?.(state, name, names);
-    }
+    for (const { items } of listNodeFields(statement.fields.objects, 'List'))
+        DROP_APPLIERS[droppedKind]?.(state, qualifyNameList(items), items);
 };
 
 const applyRename: StatementApplier<'RenameStmt'> = (statement, state) => {
     const { relation = {}, newname: name = '', subname: previous = '', renameType = '' } = statement.fields;
-    const table = qualifyName(relation.schemaname, relation.relname);
+    const relationName = qualifyRelation(relation);
     if (FUNCTION_KINDS.has(renameType)) moveFunctions(state, statement.fields);
     if (RELATION_KINDS.has(renameType)) {
-        renameTable(state, table, qualifyName(relation.schemaname, name));
+        renameTable(state, relationName, qualifyName(relation.schemaname, name));
         return;
     }
     switch (renameType) {
         case 'OBJECT_INDEX': {
-            renameIndex(state, table, name);
+            renameIndex(state, relationName, name);
             break;
         }
         case 'OBJECT_TABCONSTRAINT': {
-            renameConstraint(state, table, previous, name);
+            renameConstraint(state, relationName, previous, name);
             break;
         }
         case 'OBJECT_COLUMN': {
-            renameColumn(state, table, previous, name);
+            renameColumn(state, relationName, previous, name);
             break;
         }
         case 'OBJECT_POLICY': {
-            renamePolicy(state, table, previous, name);
+            renamePolicy(state, relationName, previous, name);
             break;
         }
         default: {
@@ -139,11 +141,7 @@ const applySetSchema: StatementApplier<'AlterObjectSchemaStmt'> = ({ fields }, s
     const { objectType = '', relation } = fields;
     if (FUNCTION_KINDS.has(objectType)) moveFunctions(state, fields);
     if (!RELATION_KINDS.has(objectType)) return;
-    renameTable(
-        state,
-        qualifyName(relation?.schemaname, relation?.relname),
-        qualifyName(fields.newschema, relation?.relname),
-    );
+    renameTable(state, qualifyRelation(relation), qualifyName(fields.newschema, relation?.relname));
 };
 
 const STATEMENT_APPLIERS: SqlStatementVisitors<void, [SchemaState, Migration]> = {

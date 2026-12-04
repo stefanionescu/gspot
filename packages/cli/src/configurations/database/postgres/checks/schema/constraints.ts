@@ -3,8 +3,8 @@ import type { Constraint, AlterTableCmd } from '@pgsql/types';
 import type { Location, SchemaState } from '#cli/types/configurations/database.ts';
 import { CONSTRAINT_SUFFIXES } from '#cli/config/configurations/postgres/schema.ts';
 import { dropIndexes } from '#cli/configurations/database/postgres/checks/schema/indexes.ts';
-import { buildConstraintName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { addForeignKey } from '#cli/configurations/database/postgres/checks/schema/foreign-keys.ts';
+import { splitName, buildConstraintName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
 export function addConstraint(state: SchemaState, location: Location, node: Constraint, column?: string): void {
     const kind = node.contype ?? '';
@@ -21,7 +21,7 @@ export function addConstraint(state: SchemaState, location: Location, node: Cons
         const name = buildConstraintName(location.table, node, keys);
         state.indexes.push({
             table: location.table,
-            schema: location.table.slice(0, location.table.indexOf('.')),
+            schema: splitName(location.table)[0],
             name,
             columns: keys,
             unique: true,

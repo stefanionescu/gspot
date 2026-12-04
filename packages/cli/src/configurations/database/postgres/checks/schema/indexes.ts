@@ -1,13 +1,13 @@
 import type { Constraint } from '@pgsql/types';
 import { listNodeFields } from '#cli/parsers/code/sql.ts';
-import { qualifyName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import type { SchemaState, StatementApplier } from '#cli/types/configurations/database.ts';
+import { qualifyName, qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
 export const applyCreateIndex: StatementApplier<'IndexStmt'> = (statement, state) => {
     if (statement.fields.whereClause !== undefined) return;
     const columns = listNodeFields(statement.fields.indexParams, 'IndexElem').map((column) => column.name ?? '');
     if (columns.length === 0) return;
-    const table = qualifyName(statement.fields.relation?.schemaname, statement.fields.relation?.relname);
+    const table = qualifyRelation(statement.fields.relation);
     state.indexes.push({
         table,
         schema: statement.fields.relation?.schemaname,

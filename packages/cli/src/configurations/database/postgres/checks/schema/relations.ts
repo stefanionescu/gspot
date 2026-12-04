@@ -1,8 +1,8 @@
 import type { Node, AlterTableCmd } from '@pgsql/types';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
-import { qualifyName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { dropIndexes } from '#cli/configurations/database/postgres/checks/schema/indexes.ts';
 import { addConstraint } from '#cli/configurations/database/postgres/checks/schema/constraints.ts';
+import { splitName, qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { DISABLED_OPTION_VALUES, SECURITY_INVOKER_OPTION } from '#cli/config/configurations/postgres/schema.ts';
 import type { Location, SchemaState, SourceStatement, StatementApplier } from '#cli/types/configurations/database.ts';
 
@@ -16,7 +16,7 @@ export function removeTable(state: SchemaState, table: string): void {
 }
 
 export const applyCreateTable: StatementApplier<'CreateStmt'> = (statement, state, migration) => {
-    const table = qualifyName(statement.fields.relation?.schemaname, statement.fields.relation?.relname);
+    const table = qualifyRelation(statement.fields.relation);
     if (state.tables.has(table) && statement.fields.if_not_exists === true) return;
     removeTable(state, table);
     const at = { migration, statement, table };
@@ -99,8 +99,9 @@ export function renameTable(state: SchemaState, table: string, renamed: string):
     }
     const foreignKeys = state.constraints.values().flatMap((keys) => keys.values());
     for (const key of foreignKeys) if (key.referencedTable === table) key.referencedTable = renamed;
+    const [schema] = splitName(renamed);
     state.indexes = state.indexes.map((index) =>
-        index.table === table ? { ...index, table: renamed, schema: renamed.slice(0, renamed.indexOf('.')) } : index,
+        index.table === table ? { ...index, table: renamed, schema } : index,
     );
 }
 
@@ -120,7 +121,7 @@ export function applyViewOptions(
 }
 
 export const applyCreateView: StatementApplier<'ViewStmt'> = (statement, state, migration) => {
-    const view = qualifyName(statement.fields.view?.schemaname, statement.fields.view?.relname);
+    const view = qualifyRelation(statement.fields.view);
     applyViewOptions(state, view, statement.fields.options, {
         path: migration.path,
         offset: statement.start,

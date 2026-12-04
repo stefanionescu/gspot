@@ -1,6 +1,8 @@
+import type { Node } from '@pgsql/types';
+import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlNodeFields } from '#cli/types/parsers.ts';
-import { qualifyName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
-import { POLICY_CLAUSES, SCHEMA_NAME_INDEX, POLICY_SCHEMA_INDEX } from '#cli/config/configurations/postgres/schema.ts';
+import { POLICY_CLAUSES } from '#cli/config/configurations/postgres/schema.ts';
+import { qualifyNameList, qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
 import type {
     SchemaState,
@@ -23,10 +25,10 @@ function alterPolicy(
     for (const clause of POLICY_CLAUSES) if (fields[clause] !== undefined) policy.sources[clause] = source;
 }
 
-export function dropPolicy(state: SchemaState, _name: string, names: string[]): void {
-    state.policies
-        .get(qualifyName(names.at(POLICY_SCHEMA_INDEX), names.at(SCHEMA_NAME_INDEX)))
-        ?.delete(names.at(-1) ?? '');
+// A DROP POLICY names the table, then the policy.
+export function dropPolicy(state: SchemaState, _name: string, names: Node[] | undefined): void {
+    const [policy] = listNodeFields(names?.slice(-1), 'String');
+    state.policies.get(qualifyNameList(names?.slice(0, -1)))?.delete(policy?.sval ?? '');
 }
 
 export function renamePolicy(state: SchemaState, table: string, previous: string, name: string): void {
@@ -39,7 +41,7 @@ export function renamePolicy(state: SchemaState, table: string, previous: string
 
 export const applyCreatePolicy: StatementApplier<'CreatePolicyStmt'> = (statement, state, migration) => {
     const { fields } = statement;
-    const table = qualifyName(fields.table?.schemaname, fields.table?.relname);
+    const table = qualifyRelation(fields.table);
     const policies = state.policies.get(table) ?? new Map<string, DatabasePolicy>();
     const source = { migration, statement };
     policies.set(fields.policy_name ?? '', { ...fields, sources: { roles: source, qual: source, with_check: source } });
@@ -48,7 +50,7 @@ export const applyCreatePolicy: StatementApplier<'CreatePolicyStmt'> = (statemen
 
 export const applyAlterPolicy: StatementApplier<'AlterPolicyStmt'> = (statement, state, migration) => {
     const { fields } = statement;
-    const policies = state.policies.get(qualifyName(fields.table?.schemaname, fields.table?.relname));
+    const policies = state.policies.get(qualifyRelation(fields.table));
     const policy = policies?.get(fields.policy_name ?? '');
     if (policy !== undefined) alterPolicy(policy, fields, { migration, statement });
 };

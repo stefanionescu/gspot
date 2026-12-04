@@ -5,7 +5,7 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { FUNCTION_KINDS } from '#cli/config/configurations/postgres/schema.ts';
 import type { Migration, LayoutEdit } from '#cli/types/configurations/database.ts';
-import { qualifyName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import { qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { fixLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 import { readMigrationLayout } from '#cli/configurations/database/postgres/checks/layout/banners.ts';
@@ -64,9 +64,7 @@ function listPrivilegeRanks(statement: GrantStatement): number[] {
 }
 
 function listTables(statement: GrantStatement): string[] {
-    return listNodeFields(statement.fields.objects, 'RangeVar').map(({ schemaname, relname }) =>
-        qualifyName(schemaname, relname),
-    );
+    return listNodeFields(statement.fields.objects, 'RangeVar').map((relation) => qualifyRelation(relation));
 }
 
 /**

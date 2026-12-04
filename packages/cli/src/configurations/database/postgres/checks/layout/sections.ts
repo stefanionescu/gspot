@@ -16,6 +16,11 @@ import {
     readParsedMigrations,
     listUnfrozenMigrations,
 } from '#cli/configurations/database/postgres/checks/migrations.ts';
+import {
+    splitName,
+    qualifyNameList,
+    qualifyRelation,
+} from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import type {
     Migration,
     MigrationLayout,
@@ -44,9 +49,7 @@ import {
 type Sections = readonly MigrationSectionName[] | undefined;
 
 function readRowSections(relation: RangeVar | undefined): Sections {
-    return `${relation?.schemaname ?? ''}.${relation?.relname ?? ''}` === BUCKETS_TABLE
-        ? PLACED_SECTIONS.buckets
-        : PLACED_SECTIONS.rows;
+    return qualifyRelation(relation) === BUCKETS_TABLE ? PLACED_SECTIONS.buckets : PLACED_SECTIONS.rows;
 }
 
 function readKindSections(kind = ''): Sections {
@@ -55,7 +58,7 @@ function readKindSections(kind = ''): Sections {
 
 const SECTION_READERS: SqlStatementVisitors<Sections> = {
     CreateFunctionStmt: ({ fields }) => {
-        const returned = listNodeFields(fields.returnType?.names, 'String').at(-1)?.sval ?? '';
+        const returned = splitName(qualifyNameList(fields.returnType?.names))[1];
         return TRIGGER_RETURN_TYPES.has(returned) ? PLACED_SECTIONS.triggerFunctions : FUNCTION_SECTIONS;
     },
     AlterTableStmt: ({ fields }) =>

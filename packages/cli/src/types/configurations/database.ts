@@ -76,6 +76,8 @@ export type DatabasePolicy = SqlNodeFields['CreatePolicyStmt'] & {
 export type DatabaseFunction = MigrationStatement & {
     schema: string;
     name: string;
+    // The argument types of the function, as its key spells them.
+    argumentTypes: string[];
     definer: boolean;
     settings: Map<string, string[] | undefined>;
     volatility: string | undefined;

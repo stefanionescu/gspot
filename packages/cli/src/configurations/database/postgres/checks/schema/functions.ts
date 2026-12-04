@@ -1,37 +1,39 @@
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { Node, DefElem, RoleSpec, TypeName, GrantStmt, ObjectWithArgs, VariableSetStmt } from '@pgsql/types';
+import { splitName, qualifyName, qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import type { Migration, SchemaState, DatabaseFunction, StatementApplier } from '#cli/types/configurations/database.ts';
 
 import {
-    PUBLIC_SCHEMA,
     CALL_PRIVILEGE,
     FUNCTION_KINDS,
     BUILT_IN_SCHEMA,
-    SCHEMA_NAME_INDEX,
     SEARCH_PATH_SETTING,
     TRIGGER_RETURN_TYPES,
 } from '#cli/config/configurations/postgres/schema.ts';
 
-function qualifyFunction(names: Node[] | undefined): [string, string] {
-    const path = listNodeFields(names, 'String').map(({ sval = '' }) => sval);
-    const [schema = PUBLIC_SCHEMA, name = ''] =
-        path.length === 1 ? [PUBLIC_SCHEMA, ...path] : path.slice(SCHEMA_NAME_INDEX);
-    return [schema, name];
+/**
+List the argument types of a function for its key. The grammar puts `pg_catalog` before the SQL spelling of a built-in
+type, such as `integer`, and not before its catalog name, such as `int4`, so the key leaves it out.
+*/
+function listArgumentTypes(parameters: Array<TypeName | undefined>): string[] {
+    return parameters.map((parameter) => {
+        const path = listNodeFields(parameter?.names, 'String').map(({ sval = '' }) => sval);
+        const type = (path[0] === BUILT_IN_SCHEMA ? path.slice(1) : path).join('.');
+        return (parameter?.arrayBounds?.length ?? 0) > 0 ? `${type}[]` : type;
+    });
 }
 
-/**
-Build the key of a function from its name and its argument types. The grammar puts `pg_catalog` before the SQL spelling
-of a built-in type, such as `integer`, and not before its catalog name, such as `int4`, so the key leaves it out.
-*/
-function buildFunctionKey(names: Node[] | undefined, parameters: Array<TypeName | undefined>): string {
-    return JSON.stringify([
-        qualifyFunction(names),
-        parameters.map((parameter) => {
-            const path = listNodeFields(parameter?.names, 'String').map(({ sval = '' }) => sval);
-            return [path[0] === BUILT_IN_SCHEMA ? path.slice(1) : path, (parameter?.arrayBounds?.length ?? 0) > 0];
-        }),
-    ]);
+// Overloads share a name, so the key of a function adds its argument types to the name.
+function buildFunctionKey({ name, argumentTypes }: Pick<DatabaseFunction, 'name' | 'argumentTypes'>): string {
+    return `${name}(${argumentTypes.join(',')})`;
+}
+
+function getSignature(routine: ObjectWithArgs | undefined): Pick<DatabaseFunction, 'name' | 'argumentTypes'> {
+    return {
+        name: qualifyNameList(routine?.objname),
+        argumentTypes: listArgumentTypes(listNodeFields(routine?.objargs, 'TypeName')),
+    };
 }
 
 /**
@@ -39,31 +41,27 @@ List the keys of the functions that a statement names. A name without an argumen
 name, so it reaches each overload that the replay knows. A function that the replay does not know keys as one without
 arguments.
 */
-function listFunctionKeys(
-    state: SchemaState,
-    { objname, objargs, args_unspecified: isNameOnly }: ObjectWithArgs,
-): string[] {
-    const key = buildFunctionKey(objname, listNodeFields(objargs, 'TypeName'));
-    if (isNameOnly !== true) return [key];
-    const start = `[${JSON.stringify(qualifyFunction(objname))},`;
+function listFunctionKeys(state: SchemaState, routine: ObjectWithArgs): string[] {
+    const signature = getSignature(routine);
+    if (routine.args_unspecified !== true) return [buildFunctionKey(signature)];
     const overloads = state.functions
-        .keys()
-        .filter((functionKey) => functionKey.startsWith(start))
+        .entries()
+        .filter(([, defined]) => defined.name === signature.name)
+        .map(([key]) => key)
         .toArray();
-    return overloads.length === 0 ? [key] : overloads;
+    return overloads.length === 0 ? [buildFunctionKey(signature)] : overloads;
 }
 
 function buildDatabaseFunction(
-    names: Node[] | undefined,
+    signature: Pick<DatabaseFunction, 'name' | 'argumentTypes'>,
     migration: Migration,
     statement: SqlStatement,
 ): DatabaseFunction {
-    const [schema, name] = qualifyFunction(names);
     return {
         migration,
         statement,
-        schema,
-        name: `${schema}.${name}`,
+        schema: splitName(signature.name)[0],
+        ...signature,
         definer: false,
         settings: new Map(),
         volatility: undefined,
@@ -193,23 +191,26 @@ export function moveFunctions(
 ): void {
     const routine = findNodeFields(object, 'ObjectWithArgs');
     if (routine === undefined) return;
-    const [schema, name] = qualifyFunction(routine.objname);
+    const [schema, bareName] = splitName(qualifyNameList(routine.objname));
     const movedSchema = newschema ?? schema;
-    const path = [movedSchema, newname ?? name];
-    const start = `[${JSON.stringify([schema, name])},`;
+    const moved = qualifyName(movedSchema, newname ?? bareName);
     for (const key of listFunctionKeys(state, routine)) {
-        const movedKey = `[${JSON.stringify(path)},${key.slice(start.length)}`;
         const defined = state.functions.get(key);
         state.functions.delete(key);
-        if (defined !== undefined)
-            state.functions.set(movedKey, { ...defined, schema: movedSchema, name: path.join('.') });
+        if (defined === undefined) continue;
+        const movedFunction = { ...defined, schema: movedSchema, name: moved };
+        state.functions.set(buildFunctionKey(movedFunction), movedFunction);
     }
 }
 
 export const applyCreateFunction: StatementApplier<'CreateFunctionStmt'> = (statement, state, migration) => {
-    const key = buildFunctionKey(statement.fields.funcname, listInputTypes(statement));
-    const base = buildDatabaseFunction(statement.fields.funcname, migration, statement);
-    const returned = listNodeFields(statement.fields.returnType?.names, 'String').at(-1)?.sval ?? '';
+    const signature = {
+        name: qualifyNameList(statement.fields.funcname),
+        argumentTypes: listArgumentTypes(listInputTypes(statement)),
+    };
+    const key = buildFunctionKey(signature);
+    const base = buildDatabaseFunction(signature, migration, statement);
+    const returned = splitName(qualifyNameList(statement.fields.returnType?.names))[1];
     const created: DatabaseFunction = {
         ...base,
         ...readCreatedAccess(state, key, base.schema),
@@ -227,9 +228,9 @@ export const applyCreateFunction: StatementApplier<'CreateFunctionStmt'> = (stat
 Apply an ALTER FUNCTION. A function that no migration creates has unknown privileges, so the replay grants it nothing.
 */
 export const applyAlterFunction: StatementApplier<'AlterFunctionStmt'> = (statement, state, migration) => {
-    const { func } = statement.fields;
-    const key = buildFunctionKey(func?.objname, listNodeFields(func?.objargs, 'TypeName'));
-    const altered = state.functions.get(key) ?? buildDatabaseFunction(func?.objname, migration, statement);
+    const signature = getSignature(statement.fields.func);
+    const key = buildFunctionKey(signature);
+    const altered = state.functions.get(key) ?? buildDatabaseFunction(signature, migration, statement);
     for (const action of listNodeFields(statement.fields.actions, 'DefElem')) {
         setFunctionCalls(altered, action);
         if (!setFunctionContext(altered, action)) continue;

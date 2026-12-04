@@ -7,6 +7,7 @@ import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
+import { splitName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import type { DatabasePolicy, MigrationStatement } from '#cli/types/configurations/database.ts';
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { ROW_SECURITY_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
@@ -81,7 +82,7 @@ async function checkRowLevelSecurity(session: Session, planned: PlannedCheck): P
     return [
         ...schema.tables
             .entries()
-            .filter(([table]) => schemas.has(table.slice(0, table.indexOf('.'))) && !schema.secured.has(table))
+            .filter(([table]) => schemas.has(splitName(table)[0]) && !schema.secured.has(table))
             .map(([table, at]) => ({
                 file: at.path,
                 ...getPosition(at.text, at.offset),
@@ -90,7 +91,7 @@ async function checkRowLevelSecurity(session: Session, planned: PlannedCheck): P
             })),
         ...schema.unprotectedViews
             .entries()
-            .filter(([view]) => schemas.has(view.slice(0, view.indexOf('.'))))
+            .filter(([view]) => schemas.has(splitName(view)[0]))
             .map(([, at]) => ({
                 file: at.path,
                 ...getPosition(at.text, at.offset),
