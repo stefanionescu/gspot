@@ -9,6 +9,7 @@ import type { CommandFailureJson } from '#cli/types/system.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { BASH_SYNTAX_CHECK } from '#tests/config/setup/sandboxes.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
+import { SHALLOW_CLONE_HELP } from '#cli/config/repository/revisions.ts';
 
 test('a pre-push check in a shallow clone refuses commits/commitlint-pushed and names git fetch --unshallow', async () => {
     await using sandbox = await testdir();
@@ -34,5 +35,5 @@ test('a pre-push check in a shallow clone refuses commits/commitlint-pushed and 
     expect(refused.code, refused.stdout + refused.stderr).toBe(2);
     const { message } = JSON.parse(refused.stdout) as CommandFailureJson;
     expect(message).toContain('commits/commitlint-pushed');
-    expect(message).toContain('git fetch --unshallow');
+    expect(message).toContain(SHALLOW_CLONE_HELP);
 });

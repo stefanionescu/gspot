@@ -7,6 +7,7 @@ import { captureRejection } from '#tests/setup/matchers.ts';
 import { utimes, readFile, writeFile } from 'node:fs/promises';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { isMacos, isWindows } from '#tests/setup/system/platform.ts';
+import { SHALLOW_CLONE_HELP } from '#cli/config/repository/revisions.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { readDefaultRef, readTreeStatus, readChangedPaths } from '#cli/repository/revisions/changes.ts';
 
@@ -129,7 +130,7 @@ test('an unknown base in a shallow clone says that the clone is shallow and how 
     const error = await captureRejection(readChangedPaths(join(sandbox.path, 'checkout'), 'HEAD~1'));
     expect(error).toMatchObject({ name: 'GspotError', code: 'arguments' });
     expect(error.message).toContain('HEAD~1');
-    expect(error.message).toContain('git fetch --unshallow');
+    expect(error.message).toContain(SHALLOW_CLONE_HELP);
 });
 
 test('a base hash that a clone lacks checks every file, and only a shallow clone names the fix', async () => {
@@ -145,7 +146,7 @@ test('a base hash that a clone lacks checks every file, and only a shallow clone
     runGitStep(sandbox.path, ['clone', '-q', pathToFileURL(source).href, 'deep']);
     const shallow = await readChangedPaths(join(sandbox.path, 'shallow'), base);
     expect(shallow.note).toContain(`base ${base} is not present in this clone.`);
-    expect(shallow.note).toContain('git fetch --unshallow');
+    expect(shallow.note).toContain(SHALLOW_CLONE_HELP);
     const deep = await readChangedPaths(join(sandbox.path, 'deep'), base);
     expect(deep.note).toBe(`Checked every file: base ${base} is not present in this clone.`);
 });
@@ -164,5 +165,5 @@ test('a base that shares no commit with HEAD in a shallow clone names the fix', 
     runGitStep(sandbox.path, ['clone', '-q', '--depth=1', '--no-single-branch', url, 'checkout']);
     const { note } = await readChangedPaths(join(sandbox.path, 'checkout'), 'origin/topic');
     expect(note).toContain('origin/topic and HEAD share no commit.');
-    expect(note).toContain('git fetch --unshallow');
+    expect(note).toContain(SHALLOW_CLONE_HELP);
 });

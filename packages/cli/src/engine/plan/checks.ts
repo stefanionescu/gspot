@@ -8,6 +8,7 @@ import type { Scope, Settings } from '#cli/types/settings.ts';
 import type { Session, ScopeCheck } from '#cli/types/tools.ts';
 import { isRunElsewhere } from '#cli/engine/plan/test-scopes.ts';
 import { findToolName, findCommandTool } from '#cli/manifests/tools.ts';
+import { SHALLOW_CLONE_HELP } from '#cli/config/repository/revisions.ts';
 import { findFirstSkip, findSettingsSkip } from '#cli/engine/plan/skips.ts';
 import { isRepositoryRun, isRootOnlyCheck } from '#cli/manifests/checks.ts';
 import { selectCheckFiles, buildPlanInventory } from '#cli/engine/plan/files.ts';
@@ -183,7 +184,7 @@ export function planChecks(session: Session, options: PlanOptions): PlannedCheck
         if (historyChecks.length > 0)
             throw new GspotError(
                 'git',
-                `Pushed history is incomplete for ${historyChecks.map((check) => check.check.id).join(', ')}. Run git fetch --unshallow and retry.`,
+                `Pushed history is incomplete for ${historyChecks.map((check) => check.check.id).join(', ')}.${SHALLOW_CLONE_HELP}`,
             );
     }
     return checks;

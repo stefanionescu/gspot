@@ -8,6 +8,7 @@ import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { buildReportingCheck } from '#tests/setup/cli/settings.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
+import { SHALLOW_CLONE_HELP } from '#cli/config/repository/revisions.ts';
 import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { WEAKENING_UNCHANGED_NOTE } from '#cli/config/configurations/gspot.ts';
 
@@ -64,7 +65,7 @@ test('an absent full base hash in a shallow clone checks every file, names the b
     const checked = parseCheckReport(result);
     expect(result.code, result.stdout + result.stderr).toBe(1);
     const note = checked.report.notes.find((text) => text.includes(base));
-    expect(note).toContain('git fetch --unshallow');
+    expect(note).toContain(SHALLOW_CLONE_HELP);
     expect(checked.report.checks.find(({ check }) => check === 'gspot/weakenings')).toMatchObject({
         status: 'skipped',
         note: WEAKENING_UNCHANGED_NOTE,
