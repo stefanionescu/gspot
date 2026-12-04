@@ -2,6 +2,7 @@ import { spyOn } from 'bun:test';
 import { tmpdir } from 'node:os';
 import { join, basename } from 'node:path';
 import { getTool } from '#cli/manifests/tools.ts';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { stringify } from '@decimalturn/toml-patch';
 import * as mise from '#cli/tools/programs/mise.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
@@ -124,9 +125,18 @@ export function buildToolLockfiles(configurations: Configuration[]): Record<stri
     };
 }
 
+/**
+Answer the lookup of each tool with a program in one test folder, and its version command with the version or minimum
+version of the tool. A program with an npm package gets an empty file there: to find the package version, gspot follows
+the program through links, which fails on a missing file.
+*/
 export function fakeToolExecutables(tools: Tool[]): DisposableStack {
     const resources = new DisposableStack();
     const folder = join(tmpdir(), 'test-tools');
+    mkdirSync(folder, { recursive: true });
+    for (const tool of tools) {
+        if (tool.kind === 'program' && tool.installers['npm'] !== undefined) writeFileSync(join(folder, tool.name), '');
+    }
     resources.use(
         fakeExecutableLookup((name) => {
             if (name === 'mise') return null;

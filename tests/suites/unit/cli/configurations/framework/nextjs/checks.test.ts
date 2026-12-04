@@ -1,19 +1,22 @@
+import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
-import { join, basename } from 'node:path';
+import { getTool } from '#cli/manifests/tools.ts';
 import { testdir, createFileTree } from 'testdirs';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
+import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 import type { SpawnResult, CancelableSpawnOptions } from '#cli/types/system.ts';
-import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 
 import {
     GENERATED_ROUTES,
@@ -38,7 +41,6 @@ async function prepareNextjsBuild(root: string, scopePath: string): Promise<void
         [join(scopePath, 'next-env.d.ts')]: AUTHORED_NEXT_ENV,
         [join(scopePath, '.next/types/routes.d.ts')]: ROUTE_TYPES_COMMENT,
         [join(scopePath, 'src/app/page.ts')]: 'bad input\n',
-        'node_modules/.bin/next': '',
     });
     await applyGeneratedFiles(root);
     commitAll(root);
@@ -48,24 +50,9 @@ function fakeNextjsCommands(
     spawn: (command: readonly string[], options: CancelableSpawnOptions) => Promise<SpawnResult>,
 ) {
     using resources = new DisposableStack();
-
-    const folders: string[] = [];
-    const commands: string[][] = [];
-    resources.use(fakeExecutableLookup(process.execPath));
-    resources.use(
-        fakeCommands().mockImplementation(async (command, options) => {
-            if (command[1] === 'bin-paths') return buildProcessResult();
-            if (command.at(-1) === '--version')
-                return buildProcessResult({
-                    stdout: basename(command[0] ?? '') === 'next' ? 'Next.js v16.3.5' : 'Version 0.0.0-test',
-                });
-            const cwd = options.cwd;
-            folders.push(cwd);
-            commands.push([...command]);
-            return await spawn(command, options);
-        }),
-    );
-    return Object.assign(resources.move(), { folders, commands });
+    const run = resources.use(fakeCommands().mockImplementation(spawn));
+    resources.use(fakeToolExecutables(['tsc', 'next'].map((name) => getTool(readConfigurations().values(), name))));
+    return Object.assign(resources.move(), { run });
 }
 
 async function fakeNextjsBuild(
@@ -95,7 +82,6 @@ test('nextjs/tsc in a child scope reports its finding, passes after the fix, and
     await prepareNextjsBuild(sandbox.path, scope);
     const routesSeen: string[] = [];
     using fakes = fakeNextjsCommands((command, options) => fakeNextjsBuild(command, options, routesSeen));
-    const { folders } = fakes;
     const found = await runSandboxCheck(sandbox.path, 'nextjs/tsc', { scope });
     expect(found.map(({ check, file, line, rule, message }) => ({ check, file, line, rule, message }))).toStrictEqual([
         {
@@ -109,6 +95,7 @@ test('nextjs/tsc in a child scope reports its finding, passes after the fix, and
     await writeFile(join(sandbox.path, join(scope, 'src/app/page.ts')), 'corrected input\n');
     expect(await runSandboxCheck(sandbox.path, 'nextjs/tsc', { scope })).toStrictEqual([]);
     expect(routesSeen).toStrictEqual([GENERATED_ROUTES, GENERATED_ROUTES]);
+    const folders = fakes.run.mock.calls.map(([, options]) => options.cwd);
     expect(folders.map((cwd) => existsSync(cwd))).toStrictEqual(folders.map(() => false));
     expect({
         tsconfig: await readFile(join(sandbox.path, scope, 'tsconfig.json'), 'utf8'),
@@ -127,7 +114,6 @@ test('nextjs/tsc removes its copy after a failed type generation and keeps a con
         'gspot.toml': buildSandboxSettings(['nextjs']),
         'package.json': '{"private":true}\n',
         'tsconfig.json': '{}\n',
-        'node_modules/.bin/next': '',
     });
     let scratch = '';
     using _fakes = fakeNextjsCommands(async (...[, options]) => {

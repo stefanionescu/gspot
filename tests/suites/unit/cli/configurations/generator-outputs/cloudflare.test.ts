@@ -1,9 +1,8 @@
+import { join } from 'node:path';
 import { test, expect } from 'bun:test';
-import { join, dirname } from 'node:path';
+import { writeFile } from 'node:fs/promises';
 import { getTool } from '#cli/manifests/tools.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
-import { EXECUTABLE_FILE } from '#cli/config/system.ts';
-import { chmod, mkdir, writeFile } from 'node:fs/promises';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
@@ -15,15 +14,6 @@ import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
 import { runCommand, buildProcessResult } from '#tests/setup/system/processes.ts';
 
 const CLOUDFLARE_ENV_SOURCE = 'interface CloudflareEnv {}\n';
-
-async function fakeWrangler(root: string): Promise<DisposableStack> {
-    const pin = getTool(readConfigurations().values(), 'wrangler');
-    const path = join(root, 'node_modules', '.bin', pin.name);
-    await mkdir(dirname(path), { recursive: true });
-    await writeFile(path, '');
-    await chmod(path, EXECUTABLE_FILE);
-    return fakeToolExecutables([pin]);
-}
 
 function fakeWranglerTypes(source: string) {
     return fakeCommands().mockImplementation(async (_commandArguments, options) => {
@@ -42,9 +32,8 @@ test('an OpenNext scope checks cloudflare-env.d.ts against CloudflareEnv, and re
     });
     commitAll(sandbox.path);
     await writeFile(join(sandbox.path, 'workers/api/cloudflare-env.d.ts'), CLOUDFLARE_ENV_SOURCE);
-    using resources = new DisposableStack();
-    const run = resources.use(fakeWranglerTypes(CLOUDFLARE_ENV_SOURCE));
-    resources.use(await fakeWrangler(sandbox.path));
+    using run = fakeWranglerTypes(CLOUDFLARE_ENV_SOURCE);
+    using _pins = fakeToolExecutables([getTool(readConfigurations().values(), 'wrangler')]);
     const untracked = await runSandboxCheck(sandbox.path, 'cloudflare/stale-types', { scope: 'workers/api' });
     expect(untracked.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([
         { file: 'workers/api/cloudflare-env.d.ts', rule: 'untracked' },
