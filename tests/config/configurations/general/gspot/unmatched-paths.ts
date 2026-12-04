@@ -2,6 +2,14 @@ export const EXTGLOB_SCOPE_TABLES = `[[scope.format.override]]
 paths = ["!(generated)/**"]
 quotes = "single"
 `;
+export const FOLDERS_ONLY_RULE_SAMPLE = {
+    files: { 'src/lib/value.ts': 'export const value = 1;\n' },
+    tables: `[[import_rule]]
+name = "library"
+paths = ["src/*"]
+`,
+    message: 'src/* under [[import_rule]] matches no tracked file.',
+} as const;
 export const UNMATCHED_PATH_CASES = [
     {
         name: 'primitive lists and nested record paths',

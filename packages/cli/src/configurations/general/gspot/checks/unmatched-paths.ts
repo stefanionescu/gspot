@@ -28,14 +28,15 @@ function formatScopeHelp(pattern: string, scopePath: string, repositoryPaths: re
 }
 
 function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFinding[] {
-    const files = session.repository.files;
-    const repositoryPaths = [...includeParentFolders(files.map((file) => file.path))];
+    const trackedPaths = session.repository.files.map((file) => file.path);
+    const repositoryPaths = [...includeParentFolders(trackedPaths)];
     const { text } = readSettingsText(session.root);
     return listSettingsTables(session.settings).flatMap(({ table, scopePath, path }) => {
-        const sources: Array<{ pattern: string; selector: string; location: SettingLocation }> = [];
+        const sources: Array<{ pattern: string; selector: string; location: SettingLocation; isRule: boolean }> = [];
         const visit: PathVisitor = (pattern, location, role) => {
             const selector = location.keys[0] === 'path' ? pattern : joinScopeSelector(pattern, scopePath);
-            if (role === 'source') sources.push({ pattern, selector, location });
+            if (role === 'source')
+                sources.push({ pattern, selector, location, isRule: location.keys[0] === 'import_rule' });
             return pattern;
         };
         const settings = Object.entries(table.written).filter(([key]) => key !== 'scope');
@@ -43,15 +44,15 @@ function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFin
             keys: [],
             names: [],
         });
-        const unmatched = new Set(
-            [...new Set(sources.map(({ selector }) => selector))].filter((selector) => {
-                const isMatched = buildPathMatcher([selector.replace(GLOB_EXCLUSION, '')]);
-                return repositoryPaths.every((repositoryPath) => !isMatched(repositoryPath));
-            }),
-        );
+        // An import rule owns files, not folders, so a path of one must match a tracked file.
+        const isUnmatched = ({ selector, isRule }: (typeof sources)[number]): boolean => {
+            const isMatched = buildPathMatcher([selector.replace(GLOB_EXCLUSION, '')]);
+            const paths = isRule ? trackedPaths : repositoryPaths;
+            return paths.every((path) => !isMatched(path));
+        };
         return sources
-            .filter(({ selector }) => unmatched.has(selector))
-            .map(({ pattern, selector, location: { keys, names } }) => {
+            .filter((source) => isUnmatched(source))
+            .map(({ pattern, selector, isRule, location: { keys, names } }) => {
                 const key = [...path, ...names].join('.');
                 const written = findValueAt(table.written, names);
                 const where =
@@ -60,7 +61,7 @@ function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFin
                     file: SETTINGS_FILE,
                     line: findSettingLine(text, session.settings.written, [...path, ...keys]),
                     rule: GSPOT_RULES.unmatchedPath,
-                    message: `${selector} under ${where} matches no tracked file or folder.${
+                    message: `${selector} under ${where} matches no tracked file${isRule ? '' : ' or folder'}.${
                         keys[0] === 'path' ? '' : formatScopeHelp(pattern, scopePath, repositoryPaths)
                     }${UNESCAPED_BRACKET.test(pattern) ? BRACKET_HELP : ''}`,
                 };

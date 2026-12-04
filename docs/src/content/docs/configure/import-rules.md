@@ -34,7 +34,8 @@ Import rule "core" may import only its own files, not ../features/cart.ts from r
 
 Each file belongs to the first rule whose paths match it, test files too. gspot rejects a path that starts with `!`,
 except an extglob pattern such as `!(generated)/**`. To keep some files out of a rule, put a narrower rule for them
-first, and list what they may import in its `can_import`.
+first, and list what they may import in its `can_import`. A rule owns only files, so `gspot/unmatched-paths` reports
+a path that matches only folders, such as `src/*` when `src/` holds only folders.
 
 A file that no rule matches, a test file too, may import any file. Any file may import a file that no rule matches.
 Only a server file may import a value from a file of `trpc.server_files`, and at level `all` only a test file may import

@@ -9,6 +9,7 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import {
     UNMATCHED_PATH_CASES,
     EXTGLOB_SCOPE_TABLES,
+    FOLDERS_ONLY_RULE_SAMPLE,
 } from '#tests/config/configurations/general/gspot/unmatched-paths.ts';
 
 test.each([...UNMATCHED_PATH_CASES])(
@@ -73,6 +74,19 @@ test('a scope pattern that starts at the repository root names its scope-relativ
     expect(findings.map(({ message }) => message)).toStrictEqual([
         'api/api/functions/*/index.js under scope.0.javascript.entry_files matches no tracked file or folder. A path in a [[scope]] table is relative to that scope, so write "functions/*/index.js".',
         'api/api/absent/*.js under scope.0.javascript.entry_files matches no tracked file or folder.',
+    ]);
+});
+
+test('an import rule path that matches only folders matches no file of the rule', async () => {
+    const text = buildSandboxSettings([], { tables: FOLDERS_ONLY_RULE_SAMPLE.tables });
+    await using sandbox = await createGitSandbox({ ...FOLDERS_ONLY_RULE_SAMPLE.files, 'gspot.toml': text });
+    commitAll(sandbox.path);
+    expect(await runSandboxCheck(sandbox.path, 'gspot/unmatched-paths')).toMatchObject([
+        {
+            rule: 'unmatched-path',
+            line: text.split('\n').indexOf('[[import_rule]]') + 1,
+            message: FOLDERS_ONLY_RULE_SAMPLE.message,
+        },
     ]);
 });
 
