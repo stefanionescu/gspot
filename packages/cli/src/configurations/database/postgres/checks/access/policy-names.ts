@@ -1,7 +1,6 @@
 import type { Session } from '#cli/types/tools.ts';
 import type { CreatePolicyStmt } from '@pgsql/types';
 import { listNodeFields } from '#cli/parsers/code/sql.ts';
-import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { PUBLIC_ROLE } from '#cli/config/configurations/postgres/schema.ts';
@@ -10,6 +9,7 @@ import { POLICY_NAME_EXPLANATIONS } from '#cli/configurations/database/postgres/
 
 import {
     readParsedMigrations,
+    buildStatementFinding,
     listUnfrozenMigrations,
 } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import {
@@ -58,14 +58,7 @@ async function checkPolicyNames(session: Session, planned: PlannedCheck): Promis
             if (statement.kind !== 'CreatePolicyStmt') return [];
             const message = findNameMessage(statement.fields);
             if (message === undefined) return [];
-            return [
-                {
-                    file: migration.path,
-                    ...getPosition(migration.text, statement.start),
-                    rule: POLICY_NAME_RULE,
-                    message,
-                },
-            ];
+            return [buildStatementFinding(migration, statement, POLICY_NAME_RULE, message)];
         }),
     );
 }

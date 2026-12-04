@@ -1,16 +1,18 @@
 import type { Session } from '#cli/types/tools.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
-import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { parseSqlFile, walkSqlNodes } from '#cli/parsers/code/sql.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import type { DatabaseFunction } from '#cli/types/configurations/database.ts';
-import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 import { FUNCTION_DECLARATION_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 import { parsePlpgsql, walkStatements, findFunctionBody, readFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 
+import {
+    readParsedMigrations,
+    buildStatementFinding,
+} from '#cli/configurations/database/postgres/checks/migrations.ts';
 import {
     detectSearchPath,
     formatSearchPath,
@@ -110,10 +112,6 @@ async function formatSearchPathIssue(
 async function listFunctionFindings(routine: DatabaseFunction, cache: RunCache): Promise<CheckFinding[]> {
     const { name, volatility, trigger, definition } = routine;
     if (definition === undefined) return [];
-    const at = {
-        file: definition.migration.path,
-        ...getPosition(definition.migration.text, definition.statement.start),
-    };
     // A trigger function needs no volatility, and Postgres takes none for a procedure.
     const isProcedure = definition.statement.fields.is_procedure === true;
     const isNeedsVolatility = !trigger && !isProcedure && volatility === undefined;
@@ -121,14 +119,22 @@ async function listFunctionFindings(routine: DatabaseFunction, cache: RunCache):
     return [
         ...(pathIssue === undefined
             ? []
-            : [{ ...at, rule: FUNCTION_DECLARATION_RULES.searchPath, message: pathIssue }]),
+            : [
+                  buildStatementFinding(
+                      definition.migration,
+                      definition.statement,
+                      FUNCTION_DECLARATION_RULES.searchPath,
+                      pathIssue,
+                  ),
+              ]),
         ...(isNeedsVolatility
             ? [
-                  {
-                      ...at,
-                      rule: FUNCTION_DECLARATION_RULES.volatility,
-                      message: `${name} declares no volatility. Mark it IMMUTABLE, STABLE, or VOLATILE, or run ALTER FUNCTION ... STABLE in a new migration.`,
-                  },
+                  buildStatementFinding(
+                      definition.migration,
+                      definition.statement,
+                      FUNCTION_DECLARATION_RULES.volatility,
+                      `${name} declares no volatility. Mark it IMMUTABLE, STABLE, or VOLATILE, or run ALTER FUNCTION ... STABLE in a new migration.`,
+                  ),
               ]
             : []),
     ];

@@ -4,8 +4,9 @@ import { walkStatements } from '#cli/parsers/code/plpgsql.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
+import { blankText, replaceRanges } from '#cli/system/text/positions.ts';
 import type { FunctionBody } from '#cli/types/configurations/database.ts';
-import { blankText, getPosition, replaceRanges } from '#cli/system/text/positions.ts';
+import { buildStatementFinding } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { FUNCTION_SHAPE_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 import { readFunctionBodies } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
 import type { PlpgsqlCatch, PlpgsqlFunction, PlpgsqlVariable, PlpgsqlStatement } from '#cli/types/parsers.ts';
@@ -139,14 +140,8 @@ function listUnusedParameters(context: ShapeContext): CheckFinding[] {
         const position = `$${String(index + 1)}`;
         if (countReads(context.texts, input) + countReads(context.texts, position) > 0) return [];
         const renamed = `${UNUSED_PARAMETER_PREFIX}${input}`;
-        return [
-            {
-                file: entry.migration.path,
-                ...getPosition(entry.migration.text, entry.statement.start),
-                rule: FUNCTION_SHAPE_RULES.unusedParameter,
-                message: `${input} is never read. Use it, delete it, or rename it ${renamed} when callers must still pass it.`,
-            },
-        ];
+        const message = `${input} is never read. Use it, delete it, or rename it ${renamed} when callers must still pass it.`;
+        return [buildStatementFinding(entry.migration, entry.statement, FUNCTION_SHAPE_RULES.unusedParameter, message)];
     });
 }
 
@@ -186,14 +181,7 @@ dollar quotes, so neither the function checks nor SQLFluff read any other.
 function findQuotedBody({ migration, statement, language = '', body }: FunctionBody): CheckFinding[] {
     const hasSource = listNodeFields(statement.fields.options, 'DefElem').some(({ defname }) => defname === 'as');
     if (body !== undefined || !hasSource || COMPILED_LANGUAGES.has(language)) return [];
-    return [
-        {
-            file: migration.path,
-            ...getPosition(migration.text, statement.start),
-            rule: FUNCTION_SHAPE_RULES.quotedBody,
-            message: QUOTED_BODY_MESSAGE,
-        },
-    ];
+    return [buildStatementFinding(migration, statement, FUNCTION_SHAPE_RULES.quotedBody, QUOTED_BODY_MESSAGE)];
 }
 
 async function checkFunctionShape(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {

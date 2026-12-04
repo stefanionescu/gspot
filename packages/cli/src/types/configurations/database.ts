@@ -6,8 +6,6 @@ import type { STATEMENT_CLAUSES } from '#cli/config/configurations/postgres/layo
 import type { MIGRATION_SECTIONS } from '#cli/config/configurations/postgres/sections.ts';
 import type { SqlFile, SqlStatement, BodyStatement, SqlNodeFields, PlpgsqlFunction } from '#cli/types/parsers.ts';
 
-export type SourceStatement = { path: string; offset: number; text: string };
-
 export type StatementApplier<Kind extends keyof SqlNodeFields> = (
     statement: SqlStatement<Kind>,
     state: SchemaState,
@@ -33,12 +31,12 @@ export type TableIndex = { columns: string[]; unique: boolean };
 // expression names nothing.
 export type OuterExpression = { inner: Node | undefined; name: string | undefined };
 
-export type ForeignKey = SourceStatement & { table: string; columns: string[]; referencedTable: string };
+export type ForeignKey = MigrationStatement & { table: string; columns: string[]; referencedTable: string };
 
 export type Schema = {
-    tables: Map<string, SourceStatement>;
+    tables: Map<string, MigrationStatement>;
     secured: Set<string>;
-    unprotectedViews: Map<string, SourceStatement>;
+    unprotectedViews: Map<string, MigrationStatement>;
     foreignKeys: ForeignKey[];
     indexed: Map<string, TableIndex[]>;
     policies: Map<string, Map<string, DatabasePolicy>>;

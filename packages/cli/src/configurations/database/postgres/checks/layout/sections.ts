@@ -1,7 +1,6 @@
 import type { RangeVar } from '@pgsql/types';
 import type { Session } from '#cli/types/tools.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
-import { getPosition } from '#cli/system/text/positions.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
@@ -13,10 +12,6 @@ import { listStatementFindings } from '#cli/configurations/database/postgres/che
 import { SECTION_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 
 import {
-    readParsedMigrations,
-    listUnfrozenMigrations,
-} from '#cli/configurations/database/postgres/checks/migrations.ts';
-import {
     splitName,
     qualifyNameList,
     qualifyRelation,
@@ -27,6 +22,11 @@ import type {
     MigrationSection,
     MigrationSectionName,
 } from '#cli/types/configurations/database.ts';
+import {
+    readParsedMigrations,
+    buildStatementFinding,
+    listUnfrozenMigrations,
+} from '#cli/configurations/database/postgres/checks/migrations.ts';
 import {
     CRON_SCHEMA,
     BUCKETS_TABLE,
@@ -166,17 +166,16 @@ Report the statements outside the sections that may hold them. A migration witho
 its first statement, instead of one for each statement.
 */
 function listPlacementFindings(migration: Migration, layout: MigrationLayout): CheckFinding[] {
-    const at = (offset: number, message: string): CheckFinding => ({
-        file: migration.path,
-        ...getPosition(migration.text, offset),
-        rule: SECTION_RULES.misplaced,
-        message,
-    });
     const stray = layout.preamble.filter(({ kind }) => !PREAMBLE_STATEMENTS.has(kind));
-    const loose =
-        layout.sections.length === 0
-            ? stray.slice(0, 1).map(({ start }) => at(start, NO_SECTIONS_MESSAGE))
-            : stray.map(({ start }) => at(start, PREAMBLE_MESSAGE));
+    const isUnsectioned = layout.sections.length === 0;
+    const loose = (isUnsectioned ? stray.slice(0, 1) : stray).map((statement) =>
+        buildStatementFinding(
+            migration,
+            statement,
+            SECTION_RULES.misplaced,
+            isUnsectioned ? NO_SECTIONS_MESSAGE : PREAMBLE_MESSAGE,
+        ),
+    );
     const misplaced = layout.sections.flatMap(({ name, statements }) =>
         statements.flatMap((statement) => {
             const read = SECTION_READERS[statement.kind] as ((statement: SqlStatement) => Sections) | undefined;
@@ -185,9 +184,8 @@ function listPlacementFindings(migration: Migration, layout: MigrationLayout): C
                     ? STATEMENT_SECTIONS[statement.kind as keyof typeof STATEMENT_SECTIONS]
                     : read(statement);
             if (sections === undefined || sections.includes(name)) return [];
-            return [
-                at(statement.start, `Move this statement to the ${formatNameList(sections, 'disjunction')} section.`),
-            ];
+            const message = `Move this statement to the ${formatNameList(sections, 'disjunction')} section.`;
+            return [buildStatementFinding(migration, statement, SECTION_RULES.misplaced, message)];
         }),
     );
     return [...loose, ...misplaced];

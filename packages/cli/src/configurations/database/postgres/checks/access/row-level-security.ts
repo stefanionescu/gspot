@@ -1,18 +1,19 @@
 import { isTable } from '#cli/system/tables.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
-import type { TextPosition } from '#cli/types/system.ts';
 import type { SqlNodeFields } from '#cli/types/parsers.ts';
-import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
-import type { DatabasePolicy, MigrationStatement } from '#cli/types/configurations/database.ts';
-import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
+import type { DatabasePolicy } from '#cli/types/configurations/database.ts';
 import { ROW_SECURITY_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 import { splitName, qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
+import {
+    readParsedMigrations,
+    buildStatementFinding,
+} from '#cli/configurations/database/postgres/checks/migrations.ts';
 import {
     SQL_COMMENT,
     POLICY_RULES,
@@ -44,10 +45,6 @@ function isUnexplainedOpenPolicy({ qual, sources }: DatabasePolicy): boolean {
     return !SQL_COMMENT.test(text.slice(lineStart, lineEnd === -1 ? text.length : lineEnd));
 }
 
-function locate({ migration, statement }: MigrationStatement): TextPosition & { file: string } {
-    return { file: migration.path, ...getPosition(migration.text, statement.start) };
-}
-
 /**
 Report a policy as the migrations leave it, so that an ALTER POLICY in a new migration fixes a policy that a migration
 already made. Each rule reports at the statement that last set the part it reads.
@@ -58,17 +55,30 @@ function listPolicyFindings(policy: DatabasePolicy): CheckFinding[] {
         ...listIdentityCalls(policy.qual).map(() => policy.sources.qual),
         ...listIdentityCalls(policy.with_check).map(() => policy.sources.with_check),
     ];
+    const { roles: rolesSource, qual: qualSource } = policy.sources;
     return [
         ...(role?.location === -1
-            ? [{ ...locate(policy.sources.roles), rule: POLICY_RULES.roles, message: POLICY_ROLES_MESSAGE }]
+            ? [
+                  buildStatementFinding(
+                      rolesSource.migration,
+                      rolesSource.statement,
+                      POLICY_RULES.roles,
+                      POLICY_ROLES_MESSAGE,
+                  ),
+              ]
             : []),
-        ...identityCalls.map((source) => ({
-            ...locate(source),
-            rule: POLICY_RULES.identityCall,
-            message: IDENTITY_CALL_MESSAGE,
-        })),
+        ...identityCalls.map(({ migration, statement }) =>
+            buildStatementFinding(migration, statement, POLICY_RULES.identityCall, IDENTITY_CALL_MESSAGE),
+        ),
         ...(isUnexplainedOpenPolicy(policy)
-            ? [{ ...locate(policy.sources.qual), rule: POLICY_RULES.open, message: OPEN_POLICY_MESSAGE }]
+            ? [
+                  buildStatementFinding(
+                      qualSource.migration,
+                      qualSource.statement,
+                      POLICY_RULES.open,
+                      OPEN_POLICY_MESSAGE,
+                  ),
+              ]
             : []),
     ];
 }
@@ -81,21 +91,20 @@ async function checkRowLevelSecurity(session: Session, planned: PlannedCheck): P
         ...schema.tables
             .entries()
             .filter(([table]) => schemas.has(splitName(table)[0]) && !schema.secured.has(table))
-            .map(([table, at]) => ({
-                file: at.path,
-                ...getPosition(at.text, at.offset),
-                rule: ROW_SECURITY_RULE,
-                message: `${table} does not have row level security enabled.`,
-            })),
+            .map(([table, { migration, statement }]) =>
+                buildStatementFinding(
+                    migration,
+                    statement,
+                    ROW_SECURITY_RULE,
+                    `${table} does not have row level security enabled.`,
+                ),
+            ),
         ...schema.unprotectedViews
             .entries()
             .filter(([view]) => schemas.has(splitName(view)[0]))
-            .map(([, at]) => ({
-                file: at.path,
-                ...getPosition(at.text, at.offset),
-                rule: POLICY_RULES.view,
-                message: SECURITY_INVOKER_MESSAGE,
-            })),
+            .map(([, { migration, statement }]) =>
+                buildStatementFinding(migration, statement, POLICY_RULES.view, SECURITY_INVOKER_MESSAGE),
+            ),
         ...schema.policies
             .values()
             .flatMap((policies) => policies.values())

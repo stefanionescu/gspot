@@ -6,7 +6,13 @@ import { addConstraint } from '#cli/configurations/database/postgres/checks/sche
 import { dropForeignKeys } from '#cli/configurations/database/postgres/checks/schema/foreign-keys.ts';
 import { splitName, qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { DISABLED_OPTION_VALUES, SECURITY_INVOKER_OPTION } from '#cli/config/configurations/postgres/schema.ts';
-import type { Location, SchemaState, SourceStatement, StatementApplier } from '#cli/types/configurations/database.ts';
+
+import type {
+    Location,
+    SchemaState,
+    StatementApplier,
+    MigrationStatement,
+} from '#cli/types/configurations/database.ts';
 
 export function removeTable(state: SchemaState, table: string): void {
     state.tables.delete(table);
@@ -24,7 +30,7 @@ export const applyCreateTable: StatementApplier<'CreateStmt'> = (statement, stat
     if (state.tables.has(table) && statement.fields.if_not_exists === true) return;
     removeTable(state, table);
     const at = { migration, statement, table };
-    state.tables.set(table, { path: migration.path, offset: statement.start, text: migration.text });
+    state.tables.set(table, { migration, statement });
     const columns = listNodeFields(statement.fields.tableElts, 'ColumnDef');
     // A LIKE clause copies columns that the statement does not name.
     if (listNodeFields(statement.fields.tableElts, 'TableLikeClause').length === 0)
@@ -98,7 +104,7 @@ export function applyViewOptions(
     state: SchemaState,
     view: string,
     options: Node[] | undefined,
-    source?: SourceStatement,
+    source?: MigrationStatement,
 ): void {
     const isInvoker = listNodeFields(options, 'DefElem').some(
         (option) =>
@@ -111,11 +117,7 @@ export function applyViewOptions(
 
 export const applyCreateView: StatementApplier<'ViewStmt'> = (statement, state, migration) => {
     const view = qualifyRelation(statement.fields.view);
-    applyViewOptions(state, view, statement.fields.options, {
-        path: migration.path,
-        offset: statement.start,
-        text: migration.text,
-    });
+    applyViewOptions(state, view, statement.fields.options, { migration, statement });
 };
 
 export function dropView(state: SchemaState, view: string): void {

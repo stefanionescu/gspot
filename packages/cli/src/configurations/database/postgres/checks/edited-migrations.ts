@@ -1,16 +1,9 @@
 import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
-import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { EDITED_MIGRATION_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 
-import {
-    extractForwardText,
-    readParsedMigrations,
-    listUnfrozenMigrations,
-    readCommittedMigrations,
-} from '#cli/configurations/database/postgres/checks/migrations.ts';
 import {
     FROZEN_RULE,
     DRIFT_GUARD_RULE,
@@ -18,6 +11,13 @@ import {
     FROZEN_EDIT_MESSAGE,
     DELETED_MIGRATION_MESSAGE,
 } from '#cli/config/configurations/postgres/migrations.ts';
+import {
+    extractForwardText,
+    readParsedMigrations,
+    buildStatementFinding,
+    listUnfrozenMigrations,
+    readCommittedMigrations,
+} from '#cli/configurations/database/postgres/checks/migrations.ts';
 
 function hasDriftGuard(statement: SqlStatement): boolean {
     if (statement.kind === 'IndexStmt')
@@ -35,10 +35,7 @@ async function checkEditedMigrations(session: CheckSession, planned: PlannedChec
         migration.statements
             .filter((statement) => hasDriftGuard(statement))
             .map((statement) => ({
-                file: migration.path,
-                ...getPosition(migration.text, statement.start),
-                rule: DRIFT_GUARD_RULE,
-                message: DRIFT_GUARD_MESSAGE,
+                ...buildStatementFinding(migration, statement, DRIFT_GUARD_RULE, DRIFT_GUARD_MESSAGE),
                 help: EDITED_MIGRATION_EXPLANATIONS[DRIFT_GUARD_RULE].fix,
             })),
     );

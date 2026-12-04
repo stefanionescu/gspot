@@ -6,12 +6,16 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
 import type { Migration } from '#cli/types/configurations/database.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
-import { blankText, getPosition, replaceRanges } from '#cli/system/text/positions.ts';
+import { blankText, replaceRanges } from '#cli/system/text/positions.ts';
 import { splitName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
-import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { readFunctionBodies } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
 import { TRIVIAL_FUNCTION_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 import { MANAGING_STATEMENTS, TRIVIAL_FUNCTION_RULE } from '#cli/config/configurations/postgres/functions.ts';
+
+import {
+    readParsedMigrations,
+    buildStatementFinding,
+} from '#cli/configurations/database/postgres/checks/migrations.ts';
 
 /**
 Read the texts where a function may be called: every source file of the repository, so that `.rpc('name')` in app
@@ -63,12 +67,14 @@ async function checkTrivialFunctions(session: Session, planned: PlannedCheck): P
     ]);
     return named
         .filter(({ bareName }) => (places.get(bareName) ?? 0) <= 1)
-        .map(({ routine: { name, codeLines, migration, statement } }) => ({
-            file: migration.path,
-            ...getPosition(migration.text, statement.start),
-            rule: TRIVIAL_FUNCTION_RULE,
-            message: `${name} has ${String(codeLines)} code lines, and one place calls it at most. Inline it into its caller and delete it.`,
-        }));
+        .map(({ routine: { name, codeLines, migration, statement } }) =>
+            buildStatementFinding(
+                migration,
+                statement,
+                TRIVIAL_FUNCTION_RULE,
+                `${name} has ${String(codeLines)} code lines, and one place calls it at most. Inline it into its caller and delete it.`,
+            ),
+        );
 }
 
 export const POSTGRES_TRIVIAL_FUNCTIONS_CHECKS: Readonly<Record<string, CheckCode>> = {

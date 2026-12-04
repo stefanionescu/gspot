@@ -8,9 +8,8 @@ export function addForeignKey(state: SchemaState, location: Location, node: Cons
         table: location.table,
         columns,
         referencedTable: qualifyRelation(node.pktable),
-        path: location.migration.path,
-        offset: location.statement.start,
-        text: location.migration.text,
+        migration: location.migration,
+        statement: location.statement,
     });
     state.constraints.set(location.table, constraints);
 }

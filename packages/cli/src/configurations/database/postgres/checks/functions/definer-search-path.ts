@@ -1,11 +1,13 @@
 import type { Session } from '#cli/types/tools.ts';
-import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import type { DatabaseFunction } from '#cli/types/configurations/database.ts';
-import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 
+import {
+    readParsedMigrations,
+    buildStatementFinding,
+} from '#cli/configurations/database/postgres/checks/migrations.ts';
 import {
     detectSearchPath,
     formatSearchPath,
@@ -37,14 +39,7 @@ async function checkDefinerSearchPath(session: Session, planned: PlannedCheck): 
             const message = formatPathIssue(settings);
             return message === undefined
                 ? []
-                : [
-                      {
-                          file: migration.path,
-                          ...getPosition(migration.text, statement.start),
-                          rule: DEFINER_SEARCH_PATH_RULE,
-                          message,
-                      },
-                  ];
+                : [buildStatementFinding(migration, statement, DEFINER_SEARCH_PATH_RULE, message)];
         })
         .toArray();
 }

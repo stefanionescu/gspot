@@ -1,12 +1,12 @@
 import { getLimit } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { parseSqlFile } from '#cli/parsers/code/sql.ts';
-import { getPosition } from '#cli/system/text/positions.ts';
 import { walkStatements } from '#cli/parsers/code/plpgsql.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { PlpgsqlStatement } from '#cli/types/parsers.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import type { FunctionBody } from '#cli/types/configurations/database.ts';
+import { buildStatementFinding } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { FUNCTION_SIZE_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 import { readFunctionBodies } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
 import { NESTING_STATEMENTS, FUNCTION_SIZE_LIMITS } from '#cli/config/configurations/postgres/functions.ts';
@@ -49,14 +49,8 @@ async function checkFunctionSize(session: Session, planned: PlannedCheck): Promi
                 const maximum = getLimit(planned.scope.settings, limit, 'sql');
                 const count = counts[limit];
                 if (count <= maximum) return [];
-                return [
-                    {
-                        file: entry.migration.path,
-                        ...getPosition(entry.migration.text, entry.statement.start),
-                        rule,
-                        message: `${entry.name} has ${String(count)} ${noun}, over the limit of ${String(maximum)}.`,
-                    },
-                ];
+                const message = `${entry.name} has ${String(count)} ${noun}, over the limit of ${String(maximum)}.`;
+                return [buildStatementFinding(entry.migration, entry.statement, rule, message)];
             });
         }),
     );

@@ -1,11 +1,14 @@
 import type { Session } from '#cli/types/tools.ts';
-import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { FOREIGN_KEY_INDEX_RULE } from '#cli/config/configurations/postgres/schema.ts';
-import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 import { FOREIGN_KEY_INDEX_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
+
+import {
+    readParsedMigrations,
+    buildStatementFinding,
+} from '#cli/configurations/database/postgres/checks/migrations.ts';
 
 async function checkForeignKeyIndexes(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const migrations = await readParsedMigrations(session, planned);
@@ -28,12 +31,10 @@ async function checkForeignKeyIndexes(session: Session, planned: PlannedCheck): 
         })
         .map((key) => {
             const fingerprint = `${key.table}(${key.columns.join(', ')})`;
+            const message = `${fingerprint} is a foreign key, but no index starts with these columns and no primary or unique key uses only these columns.`;
             return {
-                file: key.path,
-                ...getPosition(key.text, key.offset),
-                rule: FOREIGN_KEY_INDEX_RULE,
+                ...buildStatementFinding(key.migration, key.statement, FOREIGN_KEY_INDEX_RULE, message),
                 fingerprint,
-                message: `${fingerprint} is a foreign key, but no index starts with these columns and no primary or unique key uses only these columns.`,
             };
         });
 }
