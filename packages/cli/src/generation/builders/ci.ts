@@ -197,14 +197,6 @@ function buildFrozenInstall(
 }
 
 /**
-List the commands that a pipeline of the user's own runs after it installs gspot: the checks against the base, then the
-tests. Each starts the way the package manager of the setup starts gspot.
-*/
-function listExampleCommands({ start }: SetupReference): JobCommand[] {
-    return Object.values(buildJobCommands(CI_EXAMPLE_TEST_CHECKS, `${start} check`));
-}
-
-/**
 List the lines of the clone setup that install, without its last line, which runs gspot check without a base. Then
 list the check that gspot install changed no file.
 */
@@ -212,11 +204,11 @@ function listInstallLines({ clone }: SetupReference, diffLines: readonly string[
     return [...clone.slice(0, -1), ...diffLines];
 }
 
-function buildGithubWorkflowExample(setup: SetupReference): string {
+function buildGithubWorkflowExample(setup: SetupReference, commands: readonly JobCommand[]): string {
     const steps = [
         ...buildActionSteps(),
         { run: `${listInstallLines(setup, CI_DIFF_LINES.github).join('\n')}\n` },
-        ...listExampleCommands(setup).map((jobCommand) => buildCheckStep(jobCommand, jobCommand.command)),
+        ...commands.map((jobCommand) => buildCheckStep(jobCommand, jobCommand.command)),
     ];
     return formatGithubWorkflow({ gspot: buildGithubJob(CI_PINS.githubRunners.linux.label, steps) });
 }
@@ -265,17 +257,17 @@ export function buildGitlabWorkflow(pipeline: Pipeline): GeneratedFile {
 
 /**
 Build what the CI page shows for each package manager: the steps of a pipeline of the user's own, and the GitHub
-workflow and the GitLab job that run them.
+workflow and the GitLab job that run them. The steps end with the checks against the base, then the tests, each started
+the way the package manager of the setup starts gspot.
 */
 export function buildCiReference(setups: readonly SetupReference[]): CiReference {
     const pipelines = setups.map((setup) => {
-        const steps = [
-            ...listInstallLines(setup, CI_DIFF_LINES.gitlab),
-            ...listExampleCommands(setup).map(({ command }) => command),
-        ];
+        const commands = Object.values(buildJobCommands(CI_EXAMPLE_TEST_CHECKS, `${setup.start} check`));
+        const steps = [...listInstallLines(setup, CI_DIFF_LINES.gitlab), ...commands.map(({ command }) => command)];
         // test is the stage that GitLab gives a job that names none.
         const gitlab = formatGitlabJob([...listMisePathLines(''), GITLAB_BASE_LINE, ...steps], 'test');
-        return { label: setup.label, steps: steps.join('\n'), github: buildGithubWorkflowExample(setup), gitlab };
+        const github = buildGithubWorkflowExample(setup, commands);
+        return { label: setup.label, steps: steps.join('\n'), github, gitlab };
     });
     return {
         baseVariable: CI_BASE_VARIABLE,
