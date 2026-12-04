@@ -10,8 +10,15 @@ import { parseComponentSources } from '#cli/parsers/code/components.ts';
 import { parseSource, findGrammarByExtension } from '#cli/parsers/code/grammars.ts';
 import { getTomlRange, parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
 import { blankText, getPosition, replaceRanges } from '#cli/system/text/positions.ts';
-import type { ParseCache, GrammarName, CommentParser, SourceComment, SourcePosition } from '#cli/types/parsers.ts';
 
+import type {
+    ParseCache,
+    GrammarName,
+    CommentParser,
+    SourceComment,
+    ComponentBlock,
+    SourcePosition,
+} from '#cli/types/parsers.ts';
 import {
     MDX_ESM,
     MDX_COMMENT,
@@ -21,6 +28,7 @@ import {
     BLOCK_COMMENT_END,
     YAML_SCALAR_TOKENS,
     QUOTED_VALUE_NODES,
+    STYLE_LINE_COMMENT,
     HTML_ALTERNATE_COMMENT_END,
 } from '#cli/config/parsers/code.ts';
 
@@ -29,6 +37,8 @@ function buildComment(text: string, start: number, end: number, line: number): S
     const newline = text.indexOf('\n', end);
     const lineEnd = newline === -1 ? text.length : newline;
     return {
+        start,
+        end,
         line,
         text: text.slice(start, end),
         standalone: text.slice(lineStart, start).trim() === '' && text.slice(end, lineEnd).trim() === '',
@@ -87,13 +97,32 @@ function parseTomlComments(text: string, path: string): SourceComment[] {
     });
 }
 
-async function parseComponentComments(text: string, path: string): Promise<SourceComment[]> {
-    const { markup, scripts } = await parseComponentSources(text, path);
-    const comments: SourceComment[] = [];
-    for (const { grammar, source } of scripts) comments.push(...(await parseGrammarComments(grammar, source)));
-    return [...comments, ...(await parseGrammarComments('html', markup))].toSorted(
-        (left, right) => left.line - right.line,
-    );
+function listMatchedComments(text: string, masked: string, pattern: RegExp): SourceComment[] {
+    return masked
+        .matchAll(pattern)
+        .map(({ 0: match, index }) => buildComment(text, index, index + match.length, getPosition(text, index).line))
+        .toArray();
+}
+
+/**
+Read the block comments of a style, and each // comment that starts a line outside them. A block comment that starts
+inside a // comment is part of it.
+*/
+async function parseStyleComments({ grammar, source }: ComponentBlock, cache?: ParseCache): Promise<SourceComment[]> {
+    const blocks = await parseGrammarComments(grammar, source, { cache });
+    const masked = replaceRanges(source, blankText(source), blocks);
+    const lines = listMatchedComments(source, masked, STYLE_LINE_COMMENT).filter(({ standalone }) => standalone);
+    const outside = blocks.filter((block) => !lines.some(({ start, end }) => block.start > start && block.start < end));
+    return [...outside, ...lines];
+}
+
+async function parseComponentComments(text: string, path: string, cache?: ParseCache): Promise<SourceComment[]> {
+    const { markup, scripts, styles } = await parseComponentSources(text, path, cache);
+    const comments = await parseGrammarComments(markup.grammar, markup.source, { cache });
+    for (const { grammar, source } of scripts)
+        comments.push(...(await parseGrammarComments(grammar, source, { cache })));
+    for (const style of styles) comments.push(...(await parseStyleComments(style, cache)));
+    return comments.toSorted((left, right) => left.start - right.start);
 }
 
 async function parseGrammarComments(
@@ -126,7 +155,7 @@ async function maskGrammarComments(grammar: GrammarName | 'sql', text: string, c
     return replaceRanges(text, blankText(text), ranges);
 }
 
-async function parseMdxComments(text: string): Promise<SourceComment[]> {
+async function parseMdxComments(text: string, cache?: ParseCache): Promise<SourceComment[]> {
     let masked = text;
     const ranges: TextRange[] = [];
     visit(fromMarkdown(text), (node) => {
@@ -135,16 +164,12 @@ async function parseMdxComments(text: string): Promise<SourceComment[]> {
         ranges.push({ start: start.offset, end: end.offset });
     });
     masked = replaceRanges(masked, blankText(text), ranges).replaceAll(MDX_ESM, (segment) => blankText(segment));
-    const expressions = masked
-        .matchAll(MDX_COMMENT)
-        .map((match) => {
-            const start = match.index;
-            const comment = buildComment(text, start, start + match[0].length, getPosition(text, start).line);
-            return { ...comment, text: match[0].slice(1, -1) };
-        })
-        .toArray();
-    const markup = await parseGrammarComments('html', text, { source: extractMarkdownHtml(text) });
-    return [...expressions, ...markup].toSorted((left, right) => left.line - right.line);
+    const expressions = listMatchedComments(text, masked, MDX_COMMENT).map((comment) => ({
+        ...comment,
+        text: comment.text.slice(1, -1),
+    }));
+    const markup = await parseGrammarComments('html', text, { source: extractMarkdownHtml(text), cache });
+    return [...expressions, ...markup].toSorted((left, right) => left.start - right.start);
 }
 
 const COMMENT_PARSERS = new Map<string, CommentParser>([
@@ -157,11 +182,11 @@ const COMMENT_PARSERS = new Map<string, CommentParser>([
     ['.sql', parseSqlComments],
     ['.pgsql', parseSqlComments],
     ['.psql', parseSqlComments],
-    ['.html', (text) => parseGrammarComments('html', text)],
-    ['.htm', (text) => parseGrammarComments('html', text)],
-    ['.md', (text) => parseGrammarComments('html', text, { source: extractMarkdownHtml(text) })],
-    ['.mdx', parseMdxComments],
-    ['.css', (text) => parseGrammarComments('css', text)],
+    ['.html', (text, _path, cache) => parseGrammarComments('html', text, { cache })],
+    ['.htm', (text, _path, cache) => parseGrammarComments('html', text, { cache })],
+    ['.md', (text, _path, cache) => parseGrammarComments('html', text, { source: extractMarkdownHtml(text), cache })],
+    ['.mdx', (text, _path, cache) => parseMdxComments(text, cache)],
+    ['.css', (text, _path, cache) => parseGrammarComments('css', text, { cache })],
 ]);
 
 export function stripCommentEnd(text: string): string {
@@ -182,7 +207,7 @@ export async function parseComments(
         findGrammarByExtension(lowerPath) ?? Object.entries(TAG_GRAMMARS).find(([tag]) => tags.includes(tag))?.[1];
     if (grammar !== undefined) return parseGrammarComments(grammar, text, { cache });
     const parser = COMMENT_PARSERS.get(extractExtension(path));
-    return parser === undefined ? [] : parser(text, path);
+    return parser === undefined ? [] : parser(text, path, cache);
 }
 
 export async function countCodeLines(text: string, grammar: GrammarName | 'sql', cache: ParseCache): Promise<number> {

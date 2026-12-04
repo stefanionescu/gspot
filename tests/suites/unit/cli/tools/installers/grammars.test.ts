@@ -1,5 +1,5 @@
-import { join } from 'node:path';
 import { testdir } from 'testdirs';
+import { join, basename } from 'node:path';
 import { test, spyOn, expect } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { openSession } from '#cli/engine/session.ts';
@@ -14,7 +14,7 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 function serveGrammar(request: Parameters<typeof fetch>[0]): Promise<Response> {
     const address = request instanceof Request ? request.url : request.toString();
-    const name = ['html', 'swift'].find((grammar) => address.includes(grammar)) ?? 'bash';
+    const name = basename(address, '.wasm').slice('tree-sitter-'.length);
     const bytes = readFileSync(join(SHARED_GRAMMARS, `${name}.wasm`));
     return Promise.resolve(new Response(bytes));
 }
@@ -52,4 +52,19 @@ test('install downloads the grammars of the repository once, and refuses other b
     expect(await installGrammars(install)).toBe('installed 2 grammars');
     expect(existsSync(join(cache.path, 'gspot/grammars/bash.wasm'))).toBe(true);
     expect(await installGrammars(install)).toBe('');
+});
+
+test('install downloads the css grammar for any component file, also one without a style block', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['javascript']),
+        'Note.vue': '<template><p class="note">Text.</p></template>\n',
+    });
+    await using cache = await testdir();
+    using _environment = overrideEnvironment({ XDG_CACHE_HOME: cache.path });
+    const install = await buildSandboxToolInstall(await openSession(sandbox.path));
+    using _request = spyOn(globalThis, 'fetch').mockImplementation(
+        Object.assign(serveGrammar, { preconnect: fetch.preconnect }),
+    );
+    await installGrammars(install);
+    expect(existsSync(join(cache.path, 'gspot/grammars/css.wasm'))).toBe(true);
 });

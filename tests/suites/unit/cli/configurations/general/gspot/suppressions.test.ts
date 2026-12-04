@@ -12,6 +12,7 @@ import {
     QUOTED_ESLINT_COMMENTS,
     LIMIT_SUPPRESSION_CASES,
     SUPPRESSION_SYNTAX_CASES,
+    COMPONENT_STYLE_SUPPRESSIONS,
 } from '#tests/config/configurations/general/gspot/suppressions.ts';
 
 test.each([...SUPPRESSION_REASONS])(
@@ -36,6 +37,20 @@ test.each([...SUPPRESSION_REASON_CASES])('$name', async ({ path, source, finding
         findings.map((finding) => ({ file: path, ...finding })),
     );
 });
+
+test.each([...COMPONENT_STYLE_SUPPRESSIONS])(
+    'a stylelint suppression in the style block of $path needs a reason',
+    async ({ path, source, line }) => {
+        await using sandbox = await createGitSandbox({
+            'gspot.toml': buildSandboxSettings(['css'], { level: 'all' }),
+            [path]: source,
+        });
+        const findings = await runSandboxCheck(sandbox.path, 'gspot/suppressions');
+        expect(findings.map(({ file, line: found, rule }) => ({ file, line: found, rule }))).toStrictEqual([
+            { file: path, line, rule: 'stylelint-no-reason' },
+        ]);
+    },
+);
 
 test.each(['-->', '--!>'])('an HTML suppression that ends with %s still needs a reason', async (ending) => {
     await using sandbox = await createGitSandbox({

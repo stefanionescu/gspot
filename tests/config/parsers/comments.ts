@@ -169,8 +169,14 @@ export const COMPONENT_COMMENTS = [
         path: 'Component.vue',
         source: `<script lang="tsx">const view = <p>// marker: JSX text.</p>;
 // marker: Script directive.
-</script>`,
-        lines: [2],
+</script>
+<style lang="scss">
+$accent: red;
+// marker: Style line directive. /* marker: Line comment text. */
+p { color: $accent; } /* marker: Style block directive. */
+</style>
+`,
+        lines: [2, 6, 7],
     },
     {
         path: 'Component.svelte',
@@ -195,9 +201,12 @@ const sample = "<!-- marker: String text. -->";
 <script>
 // marker: Script directive.
 </script>
+<style>
+.empty {/* marker: Style directive. */}
+</style>
 <!-- marker: Markup directive. -->
 `,
-        lines: [2, 7, 9],
+        lines: [2, 7, 10, 12],
     },
 ] as const;
 

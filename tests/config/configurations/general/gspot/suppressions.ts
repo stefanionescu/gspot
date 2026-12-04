@@ -1,3 +1,47 @@
+export const COMPONENT_STYLE_SUPPRESSIONS = [
+    {
+        path: 'Note.vue',
+        source: `<template>
+  <p class="note">Text.</p>
+</template>
+<style>
+/* stylelint-disable-next-line color-no-invalid-hex */
+.note { color: #ggg; }
+/* stylelint-disable-next-line color-no-invalid-hex -- The legacy theme keeps this color. */
+.note { border-color: #hhh; }
+</style>
+`,
+        line: 5,
+    },
+    {
+        path: 'Note.svelte',
+        source: `<p class="note">Text.</p>
+<style lang="scss">
+$accent: #ggg;
+// stylelint-disable-next-line color-no-invalid-hex
+.note { color: $accent; }
+// stylelint-disable-next-line color-no-invalid-hex -- The legacy theme keeps this color.
+.note { border-color: #hhh; }
+</style>
+`,
+        line: 4,
+    },
+    {
+        path: 'Note.astro',
+        source: `---
+const title = 'Note';
+---
+<p class="note">{title}</p>
+<style>
+/* stylelint-disable-next-line color-no-invalid-hex */
+.note { color: #ggg; }
+/* stylelint-disable-next-line color-no-invalid-hex -- The legacy theme keeps this color. */
+.note { border-color: #hhh; }
+</style>
+`,
+        line: 6,
+    },
+] as const;
 const ESLINT_SUPPRESSIONS = [
     ['// Example eslint-disable-next-line no-console', false],
     ['// eslint-disable no-console', false],

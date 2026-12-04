@@ -100,9 +100,13 @@ export type ParserGrammars = {
     parses: number;
 };
 
-export type SourceComment = { line: number; text: string; standalone: boolean };
+export type SourceComment = TextRange & { line: number; text: string; standalone: boolean };
 
-export type CommentParser = (text: string, path: string) => SourceComment[] | Promise<SourceComment[]>;
+export type CommentParser = (
+    text: string,
+    path: string,
+    cache?: ParseCache,
+) => SourceComment[] | Promise<SourceComment[]>;
 
 export type ComponentBlock = { grammar: GrammarName; source: string };
 

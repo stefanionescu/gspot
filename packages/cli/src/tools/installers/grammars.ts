@@ -10,7 +10,6 @@ import { listSelectedConfigurations } from '#cli/settings/scopes.ts';
 import type { ToolInstall, DownloadSession } from '#cli/types/tools.ts';
 import { downloadArchive } from '#cli/tools/installers/network/downloads.ts';
 import { buildGrammarPath, findGrammarByExtension } from '#cli/parsers/code/grammars.ts';
-import { TAG_GRAMMARS, GRAMMAR_NAMES, SWIFT_EXTENSION } from '#cli/config/parsers/code.ts';
 
 import {
     GRAMMAR_RELEASES,
@@ -18,6 +17,13 @@ import {
     GRAMMAR_ARCHIVE_LIMIT,
     CONFIGURATION_GRAMMARS,
 } from '#cli/config/tools/installers.ts';
+import {
+    TAG_GRAMMARS,
+    GRAMMAR_NAMES,
+    SWIFT_EXTENSION,
+    COMPONENT_GRAMMARS,
+    COMPONENT_EXTENSION,
+} from '#cli/config/parsers/code.ts';
 
 function listRepositoryGrammars(install: ToolInstall): GrammarName[] {
     const { repository, scopes } = install.session;
@@ -26,6 +32,7 @@ function listRepositoryGrammars(install: ToolInstall): GrammarName[] {
         ...repository.files.flatMap((file) => [
             findGrammarByExtension(file.path),
             ...file.tags.map((tag) => TAG_GRAMMARS[tag]),
+            ...(COMPONENT_EXTENSION.test(file.path) ? Object.values(COMPONENT_GRAMMARS) : []),
         ]),
     ]);
     return GRAMMAR_NAMES.filter((name) => names.has(name));

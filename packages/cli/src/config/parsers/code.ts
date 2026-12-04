@@ -70,6 +70,9 @@ export const MDX_COMMENT = /\{\/\*(?:(?!\*\/)[\s\S])*\*\/\}/gu;
 export const MDX_ESM = /^(?:import|export) [\s\S]*?(?=\n[ \t]*\n|$)/gmu;
 // The html and css grammars read a comment marker inside an attribute value or a string as the start of a comment.
 export const QUOTED_VALUE_NODES: ReadonlySet<string> = new Set(['quoted_attribute_value', 'string_value']);
+// The css grammar misses an SCSS // comment after a variable, a @use, or a @mixin. A // that starts a style line therefore
+// opens a comment that runs to the end of the line.
+export const STYLE_LINE_COMMENT = /\/\/[^\n\r]*/gu;
 export const YAML_SCALAR_TOKENS: ReadonlySet<string> = new Set(['doc-mode', 'flow-error-end', 'scalar']);
 
 // environment reads
@@ -151,6 +154,13 @@ export const TAG_GRAMMARS: Readonly<Record<string, (typeof GRAMMAR_NAMES)[number
 export const ASTRO_EXTENSION = '.astro';
 export const ASTRO_FRONT_MATTER = /^\u{FEFF}?---[\t ]*\r?\n((?:[^\n]*\n)*?)---[\t ]*(?:\r?\n|$)/u;
 export const COMPONENT_EXTENSION = /\.(?:vue|svelte|astro)$/iu;
+// The component parser reads each block with its grammar, and gspot install downloads all of them for a component file.
+export const COMPONENT_GRAMMARS = {
+    jsxScript: 'tsx',
+    markup: 'html',
+    script: 'typescript',
+    style: 'css',
+} as const;
 export const SCRIPT_LANGUAGE_ATTRIBUTE = /\blang\s*=\s*["'](?<language>[^"']+)["']/u;
 export const TSX_LANGUAGES: readonly string[] = ['jsx', 'tsx', 'mtsx'];
 

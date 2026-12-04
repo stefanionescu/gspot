@@ -19,7 +19,7 @@ test.each(COMMENT_BOUNDARIES.map(([label, path, source, line, tags]) => ({ label
 test.each([
     ...COMPONENT_COMMENTS,
     ...COMPONENT_COMMENTS.map((sample) => ({ ...sample, path: sample.path.toUpperCase() })),
-])('component comments keep script and markup positions in $path', async ({ path, source, lines }) => {
+])('component comments keep script, style, and markup positions in $path', async ({ path, source, lines }) => {
     expect(await listMarkedLines(path, source, [])).toStrictEqual([...lines]);
 });
 
