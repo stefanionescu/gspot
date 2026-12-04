@@ -1,6 +1,7 @@
 import type { Node } from 'web-tree-sitter';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
 import { listScriptForms } from '#cli/parsers/code/bash/forms.ts';
+import { parseGrammarComments } from '#cli/parsers/code/comments.ts';
 import { parseBashFunctions } from '#cli/parsers/code/bash/functions.ts';
 import { blankText, replaceRanges } from '#cli/system/text/positions.ts';
 import { listTemporaryPaths } from '#cli/parsers/code/bash/temporary-paths.ts';
@@ -21,9 +22,7 @@ function listCommandNodes(root: Node): Node[] {
 
 export async function parseBashScript(text: string, cache?: ParseCache): Promise<ScriptSyntax> {
     using tree = await parseSource('bash', text, cache);
-    const comments = tree.rootNode
-        .descendantsOfType('comment')
-        .map((comment) => ({ start: comment.startIndex, end: comment.endIndex }));
+    const comments = await parseGrammarComments('bash', text, { cache });
     const codeText = replaceRanges(text, blankText(text), comments);
     const commands = listCommandNodes(tree.rootNode);
     const trapTrees: Disposable[] = [];

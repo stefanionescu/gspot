@@ -149,19 +149,6 @@ async function parseComponentComments(text: string, path: string, cache?: ParseC
     return comments;
 }
 
-async function parseGrammarComments(
-    grammar: GrammarName,
-    text: string,
-    { source = text, cache }: { source?: string; cache?: ParseCache | undefined } = {},
-): Promise<SourceComment[]> {
-    const parsed = grammar === 'html' ? source.replaceAll(HTML_ALTERNATE_COMMENT_END, ' -->') : source;
-    using tree = await parseSource(grammar, parsed, cache);
-    return tree.rootNode
-        .descendantsOfType([...COMMENT_NODES])
-        .filter((node) => !QUOTED_VALUE_NODES.has(node.parent?.type ?? ''))
-        .map((node) => buildComment(text, node.startIndex, node.endIndex, node.startPosition.row + 1));
-}
-
 async function parseMdxComments(text: string, cache?: ParseCache): Promise<SourceComment[]> {
     let masked = text;
     const ranges: TextRange[] = [];
@@ -216,6 +203,19 @@ const COMMENT_PARSERS = new Map<string, CommentParser>([
 export function stripCommentEnd(text: string): string {
     if (text.startsWith('/*')) return text.replace(BLOCK_COMMENT_END, '').trimEnd();
     return text.startsWith('<!--') ? text.replace(HTML_COMMENT_END, '').trimEnd() : text.trimEnd();
+}
+
+export async function parseGrammarComments(
+    grammar: GrammarName,
+    text: string,
+    { source = text, cache }: { source?: string; cache?: ParseCache | undefined } = {},
+): Promise<SourceComment[]> {
+    const parsed = grammar === 'html' ? source.replaceAll(HTML_ALTERNATE_COMMENT_END, ' -->') : source;
+    using tree = await parseSource(grammar, parsed, cache);
+    return tree.rootNode
+        .descendantsOfType([...COMMENT_NODES])
+        .filter((node) => !QUOTED_VALUE_NODES.has(node.parent?.type ?? ''))
+        .map((node) => buildComment(text, node.startIndex, node.endIndex, node.startPosition.row + 1));
 }
 
 export async function parseComments(
