@@ -13,8 +13,8 @@ import { isRepositoryRun, isRootOnlyCheck } from '#cli/manifests/checks.ts';
 import { SYMLINK_MODE, SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { FILES_PLACEHOLDER, IGNORED_PATHS_MESSAGE } from '#cli/config/engine.ts';
 import type { PlannedCheck, PlannedScope, RunSelection, PlanInventory } from '#cli/types/engine/plan.ts';
+import { listCoveredFiles, buildFileFromPath, buildCoveredFileMatcher } from '#cli/repository/files/selection.ts';
 import { isInScope, joinScope, selectScope, listNestedScopes, isOutsideChildScopes } from '#cli/repository/scopes.ts';
-import { listCoveredFiles, buildCoveredFileMatcher, buildCoveredPathMatcher } from '#cli/repository/files/selection.ts';
 
 function listScopeFiles(planned: PlannedScope, scopePath: string, runs: Check['runs']): TrackedFile[] {
     const { inventory, session, children } = planned;
@@ -100,9 +100,9 @@ function listDeletedTriggers(planned: PlannedScope, scopeCheck: ScopeCheck, scop
     if (check.reads_deleted_paths === true) return paths;
     const owners = check.files ?? (configuration?.group === 'language' ? configuration.files : undefined);
     if (owners === undefined) return paths;
-    const isCovered = buildCoveredPathMatcher(owners, { ...scope, path: scopePath });
+    const isCovered = buildCoveredFileMatcher(owners, { ...scope, path: scopePath });
     return stripIgnoredFiles(
-        paths.filter((path) => isCovered(path)).map((path) => ({ path })),
+        paths.filter((path) => isCovered(buildFileFromPath(path))).map((path) => ({ path })),
         check,
         scope,
     ).files.map((file) => file.path);

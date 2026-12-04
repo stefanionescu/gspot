@@ -7,11 +7,11 @@ import { readText } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
-import { listPathTags } from '#cli/repository/files/tags.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
 import { SQL_EXTENSION } from '#cli/config/configurations/shared.ts';
 import { parseSqlFile, listSqlTokens } from '#cli/parsers/code/sql.ts';
+import { buildFileFromPath } from '#cli/repository/files/selection.ts';
 import { FROZEN_ALL, FROZEN_NONE } from '#cli/config/settings/tables.ts';
 import type { CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { readHead, readCommittedTexts } from '#cli/repository/revisions/files.ts';
@@ -152,8 +152,7 @@ const COMMITTED_MIGRATIONS = Symbol('committed migrations');
 /**
 Read the text of every migration of the scope in the base revision, also of a migration that the change deletes or
 renames. The test of the files that the check reads selects the paths, as it selects the planned migrations, so the
-checks of a scope with the same files table share one read. A committed path may have no file in the working tree, so
-it counts as a source file with the tags of its name.
+checks of a scope with the same files table share one read.
 */
 export async function readCommittedMigrations(
     session: CheckSession,
@@ -168,7 +167,7 @@ export async function readCommittedMigrations(
         const isChecked = buildCheckedFileMatcher(session.scopes, planned);
         return readCommittedTexts(
             session.root,
-            (path) => isForwardMigration(path) && isChecked({ path, tags: listPathTags(path), kind: 'source' }),
+            (path) => isForwardMigration(path) && isChecked(buildFileFromPath(path)),
             commit,
             session.cancelSignal,
         );

@@ -89,15 +89,11 @@ export function listCoveredFiles(
 }
 
 /**
-Build a test of whether a files table covers a path of the scope from the path alone, also for a path that the working
-tree deletes.
+Build the file record of a path that the working tree may not hold, such as a path that the change deletes or a path of
+the base revision. It counts as a source file, a kind that every files table lists, with the tags of its name.
 */
-export function buildCoveredPathMatcher(
-    table: Configuration['files'],
-    scope: CoverageScope,
-): (path: string) => boolean {
-    const isCovered = buildCoverageMatcher(table, scope);
-    return (path) => isInScope(path, scope.path) && isCovered({ path, tags: listPathTags(path) });
+export function buildFileFromPath(path: string): Pick<TrackedFile, 'path' | 'tags' | 'kind'> {
+    return { path, tags: listPathTags(path), kind: 'source' };
 }
 
 export function listSourcePaths(files: TrackedFile[], endings: readonly string[]): string[] {
