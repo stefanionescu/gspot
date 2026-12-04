@@ -122,7 +122,7 @@ The object of `gspot install --json` also has the [generated-file fields](#gener
 | `checks`          | The result of each planned check, with its findings. A check that no file selects appears only with `--verbose`.                              |
 | `skippedCount`    | The number of skipped checks for each `cause`, the checks that no file selects included.                                                      |
 | `ignores`         | Ignores in effect, with their check, optional lint rule, paths, and reason.                                                                   |
-| `unstagedChanges` | The number of changed files that the run left out because it read only the staged files.                                                      |
+| `unstagedChanges` | The number of staged files whose unstaged edits a run with `--staged` left out, or `0` for another run.                                       |
 | `partial`         | Whether the run selected only staged files, changed files, or named paths.                                                                    |
 | `fixes`           | The changed files, files restored after broken fixes, files skipped for merge-conflict markers, and fixer errors of a `--fix` run, or `null`. |
 | `failed`          | Check IDs that failed or stopped with an error, and the checks whose fixer failed.                                                            |

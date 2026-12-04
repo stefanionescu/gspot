@@ -2,7 +2,6 @@ import { GspotError } from '#cli/system/errors.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { runTreeCheck } from '#cli/commands/check/tree.ts';
 import { copyRevision } from '#cli/engine/copies/revision.ts';
-import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { buildEmptyRunReport } from '#cli/engine/run/report.ts';
 import { TOOL_PROJECT_FILES } from '#cli/config/generation/files.ts';
 import { readTreeStatus } from '#cli/repository/revisions/changes.ts';
@@ -36,8 +35,8 @@ export async function runStagedCheck(
         paths: stagedPaths,
         unstagedChanges: stagedPaths.filter((path) => unstagedPaths.has(path)).length,
     } as const;
-    // The disk holds the staged bytes, so checks run in place, unless gspot.toml has edits that the commit leaves out.
-    if (selection.unstagedChanges === 0 && !unstagedPaths.has(SETTINGS_FILE))
+    // A check can read any tracked file, so checks run in place only when the disk holds the staged bytes of every one.
+    if (unstaged.length === 0)
         return await runTreeCheck(root, options, cancelSignal, {
             session: { toolsRoot: root, untracked: { paths: [], unreadablePaths: untracked.unreadablePaths } },
             started,

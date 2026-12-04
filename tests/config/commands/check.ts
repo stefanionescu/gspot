@@ -113,6 +113,27 @@ export const PUSH_CHECK_COMMAND = [
     'unused',
 ] as const;
 
+// staged narrowing
+export const ARGUMENT_READING_LIBRARY = {
+    'scripts/lib.sh': String.raw`#!/usr/bin/env bash
+say() {
+    printf "%s\n" "$1"
+}
+`,
+};
+export const UNREAD_ARGUMENT_SCRIPTS = {
+    'scripts/lib.sh': String.raw`#!/usr/bin/env bash
+say() {
+    printf "hello\n"
+}
+`,
+    'scripts/run.sh': `#!/usr/bin/env bash
+# shellcheck source=scripts/lib.sh
+source scripts/lib.sh
+say one
+`,
+};
+
 // staged snapshot
 export const NOTES_MARKDOWN = '# Notes\n';
 export const UPPERCASE_NOTES_MARKDOWN = '# NOTES\n';
