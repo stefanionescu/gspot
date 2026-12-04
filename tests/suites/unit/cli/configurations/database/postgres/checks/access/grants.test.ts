@@ -7,8 +7,8 @@ import {
     PUBLIC_LEVEL_CASES,
     CALLER_GRANT_CASES,
     CHILD_SCOPE_GRANTS,
+    GRANT_MESSAGE_CASES,
     GRANT_ALL_STATEMENTS,
-    RENAMED_DEFINER_GRANTS,
 } from '#tests/config/configurations/database/postgres/grants.ts';
 
 test('grants reports GRANT ALL in both direct and default privileges', async () => {
@@ -42,15 +42,15 @@ test.each([...CALLER_GRANT_CASES])('grants with $name', async ({ files, findings
     expect(findings.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual([...expected]);
 });
 
-test('grants name a SECURITY DEFINER function by the name that a later migration gives it', async () => {
+test.each([...GRANT_MESSAGE_CASES])('grants name $name', async ({ files, findings: expected }) => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres']),
-        ...RENAMED_DEFINER_GRANTS.files,
+        ...files,
     });
     const findings = await runSandboxCheck(sandbox.path, 'postgres/grants');
-    expect(findings.map(({ file, line, rule, message }) => ({ file, line, rule, message }))).toStrictEqual(
-        RENAMED_DEFINER_GRANTS.findings,
-    );
+    expect(findings.map(({ file, line, rule, message }) => ({ file, line, rule, message }))).toStrictEqual([
+        ...expected,
+    ]);
 });
 
 test.each([...PUBLIC_LEVEL_CASES])('grants with $name', async ({ level, files, findings: expected }) => {

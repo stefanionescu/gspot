@@ -61,14 +61,6 @@ export const CALLER_GRANT_CASES = [
         findings: [{ file: 'migrations/1_change.sql', line: 2, rule: 'trigger-execute-grant' }],
     },
     {
-        name: 'a grant to the current user on a trigger function',
-        files: {
-            'migrations/1_change.sql':
-                "CREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$ BEGIN RETURN NEW; END $$;\nGRANT EXECUTE ON FUNCTION app.touch() TO CURRENT_USER;\n",
-        },
-        findings: [{ file: 'migrations/1_change.sql', line: 2, rule: 'trigger-execute-grant' }],
-    },
-    {
         name: 'a SECURITY DEFINER function that a later migration renames, then revokes from PUBLIC',
         files: {
             'migrations/1_change.sql': DEFINER_PROMOTE_SQL,
@@ -149,6 +141,40 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM app_reader;
         { file: 'migrations/1_grants.sql', line: 2, rule: 'grant-all' },
     ],
 };
+export const GRANT_MESSAGE_CASES = [
+    {
+        name: 'a SECURITY DEFINER function by the name that a later migration gives it',
+        files: {
+            'migrations/1_change.sql': DEFINER_PROMOTE_SQL,
+            'migrations/2_change.sql': 'ALTER FUNCTION app.promote(uuid) RENAME TO elevate;\n',
+        },
+        findings: [
+            {
+                file: 'migrations/1_change.sql',
+                line: 1,
+                rule: 'public-execute',
+                message:
+                    'PUBLIC can run app.elevate, a SECURITY DEFINER function. Revoke EXECUTE from PUBLIC, then grant it to the roles that call it.',
+            },
+        ],
+    },
+    {
+        name: 'the role of a grant to the current user on a trigger function',
+        files: {
+            'migrations/1_change.sql':
+                "CREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$ BEGIN RETURN NEW; END $$;\nGRANT EXECUTE ON FUNCTION app.touch() TO CURRENT_USER;\n",
+        },
+        findings: [
+            {
+                file: 'migrations/1_change.sql',
+                line: 2,
+                rule: 'trigger-execute-grant',
+                message:
+                    'app.touch is a trigger function, which needs no EXECUTE grant: its trigger runs it. Revoke the grant to current_user.',
+            },
+        ],
+    },
+] as const;
 export const PUBLIC_LEVEL_CASES = [
     {
         name: 'an invoker function without a revoke at level basic',
@@ -180,18 +206,3 @@ export const PUBLIC_LEVEL_CASES = [
         findings: [],
     },
 ] as const;
-export const RENAMED_DEFINER_GRANTS = {
-    files: {
-        'migrations/1_change.sql': DEFINER_PROMOTE_SQL,
-        'migrations/2_change.sql': 'ALTER FUNCTION app.promote(uuid) RENAME TO elevate;\n',
-    },
-    findings: [
-        {
-            file: 'migrations/1_change.sql',
-            line: 1,
-            rule: 'public-execute',
-            message:
-                'PUBLIC can run app.elevate, a SECURITY DEFINER function. Revoke EXECUTE from PUBLIC, then grant it to the roles that call it.',
-        },
-    ],
-};
