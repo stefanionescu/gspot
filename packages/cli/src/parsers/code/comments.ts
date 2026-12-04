@@ -21,11 +21,11 @@ import type {
 } from '#cli/types/parsers.ts';
 import {
     MDX_ESM,
-    MDX_COMMENT,
     TAG_GRAMMARS,
     COMMENT_NODES,
     HTML_COMMENT_END,
     BLOCK_COMMENT_END,
+    COMMENT_EXPRESSION,
     YAML_SCALAR_TOKENS,
     QUOTED_VALUE_NODES,
     STYLE_LINE_COMMENT,
@@ -164,7 +164,7 @@ async function parseMdxComments(text: string, cache?: ParseCache): Promise<Sourc
         ranges.push({ start: start.offset, end: end.offset });
     });
     masked = replaceRanges(masked, blankText(text), ranges).replaceAll(MDX_ESM, (segment) => blankText(segment));
-    const expressions = listMatchedComments(text, masked, MDX_COMMENT).map((comment) => ({
+    const expressions = listMatchedComments(text, masked, COMMENT_EXPRESSION).map((comment) => ({
         ...comment,
         text: comment.text.slice(1, -1),
     }));

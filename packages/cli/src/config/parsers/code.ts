@@ -63,10 +63,10 @@ export const TRAP_STRING_ESCAPES = /\\(["\\$\u{60}\n])|\n/gu;
 
 // comments
 export const BLOCK_COMMENT_END = /\*\/\s*$/u;
+export const COMMENT_EXPRESSION = /\{\/\*(?:(?!\*\/)[\s\S])*\*\/\}/gu;
 export const COMMENT_NODES = ['comment', 'multiline_comment'] as const;
 export const HTML_ALTERNATE_COMMENT_END = '--!>';
 export const HTML_COMMENT_END = /--!?>\s*$/u;
-export const MDX_COMMENT = /\{\/\*(?:(?!\*\/)[\s\S])*\*\/\}/gu;
 export const MDX_ESM = /^(?:import|export) [\s\S]*?(?=\n[ \t]*\n|$)/gmu;
 // The html and css grammars read a comment marker inside an attribute value or a string as the start of a comment.
 export const QUOTED_VALUE_NODES: ReadonlySet<string> = new Set(['quoted_attribute_value', 'string_value']);
