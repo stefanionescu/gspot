@@ -1,5 +1,3 @@
-import type { SelectorSample } from '#tests/types/configurations.ts';
-
 // selector planning
 export const EXPRESS_SCOPE_SETTINGS = `[[scope]]
 path = "app"
@@ -28,7 +26,7 @@ const NEXT_CONFIG_FILES = {
     'tsconfig.json': '{"include":["*.ts"]}\n',
     'settings.ts': 'export const settings = { env: { API_TOKEN: "text" } };\n',
 } as const;
-export const CONFIGURATION_SELECTOR_SAMPLES: readonly SelectorSample[] = [
+export const CONFIGURATION_SELECTOR_SAMPLES = [
     {
         name: 'store, form and procedure selectors report whole-store reads and calls without a schema, and accept schema options and unrelated queries',
         configurations: ['javascript', 'zustand', 'react-hook-form', 'trpc'],
@@ -230,4 +228,4 @@ export default {
             'supabase/functions/cors/index.ts': [1, 1],
         },
     },
-];
+] as const;

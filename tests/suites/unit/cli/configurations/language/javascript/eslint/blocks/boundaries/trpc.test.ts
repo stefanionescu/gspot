@@ -10,7 +10,11 @@ import {
     TRPC_IMPORTS,
     TRPC_MODULES,
     TRPC_FAILURES,
+    TRPC_SERVER_FILES,
+    TRPC_SERVER_CASES,
+    TRPC_SERVER_TABLES,
     TRPC_SERVER_MESSAGE,
+    TRPC_SERVER_FINDINGS,
 } from '#tests/config/configurations/language/javascript/boundaries.ts';
 
 test('a file outside tRPC server_files may not import a server value and is told to import only types, and type-only imports pass', async () => {
@@ -66,3 +70,21 @@ path = "flat"
         expect(await listLintFindings(eslint, sandbox.path, [file], ['boundaries/dependencies'])).toStrictEqual([]);
     }
 });
+
+test.each([...TRPC_SERVER_CASES])(
+    'at level $level with tRPC, a server file outside every import rule may import any file, a server file and a type import may import it, and the last policy names why a value import of a server test file fails',
+    async ({ level, messages }) => {
+        await using sandbox = await testdir({
+            ...TRPC_SERVER_FILES,
+            'gspot.toml': buildSandboxSettings(['trpc', 'typescript'], { level, tables: TRPC_SERVER_TABLES }),
+        });
+        const eslint = await buildEslint(sandbox.path);
+        const files = Object.keys(TRPC_SERVER_FILES).filter((path) => path.endsWith('.ts'));
+        expect(await listLintFindings(eslint, sandbox.path, files, ['boundaries/dependencies'])).toStrictEqual([
+            ...TRPC_SERVER_FINDINGS,
+        ]);
+        expect(await listLintMessages(eslint, 'storage/use.ts', 'boundaries/dependencies')).toStrictEqual([
+            ...messages,
+        ]);
+    },
+);

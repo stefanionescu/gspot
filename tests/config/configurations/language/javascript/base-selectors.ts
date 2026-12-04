@@ -1,5 +1,3 @@
-import type { SelectorSample } from '#tests/types/configurations.ts';
-
 // selector planning
 const MODULE_PACKAGE = '{"private":true,"type":"module"}\n';
 export const STANDALONE_BLOCK_FILES = {
@@ -30,7 +28,7 @@ const LITERAL_CALLS = ['[]', 'class {}', '{}', '42', '`text`'].flatMap((expressi
     `(${expression})\`text\`;`,
 ]);
 const REGISTRY_LOOP = 'const registry = new Map();\nfor (const name of ["a", "b"]) registry.set(name, name.length);\n';
-export const BASE_SELECTOR_SAMPLES: readonly SelectorSample[] = [
+export const BASE_SELECTOR_SAMPLES = [
     {
         name: 'a template message to a logger method, including log, is reported, and console.log is not',
         configurations: ['javascript'],
@@ -215,4 +213,4 @@ export { registry };
         },
         findings: { 'registry.js': [2, 3] },
     },
-];
+] as const;

@@ -26,7 +26,7 @@ async function listSelectorLines(
     return lines;
 }
 
-test.each([...BASE_SELECTOR_SAMPLES, ...CONFIGURATION_SELECTOR_SAMPLES])('$name', async (sample) => {
+test.each<SelectorSample>([...BASE_SELECTOR_SAMPLES, ...CONFIGURATION_SELECTOR_SAMPLES])('$name', async (sample) => {
     await using sandbox = await testdir({
         'gspot.toml': buildSandboxSettings(sample.configurations, {
             level: sample.level,

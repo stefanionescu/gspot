@@ -11,6 +11,7 @@ import {
     UNUSED_FILE_CASE,
     TYPESCRIPT_SANDBOX,
     REFUSED_IMPORT_CASE,
+    TEST_FILE_RULE_CASE,
     ARCHITECTURE_SETTINGS,
 } from '#tests/config/integration/typescript.ts';
 
@@ -33,7 +34,7 @@ describe('after the shared TypeScript sandbox installs its tools', () => {
         await applyGeneratedFiles(installedSandbox().root);
     });
 
-    test.each([REFUSED_IMPORT_CASE, LATER_RULE_CASE, UNUSED_FILE_CASE])(
+    test.each([REFUSED_IMPORT_CASE, LATER_RULE_CASE, TEST_FILE_RULE_CASE, UNUSED_FILE_CASE])(
         '$check reports $expected.file and passes after the fix',
         async (sample) => {
             await assertCheckSample(installedSandbox(), sample);

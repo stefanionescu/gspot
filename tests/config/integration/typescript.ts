@@ -163,6 +163,20 @@ export const receiptLabel = \`Order: \${receipt}\`;
     },
     expected: { file: 'src/orders/back.ts', rule: 'boundaries/dependencies', line: 2 },
 } as const;
+export const TEST_FILE_RULE_CASE = {
+    check: 'javascript/eslint',
+    files: {
+        'src/orders/tests/label.ts': `// A test helper of the orders that reaches into the entry.
+import { receipt } from '#entry';
+
+/**
+The receipt line with the order label that the order tests expect.
+*/
+export const expectedLabel = \`Order: \${receipt}\`;
+`,
+    },
+    expected: { file: 'src/orders/tests/label.ts', rule: 'boundaries/dependencies', line: 2 },
+} as const;
 const UNUSED_SOURCE = `// Nothing imports this.
 
 /**

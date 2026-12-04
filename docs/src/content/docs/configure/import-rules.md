@@ -32,9 +32,13 @@ may import `core`, and `app` may import both. When a `core` file imports a `feat
 Import rule "core" may import only its own files, not ../features/cart.ts from rule "features". Move the code, move that rule above this one, or list the rules it may import in can_import.
 ```
 
-Each file belongs to the first rule whose paths match it. gspot rejects a path that starts with `!`, except an extglob
-pattern such as `!(generated)/**`. To keep some files out of a rule, put a narrower rule for them first, and list what
-they may import in its `can_import`.
+Each file belongs to the first rule whose paths match it, test files too. gspot rejects a path that starts with `!`,
+except an extglob pattern such as `!(generated)/**`. To keep some files out of a rule, put a narrower rule for them
+first, and list what they may import in its `can_import`.
+
+A file that no rule matches, a test file too, may import any file. Any file may import a file that no rule matches.
+Only a server file may import a value from a file of `trpc.server_files`, and at level `all` only a test file may import
+a test file.
 
 A rule owns every file that its `paths` match, stylesheets included. When a `styles` rule with `paths = ["styles/**"]`
 comes after `app`, an `app` file that imports a stylesheet of `styles` gets a finding. A glob that names only code

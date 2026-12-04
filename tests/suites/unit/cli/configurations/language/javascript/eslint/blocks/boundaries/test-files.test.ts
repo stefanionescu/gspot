@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
+import { LEVELS } from '#cli/config/manifests.ts';
 import { testdir, createFileTree } from 'testdirs';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { APP_SCOPE_SETTINGS } from '#tests/config/setup/sandboxes.ts';
@@ -14,23 +15,48 @@ import {
     TEST_IMPORT_TSCONFIG,
     TEST_IMPORT_RULE_FILES,
     TEST_IMPORT_RULE_TABLES,
+    OUTSIDE_TEST_TRPC_TABLES,
     TEST_IMPORT_RULE_FINDINGS,
 } from '#tests/config/configurations/language/javascript/boundaries.ts';
 
-test('import rules skip your test files in each scope and check other files', async () => {
-    await using sandbox = await testdir({
-        'gspot.toml': buildSandboxSettings(['javascript'], { level: 'all', tables: TEST_IMPORT_RULE_TABLES }),
-        'package.json': '{"name":"boundaries","private":true,"type":"module"}',
-        'storage/value.js': 'export const value = 1;\n',
-        'apps/api/storage/value.js': 'export const value = 1;\n',
-        ...TEST_IMPORT_RULE_FILES,
-    });
+test.each([...LEVELS])(
+    'a test file under an import rule follows that rule at level %s, in each scope, like any other file',
+    async (level) => {
+        await using sandbox = await testdir({
+            'gspot.toml': buildSandboxSettings(['javascript'], { level, tables: TEST_IMPORT_RULE_TABLES }),
+            'package.json': '{"name":"boundaries","private":true,"type":"module"}',
+            'storage/value.js': 'export const value = 1;\n',
+            'apps/api/storage/value.js': 'export const value = 1;\n',
+            ...TEST_IMPORT_RULE_FILES,
+        });
+        const eslint = await buildEslint(sandbox.path);
+        expect(
+            await listLintFindings(eslint, sandbox.path, Object.keys(TEST_IMPORT_RULE_FILES), [
+                'boundaries/dependencies',
+            ]),
+        ).toStrictEqual([...TEST_IMPORT_RULE_FINDINGS]);
+    },
+);
 
-    const eslint = await buildEslint(sandbox.path);
-    expect(
-        await listLintFindings(eslint, sandbox.path, Object.keys(TEST_IMPORT_RULE_FILES), ['boundaries/dependencies']),
-    ).toStrictEqual([...TEST_IMPORT_RULE_FINDINGS]);
-});
+test.each([
+    { level: 'basic', trpc: false },
+    { level: 'basic', trpc: true },
+    { level: 'all', trpc: false },
+] as const)(
+    'a test file that no import rule matches may import any file, at level $level, with tRPC $trpc',
+    async ({ level, trpc }) => {
+        await using sandbox = await testdir({
+            ...OUTSIDE_TEST_FILES,
+            'gspot.toml': trpc
+                ? buildSandboxSettings(['javascript', 'trpc'], { level, tables: OUTSIDE_TEST_TRPC_TABLES })
+                : buildSandboxSettings(['javascript'], { level, tables: OUTSIDE_TEST_TABLES }),
+        });
+        const eslint = await buildEslint(sandbox.path);
+        expect(
+            await listLintFindings(eslint, sandbox.path, ['tests/source.js'], ['boundaries/dependencies']),
+        ).toStrictEqual([]);
+    },
+);
 
 test('at level all, a file may not import a test file, and the message says why', async () => {
     await using sandbox = await testdir({

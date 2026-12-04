@@ -80,6 +80,10 @@ paths = ["app/**"]
 name = "storage"
 paths = ["storage/**"]
 `;
+export const OUTSIDE_TEST_TRPC_TABLES = `${OUTSIDE_TEST_TABLES}
+[trpc]
+server_files = ["server/**"]
+`;
 export const STYLESHEET_IMPORT_CASES = [
     {
         name: 'css-owned-below',
@@ -107,10 +111,12 @@ export const TEST_IMPORT_RULE_FILES = {
 } as const;
 export const TEST_IMPORT_RULE_FINDINGS = [
     { file: 'app/example.test.js', rule: 'boundaries/dependencies', line: 1 },
+    { file: 'app/qa/check.js', rule: 'boundaries/dependencies', line: 1 },
     { file: 'app/source.js', rule: 'boundaries/dependencies', line: 1 },
     { file: 'app/verification/check.js', rule: 'boundaries/dependencies', line: 1 },
     { file: 'apps/api/app/example.spec.js', rule: 'boundaries/dependencies', line: 1 },
     { file: 'apps/api/app/source.js', rule: 'boundaries/dependencies', line: 1 },
+    { file: 'apps/api/app/verification/check.js', rule: 'boundaries/dependencies', line: 1 },
 ] as const;
 export const TEST_IMPORT_RULE_TABLES = `test_files = ["app/qa/**"]
 
@@ -141,6 +147,7 @@ export const TRPC_FAILURES = {
     'form-value.js': 1,
     'client/blocked.ts': 1,
     'client/check.test.ts': 1,
+    'client/storage.test.ts': 1,
     'app/child/client.ts': 1,
     'flat/client.ts': 1,
 } as const;
@@ -177,8 +184,45 @@ paths = ["client/**"]
 name = "storage"
 paths = ["storage/**"]
 `;
+export const TRPC_SERVER_CASES = [
+    {
+        level: 'basic',
+        messages: [
+            'Import only types from ../server/check.test.js, which trpc.server_files lists as a server file. Write import type, or move the code that needs the value into a server file.',
+        ],
+    },
+    {
+        level: 'all',
+        messages: [
+            'Only a test file may import ../server/check.test.js, which is a test file. Move the code that both need out of the test file.',
+        ],
+    },
+] as const;
+export const TRPC_SERVER_FILES = {
+    'tsconfig.json': '{"include":["**/*.ts"]}',
+    'package.json': '{"private":true,"type":"module"}\n',
+    'server/router.ts': "import { value } from '../storage/value.js';\nexport const router = value;\n",
+    'server/handler.ts': "import { router } from './router.js';\nexport const handler = router;\n",
+    'server/check.test.ts': "import { value } from '../storage/value.js';\nexport const checked = value;\n",
+    'api/server/route.ts': "import { router } from '../../server/router.js';\nexport const route = router;\n",
+    'storage/value.ts': 'export const value = 1;\n',
+    'storage/types.ts': "import type { router } from '../server/router.js';\nexport type Router = typeof router;\n",
+    'storage/use.ts': "import { checked } from '../server/check.test.js';\nexport const used = checked;\n",
+} as const;
+export const TRPC_SERVER_FINDINGS = [{ file: 'storage/use.ts', rule: 'boundaries/dependencies', line: 1 }] as const;
 export const TRPC_SERVER_MESSAGE =
     'Import only types from ./private/router.js, which trpc.server_files lists as a server file. Write import type, or move the code that needs the value into a server file.';
+export const TRPC_SERVER_TABLES = `[trpc]
+server_files = ["server/**", "api/server/**"]
+
+[[import_rule]]
+name = "storage"
+paths = ["storage/**"]
+
+[[import_rule]]
+name = "api"
+paths = ["api/**"]
+`;
 export const TRPC_TYPES = `import type { router } from "./private/router.js";
 import { type router as Router } from "./private/router.js";
 export type { router as RouterExport } from "./private/router.js";
