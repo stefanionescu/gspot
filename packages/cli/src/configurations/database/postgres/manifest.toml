@@ -77,7 +77,7 @@ help = "Name the privileges the role needs, such as `SELECT` alone. Revoke EXECU
 name = "grants"
 runs = "scope"
 stage = "commit"
-summary = "Reports a grant of all privileges that still holds after the last migration, a SECURITY DEFINER function that PUBLIC can run (at level all, any function), and an EXECUTE grant on a trigger function."
+summary = "Reports a grant of all privileges in a migration after postgres.frozen_through, a SECURITY DEFINER function that PUBLIC can run (at level all, any function), and an EXECUTE grant on a trigger function."
 why = "A full grant includes privileges that nobody meant to give, a definer function that PUBLIC can run lets every role act with its owner's rights, and a grant on a trigger function lets clients call it directly."
 
 [[check]]

@@ -133,7 +133,7 @@ gspot set postgres.frozen_through 20240601120000
 A check skips the migrations at or before that version when only an edit of their text, or a rewrite of shipped code
 for style, fixes what it reports:
 
-- Squawk, and the `drift-guard` rule of `postgres/edited-migrations`.
+- Squawk, the `drift-guard` rule of `postgres/edited-migrations`, and the `grant-all` rule of `postgres/grants`.
 - `postgres/policy-names`, `postgres/sections`, `postgres/grant-order`, `postgres/statement-layout`,
   `postgres/list-layout`, and `postgres/comment-layout`.
 - `postgres/function-size`, `postgres/function-shape`, and `postgres/trivial-functions`, for a function whose last
@@ -141,10 +141,10 @@ for style, fixes what it reports:
 
 The other checks read every migration. The `frozen` rule and `postgres/migration-order` guard the history itself.
 `postgres/foreign-key-indexes`, `postgres/definer-search-path`, `postgres/function-declarations`,
-`postgres/dynamic-sql`, `postgres/grants`, and `postgres/row-level-security` report what a new migration fixes.
-`postgres/grants` and `postgres/row-level-security` judge the grants and the policies that hold once every migration
-has run. A `REVOKE ALL` or an `ALTER POLICY` in a new migration fixes a finding in an older one. A policy finding
-points at the statement that last set the part of the policy that its rule reads.
+`postgres/dynamic-sql`, the other rules of `postgres/grants`, and `postgres/row-level-security` report what a new
+migration fixes. `postgres/row-level-security` judges the policies that hold once every migration has run. An
+`ALTER POLICY` in a new migration fixes a finding in an older one. A policy finding points at the statement that last
+set the part of the policy that its rule reads.
 
 ## Migration layout
 

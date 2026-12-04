@@ -4,18 +4,8 @@ import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
 import { qualifyName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { dropSchema } from '#cli/configurations/database/postgres/checks/schema/schemas.ts';
 import { dropForeignKeys } from '#cli/configurations/database/postgres/checks/schema/foreign-keys.ts';
+import { FUNCTION_KINDS, RELATION_KINDS, SCHEMA_NAME_INDEX } from '#cli/config/configurations/postgres/schema.ts';
 
-import {
-    TYPE_KINDS,
-    FUNCTION_KINDS,
-    RELATION_KINDS,
-    SCHEMA_NAME_INDEX,
-} from '#cli/config/configurations/postgres/schema.ts';
-import {
-    applyGrantAll,
-    dropTypeGrants,
-    applyDefaultGrantAll,
-} from '#cli/configurations/database/postgres/checks/schema/grants.ts';
 import {
     addConstraint,
     dropConstraint,
@@ -33,12 +23,6 @@ import {
     applyAlterPolicy,
     applyCreatePolicy,
 } from '#cli/configurations/database/postgres/checks/schema/policies.ts';
-import {
-    addOwnedSequences,
-    renameOwnerColumn,
-    applySequenceOwner,
-    dropOwnedSequences,
-} from '#cli/configurations/database/postgres/checks/schema/sequences.ts';
 import type {
     Schema,
     Location,
@@ -65,8 +49,6 @@ import {
     applyCreateView,
     applyViewOptions,
     applyCreateTable,
-    dropRelationGrants,
-    moveOwnedSequences,
 } from '#cli/configurations/database/postgres/checks/schema/relations.ts';
 
 const ALTERATIONS: SchemaAlterations = {
@@ -79,13 +61,6 @@ const ALTERATIONS: SchemaAlterations = {
         const node = findNodeFields(command.def, 'Constraint');
         if (node?.indexname !== undefined) adoptIndex(state, at.table, node);
         else if (node !== undefined) addConstraint(state, at, node);
-    },
-    AT_AddIdentity: (state, at, command) => {
-        const constraints = command.def === undefined ? [] : [command.def];
-        addOwnedSequences(state, at.table, [{ colname: command.name ?? '', constraints }]);
-    },
-    AT_DropIdentity: (state, at, { name }) => {
-        dropOwnedSequences(state, (owner) => owner.identity && owner.table === at.table && owner.column === name);
     },
     AT_SetRelOptions: (state, at, command) => {
         applyViewOptions(state, at.table, findNodeFields(command.def, 'List')?.items);
@@ -110,13 +85,7 @@ const DROP_APPLIERS: Partial<
         removeTable(state, name);
         if (isCascading) dropForeignKeys(state, (key) => key.referencedTable === name);
     },
-    OBJECT_VIEW: (state, name) => {
-        state.unprotectedViews.delete(name);
-        dropRelationGrants(state, name);
-    },
-    OBJECT_MATVIEW: dropRelationGrants,
-    OBJECT_SEQUENCE: dropRelationGrants,
-    OBJECT_FOREIGN_TABLE: dropRelationGrants,
+    OBJECT_VIEW: (state, name) => state.unprotectedViews.delete(name),
     OBJECT_INDEX: (state, name, _names, options) => {
         dropIndexes(state, (index) => qualifyName(index.schema, index.name) === name, options);
     },
@@ -126,7 +95,6 @@ const applyDrop: StatementApplier<'DropStmt'> = (statement, state) => {
     const { removeType: droppedKind = '', behavior } = statement.fields;
     if (FUNCTION_KINDS.has(droppedKind)) dropFunctions(statement, state);
     else if (droppedKind === 'OBJECT_SCHEMA') dropSchema(statement, state);
-    else if (TYPE_KINDS.has(droppedKind)) dropTypeGrants(statement, state);
     for (const nodeField of listNodeFields(statement.fields.objects, 'List')) {
         const names = listNodeFields(nodeField.items, 'String').map((stringNode) => stringNode.sval ?? '');
         const name = qualifyName(names.at(SCHEMA_NAME_INDEX), names.at(-1));
@@ -153,7 +121,6 @@ const applyRename: StatementApplier<'RenameStmt'> = (statement, state) => {
         }
         case 'OBJECT_COLUMN': {
             renameColumn(state, table, previous, name);
-            renameOwnerColumn(state, table, previous, name);
             break;
         }
         case 'OBJECT_POLICY': {
@@ -167,7 +134,7 @@ const applyRename: StatementApplier<'RenameStmt'> = (statement, state) => {
 };
 
 /**
-Apply an ALTER ... SET SCHEMA of a relation or a function. A table takes the sequences that it owns along.
+Apply an ALTER ... SET SCHEMA of a relation or a function.
 */
 const applySetSchema: StatementApplier<'AlterObjectSchemaStmt'> = ({ fields }, state) => {
     const { objectType = '', relation } = fields;
@@ -178,7 +145,6 @@ const applySetSchema: StatementApplier<'AlterObjectSchemaStmt'> = ({ fields }, s
         qualifyName(relation?.schemaname, relation?.relname),
         qualifyName(fields.newschema, relation?.relname),
     );
-    moveOwnedSequences(state, fields);
 };
 
 const STATEMENT_APPLIERS: SqlStatementVisitors<void, [SchemaState, Migration]> = {
@@ -188,16 +154,8 @@ const STATEMENT_APPLIERS: SqlStatementVisitors<void, [SchemaState, Migration]> =
     ViewStmt: applyCreateView,
     CreateFunctionStmt: applyCreateFunction,
     AlterFunctionStmt: applyAlterFunction,
-    GrantStmt: (statement, state, migration) => {
-        applyFunctionGrant(statement, state, migration);
-        applyGrantAll(statement, state, migration);
-    },
-    AlterDefaultPrivilegesStmt: (statement, state, migration) => {
-        applyDefaultFunctionPrivileges(statement, state, migration);
-        applyDefaultGrantAll(statement, state, migration);
-    },
-    CreateSeqStmt: applySequenceOwner,
-    AlterSeqStmt: applySequenceOwner,
+    GrantStmt: applyFunctionGrant,
+    AlterDefaultPrivilegesStmt: applyDefaultFunctionPrivileges,
     CreatePolicyStmt: applyCreatePolicy,
     AlterPolicyStmt: applyAlterPolicy,
     RenameStmt: applyRename,
@@ -216,8 +174,6 @@ export function buildDatabaseSchema(migrations: Migration[]): Schema {
         functions: new Map(),
         columns: new Map(),
         publicCallDefaults: { global: true, schemas: new Set() },
-        grantAllStatements: new Map(),
-        sequences: new Map(),
     };
     for (const migration of migrations)
         for (const statement of migration.statements) {
@@ -243,6 +199,5 @@ export function buildDatabaseSchema(migrations: Migration[]): Schema {
         policies: state.policies,
         functions: state.functions,
         columns: state.columns,
-        grantAllStatements: state.grantAllStatements,
     };
 }

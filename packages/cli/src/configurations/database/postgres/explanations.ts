@@ -155,7 +155,7 @@ export const GRANT_EXPLANATIONS = {
     [GRANT_ALL_RULE]: {
         description: 'A migration names the privileges it grants instead of `ALL`.',
         why: 'A full grant includes truncating the table, adding triggers, and each privilege a later Postgres adds.',
-        fix: 'Name the privileges that the role needs, such as `SELECT` alone. For a grant of a committed migration, run `REVOKE ALL` in a new migration, then grant those privileges.',
+        fix: 'Name the privileges that the role needs, such as `SELECT` alone.',
         example: '`GRANT ALL ON TABLE public.items TO app_reader;` reports `grant-all`.',
     },
     [PUBLIC_CALL_RULE]: {
