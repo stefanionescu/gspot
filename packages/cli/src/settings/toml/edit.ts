@@ -3,8 +3,10 @@ import { GspotError } from '#cli/system/errors.ts';
 import { extractKeyName } from '#cli/settings/lookup.ts';
 import { safeParseSettings } from '#cli/settings/parse.ts';
 import { stripTrailingSlashes } from '#cli/system/paths.ts';
+import type { Configuration } from '#cli/types/manifests.ts';
 import { findSetting } from '#cli/settings/values/inherit.ts';
 import { buildSettingsText } from '#cli/settings/toml/text.ts';
+import { listUnselectedIgnores } from '#cli/settings/scopes.ts';
 import { isTable, addTable, findValueAt } from '#cli/system/tables.ts';
 import { isReasonedValue, listWrittenKeys } from '#cli/settings/values/written.ts';
 import { SETTINGS_PREFACE, SETTINGS_PAGE_SENTENCE, ESCAPED_GLOB_CHARACTERS } from '#cli/config/settings/file.ts';
@@ -18,6 +20,7 @@ import type {
     IgnoreRemoval,
     SettingsTable,
     EditedSettings,
+    UnselectedIgnore,
     AvailableSettings,
     ParsedSettingValue,
 } from '#cli/types/settings.ts';
@@ -219,4 +222,17 @@ export function removeIgnores(
             changed.flatMap((ignore) => ignore.paths ?? []).length,
         everywhere: paths === undefined ? [] : everyPath,
     };
+}
+
+/**
+Delete the ignores whose check belongs to a configuration that no scope selects, and list them. Each record deletes every
+ignore of its check, so a later record of the same check finds nothing left.
+*/
+export function removeUnselectedIgnores(
+    table: TomlTable,
+    scopes: ReadonlyArray<{ configurations: Configuration[] }>,
+): UnselectedIgnore[] {
+    const ignores = listUnselectedIgnores(scopes, (table['ignore'] as IgnoreRecord[] | undefined) ?? []);
+    for (const { check } of ignores) removeIgnores(table, { check });
+    return ignores;
 }

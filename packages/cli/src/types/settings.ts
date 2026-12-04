@@ -170,6 +170,8 @@ export type IgnoreRemoval = {
     everywhere: IgnoreRecord[];
 };
 
+export type UnselectedIgnore = { index: number; check: string; configuration: string };
+
 export type ParsedSettingValue = { type: 'list'; value: unknown[] } | { type: 'scalar'; value: unknown };
 
 export type SettingsError = { path: KeyPath; message: string };

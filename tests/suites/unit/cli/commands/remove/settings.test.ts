@@ -16,12 +16,11 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { TOOLS_CHANGED_NOTE } from '#cli/config/generation/files.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { DELETION_CASES, KEPT_IGNORE_SAMPLE } from '#tests/config/commands/edits.ts';
 
-test('remove deletes settings that only the removed configuration exposes and names the deleted keys', async () => {
+test.each(DELETION_CASES)('$name', async ({ tables, output, key, kept }) => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['sql', 'bash'], {
-            tables: '[sql]\ndialect = "sqlite"\n[limits]\nmax_file_lines = 250\n',
-        }),
+        'gspot.toml': buildSandboxSettings(['sql', 'bash'], { tables }),
         'query.sql': 'SELECT 1;\n',
         'source.sh': 'echo example\n',
     });
@@ -32,9 +31,9 @@ test('remove deletes settings that only the removed configuration exposes and na
         'This project no longer owns database queries.',
     ]);
     expect(result.code, result.stdout + result.stderr).toBe(0);
-    expect(result.stdout).toContain('sql.dialect');
+    expect(result.stdout).toContain(output);
     const written = parse(await readFile(join(sandbox.path, 'gspot.toml'), 'utf8')) as TomlTable;
-    expect(written['limits']).toStrictEqual({ max_file_lines: 250 });
+    expect(written[key]).toStrictEqual(kept);
 });
 
 test('remove licenses deletes its table and its records and names the deleted keys', async () => {
@@ -54,6 +53,45 @@ test('remove licenses deletes its table and its records and names the deleted ke
     expect(result.stdout).toContain('Removed settings licenses.allowed and licenses.allowed_package.');
     const written = parse(await readFile(join(sandbox.path, 'gspot.toml'), 'utf8')) as TomlTable;
     expect(written['licenses']).toBeUndefined();
+});
+
+test('remove from a scope keeps the ignores of a configuration that the root still selects', async () => {
+    const { tables, ignores, summary } = KEPT_IGNORE_SAMPLE;
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['sql'], { scopes: [{ path: 'db' }], tables }),
+        'db/query.sql': 'SELECT 1;\n',
+        'query.sql': 'SELECT 1;\n',
+    });
+    const result = await runGspot(sandbox.path, [
+        'remove',
+        'sql',
+        '--scope',
+        'db',
+        '--reason',
+        'The dumps in db are generated.',
+    ]);
+    expect(result.code, result.stdout + result.stderr).toBe(0);
+    expect(result.stdout.split('\n', 1)[0]).toBe(summary);
+    const written = parse(await readFile(join(sandbox.path, 'gspot.toml'), 'utf8')) as TomlTable;
+    expect(written['ignore']).toStrictEqual(ignores);
+});
+
+test('remove keeps the ignores of a configuration that a scope with no folder selects in gspot.toml', async () => {
+    const { tables, ignores } = KEPT_IGNORE_SAMPLE;
+    const scopes = [{ path: 'db', configurations: ['sql'] }];
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['bash'], { scopes, tables }),
+        'source.sh': 'echo example\n',
+    });
+    const result = await runGspot(sandbox.path, [
+        'remove',
+        'bash',
+        '--reason',
+        'The scripts moved to a tools repository.',
+    ]);
+    expect(result.code, result.stdout + result.stderr).toBe(0);
+    const text = await readFile(join(sandbox.path, 'gspot.toml'), 'utf8');
+    expect((parse(text) as TomlTable)['ignore']).toStrictEqual(ignores);
 });
 
 test('remove names only removed configurations in a mixed request', async () => {

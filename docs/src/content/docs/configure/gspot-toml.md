@@ -27,9 +27,10 @@ gspot remove nextjs --reason "The app does not use Next.js."
 ```
 
 `gspot remove` saves the name and your reason under `removed_configurations`, so gspot stops suggesting that
-configuration, and `gspot add nextjs` undoes the removal. gspot refuses to remove a configuration that another
-configuration in use needs. You cannot add or remove a configuration that is always on, such as `spelling`, so ignore
-its checks instead. When the configurations need new tools, run `gspot install`.
+configuration, and `gspot add nextjs` undoes the removal. Once no scope selects the configuration, `gspot remove` also
+deletes the ignores of its checks. gspot refuses to remove a configuration that another configuration in use needs. You
+cannot add or remove a configuration that is always on, such as `spelling`, so ignore its checks instead. When the
+configurations need new tools, run `gspot install`.
 
 ## When files of a new kind appear or go
 

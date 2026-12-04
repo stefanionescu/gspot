@@ -113,7 +113,7 @@ export const COMMAND_HELP = {
         summary: 'Turn off the checks of a language, framework, or tool, with a reason',
         group: 'Change gspot.toml:',
         description:
-            'Remove configurations, then write the generated files again. gspot.toml keeps your reason, so gspot does not suggest them again. `gspot add` undoes it.\n\ngspot refuses to remove a configuration that another selected configuration needs.',
+            'Remove configurations, then write the generated files again. gspot.toml keeps your reason, so gspot does not suggest them again. `gspot add` undoes it.\n\nOnce no scope selects a configuration, remove also deletes the ignores of its checks.\n\ngspot refuses to remove a configuration that another selected configuration needs.',
         arguments: {
             '<configuration...>': 'Names from gspot list',
         },

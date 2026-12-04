@@ -10,12 +10,12 @@ import { validateReason } from '#cli/settings/validation/reasons.ts';
 import { listSettingsTables } from '#cli/settings/values/written.ts';
 import { selectConfigurationsForScope } from '#cli/settings/scopes.ts';
 import { SCOPE_OPTION, REASON_OPTION } from '#cli/config/commands/help.ts';
-import { addScopeTable, removeUnknownKeys } from '#cli/settings/toml/edit.ts';
 import { REMOVAL_REASON_SUGGESTION } from '#cli/config/settings/validation.ts';
 import { listDetectedAdditions } from '#cli/repository/detection/proposals.ts';
-import { formatNameList, formatNameState } from '#cli/system/text/messages.ts';
 import { findRequirementChain, formatRequiredRemoval } from '#cli/manifests/select.ts';
 import type { ScopeFlags, RemoveOptions, CommandDefinition } from '#cli/types/commands.ts';
+import { formatCount, formatNameList, formatNameState } from '#cli/system/text/messages.ts';
+import { addScopeTable, removeUnknownKeys, removeUnselectedIgnores } from '#cli/settings/toml/edit.ts';
 
 import {
     writeSettingsEdit,
@@ -33,6 +33,11 @@ function assertRemovable(names: string[], kept: string[]): void {
     }
 }
 
+/**
+Delete the settings that no selected configuration reads: the keys that the selection of an edited scope does not
+offer, and the ignores of the checks whose configuration no scope selects. An ignore sits in the root table, so it stays
+while any scope selects its configuration.
+*/
 function removeUnreadSettings(table: TomlTable, scopePath: string): string {
     const edited = buildSettingsFromTable(table);
     const removed: string[] = [];
@@ -43,7 +48,14 @@ function removeUnreadSettings(table: TomlTable, scopePath: string): string {
         const keys = removeUnknownKeys(addScopeTable(table, written.scopePath), written.table, available);
         removed.push(...keys.map((key) => (written.scopePath === '' ? key : `${key} (scope ${written.scopePath})`)));
     }
-    return removed.length === 0 ? '' : ` Removed settings ${formatNameList(removed)}.`;
+    const summary = removed.length === 0 ? '' : ` Removed settings ${formatNameList(removed)}.`;
+    const selections = listSettingsTables(edited).map(({ scopePath: path }) => ({
+        configurations: selectConfigurationsForScope(edited, path),
+    }));
+    const ignores = removeUnselectedIgnores(table, selections);
+    if (ignores.length === 0) return summary;
+    const checks = [...new Set(ignores.map(({ check }) => check))];
+    return `${summary} Removed ${formatCount(ignores.length, 'ignore')} of ${formatNameList(checks)}.`;
 }
 
 async function runRemoveCommand(options: RemoveOptions): Promise<CommandResult> {

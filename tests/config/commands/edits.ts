@@ -7,6 +7,44 @@ allowed_unlisted_pages = { value = ["private/index.html"], reason = "The private
 `;
 export const REFUSAL_FILES = { 'gspot.toml': COMMAND_VALUE_SETTINGS, 'control.txt': 'preserve\n' } as const;
 
+// removed settings and ignores
+export const DELETION_CASES = [
+    {
+        name: 'remove deletes settings that only the removed configuration exposes and names the deleted keys',
+        tables: `[sql]
+dialect = "sqlite"
+[limits]
+max_file_lines = 250
+`,
+        output: 'sql.dialect',
+        key: 'limits',
+        kept: { max_file_lines: 250 },
+    },
+    {
+        name: 'remove deletes the ignores of the checks that no scope selects after it, and names their checks',
+        tables: `[[ignore]]
+check = "sql/sqlfluff"
+rule = "LT01"
+reason = "The dump keeps its spacing."
+
+[[ignore]]
+check = "bash/shellcheck"
+reason = "The scripts are generated."
+`,
+        output: 'Removed 1 ignore of sql/sqlfluff.',
+        key: 'ignore',
+        kept: [{ check: 'bash/shellcheck', reason: 'The scripts are generated.' }],
+    },
+] as const;
+export const KEPT_IGNORE_SAMPLE = {
+    tables: `[[ignore]]
+check = "sql/sqlfluff"
+reason = "The dump keeps its spacing."
+`,
+    ignores: [{ check: 'sql/sqlfluff', reason: 'The dump keeps its spacing.' }],
+    summary: 'Removed sql from scope db.',
+} as const;
+
 // scope inheritance
 export const INHERITED_CONFIGURATION_SETTINGS = `configurations = ["markdown", "bash"]
 [rule_files]

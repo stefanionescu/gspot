@@ -4,7 +4,15 @@ import type { Configuration } from '#cli/types/manifests.ts';
 import { NO_ROOT_SCOPE_MESSAGE } from '#cli/config/settings/file.ts';
 import { listAlwaysSelected, selectConfigurations } from '#cli/manifests/select.ts';
 import { isInScope, selectScopePath, compareScopeDepth } from '#cli/repository/scopes.ts';
-import type { Scope, Settings, RemovedConfiguration, SelectedConfigurations } from '#cli/types/settings.ts';
+
+import type {
+    Scope,
+    Settings,
+    IgnoreRecord,
+    UnselectedIgnore,
+    RemovedConfiguration,
+    SelectedConfigurations,
+} from '#cli/types/settings.ts';
 
 export function findParentScope(scopes: Scope[], path: string): Scope | undefined {
     if (path === '') return undefined;
@@ -55,6 +63,20 @@ export function findUnselectedConfiguration(
 ): string | undefined {
     const owner = readShippedChecks().get(checkId)?.configuration.name;
     return owner === undefined || isConfigurationSelected(scopes, owner) ? undefined : owner;
+}
+
+/**
+List the ignores whose check belongs to a configuration that no scope selects, each with the index of its record.
+*/
+export function listUnselectedIgnores(
+    scopes: ReadonlyArray<{ configurations: Configuration[] }>,
+    ignores: readonly IgnoreRecord[],
+): UnselectedIgnore[] {
+    return ignores.flatMap(({ check }, index) => {
+        if (check === undefined) return [];
+        const configuration = findUnselectedConfiguration(scopes, check);
+        return configuration === undefined ? [] : [{ index, check, configuration }];
+    });
 }
 
 export function listRemovedConfigurations(settings: Settings): RemovedConfiguration[] {
