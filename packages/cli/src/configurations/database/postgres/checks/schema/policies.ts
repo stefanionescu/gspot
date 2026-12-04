@@ -29,6 +29,14 @@ export function dropPolicy(state: SchemaState, _name: string, names: string[]): 
         ?.delete(names.at(-1) ?? '');
 }
 
+export function renamePolicy(state: SchemaState, table: string, previous: string, name: string): void {
+    const policies = state.policies.get(table);
+    const policy = policies?.get(previous);
+    if (policy === undefined) return;
+    policies?.delete(previous);
+    policies?.set(name, policy);
+}
+
 export const applyCreatePolicy: StatementApplier<'CreatePolicyStmt'> = (statement, state, migration) => {
     const { fields } = statement;
     const table = qualifyName(fields.table?.schemaname, fields.table?.relname);
