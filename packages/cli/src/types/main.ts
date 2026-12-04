@@ -50,6 +50,8 @@ export type CliReference = {
     schema: z.core.JSONSchema.JSONSchema;
     setup: SetupReference[];
     hookProgramMissing: string;
+    githubTokenMessage: string;
+    checksumMismatchMessage: string;
     runtimeMinimums: { node: string };
     packageManagerMinimums: typeof RELEASE_AGE_VERSIONS;
     levelSummaries: Record<Level, string>;
