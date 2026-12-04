@@ -1,13 +1,14 @@
 import { readText } from '#cli/system/files/reads.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { listOwnFiles } from '#cli/repository/scopes.ts';
-import { parseSource } from '#cli/parsers/code/grammars.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { join, extname, relative, isAbsolute } from 'node:path';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
+import { COMPONENT_EXTENSION } from '#cli/config/parsers/code.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { purgecssOutputSchema } from '#cli/schemas/configurations.ts';
+import { parseComponentSources } from '#cli/parsers/code/components.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { convertToBuildPath, readSuccessfulBuild } from '#cli/configurations/framework/site/checks/build.ts';
 
@@ -18,15 +19,13 @@ import {
     STYLE_SCOPING,
     PURGECSS_CONTENT,
     PURGECSS_PROCESS,
-    STYLE_COMPONENTS,
     STYLE_EXTENSIONS,
 } from '#cli/config/configurations/site.ts';
 
 async function readScopeStyles(session: CheckSession, planned: PlannedCheck): Promise<string> {
     const files = listOwnFiles(session.repository.files, session.scopes, planned.scope.path).filter(
         (file) =>
-            file.kind === 'source' &&
-            (STYLE_EXTENSIONS.has(extname(file.path)) || STYLE_COMPONENTS.has(extname(file.path))),
+            file.kind === 'source' && (STYLE_EXTENSIONS.has(extname(file.path)) || COMPONENT_EXTENSION.test(file.path)),
     );
     const styles: string[] = [];
     for (const file of files) {
@@ -35,14 +34,8 @@ async function readScopeStyles(session: CheckSession, planned: PlannedCheck): Pr
             styles.push(text);
             continue;
         }
-        using tree = await parseSource('html', text, session);
-        styles.push(
-            ...tree.rootNode
-                .descendantsOfType('style_element')
-                .flatMap((node) =>
-                    node.namedChildren.filter((child) => child.type === 'raw_text').map((child) => child.text),
-                ),
-        );
+        const component = await parseComponentSources(text, file.path, session);
+        styles.push(...component.styles);
     }
     return styles.join('\n').replaceAll(WHITESPACE_RUN, '');
 }

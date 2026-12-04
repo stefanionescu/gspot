@@ -33,6 +33,18 @@ export const PURGECSS_STYLE_CASES = [
         expected: ['.unused.svelte-abc'],
     },
     {
+        name: 'Astro front matter',
+        source: {
+            'Page.astro': `---
+const html = '<style>.unused { color: red; }</style>';
+---
+<p>Text.</p>
+`,
+        },
+        css: '.unused{color:red}',
+        expected: [],
+    },
+    {
         name: 'component text outside styles',
         source: { 'Page.vue': '<script>const text = ".unused{color:red}";</script>' },
         css: '.unused{color:red}',
