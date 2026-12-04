@@ -63,6 +63,7 @@ export function buildSetupReference(): SetupReference[] {
             add,
             prerequisites,
             lines: [...prerequisites, add, `${runner.command} init`],
+            lockfile,
             clone: [
                 ...(frozen.length === 0 ? [] : [frozen.join(' ')]),
                 `${runner.command} install`,

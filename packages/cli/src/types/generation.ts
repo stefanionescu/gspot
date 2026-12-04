@@ -94,6 +94,7 @@ export type GitlabJob = {
     install: readonly string[];
     checks: readonly string[];
     stage: string;
+    cache: { key: { files: readonly string[] }; paths: readonly string[] };
 };
 
 export type CiReference = {

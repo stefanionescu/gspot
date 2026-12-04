@@ -49,6 +49,7 @@ export type SetupReference = {
     add: string;
     prerequisites: string[];
     lines: string[];
+    lockfile: string | undefined;
     clone: string[];
 };
 

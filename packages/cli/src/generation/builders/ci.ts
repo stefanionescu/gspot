@@ -10,13 +10,13 @@ import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { STRICT_MODE } from '#cli/config/configurations/bash.ts';
 import { formatHeader } from '#cli/generation/builders/header.ts';
 import type { Session, GeneratedFile } from '#cli/types/tools.ts';
-import { GSPOT_CHECK, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { quoteCommand, quoteArgument } from '#cli/system/text/quoting.ts';
 import type { SetupReference, PackageManagerPin } from '#cli/types/repository.ts';
 import { WORKFLOW_EXPRESSION } from '#cli/config/configurations/github-actions.ts';
 import { FROZEN_INSTALLS, PACKAGE_MANAGERS } from '#cli/config/repository/projects.ts';
 import { Scalar, Document, type Node, stringify, type YAMLMap, type YAMLSeq } from 'yaml';
+import { GSPOT_CHECK, GSPOT_PATHS, GSPOT_INSTALL, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import type { Pipeline, ActionPin, GitlabJob, JobCommand, CiReference, FrozenLockfile } from '#cli/types/generation.ts';
 
 import {
@@ -164,7 +164,7 @@ function formatGithubWorkflow(jobs: Record<string, unknown>): string {
 Write a GitLab job that installs the tools, runs the install lines, then runs the checks. The line that sets the base
 joins the first check, which compares with the base.
 */
-function formatGitlabJob({ tools, install, checks, stage }: GitlabJob): string {
+function formatGitlabJob({ tools, install, checks, stage, cache }: GitlabJob): string {
     const [lint, ...tests] = checks;
     const binPaths = quoteCommand(['mise', 'bin-paths', ...tools]);
     const script = [
@@ -181,7 +181,7 @@ function formatGitlabJob({ tools, install, checks, stage }: GitlabJob): string {
         stage,
         timeout: `${String(CI_TIMEOUT_MINUTES)}m`,
         variables: GITLAB_VARIABLES,
-        cache: GITLAB_CACHE,
+        cache,
         rules: GITLAB_RULES,
         script,
     };
@@ -263,7 +263,7 @@ export function buildGitlabWorkflow(pipeline: Pipeline): GeneratedFile {
         buildCheckLine(tools, command),
     );
     const install = [...setup, GSPOT_INSTALL, ...CI_DIFF_LINES.gitlab];
-    const content = formatGitlabJob({ tools, install, checks, stage: '.pre' });
+    const content = formatGitlabJob({ tools, install, checks, stage: '.pre', cache: GITLAB_CACHE });
     return { path: GITLAB_WORKFLOW, content: `${formatHeader(GITLAB_WORKFLOW)}${content}` };
 }
 
@@ -277,8 +277,14 @@ export function buildCiReference(setups: readonly SetupReference[]): CiReference
         const commands = Object.values(buildJobCommands(CI_EXAMPLE_TEST_CHECKS, `${setup.start} check`));
         const install = listInstallLines(setup, CI_DIFF_LINES.gitlab);
         const checks = commands.map(({ command }) => command);
+        // GitLab keys a cache on two files at most, so the key holds the file in .gspot/ that pins the tools and the
+        // file that pins gspot.
+        const cache = {
+            ...GITLAB_CACHE,
+            key: { files: [GSPOT_PATHS.miseProject, setup.lockfile ?? MISE_CONFIG_FILE] },
+        };
         // test is the stage that GitLab gives a job that names none.
-        const gitlab = formatGitlabJob({ tools: [], install, checks, stage: 'test' });
+        const gitlab = formatGitlabJob({ tools: [], install, checks, stage: 'test', cache });
         const github = buildGithubWorkflowExample(setup, commands);
         return { label: setup.label, steps: [...install, ...checks].join('\n'), github, gitlab };
     });
