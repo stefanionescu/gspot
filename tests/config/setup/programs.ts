@@ -30,6 +30,7 @@ export const CHECK_STAGED_COPY_OPTIONS = {
     write: { type: 'string' },
 } as const;
 export const EXPECT_ARGUMENTS_OPTIONS = { includes: { type: 'string' }, equals: { type: 'string' } } as const;
+export const FAKE_MISE_OPTIONS = { 'install-exit': { type: 'string' } } as const;
 export const FAKE_TOOL_OPTIONS = {
     'version-line': { type: 'string' },
     'require-cwd': { type: 'string' },
@@ -69,6 +70,7 @@ export const LARGE_OUTPUT_OPTIONS = {
     exit: { type: 'string' },
     'exit-now': { type: 'boolean' },
 } as const;
+export const MISE_EXEC_VARIABLE = 'MISE_LOADED';
 export const PAUSING_GIT_OPTIONS = {
     git: { type: 'string' },
     operation: { type: 'string' },
@@ -78,6 +80,7 @@ export const PAUSING_GIT_OPTIONS = {
 } as const;
 export const POLL_INTERVAL_MILLISECONDS = 10;
 export const REPORT_SWIFT_COVERAGE_OPTIONS = { report: { type: 'string' }, targets: { type: 'string' } } as const;
+export const SETUP_ARGUMENTS = ['', 'two words', "a'b", 'line\nbreak'] as const;
 export const SIGNAL_MARKER_OPTION = '--signal-marker';
 export const SITE_BUILD_OPTIONS = { copy: { type: 'string', multiple: true }, import: { type: 'string' } } as const;
 export const SPAWN_DESCENDANT_OPTIONS = {

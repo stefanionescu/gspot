@@ -101,7 +101,8 @@ export type ProgramName =
     | 'processes/assets'
     | 'fakes/generator'
     | 'fakes/site-build'
-    | 'fakes/package-bin';
+    | 'fakes/package-bin'
+    | 'fakes/mise';
 
 export type CallRecord = {
     arguments: string[];
@@ -109,6 +110,16 @@ export type CallRecord = {
     cwd: string;
     stdin?: string;
 };
+
+export type PipelineScriptOptions = {
+    env?: Record<string, string>;
+    job?: string;
+    untracked?: string;
+    installExit?: number;
+    setupExit?: number;
+};
+
+export type PipelineScriptRun = ProcessOutput & { calls: CallRecord[] };
 
 export type FindingRow = { file: string; line: number | undefined; rule: string | undefined };
 
