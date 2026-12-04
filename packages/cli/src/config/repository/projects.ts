@@ -48,7 +48,7 @@ export const START_RUNNERS = {
         installCommand: 'yarn add --dev --exact <package>@<version>',
     },
     bun: {
-        command: 'bunx --no-install gspot',
+        command: 'bun x --no-install gspot',
         hasBinFolder: true,
         installCommand: 'bun add --dev --exact <package>@<version>',
     },

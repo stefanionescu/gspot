@@ -32,7 +32,7 @@ each of them unchanged, so commit your work first. Then run these commands in th
 
 ```shell
 bun add --dev --exact @gspothq/cli
-bunx --no-install gspot init
+bun x --no-install gspot init
 ```
 
 `gspot init` prints what it will change, writes `gspot.toml`, the tool configs, the agent rules, and the Git hooks, then

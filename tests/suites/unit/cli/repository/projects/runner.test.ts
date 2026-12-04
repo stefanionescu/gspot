@@ -22,3 +22,11 @@ test('a gspot pin in optionalDependencies counts, so the package manager starts 
     expect(readCliSpecifier(sandbox.path)).toBe(OPTIONAL_CLI_PIN.specifier);
     expect(selectStartRunner(sandbox.path).name).toBe(OPTIONAL_CLI_PIN.runner);
 });
+
+test('a Bun project starts gspot with bun x --no-install', async () => {
+    await using project = await testdir({
+        'package.json': JSON.stringify({ devDependencies: { '@gspothq/cli': '0.0.0-test' } }),
+        'bun.lock': '{"lockfileVersion":1}\n',
+    });
+    expect(selectStartRunner(project.path).command).toBe('bun x --no-install gspot');
+});
