@@ -1,7 +1,23 @@
 import { STRICT_COMPILER_OPTIONS } from '#tests/config/setup/languages.ts';
 import { IGNORE_FILE_FINDING } from '#tests/config/setup/configurations.ts';
 
-// copies with exclusions
+// dependencies
+export const SYNCPACK_PACKAGE_FILES = {
+    'package.json': '{"name":"root","private":true,"dependencies":{"shared-library":"1.0.0"}}\n',
+    'packages/app/package.json': '{"name":"app","private":true,"dependencies":{"shared-library":"2.0.0"}}\n',
+} as const;
+
+// framework components
+export const ANSWER_MODULE = `// A value the test files build on.
+
+/**
+The fixed input shared by the component examples.
+*/
+export const answer = 42;
+`;
+export const COMPONENT_TSCONFIG = { compilerOptions: STRICT_COMPILER_OPTIONS, include: ['src'] } as const;
+
+// ignores with exclusions
 const EXCLUSION_COPY_SCRIPT = String.raw`count() {
     local total=0
     for value in "$@"; do
@@ -28,22 +44,6 @@ reason = "The copies stay as their upstream wrote them."
     },
     findings: [{ file: 'copies/kept.sh' }],
 } as const;
-
-// dependencies
-export const SYNCPACK_PACKAGE_FILES = {
-    'package.json': '{"name":"root","private":true,"dependencies":{"shared-library":"1.0.0"}}\n',
-    'packages/app/package.json': '{"name":"app","private":true,"dependencies":{"shared-library":"2.0.0"}}\n',
-} as const;
-
-// framework components
-export const ANSWER_MODULE = `// A value the test files build on.
-
-/**
-The fixed input shared by the component examples.
-*/
-export const answer = 42;
-`;
-export const COMPONENT_TSCONFIG = { compilerOptions: STRICT_COMPILER_OPTIONS, include: ['src'] } as const;
 
 // installed files
 export const BASE_INSTALLED_FILES = {
