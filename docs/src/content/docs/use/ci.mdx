@@ -289,7 +289,7 @@ several commands, name a script that runs them.
 - Start the database in a script, and name the script in `ci.setup_command`. The script runs in place of the dependency
   install, so it installs the dependencies too.
 - Run gspot in [your own pipeline](#run-gspot-in-your-pipeline). Run `gspot check --only supabase/stale-types` in a job
-  that starts the database, and add the check to `--skip` in the other jobs.
+  that starts the database, and add the check to the `--skip` list of the command that compares with the base.
 
 ### Turn CI off
 
