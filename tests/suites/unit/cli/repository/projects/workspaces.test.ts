@@ -25,8 +25,9 @@ const NESTED_WORKSPACE_FILES = {
 } as const;
 
 const OUTSIDE_WORKSPACE_FILES = [
-    ['pnpm-workspace.yaml', 'packages: ["../outside"]\n', '../outside'],
-    ['rush.json', '{"projects":[{"packageName":"outside","projectFolder":"packages/linked"}]}', 'packages/linked'],
+    ['pnpm-workspace.yaml', 'packages: ["../outside"]\n', '../outside', ''],
+    ['rush.json', '{"projects":[{"packageName":"outside","projectFolder":"packages/linked"}]}', 'packages/linked', ''],
+    ['tools/package.json', '{"workspaces":["../../outside"]}', '../../outside', 'tools'],
 ] as const;
 
 test.each([...WORKSPACE_FILE_CASES])('each workspace file lists its package folders: %j', async (files) => {
@@ -51,8 +52,8 @@ test('workspace detection stays inside the folder', async () => {
 });
 
 test.each([...OUTSIDE_WORKSPACE_FILES])(
-    'workspace detection refuses a package folder outside the repository from %s',
-    async (path, declaration, escaped) => {
+    'workspace detection refuses a package folder outside the repository, and names it and %s',
+    async (path, declaration, escaped, workspaceFolder) => {
         await using sandbox = await testdir({
             'project/package.json': '{}',
             [`project/${path}`]: declaration,
@@ -63,11 +64,20 @@ test.each([...OUTSIDE_WORKSPACE_FILES])(
 
         const root = join(sandbox.path, 'project');
         await symlink('../../outside', join(root, 'packages/linked'), 'dir');
-        const refusal = await captureRejection(Promise.try(() => listWorkspaceMembers(root)));
+        const refusal = await captureRejection(Promise.try(() => listWorkspaceMembers(root, workspaceFolder)));
         expect(refusal).toMatchObject({ name: 'GspotError', code: 'filesystem' });
-        expect(refusal.message).toContain(join(escaped));
+        expect(refusal.message).toContain(`${join(escaped)} in ${path} `);
     },
 );
+
+test('a nested workspace lists a member outside its folder but inside the repository', async () => {
+    await using sandbox = await testdir({
+        'tools/package.json': '{"workspaces":["site","../shared"]}',
+        'tools/site/package.json': '{}',
+        'shared/package.json': '{}',
+    });
+    expect(listWorkspaceMembers(sandbox.path, 'tools')).toStrictEqual(['shared', 'tools/site']);
+});
 
 test('a workspace package.json that starts with a byte order mark stays a workspace folder', async () => {
     await using sandbox = await testdir({

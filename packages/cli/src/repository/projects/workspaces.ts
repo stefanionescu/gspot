@@ -55,7 +55,7 @@ function readWorkspaceFile<Value>(file: string, read: () => Value): Value {
     }
 }
 
-function listWorkspacePackages(root: string): string[] {
+function listWorkspacePackages(root: string): { file: string; packages: string[] } | undefined {
     const packageJson = readPackageJson(root, PACKAGE_JSON);
     const sources = [
         {
@@ -97,7 +97,7 @@ function listWorkspacePackages(root: string): string[] {
         },
     ];
     const source = sources.find(({ file, isRoot }) => readWorkspaceFile(file, isRoot));
-    return source === undefined ? [] : source.list();
+    return source === undefined ? undefined : { file: source.file, packages: source.list() };
 }
 
 const WORKSPACE_MEMBERS = Symbol('workspace members');
@@ -164,15 +164,22 @@ export function listWorkspaceSources(cache: RunCache, scopePath: string, files: 
     });
 }
 
-export function listWorkspaceMembers(root: string): string[] {
-    const packages = listWorkspacePackages(root);
-    for (const found of packages)
-        if (findContainedPath(root, found) === undefined)
+/**
+List the members of the workspace of the package in `workspaceFolder`, as paths from `root`. npm and pnpm accept a
+member outside `workspaceFolder`, so only a member outside the repository is refused. The refusal names the package
+folder and its workspace file.
+*/
+export function listWorkspaceMembers(root: string, workspaceFolder = ''): string[] {
+    const workspace = listWorkspacePackages(join(root, workspaceFolder));
+    if (workspace === undefined) return [];
+    const entries = workspace.packages.filter((found) => found !== '' && found !== '.');
+    for (const found of entries)
+        if (findContainedPath(root, join(workspaceFolder, found)) === undefined)
             throw new GspotError(
                 'filesystem',
-                `Workspace package ${found} leaves the repository. Remove it from the workspace list, or replace the link with a folder in the repository.`,
+                `Workspace package ${found} in ${joinScope(workspaceFolder, workspace.file)} leaves the repository. Remove it from the workspace list, or replace the link with a folder in the repository.`,
             );
-    return packages.map((found) => convertToPosixPath(found)).filter((path) => path !== '' && path !== '.');
+    return entries.map((found) => convertToPosixPath(join(workspaceFolder, found)));
 }
 
 /**
@@ -181,9 +188,9 @@ the repository, and the run cache keeps the members of each workspace.
 */
 export function isWorkspaceMember(cache: RunCache, workspaceFolder: string, folder: string): boolean {
     const members = remember(cache, WORKSPACE_MEMBERS, workspaceFolder, () =>
-        listWorkspaceMembers(join(cache.root, workspaceFolder)),
+        listWorkspaceMembers(cache.root, workspaceFolder),
     );
-    return members.includes(posix.relative(workspaceFolder, folder));
+    return members.includes(folder);
 }
 
 export function listPackageFiles(root: string, packageJsonPaths: string[]): string[] {
