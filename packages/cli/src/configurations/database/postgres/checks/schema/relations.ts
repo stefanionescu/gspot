@@ -76,6 +76,7 @@ export function renameColumn(state: SchemaState, table: string, previous: string
 
 export function renameRelation(state: SchemaState, table: string, renamed: string): void {
     moveEntry(state.tables, table, renamed);
+    moveEntry(state.unprotectedViews, table, renamed);
     moveEntry(state.columns, table, renamed);
     moveEntry(state.policies, table, renamed);
     moveEntry(state.constraints, table, renamed);
