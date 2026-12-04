@@ -6,7 +6,6 @@ import { readText } from '#cli/system/files/reads.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import type { GitignoreMatcher } from '#cli/types/repository.ts';
 import { runGit, buildGitError } from '#cli/repository/git/run.ts';
-import { stripBlock } from '#cli/parsers/formats/managed-blocks.ts';
 import { isInside, extractParentFolder } from '#cli/system/paths.ts';
 import { GITIGNORE_FILE, SKIPPED_PATTERN_STARTS, GIT_CHECK_IGNORE_ARGUMENTS } from '#cli/config/repository/files.ts';
 
@@ -63,8 +62,7 @@ export function buildGitignoreMatcher(cache: RunCache, trackedPaths: string[]): 
 /**
 List the patterns of the tracked .gitignore files outside .gspot/, each anchored at the folder of its file. Every clone
 tracks the same files, so every clone lists the same patterns. A pattern that matches a tracked file stays out, because
-Git checks a tracked file whatever its ignore files say. The block that gspot manages stays out too: an install can
-rewrite it, and the generated files must not change with it.
+Git checks a tracked file whatever its ignore files say.
 */
 export function listGitignorePatterns(cache: RunCache, trackedPaths: string[]): string[] {
     const patterns = [
@@ -72,7 +70,7 @@ export function listGitignorePatterns(cache: RunCache, trackedPaths: string[]): 
             trackedPaths
                 .filter((path) => posix.basename(path) === GITIGNORE_FILE && !isGspotPath(path))
                 .flatMap((file) =>
-                    stripBlock(readText(cache, file), file)
+                    readText(cache, file)
                         .split('\n')
                         .flatMap((line) => anchorPattern(line, extractParentFolder(file))),
                 ),

@@ -8,7 +8,6 @@ import { installHooks } from '#cli/tools/installers/hooks.ts';
 import type { Session, Generation } from '#cli/types/tools.ts';
 import { VALE_TEMPORARY_NAME } from '#cli/config/tools/vale.ts';
 import type { Files, FileContents } from '#cli/types/system.ts';
-import { GITIGNORE_FILE } from '#cli/config/repository/files.ts';
 import { openFiles, walkFiles } from '#cli/system/files/open.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { isGspotOwned } from '#cli/repository/files/ownership.ts';
@@ -42,7 +41,7 @@ function listStrayPaths(
     ownablePaths: ReadonlySet<string>,
 ): string[] {
     const disk = openFiles(session.root);
-    const blockPaths = new Set([AGENTS_FILE, GITIGNORE_FILE, GITATTRIBUTES_FILE]);
+    const blockPaths = new Set([AGENTS_FILE, GITATTRIBUTES_FILE]);
     const installations = Object.values(INSTALLED_TOOL_FOLDERS);
     const ownPaths: string[] = [];
     walkFiles(disk, GSPOT_FOLDER, (path) => {

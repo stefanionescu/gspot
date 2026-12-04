@@ -17,7 +17,7 @@ export const INSTALLED_TOOL_FOLDERS = {
 } as const;
 export const LEADING_PATH_SEGMENTS = 2;
 export const TEMPORARY_FILE_NAME = new RegExp(
-    `^\\${TEMPORARY_FILE_PREFIX}(?:(?<pid>[1-9]\\d{0,8})-)?[\\da-f-]{36}\\${TEMPORARY_FILE_SUFFIX}$`,
+    `^\\${TEMPORARY_FILE_PREFIX}(?<pid>[1-9]\\d{0,8})-[\\da-f-]{36}\\${TEMPORARY_FILE_SUFFIX}$`,
     'u',
 );
 

@@ -25,7 +25,7 @@ export const VALE_PACKAGE_URLS = Object.fromEntries(
     ]),
 ) as Record<(typeof VALE_PACKAGES)[number], string>;
 export const VALE_TEMPORARY_NAME = new RegExp(
-    String.raw`^${VALE_INSTALL_PREFIX}(?:(?<pid>[1-9]\d{0,8})-)?[a-zA-Z0-9]{6}$`,
+    String.raw`^${VALE_INSTALL_PREFIX}(?<pid>[1-9]\d{0,8})-[a-zA-Z0-9]{6}$`,
     'u',
 );
 export const VALE_TOOL = 'vale';

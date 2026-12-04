@@ -34,14 +34,6 @@ test('the tracked .gitignore patterns are anchored at their folders, without neg
     ]);
 });
 
-test('the tracked .gitignore patterns leave out the block that gspot manages, which an install can rewrite', async () => {
-    await using sandbox = await testdir({
-        '.gitignore': 'dist/\n\n# >>> gspot managed >>>\n.gspot/node_modules/\n# <<< gspot managed <<<\n*.log\n',
-    });
-
-    expect(listGitignorePatterns(createRunCache(sandbox.path), ['.gitignore'])).toStrictEqual(['dist/', '*.log']);
-});
-
 test('a tracked .gitignore that is missing from the working tree is refused, not read as empty', async () => {
     await using sandbox = await testdir({ '.gitignore': 'dist/\n' });
 

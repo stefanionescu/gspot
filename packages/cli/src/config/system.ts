@@ -123,7 +123,6 @@ export const UNSTOPPED = { timedOut: false, canceled: false } as const;
 export const TEMPORARY_FILE_PREFIX = '.gspot-';
 export const TEMPORARY_FILE_SUFFIX = '.tmp';
 export const TEMPORARY_REMOVAL_OPTIONS = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 } as const;
-export const TEMPORARY_STALE_DAYS = 1;
 
 // terminal and exit codes
 const ESCAPE_CODE_POINT = 0x1b;

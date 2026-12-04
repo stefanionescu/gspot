@@ -1,7 +1,7 @@
 import { join } from 'node:path';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { test, spyOn, expect } from 'bun:test';
-import { existsSync, utimesSync } from 'node:fs';
 import { getTool } from '#cli/manifests/tools.ts';
 import { testdir, createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
@@ -40,10 +40,8 @@ test('install reclaims interrupted Vale downloads while preserving live download
         'gspot.toml': buildSandboxSettings(['prose'], { level: 'basic' }),
         [`${stale}/archive.zip`]: 'interrupted',
         [`${active}/archive.zip`]: 'active',
-        '.gspot/vale-ABCDEF/archive.zip': 'old download',
         '.gspot/vale-notes/notes.txt': 'authored',
     });
-    utimesSync(join(sandbox.path, '.gspot/vale-ABCDEF'), new Date(0), new Date(0));
     const kill: typeof process.kill = process.kill.bind(process);
     using _processes = spyOn(process, 'kill').mockImplementation((pid, signal) => {
         if (pid === exited) throw Object.assign(new Error('The process exited.'), { code: 'ESRCH' });
@@ -52,7 +50,6 @@ test('install reclaims interrupted Vale downloads while preserving live download
     const session = await openSession(sandbox.path);
     await installValePackages(await buildSandboxToolInstall(session), []);
     expect(existsSync(join(sandbox.path, stale))).toBe(false);
-    expect(existsSync(join(sandbox.path, '.gspot/vale-ABCDEF'))).toBe(false);
     expect(existsSync(join(sandbox.path, `${active}/archive.zip`))).toBe(true);
     expect(existsSync(join(sandbox.path, '.gspot/vale-notes/notes.txt'))).toBe(true);
 });

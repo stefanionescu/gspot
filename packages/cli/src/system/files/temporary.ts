@@ -1,36 +1,22 @@
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { printWarning } from '#cli/system/terminal.ts';
+import { rmSync, mkdtempSync, realpathSync } from 'node:fs';
 import { isProcessRunning } from '#cli/system/processes/stop.ts';
 import type { Files, TemporaryFolder } from '#cli/types/system.ts';
-import { rmSync, lstatSync, mkdtempSync, realpathSync } from 'node:fs';
-
-import {
-    MILLISECONDS_PER_DAY,
-    TEMPORARY_STALE_DAYS,
-    TEMPORARY_FILE_PREFIX,
-    TEMPORARY_REMOVAL_OPTIONS,
-} from '#cli/config/system.ts';
-
-function isStaleTemporaryPath(path: string, pid: string | undefined): boolean {
-    if (pid !== undefined) return !isProcessRunning(Number(pid));
-    const stat = lstatSync(path, { throwIfNoEntry: false });
-    return stat !== undefined && Date.now() - stat.mtimeMs > TEMPORARY_STALE_DAYS * MILLISECONDS_PER_DAY;
-}
+import { TEMPORARY_FILE_PREFIX, TEMPORARY_REMOVAL_OPTIONS } from '#cli/config/system.ts';
 
 /**
-Remove interrupted temporary writes and installs. Keep live owners and recent files without an owner.
+Remove interrupted temporary writes and installs whose process has ended. The pattern names the process in group `pid`.
 */
 export function deleteStaleTemporaryPaths(files: Files, folder: string, pattern: RegExp): void {
     const names = files.list(folder);
     if (names.length === 0) return;
     const parent = files.readCanonicalPath(folder);
     for (const name of names) {
-        const match = pattern.exec(name);
-        if (match === null) continue;
+        const pid = pattern.exec(name)?.groups?.['pid'];
+        if (pid === undefined || isProcessRunning(Number(pid))) continue;
         const path = join(parent, name);
-        const pid = match.groups?.['pid'];
-        if (!isStaleTemporaryPath(path, pid)) continue;
         try {
             rmSync(path, TEMPORARY_REMOVAL_OPTIONS);
         } catch (error) {

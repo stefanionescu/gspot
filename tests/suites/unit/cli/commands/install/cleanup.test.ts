@@ -1,6 +1,6 @@
 import { join } from 'node:path';
+import { existsSync } from 'node:fs';
 import { test, spyOn, expect } from 'bun:test';
-import { existsSync, utimesSync } from 'node:fs';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import * as installers from '#cli/tools/installers/install.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -13,17 +13,12 @@ test('install removes interrupted temporary writes and keeps active writes and u
     const suffix = '12345678-1234-1234-1234-123456789012.tmp';
     const stale = `.gspot-${String(exited)}-${suffix}`;
     const active = `.gspot-${String(process.pid)}-${suffix}`;
-    const ownerless = `.gspot-${suffix}`;
-    const recent = '.gspot-87654321-1234-1234-1234-123456789012.tmp';
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([]),
         [stale]: 'interrupted',
         [active]: 'writing',
-        [ownerless]: 'previous interrupted write',
-        [recent]: 'recent write',
         '.gspot-notes.tmp': 'authored',
     });
-    utimesSync(join(sandbox.path, ownerless), new Date(0), new Date(0));
     const kill: typeof process.kill = process.kill.bind(process);
     using _processes = spyOn(process, 'kill').mockImplementation((pid, signal) => {
         if (pid === exited) throw Object.assign(new Error('The process exited.'), { code: 'ESRCH' });
@@ -32,8 +27,6 @@ test('install removes interrupted temporary writes and keeps active writes and u
     const result = await runGspot(sandbox.path, ['install', '--json']);
     expect(result).toMatchObject({ code: 0 });
     expect(existsSync(join(sandbox.path, stale))).toBe(false);
-    expect(existsSync(join(sandbox.path, ownerless))).toBe(false);
     expect(existsSync(join(sandbox.path, active))).toBe(true);
-    expect(existsSync(join(sandbox.path, recent))).toBe(true);
     expect(existsSync(join(sandbox.path, '.gspot-notes.tmp'))).toBe(true);
 });
