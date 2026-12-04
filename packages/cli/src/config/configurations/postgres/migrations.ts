@@ -21,4 +21,3 @@ export const MIGRATION_DOWN = /^[\t ]*--[\t ]*migrate:down\b/mu;
 export const MIGRATION_SYNTAX_SKIP = 'A migration does not parse. postgres/migration-order reports where.';
 export const MIGRATION_VERSION = /^V?(?<version>\d+(?:[._]\d+)*)/u;
 export const PRISMA_MIGRATION_FILE = 'migration.sql';
-export const SQUAWK_CHECK = 'postgres/squawk';

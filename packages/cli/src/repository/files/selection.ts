@@ -68,15 +68,24 @@ export function buildFileMatcher(table: Configuration['files']): (file: Pick<Tra
         isListedPath(file.path);
 }
 
+/**
+Build a test of whether a files table covers a file of the scope, by its kind and by its path and tags.
+*/
+export function buildCoveredFileMatcher(
+    table: Configuration['files'],
+    scope: CoverageScope,
+): (file: Pick<TrackedFile, 'path' | 'tags' | 'kind'>) => boolean {
+    const isCovered = buildCoverageMatcher(table, scope);
+    return (file) => isInScope(file.path, scope.path) && table.kinds.includes(file.kind) && isCovered(file);
+}
+
 export function listCoveredFiles(
     table: Configuration['files'],
     files: TrackedFile[],
     scope: CoverageScope,
 ): TrackedFile[] {
-    const isCovered = buildCoverageMatcher(table, scope);
-    return files.filter(
-        (file) => isInScope(file.path, scope.path) && table.kinds.includes(file.kind) && isCovered(file),
-    );
+    const isCovered = buildCoveredFileMatcher(table, scope);
+    return files.filter((file) => isCovered(file));
 }
 
 /**

@@ -4,11 +4,11 @@ import { join, basename } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
-import { planChecks } from '#cli/engine/plan/checks.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { planSandboxCheck } from '#tests/setup/cli/checks.ts';
+import { isActive, planChecks } from '#cli/engine/plan/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { readMigrations, selectFrozenMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
@@ -102,6 +102,23 @@ test.each(['', 'app'])('the default migration folders are read and a set folder 
             .find((plan) => plan.scope.path === scope)!
             .files.map(({ path }) => basename(path)),
     ).toStrictEqual(['5_custom.sql']);
+});
+
+test('the Postgres checks plan a change to a migration and leave out a change to another SQL file', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres'], { level: 'all' }),
+        'migrations/1_teams.sql': 'CREATE TABLE teams (id int);\n',
+        'queries/report.sql': 'SELECT 1;\n',
+    });
+    const session = await openSession(sandbox.path);
+    const checks = (readConfigurations().get('postgres')?.checks ?? []).map(({ id }) => id);
+    const listActiveChecks = (path: string) =>
+        planChecks(session, { stage: 'any', only: checks, paths: [path] })
+            .filter((planned) => isActive(planned))
+            .map(({ check }) => check.id)
+            .toSorted(compareText);
+    expect(listActiveChecks('queries/report.sql')).toStrictEqual([]);
+    expect(listActiveChecks('migrations/1_teams.sql')).toStrictEqual(checks.toSorted(compareText));
 });
 
 test.each(['prisma/migrations/20260101000000_init/migration.sql', 'drizzle/0001_init.sql'])(

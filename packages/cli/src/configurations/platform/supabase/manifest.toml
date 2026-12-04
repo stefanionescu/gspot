@@ -53,7 +53,7 @@ selector = 'ObjectExpression:has(> Property[key.value="Access-Control-Allow-Orig
 
 [[check]]
 example = "A storage bucket with no policy on `storage.objects` reports a finding. Add a migration that defines access for that bucket."
-files = { filenames = ["config.toml"], extensions = [".sql"] }
+files = { filenames = ["config.toml"], paths = ["{setting:postgres.migrations_folder}/**/*.sql"] }
 help = "Add a policy on storage.objects for the bucket in a migration."
 name = "storage-policies"
 runs = "scope"

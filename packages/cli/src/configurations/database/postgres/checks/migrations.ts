@@ -6,21 +6,19 @@ import type { Session } from '#cli/types/tools.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
-import { listCheckFiles } from '#cli/engine/plan/files.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
+import { listPathTags } from '#cli/repository/files/tags.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
 import { SQL_EXTENSION } from '#cli/config/configurations/shared.ts';
 import { parseSqlFile, listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { FROZEN_ALL, FROZEN_NONE } from '#cli/config/settings/tables.ts';
 import type { CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
-import { buildCoveredPathMatcher } from '#cli/repository/files/selection.ts';
 import { readHead, readCommittedTexts } from '#cli/repository/revisions/files.ts';
-import { listNestedScopes, isOutsideChildScopes } from '#cli/repository/scopes.ts';
+import { listCheckedFiles, buildCheckedFileMatcher } from '#cli/engine/plan/files.ts';
 import type { Migration, MigrationRead } from '#cli/types/configurations/database.ts';
 
 import {
-    SQUAWK_CHECK,
     MIGRATION_DOWN,
     MIGRATION_VERSION,
     DOWN_MIGRATION_SUFFIX,
@@ -51,11 +49,9 @@ async function parseMigrations(
     return migrations;
 }
 
-function listMigrationPaths(planned: PlannedCheck): string[] {
-    const migrations = listCheckFiles(planned, SQUAWK_CHECK);
-    return migrations
-        .filter((file) => file.path.endsWith(SQL_EXTENSION) && !file.path.endsWith(DOWN_MIGRATION_SUFFIX))
-        .map((file) => file.path);
+// A .down.sql file holds the rollback of a migration, which the checks leave alone.
+function isForwardMigration(path: string): boolean {
+    return path.endsWith(SQL_EXTENSION) && !path.endsWith(DOWN_MIGRATION_SUFFIX);
 }
 
 function extractMigrationVersion(path: string): string | undefined {
@@ -65,7 +61,9 @@ function extractMigrationVersion(path: string): string | undefined {
 }
 
 export async function readMigrations(session: Session, planned: PlannedCheck): Promise<MigrationRead> {
-    const paths = listMigrationPaths(planned);
+    const paths = listCheckedFiles(session.scopes, planned)
+        .map(({ path }) => path)
+        .filter((path) => isForwardMigration(path));
     if (paths.length === 0) return { migrations: [], findings: [] };
     const key = JSON.stringify(paths);
     const migrations = await remember(session.cache, MIGRATIONS, key, () =>
@@ -153,7 +151,8 @@ const COMMITTED_MIGRATIONS = Symbol('committed migrations');
 
 /**
 Read the text of every migration of the scope in the base revision, also of a migration that the change deletes or
-renames. The migration files of the Squawk check select the paths, as they select the planned migrations.
+renames. The test of the files that the check reads selects the paths, as it selects the planned migrations. A
+committed path may have no file in the working tree, so it counts as a source file with the tags of its name.
 */
 export async function readCommittedMigrations(
     session: CheckSession,
@@ -162,26 +161,14 @@ export async function readCommittedMigrations(
     const revision = session.selection?.base ?? 'HEAD';
     const commit = revision === 'HEAD' ? await readHead(session.root, session.cancelSignal) : revision;
     if (commit === undefined) return new Map<string, string>();
-    const { scope } = planned;
-    const matchers = scope.configurations.flatMap((configuration) =>
-        configuration.checks
-            .filter((check) => check.id === SQUAWK_CHECK)
-            .map((check) => buildCoveredPathMatcher(check.files ?? configuration.files, scope)),
-    );
-    const children = listNestedScopes(
-        session.scopes.map(({ path }) => path),
-        scope.path,
-    );
-    return remember(session.cache, COMMITTED_MIGRATIONS, `${commit}\0${scope.path}`, async () =>
-        readCommittedTexts(
+    const key = `${commit}\0${planned.check.id}\0${planned.scope.path}`;
+    return remember(session.cache, COMMITTED_MIGRATIONS, key, async () => {
+        const isChecked = buildCheckedFileMatcher(session.scopes, planned);
+        return readCommittedTexts(
             session.root,
-            (path) =>
-                path.endsWith(SQL_EXTENSION) &&
-                !path.endsWith(DOWN_MIGRATION_SUFFIX) &&
-                isOutsideChildScopes(path, children) &&
-                matchers.some((isCovered) => isCovered(path)),
+            (path) => isForwardMigration(path) && isChecked({ path, tags: listPathTags(path), kind: 'source' }),
             commit,
             session.cancelSignal,
-        ),
-    );
+        );
+    });
 }

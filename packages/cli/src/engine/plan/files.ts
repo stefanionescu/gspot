@@ -11,9 +11,9 @@ import type { ScopeCheck, SessionBase } from '#cli/types/tools.ts';
 import { isRepositoryRun, isRootOnlyCheck } from '#cli/manifests/checks.ts';
 import { SYMLINK_MODE, SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { FILES_PLACEHOLDER, IGNORED_PATHS_MESSAGE } from '#cli/config/engine.ts';
-import { listCoveredFiles, buildCoveredPathMatcher } from '#cli/repository/files/selection.ts';
 import type { PlannedCheck, PlannedScope, RunSelection, PlanInventory } from '#cli/types/engine/plan.ts';
 import { isInScope, joinScope, selectScope, listNestedScopes, isOutsideChildScopes } from '#cli/repository/scopes.ts';
+import { listCoveredFiles, buildCoveredFileMatcher, buildCoveredPathMatcher } from '#cli/repository/files/selection.ts';
 
 function listScopeFiles(planned: PlannedScope, scopePath: string, runs: Check['runs']): TrackedFile[] {
     const { inventory, session, children } = planned;
@@ -187,8 +187,16 @@ export function buildPlanInventory(
     };
 }
 
-export function listCheckedFiles(scopes: Scope[], planned: PlannedCheck): TrackedFile[] {
-    const owners = planned.check.files ?? planned.configuration?.files;
+/**
+Build the test of whether a planned check reads a file. A check that runs per scope leaves out the files of its child
+scopes, and the files table of the check, or else of its configuration, selects among the rest. A check with no files
+table, or with an empty one, reads every file.
+*/
+export function buildCheckedFileMatcher(
+    scopes: Scope[],
+    planned: PlannedCheck,
+): (file: Pick<TrackedFile, 'path' | 'tags' | 'kind'>) => boolean {
+    const table = planned.check.files ?? planned.configuration?.files;
     const children =
         planned.check.runs === 'scope'
             ? listNestedScopes(
@@ -196,13 +204,18 @@ export function listCheckedFiles(scopes: Scope[], planned: PlannedCheck): Tracke
                   planned.scope.path,
               )
             : [];
-    const files = planned.files.filter((file) => isOutsideChildScopes(file.path, children));
-    return owners === undefined ||
-        [owners.extensions, owners.filenames, owners.paths, owners.tags, owners.languages].every((values) =>
+    const isEveryFile =
+        table === undefined ||
+        [table.extensions, table.filenames, table.paths, table.tags, table.languages].every((values) =>
             Array.isArray(values) ? values.length === 0 : !values,
-        )
-        ? files
-        : listCoveredFiles(owners, files, planned.scope);
+        );
+    const isCovered = isEveryFile ? undefined : buildCoveredFileMatcher(table, planned.scope);
+    return (file) => isOutsideChildScopes(file.path, children) && (isCovered === undefined || isCovered(file));
+}
+
+export function listCheckedFiles(scopes: Scope[], planned: PlannedCheck): TrackedFile[] {
+    const isChecked = buildCheckedFileMatcher(scopes, planned);
+    return planned.files.filter((file) => isChecked(file));
 }
 
 /**
