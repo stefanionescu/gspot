@@ -38,8 +38,8 @@ mise looks up each pinned tool on GitHub. Without a token, GitHub allows 60 look
 
 <Code code={CLI_REFERENCE.githubTokenMessage} lang="text" />
 
-Set `GITHUB_TOKEN` to a GitHub token that can read public releases, then run the command again. `gspot scan` stops with
-exit code 2 when it hits the same limit.
+A token that can read public releases is enough. `gspot scan` stops with exit code 2 at the same limit: set the token,
+then run `gspot scan` again.
 [mise: If something does not work](https://mise.jdx.dev/getting-started.html#if-something-doesn-t-work) has more help.
 
 ## `gspot install` fails with a checksum mismatch
@@ -50,9 +50,8 @@ which names the download address and both checksums, and then:
 <Code code={CLI_REFERENCE.checksumMismatchMessage} lang="text" />
 
 mise before 2026.12.0 can save an error page of the GitHub release server as the download, so the install fails at
-random, as [jdx/mise#16284](https://github.com/jdx/mise/issues/16284) describes. Run `gspot install` again. When it
-fails again with mise 2026.12.0 or later, [report the tool](https://github.com/stefanionescu/gspot/issues) with the
-output. Leave `.gspot/mise.lock` as it is, because gspot accepts only the checksums that it pins.
+random, as [jdx/mise#16284](https://github.com/jdx/mise/issues/16284) describes. Leave `.gspot/mise.lock` as it is,
+because gspot accepts only the checksums that it pins.
 
 ## A generated file has local edits
 
