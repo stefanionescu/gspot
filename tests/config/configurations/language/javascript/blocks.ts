@@ -48,6 +48,32 @@ path = "literal"
 configurations = ["typescript"]
 `;
 
+// limits
+const COMMENTED_MODULE = `/**
+ * The port of the service.
+ */
+
+// The port can change at start.
+export const port = 8080;
+export const note = \`
+// inside a template literal
+\`;
+
+/* A block comment
+   that spans lines. */
+
+export const host = 'localhost';
+`;
+// The fifth code line stands on line 14, after blank lines and comment-only lines.
+export const COMMENTED_MODULE_CASE = {
+    files: { 'example.js': COMMENTED_MODULE, 'example.ts': COMMENTED_MODULE },
+    settings: '[limits]\nmax_file_lines = 4\n',
+    findings: [
+        { file: 'example.js', rule: 'max-lines', line: 14 },
+        { file: 'example.ts', rule: 'max-lines', line: 14 },
+    ],
+};
+
 // rule tables
 export const DUPLICATE_RULE_CASES = [
     {

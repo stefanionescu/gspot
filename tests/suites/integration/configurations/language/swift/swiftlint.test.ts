@@ -22,6 +22,7 @@ import {
     SWIFT_SANDBOX,
     XCTEST_SCOPES,
     CORRECTED_PARSER_SOURCE,
+    SWIFTLINT_FILE_LENGTH_CASE,
     SWIFTLINT_PARAMETER_LIMIT_CASE,
 } from '#tests/config/integration/swift.ts';
 
@@ -199,6 +200,25 @@ test.skipIf(!hasToolBuild('swiftlint')).each([...PARAMETER_LIMITS])(
         expect(findings.filter((finding) => finding.rule_id === 'function_parameter_count')).toMatchObject([
             ...expected,
         ]);
+    },
+);
+
+test.skipIf(!hasToolBuild('swiftlint')).each([...SWIFTLINT_FILE_LENGTH_CASE.limits])(
+    'SwiftLint with max_file_lines $limit counts three code lines, without blank and comment-only lines',
+    async ({ limit, code, findings }) => {
+        await using sandbox = await createGitSandbox({
+            'gspot.toml': buildSandboxSettings(['swift'], {
+                level: 'all',
+                tables: `[limits.swift]\nmax_file_lines = ${String(limit)}\n`,
+            }),
+            [SWIFTLINT_FILE_LENGTH_CASE.file]: SWIFTLINT_FILE_LENGTH_CASE.source,
+        });
+        await applyGeneratedFiles(sandbox.path);
+        const result = parseCheckReport(
+            await spawnGspot(sandbox.path, ['check', '--only', 'swift/swiftlint', '--json']),
+        );
+        expect(result.code, result.stdout + result.stderr).toBe(code);
+        expect(listFindingRows(result.report)).toStrictEqual([...findings]);
     },
 );
 

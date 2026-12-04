@@ -2,6 +2,7 @@ import { test, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { COMMENTED_MODULE_CASE } from '#tests/config/configurations/language/javascript/blocks.ts';
 
 test('a JavaScript file takes the JavaScript limits, and a TypeScript file the TypeScript ones', async () => {
     await using sandbox = await testdir();
@@ -87,4 +88,21 @@ test('a scope that lowers a limit gets it in its own files, and the root keeps i
         { file: 'child/example.js', rule: 'max-params', line: 1 },
         { file: 'child/example.ts', rule: 'max-params', line: 1 },
     ]);
+});
+
+test('max-lines counts no blank line and no comment-only line of a JavaScript or TypeScript file', async () => {
+    await using sandbox = await testdir({
+        'gspot.toml': buildSandboxSettings(['javascript', 'typescript'], {
+            tables: COMMENTED_MODULE_CASE.settings,
+            level: 'all',
+        }),
+        'package.json': '{"private":true,"type":"module"}',
+        'tsconfig.json': '{"compilerOptions":{"strict":true},"include":["*.ts"]}',
+        ...COMMENTED_MODULE_CASE.files,
+    });
+    const eslint = await buildEslint(sandbox.path);
+    const files = Object.keys(COMMENTED_MODULE_CASE.files);
+    expect(await listLintFindings(eslint, sandbox.path, files, ['max-lines'])).toStrictEqual(
+        COMMENTED_MODULE_CASE.findings,
+    );
 });

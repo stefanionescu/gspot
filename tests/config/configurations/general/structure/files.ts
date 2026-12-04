@@ -49,6 +49,55 @@ export const ROUTE_FILE_CASES = [
 ] as const;
 
 // long files
+// Each sample holds blank lines, comment-only lines, and comment markers inside strings, which count as code.
+export const CODE_LINE_CASES = [
+    {
+        language: 'python',
+        file: 'source.py',
+        text: `"""A module docstring counts as code."""
+
+# A comment line.
+VALUE = """first
+# not a comment
+last"""
+
+
+def read():
+    """A function docstring counts as code."""
+    # An indented comment.
+    return VALUE
+`,
+        count: 7,
+    },
+    {
+        language: 'sql',
+        file: 'query.sql',
+        text: `-- A line comment.
+/* A block comment
+   that spans lines. */
+
+SELECT '-- not a comment' AS note;
+
+SELECT $$first
+-- inside a dollar-quoted string
+last$$;
+`,
+        count: 4,
+    },
+    {
+        language: 'bash',
+        file: 'run.sh',
+        text: String.raw`#!/usr/bin/env bash
+# A comment line.
+
+echo "# not a comment"
+
+    # An indented comment.
+printf '%s\n' done
+`,
+        count: 2,
+    },
+] as const;
 export const LONG_JAVASCRIPT_FILE = `export const values = [
 1,
 2,

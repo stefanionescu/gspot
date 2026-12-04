@@ -1,10 +1,13 @@
-import { join } from 'node:path';
 import { test, expect } from 'bun:test';
-import { writeFile } from 'node:fs/promises';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { LONG_PYTHON_FILE, LONG_JAVASCRIPT_FILE } from '#tests/config/configurations/general/structure/files.ts';
+
+import {
+    CODE_LINE_CASES,
+    LONG_PYTHON_FILE,
+    LONG_JAVASCRIPT_FILE,
+} from '#tests/config/configurations/general/structure/files.ts';
 
 test.each(['.sh', ''])('Bash %s heredocs and multiline strings count as code lines', async (extension) => {
     const source = '#!/bin/sh\n# comment\ncat <<\'EOF\'\n# literal\nEOF\nvalue="first\n# literal\nlast"\n';
@@ -41,28 +44,19 @@ test('long files checks authored covered languages and leaves generated, vendore
     ]);
 });
 
-test('SQL strings count while multiline SQL comments do not', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['sql'], { level: 'all', tables: '[limits.sql]\nmax_file_lines = 2\n' }),
-        'query.sql': '/* This comment\nspans two lines. */\nSELECT $$first\n-- string content\nlast$$;\n',
-    });
-    expect(await runSandboxCheck(sandbox.path, 'structure/long-files')).toMatchObject([
-        { file: 'query.sql', rule: 'file-lines', message: expect.stringMatching(/\b3\b.+\b2\b/u) as string },
-    ]);
-});
-
-test('a Python string line that starts with # counts as code', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['python'], {
-            level: 'all',
-            tables: '[limits.python]\nmax_file_lines = 2\n',
-        }),
-        'source.py': 'value = """first\n# string content\nlast"""\n',
-    });
-    const findings = await runSandboxCheck(sandbox.path, 'structure/long-files');
-    expect(findings.map(({ file, rule, message }) => ({ file, rule, message }))).toStrictEqual([
-        { file: 'source.py', rule: 'file-lines', message: expect.stringMatching(/\b3\b.+\b2\b/u) as string },
-    ]);
-    await writeFile(join(sandbox.path, 'source.py'), 'value = """first\nlast"""\n# a comment\n');
-    expect(await runSandboxCheck(sandbox.path, 'structure/long-files')).toStrictEqual([]);
-});
+test.each([...CODE_LINE_CASES])(
+    '$file has $count code lines, without its blank and comment-only lines',
+    async ({ language, file, text, count }) => {
+        await using sandbox = await createGitSandbox({
+            'gspot.toml': buildSandboxSettings([language], {
+                level: 'all',
+                tables: `[limits.${language}]\nmax_file_lines = ${String(count - 1)}\n`,
+            }),
+            [file]: text,
+        });
+        const message = `This file has ${String(count)} code lines, over the limit of ${String(count - 1)}.`;
+        expect(await runSandboxCheck(sandbox.path, 'structure/long-files')).toMatchObject([
+            { file, rule: 'file-lines', message },
+        ]);
+    },
+);
