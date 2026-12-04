@@ -17,7 +17,7 @@ import {
     BODY_EXPRESSIONS_SQL,
     CORRELATED_LATERAL_SQL,
     BODY_EXPRESSION_FINDINGS,
-} from '#tests/config/integration/general.ts';
+} from '#tests/config/integration/sql.ts';
 
 const SQL_SANDBOX = {
     configurations: ['sql'],
