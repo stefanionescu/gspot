@@ -1,5 +1,6 @@
 import { test, expect } from 'bun:test';
 import { formatRunReport } from '#cli/commands/check/report.ts';
+import { STATUS_LABEL_WIDTH } from '#cli/config/commands/check.ts';
 import { ENVIRONMENT_CHECK, FAILED_CHECK_REPORT } from '#tests/config/commands/check.ts';
 
 test('a tool that is missing in several scopes prints one line', () => {
@@ -46,4 +47,12 @@ test('the summary counts canceled checks apart from errors', () => {
     const text = formatRunReport(report, { verbose: false, canceled: true });
     expect(text).toContain('canceled  bash/shellcheck  Canceled.');
     expect(text).toContain('Errors: 1. Canceled: 1 check. Passed: 0 checks.');
+});
+
+test.each(['error', 'canceled'] as const)('a row with status %s prints its note once, on the row', (status) => {
+    const stopped = { ...ENVIRONMENT_CHECK, check: 'python/ruff', status, note: 'It stopped.' };
+    const report = { ...FAILED_CHECK_REPORT, ignores: [], failed: [], exitCode: 2, checks: [stopped] };
+    const text = formatRunReport(report, { verbose: false });
+    expect(text).toContain(`${status.padEnd(STATUS_LABEL_WIDTH)}  python/ruff  It stopped.\n`);
+    expect(text.split('It stopped.')).toHaveLength(2);
 });
