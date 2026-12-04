@@ -93,6 +93,7 @@ export type CiReference = {
     baseVariable: string;
     timeoutMinutes: number;
     bases: { github: typeof GITHUB_EVENT_BASES; gitlab: typeof GITLAB_EVENT_BASES };
+    exampleTestChecks: readonly string[];
     pipelines: Array<{ label: string; steps: string; github: string; gitlab: string }>;
 };
 

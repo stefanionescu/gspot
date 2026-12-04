@@ -276,6 +276,7 @@ export function buildCiReference(setups: readonly SetupReference[]): CiReference
         baseVariable: CI_BASE_VARIABLE,
         timeoutMinutes: CI_TIMEOUT_MINUTES,
         bases: { github: GITHUB_EVENT_BASES, gitlab: GITLAB_EVENT_BASES },
+        exampleTestChecks: CI_EXAMPLE_TEST_CHECKS,
         pipelines,
     };
 }

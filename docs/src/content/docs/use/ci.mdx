@@ -41,8 +41,8 @@ comparison leaves out `.cache/`, where the GitLab job below keeps its caches.
 
 The last two commands split the checks. The first runs every check except the tests, against the base. The second runs
 each test suite in full, because a test reads templates, fixtures, and lockfiles that no list of changed files ties to
-it. Write the test checks of your configurations in place of `vitest/tests`, with commas between them. When you use no
-test runner, drop `--skip` and the last command.
+it. In place of <code>{CLI_REFERENCE.ci.exampleTestChecks.join(',')}</code>, write the test checks of your
+configurations, with commas between them. When you use no test runner, drop `--skip` and the last command.
 
 <code>{`$${CLI_REFERENCE.ci.baseVariable}`}</code> names the revision to compare with, so that gspot checks only the
 changed files, and it follows the rules of [What the job checks](#what-the-job-checks). Set it from your provider:
