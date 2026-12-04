@@ -45,10 +45,10 @@ function isScalarSelect(select: SqlNodeFields['SelectStmt']): boolean {
 }
 
 /**
-Read the one SELECT of a SQL function, which the planner may inline. A function of another language, and a body of
+Parse the one SELECT of a SQL function, which the planner may inline. A function of another language, and a body of
 another statement or of more than one statement, have none.
 */
-async function readInlineSelect(
+async function parseInlineSelect(
     { migration, statement }: LastCreateFunction,
     cache: RunCache,
 ): Promise<SqlNodeFields['SelectStmt'] | undefined> {
@@ -67,7 +67,7 @@ never gets here.
 */
 async function isInlined(routine: DatabaseFunction, definition: LastCreateFunction, cache: RunCache): Promise<boolean> {
     if (routine.settings.size > 0 || routine.strict) return false;
-    const select = await readInlineSelect(definition, cache);
+    const select = await parseInlineSelect(definition, cache);
     if (select === undefined) return false;
     if (definition.statement.fields.returnType?.setof === true)
         return INLINED_VOLATILITIES.has(routine.volatility ?? '');

@@ -17,14 +17,14 @@ import {
     CONCATENATION_OPERATOR,
 } from '#cli/config/configurations/postgres/functions.ts';
 
-function readStrings(value: unknown): string[] {
+function listStrings(value: unknown): string[] {
     return walkSqlNodes(value)
         .filter(([key]) => key === 'String')
         .flatMap(([, fields]) => (typeof fields['sval'] === 'string' ? [fields['sval']] : []))
         .toArray();
 }
 
-function readFormatPattern(fields: Record<string, unknown>): string | undefined {
+function getFormatPattern(fields: Record<string, unknown>): string | undefined {
     const values: unknown[] = Array.isArray(fields['args']) ? fields['args'] : [];
     // A string constant holds its text as `A_Const.sval.sval`.
     const constant = isTable(values[0]) ? values[0]['A_Const'] : undefined;
@@ -36,13 +36,13 @@ function readFormatPattern(fields: Record<string, unknown>): string | undefined 
 Tell whether an expression joins text with `||`, or puts a value unquoted into `format()` with `%s`.
 */
 function isJoinedText(key: string, fields: Record<string, unknown>): boolean {
-    if (key === 'A_Expr') return readStrings(fields['name']).includes(CONCATENATION_OPERATOR);
+    if (key === 'A_Expr') return listStrings(fields['name']).includes(CONCATENATION_OPERATOR);
     if (
         key !== 'FuncCall' ||
         splitName(qualifyNameList(fields['funcname'] as Node[] | undefined))[1].toLowerCase() !== FORMAT_FUNCTION
     )
         return false;
-    return readFormatPattern(fields)?.includes(UNQUOTED_FORMAT) === true;
+    return getFormatPattern(fields)?.includes(UNQUOTED_FORMAT) === true;
 }
 
 async function buildsJoinedText(expression: string, session: Session): Promise<boolean> {

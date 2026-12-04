@@ -7,7 +7,7 @@ import type { SqlList, Migration, LayoutEdit, LayoutFormat, WrittenLists } from 
 
 import {
     fixLayoutEdits,
-    readLayoutFormat,
+    getLayoutFormat,
     reportLayoutEdits,
 } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import {
@@ -122,12 +122,12 @@ function listEntryEdits(migration: Migration, format: LayoutFormat): LayoutEdit[
 export const POSTGRES_LIST_LAYOUT_CHECKS: Readonly<Record<string, CheckCode>> = {
     'postgres/list-layout': {
         check: (session, planned) =>
-            reportLayoutEdits(session, planned, (migration) => listEntryEdits(migration, readLayoutFormat(planned))),
+            reportLayoutEdits(session, planned, (migration) => listEntryEdits(migration, getLayoutFormat(planned))),
         fix: (session, planned) =>
             fixLayoutEdits(
                 session,
                 planned,
-                [(migration) => listEntryEdits(migration, readLayoutFormat(planned))],
+                [(migration) => listEntryEdits(migration, getLayoutFormat(planned))],
                 'same',
             ),
         explanations: LIST_LAYOUT_EXPLANATIONS,

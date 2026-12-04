@@ -9,7 +9,7 @@ import type { Migration, Paragraph, LayoutEdit, SourceLine, CommentLine } from '
 
 import {
     fixLayoutEdits,
-    readLayoutFormat,
+    getLayoutFormat,
     reportLayoutEdits,
 } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import {
@@ -59,10 +59,10 @@ function listCommentStarts(migration: Migration, tokens: readonly SqlToken[]): M
 }
 
 /**
-Read the comment of each line: a comment that starts the line, whatever follows its `--`. A line inside a string or a
+Parse the comment of each line: a comment that starts the line, whatever follows its `--`. A line inside a string or a
 block comment, and a banner line, hold none.
 */
-function readCommentLines(
+function parseCommentLines(
     migration: Migration,
     tokens: readonly SqlToken[],
     lines: readonly SourceLine[],
@@ -238,7 +238,7 @@ function listCommentEdits(migration: Migration, width: number): LayoutEdit[] {
     const { text } = migration;
     const tokens = listSqlTokens(text).toArray();
     const lines = listSourceLines(text);
-    const comments = readCommentLines(migration, tokens, lines);
+    const comments = parseCommentLines(migration, tokens, lines);
     return [
         ...listSpaceEdits(comments),
         ...listEmptyLineEdits(comments),
@@ -247,14 +247,14 @@ function listCommentEdits(migration: Migration, width: number): LayoutEdit[] {
     ].filter(({ range, form }) => form !== text.slice(range.start, range.end));
 }
 
-function readCommentWidth(planned: PlannedCheck): number {
-    return getTable(planned.scope.settings, 'postgres').comment_width ?? readLayoutFormat(planned).width;
+function getCommentWidth(planned: PlannedCheck): number {
+    return getTable(planned.scope.settings, 'postgres').comment_width ?? getLayoutFormat(planned).width;
 }
 
 export const POSTGRES_COMMENT_LAYOUT_CHECKS: Readonly<Record<string, CheckCode>> = {
     'postgres/comment-layout': {
         check: (session, planned) =>
-            reportLayoutEdits(session, planned, (migration) => listCommentEdits(migration, readCommentWidth(planned))),
+            reportLayoutEdits(session, planned, (migration) => listCommentEdits(migration, getCommentWidth(planned))),
         // The guard compares the bodies of functions and DO blocks without their comments, which are part of their text.
         // The spaces after `--` go in first, in a pass of their own, so that no refill of the same line overlaps them.
         fix: (session, planned) =>
@@ -263,10 +263,10 @@ export const POSTGRES_COMMENT_LAYOUT_CHECKS: Readonly<Record<string, CheckCode>>
                 planned,
                 [
                     (migration) =>
-                        listCommentEdits(migration, readCommentWidth(planned)).filter(
+                        listCommentEdits(migration, getCommentWidth(planned)).filter(
                             ({ rule }) => rule === COMMENT_LAYOUT_RULES.space,
                         ),
-                    (migration) => listCommentEdits(migration, readCommentWidth(planned)),
+                    (migration) => listCommentEdits(migration, getCommentWidth(planned)),
                 ],
                 'comments',
             ),

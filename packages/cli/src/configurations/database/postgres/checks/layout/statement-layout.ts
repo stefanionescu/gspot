@@ -12,7 +12,7 @@ import {
 } from '#cli/configurations/database/postgres/checks/layout/clause-lines.ts';
 import {
     fixLayoutEdits,
-    readLayoutFormat,
+    getLayoutFormat,
     reportLayoutEdits,
 } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import {
@@ -72,7 +72,7 @@ export const POSTGRES_STATEMENT_LAYOUT_CHECKS: Readonly<Record<string, CheckCode
         check: (session, planned) =>
             reportLayoutEdits(session, planned, (migration) => [
                 ...listSplitEdits(migration),
-                ...listLayoutEdits(migration, readLayoutFormat(planned)),
+                ...listLayoutEdits(migration, getLayoutFormat(planned)),
                 ...listCommentFindings(migration),
             ]),
         // The split runs first, and the second pass lays out each grant that it writes.
@@ -80,7 +80,7 @@ export const POSTGRES_STATEMENT_LAYOUT_CHECKS: Readonly<Record<string, CheckCode
             fixLayoutEdits(
                 session,
                 planned,
-                [listSplitEdits, (migration) => listLayoutEdits(migration, readLayoutFormat(planned))],
+                [listSplitEdits, (migration) => listLayoutEdits(migration, getLayoutFormat(planned))],
                 'same',
             ),
         explanations: STATEMENT_LAYOUT_EXPLANATIONS,

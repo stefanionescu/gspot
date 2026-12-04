@@ -1,6 +1,6 @@
 import { findNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
-import { readLineIndent } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
+import { getLineIndent } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import type { LayoutEdit, LayoutFormat, InsertedRows } from '#cli/types/configurations/database.ts';
 
 import {
@@ -29,9 +29,9 @@ function listRowBrackets(covered: string, at: number): Array<[number, number]> {
 }
 
 /**
-Read the rows of VALUES in an INSERT. An INSERT whose rows do not match the rows of its parse tree has none.
+Parse the rows of VALUES in an INSERT. An INSERT whose rows do not match the rows of its parse tree has none.
 */
-function readInsertedRows(source: string, statement: SqlStatement): InsertedRows | undefined {
+function parseInsertedRows(source: string, statement: SqlStatement): InsertedRows | undefined {
     const select =
         statement.kind === 'InsertStmt' ? findNodeFields(statement.fields.selectStmt, 'SelectStmt') : undefined;
     const count = select?.valuesLists?.length ?? 0;
@@ -50,7 +50,7 @@ left. A row that does not fit the print width puts each value on its own line, o
 */
 function writeRows(text: string, statement: SqlStatement, inserted: InsertedRows, format: LayoutFormat): string {
     const source = text.slice(statement.start, statement.end);
-    const indent = readLineIndent(text, statement.start);
+    const indent = getLineIndent(text, statement.start);
     const lineEnd = text.indexOf('\n', statement.start + inserted.end);
     const rest = text.slice(statement.start + inserted.end, lineEnd === -1 ? text.length : lineEnd);
     const isSingle = inserted.rows.length === 1;
@@ -73,7 +73,7 @@ keeps its layout.
 */
 export function listValuesEdits(text: string, statement: SqlStatement, format: LayoutFormat): LayoutEdit[] {
     const source = text.slice(statement.start, statement.end);
-    const inserted = readInsertedRows(source, statement);
+    const inserted = parseInsertedRows(source, statement);
     if (inserted === undefined || !canLayOut(source.slice(inserted.at, inserted.end))) return [];
     const isSpread = inserted.rows.some((values) =>
         values.some(({ start, end }) => source.slice(start, end).includes('\n')),

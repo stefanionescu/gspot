@@ -93,10 +93,10 @@ function listInputTypes(statement: SqlStatement<'CreateFunctionStmt'>): Array<Ty
 }
 
 /**
-Read the privileges of a new function. CREATE OR REPLACE keeps those of the function it replaces, and a new function
+Get the privileges of a new function. CREATE OR REPLACE keeps those of the function it replaces, and a new function
 takes the default privileges of its schema.
 */
-function readCreatedAccess(
+function getCreatedAccess(
     state: SchemaState,
     key: string,
     schema: string,
@@ -225,7 +225,7 @@ export const applyCreateFunction: StatementApplier<'CreateFunctionStmt'> = (stat
     const returned = splitName(qualifyNameList(statement.fields.returnType?.names))[1];
     const created: DatabaseFunction = {
         ...base,
-        ...readCreatedAccess(state, key, base.schema),
+        ...getCreatedAccess(state, key, base.schema),
         trigger: TRIGGER_RETURN_TYPES.has(returned),
         definition: { migration, statement },
     };

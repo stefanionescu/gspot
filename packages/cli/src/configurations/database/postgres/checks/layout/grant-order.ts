@@ -8,7 +8,7 @@ import type { Migration, LayoutEdit } from '#cli/types/configurations/database.t
 import { qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { fixLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
-import { readMigrationLayout } from '#cli/configurations/database/postgres/checks/layout/banners.ts';
+import { buildMigrationLayout } from '#cli/configurations/database/postgres/checks/layout/banners.ts';
 import { GRANT_ORDER_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 
 import {
@@ -30,10 +30,10 @@ import {
 } from '#cli/config/configurations/postgres/layout.ts';
 
 /**
-Read the group of a statement in the Grants section: schema grants and default privileges, table grants, function
+Select the group of a statement in the Grants section: schema grants and default privileges, table grants, function
 revokes, then function grants. A grant on another kind of object belongs to no group.
 */
-function readGroup(statement: SqlStatement): number | undefined {
+function selectGroup(statement: SqlStatement): number | undefined {
     if (statement.kind === 'AlterDefaultPrivilegesStmt') return GRANT_GROUPS.indexOf('schema grant');
     if (statement.kind !== 'GrantStmt') return undefined;
     const { objtype = '', is_grant: isGrant = false } = statement.fields;
@@ -45,7 +45,7 @@ function readGroup(statement: SqlStatement): number | undefined {
 function listGroupFindings(migration: Migration, statements: readonly SqlStatement[]): CheckFinding[] {
     let furthest = -1;
     return statements.flatMap((statement) => {
-        const group = readGroup(statement);
+        const group = selectGroup(statement);
         if (group === undefined) return [];
         const reached = furthest;
         furthest = Math.max(furthest, group);
@@ -123,8 +123,8 @@ function measureStatement(text: string, statement: SqlStatement): number {
     return text.slice(statement.start, statement.end).replaceAll(WHITESPACE_RUN, ' ').length;
 }
 
-function readRunGroup(statement: SqlStatement): number | undefined {
-    const group = readGroup(statement);
+function selectRunGroup(statement: SqlStatement): number | undefined {
+    const group = selectGroup(statement);
     return group === undefined || GRANT_GROUPS[group]?.startsWith('function') !== true ? undefined : group;
 }
 
@@ -135,11 +135,11 @@ between neighbors. A blank line or a comment ends a run.
 function listGrantRuns(text: string, statements: readonly SqlStatement[]): SqlStatement[][] {
     const runs: SqlStatement[][] = [];
     for (const [index, statement] of statements.entries()) {
-        const group = readRunGroup(statement);
+        const group = selectRunGroup(statement);
         if (group === undefined) continue;
         const previous = statements[index - 1];
         const run = runs.at(-1);
-        const isNeighbor = previous !== undefined && run?.at(-1) === previous && readRunGroup(previous) === group;
+        const isNeighbor = previous !== undefined && run?.at(-1) === previous && selectRunGroup(previous) === group;
         if (isNeighbor && RUN_GAP.test(text.slice(previous.end, statement.start))) run.push(statement);
         else runs.push([statement]);
     }
@@ -165,7 +165,7 @@ function listLengthFindings(migration: Migration, statements: readonly SqlStatem
 List the statements of the Grants sections of a migration, in file order.
 */
 function listGrantStatements(migration: Migration): SqlStatement[] {
-    return readMigrationLayout(migration)
+    return buildMigrationLayout(migration)
         .sections.filter(({ name }) => name === GRANTS_SECTION)
         .flatMap(({ statements }) => statements);
 }

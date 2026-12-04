@@ -49,10 +49,10 @@ function groupOuterComments(text: string, lines: readonly OuterComment[]): Outer
 }
 
 /**
-Read the banners of one block of comment lines: the lines between each two lines of `=` signs. Two banners may share
+List the banners of one block of comment lines: the lines between each two lines of `=` signs. Two banners may share
 the line between them, as a file header of a title and a purpose does.
 */
-function readGroupBanners(text: string, group: readonly OuterComment[], firstStatement: number): MigrationBanner[] {
+function listGroupBanners(text: string, group: readonly OuterComment[], firstStatement: number): MigrationBanner[] {
     const rules = group.flatMap((line, index) => (SECTION_BANNER_PATTERN.test(line.text) ? [index] : []));
     return rules.slice(1).flatMap((close, index) => {
         const open = rules[index] ?? close;
@@ -74,7 +74,7 @@ function readGroupBanners(text: string, group: readonly OuterComment[], firstSta
     });
 }
 
-function readSection(banner: MigrationBanner): MigrationSection | undefined {
+function buildSection(banner: MigrationBanner): MigrationSection | undefined {
     const [title] = banner.titles;
     if (banner.header || banner.titles.length !== 1 || title === undefined) return undefined;
     const split = title.indexOf(SECTION_TOPIC_SEPARATOR);
@@ -86,15 +86,15 @@ function readSection(banner: MigrationBanner): MigrationSection | undefined {
 }
 
 /**
-Read the banners of a migration and the statements under each section banner. A statement belongs to the last banner
-above it.
+Build the layout of a migration: its banners, and the statements under each section banner. A statement belongs to the
+last banner above it.
 */
-export function readMigrationLayout(migration: Migration): MigrationLayout {
+export function buildMigrationLayout(migration: Migration): MigrationLayout {
     const firstStatement = migration.statements[0]?.start ?? migration.text.length;
     const banners = groupOuterComments(migration.text, listOuterComments(migration)).flatMap((group) =>
-        readGroupBanners(migration.text, group, firstStatement),
+        listGroupBanners(migration.text, group, firstStatement),
     );
-    const owners = new Map(banners.map((banner) => [banner, readSection(banner)]));
+    const owners = new Map(banners.map((banner) => [banner, buildSection(banner)]));
     const preamble: SqlStatement[] = [];
     for (const statement of migration.statements) {
         const banner = banners.findLast((other) => other.start < statement.start);

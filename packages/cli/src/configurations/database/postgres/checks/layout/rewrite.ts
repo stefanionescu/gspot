@@ -59,7 +59,7 @@ run of white space as one space, so that a fix may refill its comments, and ever
 */
 function writeStatements(statements: readonly SqlStatement[], compare: RewriteCompare): string[] {
     const bodies = compare === 'comments' ? listBodyTexts(statements) : new Map<unknown, string>();
-    const readValue = (key: string, value: unknown): unknown => {
+    const replaceValue = (key: string, value: unknown): unknown => {
         if (POSITION_KEYS.has(key)) return undefined;
         const body = bodies.get(value);
         return body === undefined ? value : { sval: body };
@@ -67,7 +67,7 @@ function writeStatements(statements: readonly SqlStatement[], compare: RewriteCo
     return statements.flatMap(({ kind, fields }) => {
         const targets = kind === 'GrantStmt' ? (fields.objects ?? []) : [];
         const written = targets.length > 1 ? targets.map((target) => ({ ...fields, objects: [target] })) : [fields];
-        return written.map((grantFields) => JSON.stringify({ [kind]: grantFields }, readValue));
+        return written.map((grantFields) => JSON.stringify({ [kind]: grantFields }, replaceValue));
     });
 }
 
@@ -79,10 +79,10 @@ function keepsStatements(before: SqlFile, after: SqlFile, compare: RewriteCompar
 }
 
 /**
-Read a text with LF line ends, and the line end that its file writes. The layout rules read a file that ends every
-line with CRLF as LF text, so that a carriage return counts in no line width and stands in no rewritten line.
+Convert a text to LF line ends, and tell the line end that its file writes. The layout rules read a file that ends
+every line with CRLF as LF text, so that a carriage return counts in no line width and stands in no rewritten line.
 */
-function readLineEnds(text: string): { text: string; lineEnd: string } {
+function convertLineEnds(text: string): { text: string; lineEnd: string } {
     const isCrlf = text.includes('\r\n') && !LONE_LINE_FEED.test(text);
     return isCrlf ? { text: text.replaceAll('\r\n', '\n'), lineEnd: '\r\n' } : { text, lineEnd: '\n' };
 }
@@ -103,7 +103,7 @@ async function rewriteMigration(
     const source = contents === undefined ? undefined : decodeUtf8(contents.bytes);
     if (contents === undefined || source === undefined) return false;
     const forward = extractForwardText(source);
-    const { text, lineEnd } = readLineEnds(forward);
+    const { text, lineEnd } = convertLineEnds(forward);
     const before = await parseSqlFile(text, session.cache);
     if (before.error !== undefined) return false;
     const rewritten = edit({ ...migration, text, statements: before.statements });
@@ -128,7 +128,7 @@ function applyLayoutEdits(text: string, edits: readonly LayoutEdit[]): string {
     return written;
 }
 
-export function readLayoutFormat(planned: PlannedCheck): LayoutFormat {
+export function getLayoutFormat(planned: PlannedCheck): LayoutFormat {
     const {
         print_width: width,
         indent_style: style,
@@ -137,10 +137,7 @@ export function readLayoutFormat(planned: PlannedCheck): LayoutFormat {
     return { width, unit: style === 'tab' ? '\t' : ' '.repeat(size) };
 }
 
-/**
-Read the white space at the start of the line of an offset.
-*/
-export function readLineIndent(text: string, offset: number): string {
+export function getLineIndent(text: string, offset: number): string {
     const line = text.slice(text.lastIndexOf('\n', offset - 1) + 1, offset);
     return line.slice(0, line.length - line.trimStart().length);
 }
@@ -157,7 +154,7 @@ export async function reportLayoutEdits(
     const migrations = listUnfrozenMigrations(await readParsedMigrations(session, planned), planned);
     const findings = await Promise.all(
         migrations.map(async (migration) => {
-            const { text } = readLineEnds(migration.text);
+            const { text } = convertLineEnds(migration.text);
             // The statements of a CRLF file are read again at their offsets in the text with LF line ends.
             const { statements } = text === migration.text ? migration : await parseSqlFile(text, session.cache);
             return listFindings({ ...migration, text, statements }).map(({ range, rule, message, form }) => ({

@@ -1,6 +1,6 @@
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { findClosingBracket } from '#cli/parsers/code/sql.ts';
-import { readLineIndent } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
+import { getLineIndent } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import type { LayoutEdit, LayoutFormat, CheckConstraint } from '#cli/types/configurations/database.ts';
 
 import {
@@ -51,7 +51,7 @@ function layOutCheck(text: string, constraint: CheckConstraint, format: LayoutFo
     const joined = `${keyword}${joinSqlText(written)})`;
     const rest = text.slice(close + 1, lineEnd === -1 ? text.length : lineEnd).trimEnd();
     const isJoined = start - lineStart + joined.length + rest.length <= format.width;
-    const indent = readLineIndent(text, start);
+    const indent = getLineIndent(text, start);
     const deeper = `${indent}${format.unit}`;
     const starts = splitConditions(written);
     const lines = starts.map((at, index) => {
@@ -59,7 +59,7 @@ function layOutCheck(text: string, constraint: CheckConstraint, format: LayoutFo
         const flat = joinSqlText(line);
         const lineStart = open + 1 + at + (written.slice(at).length - written.slice(at).trimStart().length);
         // The lines after the first move with it, so the text inside the brackets of the condition keeps its shape.
-        const from = readLineIndent(text, lineStart);
+        const from = getLineIndent(text, lineStart);
         const kept = line
             .split('\n')
             .map((conditionLine, lineIndex) =>

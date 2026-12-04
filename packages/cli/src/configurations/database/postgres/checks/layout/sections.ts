@@ -7,7 +7,7 @@ import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
 import { TRIGGER_RETURN_TYPES } from '#cli/config/configurations/postgres/schema.ts';
-import { readMigrationLayout } from '#cli/configurations/database/postgres/checks/layout/banners.ts';
+import { buildMigrationLayout } from '#cli/configurations/database/postgres/checks/layout/banners.ts';
 import { listStatementFindings } from '#cli/configurations/database/postgres/checks/layout/statements.ts';
 import { SECTION_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 import type { Sections, Migration, MigrationLayout, MigrationSection } from '#cli/types/configurations/database.ts';
@@ -41,15 +41,15 @@ import {
     SECTION_TOPIC_SEPARATOR,
 } from '#cli/config/configurations/postgres/sections.ts';
 
-function readRowSections(relation: RangeVar | undefined): Sections {
+function selectRowSections(relation: RangeVar | undefined): Sections {
     return qualifyRelation(relation) === BUCKETS_TABLE ? PLACED_SECTIONS.buckets : PLACED_SECTIONS.rows;
 }
 
-function readKindSections(kind = ''): Sections {
+function getKindSections(kind = ''): Sections {
     return KIND_SECTIONS[kind as keyof typeof KIND_SECTIONS];
 }
 
-const SECTION_READERS: SqlStatementVisitors<Sections> = {
+const SECTION_SELECTORS: SqlStatementVisitors<Sections> = {
     CreateFunctionStmt: ({ fields }) => {
         const returned = splitName(qualifyNameList(fields.returnType?.names))[1];
         return TRIGGER_RETURN_TYPES.has(returned) ? PLACED_SECTIONS.triggerFunctions : FUNCTION_SECTIONS;
@@ -60,12 +60,12 @@ const SECTION_READERS: SqlStatementVisitors<Sections> = {
             : PLACED_SECTIONS.tables,
     CreateTableAsStmt: ({ fields }) =>
         fields.objtype === 'OBJECT_MATVIEW' ? PLACED_SECTIONS.views : PLACED_SECTIONS.tables,
-    DropStmt: ({ fields }) => readKindSections(fields.removeType),
-    RenameStmt: ({ fields }) => readKindSections(fields.renameType),
-    AlterObjectSchemaStmt: ({ fields }) => readKindSections(fields.objectType),
-    InsertStmt: ({ fields }) => readRowSections(fields.relation),
-    UpdateStmt: ({ fields }) => readRowSections(fields.relation),
-    DeleteStmt: ({ fields }) => readRowSections(fields.relation),
+    DropStmt: ({ fields }) => getKindSections(fields.removeType),
+    RenameStmt: ({ fields }) => getKindSections(fields.renameType),
+    AlterObjectSchemaStmt: ({ fields }) => getKindSections(fields.objectType),
+    InsertStmt: ({ fields }) => selectRowSections(fields.relation),
+    UpdateStmt: ({ fields }) => selectRowSections(fields.relation),
+    DeleteStmt: ({ fields }) => selectRowSections(fields.relation),
     SelectStmt: ({ fields }) =>
         listNodeFields(fields.targetList, 'ResTarget').some(
             (target) => splitName(qualifyNameList(findNodeFields(target.val, 'FuncCall')?.funcname))[0] === CRON_SCHEMA,
@@ -108,7 +108,7 @@ function listBannerFindings(migration: Migration, layout: MigrationLayout): Chec
         });
 }
 
-function readOrderMessage(
+function formatOrderMessage(
     section: MigrationSection,
     previous: MigrationSection | undefined,
     furthest: MigrationSection | undefined,
@@ -130,7 +130,7 @@ function listOrderFindings(migration: Migration, sections: readonly MigrationSec
     const seen = new Set<string>();
     let furthest: MigrationSection | undefined;
     for (const [index, section] of sections.entries()) {
-        const message = readOrderMessage(section, sections[index - 1], furthest, seen);
+        const message = formatOrderMessage(section, sections[index - 1], furthest, seen);
         if (message !== undefined)
             findings.push({ file: migration.path, line: section.banner.line, rule: SECTION_RULES.order, message });
         if (
@@ -171,11 +171,11 @@ function listPlacementFindings(migration: Migration, layout: MigrationLayout): C
     );
     const misplaced = layout.sections.flatMap(({ name, statements }) =>
         statements.flatMap((statement) => {
-            const read = SECTION_READERS[statement.kind] as ((statement: SqlStatement) => Sections) | undefined;
+            const select = SECTION_SELECTORS[statement.kind] as ((statement: SqlStatement) => Sections) | undefined;
             const sections =
-                read === undefined
+                select === undefined
                     ? STATEMENT_SECTIONS[statement.kind as keyof typeof STATEMENT_SECTIONS]
-                    : read(statement);
+                    : select(statement);
             if (sections === undefined || sections.includes(name)) return [];
             const message = `Move this statement to the ${formatNameList(sections, 'disjunction')} section.`;
             return [buildStatementFinding(migration, statement, SECTION_RULES.misplaced, message)];
@@ -187,7 +187,7 @@ function listPlacementFindings(migration: Migration, layout: MigrationLayout): C
 async function checkSections(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const migrations = listUnfrozenMigrations(await readParsedMigrations(session, planned), planned);
     return migrations.flatMap((migration) => {
-        const layout = readMigrationLayout(migration);
+        const layout = buildMigrationLayout(migration);
         return [
             ...listBannerFindings(migration, layout),
             ...listOrderFindings(migration, layout.sections),

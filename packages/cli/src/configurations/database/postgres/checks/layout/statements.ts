@@ -107,7 +107,7 @@ function listAlterationFindings(migration: Migration, created: ReadonlySet<strin
     });
 }
 
-function readSecuredTable(statement: SqlStatement): SecuredTable | undefined {
+function getSecuredTable(statement: SqlStatement): SecuredTable | undefined {
     if (statement.kind === 'AlterTableStmt')
         return { table: qualifyRelation(statement.fields.relation), roles: undefined };
     if (statement.kind !== 'CreatePolicyStmt' && statement.kind !== 'AlterPolicyStmt') return undefined;
@@ -139,7 +139,7 @@ function listRowSecurityFindings(migration: Migration, layout: MigrationLayout, 
         .filter(({ name }) => name === ROW_SECURITY_SECTION)
         .flatMap((section) => section.statements)
         .flatMap((statement) => {
-            const secured = readSecuredTable(statement);
+            const secured = getSecuredTable(statement);
             if (secured === undefined) return [];
             return listSecurityMessages(secured, state).map((message) =>
                 buildStatementFinding(migration, statement, SECTION_RULES.rowSecurity, message),

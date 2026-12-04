@@ -1,6 +1,6 @@
 import type { TextRange } from '#cli/types/system.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
-import { readLineIndent } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
+import { getLineIndent } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import type { SplitGrant, LayoutEdit, LayoutFormat, StatementClauses } from '#cli/types/configurations/database.ts';
 
 import {
@@ -40,12 +40,12 @@ words, and the lines inside its brackets move by the change in the indent of the
 */
 function writeClauseLines(text: string, statement: SqlStatement, starts: readonly number[]): string {
     const source = text.slice(statement.start, statement.end);
-    const indent = readLineIndent(text, statement.start);
+    const indent = getLineIndent(text, statement.start);
     const bounds = [0, ...starts, source.length];
     return bounds
         .slice(0, -1)
         .map((start, index) => {
-            const from = readLineIndent(text, statement.start + start);
+            const from = getLineIndent(text, statement.start + start);
             return collapseOutsideBrackets(source.slice(start, bounds[index + 1]).trim())
                 .split('\n')
                 .map((line, lineIndex) =>
@@ -110,10 +110,10 @@ function listTargetRanges(top: string, list: TextRange): TextRange[] {
 }
 
 /**
-Read the targets of a grant from its object list, and the kind of object, such as TABLE or FUNCTION, that the first
+Parse the targets of a grant from its object list, and the kind of object, such as TABLE or FUNCTION, that the first
 target writes before its name. The covered text finds the last space of the first target outside its brackets.
 */
-function readGrantTargets(source: string, top: string, list: TextRange): { kind: string; targets: string[] } {
+function parseGrantTargets(source: string, top: string, list: TextRange): { kind: string; targets: string[] } {
     const [first = list, ...others] = listTargetRanges(top, list);
     const head = top.slice(first.start, first.end).trimEnd();
     const nameStart = first.start + Math.max(head.lastIndexOf(' '), head.lastIndexOf('\n'), head.lastIndexOf('\t')) + 1;
@@ -126,15 +126,15 @@ function readGrantTargets(source: string, top: string, list: TextRange): { kind:
 }
 
 /**
-Read the grant of a statement on several objects: the text through its ON, the targets with the kind that the first one
+Parse the grant of a statement on several objects: the text through its ON, the targets with the kind that the first one
 names, and the text from TO or FROM on.
 */
-function readSplitGrant(source: string, statement: SqlStatement): SplitGrant | undefined {
+function parseSplitGrant(source: string, statement: SqlStatement): SplitGrant | undefined {
     const count = statement.kind === 'GrantStmt' ? (statement.fields.objects?.length ?? 0) : 0;
     const top = coverNestedText(source);
     const list = count > 1 ? findTargetList(top) : undefined;
     if (list === undefined) return undefined;
-    const { kind, targets } = readGrantTargets(source, top, list);
+    const { kind, targets } = parseGrantTargets(source, top, list);
     const on = source.slice(0, list.start);
     const head = kind === '' ? `${on} ` : `${on} ${kind} `;
     return targets.length === count ? { head, targets, tail: source.slice(list.end) } : undefined;
@@ -145,9 +145,9 @@ Split a grant on several objects into one grant for each object, with the same p
 objects, such as TABLE or FUNCTION, goes into each grant.
 */
 export function splitGrantTargets(text: string, statement: SqlStatement): LayoutEdit[] {
-    const grant = readSplitGrant(text.slice(statement.start, statement.end), statement);
+    const grant = parseSplitGrant(text.slice(statement.start, statement.end), statement);
     if (grant === undefined) return [];
-    const indent = readLineIndent(text, statement.start);
+    const indent = getLineIndent(text, statement.start);
     const form = grant.targets.map((target) => `${grant.head}${target} ${grant.tail}`).join(`;\n${indent}`);
     return [
         {
