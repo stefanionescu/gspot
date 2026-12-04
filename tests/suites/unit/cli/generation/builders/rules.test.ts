@@ -3,13 +3,29 @@ import { test, spyOn, expect } from 'bun:test';
 import type { Level } from '#cli/types/settings.ts';
 import { openSession } from '#cli/engine/session.ts';
 import * as assets from '#cli/system/package/assets.ts';
-import { findSettingSchema } from '#cli/settings/lookup.ts';
+import { captureRejection } from '#tests/setup/matchers.ts';
 import { selectRuleFiles } from '#cli/generation/builders/rules.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { SETTING_PLACEHOLDER } from '#cli/config/repository/files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { listRuleFiles, readConfigurations } from '#cli/manifests/read.ts';
-import { CI_RULE_CASES, RUNTIME_RULE_CASES, PLAYWRIGHT_RULE_CASES } from '#tests/config/generation/builders.ts';
+
+import {
+    CI_RULE_CASES,
+    RUNTIME_RULE_CASES,
+    POSTGRES_RULE_LIMITS,
+    PLAYWRIGHT_RULE_CASES,
+    POSTGRES_RULE_SETTINGS,
+    UNSELECTED_SETTING_RULE,
+} from '#tests/config/generation/builders.ts';
+
+const PLACEHOLDER_RULES = readConfigurations()
+    .values()
+    .flatMap((configuration) =>
+        listRuleFiles(configuration)
+            .filter(({ source }) => readFileSync(assets.buildAssetPath(source), 'utf8').includes('{setting:'))
+            .map(({ path }) => ({ configuration: configuration.name, path })),
+    )
+    .toArray();
 
 /**
 Select the rule files of a sandbox whose one configuration ships the given text as its one rule file.
@@ -111,13 +127,47 @@ test.each([
     },
 );
 
-test('each setting that a shipped rule file names exists', () => {
-    const names = readConfigurations()
-        .values()
-        .flatMap((configuration) => listRuleFiles(configuration))
-        .flatMap(({ source }) => readFileSync(assets.buildAssetPath(source), 'utf8').matchAll(SETTING_PLACEHOLDER))
-        .map((match) => match[1]!)
-        .toArray();
-    expect(names.length).toBeGreaterThan(0);
-    expect(names.filter((name) => findSettingSchema(name) === undefined)).toStrictEqual([]);
+test('some shipped rule file names a setting', () => {
+    expect(PLACEHOLDER_RULES.length).toBeGreaterThan(0);
+});
+
+test.each(PLACEHOLDER_RULES)(
+    '$path fills each setting it names when only $configuration is selected',
+    async ({ configuration, path }) => {
+        await using sandbox = await createGitSandbox({
+            'gspot.toml': buildSandboxSettings([configuration], { rules: true, level: 'all' }),
+        });
+        const rules = selectRuleFiles(await openSession(sandbox.path)).filter((rule) => rule.path === path);
+        expect(rules.map(({ content }) => content.includes('{setting:'))).toStrictEqual([false]);
+    },
+);
+
+test('POSTGRES.md shows a general limit and an SQL limit from gspot.toml, and the defaults of the others', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres'], {
+            rules: true,
+            level: 'all',
+            tables: POSTGRES_RULE_SETTINGS,
+        }),
+    });
+    const postgres = selectRuleFiles(await openSession(sandbox.path)).find(({ path }) => path === 'POSTGRES.md');
+    expect(POSTGRES_RULE_LIMITS.filter((limit) => postgres?.content.includes(limit) !== true)).toStrictEqual([]);
+});
+
+test('POSTGRES.md shows the limits of the sub-scope that selects Postgres when the root does not', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([], {
+            rules: true,
+            level: 'all',
+            scopes: [{ path: 'db', configurations: ['postgres'] }],
+        }),
+        'db/migrations/0001_init.sql': 'CREATE TABLE notes (id bigint PRIMARY KEY);\n',
+    });
+    const postgres = selectRuleFiles(await openSession(sandbox.path)).find(({ path }) => path === 'POSTGRES.md');
+    expect(postgres?.content).toContain('Inline a function of 3 code lines');
+});
+
+test('a rule file that names a setting of an unselected configuration is refused', async () => {
+    const error = await captureRejection(selectGuideContents(UNSELECTED_SETTING_RULE.text, 'all'));
+    expect(error.message).toBe(UNSELECTED_SETTING_RULE.message);
 });

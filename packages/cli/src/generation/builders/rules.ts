@@ -2,18 +2,19 @@ import { readFileSync } from 'node:fs';
 import type { Session } from '#cli/types/tools.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { listRuleFiles } from '#cli/manifests/read.ts';
+import { formatScope } from '#cli/repository/scopes.ts';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import type { Repository } from '#cli/types/repository.ts';
 import type { Level, Scope } from '#cli/types/settings.ts';
 import type { SourcePosition } from '#cli/types/parsers.ts';
 import { buildAssetPath } from '#cli/system/package/assets.ts';
 import { isRuleFileExcluded } from '#cli/settings/values/paths.ts';
+import { listSelectedConfigurations } from '#cli/settings/scopes.ts';
 import { SETTING_PLACEHOLDER } from '#cli/config/repository/files.ts';
 import type { RuleFile, RuleSection } from '#cli/types/generation.ts';
 import type { ShippedRule, Configuration } from '#cli/types/manifests.ts';
 import { detectConditions } from '#cli/repository/detection/configurations.ts';
 import { BLANK_LINE, ALL_LEVEL_MARKER } from '#cli/config/generation/builders.ts';
-import { getRootScope, listSelectedConfigurations } from '#cli/settings/scopes.ts';
 
 function listConfigurationRules(configurations: Configuration[], repository: Repository): ShippedRule[] {
     const conditions = configurations.flatMap((configuration) => Object.values(configuration.rules));
@@ -78,16 +79,27 @@ function listScopeRules(scope: Scope): Set<string> {
     );
 }
 
+/**
+Fill each setting placeholder of a rule file with the value that the checks of the scope read. A placeholder without a
+string or number value is a defect of the shipped rule, so it throws.
+*/
+function fillRuleSettings(text: string, path: string, scope: Scope): string {
+    return text.replaceAll(SETTING_PLACEHOLDER, (_token, name: string) => {
+        const value = scope.settings.valuesByKey[name];
+        if (typeof value !== 'string' && typeof value !== 'number')
+            throw new TypeError(
+                `In scope ${formatScope(scope.path)}, the rule file ${path} names {setting:${name}}, which has no value.`,
+            );
+        return String(value);
+    });
+}
+
 export function selectRuleFiles(session: Pick<Session, 'settings' | 'scopes' | 'repository'>): RuleFile[] {
     const { repository } = session;
     const { rule_files: ruleFiles, level } = session.settings;
     if (!ruleFiles.enabled) return [];
     const configurations = listSelectedConfigurations(session.scopes);
-    const root = getRootScope(session.scopes);
-    const scopeRules = session.scopes.map((scope) => ({
-        path: scope.path,
-        rules: listScopeRules(scope),
-    }));
+    const scopeRules = session.scopes.map((scope) => ({ scope, rules: listScopeRules(scope) }));
     const selected: RuleFile[] = [];
     const shipped = listConfigurationRules(configurations, repository).filter(({ path }) =>
         ruleFiles.exclude.every((excluded) => !isRuleFileExcluded(path, excluded)),
@@ -96,14 +108,14 @@ export function selectRuleFiles(session: Pick<Session, 'settings' | 'scopes' | '
         const text = readFileSync(buildAssetPath(source), 'utf8');
         const content = buildLevelRuleText(text, level);
         if (content !== text && parseHeadingSections(content).every((section) => section.depth <= 1)) continue;
-        const scopes = scopeRules.filter((scope) => scope.rules.has(path)).map((scope) => scope.path);
+        const scopes = scopeRules.filter(({ rules }) => rules.has(path)).map(({ scope }) => scope);
+        const [owner] = scopes;
+        if (owner === undefined) throw new Error(`No scope selects the configuration that ships ${path}.`);
         selected.push({
             path,
             target: `${GSPOT_PATHS.rules}/${path}`,
-            content: content.replaceAll(SETTING_PLACEHOLDER, (_token, name: string) =>
-                String(root.settings.valuesByKey[name]),
-            ),
-            scopes,
+            content: fillRuleSettings(content, path, owner),
+            scopes: scopes.map((scope) => scope.path),
         });
     }
     return selected;

@@ -85,7 +85,25 @@ export const PLAYWRIGHT_RULE_CASES = [
         rules: ['PLAYWRIGHT.md'],
     },
 ] as const;
+export const POSTGRES_RULE_LIMITS = [
+    '20\n  statements, 5 levels of nesting',
+    '7 parameters',
+    'Inline a function of 3 code lines',
+];
+export const POSTGRES_RULE_SETTINGS = `[limits]
+max_function_statements = 20
+
+[limits.sql]
+max_block_nesting = { value = 5, reason = "The report functions branch on several levels." }
+`;
 export const RUNTIME_RULE_CASES = [
     { name: 'a Deno script', runtime: 'deno', rules: ['DENO.md'] },
     { name: 'a Node.js script', runtime: 'node', rules: [] },
 ] as const;
+export const UNSELECTED_SETTING_RULE = {
+    text: `# Guide
+
+Keep {setting:postgres.migrations_folder} in order.
+`,
+    message: 'In scope ., the rule file GUIDE.md names {setting:postgres.migrations_folder}, which has no value.',
+} as const;
