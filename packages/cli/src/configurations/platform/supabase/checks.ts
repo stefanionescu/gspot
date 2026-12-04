@@ -26,14 +26,19 @@ import { denoLintOutputSchema, supabaseProjectFileSchema } from '#cli/schemas/co
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 import type { FunctionEntrypoint, SupabaseProjectFile } from '#cli/types/configurations/platform.ts';
-import { splitName, qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
+import {
+    splitName,
+    getColumnName,
+    qualifyNameList,
+} from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import {
     DENO_CHECK_EXPLANATIONS,
     STORAGE_POLICY_EXPLANATIONS,
 } from '#cli/configurations/platform/supabase/explanations.ts';
 import {
     BUCKET_TABLE,
+    BUCKET_COLUMN,
     DENO_LOCATION,
     SHARED_PREFIX,
     DENO_LINT_NAME,
@@ -52,13 +57,16 @@ import {
     DENO_CHECK_FAILED_MESSAGE,
 } from '#cli/config/configurations/supabase.ts';
 
+function isBucketColumn(node: Node | undefined): boolean {
+    return getColumnName(node) === BUCKET_COLUMN;
+}
+
 function listEqualityBuckets(expression: SqlNodeFields['A_Expr']): string[] {
     for (const [column, value] of [
         [expression.lexpr, expression.rexpr],
         [expression.rexpr, expression.lexpr],
     ]) {
-        if (listNodeFields(findNodeFields(column, 'ColumnRef')?.fields, 'String').at(-1)?.sval !== 'bucket_id')
-            continue;
+        if (!isBucketColumn(column)) continue;
         const name = findNodeFields(value, 'A_Const')?.sval?.sval;
         if (name !== undefined) return [name];
     }
@@ -66,8 +74,7 @@ function listEqualityBuckets(expression: SqlNodeFields['A_Expr']): string[] {
 }
 
 function listMembershipBuckets(expression: SqlNodeFields['A_Expr']): string[] {
-    if (listNodeFields(findNodeFields(expression.lexpr, 'ColumnRef')?.fields, 'String').at(-1)?.sval !== 'bucket_id')
-        return [];
+    if (!isBucketColumn(expression.lexpr)) return [];
     let values: Node[] | undefined;
     if (expression.kind === 'AEXPR_IN') values = findNodeFields(expression.rexpr, 'List')?.items;
     else if (expression.kind === 'AEXPR_OP_ANY') values = findNodeFields(expression.rexpr, 'A_ArrayExpr')?.elements;

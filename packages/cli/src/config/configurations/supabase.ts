@@ -1,4 +1,6 @@
 // checks
+// A storage policy names a bucket by this column of storage.objects.
+export const BUCKET_COLUMN = 'bucket_id';
 export const BUCKET_TABLE = 'storage.buckets';
 export const DENO_CHECK_COMMAND = ['deno', 'check', '--quiet'] as const;
 export const DENO_CHECK_FAILED_MESSAGE = 'The deno check command failed.';

@@ -1,5 +1,5 @@
-import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { Node, RangeVar, RoleSpec, Constraint } from '@pgsql/types';
+import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 
 import {
     KEYWORD_ROLES,
@@ -49,6 +49,11 @@ export function qualifyNameList(names: Node[] | undefined): string {
 
 export function qualifyRelation(relation: RangeVar | undefined): string {
     return qualifyName(relation?.schemaname, relation?.relname);
+}
+
+// A column reference ends with the column, after any table, schema, and database that it names.
+export function getColumnName(expression: Node | undefined): string | undefined {
+    return listNodeFields(findNodeFields(expression, 'ColumnRef')?.fields, 'String').at(-1)?.sval;
 }
 
 export function getRoleName({ roletype, rolename }: RoleSpec): string {

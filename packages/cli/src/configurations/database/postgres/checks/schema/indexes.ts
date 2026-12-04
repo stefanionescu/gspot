@@ -11,14 +11,11 @@ import {
 import {
     splitName,
     qualifyName,
+    getColumnName,
     qualifyNameList,
     qualifyRelation,
     buildDefaultName,
 } from '#cli/configurations/database/postgres/checks/schema/names.ts';
-
-function getColumnName(expression: Node | undefined): string | undefined {
-    return listNodeFields(findNodeFields(expression, 'ColumnRef')?.fields, 'String').at(-1)?.sval;
-}
 
 /**
 Get the name that a function call or a keyword gives an index column. A keyword expression takes the name of its node,
