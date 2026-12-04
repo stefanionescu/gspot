@@ -12,9 +12,8 @@ import { listCheckedFiles, isAcceptedFinding } from '#cli/engine/plan/files.ts';
 
 import {
     TSC_PUSH_OPTIONS,
-    SPLIT_PATH_FILES,
-    SPLIT_PATH_TABLES,
     PROJECT_PATH_IGNORES,
+    COVERED_PUT_BACK_SAMPLE,
     TYPESCRIPT_SCOPES_SETTINGS,
 } from '#tests/config/engine/plan.ts';
 
@@ -66,15 +65,16 @@ test.each([...PROJECT_PATH_IGNORES])(
 );
 
 test('planning leaves out each file that one ignore covers, though another ignore puts it back', async () => {
+    const { tables, files, planned } = COVERED_PUT_BACK_SAMPLE;
     await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['python'], { level: 'all', tables: SPLIT_PATH_TABLES }),
-        ...SPLIT_PATH_FILES,
+        'gspot.toml': buildSandboxSettings(['python'], { level: 'all', tables }),
+        ...files,
     });
     const session = await openSession(sandbox.path);
-    const planned = planChecks(session, { stage: 'all', only: ['structure/long-files'] });
+    const checks = planChecks(session, { stage: 'all', only: ['structure/long-files'] });
     expect(
-        planned.map(({ files, skip }) => ({ files: files.map(({ path }) => path), skip: skip?.cause })),
-    ).toStrictEqual([{ files: [], skip: 'ignore' }]);
+        checks.map((check) => ({ files: check.files.map(({ path }) => path), skip: check.skip?.cause })),
+    ).toMatchObject([...planned]);
 });
 
 test(`a scope's test check plans and covers every file of its scope, apart from a nested scope`, async () => {

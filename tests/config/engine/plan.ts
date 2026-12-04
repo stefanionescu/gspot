@@ -66,6 +66,20 @@ reason = "This sandbox exercises native tools without the license scanner."
 ] as const;
 
 // file selection
+export const COVERED_PUT_BACK_SAMPLE = {
+    tables: `[[ignore]]
+check = "structure/long-files"
+paths = ["src/**", "!src/kept.py"]
+reason = "The generator writes these modules."
+
+[[ignore]]
+check = "structure/long-files"
+paths = ["src/kept.py"]
+reason = "The kept module copies an upstream file."
+`,
+    files: { 'src/generated.py': 'VALUE = 1\n', 'src/kept.py': 'VALUE = 1\n' },
+    planned: [{ files: [], skip: 'ignore' }],
+} as const;
 export const PROJECT_PATH_IGNORES = [
     {
         name: 'a deleted ignored input',
@@ -108,17 +122,6 @@ export const PROJECT_PATH_IGNORES = [
         files: ['api/ignored.ts', 'api/kept.ts'],
     },
 ] as const;
-export const SPLIT_PATH_FILES = { 'src/generated.py': 'VALUE = 1\n', 'src/kept.py': 'VALUE = 1\n' } as const;
-export const SPLIT_PATH_TABLES = `[[ignore]]
-check = "structure/long-files"
-paths = ["src/**", "!src/kept.py"]
-reason = "The generator writes these modules."
-
-[[ignore]]
-check = "structure/long-files"
-paths = ["src/kept.py"]
-reason = "The kept module copies an upstream file."
-`;
 
 // file triggers
 export const LAST_FILE_CHANGES = [
