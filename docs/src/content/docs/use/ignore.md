@@ -43,11 +43,12 @@ To turn off a rule on one line, use the tool's own comment with a reason:
 gspot ignore javascript/eslint --rule no-console --paths "scripts/**" --reason "Scripts print their results to the terminal."
 ```
 
-Leave out `--rule` to ignore the whole check, and `--paths` to cover every file. An ignore also hides new findings of
-that rule in those paths, so name the rule and the paths. gspot rejects a rule name that the tool does not know, except
-for the checks that give a fingerprint, which take it in place of a rule name. A check that names no lint rules takes
-`--paths` instead. A commit reads `gspot.toml` as you staged it, so stage `gspot.toml` and the generated files that the
-command wrote with your change.
+Leave out `--rule` to ignore the whole check, and `--paths` to cover every file. A finding that names no file, such as
+one in a commit message, needs an ignore without `--paths`. An ignore also hides new findings of that rule in those
+paths, so name the rule and the paths. gspot rejects a rule name that the tool does not know, except for the checks
+that give a fingerprint, which take it in place of a rule name. A check that names no lint rules takes `--paths`
+instead. A commit reads `gspot.toml` as you staged it, so stage `gspot.toml` and the generated files that the command
+wrote with your change.
 
 To cover one finding alone, give `--rule` its fingerprint. These checks give one, and `gspot check --json` prints it
 for each finding:
