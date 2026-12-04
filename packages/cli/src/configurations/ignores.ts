@@ -15,7 +15,7 @@ export function convertToGlob(pattern: string): string {
 }
 
 export function listCheckIgnoreSections(scopeSettings: ScopeSettings, checkId: string): IgnoreSection[] {
-    return listIgnores(scopeSettings, checkId)
+    return listIgnores(scopeSettings, { id: checkId })
         .filter((ignore) => ignore.rule === undefined)
         .map(({ reason, paths }): IgnoreSection => ({ key: 'settings', title: reason, patterns: paths ?? [] }));
 }

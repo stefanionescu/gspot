@@ -141,6 +141,10 @@ export const checkFieldsSchema = z.strictObject({
         description: 'The check reads files over repository.max_file_kilobytes, which other checks skip.',
     }),
     symlink_files: z.boolean().optional(),
+    secret_scan: z.boolean().optional().meta({
+        description:
+            'The check finds leaked credentials. It reads the files that gspot writes, and only an ignore that names it accepts its findings.',
+    }),
     env: z.record(z.string(), z.string()).optional(),
     instead_of: z.string().optional(),
     when: conditionSchema

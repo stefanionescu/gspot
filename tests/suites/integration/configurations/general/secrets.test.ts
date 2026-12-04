@@ -1,9 +1,9 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
-import { writeFile } from 'node:fs/promises';
 import { stringify } from '@decimalturn/toml-patch';
 import { compareText } from '#cli/system/text/order.ts';
+import { writeFile, appendFile } from 'node:fs/promises';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import type { CheckResult } from '#cli/types/engine/run.ts';
 import { assertCheckSample } from '#tests/setup/cli/samples.ts';
@@ -18,7 +18,10 @@ import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import {
     API_TOKEN,
     AWS_KEY_ID,
+    NOTES_FILES,
+    NOTES_IGNORE,
     SECRET_FILES,
+    NOTES_FINDINGS,
     FIXED_SECRET_FILES,
     DOTENV_LINTER_SAMPLE,
 } from '#tests/config/integration/general.ts';
@@ -210,6 +213,63 @@ test('secrets/gitleaks-pushed drops a finding only when an ignore names its exac
     expect(pushOutputSchema.parse(JSON.parse(accepted.stdout)).revisions[0]?.report.checks[0]?.findings).toStrictEqual(
         [],
     );
+});
+
+test('secrets/gitleaks-staged reports a token placed by hand in a rule file that gspot writes', async () => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['secrets'], { rules: true }) });
+    await applyGeneratedFiles(sandbox.path);
+    await appendFile(join(sandbox.path, '.gspot/rules/SECRETS.md'), NOTES_FILES['NOTES.md']);
+    commitAll(sandbox.path);
+    const reported = parseCheckReport(
+        await spawnGspot(sandbox.path, ['check', '--only', 'secrets/gitleaks-staged', '--json']),
+    );
+    expect(reported.code, reported.stdout + reported.stderr).toBe(1);
+    expect(reported.report.checks).toMatchObject([{ findings: [{ file: '.gspot/rules/SECRETS.md' }] }]);
+});
+
+test('a path-only ignore leaves secrets/gitleaks-staged on, and an ignore that names it accepts the token', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['secrets'], { tables: stringify({ ignore: [NOTES_IGNORE] }) }),
+    });
+    await applyGeneratedFiles(sandbox.path);
+    commitAll(sandbox.path);
+    await createFileTree(sandbox.path, NOTES_FILES);
+    runGitStep(sandbox.path, ['add', 'NOTES.md']);
+    const everyFile = ['check', '--only', 'secrets/gitleaks-staged', '--json'];
+    const runs = [[...everyFile, '--staged'], everyFile];
+    for (const command of runs) {
+        const reported = parseCheckReport(await spawnGspot(sandbox.path, command));
+        expect(reported.code, reported.stdout + reported.stderr).toBe(1);
+        expect(reported.report.checks).toMatchObject([{ findings: [...NOTES_FINDINGS] }]);
+    }
+    const named = { ...NOTES_IGNORE, check: 'secrets/gitleaks-staged' };
+    const settings = buildSandboxSettings(['secrets'], { tables: stringify({ ignore: [NOTES_IGNORE, named] }) });
+    await writeFile(join(sandbox.path, 'gspot.toml'), settings);
+    runGitStep(sandbox.path, ['add', 'gspot.toml']);
+    for (const command of runs) {
+        const accepted = await spawnGspot(sandbox.path, command);
+        expect(accepted.code, accepted.stdout + accepted.stderr).toBe(0);
+    }
+});
+
+test('secrets/gitleaks-pushed reports a pushed token under a path-only ignore', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['secrets'], { tables: stringify({ ignore: [NOTES_IGNORE] }) }),
+    });
+    await applyGeneratedFiles(sandbox.path);
+    const base = commitAll(sandbox.path);
+    await createFileTree(sandbox.path, NOTES_FILES);
+    const leaked = commitAll(sandbox.path, 'docs: add notes');
+    const pushed = await spawnGspot(
+        sandbox.path,
+        ['check', '--hook', 'pre-push', '--only', 'secrets/gitleaks-pushed', '--json'],
+        {},
+        { stdin: `refs/heads/main ${leaked} refs/heads/main ${base}\n` },
+    );
+    expect(pushed.code, pushed.stdout + pushed.stderr).toBe(1);
+    expect(pushOutputSchema.parse(JSON.parse(pushed.stdout)).revisions[0]?.report.checks[0]?.findings).toMatchObject([
+        { file: 'NOTES.md', fingerprint: `${leaked}:NOTES.md:generic-api-key:1` },
+    ]);
 });
 
 const installedSandbox = shareInstalledSandbox({

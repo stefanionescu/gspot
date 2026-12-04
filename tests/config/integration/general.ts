@@ -174,6 +174,9 @@ export const FIXED_SECRET_FILES = {
     'credential,é.py': 'import os\napi_key = os.environ["API_KEY"]\n',
     'identity.py': 'import os\naws_access_key_id = os.environ["AWS_ACCESS_KEY_ID"]\n',
 } as const;
+export const NOTES_FILES = { 'NOTES.md': `api_key = "${API_TOKEN}"\n` } as const;
+export const NOTES_FINDINGS = [{ file: 'NOTES.md', rule: 'generic-api-key' }] as const;
+export const NOTES_IGNORE = { paths: ['NOTES.md'], reason: 'The notes quote the findings of an audit.' } as const;
 export const SECRET_FILES = {
     'credential,é.py': `api_key = "${API_TOKEN}"\n`,
     'identity.py': `aws_access_key_id = "${AWS_KEY_ID}"\n`,

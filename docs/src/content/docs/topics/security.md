@@ -13,12 +13,19 @@ it from the environment. When `secrets/gitleaks-pushed` reports a secret, it is 
 it in the history. Revoke it at the service that issued it, then rewrite the commit. A full `gspot check` also scans
 files that you have not committed; if the value was never committed, only remove it.
 
-When the value is not a secret, such as a sample key in a test fixture, ignore that file in both checks:
+When the value is not a secret, such as a sample key in a test fixture, ignore its Gitleaks rule in that file in both
+checks. The finding names the rule, such as `generic-api-key`, and other kinds of secret in that file still report:
 
 ```shell title="example"
-gspot ignore secrets/gitleaks-staged --paths "tests/fixtures/keys.json" --reason "The fixture holds a sample key."
-gspot ignore secrets/gitleaks-pushed --paths "tests/fixtures/keys.json" --reason "The fixture holds a sample key."
+gspot ignore secrets/gitleaks-staged --rule generic-api-key --paths "tests/fixtures/keys.json" \
+    --reason "The fixture holds a sample key."
+gspot ignore secrets/gitleaks-pushed --rule generic-api-key --paths "tests/fixtures/keys.json" \
+    --reason "The fixture holds a sample key."
 ```
+
+An ignore with no check leaves both scans on, and both scans also read the files that gspot writes. Gitleaks still
+skips binary content and the paths in the allowlist of its
+[default config](https://github.com/gitleaks/gitleaks/blob/master/config/gitleaks.toml).
 
 ## Security checks
 

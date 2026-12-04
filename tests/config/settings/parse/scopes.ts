@@ -1,3 +1,11 @@
+// ignores
+export const PATH_ONLY_IGNORE = { paths: ['generated/**'], reason: 'The generator owns these files.' };
+export const SECRET_SCAN_IGNORE = {
+    check: 'secrets/gitleaks-staged',
+    paths: ['tests/keys.json'],
+    reason: 'The fixture holds a sample key.',
+};
+
 // inherited defaults
 export const POSTGRES_ORIGIN = { kind: 'configuration', name: 'postgres' } as const;
 

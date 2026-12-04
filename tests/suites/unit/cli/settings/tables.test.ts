@@ -1,10 +1,17 @@
 import { test, expect } from 'bun:test';
+import { stringify } from '@decimalturn/toml-patch';
 import type { Scope } from '#cli/types/settings.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { getLimit, getTable, listIgnores, listIgnoredRules } from '#cli/settings/tables.ts';
-import { NESTED_SCOPE_SETTINGS, POSTGRES_SCOPE_SETTINGS } from '#tests/config/settings/parse/scopes.ts';
+
+import {
+    PATH_ONLY_IGNORE,
+    SECRET_SCAN_IGNORE,
+    NESTED_SCOPE_SETTINGS,
+    POSTGRES_SCOPE_SETTINGS,
+} from '#tests/config/settings/parse/scopes.ts';
 
 async function readNestedScopes(): Promise<Scope[]> {
     await using sandbox = await createGitSandbox({
@@ -104,14 +111,16 @@ test('a language limit overrides the shared limit in the root and in a child sco
     ]);
 });
 
-test('an ignore without a check applies to every check', async () => {
+test('an ignore without a check applies to every check but a secret scan', async () => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml': '[[ignore]]\npaths = ["generated/**"]\nreason = "The generator owns these files."\n',
+        'gspot.toml': stringify({ ignore: [PATH_ONLY_IGNORE, SECRET_SCAN_IGNORE] }),
     });
     const { scopes } = await openSession(sandbox.path);
     const selected = scopes[0]!.settings;
-    const expected = [{ paths: ['generated/**'], reason: 'The generator owns these files.' }];
-    expect(listIgnores(selected, 'python/ruff')).toStrictEqual(expected);
+    const secretScan = { id: 'secrets/gitleaks-staged', secret_scan: true };
+    expect(listIgnores(selected, { id: 'python/ruff' })).toStrictEqual([PATH_ONLY_IGNORE]);
+    expect(listIgnores(selected, { ...secretScan, id: 'secrets/gitleaks-pushed' })).toStrictEqual([]);
+    expect(listIgnores(selected, secretScan)).toStrictEqual([SECRET_SCAN_IGNORE]);
 });
 
 test('a table rule option keeps its value and reason fields', async () => {

@@ -3,6 +3,7 @@ import { join, relative } from 'node:path';
 import { remember } from '#cli/system/cache.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { isInScope } from '#cli/repository/scopes.ts';
+import { listIgnores } from '#cli/settings/tables.ts';
 import { GSPOT_CHECK } from '#cli/config/manifests.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { IgnoreRecord } from '#cli/types/settings.ts';
@@ -39,18 +40,27 @@ function listSelectionArguments(selection: RunSelection): string[] {
     return words;
 }
 
-function buildWrittenPathMatcher(run: Run, result: CheckResult): (path: string) => boolean {
+/**
+Match the paths that gspot writes, whose findings a check drops. A check of gspot reads them, and a secret scan reports
+a key placed in them by hand, so both match nothing.
+*/
+function buildWrittenPathMatcher(run: Run, planned: PlannedCheck, result: CheckResult): (path: string) => boolean {
     const { session } = run;
-    if (result.findings.length === 0 || result.check.startsWith(GSPOT_CHECK_PREFIX)) return () => false;
+    if (
+        result.findings.length === 0 ||
+        planned.check.id.startsWith(GSPOT_CHECK_PREFIX) ||
+        planned.check.secret_scan === true
+    )
+        return () => false;
     return remember(session.cache, WRITTEN_FILES, session.root, () =>
         buildPathMatcher(session.generation.listWrittenGlobs(session)),
     );
 }
 
-function removeAcceptedFindings(run: Run, result: CheckResult): CheckResult {
-    const { ignore } = run.session.settings;
-    const isWritten = buildWrittenPathMatcher(run, result);
-    const kept = result.findings.filter((finding) => !isWritten(finding.file) && !isAcceptedFinding(ignore, finding));
+function removeAcceptedFindings(run: Run, planned: PlannedCheck, result: CheckResult): CheckResult {
+    const ignores = listIgnores(planned.scope.settings, planned.check);
+    const isWritten = buildWrittenPathMatcher(run, planned, result);
+    const kept = result.findings.filter((finding) => !isWritten(finding.file) && !isAcceptedFinding(ignores, finding));
     if (!RAN_STATUSES.has(result.status)) return { ...result, findings: kept };
     return { ...result, findings: kept, status: kept.length > 0 ? 'failed' : 'passed' };
 }
@@ -199,8 +209,11 @@ export function restoreCommandPaths(result: CheckResult, copyRoot: string, sourc
     };
 }
 
-export function finishResult(run: Run, ran: CheckResult): CheckResult {
-    const result = normalizeResultPaths(run.session, removeAcceptedFindings(run, removeOutsideFindings(ran, run)));
+export function finishResult(run: Run, planned: PlannedCheck, ran: CheckResult): CheckResult {
+    const result = normalizeResultPaths(
+        run.session,
+        removeAcceptedFindings(run, planned, removeOutsideFindings(ran, run)),
+    );
     if (!FAILED_STATUSES.has(result.status) || run.session.cancelSignal?.aborted === true) return result;
     const scopeArgument =
         result.scope === ''

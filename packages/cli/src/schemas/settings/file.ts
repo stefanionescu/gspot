@@ -48,7 +48,7 @@ export const ignoreSchema = z
         check: z.string().optional().meta({
             value_names: 'checks',
             description:
-                'The check to ignore: a shipped check or a command check. Leave it out to keep the paths out of every check.',
+                'The check to ignore: a shipped check or a command check. Leave it out to keep the paths out of every check but the secret scans, which accept only an ignore that names them.',
         }),
         rule: z.string().optional().meta({
             description: 'One lint rule of that check, or the fingerprint of one finding.',

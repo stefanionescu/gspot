@@ -153,7 +153,7 @@ export function stripIgnoredFiles<File extends Pick<TrackedFile, 'path'>>(
     check: Check,
     scope: Scope,
 ): { files: File[]; skip?: PlannedCheck['skip'] } {
-    const paths = listIgnores(scope.settings, check.id).flatMap((ignore) =>
+    const paths = listIgnores(scope.settings, check).flatMap((ignore) =>
         ignore.rule === undefined ? (ignore.paths ?? []) : [],
     );
     const isIgnored = buildPathMatcher(paths);

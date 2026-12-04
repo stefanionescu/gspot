@@ -8,8 +8,8 @@ import type { GspotError } from '#cli/system/errors.ts';
 import type { RunSelection } from '#cli/types/engine/plan.ts';
 import { isActive, planChecks } from '#cli/engine/plan/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { SCOPE_WIDE_IGNORE_CASES } from '#tests/config/engine/plan.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { NOTES_IGNORE_TABLES, SCOPE_WIDE_IGNORE_CASES, EVERY_PATH_IGNORE_TABLES } from '#tests/config/engine/plan.ts';
 
 test('a check takes no file of another selected language in its scope', async () => {
     await using sandbox = await createGitSandbox({
@@ -214,6 +214,39 @@ test('explicit paths intersect the staged set', async () => {
             selection: { content: 'index', paths: ['second.js', 'third.js'] },
         }).map(({ check, files }) => ({ check: check.id, files: files.map(({ path }) => path) })),
     ).toStrictEqual([{ check: 'javascript/eslint', files: ['second.js'] }]);
+});
+
+test('a path-only ignore keeps a staged file from spelling/typos and leaves it to secrets/gitleaks-staged', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([], { tables: NOTES_IGNORE_TABLES }),
+        'notes.md': 'Notes.\n',
+    });
+    const session = await openSession(sandbox.path);
+    expect(
+        planChecks(session, {
+            stage: 'commit',
+            only: ['secrets/gitleaks-staged', 'spelling/typos'],
+            selection: { content: 'index', paths: ['notes.md'] },
+        }).map(({ check, files, skip }) => ({
+            check: check.id,
+            isNotesPlanned: files.some(({ path }) => path === 'notes.md'),
+            skip: skip?.cause,
+        })),
+    ).toStrictEqual([
+        { check: 'secrets/gitleaks-staged', isNotesPlanned: true, skip: undefined },
+        { check: 'spelling/typos', isNotesPlanned: false, skip: 'ignore' },
+    ]);
+});
+
+test('a path-only ignore of every file turns no secret scan off', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([], { tables: EVERY_PATH_IGNORE_TABLES }),
+        'notes.md': 'Notes.\n',
+    });
+    const session = await openSession(sandbox.path);
+    expect(
+        planChecks(session, { stage: 'commit', only: ['secrets/gitleaks-staged'] }).map(({ skip }) => skip),
+    ).toStrictEqual([undefined]);
 });
 
 test('a skipped history check does not refuse a shallow push', async () => {

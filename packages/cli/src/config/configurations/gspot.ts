@@ -35,7 +35,7 @@ export const TOOL_LOCKFILES = new Set([
 ]);
 
 // ignores
-export const EVERY_CHECK = 'every check';
+export const EVERY_CHECK = 'every check but the secret scans';
 
 // suppressions check
 // The help of the check tells the user to add a reason, which a tool with no accepted suppression never takes.

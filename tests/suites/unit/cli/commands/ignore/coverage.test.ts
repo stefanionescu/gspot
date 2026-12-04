@@ -102,7 +102,7 @@ test('an ignored folder covers its subfolders, and a negated file in it is still
     );
 });
 
-test('ignore without a check keeps the paths out of every check and every config file', async () => {
+test('ignore without a check keeps the paths out of every check but the secret scans and every config file', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash']),
         'entry.sh': 'echo entry\n',
@@ -112,6 +112,7 @@ test('ignore without a check keeps the paths out of every check and every config
     const reason = 'Product facts copy words as printed on the packaging.';
     const result = await runGspot(sandbox.path, ['ignore', '--paths', 'data/**', '--reason', reason]);
     expect(result.code, result.stdout + result.stderr).toBe(0);
+    expect(result.stdout).toStartWith('Ignored every check but the secret scans for data/**.\n');
     const saved = parse(await readFile(join(sandbox.path, 'gspot.toml'), 'utf8')) as TomlTable;
     expect(saved['ignore']).toStrictEqual([{ paths: ['data/**'], reason }]);
     const typos = await readFile(join(sandbox.path, getManifestTarget('spelling', 'typos.toml')), 'utf8');

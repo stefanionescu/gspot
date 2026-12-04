@@ -1,7 +1,7 @@
 import { isScopeCovered } from '#cli/repository/scopes.ts';
-import type { Configuration } from '#cli/types/manifests.ts';
 import { addTable, findValueAt } from '#cli/system/tables.ts';
 import { rootSettingSchemas } from '#cli/schemas/settings/file.ts';
+import type { Check, Configuration } from '#cli/types/manifests.ts';
 import { namingCategorySchema } from '#cli/schemas/settings/fields.ts';
 import { tableValuesSchema } from '#cli/schemas/settings/configurations.ts';
 import { extractKeyName, findSettingSchema } from '#cli/settings/lookup.ts';
@@ -117,8 +117,17 @@ export function getLimit(scopeSettings: ScopeSettings, key: string, language?: s
     return value;
 }
 
-export function listIgnores(scopeSettings: ScopeSettings, check: string): ScopeSettings['ignores'] {
-    return scopeSettings.ignores.filter((ignore) => ignore.check === check || ignore.check === undefined);
+/**
+List the ignores that reach a check: those that name it, and those that name no check, unless the check is a secret
+scan. A leaked key stays in history, so only an ignore that names the scan may hide it.
+*/
+export function listIgnores(
+    scopeSettings: ScopeSettings,
+    check: Pick<Check, 'id' | 'secret_scan'>,
+): ScopeSettings['ignores'] {
+    return scopeSettings.ignores.filter(
+        (ignore) => ignore.check === check.id || (ignore.check === undefined && check.secret_scan !== true),
+    );
 }
 
 export function listIgnoredRules(scope: Scope, checkId: string): string[] {

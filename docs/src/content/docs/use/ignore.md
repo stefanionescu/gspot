@@ -8,7 +8,7 @@ Fix the code first. To let something pass, use the narrowest row that works:
 | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | One place in the code                                       | [A suppression comment](#suppress-one-line) of the tool                                               | `reason:` in the comment                                                                    |
 | One check, lint rule, or finding, or some paths             | `gspot ignore <check> [--rule <rule-or-fingerprint>] [--paths <path>]`                                | `--reason`                                                                                  |
-| Some paths in every check                                   | `gspot ignore --paths <path>`                                                                         | `--reason`                                                                                  |
+| Some paths in every check but the secret scans              | `gspot ignore --paths <path>`                                                                         | `--reason`                                                                                  |
 | A whole language or tool                                    | `gspot remove <configuration>`                                                                        | `--reason`                                                                                  |
 | A higher limit, or one more allowed value                   | `gspot set <setting> <value>`                                                                         | `--reason`, when the `needs a reason when` column of `gspot list settings` names the change |
 | Some names, one package's license, or one Swift target      | Write a `[[naming.exception]]`, `[[licenses.allowed_package]]`, or `[[coverage.swift_target]]` record | `reason =` in the record                                                                    |
@@ -84,13 +84,17 @@ the first ID, and lists the others in the message. To ignore it, give the ID tha
 gspot ignore dependencies/osv-scanner --rule <advisory-id> --reason "<why>"
 ```
 
-## Ignore files in every check
+## Ignore paths without a check
 
-To keep some files out of every check, leave out the check ID:
+To keep some files out of every check but the secret scans, leave out the check ID:
 
 ```shell
 gspot ignore --paths "fixtures/**" --reason "Fixtures copy upstream files byte for byte."
 ```
+
+Both Gitleaks checks, `secrets/gitleaks-staged` and `secrets/gitleaks-pushed`, still read those paths, because a leaked
+key stays in the history. To accept a sample key, give each of the two checks its own ignore, as
+[Security](/topics/security/#when-gspot-finds-a-secret) shows.
 
 You do not need an ignore for the files that `.gitignore` excludes, or for these files, which most checks skip:
 
@@ -99,9 +103,10 @@ You do not need an ignore for the files that `.gitignore` excludes, or for these
   `third_party`, `third-party`, `node_modules`, `Pods`, `Carthage`, or `.build`
 - binary files
 
-Secret scans still read every file, and dependency checks still read lockfiles. `javascript/knip` still reports a
-generated or vendored file when nothing imports it, so mark that file in `.gitattributes`, as you do to skip other
-generated or vendored files:
+Secret scans still read generated and vendored files and the files that gspot writes, apart from the paths that
+[Gitleaks skips](/topics/security/#when-gspot-finds-a-secret). Dependency checks still read lockfiles. `javascript/knip`
+still reports a generated or vendored file when nothing imports it, so mark that file in `.gitattributes`, as you do to
+skip other generated or vendored files:
 
 ```text title=".gitattributes"
 src/api/schema.ts linguist-generated

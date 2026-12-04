@@ -122,7 +122,7 @@ function buildRuffFile(planned: PlannedConfig): string {
             [...RUFF_CONSOLE_RULES],
         ]),
     ]);
-    const pathRules = listIgnores(planned.scope.settings, RUFF_CHECK).flatMap(({ rule, paths }) =>
+    const pathRules = listIgnores(planned.scope.settings, { id: RUFF_CHECK }).flatMap(({ rule, paths }) =>
         rule === undefined || paths === undefined ? [] : paths.map((path) => ({ path, rule })),
     );
     for (const { path, rule } of pathRules) {

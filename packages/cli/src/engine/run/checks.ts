@@ -93,7 +93,7 @@ async function runActiveChecks(run: Run, checks: PlannedCheck[]): Promise<CheckR
     const settled = await Promise.allSettled(
         checks.map(async (planned) => {
             if (run.codes.get(planned)?.check !== undefined) await toolsStarted;
-            const result = finishResult(run, await runPlannedCheck(run, planned));
+            const result = finishResult(run, planned, await runPlannedCheck(run, planned));
             run.progress.unfinished.delete(planned);
             run.options.onProgress?.({
                 kind: 'finished',

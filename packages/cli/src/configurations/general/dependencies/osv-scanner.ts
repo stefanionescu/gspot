@@ -5,7 +5,7 @@ import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/sha
 import { OSV_SCANNER_CHECK, OSV_SCANNER_NOTES } from '#cli/config/configurations/dependencies.ts';
 
 function buildOsvScannerFile(planned: PlannedConfig): string {
-    const ignores = listIgnores(planned.scope.settings, OSV_SCANNER_CHECK).filter(
+    const ignores = listIgnores(planned.scope.settings, { id: OSV_SCANNER_CHECK }).filter(
         (ignore) => ignore.rule !== undefined && ignore.paths === undefined,
     );
     const vulnerabilities = ignores.map((ignore) => ({

@@ -64,7 +64,7 @@ function findConditionSkip(planned: PlannedCheck, repository: Repository): Skip 
 }
 
 function findIgnoreSkip(scope: Scope, check: Check): Skip | undefined {
-    const ignored = listIgnores(scope.settings, check.id).find(
+    const ignored = listIgnores(scope.settings, check).find(
         (ignore) =>
             ignore.rule === undefined && (ignore.paths === undefined || isScopeCovered(ignore.paths, scope.path)),
     );

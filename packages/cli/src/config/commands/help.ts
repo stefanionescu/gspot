@@ -168,9 +168,10 @@ export const COMMAND_HELP = {
         summary: 'Ignore a check, or one lint rule, with a reason',
         group: 'Change gspot.toml:',
         description:
-            'Ignore a check, or one of its lint rules, everywhere or for some paths. Without a check, no check reads these paths.\n\ngspot writes the ignore and your reason to gspot.toml, then writes the generated files again. Each report counts the ignores. `gspot check --verbose` prints them with their reasons.',
+            'Ignore a check, or one of its lint rules, everywhere or for some paths. Without a check, no check but the secret scans reads these paths.\n\ngspot writes the ignore and your reason to gspot.toml, then writes the generated files again. Each report counts the ignores. `gspot check --verbose` prints them with their reasons.',
         arguments: {
-            '[check]': 'The check, such as python/ruff. Leave it out to skip the --paths files in every check',
+            '[check]':
+                'The check, such as python/ruff. Leave it out to skip the --paths files in every check but the secret scans',
         },
         options: {
             [REASON_OPTION]: 'Why you ignore it (required)',
@@ -192,7 +193,7 @@ export const COMMAND_HELP = {
             'Remove the ignores of a check from gspot.toml, then write the generated files again.\n\nWith --rule, remove only the ignores of that lint rule. With --paths, take those paths out of the ignores. An ignore without paths covers every path, so --paths cannot narrow it. unignore keeps that ignore and says so.',
         arguments: {
             '[check]':
-                'The check, such as python/ruff. Leave it out and pass --paths to change the ignores that cover every check',
+                'The check, such as python/ruff. Leave it out and pass --paths to change the ignores that name no check',
         },
         options: {
             [RULE_OPTION]: 'Remove only the ignores of this lint rule',

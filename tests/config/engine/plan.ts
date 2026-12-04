@@ -1,6 +1,14 @@
 import { NPM_CHECK_IGNORES } from '#tests/config/setup/configurations.ts';
 
 // check plan
+export const EVERY_PATH_IGNORE_TABLES = `[[ignore]]
+paths = ["**"]
+reason = "The repository holds copied notes only."
+`;
+export const NOTES_IGNORE_TABLES = `[[ignore]]
+paths = ["notes.md"]
+reason = "The notes quote audit findings."
+`;
 export const SCOPE_WIDE_IGNORE_CASES = [
     { paths: ['api/**'], ignored: true },
     { paths: ['api'], ignored: true },
