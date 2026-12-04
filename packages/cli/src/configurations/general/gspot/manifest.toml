@@ -2,7 +2,7 @@ allowed_words = ["gspot"]
 
 [configuration]
 always_selected = true
-description = "Path patterns in gspot.toml that match files, current generated files, no config files that conflict with the generated ones, a reason on each suppression, and a reason for each setting made weaker."
+description = "Path patterns in gspot.toml that match files, import rules that own files, current generated files, no config files that conflict with the generated ones, a reason on each suppression, and a reason for each setting made weaker."
 title = "gspot"
 
 [[tool]]
@@ -34,13 +34,13 @@ why = "A generated file that drifts from gspot.toml runs a tool with settings no
 
 [[check]]
 example = "An `[[ignore]]` record with `paths = [\"nowhere/**\"]` that matches no file reports `unmatched-path`. Remove the record, or correct its path and keep the reason."
-help = "Remove the pattern, or correct it so that it matches a tracked file."
+help = "Correct the path or the record, or remove it. Each message names the path or the import rule, and how to fix it."
 name = "unmatched-paths"
 rules = ["SUPPRESSIONS.md"]
 runs = "once"
 stage = "commit"
-summary = "Reports each path pattern in gspot.toml that matches no tracked file."
-why = "An ignore or a path setting that matches nothing misleads the next reader."
+summary = "Reports each path pattern in gspot.toml that matches no tracked file, and each import rule that owns no file."
+why = "An ignore or a path setting that matches nothing misleads the next reader, and an import rule that owns no file checks no import."
 
 [[check]]
 example = "An `eslint-disable-next-line` comment without a reason reports a finding. Fix the code and remove the comment, or append `-- reason: ...` that explains the exception."

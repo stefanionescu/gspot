@@ -91,3 +91,21 @@ export const CONFLICTING_CONFIG_EXPLANATIONS = {
         example: 'A `lint` script in `package.json` that runs `eslint .` reports `lint-command`.',
     },
 } as const satisfies RuleExplanations;
+
+export const UNMATCHED_PATH_EXPLANATIONS = {
+    [GSPOT_RULES.unmatchedPath]: {
+        description:
+            'Each path pattern in `gspot.toml` matches a tracked file or folder. A path of an `[[import_rule]]` record matches a tracked file, because a rule owns only files.',
+        why: 'An ignore or a path setting that matches nothing misleads the next reader.',
+        fix: 'Remove the pattern, or correct it so that it matches a tracked file.',
+        example: 'An `[[ignore]]` record with `paths = ["nowhere/**"]` reports `unmatched-path`.',
+    },
+    [GSPOT_RULES.emptyImportRule]: {
+        description:
+            'Each `[[import_rule]]` record owns a tracked file. A file belongs to the first rule whose paths match it, so a rule below wider rules can own none.',
+        why: 'A rule that owns no file checks no import, and its `can_import` misleads the next reader.',
+        fix: 'When each rule above that owns a file that this rule matches also owns a file that this rule does not match, move this rule above them. Otherwise delete it.',
+        example:
+            'A rule `api` with `paths = ["src/api/**"]` below a rule `app` with `paths = ["src/**"]` reports `empty-import-rule`.',
+    },
+} as const satisfies RuleExplanations;

@@ -1,6 +1,10 @@
 import { test, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
+import { openSession } from '#cli/engine/session.ts';
+import { runChecks } from '#cli/engine/run/checks.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
+import { buildRunOptions } from '#tests/setup/cli/run.ts';
+import type { RunOptions } from '#cli/types/engine/run.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { TERMS_SOURCE } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -9,6 +13,8 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import {
     UNMATCHED_PATH_CASES,
     EXTGLOB_SCOPE_TABLES,
+    CHILD_SCOPE_RULE_SAMPLE,
+    EMPTY_IMPORT_RULE_CASES,
     FOLDERS_ONLY_RULE_SAMPLE,
 } from '#tests/config/configurations/general/gspot/unmatched-paths.ts';
 
@@ -125,4 +131,36 @@ test('a negated path that names an existing file is matched', async () => {
     expect(findings.map(({ rule, message }) => ({ rule, message }))).toStrictEqual([
         { rule: 'unmatched-path', message: expect.stringContaining('!gone/**') as string },
     ]);
+});
+
+test.each([...EMPTY_IMPORT_RULE_CASES])('$name', async ({ files, tables, findings }) => {
+    const text = buildSandboxSettings([], { tables });
+    await using sandbox = await createGitSandbox({ ...files, 'gspot.toml': text });
+    commitAll(sandbox.path);
+    const recordLine = text.split('\n').lastIndexOf('[[import_rule]]') + 1;
+    const reported = await runSandboxCheck(sandbox.path, 'gspot/unmatched-paths');
+    expect(reported.map(({ file, line, rule, message }) => ({ file, line, rule, message }))).toStrictEqual(
+        findings.map((finding) => ({ file: 'gspot.toml', line: recordLine, ...finding })),
+    );
+});
+
+test('a full run and a commit that stages only gspot.toml report a rule that owns no file when the code sits in child scopes', async () => {
+    const { files, scopes, tables, findings } = CHILD_SCOPE_RULE_SAMPLE;
+    await using sandbox = await createGitSandbox({
+        ...files,
+        'gspot.toml': buildSandboxSettings([], { scopes, tables }),
+    });
+    commitAll(sandbox.path);
+    const only = ['structure/import-rules', 'gspot/unmatched-paths'];
+    const staged: Partial<RunOptions> = {
+        stage: 'commit',
+        only,
+        selection: { content: 'index', paths: ['gspot.toml'] },
+    };
+    for (const options of [{ only }, staged]) {
+        const { report } = await runChecks(await openSession(sandbox.path), buildRunOptions(options));
+        expect(
+            report.checks.flatMap(({ check, findings: each }) => each.map(({ rule }) => ({ check, rule }))),
+        ).toStrictEqual([...findings]);
+    }
 });

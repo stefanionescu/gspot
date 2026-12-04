@@ -1,3 +1,115 @@
+export const CHILD_SCOPE_RULE_SAMPLE = {
+    files: { 'apps/web/main.ts': 'export const web = 1;\n', 'apps/api/main.ts': 'export const api = 1;\n' },
+    scopes: [{ path: 'apps/web' }, { path: 'apps/api' }],
+    tables: `[[import_rule]]
+name = "apps"
+paths = ["apps/**"]
+
+[[import_rule]]
+name = "web"
+paths = ["apps/web/**"]
+`,
+    findings: [{ check: 'gspot/unmatched-paths', rule: 'empty-import-rule' }],
+} as const;
+export const EMPTY_IMPORT_RULE_CASES = [
+    {
+        name: 'a rule below a wider rule that keeps other files is told to move above it',
+        files: {
+            'tests/stack.ts': 'export const stack = 1;\n',
+            'tests/functions/check.ts': 'export const check = 1;\n',
+        },
+        tables: `[[import_rule]]
+name = "stack test harness"
+paths = ["tests/**"]
+
+[[import_rule]]
+name = "function test harness"
+paths = ["tests/functions/**"]
+`,
+        findings: [
+            {
+                rule: 'empty-import-rule',
+                message:
+                    'The import rule "function test harness" owns no file: "stack test harness" above it owns every file that its paths match. Move it above "stack test harness", or delete it.',
+            },
+        ],
+    },
+    {
+        name: 'a rule below rules that it leaves with no file when moved is told to go',
+        files: { 'src/a/one.ts': 'export const one = 1;\n', 'src/b/two.ts': 'export const two = 2;\n' },
+        tables: `[[import_rule]]
+name = "a"
+paths = ["src/a/**"]
+
+[[import_rule]]
+name = "b"
+paths = ["src/b/**"]
+
+[[import_rule]]
+name = "source"
+paths = ["src/**"]
+`,
+        findings: [
+            {
+                rule: 'empty-import-rule',
+                message:
+                    'The import rule "source" owns no file: "a" and "b" above it own every file that its paths match. Delete it.',
+            },
+        ],
+    },
+    {
+        name: 'a rule over test files owns them and reports nothing',
+        files: { 'src/app.ts': 'export const app = 1;\n', 'tests/app.test.ts': 'export const tested = 1;\n' },
+        tables: `[[import_rule]]
+name = "app"
+paths = ["src/**"]
+
+[[import_rule]]
+name = "tests"
+paths = ["tests/**"]
+`,
+        findings: [],
+    },
+    {
+        name: 'a rule whose paths match no file reports only unmatched-path',
+        files: { 'src/app.ts': 'export const app = 1;\n' },
+        tables: `[[import_rule]]
+name = "app"
+paths = ["src/**"]
+
+[[import_rule]]
+name = "gone"
+paths = ["gone/**"]
+`,
+        findings: [{ rule: 'unmatched-path', message: 'gone/** under [[import_rule]] matches no tracked file.' }],
+    },
+    {
+        name: 'a rule of a dot folder below a rule of its parent owns the dot files and reports nothing',
+        files: { 'app/source.ts': 'export const app = 1;\n', 'app/.hidden/source.ts': 'export const hidden = 1;\n' },
+        tables: `[[import_rule]]
+name = "app"
+paths = ["app/**"]
+
+[[import_rule]]
+name = "hidden"
+paths = ["app/.hidden/**"]
+`,
+        findings: [],
+    },
+    {
+        name: 'a rule of a parent below the rule of its dot folder, with no other file, reports only unmatched-path',
+        files: { 'src/.x/a.ts': 'export const a = 1;\n' },
+        tables: `[[import_rule]]
+name = "hidden"
+paths = ["src/.x/**"]
+
+[[import_rule]]
+name = "source"
+paths = ["src/**"]
+`,
+        findings: [{ rule: 'unmatched-path', message: 'src/** under [[import_rule]] matches no tracked file.' }],
+    },
+] as const;
 export const EXTGLOB_SCOPE_TABLES = `[[scope.format.override]]
 paths = ["!(generated)/**"]
 quotes = "single"
