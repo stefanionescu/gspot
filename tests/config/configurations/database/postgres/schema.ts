@@ -260,6 +260,24 @@ DROP INDEX items_account_id_nullif_greatest_idx;
         fingerprints: ['public.items(account_id)'],
     },
     {
+        name: 'DROP INDEX finds an unnamed index with INCLUDE columns by the name that Postgres gives it',
+        files: {
+            'migrations/1_members.sql': `CREATE TABLE members (team_id int REFERENCES teams (id), role text);
+CREATE INDEX ON members (team_id) INCLUDE (role);
+DROP INDEX members_team_id_role_idx;
+`,
+        },
+        fingerprints: ['public.members(team_id)'],
+    },
+    {
+        name: 'DROP CONSTRAINT finds an unnamed key with INCLUDE columns by the name that Postgres gives it',
+        files: {
+            'migrations/1_members.sql':
+                'CREATE TABLE members (team_id int REFERENCES teams (id), role text, UNIQUE (team_id) INCLUDE (role));\nALTER TABLE members DROP CONSTRAINT members_team_id_role_key;\n',
+        },
+        fingerprints: ['public.members(team_id)'],
+    },
+    {
         name: 'USING INDEX adopts an unnamed index by the name that Postgres gives it',
         files: {
             'migrations/1_members.sql': `CREATE TABLE members (team_id int REFERENCES teams (id));

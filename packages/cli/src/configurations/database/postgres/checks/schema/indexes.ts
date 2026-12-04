@@ -71,8 +71,11 @@ export const applyCreateIndex: StatementApplier<'IndexStmt'> = (statement, state
     const elements = listNodeFields(statement.fields.indexParams, 'IndexElem');
     if (elements.length === 0) return;
     const table = qualifyRelation(statement.fields.relation);
-    // Postgres adds a number to an index name that another relation holds, and the replay leaves out that number.
-    const names = elements.map(({ name, expr }) => name ?? getExpressionName(expr));
+    // Postgres adds a number to an index name that another relation holds, and the replay leaves out that number. The
+    // name also holds the INCLUDE columns, which serve no foreign key.
+    const names = [...elements, ...listNodeFields(statement.fields.indexIncludingParams, 'IndexElem')].map(
+        ({ name, expr }) => name ?? getExpressionName(expr),
+    );
     addIndex(state, {
         table,
         name: statement.fields.idxname ?? buildDefaultName(splitName(table)[1], names, INDEX_SUFFIX),

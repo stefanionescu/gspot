@@ -69,6 +69,7 @@ export function splitName(key: string): [string, string] {
 export function buildConstraintName(table: string, node: Constraint, keys: string[]): string {
     const constraintName = node.conname ?? '';
     if (constraintName !== '') return constraintName;
-    const columns = node.contype === 'CONSTR_PRIMARY' ? [] : keys;
+    const included = listNodeFields(node.including, 'String').map(({ sval = '' }) => sval);
+    const columns = node.contype === 'CONSTR_PRIMARY' ? [] : [...keys, ...included];
     return buildDefaultName(splitName(table)[1], columns, CONSTRAINT_SUFFIXES[node.contype ?? ''] ?? '');
 }
