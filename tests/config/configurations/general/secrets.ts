@@ -1,3 +1,4 @@
+// environment examples
 export const COMPONENT_ENVIRONMENT_FINDINGS = [
     { file: 'app.astro', line: 2, rule: 'missing-key' },
     { file: 'app.svelte', line: 1, rule: 'missing-key' },
@@ -38,3 +39,11 @@ DENO_API=example
 MODULE_API=example
 LEGACY_API=example
 `;
+
+// gitleaks
+export const LARGE_NOTES_SAMPLE = {
+    tables: '[repository]\nmax_file_kilobytes = 0\n',
+    files: { 'notes.md': 'api_key = "sample"\n' },
+    report: [{ File: 'notes.md', StartLine: 1, RuleID: 'generic-api-key', Description: 'Generic API Key' }],
+    findings: [{ file: 'notes.md', rule: 'generic-api-key' }],
+} as const;

@@ -137,7 +137,7 @@ test('a staged check reports a file name that is not UTF-8 and leaves no copy be
     stageQuotedPath(sandbox.path, 'source.txt', String.raw`"bad-\377.txt"`);
     await using temporary = await testdir();
     using _temporaryFolder = spyOn(os, 'tmpdir').mockReturnValue(temporary.path);
-    const refused = await runGspot(sandbox.path, ['check', '--staged', '--json']);
+    const refused = await runGspot(sandbox.path, ['check', '--staged', '--only', 'repository/encoding', '--json']);
     expect(refused.code, refused.stdout + refused.stderr).toBe(1);
     const { report } = parseCheckReport(refused);
     const encoding = report.checks.find(({ check }) => check === 'repository/encoding');
