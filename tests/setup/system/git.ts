@@ -4,6 +4,17 @@ import { EXECUTABLE_BITS } from '#cli/config/system.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { runBlockingCommand } from '#tests/setup/system/processes.ts';
 
+/**
+Write the content of the file `source` into the index under `path`, once at each stage, through
+`git update-index --index-info`, which also unquotes a path in the form that Git quotes.
+*/
+function writeIndexEntries(cwd: string, source: string, path: string, stages: readonly number[]): void {
+    const hash = runGitStep(cwd, ['hash-object', '-w', source]);
+    const stdin = stages.map((stage) => `100644 ${hash} ${String(stage)}\t${path}\n`).join('');
+    const result = runBlockingCommand(['git', 'update-index', '--index-info'], { cwd, stdin });
+    if (result.code !== 0) throw new Error(`Git update-index --index-info failed: ${result.stderr}`);
+}
+
 export function runGitStep(
     cwd: string,
     commandArguments: readonly string[],
@@ -26,10 +37,15 @@ export function commitAll(cwd: string, message = 'init'): string {
 Put a file into the index at stages 1, 2, and 3, the way an unresolved merge leaves it.
 */
 export function stageUnmergedFile(cwd: string, path: string): void {
-    const hash = runGitStep(cwd, ['hash-object', '-w', path]);
-    const stdin = [1, 2, 3].map((stage) => `100644 ${hash} ${String(stage)}\t${path}\n`).join('');
-    const result = runBlockingCommand(['git', 'update-index', '--index-info'], { cwd, stdin });
-    if (result.code !== 0) throw new Error(`Git update-index --index-info failed: ${result.stderr}`);
+    writeIndexEntries(cwd, path, path, [1, 2, 3]);
+}
+
+/**
+Stage the content of the file `source` under a name in the form that Git quotes, such as `"\377.ts"`. Git unquotes the
+name in the index alone, so a test can stage a name that is not UTF-8, which macOS and Windows refuse on disk.
+*/
+export function stageQuotedPath(cwd: string, source: string, quotedPath: string): void {
+    writeIndexEntries(cwd, source, quotedPath, [0]);
 }
 
 /**

@@ -5,18 +5,17 @@ import { test, spyOn, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
 import { readdir, writeFile } from 'node:fs/promises';
 import type { CommandFailureJson } from '#cli/types/system.ts';
-import { MILLISECONDS_PER_SECOND } from '#cli/config/system.ts';
 import { fakeTerminals } from '#tests/setup/system/terminal.ts';
 import { PUSH_STDIN_MESSAGE } from '#cli/config/commands/check.ts';
-import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { CLEAN_BASH_SCRIPT } from '#tests/config/setup/languages.ts';
 import { PUSH_INPUT_REFUSALS } from '#tests/config/commands/check.ts';
+import { runBlockingCommand } from '#tests/setup/system/processes.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { limitCommand, runBlockingCommand } from '#tests/setup/system/processes.ts';
+import { commitAll, runGitStep, stageQuotedPath } from '#tests/setup/system/git.ts';
 
 async function createFixableSandbox(): Promise<Awaited<ReturnType<typeof testdir>>> {
     const fix = buildProgramCommand('fakes/tool', '--text', 'fixed\n', 'source.txt');
@@ -135,18 +134,7 @@ test('a staged check during a merge conflict exits 2, names the conflict, and le
 
 test('a staged check reports a file name that is not UTF-8 and leaves no copy behind', async () => {
     await using sandbox = await createFixableSandbox();
-    const hash = runGitStep(sandbox.path, ['rev-parse', 'HEAD:source.txt']);
-    const name = Buffer.concat([Buffer.from('bad-'), Buffer.from([0xff]), Buffer.from('.txt')]);
-    const line = Buffer.concat([Buffer.from(`100644 ${hash}\t`), name, Buffer.from('\n')]);
-    const command = ['git', 'update-index', '--index-info'];
-    const limited = limitCommand(command, { cwd: sandbox.path });
-    const indexed = Bun.spawn(command, {
-        cwd: sandbox.path,
-        stdin: line,
-        stderr: 'pipe',
-        timeout: Math.ceil(limited.options.timeoutSeconds * MILLISECONDS_PER_SECOND),
-    });
-    expect(await indexed.exited, await new Response(indexed.stderr).text()).toBe(0);
+    stageQuotedPath(sandbox.path, 'source.txt', String.raw`"bad-\377.txt"`);
     await using temporary = await testdir();
     using _temporaryFolder = spyOn(os, 'tmpdir').mockReturnValue(temporary.path);
     const refused = await runGspot(sandbox.path, ['check', '--staged', '--json']);

@@ -12,7 +12,7 @@ import { rm, chmod, mkdir, symlink, writeFile } from 'node:fs/promises';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { readRepositoryRoot, listRepositoryFiles } from '#cli/repository/read.ts';
-import { commitAll, runGitStep, stageUnmergedFile } from '#tests/setup/system/git.ts';
+import { commitAll, runGitStep, stageQuotedPath, stageUnmergedFile } from '#tests/setup/system/git.ts';
 
 test('inside Git, gspot takes the worktree root from a nested folder', async () => {
     await using sandbox = await createGitSandbox({ 'nested/source.ts': 'export {});\n' });
@@ -91,13 +91,8 @@ test('the index keeps deleted tracked paths and encoded names and leaves out unt
 
 test('an invalid UTF-8 index name is reported separately from readable files', async () => {
     await using sandbox = await createGitSandbox({ 'valid.ts': 'export {};\n' });
-    const hash = runGitStep(sandbox.path, ['hash-object', '-w', 'valid.ts']);
     runGitStep(sandbox.path, ['add', 'valid.ts']);
-    const added = runBlockingCommand(['git', 'update-index', '--index-info'], {
-        cwd: sandbox.path,
-        stdin: `100644 ${hash}\t"\\377.ts"\n`,
-    });
-    expect(added.code, added.stderr).toBe(0);
+    stageQuotedPath(sandbox.path, 'valid.ts', String.raw`"\377.ts"`);
     const repository = await readTestRepository(sandbox.path);
     expect(repository.files.map(({ path }) => path)).toStrictEqual(['valid.ts']);
     expect(repository.unreadablePaths).toStrictEqual([String.raw`"\377.ts"`]);
