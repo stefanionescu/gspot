@@ -4,7 +4,7 @@ title: CI
 
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
-import { listCiBaseRows } from '#docs/reference/ci.ts';
+import { CI_BASE_ROWS } from '#docs/config/reference.ts';
 
 gspot runs in CI in one of two ways:
 
@@ -55,7 +55,7 @@ changed files, and it follows the rules of [What the job checks](#what-the-job-c
         </tr>
     </thead>
     <tbody>
-        {listCiBaseRows().map(({ label, base }) => (
+        {CI_BASE_ROWS.map(({ label, base }) => (
             <tr>
                 <td>{label}</td>
                 <td>

@@ -1,9 +1,8 @@
 ---
 import { Icon } from '@astrojs/starlight/components';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
-import { CURL_COMMAND } from '#docs/config/reference.ts';
-import { LLMS_URL, AGENT_PROMPT, LLMS_COMMAND } from '#docs/guides/setup.ts';
 import { URL_BREAK, COPIED_MESSAGE, COPY_FAILED_MESSAGE } from '#docs/config/home.ts';
+import { LLMS_URL, CURL_COMMAND, AGENT_PROMPT, LLMS_COMMAND } from '#docs/config/reference.ts';
 
 const [promptStart, promptEnd] = AGENT_PROMPT.split(LLMS_COMMAND);
 const [urlStart, ...urlRest] = LLMS_URL.split(URL_BREAK);
