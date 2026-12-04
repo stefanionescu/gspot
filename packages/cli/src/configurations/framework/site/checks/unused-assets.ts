@@ -5,7 +5,7 @@ import { findText } from '#cli/system/files/reads.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { extractParentFolder } from '#cli/system/paths.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
-import type { ComponentScript } from '#cli/types/parsers.ts';
+import type { ComponentBlock } from '#cli/types/parsers.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { escapeRegExp, buildPathMatcher } from '#cli/system/patterns.ts';
@@ -37,7 +37,7 @@ function getGlobPatterns(node: Node): string[] | undefined {
     return patterns.includes(undefined) ? undefined : (patterns as string[]);
 }
 
-async function readGlobImports(source: ComponentScript, session: Session): Promise<AssetGlobImport[]> {
+async function readGlobImports(source: ComponentBlock, session: Session): Promise<AssetGlobImport[]> {
     using tree = await parseSource(source.grammar, source.source, session);
     return tree.rootNode.descendantsOfType('call_expression').flatMap((node) => {
         const name = node.childForFieldName('function')?.text.replaceAll(WHITESPACE_RUN, '');

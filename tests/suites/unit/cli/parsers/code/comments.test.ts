@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
 import { parseComments, stripCommentEnd } from '#cli/parsers/code/comments.ts';
-import { COMMENT_BOUNDARIES, COMPONENT_SCRIPT_COMMENTS } from '#tests/config/parsers/comments.ts';
+import { COMMENT_BOUNDARIES, COMPONENT_COMMENTS } from '#tests/config/parsers/comments.ts';
 
 async function listMarkedLines(path: string, source: string, tags: readonly string[]): Promise<number[]> {
     const comments = await parseComments(path, source, tags);
@@ -17,8 +17,8 @@ test.each(COMMENT_BOUNDARIES.map(([label, path, source, line, tags]) => ({ label
 );
 
 test.each([
-    ...COMPONENT_SCRIPT_COMMENTS,
-    ...COMPONENT_SCRIPT_COMMENTS.map((sample) => ({ ...sample, path: sample.path.toUpperCase() })),
+    ...COMPONENT_COMMENTS,
+    ...COMPONENT_COMMENTS.map((sample) => ({ ...sample, path: sample.path.toUpperCase() })),
 ])('component comments keep script and markup positions in $path', async ({ path, source, lines }) => {
     expect(await listMarkedLines(path, source, [])).toStrictEqual([...lines]);
 });

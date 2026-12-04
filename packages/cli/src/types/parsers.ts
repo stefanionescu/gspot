@@ -104,7 +104,7 @@ export type SourceComment = { line: number; text: string; standalone: boolean };
 
 export type CommentParser = (text: string, path: string) => SourceComment[] | Promise<SourceComment[]>;
 
-export type ComponentScript = { grammar: GrammarName; source: string };
+export type ComponentBlock = { grammar: GrammarName; source: string };
 
 export type EnvironmentRead = { key: string | undefined; line: number; column: number; hasDefault?: true };
 

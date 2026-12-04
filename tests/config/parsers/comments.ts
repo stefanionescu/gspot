@@ -164,7 +164,7 @@ p::after { content: 'sample text. */'; }
         [],
     ],
 ] as const;
-export const COMPONENT_SCRIPT_COMMENTS = [
+export const COMPONENT_COMMENTS = [
     {
         path: 'Component.vue',
         source: `<script lang="tsx">const view = <p>// marker: JSX text.</p>;

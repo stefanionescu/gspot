@@ -1,8 +1,8 @@
 import type { Node } from 'web-tree-sitter';
 import { extractExtension } from '#cli/system/paths.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
+import type { ParseCache, ComponentBlock } from '#cli/types/parsers.ts';
 import { blankText, replaceRanges } from '#cli/system/text/positions.ts';
-import type { ParseCache, ComponentScript } from '#cli/types/parsers.ts';
 
 import {
     TSX_LANGUAGES,
@@ -11,7 +11,7 @@ import {
     SCRIPT_LANGUAGE_ATTRIBUTE,
 } from '#cli/config/parsers/code.ts';
 
-function selectScriptGrammar(element: Node | null): ComponentScript['grammar'] {
+function selectScriptGrammar(element: Node | null): ComponentBlock['grammar'] {
     const language = element?.namedChildren
         .find((node) => node.type === 'start_tag')
         ?.text.match(SCRIPT_LANGUAGE_ATTRIBUTE)?.groups?.['language'];
@@ -25,7 +25,7 @@ export async function parseComponentSources(
     text: string,
     path: string,
     cache?: ParseCache,
-): Promise<{ markup: string; scripts: ComponentScript[]; styles: string[] }> {
+): Promise<{ markup: string; scripts: ComponentBlock[]; styles: string[] }> {
     const masked = blankText(text);
     const front = extractExtension(path) === ASTRO_EXTENSION ? ASTRO_FRONT_MATTER.exec(text) : null;
     const markup = front === null ? text : masked.slice(0, front[0].length) + text.slice(front[0].length);
@@ -35,7 +35,7 @@ export async function parseComponentSources(
         source: replaceRanges(masked, text, [{ start: node.startIndex, end: node.endIndex }]),
     }));
     const styles = embedded.filter(({ element }) => element?.type === 'style_element').map(({ source }) => source);
-    const scripts: ComponentScript[] = embedded
+    const scripts: ComponentBlock[] = embedded
         .filter(({ element }) => element?.type === 'script_element')
         .map(({ element, source }) => ({ grammar: selectScriptGrammar(element), source }));
     if (front !== null) {
