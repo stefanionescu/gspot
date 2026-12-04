@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
+import { createFileTree } from 'testdirs';
 import { writeFile } from 'node:fs/promises';
-import { testdir, createFileTree } from 'testdirs';
 import { stringify } from '@decimalturn/toml-patch';
 import { compareText } from '#cli/system/text/order.ts';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
@@ -12,6 +12,7 @@ import type { GitleaksHistory } from '#tests/types/integration.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 import {
@@ -22,14 +23,8 @@ import {
     DOTENV_LINTER_SAMPLE,
 } from '#tests/config/integration/general.ts';
 
-async function prepareSecrets(root: string): Promise<void> {
-    runGitStep(root, ['init', '-q']);
-    await createFileTree(root, { 'gspot.toml': buildSandboxSettings(['secrets']) });
-    await applyGeneratedFiles(root);
-}
-
 async function prepareHistory(root: string): Promise<GitleaksHistory> {
-    await prepareSecrets(root);
+    await applyGeneratedFiles(root);
     await createFileTree(root, FIXED_SECRET_FILES);
     commitAll(root);
     const base = runGitStep(root, ['rev-parse', 'HEAD']);
@@ -70,7 +65,7 @@ function assertSecretFindings(result: CheckResult | undefined, output: string, p
 }
 
 test('secrets/gitleaks-staged reports a committed secret in a full check, and only a staged one with --staged', async () => {
-    await using sandbox = await testdir({
+    await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['secrets']),
         'src/config.js': `const token = "${API_TOKEN}";\n`,
     });
@@ -94,7 +89,7 @@ test('secrets/gitleaks-staged reports a committed secret in a full check, and on
 });
 
 test('a full secrets scan follows what Git lists: a forced file reports, and an excluded file does not', async () => {
-    await using sandbox = await testdir({
+    await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['secrets']),
         '.gitignore': 'dist/\n',
         'src/value.js': 'export const value = 1;\n',
@@ -112,8 +107,8 @@ test('a full secrets scan follows what Git lists: a forced file reports, and an 
 });
 
 test('gitleaks reports both staged secrets, hides the tokens, and passes after the fix', async () => {
-    await using sandbox = await testdir();
-    await prepareSecrets(sandbox.path);
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['secrets']) });
+    await applyGeneratedFiles(sandbox.path);
     await createFileTree(sandbox.path, FIXED_SECRET_FILES);
     commitAll(sandbox.path);
     await createFileTree(sandbox.path, SECRET_FILES);
@@ -130,7 +125,7 @@ test('gitleaks reports both staged secrets, hides the tokens, and passes after t
 });
 
 test('secrets/gitleaks-pushed reports the secrets of the pushed commits only', async () => {
-    await using sandbox = await testdir();
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['secrets']) });
     const { base, leaked, removed } = await prepareHistory(sandbox.path);
     const command = ['check', '--hook', 'pre-push', '--only', 'secrets/gitleaks-pushed', '--json'];
     const history = await spawnGspot(
@@ -159,7 +154,7 @@ test('secrets/gitleaks-pushed reports the secrets of the pushed commits only', a
 });
 
 test('secrets/gitleaks-pushed drops a finding only when an ignore names its exact fingerprint, and never prints a token', async () => {
-    await using sandbox = await testdir();
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['secrets']) });
     const { base, leaked } = await prepareHistory(sandbox.path);
     const command = ['check', '--hook', 'pre-push', '--only', 'secrets/gitleaks-pushed', '--json'];
     const settings = buildSandboxSettings(['secrets']);
