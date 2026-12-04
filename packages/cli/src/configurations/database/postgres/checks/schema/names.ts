@@ -69,6 +69,8 @@ export function splitName(key: string): [string, string] {
 export function buildConstraintName(table: string, node: Constraint, keys: string[]): string {
     const constraintName = node.conname ?? '';
     if (constraintName !== '') return constraintName;
+    // Postgres adds a digit to a column name that the INCLUDE columns repeat, so `UNIQUE (p_id) INCLUDE (p_id)` gives
+    // `rep_p_id_p_id1_key` where the replay gives `rep_p_id_p_id_key`.
     const included = listNodeFields(node.including, 'String').map(({ sval = '' }) => sval);
     const columns = node.contype === 'CONSTR_PRIMARY' ? [] : [...keys, ...included];
     return buildDefaultName(splitName(table)[1], columns, CONSTRAINT_SUFFIXES[node.contype ?? ''] ?? '');

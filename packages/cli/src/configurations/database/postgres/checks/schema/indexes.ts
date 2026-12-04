@@ -44,9 +44,10 @@ function unwrapExpression(expression: Node | undefined): OuterExpression | undef
 }
 
 /**
-Get the name that Postgres gives an index column of an expression, as its FigureIndexColname does: the name of a column,
-of a called function, or of a keyword, inside any COLLATE, cast, or CASE. When that names nothing, the outermost cast or
-CASE names the column.
+Get the name that Postgres gives an index column of an expression: the name of a column, of a called function, or of a
+keyword, inside any COLLATE, cast, or CASE. When that names nothing, the outermost cast or CASE names the column. Here
+a subscript or a field selection, and a JSON or XML expression, get `expr`, where Postgres names a subscript after its
+array, a field selection after its field, and the others after their keyword.
 */
 function getExpressionName(expression: Node | undefined): string {
     let inner = expression;
@@ -69,8 +70,8 @@ export const applyCreateIndex: StatementApplier<'IndexStmt'> = (statement, state
     const elements = listNodeFields(statement.fields.indexParams, 'IndexElem');
     if (elements.length === 0) return;
     const table = qualifyRelation(statement.fields.relation);
-    // Postgres adds a number to an index name that another relation holds, and the replay leaves out that number. The
-    // name also holds the INCLUDE columns, which serve no foreign key.
+    // Postgres adds a digit to a column name that the index repeats, so `(a + 1), (b + 1)` gives `t_expr_expr1_idx`
+    // where the replay gives `t_expr_expr_idx`. The name also holds the INCLUDE columns, which serve no foreign key.
     const names = [...elements, ...listNodeFields(statement.fields.indexIncludingParams, 'IndexElem')].map(
         ({ name, expr }) => name ?? getExpressionName(expr),
     );
