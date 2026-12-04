@@ -3,9 +3,11 @@ import { getRequired } from '#cli/system/tables.ts';
 import type { ScopeSettings } from '#cli/types/settings.ts';
 import { getLimit, getTable } from '#cli/settings/tables.ts';
 import { LIMIT_RULES_BY_CHECK } from '#cli/manifests/limits.ts';
+import { ASTRO_SCRIPT_FILES } from '#cli/config/configurations/shared.ts';
 import { ESLINT_CHECK } from '#cli/config/configurations/javascript/eslint.ts';
-import { ESLINT_LIMIT_OPTIONS } from '#cli/config/configurations/javascript/blocks.ts';
+import { ASTRO_EXTENSION, COMPONENT_EXTENSION } from '#cli/config/parsers/code.ts';
 import { buildScopeOverrideBlocks } from '#cli/configurations/language/javascript/eslint/scopes.ts';
+import { COMPONENT_OFF_RULES, ESLINT_LIMIT_OPTIONS } from '#cli/config/configurations/javascript/blocks.ts';
 import type { EslintRuleBlock, PlannedEslintFile, EslintLanguageRules } from '#cli/types/configurations/javascript.ts';
 
 import {
@@ -52,15 +54,16 @@ keeps the earlier blocks' other rules for the same files.
 
 @returns up to two blocks for each scope with its own limits: one for its code files and one for its JavaScript files.
 The JavaScript block also restates each rule that the code block changes, because the code block reaches JavaScript
-files too.
+files too. A last block turns max-lines off in the component files, after every block that sets it.
 */
 export function buildLimitRuleBlocks(
-    planned: Pick<PlannedEslintFile, 'session' | 'scope' | 'nodeFiles'>,
+    planned: Pick<PlannedEslintFile, 'session' | 'scope' | 'nodeFiles' | 'eslintFiles'>,
 ): EslintRuleBlock[] {
     const { session, nodeFiles } = planned;
     const repositorySettings = session.settings;
     if (repositorySettings.level !== 'all') return [];
-    return buildScopeOverrideBlocks(session.scopes, {
+    const components = planned.eslintFiles.code.filter((pattern) => COMPONENT_EXTENSION.test(pattern));
+    const scopeBlocks = buildScopeOverrideBlocks(session.scopes, {
         base: planned.scope,
         read: ({ settings }) => buildScopeLimitRules(settings),
         build: ({ scope, parent, value }) => {
@@ -79,4 +82,8 @@ export function buildLimitRuleBlocks(
             ].filter((block) => Object.keys(block.rules).length > 0);
         },
     });
+    if (components.length === 0) return scopeBlocks;
+    const astroScripts = components.some((pattern) => pattern.endsWith(ASTRO_EXTENSION)) ? ASTRO_SCRIPT_FILES : [];
+    const componentFiles = splitGlobs([...components, ...astroScripts]);
+    return [...scopeBlocks, { scopePath: '', ...componentFiles, rules: COMPONENT_OFF_RULES }];
 }

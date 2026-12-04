@@ -44,8 +44,11 @@ test('long files checks authored covered languages and leaves generated, vendore
     ]);
 });
 
-test.each([...CODE_LINE_CASES])(
-    '$file has $count code lines, without its blank and comment-only lines',
+test.each([
+    ...CODE_LINE_CASES.map((sample) => ({ ...sample, lineEnd: 'LF' })),
+    ...CODE_LINE_CASES.map((sample) => ({ ...sample, lineEnd: 'CRLF', text: sample.text.replaceAll('\n', '\r\n') })),
+])(
+    '$file with $lineEnd line ends has $count code lines, without its blank and comment-only lines',
     async ({ language, file, text, count }) => {
         await using sandbox = await createGitSandbox({
             'gspot.toml': buildSandboxSettings([language], {
@@ -54,7 +57,7 @@ test.each([...CODE_LINE_CASES])(
             }),
             [file]: text,
         });
-        const message = `This file has ${String(count)} code lines, over the limit of ${String(count - 1)}.`;
+        const message = `This file has ${String(count)} code lines, over the limit of ${String(count - 1)} in limits.${language}.max_file_lines.`;
         expect(await runSandboxCheck(sandbox.path, 'structure/long-files')).toMatchObject([
             { file, rule: 'file-lines', message },
         ]);

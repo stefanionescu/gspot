@@ -223,6 +223,9 @@ export const TYPESCRIPT_EXTENSION_MAP = [
 ] as const;
 
 // limits block
+// structure/long-files counts the lines of a whole component, so max-lines stays off in a component file and in the
+// scripts that the Astro processor splits out of one.
+export const COMPONENT_OFF_RULES = { 'max-lines': 'off' } as const;
 export const ESLINT_LIMIT_OPTIONS: Readonly<Record<string, Readonly<Record<string, boolean | string>>>> = {
     'max-lines': { skipBlankLines: true, skipComments: true },
     'max-lines-per-function': { skipBlankLines: true, skipComments: true, IIFEs: true },

@@ -10,7 +10,9 @@ import {
     buildEnvironmentRuleBlocks,
 } from '#cli/configurations/language/javascript/eslint/blocks/structure.ts';
 
-function buildSettingsBlocks(planned: Pick<PlannedEslintFile, 'session' | 'scope' | 'nodeFiles'>): EslintRuleBlock[] {
+function buildSettingsBlocks(
+    planned: Pick<PlannedEslintFile, 'session' | 'scope' | 'nodeFiles' | 'eslintFiles'>,
+): EslintRuleBlock[] {
     const { session } = planned;
     const ignored = session.settings.ignore.flatMap((ignore): EslintRuleBlock[] =>
         ignore.rule === undefined || ignore.check !== ESLINT_CHECK

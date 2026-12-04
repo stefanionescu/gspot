@@ -160,23 +160,6 @@ async function parseGrammarComments(
         .map((node) => buildComment(text, node.startIndex, node.endIndex, node.startPosition.row + 1));
 }
 
-/**
-Replace comments with spaces while preserving source offsets and line breaks.
-*/
-async function maskGrammarComments(grammar: GrammarName | 'sql', text: string, cache: ParseCache): Promise<string> {
-    const ranges: TextRange[] = [];
-    if (grammar === 'sql') {
-        ranges.push(
-            ...[...listSqlTokens(text)].filter((token) => ['line-comment', 'block-comment'].includes(token.kind)),
-        );
-    } else {
-        using tree = await parseSource(grammar, text, cache);
-        const comments = tree.rootNode.descendantsOfType([...COMMENT_NODES]);
-        for (const node of comments) ranges.push({ start: node.startIndex, end: node.endIndex });
-    }
-    return replaceRanges(text, blankText(text), ranges);
-}
-
 async function parseMdxComments(text: string, cache?: ParseCache): Promise<SourceComment[]> {
     let masked = text;
     const ranges: TextRange[] = [];
@@ -228,7 +211,21 @@ export async function parseComments(
     return parser === undefined ? [] : dropOverlappingComments(await parser(text, path, cache));
 }
 
+/**
+Count the lines that hold more than a blank once the ranges are blanked out. The ranges overlap none of each other.
+*/
+export function countLinesOutside(text: string, ranges: readonly TextRange[]): number {
+    const sorted = ranges.toSorted((left, right) => left.start - right.start);
+    return replaceRanges(text, blankText(text), sorted)
+        .split('\n')
+        .filter((line) => line.trim() !== '').length;
+}
+
+/**
+Count the code lines of a piece of one language, such as a function body: the lines that hold more than a blank or a
+comment.
+*/
 export async function countCodeLines(text: string, grammar: GrammarName | 'sql', cache: ParseCache): Promise<number> {
-    const code = await maskGrammarComments(grammar, text, cache);
-    return code.split('\n').filter((line) => line.trim() !== '').length;
+    const comments = grammar === 'sql' ? parseSqlComments(text) : await parseGrammarComments(grammar, text, { cache });
+    return countLinesOutside(text, comments);
 }

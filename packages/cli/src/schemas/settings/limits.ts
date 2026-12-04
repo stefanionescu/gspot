@@ -19,7 +19,8 @@ function addLimitLanguages<Fields extends Record<string, z.ZodType>>(fields: Fie
 export const limitFields = addLimitLanguages({
     max_file_lines: allowReasonedValue(nonnegativeIntegerSchema, {
         configurations: ['sql', 'structure'],
-        description: 'The most lines one file may have, not counting blank lines and comment-only lines.',
+        description:
+            'The most lines one file may have, not counting blank lines and comment-only lines. In a JSX or TSX file, a line that holds only `{/* */}` counts as code. In Vue, Svelte, and Astro markup, a comment inside an expression such as `{ }` or `{{ }}` counts as code. In Astro markup, a `{/* */}` that holds only a comment counts as a comment. A comment opener inside a string or an attribute value can hide the lines up to the next closer.',
         language_defaults: { sql: 2000, bash: 140 },
         default: 300,
     }),

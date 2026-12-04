@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { buildEslint, readEslintRules, listLintFindings } from '#tests/setup/eslint/lint.ts';
 import { COMMENTED_MODULE_CASE } from '#tests/config/configurations/language/javascript/blocks.ts';
 
 test('a JavaScript file takes the JavaScript limits, and a TypeScript file the TypeScript ones', async () => {
@@ -105,4 +105,37 @@ test('max-lines counts no blank line and no comment-only line of a JavaScript or
     expect(await listLintFindings(eslint, sandbox.path, files, ['max-lines'])).toStrictEqual(
         COMMENTED_MODULE_CASE.findings,
     );
+});
+
+test('max-lines stays off in a component and in the scripts that Astro splits out of one', async () => {
+    await using sandbox = await testdir({
+        'gspot.toml': buildSandboxSettings(['typescript', 'vue', 'astro'], { level: 'all' }),
+        'package.json': '{"private":true,"type":"module"}',
+        'App.vue': '<template><p>Hello</p></template>\n',
+        'Page.astro': '<p>Hello</p>\n',
+        'main.ts': 'export const value = 1;\n',
+    });
+    const files = ['App.vue', 'Page.astro', 'Page.astro/0_0.ts', 'main.ts'];
+    const rules = await readEslintRules(await buildEslint(sandbox.path), files);
+    expect(Object.fromEntries(files.map((file) => [file, rules[file]?.['max-lines']?.[0]]))).toStrictEqual({
+        'App.vue': 0,
+        'Page.astro': 0,
+        'Page.astro/0_0.ts': 0,
+        'main.ts': 2,
+    });
+});
+
+test('max-lines stays on in a folder named like an Astro file when the repository lints no Astro file', async () => {
+    await using sandbox = await testdir({
+        'gspot.toml': buildSandboxSettings(['typescript', 'vue'], { level: 'all' }),
+        'package.json': '{"private":true,"type":"module"}',
+        'App.vue': '<template><p>Hello</p></template>\n',
+        'pages.astro/main.ts': 'export const value = 1;\n',
+    });
+    const files = ['App.vue', 'pages.astro/main.ts'];
+    const rules = await readEslintRules(await buildEslint(sandbox.path), files);
+    expect(Object.fromEntries(files.map((file) => [file, rules[file]?.['max-lines']?.[0]]))).toStrictEqual({
+        'App.vue': 0,
+        'pages.astro/main.ts': 2,
+    });
 });

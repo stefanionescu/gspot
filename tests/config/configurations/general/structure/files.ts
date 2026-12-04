@@ -49,7 +49,7 @@ export const ROUTE_FILE_CASES = [
 ] as const;
 
 // long files
-// Each sample holds blank lines, comment-only lines, and comment markers inside strings, which count as code.
+// The samples hold blank lines, comment-only lines, and comment markers inside strings, which count as code.
 export const CODE_LINE_CASES = [
     {
         language: 'python',
@@ -96,6 +96,131 @@ echo "# not a comment"
 printf '%s\n' done
 `,
         count: 2,
+    },
+    {
+        language: 'typescript',
+        file: 'Page.astro',
+        text: `---
+// A front matter comment.
+const title = 'Page';
+---
+<!-- A markup comment. -->
+<h1 title="<!-- not a comment -->">{title}</h1>
+{/* An expression comment. */}
+
+<style lang="scss">
+$x: 1;
+// After a variable.
+@use "sass:math";
+// After a use rule.
+@mixin bold { font-weight: bold; }
+// After a mixin.
+/* A block comment. */
+.icon { background: url(//cdn.example.com/icon.png); }
+.note::before { content: "// x"; }
+</style>
+`,
+        count: 11,
+    },
+    {
+        language: 'typescript',
+        file: 'Note.vue',
+        text: `<template>
+  <!-- A template comment. -->
+  <p class="note">{{ message }}</p>
+</template>
+
+<script setup lang="ts">
+// A script comment.
+const message = '// not a comment';
+/* A block
+   comment. */
+</script>
+
+<style scoped lang="scss">
+// A style comment.
+.note::after { content: "/* not a comment */"; }
+</style>
+`,
+        count: 9,
+    },
+    {
+        language: 'typescript',
+        file: 'Quoted.vue',
+        text: `<template>
+  <p title="<!--
+line two
+-->">Text.</p>
+</template>
+<style>
+a { content: "/*"; }
+b { color: red; }
+c { content: "*/"; }
+</style>
+`,
+        count: 10,
+    },
+    {
+        language: 'typescript',
+        file: 'Count.astro',
+        text: `---
+const count = 1;
+---
+<p>{/* the count */ count}</p>
+<div class="a">text</div>
+<span>more</span>
+<p>{/* other */}</p>
+`,
+        count: 7,
+    },
+    {
+        language: 'typescript',
+        file: 'Count.svelte',
+        text: `<script>
+  const count = 1;
+</script>
+<p>{/* the count */ count}</p>
+<div class="a">text</div>
+<span>more</span>
+<p>{/* other */}</p>
+`,
+        count: 7,
+    },
+    {
+        language: 'typescript',
+        file: 'Nested.astro',
+        text: `---
+const a = 1;
+---
+{/*
+  <!-- old markup -->
+  <p>gone</p>
+*/}
+<p>{a}</p>
+`,
+        count: 4,
+    },
+    {
+        language: 'typescript',
+        file: 'Inline.astro',
+        text: `---
+const a = 1;
+---
+{/* <!-- x --> */}
+<p>{a}</p>
+<p>b</p>
+`,
+        count: 5,
+    },
+    {
+        language: 'typescript',
+        file: 'App.VUE',
+        text: `<template>
+  <!-- A template comment. -->
+  <p>Text.</p>
+</template>
+`,
+        count: 3,
     },
 ] as const;
 export const LONG_JAVASCRIPT_FILE = `export const values = [
