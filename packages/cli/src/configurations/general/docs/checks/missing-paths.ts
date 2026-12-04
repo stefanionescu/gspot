@@ -23,7 +23,7 @@ import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { listExecutableNames } from '#cli/system/processes/programs.ts';
 import { buildGitignoreMatcher } from '#cli/repository/files/gitignore.ts';
 import { getScalarSetting } from '#cli/engine/run/tool-runs/placeholders.ts';
-import { listWorkspaceFolders } from '#cli/repository/projects/workspaces.ts';
+import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
 import type { PathIndex, TaskNames } from '#cli/types/configurations/general.ts';
 import { includeParentFolders, listEnclosingFolders } from '#cli/system/paths.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
@@ -157,7 +157,7 @@ function readTaskNames(session: Session, scopePath: string): TaskNames {
         const found = readPackageJson(session.cache, posix.join(path, PACKAGE_JSON));
         if (found === undefined) continue;
         scripts = found.scripts === undefined ? [] : Object.keys(found.scripts);
-        packages = [path, ...(path === '' ? listWorkspaceFolders(session.root) : [])];
+        packages = [path, ...(path === '' ? listWorkspaceMembers(session.root) : [])];
         break;
     }
     return {

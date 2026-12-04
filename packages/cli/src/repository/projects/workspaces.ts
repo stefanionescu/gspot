@@ -127,7 +127,7 @@ export function listWorkspaceSources(cache: RunCache, scopePath: string, files: 
     if (packageJsonPath === undefined) return [];
     return remember(cache, WORKSPACE_SOURCES, JSON.stringify([root, packageJsonPath]), () => {
         const projectRoot = extractParentFolder(packageJsonPath);
-        const ordered = [...new Set([projectRoot, ...listWorkspaceFolders(root)])].toSorted(
+        const ordered = [...new Set([projectRoot, ...listWorkspaceMembers(root)])].toSorted(
             (left, right) => right.length - left.length,
         );
         const packages = new Map(ordered.map((path) => [path, readPackageJson(root, posix.join(path, PACKAGE_JSON))]));
@@ -163,7 +163,7 @@ export function listWorkspaceSources(cache: RunCache, scopePath: string, files: 
     });
 }
 
-export function listWorkspaceFolders(root: string): string[] {
+export function listWorkspaceMembers(root: string): string[] {
     const packages = listWorkspacePackages(root);
     for (const found of packages)
         if (findContainedPath(root, found) === undefined)

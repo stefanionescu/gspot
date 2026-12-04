@@ -7,7 +7,7 @@ import { captureRejection } from '#tests/setup/matchers.ts';
 import { WORKSPACE_FILE_CASES } from '#tests/config/repository.ts';
 import { UNCLOSED_PACKAGES } from '#tests/config/setup/languages.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { listWorkspaceFolders } from '#cli/repository/projects/workspaces.ts';
+import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
 
 const INACTIVE_LERNA_FILES = {
     'package.json': '{}',
@@ -36,7 +36,7 @@ test.each([...WORKSPACE_FILE_CASES])('each workspace file lists its package fold
         'packages/lint/package.json': '{"devDependencies":{"eslint":"10.0.0"}}',
     });
 
-    expect(listWorkspaceFolders(sandbox.path).toSorted(compareText)).toStrictEqual(['packages/api', 'packages/lint']);
+    expect(listWorkspaceMembers(sandbox.path).toSorted(compareText)).toStrictEqual(['packages/api', 'packages/lint']);
 });
 
 test('workspace detection stays inside the folder', async () => {
@@ -44,10 +44,10 @@ test('workspace detection stays inside the folder', async () => {
 
     for (const folder of ['child', 'empty']) {
         const root = join(sandbox.path, folder);
-        expect(listWorkspaceFolders(root)).toStrictEqual([]);
+        expect(listWorkspaceMembers(root)).toStrictEqual([]);
     }
     await writeFile(join(sandbox.path, 'pnpm-workspace.yaml'), UNCLOSED_PACKAGES);
-    expect(listWorkspaceFolders(join(sandbox.path, 'empty'))).toStrictEqual([]);
+    expect(listWorkspaceMembers(join(sandbox.path, 'empty'))).toStrictEqual([]);
 });
 
 test.each([...OUTSIDE_WORKSPACE_FILES])(
@@ -63,7 +63,7 @@ test.each([...OUTSIDE_WORKSPACE_FILES])(
 
         const root = join(sandbox.path, 'project');
         await symlink('../../outside', join(root, 'packages/linked'), 'dir');
-        const refusal = await captureRejection(Promise.try(() => listWorkspaceFolders(root)));
+        const refusal = await captureRejection(Promise.try(() => listWorkspaceMembers(root)));
         expect(refusal).toMatchObject({ name: 'GspotError', code: 'filesystem' });
         expect(refusal.message).toContain(join(escaped));
     },
@@ -77,7 +77,7 @@ test('a workspace package.json that starts with a byte order mark stays a worksp
         'packages/plain/package.json': '{"name":"plain"}',
     });
 
-    expect(listWorkspaceFolders(sandbox.path)).toStrictEqual(['packages/marked', 'packages/plain']);
+    expect(listWorkspaceMembers(sandbox.path)).toStrictEqual(['packages/marked', 'packages/plain']);
 });
 
 test('a ** workspace pattern leaves out .gspot', async () => {
@@ -87,19 +87,19 @@ test('a ** workspace pattern leaves out .gspot', async () => {
         '.gspot/package.json': '{"name":"private-tools"}',
     });
 
-    expect(listWorkspaceFolders(sandbox.path)).toStrictEqual(['packages/app']);
+    expect(listWorkspaceMembers(sandbox.path)).toStrictEqual(['packages/app']);
 });
 
 test('workspace detection does not parse an unused lower-priority file', async () => {
     await using sandbox = await testdir(INACTIVE_LERNA_FILES);
 
-    expect(listWorkspaceFolders(sandbox.path)).toStrictEqual(['packages/app']);
+    expect(listWorkspaceMembers(sandbox.path)).toStrictEqual(['packages/app']);
 });
 
 test('an invalid pnpm-workspace.yaml is a GspotError that names the file', async () => {
     await using sandbox = await testdir({ 'package.json': '{}', 'pnpm-workspace.yaml': '{' });
 
-    const invalid = await captureRejection(Promise.try(() => listWorkspaceFolders(sandbox.path)));
+    const invalid = await captureRejection(Promise.try(() => listWorkspaceMembers(sandbox.path)));
     expect(invalid).toMatchObject({ name: 'GspotError', code: 'filesystem', cause: expect.any(Error) as Error });
     expect(invalid.message).toContain('pnpm-workspace.yaml');
 });
@@ -107,6 +107,6 @@ test('an invalid pnpm-workspace.yaml is a GspotError that names the file', async
 test('a pnpm-workspace.yaml that cannot be read as a file keeps its read error', async () => {
     await using sandbox = await testdir({ 'package.json': '{}', 'pnpm-workspace.yaml/.keep': '' });
 
-    const unreadable = await captureRejection(Promise.try(() => listWorkspaceFolders(sandbox.path)));
+    const unreadable = await captureRejection(Promise.try(() => listWorkspaceMembers(sandbox.path)));
     expect(unreadable).toMatchObject({ code: 'EISDIR' });
 });

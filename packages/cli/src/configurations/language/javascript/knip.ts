@@ -11,7 +11,7 @@ import { joinScopeSelector } from '#cli/settings/values/paths.ts';
 import { splitIdentity } from '#cli/parsers/projects/lockfiles.ts';
 import { listApplicableTables } from '#cli/settings/values/written.ts';
 import { JAVASCRIPT_CONFIGURATION } from '#cli/config/settings/detected.ts';
-import { listWorkspaceFolders } from '#cli/repository/projects/workspaces.ts';
+import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
 import { MISE_TASK_FOLDERS, COMMAND_SEPARATORS } from '#cli/config/repository/setup.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { convertToGlobs, listPlannedIgnoreSections } from '#cli/configurations/ignores.ts';
@@ -59,7 +59,7 @@ function selectEntryFiles(settings: Settings, scopes: Scope[], scopePath: string
 
 function buildWorkspaces(root: string, settings: Settings, scopes: Scope[]) {
     const selected = listJavascriptScopes(scopes);
-    const paths = [...new Set(['', ...listWorkspaceFolders(root)])];
+    const paths = [...new Set(['', ...listWorkspaceMembers(root)])];
     return Object.fromEntries(
         paths.map((path) => {
             const workspace = selected.find((each) => each.path === path);

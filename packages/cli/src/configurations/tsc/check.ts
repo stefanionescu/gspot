@@ -12,7 +12,7 @@ import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
-import { listWorkspaceFolders } from '#cli/repository/projects/workspaces.ts';
+import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
 import type { CheckCode, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
 import { listCompilerFiles, writeReferenceProjects } from '#cli/configurations/tsc/references.ts';
 import { QUOTED_MODULE, TYPESCRIPT_TAG, MISSING_MODULE_RULE } from '#cli/config/configurations/shared.ts';
@@ -22,7 +22,7 @@ function addUnbuiltPackageNote(session: CheckSession, result: CheckResult): Chec
         rule === MISSING_MODULE_RULE ? (QUOTED_MODULE.exec(message)?.groups?.['name'] ?? []) : [],
     );
     if (missing.length === 0) return result;
-    const packages = listWorkspaceFolders(session.root).flatMap(
+    const packages = listWorkspaceMembers(session.root).flatMap(
         (folder) => readPackageJson(session.root, join(folder, PACKAGE_JSON))?.name ?? [],
     );
     const name = packages.find((each) => missing.some((module) => module === each || module.startsWith(`${each}/`)));

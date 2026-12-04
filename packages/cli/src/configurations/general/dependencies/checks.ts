@@ -14,7 +14,7 @@ import { MISE_FILES } from '#cli/config/configurations/general.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { getMiseToolVersion } from '#cli/repository/projects/pin.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
-import { listWorkspaceFolders } from '#cli/repository/projects/workspaces.ts';
+import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
 import { findWrittenPackageManager } from '#cli/repository/projects/package-manager.ts';
 import { readPackageJson, listAllDependencies, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 
@@ -231,7 +231,7 @@ function checkStaleLockfile(session: Session, planned: PlannedCheck): CheckFindi
         ),
     ).get(relative);
     if (locked === undefined) {
-        if (relative !== '' && !listWorkspaceFolders(join(session.root, found.base)).includes(relative)) return [];
+        if (relative !== '' && !listWorkspaceMembers(join(session.root, found.base)).includes(relative)) return [];
         locked = new Map();
     }
     const command = LOCKFILE_UPDATE_COMMANDS[found.lockfile];

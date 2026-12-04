@@ -12,7 +12,7 @@ import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { listConfigurationsOffering } from '#cli/settings/available.ts';
 import { formatUnknownSetting } from '#cli/settings/validation/keys.ts';
 import { addPluginExtensions } from '#cli/repository/files/selection.ts';
-import { listWorkspaceFolders } from '#cli/repository/projects/workspaces.ts';
+import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
 import { getConfigPath, selectPointerPath } from '#cli/engine/run/tool-runs/configs.ts';
 import type { CommandLine, Substitutions, CommandArgument } from '#cli/types/engine/tool-runs.ts';
 
@@ -84,7 +84,7 @@ function expandArgument(
     const workspace = WORKSPACE_PLACEHOLDER.exec(argument)?.[1];
     if (workspace !== undefined)
         return substitutions.scopePath !== '' &&
-            listWorkspaceFolders(substitutions.root).includes(substitutions.scopePath)
+            listWorkspaceMembers(substitutions.root).includes(substitutions.scopePath)
             ? [workspace, substitutions.scopePath]
             : [];
     return [replacePlaceholders(session, planned, argument, substitutions)];
@@ -137,7 +137,7 @@ export function isPackageFolderRun(root: string, planned: PlannedCheck): boolean
         return false;
     return (
         statSync(join(root, scopePath, PACKAGE_JSON), { throwIfNoEntry: false }) !== undefined &&
-        !listWorkspaceFolders(root).includes(scopePath)
+        !listWorkspaceMembers(root).includes(scopePath)
     );
 }
 
