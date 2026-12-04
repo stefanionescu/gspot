@@ -2,7 +2,7 @@ import { getRequired } from '#cli/system/tables.ts';
 import { RECORD_FIELDS } from '#cli/settings/lookup.ts';
 import { joinSettingPaths } from '#cli/settings/values/paths.ts';
 import { isWeakening } from '#cli/settings/validation/reasons.ts';
-import { SETTINGS_BY_CONFIGURATION } from '#cli/settings/available.ts';
+import { listConfigurationsOffering } from '#cli/settings/available.ts';
 import { formatUnselectedConfiguration } from '#cli/manifests/select.ts';
 import { findSetting, findSettingDefault } from '#cli/settings/values/inherit.ts';
 import { formatCodeList, formatNameList, selectSimilarNames } from '#cli/system/text/messages.ts';
@@ -151,12 +151,7 @@ export function formatUnknownSetting(
     if (descendants.length > 0)
         return `${key} is a table. Name one of its settings, such as ${descendants[0] as string}. The settings are ${formatCodeList(descendants)}.`;
     const table = `${key.split('.', 1)[0] as string}.`;
-    const owners = offered.values().some((name) => name.startsWith(table))
-        ? []
-        : SETTINGS_BY_CONFIGURATION.entries()
-              .filter(([, settings]) => settings.some((setting) => setting.name === key))
-              .map(([name]) => name)
-              .toArray();
+    const owners = offered.values().some((name) => name.startsWith(table)) ? [] : listConfigurationsOffering(key);
     if (owners.length === 1) return formatUnselectedConfiguration(key, String(owners[0]));
     if (owners.length > 1)
         return `${key} belongs to ${formatNameList(owners)}, and no scope selects any of them. Run gspot add with the one that this repository uses.`;

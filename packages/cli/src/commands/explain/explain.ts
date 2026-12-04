@@ -11,14 +11,14 @@ import { explainLintRule } from '#cli/commands/explain/rule.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { explainSetting } from '#cli/commands/explain/setting.ts';
 import { formatSimilarNames } from '#cli/system/text/messages.ts';
-import { SETTINGS_BY_CONFIGURATION } from '#cli/settings/available.ts';
+import { listConfigurationsOffering } from '#cli/settings/available.ts';
 import { formatUnknownSetting } from '#cli/settings/validation/keys.ts';
 import { listInheritedSettings } from '#cli/settings/values/inherit.ts';
 import type { Explanation, CommandDefinition } from '#cli/types/commands.ts';
 import { explainConfiguration } from '#cli/commands/explain/configuration.ts';
 
 function formatUnknownSubject(session: Session | undefined, subject: string): string {
-    if (SETTINGS_BY_CONFIGURATION.values().some((settings) => settings.some(({ name }) => name === subject)))
+    if (listConfigurationsOffering(subject).length > 0)
         return formatUnknownSetting(subject, { available: [], offered: new Set() });
     const subjects = [
         ...listCheckIds(session === undefined ? [] : Object.values(session.settings.commandChecks)),

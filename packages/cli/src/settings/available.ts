@@ -146,3 +146,10 @@ export function buildAvailableSettings(configurations: Configuration[], level: L
 }
 
 export const SETTINGS_BY_CONFIGURATION = buildSettingsByConfiguration();
+
+export function listConfigurationsOffering(setting: string): string[] {
+    return SETTINGS_BY_CONFIGURATION.entries()
+        .filter(([, settings]) => settings.some(({ name }) => name === setting))
+        .map(([name]) => name)
+        .toArray();
+}
