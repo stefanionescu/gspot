@@ -159,9 +159,7 @@ export const RUFF_ANY_PREFIX = '[A-Z]+';
 export const RULE_PRINT_FLAG = '--print-config';
 
 // format settings
-export const EDITORCONFIG_COMMENT = /^\s*[#;]/u;
 export const EDITORCONFIG_FILE = '.editorconfig';
-export const EDITORCONFIG_SECTION = /^\s*\[(.+)\]\s*$/u;
 export const FORMATTER_DEFAULTS = [
     {
         tag: 'python',

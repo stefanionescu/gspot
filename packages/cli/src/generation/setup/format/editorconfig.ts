@@ -1,10 +1,10 @@
-import { LINE_BREAK } from '#cli/config/system.ts';
 import { findText } from '#cli/system/files/reads.ts';
+import type { PrettierOptions } from '#cli/types/generation.ts';
 import { DIGITS_ONLY } from '#cli/config/configurations/naming.ts';
 import { prettierOptionsSchema } from '#cli/schemas/generation.ts';
+import { EDITORCONFIG_FILE } from '#cli/config/generation/setup.ts';
+import { parseEditorconfigSections } from '#cli/parsers/formats/ini.ts';
 import { EDITORCONFIG_FIXED_SECTIONS } from '#cli/config/configurations/general.ts';
-import type { PrettierOptions, EditorconfigSection } from '#cli/types/generation.ts';
-import { EDITORCONFIG_FILE, EDITORCONFIG_COMMENT, EDITORCONFIG_SECTION } from '#cli/config/generation/setup.ts';
 
 function listLineSettings(files: string, fields: Record<string, string>): string[] {
     const sections: Readonly<Record<string, object>> = EDITORCONFIG_FIXED_SECTIONS;
@@ -30,24 +30,6 @@ function parseEditorSection(files: string, fields: Record<string, string>): Pret
     if (quotes === 'single' || quotes === 'double') options['singleQuote'] = quotes === 'single';
     const parsed = prettierOptionsSchema.parse(options);
     return { ...parsed, dropped: [...parsed.dropped, ...listLineSettings(files, fields)] };
-}
-
-function parseEditorconfigSections(text: string): EditorconfigSection[] {
-    const sections: EditorconfigSection[] = [];
-    let fields: Record<string, string> | undefined;
-    for (const line of text.split(LINE_BREAK)) {
-        if (EDITORCONFIG_COMMENT.test(line)) continue;
-        const section = EDITORCONFIG_SECTION.exec(line);
-        if (section !== null) {
-            const files = section[1] as string;
-            fields = {};
-            sections.push({ files, fields });
-            continue;
-        }
-        const equal = line.indexOf('=');
-        if (fields !== undefined && equal !== -1) fields[line.slice(0, equal).trim()] = line.slice(equal + 1).trim();
-    }
-    return sections;
 }
 
 export function readEditorconfig(folder: string): PrettierOptions | null {

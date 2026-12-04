@@ -1,3 +1,7 @@
+// ini
+export const EDITORCONFIG_COMMENT = /^\s*[#;]/u;
+export const EDITORCONFIG_SECTION = /^\s*\[(.+)\]\s*$/u;
+
 // json
 export const JSONC_OPTIONS = { allowTrailingComma: true } as const;
 

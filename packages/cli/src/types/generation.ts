@@ -277,8 +277,6 @@ export type WrittenTable = { scopePath: string; table: TomlTable; availableSetti
 // `writtenTable` is the table that a value sits in, among the `tables` of the settings file.
 export type WrittenTables = { writtenTable: WrittenTable; tables: WrittenTable[]; settings: Settings };
 
-export type EditorconfigSection = { files: string; fields: Record<string, string> };
-
 export type Template = {
     file: string;
     text: string;

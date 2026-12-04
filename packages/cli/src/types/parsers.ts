@@ -221,6 +221,8 @@ export type EditableFile = {
 
 export type SwiftModule = { name: string; files: string[] };
 
+export type EditorconfigSection = { files: string; fields: Record<string, string> };
+
 export type CodeFence = { language: string; attributes: string; body: string; startLine: number; endLine: number };
 
 export type PositionedYaml = {
