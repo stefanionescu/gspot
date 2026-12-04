@@ -4,11 +4,11 @@ import { symlink } from 'node:fs/promises';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { isActive, planChecks } from '#cli/engine/plan/checks.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { listCheckedFiles, isAcceptedFinding } from '#cli/engine/plan/files.ts';
 import { TSC_PUSH_OPTIONS, PROJECT_PATH_IGNORES, TYPESCRIPT_SCOPES_SETTINGS } from '#tests/config/engine/plan.ts';
 
 test("a file named on the command line runs its scope's project check on every file of the scope", async () => {
@@ -160,4 +160,13 @@ test('oversized and invalid UTF-8 files stay out of the planned files of a tool'
     expect(paths).toContain('small.md');
     expect(paths).not.toContain('large.md');
     expect(paths).not.toContain('latin1.md');
+});
+
+test('an ignore that names a fingerprint accepts that finding and not a sibling with the same check, rule, and file', () => {
+    const records = [
+        { check: 'supabase/storage-policies', rule: 'storage.buckets.shows', reason: 'Posters are public.' },
+    ];
+    const finding = { check: 'supabase/storage-policies', file: 'supabase/config.toml', rule: 'bucket-policy' };
+    expect(isAcceptedFinding(records, { ...finding, fingerprint: 'storage.buckets.shows' })).toBe(true);
+    expect(isAcceptedFinding(records, { ...finding, fingerprint: 'storage.buckets.avatars' })).toBe(false);
 });

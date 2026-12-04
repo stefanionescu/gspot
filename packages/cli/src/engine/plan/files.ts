@@ -1,12 +1,13 @@
 import { isUtf8 } from 'node:buffer';
-import type { Scope } from '#cli/types/settings.ts';
 import type { Check } from '#cli/types/manifests.ts';
 import { readBytes } from '#cli/system/files/reads.ts';
+import type { Finding } from '#cli/types/engine/run.ts';
 import { BYTES_PER_KILOBYTE } from '#cli/config/system.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { getTable, listIgnores } from '#cli/settings/tables.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
+import type { Scope, IgnoreRecord } from '#cli/types/settings.ts';
 import type { ScopeCheck, SessionBase } from '#cli/types/tools.ts';
 import { isRepositoryRun, isRootOnlyCheck } from '#cli/manifests/checks.ts';
 import { SYMLINK_MODE, SETTINGS_FILE } from '#cli/config/repository/files.ts';
@@ -143,6 +144,22 @@ function addNarrowedLinks(
 
 export function getMaxFileBytes(scopes: Scope[], path: string): number {
     return getTable(selectScope(path, scopes).settings, 'repository').max_file_kilobytes * BYTES_PER_KILOBYTE;
+}
+
+/**
+Tell whether an [[ignore]] record accepts a finding: a record that names its check or no check, its rule, its
+fingerprint, or no rule, and a path of its file or no path.
+*/
+export function isAcceptedFinding(
+    records: readonly IgnoreRecord[],
+    finding: Pick<Finding, 'check' | 'file' | 'rule' | 'fingerprint'>,
+): boolean {
+    return records.some((record) => {
+        const isOtherFinding =
+            (record.check !== undefined && record.check !== finding.check) ||
+            (record.rule !== undefined && record.rule !== finding.rule && record.rule !== finding.fingerprint);
+        return !isOtherFinding && (record.paths === undefined || buildPathMatcher(record.paths)(finding.file));
+    });
 }
 
 /**
