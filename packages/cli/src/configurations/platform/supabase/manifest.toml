@@ -105,7 +105,7 @@ why = "The project compiler cannot resolve the import map of a function, so only
 
 [[check]]
 command = ["supabase", "gen", "types", "typescript", "--local", "{each:--schema:supabase.schemas}"]
-example = "A types file that differs from the local Supabase schema reports drift. With the local database running, write the output of `supabase gen types typescript --local` to that file."
+example = "A types file that differs from the local Supabase schema reports drift. Apply this commit's migrations to the local database with `supabase migration up`, then write the output of `supabase gen types typescript --local` to that file."
 generator_outputs = [{ stdout = "{setting:supabase.types_file}" }]
 help = "Apply this commit's migrations to the local database with `supabase migration up`, then write the output of `supabase gen types typescript --local` to the file."
 name = "stale-types"
