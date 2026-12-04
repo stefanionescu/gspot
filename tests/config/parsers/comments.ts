@@ -144,6 +144,38 @@ const value = "<!-- marker: Literal sample text. -->";
         [],
     ],
     [
+        'HTML empty comment',
+        'source.html',
+        `<!-->
+<p>Text.</p>
+<!-- marker: Required interface. -->
+`,
+        3,
+        [],
+    ],
+    [
+        'HTML empty comment with a dash',
+        'source.html',
+        `<!--->
+<p>Text.</p>
+<!-- marker: Required interface. -->
+`,
+        3,
+        [],
+    ],
+    [
+        'Vue empty comment with a dash',
+        'source.vue',
+        `<template>
+  <!--->
+  <p>Text.</p>
+  <!-- marker: Required interface. -->
+</template>
+`,
+        4,
+        [],
+    ],
+    [
         'HTML attribute value',
         'source.html',
         `<p data-note="<!-- marker: Literal sample text. -->">Text.</p>
@@ -164,6 +196,15 @@ p::after { content: 'sample text. */'; }
         [],
     ],
 ] as const;
+const EMPTY_COMMENT_COMPONENT = `<!-->
+<script>
+// marker: Script directive.
+</script>
+<style>
+/* marker: Style directive. */
+</style>
+<!-- marker: Markup directive. -->
+`;
 export const COMPONENT_COMMENTS = [
     {
         path: 'Component.vue',
@@ -210,6 +251,9 @@ const sample = "<!-- marker: String text. -->";
 `,
         lines: [2, 6, 8, 11, 13],
     },
+    { path: 'Empty.vue', source: EMPTY_COMMENT_COMPONENT, lines: [3, 6, 8] },
+    { path: 'Empty.svelte', source: EMPTY_COMMENT_COMPONENT, lines: [3, 6, 8] },
+    { path: 'Empty.astro', source: EMPTY_COMMENT_COMPONENT, lines: [3, 6, 8] },
 ] as const;
 export const OVERLAPPING_COMMENTS = [
     {
@@ -229,6 +273,7 @@ export const OVERLAPPING_COMMENTS = [
         lines: [1],
     },
 ] as const;
+export const QUOTED_EMPTY_COMMENTS = '<p title="<!-->">a</p>\n<script>const s = "<!-->";</script>\n';
 
 // python docstrings
 export const DOCSTRING_CASES = [

@@ -3,7 +3,13 @@ import { matchFields } from '#tests/setup/matchers.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { URL_MARKUP_CASES, SCRIPT_TYPE_CASES, INLINE_SCRIPT_PAGE } from '#tests/config/configurations/language/html.ts';
+
+import {
+    URL_MARKUP_CASES,
+    SCRIPT_TYPE_CASES,
+    INLINE_SCRIPT_PAGE,
+    CONDITIONAL_SCRIPT_PAGE,
+} from '#tests/config/configurations/language/html.ts';
 
 test.each([...SCRIPT_TYPE_CASES])(
     'html/inline-scripts treats type "$type" like the browser',
@@ -64,6 +70,16 @@ test('html/inline-scripts reports an executable inline script and an event handl
             },
         ],
     );
+});
+
+test('html/inline-scripts reads the markup around a downlevel-revealed conditional comment and an empty comment', async () => {
+    const { path, source, findings } = CONDITIONAL_SCRIPT_PAGE;
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['html'], { level: 'all' }),
+        [path]: source,
+    });
+    const found = await runSandboxCheck(sandbox.path, 'html/inline-scripts');
+    expect(found.map(({ line, rule }) => ({ line, rule }))).toStrictEqual([...findings]);
 });
 
 test('prototype property tag names with data URLs do not crash the check', async () => {

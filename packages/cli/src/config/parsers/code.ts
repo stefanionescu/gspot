@@ -66,7 +66,13 @@ export const BLOCK_COMMENT_END = /\*\/\s*$/u;
 export const COMMENT_EXPRESSION = /\{\/\*(?:(?!\*\/)[\s\S])*\*\/\}/gu;
 export const COMMENT_NODES = ['comment', 'multiline_comment'] as const;
 export const HTML_ALTERNATE_COMMENT_END = '--!>';
+// A browser ends a comment at its first --> or --!>, and closes a <!--> or <!---> at once, as an empty comment. The html
+// grammar misses --!>, and reads an empty comment as the start of a comment that runs to the next -->.
+export const HTML_COMMENT = /<!--(?:(?<empty>-?>)|[\s\S]*?--!?>)/gu;
 export const HTML_COMMENT_END = /--!?>\s*$/u;
+export const HTML_EMPTY_COMMENT = /<!---?>/gu;
+// An empty comment is a comment only in markup text, not inside a comment, an attribute value, or raw text.
+export const MARKUP_TEXT_NODES: ReadonlySet<string> = new Set(['document', 'element', 'text']);
 export const MDX_ESM = /^(?:import|export) [\s\S]*?(?=\n[ \t]*\n|$)/gmu;
 // The html and css grammars read a comment marker inside an attribute value or a string as the start of a comment.
 export const QUOTED_VALUE_NODES: ReadonlySet<string> = new Set(['quoted_attribute_value', 'string_value']);

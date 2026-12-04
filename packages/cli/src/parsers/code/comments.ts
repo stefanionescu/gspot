@@ -27,12 +27,13 @@ import {
     ASTRO_EXTENSION,
     HTML_COMMENT_END,
     BLOCK_COMMENT_END,
+    MARKUP_TEXT_NODES,
     COMMENT_EXPRESSION,
     YAML_SCALAR_TOKENS,
     QUOTED_VALUE_NODES,
     STYLE_LINE_COMMENT,
+    HTML_EMPTY_COMMENT,
     PYTHON_DEFINITION_NODES,
-    HTML_ALTERNATE_COMMENT_END,
 } from '#cli/config/parsers/code.ts';
 
 function buildComment(text: string, start: number, end: number, line: number): SourceComment {
@@ -205,17 +206,25 @@ export function stripCommentEnd(text: string): string {
     return text.startsWith('<!--') ? text.replace(HTML_COMMENT_END, '').trimEnd() : text.trimEnd();
 }
 
+/**
+List the comments of a text that one grammar reads. In html, each <!--> or <!---> in markup text is an empty comment of
+its own.
+*/
 export async function parseGrammarComments(
     grammar: GrammarName,
     text: string,
     { source = text, cache }: { source?: string; cache?: ParseCache | undefined } = {},
 ): Promise<SourceComment[]> {
-    const parsed = grammar === 'html' ? source.replaceAll(HTML_ALTERNATE_COMMENT_END, ' -->') : source;
-    using tree = await parseSource(grammar, parsed, cache);
-    return tree.rootNode
+    using tree = await parseSource(grammar, source, cache);
+    const comments = tree.rootNode
         .descendantsOfType([...COMMENT_NODES])
         .filter((node) => !QUOTED_VALUE_NODES.has(node.parent?.type ?? ''))
         .map((node) => buildComment(text, node.startIndex, node.endIndex, node.startPosition.row + 1));
+    if (grammar !== 'html') return comments;
+    const empty = listMatchedComments(text, source, HTML_EMPTY_COMMENT).filter(({ start }) =>
+        MARKUP_TEXT_NODES.has(tree.rootNode.descendantForIndex(start)?.type ?? ''),
+    );
+    return [...comments, ...empty];
 }
 
 export async function parseComments(

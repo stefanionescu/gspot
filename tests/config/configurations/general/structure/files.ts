@@ -206,6 +206,20 @@ const a = 1;
     },
     {
         language: 'typescript',
+        file: 'Empty.astro',
+        text: `---
+const a = 1;
+---
+{/*
+  <!-->
+  <p>gone</p>
+*/}
+<p>{a}</p>
+`,
+        count: 4,
+    },
+    {
+        language: 'typescript',
         file: 'Inline.astro',
         text: `---
 const a = 1;
@@ -225,6 +239,43 @@ const a = 1;
 </template>
 `,
         count: 3,
+    },
+    {
+        language: 'typescript',
+        file: 'Alternate.vue',
+        text: `<!-- A note. --!>
+<script>
+// A script comment.
+const value = 1;
+</script>
+<!-- A closing comment. -->
+`,
+        count: 3,
+    },
+    {
+        language: 'typescript',
+        file: 'Ended.vue',
+        text: `<!-- old <!-->
+<script>
+const a = 1;
+// c
+</script>
+<!-- x -->
+`,
+        count: 3,
+    },
+    {
+        language: 'typescript',
+        file: 'Empty.vue',
+        text: `<template>
+  <!-->
+  <p>First.</p>
+  <!--->
+  <p>Second.</p>
+  <!-- A template comment. -->
+</template>
+`,
+        count: 4,
     },
 ] as const;
 export const LONG_JAVASCRIPT_FILE = `export const values = [

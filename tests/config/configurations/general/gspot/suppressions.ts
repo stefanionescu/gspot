@@ -41,7 +41,38 @@ const title = 'Note';
 `,
         line: 6,
     },
+    {
+        path: 'Email.vue',
+        source: `<template>
+  <p class="note">Text.</p>
+</template>
+<!--[if !mso]><!-->
+<style>
+/* stylelint-disable-next-line color-no-invalid-hex */
+.note { color: #ggg; }
+/* stylelint-disable-next-line color-no-invalid-hex -- The legacy theme keeps this color. */
+.note { border-color: #hhh; }
+</style>
+<!--<![endif]-->
+`,
+        line: 6,
+    },
 ] as const;
+export const CONDITIONAL_SUPPRESSION = {
+    path: 'emails/reminder.html',
+    source: `<!doctype html>
+<html lang="en">
+<head><title>Reminder</title></head>
+<body>
+<!--[if !mso]><!-->
+<!-- html-validate-disable-next no-inline-style -->
+<div style="color: red;">Shown outside Outlook.</div>
+<!--<![endif]-->
+</body>
+</html>
+`,
+    line: 6,
+} as const;
 const ESLINT_SUPPRESSIONS = [
     ['// Example eslint-disable-next-line no-console', false],
     ['// eslint-disable no-console', false],

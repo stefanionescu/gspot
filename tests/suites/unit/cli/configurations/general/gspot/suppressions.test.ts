@@ -10,6 +10,7 @@ import { SUPPRESSION_REASONS, SUPPRESSION_REASON_CASES } from '#tests/config/con
 import {
     JSX_COMMENTS,
     QUOTED_ESLINT_COMMENTS,
+    CONDITIONAL_SUPPRESSION,
     LIMIT_SUPPRESSION_CASES,
     SUPPRESSION_SYNTAX_CASES,
     COMPONENT_STYLE_SUPPRESSIONS,
@@ -59,6 +60,18 @@ test.each(['-->', '--!>'])('an HTML suppression that ends with %s still needs a 
     });
     const findings = await runSandboxCheck(sandbox.path, 'gspot/suppressions');
     expect(findings.map(({ file, line }) => ({ file, line }))).toStrictEqual([{ file: 'page.html', line: 2 }]);
+});
+
+test('an HTML suppression inside a downlevel-revealed conditional comment needs a reason', async () => {
+    const { path, source, line } = CONDITIONAL_SUPPRESSION;
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['html', 'structure'], { level: 'all', rules: true }),
+        [path]: source,
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'gspot/suppressions');
+    expect(findings.map(({ file, line: found, rule }) => ({ file, line: found, rule }))).toStrictEqual([
+        { file: path, line, rule: 'html-validate-no-reason' },
+    ]);
 });
 
 test('a nosemgrep comment is reported even with a reason', async () => {

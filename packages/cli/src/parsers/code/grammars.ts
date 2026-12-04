@@ -5,6 +5,7 @@ import { remember } from '#cli/system/cache.ts';
 import { setImmediate } from 'node:timers/promises';
 import { readText } from '#cli/system/files/reads.ts';
 import { extractExtension } from '#cli/system/paths.ts';
+import { blankText } from '#cli/system/text/positions.ts';
 import { readCacheFolder } from '#cli/system/environment.ts';
 import { Parser, Language, type Tree } from 'web-tree-sitter';
 import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
@@ -12,11 +13,13 @@ import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
 import type { ParseCache, SourceTree, GrammarName, ParserGrammars, GrammarSourceFiles } from '#cli/types/parsers.ts';
 
 import {
+    HTML_COMMENT,
     GRAMMARS_FOLDER,
     SWIFT_WASM_FLAGS,
     GRAMMAR_EXTENSIONS,
     PARSES_BETWEEN_TURNS,
     GRAMMAR_FILE_EXTENSION,
+    HTML_ALTERNATE_COMMENT_END,
 } from '#cli/config/parsers/code.ts';
 
 const PARSED_TREES = Symbol('parsed trees');
@@ -85,17 +88,29 @@ export function findGrammarByExtension(path: string): GrammarName | undefined {
 
 /**
 Share one parse per run, and give each reader its own tree handle to dispose.
+
+The html grammar reads a text whose comments end where a browser ends them. Each <!--> or <!---> that opens a comment is
+blanked, and a comment that ends with --!> ends with --> instead. Every offset stays. The pass reads each <!-- as the
+start of a comment, also one inside an attribute value or a script.
 */
 export async function parseSource(grammar: GrammarName, text: string, cache?: ParseCache): Promise<Tree & Disposable> {
     grammars.parses += 1;
     if (grammars.parses % PARSES_BETWEEN_TURNS === 0) await setImmediate();
     const parser = await getParser(grammar);
+    const source =
+        grammar === 'html'
+            ? text.replaceAll(HTML_COMMENT, (comment: string, empty: string | undefined) => {
+                  if (empty !== undefined) return blankText(comment);
+                  if (!comment.endsWith(HTML_ALTERNATE_COMMENT_END)) return comment;
+                  return `${comment.slice(0, -HTML_ALTERNATE_COMMENT_END.length)} -->`;
+              })
+            : text;
     const resources = cache?.resources;
     const tree =
         cache === undefined || resources === undefined
-            ? (parser.parse(text) as Tree)
+            ? (parser.parse(source) as Tree)
             : remember(cache.cache, PARSED_TREES, `${grammar}\0${text}`, () => {
-                  const parsed = parser.parse(text) as Tree;
+                  const parsed = parser.parse(source) as Tree;
                   resources.push({
                       [Symbol.dispose]: () => {
                           parsed.delete();

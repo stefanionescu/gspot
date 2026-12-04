@@ -1,3 +1,26 @@
+export const CONDITIONAL_SCRIPT_PAGE = {
+    path: 'page.html',
+    source: `<!doctype html>
+<html lang="en">
+<head><title>Page</title></head>
+<body>
+<!--[if !IE]><!-->
+<script>document.title = 'modern';</script>
+<a href="javascript:void(0)" onclick="run()">Run</a>
+<!--<![endif]-->
+<!-->
+<script>window.start();</script>
+<!-- The page ends here. -->
+</body>
+</html>
+`,
+    findings: [
+        { line: 6, rule: 'inline-script' },
+        { line: 10, rule: 'inline-script' },
+        { line: 7, rule: 'script-link' },
+        { line: 7, rule: 'handler-attribute' },
+    ],
+} as const;
 export const INLINE_SCRIPT_PAGE = `<!doctype html>
 <html lang="en">
 <head><title>Shop</title></head>

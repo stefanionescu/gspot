@@ -1,6 +1,12 @@
 import { test, expect } from 'bun:test';
 import { parseComments, stripCommentEnd } from '#cli/parsers/code/comments.ts';
-import { COMMENT_BOUNDARIES, COMPONENT_COMMENTS, OVERLAPPING_COMMENTS } from '#tests/config/parsers/comments.ts';
+
+import {
+    COMMENT_BOUNDARIES,
+    COMPONENT_COMMENTS,
+    OVERLAPPING_COMMENTS,
+    QUOTED_EMPTY_COMMENTS,
+} from '#tests/config/parsers/comments.ts';
 
 async function listMarkedLines(path: string, source: string, tags: readonly string[]): Promise<number[]> {
     const comments = await parseComments(path, source, tags);
@@ -26,6 +32,10 @@ test.each([
 test.each(OVERLAPPING_COMMENTS)('$label reads as the one comment around it', async ({ path, source, lines }) => {
     const comments = await parseComments(path, source, []);
     expect(comments.map(({ line }) => line)).toStrictEqual([...lines]);
+});
+
+test('an empty HTML comment in an attribute value or a script string is text', async () => {
+    expect(await parseComments('page.html', QUOTED_EMPTY_COMMENTS, [])).toStrictEqual([]);
 });
 
 test('MDX recognizes expression and HTML comments without reading comments from exported strings or code', async () => {
