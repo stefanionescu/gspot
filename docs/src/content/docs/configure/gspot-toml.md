@@ -98,7 +98,7 @@ max_function_lines = { value = 80, reason = "The parser is one state machine." }
 - a lower level
 - a weaker setting, such as a raised limit
 - the Git hooks or the rule files turned off
-- an `[[import_rule]]` record that goes away, gains a path, or may import more rules
+- an `[[import_rule]]` record that owns a file and goes away, or a record that gains a path or may import more rules
 - a folder that leaves `javascript.import_boundaries`
 - options in `tools.eslint.rules` that leave out or change a key of the options that gspot ships for the rule
 

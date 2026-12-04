@@ -5,7 +5,14 @@ import { commitAll } from '#tests/setup/system/git.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { IMPORT_RULE_TABLES } from '#tests/config/configurations/general/gspot/weakenings.ts';
+
+import {
+    APP_RULE_FILES,
+    IMPORT_RULE_TABLES,
+    DOT_FOLDER_RULE_FILES,
+    DOT_FOLDER_RULE_TABLES,
+    SHADOWED_IMPORT_RULE_TABLES,
+} from '#tests/config/configurations/general/gspot/weakenings.ts';
 
 async function listWeakeningRules(root: string): Promise<Array<string | undefined>> {
     const findings = await runSandboxCheck(root, 'gspot/weakenings');
@@ -78,6 +85,7 @@ test.each([
     },
 ])('$name', async ({ head, changes }) => {
     await using sandbox = await createGitSandbox({
+        ...APP_RULE_FILES,
         'gspot.toml': buildSandboxSettings([], { tables: IMPORT_RULE_TABLES }),
     });
     commitAll(sandbox.path);
@@ -86,6 +94,26 @@ test.each([
     expect(findings.map(({ rule, message }) => ({ rule, message }))).toStrictEqual(
         changes.map((change) => ({ rule: 'import-rule', message: expect.stringContaining(change) as string })),
     );
+});
+
+test.each([
+    {
+        name: 'removing an import rule that owns no file, because a rule above owns its files, is no weakening',
+        files: APP_RULE_FILES,
+        tables: SHADOWED_IMPORT_RULE_TABLES,
+        rules: [],
+    },
+    {
+        name: 'removing the import rule of a dot folder below a rule of its parent is a weakening',
+        files: DOT_FOLDER_RULE_FILES,
+        tables: DOT_FOLDER_RULE_TABLES,
+        rules: ['import-rule'],
+    },
+])('$name', async ({ files, tables, rules }) => {
+    await using sandbox = await createGitSandbox({ ...files, 'gspot.toml': buildSandboxSettings([], { tables }) });
+    commitAll(sandbox.path);
+    await writeFile(join(sandbox.path, 'gspot.toml'), buildSandboxSettings([], { tables: IMPORT_RULE_TABLES }));
+    expect(await listWeakeningRules(sandbox.path)).toStrictEqual([...rules]);
 });
 
 test('an entry removed from javascript.import_boundaries is a weakening, and an added one is not', async () => {

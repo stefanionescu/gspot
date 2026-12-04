@@ -16,6 +16,7 @@ import type { Settings, IgnoreRecord, SettingsTable } from '#cli/types/settings.
 import { listWrittenKeys, listSettingsTables } from '#cli/settings/values/written.ts';
 import { WEAKENING_EXPLANATIONS } from '#cli/configurations/general/gspot/explanations.ts';
 import type { CheckCode, CheckSession, BuiltInCheckResult } from '#cli/types/engine/run.ts';
+import { buildRuleLookup } from '#cli/configurations/general/structure/checks/rule-lookup.ts';
 import { listRemovedConfigurations, selectConfigurationsForScope } from '#cli/settings/scopes.ts';
 import { quoteRuleNames, listAllowedRules } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
 
@@ -115,23 +116,23 @@ function listSettingMoves(base: Settings, head: Settings): Weakening[] {
 
 /**
 A rule that the head adds widens no rule of the base, so its name does not count as a new import of the rules below
-it.
+it. A base rule that owns no tracked file checks no import, so it goes with no reason.
 */
-function listImportRuleWeakenings(base: Settings, head: Settings): Weakening[] {
+function listImportRuleWeakenings(base: Settings, head: Settings, tracked: string[]): Weakening[] {
     const file = SETTINGS_FILE;
     const rule = WEAKENING_RULES.importRule;
     const names = new Set(base.import_rule.map(({ name }) => name));
     const tables = new Map(listSettingsTables(head).map(({ table, scopePath }) => [scopePath, table]));
+    const lookup = buildRuleLookup(base.import_rule);
+    const owned = new Set(tracked.map((path) => lookup.findOwner(path)));
     return [
-        ...base.import_rule.flatMap(({ name, paths }) => {
+        ...base.import_rule.flatMap(({ name, paths }, baseIndex) => {
             const index = head.import_rule.findIndex((each) => each.name === name);
             const kept = head.import_rule[index];
-            if (kept === undefined) return [{ rule, file, change: `The import rule "${name}" goes` }];
+            if (kept === undefined)
+                return owned.has(baseIndex) ? [{ rule, file, change: `The import rule "${name}" goes` }] : [];
             // The first name is the rule itself. Compare only the names that can_import or the rules above give.
-            const [, ...allowed] = listAllowedRules(
-                base.import_rule,
-                base.import_rule.findIndex((each) => each.name === name),
-            );
+            const [, ...allowed] = listAllowedRules(base.import_rule, baseIndex);
             const [, ...reached] = listAllowedRules(head.import_rule, index);
             const imports = quoteRuleNames(reached.filter((each) => names.has(each) && !allowed.includes(each)));
             const added = kept.paths.filter((path) => !paths.includes(path));
@@ -221,7 +222,7 @@ async function checkWeakenings(session: CheckSession): Promise<BuiltInCheckResul
                   ...listConfigurationWeakenings(base, settings, tracked),
                   ...listSwitchWeakenings(base, settings),
                   ...listSettingMoves(base, settings),
-                  ...listImportRuleWeakenings(base, settings),
+                  ...listImportRuleWeakenings(base, settings, tracked),
                   ...listRuleOptionWeakenings(base, settings),
               ];
     return {

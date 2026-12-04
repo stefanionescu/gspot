@@ -22,7 +22,7 @@ export const WEAKENING_EXPLANATIONS = {
     },
     [WEAKENING_RULES.importRule]: {
         description:
-            'No `[[import_rule]]` record goes away, gains a path, or may import more rules than at the base revision, and `javascript.import_boundaries` loses no entry.',
+            'No `[[import_rule]]` record that owns a file goes away, no record gains a path or may import more rules than at the base revision, and `javascript.import_boundaries` loses no entry.',
         why: 'A wider import rule lets code import files that the base revision keeps apart.',
         fix: WEAKENING_FIXES[WEAKENING_RULES.importRule],
         example: 'Adding `"store"` to the `can_import` of an `[[import_rule]]` reports `import-rule`.',
@@ -104,7 +104,7 @@ export const UNMATCHED_PATH_EXPLANATIONS = {
         description:
             'Each `[[import_rule]]` record owns a tracked file. A file belongs to the first rule whose paths match it, so a rule below wider rules can own none.',
         why: 'A rule that owns no file checks no import, and its `can_import` misleads the next reader.',
-        fix: 'When each rule above that owns a file that this rule matches also owns a file that this rule does not match, move this rule above them. Otherwise delete it.',
+        fix: 'When each rule above that owns a file that this rule matches also owns a file that this rule does not match, move this rule above them. Otherwise delete it, which needs no reason.',
         example:
             'A rule `api` with `paths = ["src/api/**"]` below a rule `app` with `paths = ["src/**"]` reports `empty-import-rule`.',
     },
