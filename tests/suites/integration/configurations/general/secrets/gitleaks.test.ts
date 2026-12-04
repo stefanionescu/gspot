@@ -11,7 +11,8 @@ import type { GitleaksHistory } from '#tests/types/integration.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
+import { IGNORE_FILE_FINDING } from '#tests/config/setup/configurations.ts';
+import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 import {
     API_TOKEN,
@@ -22,7 +23,6 @@ import {
     NOTES_FINDINGS,
     FIXED_SECRET_FILES,
     HIDDEN_NOTES_FILES,
-    IGNORE_FILE_FINDING,
     HIDDEN_NOTES_FINDINGS,
 } from '#tests/config/integration/general.ts';
 
@@ -287,12 +287,12 @@ test('both Gitleaks checks report a token behind gitleaks:allow in a file marked
     for (const { command, findings } of runs) {
         const reported = parseCheckReport(await spawnGspot(sandbox.path, command));
         expect(reported.code, reported.stdout + reported.stderr).toBe(1);
-        expect(listFindingRows(reported.report)).toMatchObject([...findings]);
+        expect(reported.report.checks.flatMap((result) => result.findings)).toMatchObject([...findings]);
     }
     commitAll(sandbox.path, 'docs: add notes');
     const pushed = parseCheckReport(
         await spawnGspot(sandbox.path, ['check', '--base', base, '--only', 'secrets/gitleaks-pushed', '--json']),
     );
     expect(pushed.code, pushed.stdout + pushed.stderr).toBe(1);
-    expect(listFindingRows(pushed.report)).toMatchObject([...HIDDEN_NOTES_FINDINGS]);
+    expect(pushed.report.checks.flatMap((result) => result.findings)).toMatchObject([...HIDDEN_NOTES_FINDINGS]);
 });

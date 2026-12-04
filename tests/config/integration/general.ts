@@ -1,4 +1,5 @@
 import { STRICT_COMPILER_OPTIONS } from '#tests/config/setup/languages.ts';
+import { IGNORE_FILE_FINDING } from '#tests/config/setup/configurations.ts';
 
 // copies with exclusions
 const EXCLUSION_COPY_SCRIPT = String.raw`count() {
@@ -208,7 +209,6 @@ export const HIDDEN_NOTES_FILES = {
     'archive.md': `api_key = "${API_TOKEN}"\n`,
     'NOTES.md': `api_key = "${API_TOKEN}" # gitleaks:allow\n`,
 } as const;
-export const IGNORE_FILE_FINDING = { file: '', rule: undefined } as const;
 export const NOTES_FINDINGS = [{ file: 'NOTES.md', rule: 'generic-api-key' }] as const;
 export const HIDDEN_NOTES_FINDINGS = [...NOTES_FINDINGS, IGNORE_FILE_FINDING] as const;
 export const NOTES_FILES = { 'NOTES.md': `api_key = "${API_TOKEN}"\n` } as const;

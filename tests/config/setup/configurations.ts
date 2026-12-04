@@ -1,5 +1,6 @@
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { VALE_PACKAGE_FOLDERS } from '#cli/config/tools/vale.ts';
+import { GITLEAKS_IGNORE_FINDING } from '#cli/config/configurations/secrets.ts';
 
 // ansible
 export const COMMAND_PLAYBOOK = `---
@@ -17,6 +18,9 @@ jobs:
   caller:
     uses: $/.github/workflows/called.yml
 `;
+
+// gitleaks
+export const IGNORE_FILE_FINDING = { file: '', message: GITLEAKS_IGNORE_FINDING.message } as const;
 
 // nextjs
 export const NEXT_MESSAGES = {

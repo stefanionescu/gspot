@@ -12,8 +12,9 @@ import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { commitAll, stageQuotedPath } from '#tests/setup/system/git.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { IGNORE_FILE_FINDING } from '#tests/config/setup/configurations.ts';
+import { GITLEAKS_IGNORE_FILE } from '#cli/config/configurations/secrets.ts';
 import { runSandboxCheck, openFakeToolSession } from '#tests/setup/cli/checks.ts';
-import { GITLEAKS_IGNORE_FILE, GITLEAKS_IGNORE_FINDING } from '#cli/config/configurations/secrets.ts';
 
 import {
     IGNORE_FILE_KINDS,
@@ -270,9 +271,7 @@ test('gitleaks-pushed reports a .gitleaksignore at the root as a failure of the 
         session,
         buildRunOptions({ stage: 'push', only: ['secrets/gitleaks-pushed'], selection: pushed }),
     );
-    expect(result.report.checks).toMatchObject([
-        { status: 'failed', findings: [{ file: '', message: GITLEAKS_IGNORE_FINDING.message }] },
-    ]);
+    expect(result.report.checks).toMatchObject([{ status: 'failed', findings: [IGNORE_FILE_FINDING] }]);
 });
 
 test.each(IGNORE_FILE_KINDS)('gitleaks-staged reads a .gitleaksignore that is $name as Gitleaks does', async (kind) => {
@@ -287,7 +286,7 @@ test.each(IGNORE_FILE_KINDS)('gitleaks-staged reads a .gitleaksignore that is $n
 });
 
 test('gitleaks-staged reports a .gitleaksignore under a path-only ignore and a generated mark', async () => {
-    const { tables, files } = COVERED_IGNORE_FILE_SAMPLE;
+    const { tables, files, status, findings } = COVERED_IGNORE_FILE_SAMPLE;
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['secrets'], { tables }),
         ...files,
@@ -307,6 +306,6 @@ test('gitleaks-staged reports a .gitleaksignore under a path-only ignore and a g
     ];
     for (const options of runs) {
         const result = await runChecks(session, options);
-        expect(result.report.checks).toMatchObject([{ status: 'failed', findings: [{ file: '' }] }]);
+        expect(result.report.checks).toMatchObject([{ status, findings: [...findings] }]);
     }
 });
