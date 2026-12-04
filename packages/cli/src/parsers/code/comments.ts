@@ -23,6 +23,7 @@ import {
     MDX_ESM,
     TAG_GRAMMARS,
     COMMENT_NODES,
+    ASTRO_EXTENSION,
     HTML_COMMENT_END,
     BLOCK_COMMENT_END,
     COMMENT_EXPRESSION,
@@ -105,24 +106,45 @@ function listMatchedComments(text: string, masked: string, pattern: RegExp): Sou
 }
 
 /**
-Read the block comments of a style, and each // comment that starts a line outside them. A block comment that starts
-inside a // comment is part of it.
+List the expressions in braces that hold only a block comment, each with the comment as its text.
+*/
+function listExpressionComments(text: string, masked: string): SourceComment[] {
+    return listMatchedComments(text, masked, COMMENT_EXPRESSION).map((comment) => ({
+        ...comment,
+        text: comment.text.slice(1, -1),
+    }));
+}
+
+/**
+Keep the comments in the order of the text, and drop each comment that starts inside an earlier one, so that no two
+comments overlap.
+*/
+function dropOverlappingComments(comments: SourceComment[]): SourceComment[] {
+    const sorted = comments.toSorted((left, right) => left.start - right.start || right.end - left.end);
+    const kept: SourceComment[] = [];
+    for (const comment of sorted) if (comment.start >= (kept.at(-1)?.end ?? 0)) kept.push(comment);
+    return kept;
+}
+
+/**
+Read the block comments of a style, and each // comment that starts a line. Where two of them overlap, parseComments
+keeps the one that starts first.
 */
 async function parseStyleComments({ grammar, source }: ComponentBlock, cache?: ParseCache): Promise<SourceComment[]> {
     const blocks = await parseGrammarComments(grammar, source, { cache });
-    const masked = replaceRanges(source, blankText(source), blocks);
-    const lines = listMatchedComments(source, masked, STYLE_LINE_COMMENT).filter(({ standalone }) => standalone);
-    const outside = blocks.filter((block) => !lines.some(({ start, end }) => block.start > start && block.start < end));
-    return [...outside, ...lines];
+    const lines = listMatchedComments(source, source, STYLE_LINE_COMMENT).filter(({ standalone }) => standalone);
+    return [...blocks, ...lines];
 }
 
 async function parseComponentComments(text: string, path: string, cache?: ParseCache): Promise<SourceComment[]> {
     const { markup, scripts, styles } = await parseComponentSources(text, path, cache);
     const comments = await parseGrammarComments(markup.grammar, markup.source, { cache });
+    if (extractExtension(path) === ASTRO_EXTENSION)
+        comments.push(...listExpressionComments(markup.source, markup.source));
     for (const { grammar, source } of scripts)
         comments.push(...(await parseGrammarComments(grammar, source, { cache })));
     for (const style of styles) comments.push(...(await parseStyleComments(style, cache)));
-    return comments.toSorted((left, right) => left.start - right.start);
+    return comments;
 }
 
 async function parseGrammarComments(
@@ -164,12 +186,8 @@ async function parseMdxComments(text: string, cache?: ParseCache): Promise<Sourc
         ranges.push({ start: start.offset, end: end.offset });
     });
     masked = replaceRanges(masked, blankText(text), ranges).replaceAll(MDX_ESM, (segment) => blankText(segment));
-    const expressions = listMatchedComments(text, masked, COMMENT_EXPRESSION).map((comment) => ({
-        ...comment,
-        text: comment.text.slice(1, -1),
-    }));
     const markup = await parseGrammarComments('html', text, { source: extractMarkdownHtml(text), cache });
-    return [...expressions, ...markup].toSorted((left, right) => left.start - right.start);
+    return [...listExpressionComments(text, masked), ...markup];
 }
 
 const COMMENT_PARSERS = new Map<string, CommentParser>([
@@ -207,7 +225,7 @@ export async function parseComments(
         findGrammarByExtension(lowerPath) ?? Object.entries(TAG_GRAMMARS).find(([tag]) => tags.includes(tag))?.[1];
     if (grammar !== undefined) return parseGrammarComments(grammar, text, { cache });
     const parser = COMMENT_PARSERS.get(extractExtension(path));
-    return parser === undefined ? [] : parser(text, path, cache);
+    return parser === undefined ? [] : dropOverlappingComments(await parser(text, path, cache));
 }
 
 export async function countCodeLines(text: string, grammar: GrammarName | 'sql', cache: ParseCache): Promise<number> {

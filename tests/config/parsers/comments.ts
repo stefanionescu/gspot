@@ -170,13 +170,14 @@ export const COMPONENT_COMMENTS = [
         source: `<script lang="tsx">const view = <p>// marker: JSX text.</p>;
 // marker: Script directive.
 </script>
+<p>{/* marker: Template text. */}</p>
 <style lang="scss">
 $accent: red;
 // marker: Style line directive. /* marker: Line comment text. */
 p { color: $accent; } /* marker: Style block directive. */
 </style>
 `,
-        lines: [2, 6, 7],
+        lines: [2, 7, 8],
     },
     {
         path: 'Component.svelte',
@@ -198,6 +199,7 @@ p { color: $accent; } /* marker: Style block directive. */
 const sample = "<!-- marker: String text. -->";
 ---
 <p>// marker: Template text.</p>
+<p>{/* marker: Expression directive. */}</p>
 <script>
 // marker: Script directive.
 </script>
@@ -206,7 +208,25 @@ const sample = "<!-- marker: String text. -->";
 </style>
 <!-- marker: Markup directive. -->
 `,
-        lines: [2, 7, 10, 12],
+        lines: [2, 6, 8, 11, 13],
+    },
+] as const;
+export const OVERLAPPING_COMMENTS = [
+    {
+        label: 'an HTML comment inside an Astro expression comment',
+        path: 'Page.astro',
+        source: `{/*
+  <!-- old markup -->
+*/}
+<p>{/* <!-- x --> */}</p>
+`,
+        lines: [1, 4],
+    },
+    {
+        label: 'an HTML comment inside an MDX expression comment',
+        path: 'page.mdx',
+        source: '{/* <!-- x --> */}\n',
+        lines: [1],
     },
 ] as const;
 

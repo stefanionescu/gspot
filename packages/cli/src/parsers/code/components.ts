@@ -21,6 +21,7 @@ function selectScriptGrammar(element: Node | null): GrammarName {
 
 /**
 Read the markup, the scripts, and the styles of a component, each padded so that its lines stay where the file has them.
+The markup leaves out the text of the scripts and the styles.
 */
 export async function parseComponentSources(
     text: string,
@@ -31,10 +32,10 @@ export async function parseComponentSources(
     const front = extractExtension(path) === ASTRO_EXTENSION ? ASTRO_FRONT_MATTER.exec(text) : null;
     const markup = front === null ? text : masked.slice(0, front[0].length) + text.slice(front[0].length);
     using tree = await parseSource(COMPONENT_GRAMMARS.markup, markup, cache);
-    const embedded = tree.rootNode.descendantsOfType('raw_text').map((node) => ({
-        element: node.parent,
-        source: replaceRanges(masked, text, [{ start: node.startIndex, end: node.endIndex }]),
-    }));
+    const embedded = tree.rootNode.descendantsOfType('raw_text').map((node) => {
+        const range = { start: node.startIndex, end: node.endIndex };
+        return { element: node.parent, range, source: replaceRanges(masked, text, [range]) };
+    });
     const styles = embedded
         .filter(({ element }) => element?.type === 'style_element')
         .map(({ source }) => ({ grammar: COMPONENT_GRAMMARS.style, source }));
@@ -48,5 +49,10 @@ export async function parseComponentSources(
             source: replaceRanges(masked, text, [{ start, end: start + (front[1] as string).length }]),
         });
     }
-    return { markup: { grammar: COMPONENT_GRAMMARS.markup, source: markup }, scripts, styles };
+    const source = replaceRanges(
+        markup,
+        masked,
+        embedded.map(({ range }) => range),
+    );
+    return { markup: { grammar: COMPONENT_GRAMMARS.markup, source }, scripts, styles };
 }
