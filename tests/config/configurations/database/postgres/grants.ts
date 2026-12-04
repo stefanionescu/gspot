@@ -86,6 +86,14 @@ export const CALLER_GRANT_CASES = [
         ],
         findings: [],
     },
+    {
+        name: 'a later revoke of the grant option alone from PUBLIC',
+        migrations: [
+            DEFINER_PROMOTE_SQL,
+            'REVOKE GRANT OPTION FOR EXECUTE ON FUNCTION app.promote(uuid) FROM PUBLIC;\n',
+        ],
+        findings: [{ file: 'migrations/1_change.sql', line: 1, rule: 'public-execute' }],
+    },
 ] as const;
 export const CHILD_SCOPE_GRANTS = {
     files: {

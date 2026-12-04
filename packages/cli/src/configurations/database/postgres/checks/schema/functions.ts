@@ -174,8 +174,12 @@ function listDefaultSchemas(options: Node[] | undefined): string[] {
     return listNodeFields(findNodeFields(option?.arg, 'List')?.items, 'String').map(({ sval = '' }) => sval);
 }
 
+/**
+Tell whether a GRANT or a REVOKE changes who may call functions. A REVOKE GRANT OPTION FOR leaves the privilege itself.
+*/
 function grantsCall(grant: GrantStmt): boolean {
-    if (!FUNCTION_KINDS.has(grant.objtype ?? '')) return false;
+    if (!FUNCTION_KINDS.has(grant.objtype ?? '') || (grant.is_grant !== true && grant.grant_option === true))
+        return false;
     const privileges = listNodeFields(grant.privileges, 'AccessPriv');
     return grant.privileges === undefined || privileges.some(({ priv_name: name }) => name === CALL_PRIVILEGE);
 }
