@@ -26,7 +26,7 @@ function buildInstallGuard(name: Exclude<StartRunner['name'], 'mise'>): string {
 function buildHookScript(name: HookName, runner: StartRunner, lfsHooks: readonly string[]): string {
     const { program, prefix, command } = runner.hasBinFolder
         ? BIN_FOLDER_START
-        : { program: runner.command.split(' ', 1)[0] as string, prefix: '', command: runner.command };
+        : { program: runner.name, prefix: '', command: runner.command };
     const missing = `${HOOK_PROGRAM_MISSING.replaceAll('<program>', () => program).replace('$PATH', '%s')}\n`;
     const messagePathLines = name === 'commit-msg' ? COMMIT_MESSAGE_PATH_LINES : [];
     const isLfs = lfsHooks.includes(name);

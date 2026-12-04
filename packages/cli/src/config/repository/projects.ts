@@ -27,33 +27,34 @@ export const YARN_BERRY_INSTALL = ['yarn', 'install', '--immutable'] as const;
 export const YARN_BERRY_MAJOR = 2;
 
 // start runners
+export const GSPOT_PROGRAM = 'gspot';
 const SETUP_NODE = `node@${SETUP_NODE_VERSION}`;
 export const MISE_NODE_PIN_COMMAND = `mise use --pin ${SETUP_NODE}`;
 export const PACKAGE_MANAGER_LABELS = { bun: 'Bun', npm: 'npm', pnpm: 'pnpm', yarn: 'Yarn', mise: 'mise' } as const;
 export const PNPM_WORKSPACE_INSTALL = 'pnpm add --workspace-root --save-dev --save-exact <package>@<version>';
 export const START_RUNNERS = {
     npm: {
-        command: 'npm exec --no -- gspot',
+        execArguments: ['exec', '--no', '--'],
         hasBinFolder: true,
         installCommand: 'npm install --save-dev --save-exact <package>@<version>',
     },
     pnpm: {
-        command: 'pnpm exec gspot',
+        execArguments: ['exec'],
         hasBinFolder: true,
         installCommand: 'pnpm add --save-dev --save-exact <package>@<version>',
     },
     yarn: {
-        command: 'yarn exec -- gspot',
+        execArguments: ['exec', '--'],
         hasBinFolder: false,
         installCommand: 'yarn add --dev --exact <package>@<version>',
     },
     bun: {
-        command: 'bun x --no-install gspot',
+        execArguments: ['x', '--no-install'],
         hasBinFolder: true,
         installCommand: 'bun add --dev --exact <package>@<version>',
     },
     mise: {
-        command: 'mise exec -- gspot',
+        execArguments: ['exec', '--'],
         hasBinFolder: false,
         installCommand: 'mise use --pin --tool-option allow_low_downloads=true npm:<package>@<version>',
     },

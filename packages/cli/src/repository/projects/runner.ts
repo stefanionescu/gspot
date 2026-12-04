@@ -8,6 +8,7 @@ import { detectPackageManager, buildFrozenInstallArguments } from '#cli/reposito
 
 import {
     START_RUNNERS,
+    GSPOT_PROGRAM,
     YARN_BERRY_MAJOR,
     PNPM_WORKSPACE_FILE,
     type FROZEN_INSTALLS,
@@ -15,6 +16,10 @@ import {
     PACKAGE_MANAGER_LABELS,
     PNPM_WORKSPACE_INSTALL,
 } from '#cli/config/repository/projects.ts';
+
+export function buildStartCommand(name: StartRunner['name']): string[] {
+    return [name, ...START_RUNNERS[name].execArguments, GSPOT_PROGRAM];
+}
 
 export function readCliSpecifier(root: string): string | undefined {
     const manifest = readPackageJson(root, PACKAGE_JSON);
@@ -32,7 +37,8 @@ export function selectInstallCommand(name: StartRunner['name'], folder: string):
 
 export function buildStartRunner(name: StartRunner['name'], root: string): StartRunner {
     const installCommand = selectInstallCommand(name, root).replace('<package>', () => cliPackage.name);
-    return { name, ...START_RUNNERS[name], installCommand };
+    const command = buildStartCommand(name).join(' ');
+    return { name, command, hasBinFolder: START_RUNNERS[name].hasBinFolder, installCommand };
 }
 
 export function selectStartRunner(root: string): StartRunner {
@@ -41,8 +47,10 @@ export function selectStartRunner(root: string): StartRunner {
 }
 
 export function buildSetupReference(): SetupReference[] {
-    return Object.entries(PACKAGE_MANAGER_LABELS).map(([name, label]) => {
-        const runner = START_RUNNERS[name as keyof typeof START_RUNNERS];
+    return Object.entries(PACKAGE_MANAGER_LABELS).map(([key, label]) => {
+        const name = key as StartRunner['name'];
+        const runner = START_RUNNERS[name];
+        const start = buildStartCommand(name).join(' ');
         const lockfile = LOCKFILES.find((file) => file.packageManager === name && 'copied' in file)?.file;
         const prerequisites = name === 'mise' ? [MISE_NODE_PIN_COMMAND] : [];
         const add = runner.installCommand.replace('<package>@<version>', () => cliPackage.name);
@@ -59,16 +67,12 @@ export function buildSetupReference(): SetupReference[] {
         return {
             name,
             label,
-            start: runner.command,
+            start,
             add,
             prerequisites,
-            lines: [...prerequisites, add, `${runner.command} init`],
+            lines: [...prerequisites, add, `${start} init`],
             lockfile,
-            clone: [
-                ...(frozen.length === 0 ? [] : [frozen.join(' ')]),
-                `${runner.command} install`,
-                `${runner.command} check`,
-            ],
+            clone: [...(frozen.length === 0 ? [] : [frozen.join(' ')]), `${start} install`, `${start} check`],
         };
     });
 }

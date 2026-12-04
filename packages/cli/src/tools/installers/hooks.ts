@@ -8,6 +8,7 @@ import { readHooks } from '#cli/repository/setup/read.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { VERSION_FLAG } from '#cli/config/tools/programs.ts';
 import { LINE_BREAK, EXECUTABLE_BITS } from '#cli/config/system.ts';
+import { buildStartCommand } from '#cli/repository/projects/runner.ts';
 import type { Repository, RepositorySetup } from '#cli/types/repository.ts';
 import { COMMENT_LINE, PRE_COMMIT_FILE } from '#cli/config/repository/setup.ts';
 import type { Session, HookName, HookPlan, HookStatus, ScopeCheck } from '#cli/types/tools.ts';
@@ -157,9 +158,9 @@ export async function readHookStatus(session: Session, repository: Pick<Reposito
 export async function readHookRunnerStatus(session: Session): Promise<HookStatus> {
     const hooks = await readHookStatus(session, session.repository);
     if (!hooks.ready || !session.settings.hooks.enabled) return hooks;
-    const { command, hasBinFolder, installCommand } = session.startRunner;
+    const { name, hasBinFolder, installCommand } = session.startRunner;
     // A hook starts gspot from the bin folder, so a package manager that puts another Node.js first changes nothing.
-    const versionCommand = hasBinFolder ? [HOOK_PROGRAM, VERSION_FLAG] : [...command.split(' '), VERSION_FLAG];
+    const versionCommand = hasBinFolder ? [HOOK_PROGRAM, VERSION_FLAG] : [...buildStartCommand(name), VERSION_FLAG];
     const started = hasBinFolder ? [join(session.root, HOOK_PROGRAM), VERSION_FLAG] : versionCommand;
     const result = await runTool(started, {
         cwd: session.root,
