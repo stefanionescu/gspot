@@ -20,6 +20,7 @@ import {
     HTML_COMMENT_END,
     BLOCK_COMMENT_END,
     YAML_SCALAR_TOKENS,
+    QUOTED_VALUE_NODES,
     HTML_ALTERNATE_COMMENT_END,
 } from '#cli/config/parsers/code.ts';
 
@@ -104,6 +105,7 @@ async function parseGrammarComments(
     using tree = await parseSource(grammar, parsed, cache);
     return tree.rootNode
         .descendantsOfType([...COMMENT_NODES])
+        .filter((node) => !QUOTED_VALUE_NODES.has(node.parent?.type ?? ''))
         .map((node) => buildComment(text, node.startIndex, node.endIndex, node.startPosition.row + 1));
 }
 

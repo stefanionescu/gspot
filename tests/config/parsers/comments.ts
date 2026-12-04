@@ -143,6 +143,26 @@ const value = "<!-- marker: Literal sample text. -->";
         4,
         [],
     ],
+    [
+        'HTML attribute value',
+        'source.html',
+        `<p data-note="<!-- marker: Literal sample text. -->">Text.</p>
+<!-- marker: Required interface. -->
+`,
+        2,
+        [],
+    ],
+    [
+        'CSS string',
+        'source.css',
+        `p::before { content: '/* marker: Literal'; }
+p { color: red; }
+p::after { content: 'sample text. */'; }
+/* marker: Required interface. */
+`,
+        4,
+        [],
+    ],
 ] as const;
 export const COMPONENT_SCRIPT_COMMENTS = [
     {
