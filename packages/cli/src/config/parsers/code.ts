@@ -121,6 +121,7 @@ export const VARIABLE_NAME = /^[A-Z_][A-Z0-9_]*$/u;
 
 // python
 export const DOCSTRING_PREFIXES = /^[RU]*[BFT][BFRTU]*["']/iu;
+export const PYTHON_DEFINITION_NODES = ['class_definition', 'function_definition'] as const;
 export const PYTHON_EXTENSION = '.py';
 export const PYTHON_EXTENSIONS = ['.py', '.pyi'] as const;
 export const PYTHON_FROM_STATEMENT = 'import_from_statement';

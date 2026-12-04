@@ -4,6 +4,7 @@ import type { TextRange } from '#cli/types/system.ts';
 import { extractExtension } from '#cli/system/paths.ts';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { listSqlTokens } from '#cli/parsers/code/sql.ts';
+import { findDocstring } from '#cli/parsers/code/python.ts';
 import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { parseComponentSources } from '#cli/parsers/code/components.ts';
@@ -30,6 +31,7 @@ import {
     YAML_SCALAR_TOKENS,
     QUOTED_VALUE_NODES,
     STYLE_LINE_COMMENT,
+    PYTHON_DEFINITION_NODES,
     HTML_ALTERNATE_COMMENT_END,
 } from '#cli/config/parsers/code.ts';
 
@@ -173,6 +175,27 @@ async function parseMdxComments(text: string, cache?: ParseCache): Promise<Sourc
     return [...listExpressionComments(text, masked), ...markup];
 }
 
+/**
+List the docstrings of the module, the classes, and the functions of a Python text.
+*/
+async function listDocstrings(text: string, cache: ParseCache): Promise<TextRange[]> {
+    using tree = await parseSource('python', text, cache);
+    return [tree.rootNode, ...tree.rootNode.descendantsOfType([...PYTHON_DEFINITION_NODES])]
+        .map((node) => findDocstring(node)?.node)
+        .filter((node) => node !== undefined)
+        .map((node) => ({ start: node.startIndex, end: node.endIndex }));
+}
+
+/**
+Count the lines that hold more than a blank once the ranges are blanked out. The ranges overlap none of each other.
+*/
+function countLinesOutside(text: string, ranges: readonly TextRange[]): number {
+    const sorted = ranges.toSorted((left, right) => left.start - right.start);
+    return replaceRanges(text, blankText(text), sorted)
+        .split('\n')
+        .filter((line) => line.trim() !== '').length;
+}
+
 const COMMENT_PARSERS = new Map<string, CommentParser>([
     ['.vue', parseComponentComments],
     ['.svelte', parseComponentComments],
@@ -212,20 +235,26 @@ export async function parseComments(
 }
 
 /**
-Count the lines that hold more than a blank once the ranges are blanked out. The ranges overlap none of each other.
-*/
-export function countLinesOutside(text: string, ranges: readonly TextRange[]): number {
-    const sorted = ranges.toSorted((left, right) => left.start - right.start);
-    return replaceRanges(text, blankText(text), sorted)
-        .split('\n')
-        .filter((line) => line.trim() !== '').length;
-}
-
-/**
-Count the code lines of a piece of one language, such as a function body: the lines that hold more than a blank or a
-comment.
+Count the code lines of a piece of one language, such as a function body: the lines that hold more than a blank, a
+comment, or a Python docstring.
 */
 export async function countCodeLines(text: string, grammar: GrammarName | 'sql', cache: ParseCache): Promise<number> {
     const comments = grammar === 'sql' ? parseSqlComments(text) : await parseGrammarComments(grammar, text, { cache });
-    return countLinesOutside(text, comments);
+    const docstrings = grammar === 'python' ? await listDocstrings(text, cache) : [];
+    return countLinesOutside(text, [...comments, ...docstrings]);
+}
+
+/**
+Count the code lines of a file: the lines that hold more than a blank, a comment that parseComments lists for the file,
+or a Python docstring.
+*/
+export async function countFileCodeLines(
+    file: { path: string; tags: readonly string[] },
+    text: string,
+    language: GrammarName | 'sql',
+    cache: ParseCache,
+): Promise<number> {
+    const comments = await parseComments(file.path, text, file.tags, cache);
+    const docstrings = language === 'python' ? await listDocstrings(text, cache) : [];
+    return countLinesOutside(text, [...comments, ...docstrings]);
 }

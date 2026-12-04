@@ -54,18 +54,22 @@ export const CODE_LINE_CASES = [
     {
         language: 'python',
         file: 'source.py',
-        text: `"""A module docstring counts as code."""
+        text: `"""A module docstring."""
 
 # A comment line.
 VALUE = """first
 # not a comment
 last"""
+"""A string after the first statement counts as code."""
 
 
-def read():
-    """A function docstring counts as code."""
-    # An indented comment.
-    return VALUE
+class Reader:
+    """A class docstring."""
+
+    def read(self):
+        """A method docstring."""
+        # An indented comment.
+        return VALUE
 `,
         count: 7,
     },

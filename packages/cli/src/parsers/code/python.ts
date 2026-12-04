@@ -142,12 +142,15 @@ export async function parsePythonModule(path: string, text: string, cache: Parse
     };
 }
 
-export function findDocstring(definition: Node): string | undefined {
-    const siblings = definition.childForFieldName('body')?.namedChildren ?? [];
+/**
+Find the docstring of a module, a class, or a function, with its text trimmed.
+*/
+export function findDocstring(owner: Node): { node: Node; text: string } | undefined {
+    const siblings = (owner.childForFieldName('body') ?? owner).namedChildren;
     const first = siblings.find((child) => child.type !== 'comment');
     if (first === undefined || !isDocstring(first, siblings)) return undefined;
     const content = first.namedChildren[0]?.namedChildren.find((child) => child.type === 'string_content');
-    return content?.text.trim() ?? '';
+    return { node: first, text: content?.text.trim() ?? '' };
 }
 
 export function listPythonImports(syntaxRoot: Node, file: string, search: PythonSearch): LocatedImport[] {

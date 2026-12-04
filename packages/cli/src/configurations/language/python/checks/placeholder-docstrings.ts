@@ -26,7 +26,7 @@ async function checkPlaceholderDocstrings(session: Session, planned: PlannedChec
         ),
     ];
     return definitions.flatMap((definition) => {
-        const text = findDocstring(definition.node);
+        const text = findDocstring(definition.node)?.text;
         if (text === undefined) return [];
         const lowered = text.toLowerCase().replaceAll(NON_WORD_RUN, ' ').trim();
         const isName = lowered === splitWords(definition.name).join(' ');

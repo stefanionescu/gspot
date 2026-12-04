@@ -4,10 +4,10 @@ import { readText } from '#cli/system/files/reads.ts';
 import type { GrammarName } from '#cli/types/parsers.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
+import { countFileCodeLines } from '#cli/parsers/code/comments.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { FILE_LINES_RULE } from '#cli/config/configurations/structure.ts';
 import { GRAMMAR_NAMES, COMPONENT_EXTENSION } from '#cli/config/parsers/code.ts';
-import { parseComments, countLinesOutside } from '#cli/parsers/code/comments.ts';
 
 async function checkLongFiles(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const sources = listCheckedFiles(session.scopes, planned).flatMap((file) => {
@@ -24,9 +24,7 @@ async function checkLongFiles(session: Session, planned: PlannedCheck): Promise<
     });
     const findings = await Promise.all(
         sources.map(async ({ file, language, limit }) => {
-            const text = readText(session.cache, file.path);
-            const comments = await parseComments(file.path, text, file.tags, session);
-            const count = countLinesOutside(text, comments);
+            const count = await countFileCodeLines(file, readText(session.cache, file.path), language, session);
             return count <= limit
                 ? []
                 : [

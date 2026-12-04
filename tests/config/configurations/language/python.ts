@@ -9,6 +9,22 @@ export const DEPTRY_SCOPE_PATHS = {
     other: { excluded: ['.gspot/tool.py'], kept: ['main.py'] },
 } as const;
 
+// function size
+// The docstrings of the inner function and class leave outer with five code lines.
+export const NESTED_DOCSTRING_FUNCTION = `def outer():
+    def inner():
+        """Describe the inner function.
+
+        Say more about it.
+        """
+        return 1
+
+    class Holder:
+        """Describe the holder."""
+
+    return inner() + 1
+`;
+
 // ignores with exclusions
 export const EXCLUSION_IGNORE_KINDS_TABLES = `[[ignore]]
 paths = ["exclusions/lib/**", "!exclusions/lib/keep.py"]

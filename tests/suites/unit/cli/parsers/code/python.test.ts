@@ -8,5 +8,5 @@ test.each(DOCSTRING_CASES)('a Python %p string has docstring value %p', async (p
         cache: createRunCache(process.cwd()),
     });
     using _tree = parsed.tree;
-    expect(findDocstring(parsed.statements[0]!)).toBe(expected);
+    expect(findDocstring(parsed.statements[0]!)?.text).toBe(expected);
 });

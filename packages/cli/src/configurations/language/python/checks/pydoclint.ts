@@ -4,6 +4,7 @@ import type { RunCache } from '#cli/types/system.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
+import { PYTHON_DEFINITION_NODES } from '#cli/config/parsers/code.ts';
 import { docstringStyleSchema } from '#cli/schemas/configurations.ts';
 import { runCommandBatches } from '#cli/engine/run/tool-runs/check.ts';
 import { findDocstring, parsePythonModule } from '#cli/parsers/code/python.ts';
@@ -26,8 +27,9 @@ import {
 async function detectDocstringStyle(session: Session, path: string): Promise<PythonDocstringStyle | undefined> {
     const module = await parsePythonModule(path, readText(session.cache, path), session);
     using tree = module.tree;
-    for (const node of tree.rootNode.descendantsOfType(['function_definition', 'class_definition'])) {
-        const docstring = findDocstring(node);
+    const definitions = tree.rootNode.descendantsOfType([...PYTHON_DEFINITION_NODES]);
+    for (const node of definitions) {
+        const docstring = findDocstring(node)?.text;
         if (docstring === undefined) continue;
         if (GOOGLE_DOCSTRING.test(docstring)) return 'google';
         if (NUMPY_DOCSTRING.test(docstring)) return 'numpy';
