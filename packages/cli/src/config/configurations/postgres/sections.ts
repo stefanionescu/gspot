@@ -1,6 +1,5 @@
 export const BANNER_LINE_MESSAGE = 'Write each banner line as `--`, a space, and 76 `=`.';
 export const BANNER_TITLE_MESSAGE = 'Give a section banner one title line.';
-export const BUCKETS_TABLE = 'storage.buckets';
 export const CHECK_FUNCTIONS_SECTION = 'Check functions';
 export const COMMENT_PREFIX = /^--[ \t]?/u;
 export const CRON_SCHEMA = 'cron';

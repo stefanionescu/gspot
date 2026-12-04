@@ -3,6 +3,7 @@ import type { Session } from '#cli/types/tools.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
+import { BUCKETS_TABLE } from '#cli/config/configurations/shared.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
@@ -24,7 +25,6 @@ import {
 } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import {
     CRON_SCHEMA,
-    BUCKETS_TABLE,
     KIND_SECTIONS,
     SECTION_RULES,
     PLACED_SECTIONS,

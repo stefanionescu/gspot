@@ -64,6 +64,9 @@ export const PYTHON_PACKAGE_FILE = '__init__.py';
 export const POSTGRES_PARSER_DIALECTS: ReadonlySet<string> = new Set(['postgres']);
 export const SQL_EXTENSION = '.sql';
 
+// storage buckets
+export const BUCKETS_TABLE = 'storage.buckets';
+
 // syntax findings
 export const SYNTAX_RULE = 'syntax';
 

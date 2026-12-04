@@ -19,12 +19,12 @@ import type { Parsed, SqlNodeFields } from '#cli/types/parsers.ts';
 import { isInside, convertToPosixPath } from '#cli/system/paths.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
-import { SYNTAX_RULE, DENO_CONFIG_FILES } from '#cli/config/configurations/shared.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { formatOutputTail, assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
 import { denoLintOutputSchema, supabaseProjectFileSchema } from '#cli/schemas/configurations.ts';
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
+import { SYNTAX_RULE, BUCKETS_TABLE, DENO_CONFIG_FILES } from '#cli/config/configurations/shared.ts';
 import type { FunctionEntrypoint, SupabaseProjectFile } from '#cli/types/configurations/platform.ts';
 
 import {
@@ -37,7 +37,6 @@ import {
     STORAGE_POLICY_EXPLANATIONS,
 } from '#cli/configurations/platform/supabase/explanations.ts';
 import {
-    BUCKET_TABLE,
     BUCKET_COLUMN,
     DENO_LOCATION,
     SHARED_PREFIX,
@@ -211,12 +210,12 @@ async function checkStoragePolicies(session: Session, planned: PlannedCheck): Pr
     return (parsed.value.storage?.buckets === undefined ? [] : Object.keys(parsed.value.storage.buckets))
         .filter((bucket) => !policed.has(bucket))
         .map((bucket) => {
-            const fingerprint = `${BUCKET_TABLE}.${bucket}`;
+            const fingerprint = `${BUCKETS_TABLE}.${bucket}`;
             return {
                 ...place,
                 rule: SUPABASE_CHECK_RULES.bucketPolicy,
                 fingerprint,
-                message: `${fingerprint} has no policy on storage.objects in any migration.`,
+                message: `${fingerprint} has no policy on ${STORAGE_POLICY_TABLE} in any migration.`,
             };
         });
 }
