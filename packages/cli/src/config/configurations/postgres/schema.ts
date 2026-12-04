@@ -2,10 +2,10 @@
 export const FOREIGN_KEY_INDEX_RULE = 'foreign-key-index';
 
 // schema check
-// Postgres names the privilege to call a function EXECUTE.
-export const CALL_PRIVILEGE = 'execute';
 // The schema of the built-in types. The grammar writes it before the SQL spellings of a type, such as `integer`.
 export const BUILT_IN_SCHEMA = 'pg_catalog';
+// Postgres names the privilege to call a function EXECUTE.
+export const CALL_PRIVILEGE = 'execute';
 // The name that Postgres gives an index column of a CASE whose ELSE names nothing.
 export const CASE_COLUMN_NAME = 'case';
 export const CONSTRAINT_SUFFIXES: Readonly<Record<string, string>> = {
