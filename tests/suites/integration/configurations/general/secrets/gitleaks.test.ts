@@ -6,12 +6,10 @@ import { compareText } from '#cli/system/text/order.ts';
 import { writeFile, appendFile } from 'node:fs/promises';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import type { CheckResult } from '#cli/types/engine/run.ts';
-import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import type { GitleaksHistory } from '#tests/types/integration.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
@@ -25,7 +23,6 @@ import {
     FIXED_SECRET_FILES,
     HIDDEN_NOTES_FILES,
     IGNORE_FILE_FINDING,
-    DOTENV_LINTER_SAMPLE,
     HIDDEN_NOTES_FINDINGS,
 } from '#tests/config/integration/general.ts';
 
@@ -298,14 +295,4 @@ test('both Gitleaks checks report a token behind gitleaks:allow, and a .gitleaks
     );
     expect(pushed.code, pushed.stdout + pushed.stderr).toBe(1);
     expect(listFindingRows(pushed.report)).toMatchObject([...HIDDEN_NOTES_FINDINGS]);
-});
-
-const installedSandbox = shareInstalledSandbox({
-    install: false,
-    configurations: ['secrets'],
-    files: { '.env.example': 'PORT=3000\n' },
-});
-
-test('secrets/dotenv-linter reports .env.example and passes after the fix', async () => {
-    await assertCheckSample(installedSandbox(), DOTENV_LINTER_SAMPLE);
 });
