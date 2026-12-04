@@ -39,9 +39,9 @@ function listTableCalls(migration: Migration): TableCalls {
         for (const [kind, fields] of walkSqlNodes(statement.fields.tableElts)) {
             if (kind !== 'FuncCall') continue;
             const funcname = fields['funcname'] as Node[] | undefined;
-            const names = listNodeFields(funcname, 'String');
-            if (names.length > 1) calls.qualified.add(qualifyNameList(funcname));
-            else calls.bare.add(names[0]?.sval ?? '');
+            const qualified = qualifyNameList(funcname);
+            if (listNodeFields(funcname, 'String').length > 1) calls.qualified.add(qualified);
+            else calls.bare.add(splitName(qualified)[1]);
         }
     }
     return calls;
