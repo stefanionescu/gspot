@@ -3,8 +3,9 @@ import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { rm, writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
+import { runChecks } from '#cli/engine/run/checks.ts';
 import { matchFields } from '#tests/setup/matchers.ts';
-import { runStagedChecks } from '#tests/setup/cli/run.ts';
+import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { BYTES_PER_KILOBYTE } from '#cli/config/system.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -116,8 +117,21 @@ test('a staged run whose only change deletes a committed migration fails with th
     await writeFile(join(sandbox.path, 'migrations/20240301_members.sql'), 'SELECT 1;\n');
     commitAll(sandbox.path, 'members');
     runGitStep(sandbox.path, ['rm', '--quiet', TEAMS_MIGRATION_PATH]);
-    const { checks } = await runStagedChecks(sandbox.path, ['postgres/edited-migrations'], [TEAMS_MIGRATION_PATH]);
-    expect(checks).toStrictEqual([
+    const { report } = await runChecks(
+        await openSession(sandbox.path),
+        buildRunOptions({
+            stage: 'commit',
+            only: ['postgres/edited-migrations'],
+            selection: { content: 'index', paths: [TEAMS_MIGRATION_PATH] },
+        }),
+    );
+    expect(
+        report.checks.map(({ check, status, findings }) => ({
+            check,
+            status,
+            findings: findings.map(({ file, rule }) => ({ file, rule })),
+        })),
+    ).toStrictEqual([
         {
             check: 'postgres/edited-migrations',
             status: 'failed',
@@ -133,12 +147,17 @@ test('a staged run leaves out a committed migration that the working tree delete
     await rm(join(sandbox.path, TEAMS_MIGRATION_PATH));
     await writeFile(join(sandbox.path, 'migrations/20240401_roles.sql'), 'SELECT 2;\n');
     runGitStep(sandbox.path, ['add', 'migrations/20240401_roles.sql']);
-    const { checks } = await runStagedChecks(
-        sandbox.path,
-        ['postgres/edited-migrations'],
-        ['migrations/20240401_roles.sql'],
+    const { report } = await runChecks(
+        await openSession(sandbox.path),
+        buildRunOptions({
+            stage: 'commit',
+            only: ['postgres/edited-migrations'],
+            selection: { content: 'index', paths: ['migrations/20240401_roles.sql'] },
+        }),
     );
-    expect(checks).toStrictEqual([{ check: 'postgres/edited-migrations', status: 'passed', findings: [] }]);
+    expect(report.checks.map(({ check, status, findings }) => ({ check, status, findings }))).toStrictEqual([
+        { check: 'postgres/edited-migrations', status: 'passed', findings: [] },
+    ]);
 });
 
 test('edited-migrations accepts committed migrations with CRLF line ends that the change leaves alone', async () => {
