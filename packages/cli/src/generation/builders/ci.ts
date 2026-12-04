@@ -69,20 +69,20 @@ function buildActionSteps(): Array<Record<string, unknown>> {
     ];
 }
 
-function buildGspotTools(pipeline: Pipeline): string {
+function buildGspotTools(pipeline: Pipeline): string[] {
     const { packageManager } = pipeline;
     const tools = [pipeline.node, `npm:${cliPackage.name}[allow_low_downloads=true]@${pipeline.version}`];
     if (packageManager?.version !== undefined && packageManager.name !== 'npm')
         tools.push(`${packageManager.name}@${packageManager.version}`);
-    return quoteCommand(tools);
+    return tools;
 }
 
 /**
 Run the checks under mise exec, which loads the [env] of the mise config files of the repository. A command check
 reads those variables, and the search path of the job holds the tools without them.
 */
-function buildCheckLine(tools: string, checkCommand: string): string {
-    return `mise exec ${tools} -- ${checkCommand}`;
+function buildCheckLine(tools: readonly string[], checkCommand: string): string {
+    return `${quoteCommand(['mise', 'exec', ...tools, '--'])} ${checkCommand}`;
 }
 
 function buildGithubJob(runner: string, steps: Array<Record<string, unknown>>): Record<string, unknown> {
@@ -108,7 +108,10 @@ function buildJob(
     const tools = buildGspotTools(pipeline);
     return buildGithubJob(platform === 'linux' ? pipeline.linuxRunner : machine.label, [
         ...buildActionSteps(),
-        { name: CI_STEP_NAMES.gspot, run: `mise install ${tools}\nmise bin-paths ${tools} >> "$GITHUB_PATH"` },
+        {
+            name: CI_STEP_NAMES.gspot,
+            run: `${quoteCommand(['mise', 'install', ...tools])}\n${quoteCommand(['mise', 'bin-paths', ...tools])} >> "$GITHUB_PATH"`,
+        },
         ...(pipeline.setupCommand === undefined
             ? []
             : [{ name: CI_STEP_NAMES.setup, run: quoteCommand(pipeline.setupCommand) }]),
@@ -157,9 +160,13 @@ function formatGithubWorkflow(jobs: Record<string, unknown>): string {
     return workflow.toString({ lineWidth: 0 });
 }
 
-function listMisePathLines(tools: string): string[] {
-    const programs = tools === '' ? '' : ` ${tools}`;
-    return [`mise install${programs}`, `PATH="$(mise bin-paths${programs} | paste -sd : -):\${PATH}"`, 'export PATH'];
+function listMisePathLines(tools: readonly string[]): string[] {
+    const binPaths = quoteCommand(['mise', 'bin-paths', ...tools]);
+    return [
+        quoteCommand(['mise', 'install', ...tools]),
+        `PATH="$(${binPaths} | paste -sd : -):\${PATH}"`,
+        'export PATH',
+    ];
 }
 
 function formatGitlabJob(script: readonly string[], stage: string): string {
@@ -228,7 +235,7 @@ and its lint job leaves them out. Refuse a command from the repository that hold
 it before the shell runs.
 */
 export function buildGithubWorkflow(pipeline: Pipeline): GeneratedFile {
-    const commands = [...(pipeline.setupCommand ?? []), ...pipeline.projectInstall, buildGspotTools(pipeline)];
+    const commands = [...(pipeline.setupCommand ?? []), ...pipeline.projectInstall, ...buildGspotTools(pipeline)];
     if (commands.some((command) => command.includes(WORKFLOW_EXPRESSION)))
         throw new GspotError('settings', GITHUB_EXPRESSION_MESSAGE);
     const platforms = pipeline.operatingSystems;
@@ -265,7 +272,7 @@ export function buildCiReference(setups: readonly SetupReference[]): CiReference
         const commands = Object.values(buildJobCommands(CI_EXAMPLE_TEST_CHECKS, `${setup.start} check`));
         const steps = [...listInstallLines(setup, CI_DIFF_LINES.gitlab), ...commands.map(({ command }) => command)];
         // test is the stage that GitLab gives a job that names none.
-        const gitlab = formatGitlabJob([...listMisePathLines(''), GITLAB_BASE_LINE, ...steps], 'test');
+        const gitlab = formatGitlabJob([...listMisePathLines([]), GITLAB_BASE_LINE, ...steps], 'test');
         const github = buildGithubWorkflowExample(setup, commands);
         return { label: setup.label, steps: steps.join('\n'), github, gitlab };
     });
