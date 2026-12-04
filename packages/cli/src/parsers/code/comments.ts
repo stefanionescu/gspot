@@ -6,7 +6,7 @@ import { fromMarkdown } from 'mdast-util-from-markdown';
 import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
-import { parseComponentSources } from '#cli/parsers/code/javascript.ts';
+import { parseComponentSources } from '#cli/parsers/code/components.ts';
 import { parseSource, findGrammarByExtension } from '#cli/parsers/code/grammars.ts';
 import { getTomlRange, parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
 import { blankText, getPosition, replaceRanges } from '#cli/system/text/positions.ts';
