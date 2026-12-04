@@ -100,6 +100,7 @@ function listWorkspacePackages(root: string): string[] {
     return source === undefined ? [] : source.list();
 }
 
+const WORKSPACE_MEMBERS = Symbol('workspace members');
 const WORKSPACE_SOURCES = Symbol('workspace sources');
 
 function listWorkspaceImportFolders(cache: RunCache, folder: string, ordered: string[]): string[] {
@@ -172,6 +173,17 @@ export function listWorkspaceMembers(root: string): string[] {
                 `Workspace package ${found} leaves the repository. Remove it from the workspace list, or replace the link with a folder in the repository.`,
             );
     return packages.map((found) => convertToPosixPath(found)).filter((path) => path !== '' && path !== '.');
+}
+
+/**
+Tell whether the workspace of the package in `workspaceFolder` lists `folder`. Both folders are paths from the root of
+the repository, and the run cache keeps the members of each workspace.
+*/
+export function isWorkspaceMember(cache: RunCache, workspaceFolder: string, folder: string): boolean {
+    const members = remember(cache, WORKSPACE_MEMBERS, workspaceFolder, () =>
+        listWorkspaceMembers(join(cache.root, workspaceFolder)),
+    );
+    return members.includes(posix.relative(workspaceFolder, folder));
 }
 
 export function listPackageFiles(root: string, packageJsonPaths: string[]): string[] {

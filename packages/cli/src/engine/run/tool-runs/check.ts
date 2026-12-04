@@ -2,6 +2,7 @@ import { join, relative } from 'node:path';
 import { getTool } from '#cli/manifests/tools.ts';
 import { CheckStop } from '#cli/system/errors.ts';
 import type { Tool } from '#cli/types/manifests.ts';
+import type { RunCache } from '#cli/types/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { findText } from '#cli/system/files/reads.ts';
 import { createCopy } from '#cli/engine/copies/files.ts';
@@ -142,7 +143,7 @@ async function findMissingSecondaryTool(
 
 function buildCommandSetup(session: CheckSession, planned: PlannedCheck, root: string): CommandSetup {
     const { scope } = planned;
-    const cwd = selectCommandFolder(root, planned);
+    const cwd = selectCommandFolder(session.cache, root, planned);
     const substitutions = buildCommandSubstitutions(session, root, planned, cwd);
     const files = substitutions.files;
     const env =
@@ -168,10 +169,10 @@ export function buildMissingFileStop(path: string): CheckStop {
     );
 }
 
-export function selectCommandFolder(root: string, planned: PlannedCheck): string {
+export function selectCommandFolder(cache: RunCache, root: string, planned: PlannedCheck): string {
     const { check, scope } = planned;
     const isInScopeFolder =
-        check.cwd === 'scope' || (check.runs === 'scope' && check.cwd !== 'root') || isPackageFolderRun(root, planned);
+        check.cwd === 'scope' || (check.runs === 'scope' && check.cwd !== 'root') || isPackageFolderRun(cache, planned);
     return isInScopeFolder ? join(root, scope.path) : root;
 }
 
@@ -253,7 +254,7 @@ export async function lookUpCommandTools(
     await Promise.allSettled(
         checks.flatMap((planned) => {
             if (planned.tool === undefined || codes.get(planned)?.check !== undefined) return [];
-            const cwd = selectCommandFolder(session.root, planned);
+            const cwd = selectCommandFolder(session.cache, session.root, planned);
             const names = listSecondaryTools(planned.scope, planned.check, selectCheckCommand(planned, {}));
             const tools = [planned.tool, ...names.map((name) => getTool(readConfigurations().values(), name))];
             return tools.map((tool) => lookUpTool(session, tool, cwd));

@@ -74,7 +74,7 @@ async function runFixTool(
     { command, tool }: { command: string[]; tool: Tool },
 ): Promise<FixResult> {
     const selected = { ...planned, tool };
-    const availability = await findToolPath(session, tool, selectCommandFolder(session.root, selected));
+    const availability = await findToolPath(session, tool, selectCommandFolder(session.cache, session.root, selected));
     if ('status' in availability)
         return { check: planned.check.id, status: 'failed', changed: [], note: availability.note };
     using copy =

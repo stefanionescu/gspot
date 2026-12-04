@@ -3,6 +3,7 @@ import { sep, join } from 'node:path';
 import { GspotError } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import type { Scope } from '#cli/types/settings.ts';
+import type { RunCache } from '#cli/types/system.ts';
 import { formatScope } from '#cli/repository/scopes.ts';
 import type { CheckSession } from '#cli/types/engine/run.ts';
 import { findSetting } from '#cli/settings/values/inherit.ts';
@@ -12,7 +13,7 @@ import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { listConfigurationsOffering } from '#cli/settings/available.ts';
 import { formatUnknownSetting } from '#cli/settings/validation/keys.ts';
 import { addPluginExtensions } from '#cli/repository/files/selection.ts';
-import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
+import { isWorkspaceMember } from '#cli/repository/projects/workspaces.ts';
 import { getConfigPath, selectPointerPath } from '#cli/engine/run/tool-runs/configs.ts';
 import type { CommandLine, Substitutions, CommandArgument } from '#cli/types/engine/tool-runs.ts';
 
@@ -83,8 +84,7 @@ function expandArgument(
     if (argument === FILE_PLACEHOLDER) return [{ file: true }];
     const workspace = WORKSPACE_PLACEHOLDER.exec(argument)?.[1];
     if (workspace !== undefined)
-        return substitutions.scopePath !== '' &&
-            listWorkspaceMembers(substitutions.root).includes(substitutions.scopePath)
+        return substitutions.scopePath !== '' && isWorkspaceMember(session.cache, '', substitutions.scopePath)
             ? [workspace, substitutions.scopePath]
             : [];
     return [replacePlaceholders(session, planned, argument, substitutions)];
@@ -131,13 +131,13 @@ Check whether a check that names {workspace:<flag>} runs in its scope folder. Th
 package.json and no workspace declares it. The tool then runs in that package as in a repository of its own, and
 reports its paths from there.
 */
-export function isPackageFolderRun(root: string, planned: PlannedCheck): boolean {
+export function isPackageFolderRun(cache: RunCache, planned: PlannedCheck): boolean {
     const scopePath = planned.scope.path;
     if (scopePath === '' || (planned.check.command ?? []).every((argument) => !WORKSPACE_PLACEHOLDER.test(argument)))
         return false;
     return (
-        statSync(join(root, scopePath, PACKAGE_JSON), { throwIfNoEntry: false }) !== undefined &&
-        !listWorkspaceMembers(root).includes(scopePath)
+        statSync(join(cache.root, scopePath, PACKAGE_JSON), { throwIfNoEntry: false }) !== undefined &&
+        !isWorkspaceMember(cache, '', scopePath)
     );
 }
 
