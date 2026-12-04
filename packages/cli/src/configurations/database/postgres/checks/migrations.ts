@@ -151,8 +151,9 @@ const COMMITTED_MIGRATIONS = Symbol('committed migrations');
 
 /**
 Read the text of every migration of the scope in the base revision, also of a migration that the change deletes or
-renames. The test of the files that the check reads selects the paths, as it selects the planned migrations. A
-committed path may have no file in the working tree, so it counts as a source file with the tags of its name.
+renames. The test of the files that the check reads selects the paths, as it selects the planned migrations, so the
+checks of a scope with the same files table share one read. A committed path may have no file in the working tree, so
+it counts as a source file with the tags of its name.
 */
 export async function readCommittedMigrations(
     session: CheckSession,
@@ -161,7 +162,8 @@ export async function readCommittedMigrations(
     const revision = session.selection?.base ?? 'HEAD';
     const commit = revision === 'HEAD' ? await readHead(session.root, session.cancelSignal) : revision;
     if (commit === undefined) return new Map<string, string>();
-    const key = `${commit}\0${planned.check.id}\0${planned.scope.path}`;
+    const table = JSON.stringify(planned.check.files ?? planned.configuration?.files);
+    const key = `${commit}\0${table}\0${planned.scope.path}`;
     return remember(session.cache, COMMITTED_MIGRATIONS, key, async () => {
         const isChecked = buildCheckedFileMatcher(session.scopes, planned);
         return readCommittedTexts(
