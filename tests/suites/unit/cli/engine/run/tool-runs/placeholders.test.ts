@@ -6,6 +6,7 @@ import { openSession } from '#cli/engine/session.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
+import { PROCESS_PLACEHOLDER_LIMIT } from '#cli/config/engine.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { buildCommandLaunch } from '#cli/engine/run/tool-runs/check.ts';
@@ -216,7 +217,7 @@ test('an optional setting that no table sets expands to an empty argument, and a
     ]);
 });
 
-test('{processes} gives one process per file of the command line, up to the size of the pool', async () => {
+test('{processes} gives one process per file of the command line, up to the size of the pool and the limit', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash']),
         'entry.sh': 'echo ready\n',
@@ -230,6 +231,10 @@ test('{processes} gives one process per file of the command line, up to the size
     expect(replacePlaceholders(session, planned, '{processes}', twoFiles)).toBe('2');
     expect(replacePlaceholders(session, planned, '{processes}', fiveFiles)).toBe('3');
     expect(replacePlaceholders(session, planned, '{processes}', { ...substitutions, files: [] })).toBe('3');
+    session.limitProcess.concurrency = 16;
+    const limit = String(PROCESS_PLACEHOLDER_LIMIT);
+    expect(replacePlaceholders(session, planned, '{processes}', fiveFiles)).toBe(limit);
+    expect(replacePlaceholders(session, planned, '{processes}', { ...substitutions, files: [] })).toBe(limit);
 });
 
 test('editorconfig-checker leaves out the extensions of the selected formatters', async () => {

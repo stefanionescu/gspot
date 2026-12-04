@@ -88,6 +88,9 @@ export const EACH_PLACEHOLDER = /^\{each:(?<flag>[^:]+):(?<setting>[a-z0-9_.-]+)
 export const FILES_PLACEHOLDER = /^\{files(?::prefix=(?<prefix>[^}]*))?\}$/u;
 export const FILE_PLACEHOLDER = '{file}';
 export const POINTER_PLACEHOLDER = /\{pointer:(?<name>[^}]+)\}/gu;
+// SQLFluff on the 75 migrations of a Supabase project peaked at 3.4 GB with 16 workers and 1.4 GB with 4, and took 17 s
+// and 23 s.
+export const PROCESS_PLACEHOLDER_LIMIT = 4;
 export const SETTING_ONLY_PLACEHOLDER = new RegExp(`^${SETTING_PLACEHOLDER.source}$`, 'u');
 export const WORKSPACE_PLACEHOLDER = /^\{workspace:(?<name>[^}]+)\}$/u;
 

@@ -25,6 +25,7 @@ import {
     COMMAND_PLACEHOLDER,
     WORKSPACE_PLACEHOLDER,
     SETTING_ONLY_PLACEHOLDER,
+    PROCESS_PLACEHOLDER_LIMIT,
 } from '#cli/config/engine.ts';
 
 function assertArgumentList(value: unknown, name: string): string[] {
@@ -116,12 +117,13 @@ function buildPlaceholderReaders(
         root: () => substitutions.root,
         message_file: () => substitutions.messageFile ?? '',
         // A tool that starts its own workers takes one slot of the pool. It gets one worker per slot of the pool, but no
-        // more workers than the files of its command line. The batches measure a command without its files, and a
-        // command without files gets the size of the pool, its widest value.
+        // more workers than the files of its command line, and no more than the limit, because each worker holds the
+        // memory of a whole tool. The batches measure a command without its files, and a command without files gets
+        // its widest value.
         processes: () => {
             const { concurrency } = session.limitProcess;
             const files = substitutions.files.length;
-            return String(files === 0 ? concurrency : Math.min(concurrency, files));
+            return String(Math.min(concurrency, PROCESS_PLACEHOLDER_LIMIT, files === 0 ? concurrency : files));
         },
     };
 }
