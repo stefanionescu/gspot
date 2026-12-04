@@ -4,7 +4,7 @@ import type { SqlNodeFields } from '#cli/types/parsers.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { parseSqlFile, walkSqlNodes } from '#cli/parsers/code/sql.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
-import type { DatabaseFunction, LastCreateFunction } from '#cli/types/configurations/database.ts';
+import type { DatabaseFunction, FunctionDefinition } from '#cli/types/configurations/database.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 import { FUNCTION_DECLARATION_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 import { parsePlpgsql, walkStatements, findFunctionBody, readFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
@@ -27,7 +27,7 @@ import {
 /**
 Tell whether the PL/pgSQL body of a definition commits or rolls back.
 */
-async function controlsTransactions({ migration, statement }: LastCreateFunction, cache: RunCache): Promise<boolean> {
+async function controlsTransactions({ migration, statement }: FunctionDefinition, cache: RunCache): Promise<boolean> {
     if (readFunctionLanguage(statement) !== 'plpgsql') return false;
     const parsed = await parsePlpgsql(migration.text.slice(statement.start, statement.end), cache);
     return walkStatements(parsed?.body ?? []).some(({ kind }) => TRANSACTION_CONTROL_KINDS.has(kind));
@@ -49,7 +49,7 @@ Parse the one SELECT of a SQL function, which the planner may inline. A function
 another statement or of more than one statement, have none.
 */
 async function parseInlineSelect(
-    { migration, statement }: LastCreateFunction,
+    { migration, statement }: FunctionDefinition,
     cache: RunCache,
 ): Promise<SqlNodeFields['SelectStmt'] | undefined> {
     const body = findFunctionBody(migration.text, statement);
@@ -65,7 +65,7 @@ wiki: a function that is not STRICT and has no SET clause of any setting, with a
 set-returning and STABLE or IMMUTABLE, or scalar with a SELECT that isScalarSelect accepts. A SECURITY DEFINER function
 never gets here.
 */
-async function isInlined(routine: DatabaseFunction, definition: LastCreateFunction, cache: RunCache): Promise<boolean> {
+async function isInlined(routine: DatabaseFunction, definition: FunctionDefinition, cache: RunCache): Promise<boolean> {
     if (routine.settings.size > 0 || routine.strict) return false;
     const select = await parseInlineSelect(definition, cache);
     if (select === undefined) return false;
@@ -82,7 +82,7 @@ planner from inlining a SQL function.
 */
 async function needsSearchPath(
     routine: DatabaseFunction,
-    definition: LastCreateFunction,
+    definition: FunctionDefinition,
     cache: RunCache,
 ): Promise<boolean> {
     if (routine.definer || definition.statement.fields.sql_body !== undefined) return false;
@@ -97,7 +97,7 @@ function that sets none, that copies one FROM CURRENT, or whose search_path name
 */
 async function formatSearchPathIssue(
     routine: DatabaseFunction,
-    definition: LastCreateFunction,
+    definition: FunctionDefinition,
     cache: RunCache,
 ): Promise<string | undefined> {
     const kind = detectSearchPath(routine.settings);

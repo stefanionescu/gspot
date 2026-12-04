@@ -1,6 +1,6 @@
 import type { Node, Constraint } from '@pgsql/types';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
-import type { SchemaState, OuterExpression, StatementApplier } from '#cli/types/configurations/database.ts';
+import type { SchemaState, StatementApplier, UnwrappedExpression } from '#cli/types/configurations/database.ts';
 
 import {
     INDEX_SUFFIX,
@@ -18,23 +18,25 @@ import {
 } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
 /**
-Get the name that a function call or a keyword gives an index column. A keyword expression takes the name of its node,
-or of the operation of a node that stands for several keywords.
+Get the name that an expression gives an index column by itself: the name of a column, of a called function, or of a
+keyword. A keyword expression takes the name of its node, or of the operation of a node that stands for several
+keywords.
 */
-function getCallName(expression: Node): string | undefined {
+function getOwnName(expression: Node): string | undefined {
     const call = findNodeFields(expression, 'FuncCall');
+    if (call !== undefined) return splitName(qualifyNameList(call.funcname))[1];
     // A node holds one entry: its kind, with its fields.
     const [[kind] = ['']] = Object.entries(expression);
     const operation =
         findNodeFields(expression, 'A_Expr')?.kind ?? findNodeFields(expression, 'MinMaxExpr')?.op ?? kind;
-    return call === undefined ? EXPRESSION_KEYWORDS[operation] : splitName(qualifyNameList(call.funcname))[1];
+    return getColumnName(expression) ?? EXPRESSION_KEYWORDS[operation];
 }
 
 /**
 Unwrap a COLLATE, a cast, or a CASE around an index expression. The expression inside it, the ELSE of a CASE, names the
 column when it names anything. Otherwise a cast names the column after its type, and a CASE names it `case`.
 */
-function unwrapExpression(expression: Node | undefined): OuterExpression | undefined {
+function unwrapExpression(expression: Node | undefined): UnwrappedExpression | undefined {
     const collated = findNodeFields(expression, 'CollateClause');
     if (collated !== undefined) return { inner: collated.arg, name: undefined };
     const cast = findNodeFields(expression, 'TypeCast');
@@ -51,13 +53,13 @@ array, a field selection after its field, and the others after their keyword.
 */
 function getExpressionName(expression: Node | undefined): string {
     let inner = expression;
-    let outerName: string | undefined;
-    for (let outer = unwrapExpression(inner); outer !== undefined; outer = unwrapExpression(inner)) {
-        inner = outer.inner;
-        outerName ??= outer.name;
+    let enclosingName: string | undefined;
+    for (let unwrapped = unwrapExpression(inner); unwrapped !== undefined; unwrapped = unwrapExpression(inner)) {
+        inner = unwrapped.inner;
+        enclosingName ??= unwrapped.name;
     }
-    const ownName = inner === undefined ? undefined : (getColumnName(inner) ?? getCallName(inner));
-    return ownName ?? outerName ?? EXPRESSION_COLUMN_NAME;
+    const ownName = inner === undefined ? undefined : getOwnName(inner);
+    return ownName ?? enclosingName ?? EXPRESSION_COLUMN_NAME;
 }
 
 // An index lives in the schema of its table.

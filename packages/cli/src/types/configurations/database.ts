@@ -31,7 +31,7 @@ export type TableIndex = { columns: string[]; unique: boolean };
 
 // The expression inside a COLLATE, a cast, or a CASE, and the name that a cast or a CASE gives an index column when that
 // expression names nothing.
-export type OuterExpression = { inner: Node | undefined; name: string | undefined };
+export type UnwrappedExpression = { inner: Node | undefined; name: string | undefined };
 
 export type ForeignKey = MigrationStatement & { table: string; columns: string[]; referencedTable: string };
 
@@ -110,7 +110,7 @@ export type FunctionBody = Pick<DatabaseFunction, 'name' | 'trigger' | 'grants'>
 
 export type ShapeContext = { entry: FunctionBody; parsed: PlpgsqlFunction; texts: string[] };
 
-export type LastCreateFunction = NonNullable<DatabaseFunction['definition']>;
+export type FunctionDefinition = NonNullable<DatabaseFunction['definition']>;
 
 type MigrationSectionName = (typeof MIGRATION_SECTIONS)[number];
 
