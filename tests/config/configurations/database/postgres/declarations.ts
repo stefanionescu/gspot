@@ -145,6 +145,36 @@ export const SCHEMA_PATH_REPORT = {
         "app.count_items sets search_path = 'app', 'pg_temp'. Set search_path = '' and qualify every name in the body, or run ALTER FUNCTION ... SET search_path = '' in a new migration.",
 } as const;
 
+// schema columns
+export const TABLE_COLUMN_CASES = [
+    {
+        name: 'columns keep the order that the table names them in',
+        migrations: ['CREATE TABLE app.items (id uuid, name text, price integer);\n'],
+        columns: [['app.items', ['id', 'name', 'price']]],
+    },
+    {
+        name: 'columns follow added, dropped, and renamed columns',
+        migrations: [
+            'CREATE TABLE app.items (id uuid, name text, price integer);\n',
+            'ALTER TABLE app.items ADD COLUMN note text, DROP COLUMN price;\nALTER TABLE app.items RENAME COLUMN name TO title;\n',
+        ],
+        columns: [['app.items', ['id', 'title', 'note']]],
+    },
+    {
+        name: 'columns move with a renamed table and leave with a dropped one',
+        migrations: [
+            'CREATE TABLE app.items (id uuid);\nCREATE TABLE app.notes (id uuid);\n',
+            'ALTER TABLE app.items RENAME TO goods;\nDROP TABLE app.notes;\n',
+        ],
+        columns: [['app.goods', ['id']]],
+    },
+    {
+        name: 'a table that copies its columns from another table keeps no columns',
+        migrations: ['CREATE TABLE app.items (id uuid);\nCREATE TABLE app.copies (LIKE app.items);\n'],
+        columns: [['app.items', ['id']]],
+    },
+] as const;
+
 // schema functions
 export const FUNCTION_SETTINGS_CASE = {
     migrations: [

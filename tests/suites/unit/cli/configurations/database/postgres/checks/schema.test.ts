@@ -1,11 +1,15 @@
 import { test, expect } from 'bun:test';
 import { createRunCache } from '#cli/system/cache.ts';
 import { parseSqlFile } from '#cli/parsers/code/sql.ts';
+import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
+import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import type { Migration } from '#cli/types/configurations/database.ts';
+import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { DATABASE_SCHEMA_CASES } from '#tests/config/configurations/database/postgres/schema.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
-import { TABLE_COLUMN_CASES, DATABASE_SCHEMA_CASES } from '#tests/config/configurations/database/postgres/schema.ts';
 
 import {
+    TABLE_COLUMN_CASES,
     FUNCTION_STATE_CASES,
     FUNCTION_SETTINGS_CASE,
 } from '#tests/config/configurations/database/postgres/declarations.ts';
@@ -27,17 +31,10 @@ async function readMigrations(texts: readonly string[]): Promise<Migration[]> {
     );
 }
 
-test.each([...DATABASE_SCHEMA_CASES])('$name', async ({ migrations, schema: expected }) => {
-    const schema = buildDatabaseSchema(await readMigrations(migrations));
-    expect<object>({
-        tables: schema.tables.keys().toArray(),
-        secured: [...schema.secured],
-        foreignKeys: schema.foreignKeys.map(({ table, columns }) => `${table}(${columns.join(', ')})`),
-        indexed: [...schema.indexed].map(([table, indexes]) => [
-            table,
-            indexes.map(({ columns, unique }) => `${unique ? 'unique ' : ''}(${columns.join(', ')})`),
-        ]),
-    }).toStrictEqual(expected);
+test.each([...DATABASE_SCHEMA_CASES])('$name', async ({ files, fingerprints }) => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['postgres']), ...files });
+    const findings = await runSandboxCheck(sandbox.path, 'postgres/foreign-key-indexes');
+    expect(findings.map(({ fingerprint }) => fingerprint)).toStrictEqual([...fingerprints]);
 });
 
 test.each([...FUNCTION_STATE_CASES])('$name', async ({ migrations, functions: expected }) => {

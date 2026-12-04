@@ -171,4 +171,22 @@ CREATE POLICY own ON legacy.plans TO authenticated USING (id = auth.uid());
         ],
         findings: [],
     },
+    {
+        name: 'a table whose row level security a later migration disables',
+        migrations: [PLANS_TABLE_SQL, 'ALTER TABLE plans DISABLE ROW LEVEL SECURITY;\n'],
+        findings: [{ file: 'migrations/1_change.sql', line: 1, rule: 'row-security' }],
+    },
+    {
+        name: 'a table that a later migration drops and creates again without row level security',
+        migrations: [PLANS_TABLE_SQL, 'DROP TABLE plans;\nCREATE TABLE plans (id int);\n'],
+        findings: [{ file: 'migrations/2_change.sql', line: 2, rule: 'row-security' }],
+    },
+    {
+        name: 'a table with row level security that a later migration moves into a client schema',
+        migrations: [
+            'CREATE TABLE private.plans (id int);\nALTER TABLE private.plans ENABLE ROW LEVEL SECURITY;\n',
+            'ALTER TABLE private.plans SET SCHEMA public;\n',
+        ],
+        findings: [],
+    },
 ] as const;

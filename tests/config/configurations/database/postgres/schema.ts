@@ -1,244 +1,273 @@
 const ADDED_COLUMN_SQL =
-    'CREATE TABLE posts (id int); ALTER TABLE posts ADD COLUMN user_id int REFERENCES users(id); CREATE INDEX post_users ON posts(user_id);';
-const DROPPED_CONSTRAINTS_SQL = `
-        CREATE TABLE posts (author_id int, team_id int,
-            CONSTRAINT author_fk FOREIGN KEY(author_id) REFERENCES users(id),
-            CONSTRAINT team_fk FOREIGN KEY(team_id) REFERENCES teams(id),
-            CONSTRAINT author_unique UNIQUE(author_id));
-        CREATE INDEX author_index ON posts(author_id);
-        ALTER TABLE posts DROP CONSTRAINT author_fk, DROP CONSTRAINT author_unique;
-    `;
-const EQUIVALENT_INDEXES_SQL = `
-        CREATE TABLE posts (author_id int REFERENCES users(id));
-        ALTER TABLE posts ENABLE ROW LEVEL SECURITY;
-        CREATE INDEX first ON posts(author_id);
-        CREATE INDEX second ON posts(author_id);
-        DROP INDEX first;
-    `;
+    'CREATE TABLE posts (id int);\nALTER TABLE posts ADD COLUMN user_id int REFERENCES users (id);\n';
+const DROPPED_CONSTRAINTS_SQL = `CREATE TABLE posts (
+    author_id int,
+    team_id int,
+    CONSTRAINT author_fk FOREIGN KEY (author_id) REFERENCES users (id),
+    CONSTRAINT team_fk FOREIGN KEY (team_id) REFERENCES teams (id),
+    CONSTRAINT author_unique UNIQUE (author_id)
+);
+CREATE INDEX author_index ON posts (author_id);
+ALTER TABLE posts DROP CONSTRAINT team_fk, DROP CONSTRAINT author_unique;
+`;
+const EQUIVALENT_INDEXES_SQL = `CREATE TABLE posts (author_id int REFERENCES users (id));
+CREATE INDEX first ON posts (author_id);
+CREATE INDEX second ON posts (author_id);
+DROP INDEX first;
+`;
 const LONG_NAMES_SQL =
-    'CREATE TABLE subscription_renewal_reminders_for_customers (notification_preference_identifier int REFERENCES users(id)); CREATE TABLE "étéétéétéétéétéétéétéétéétéétéétéété" ("çolumnçolumnçolumnçolumnçolumn" int REFERENCES users(id));';
+    'CREATE TABLE subscription_renewal_reminders_for_customers (notification_preference_identifier int REFERENCES users (id));\nCREATE TABLE "étéétéétéétéétéétéétéétéétéétéétéété" ("çolumnçolumnçolumnçolumnçolumn" int REFERENCES users (id));\n';
+const RENAMED_UNIQUE_SQL = `CREATE TABLE posts (tenant_id int, user_id int, FOREIGN KEY (tenant_id, user_id) REFERENCES users (tenant_id, user_id));
+CREATE UNIQUE INDEX author_index ON posts (user_id);
+ALTER INDEX author_index RENAME TO authors;
+ALTER TABLE posts ADD CONSTRAINT author_key UNIQUE USING INDEX authors;
+`;
 const UNNAMED_KEYS_SQL =
-    'CREATE TABLE posts (id int PRIMARY KEY, author_id int REFERENCES users(id), title text UNIQUE, CHECK (id > 0));';
+    'CREATE TABLE posts (id int PRIMARY KEY, author_id int REFERENCES users (id), title text UNIQUE, CHECK (id > 0));\n';
 export const DATABASE_SCHEMA_CASES = [
     {
-        name: 'table and column renames retain their foreign keys, indexes, and row security',
-        migrations: [
-            `CREATE TABLE teams (tenant_id int, user_id int, FOREIGN KEY (tenant_id, user_id) REFERENCES users (tenant_id, user_id));
+        name: 'table and column renames move the foreign keys and indexes of the table',
+        files: {
+            'migrations/1_teams.sql': `CREATE TABLE teams (tenant_id int, user_id int, owner_id int, FOREIGN KEY (tenant_id, user_id) REFERENCES users (tenant_id, user_id), FOREIGN KEY (owner_id) REFERENCES users (id));
 CREATE INDEX teams_lookup ON teams (tenant_id, user_id);
 ALTER TABLE teams RENAME TO groups;
 ALTER TABLE groups RENAME COLUMN tenant_id TO organization_id;
-ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
 `,
-        ],
-        schema: {
-            tables: ['public.groups'],
-            secured: ['public.groups'],
-            foreignKeys: ['public.groups(organization_id, user_id)'],
-            indexed: [['public.groups', ['(organization_id, user_id)']]],
         },
+        fingerprints: ['public.groups(owner_id)'],
     },
     {
-        name: 'keys count as indexes, a table constraint names its columns, and a dropped table leaves',
-        migrations: [
-            'CREATE TABLE posts (id UUID PRIMARY KEY, author_id UUID REFERENCES users (id), team_id UUID, CONSTRAINT team_fk FOREIGN KEY (team_id) REFERENCES teams (id));\nCREATE TABLE drafts (id UUID PRIMARY KEY, post_id UUID REFERENCES posts (id));',
-            'CREATE INDEX posts_author_idx ON posts (author_id, id);\nDROP TABLE drafts;',
-        ],
-        schema: {
-            tables: ['public.posts'],
-            secured: [],
-            foreignKeys: ['public.posts(author_id)', 'public.posts(team_id)'],
-            indexed: [['public.posts', ['unique (id)', '(author_id, id)']]],
+        name: 'a primary key counts as an index, a table constraint names its columns, and a dropped table takes its foreign keys',
+        files: {
+            'migrations/1_posts.sql':
+                'CREATE TABLE posts (id uuid PRIMARY KEY REFERENCES users (id), author_id uuid REFERENCES users (id), team_id uuid, CONSTRAINT team_fk FOREIGN KEY (team_id) REFERENCES teams (id));\nCREATE TABLE drafts (id uuid PRIMARY KEY, post_id uuid REFERENCES posts (id));\n',
+            'migrations/2_change.sql': 'CREATE INDEX posts_author_idx ON posts (author_id, id);\nDROP TABLE drafts;\n',
         },
+        fingerprints: ['public.posts(team_id)'],
     },
     {
-        name: 'table recreation discards security, keys, and indexes from the old table',
-        migrations: [
-            `
-        CREATE TABLE posts (id int PRIMARY KEY, author_id int REFERENCES users(id));
-        ALTER TABLE posts ENABLE ROW LEVEL SECURITY;
-        CREATE INDEX authors ON posts(author_id);
-        DROP TABLE posts;
-        CREATE TABLE posts (id int, author_id int REFERENCES users(id));
-    `,
-        ],
-        schema: {
-            tables: ['public.posts'],
-            secured: [],
-            foreignKeys: ['public.posts(author_id)'],
-            indexed: [],
+        name: 'a table created again keeps no foreign key or index of the dropped table',
+        files: {
+            'migrations/1_posts.sql': `CREATE TABLE posts (id int PRIMARY KEY, author_id int REFERENCES users (id));
+CREATE INDEX authors ON posts (author_id);
+DROP TABLE posts;
+CREATE TABLE posts (id int, author_id int REFERENCES users (id));
+`,
         },
+        fingerprints: ['public.posts(author_id)'],
     },
     {
-        name: 'removing one of two equivalent indexes preserves the other',
-        migrations: [EQUIVALENT_INDEXES_SQL],
-        schema: {
-            tables: ['public.posts'],
-            secured: ['public.posts'],
-            foreignKeys: ['public.posts(author_id)'],
-            indexed: [['public.posts', ['(author_id)']]],
-        },
+        name: 'dropping one of two equivalent indexes keeps the other',
+        files: { 'migrations/1_posts.sql': EQUIVALENT_INDEXES_SQL },
+        fingerprints: [],
     },
     {
-        name: 'removing the second equivalent index removes the index, and disabling row security removes it',
-        migrations: [EQUIVALENT_INDEXES_SQL, 'DROP INDEX second;\nALTER TABLE posts DISABLE ROW LEVEL SECURITY;\n'],
-        schema: {
-            tables: ['public.posts'],
-            secured: [],
-            foreignKeys: ['public.posts(author_id)'],
-            indexed: [],
-        },
+        name: 'dropping the second of two equivalent indexes leaves the foreign key without an index',
+        files: { 'migrations/1_posts.sql': EQUIVALENT_INDEXES_SQL, 'migrations/2_change.sql': 'DROP INDEX second;\n' },
+        fingerprints: ['public.posts(author_id)'],
     },
     {
-        name: 'dropped foreign and unique constraints remove only the fields they own',
-        migrations: [DROPPED_CONSTRAINTS_SQL],
-        schema: {
-            tables: ['public.posts'],
-            secured: [],
-            foreignKeys: ['public.posts(team_id)'],
-            indexed: [['public.posts', ['(author_id)']]],
-        },
+        name: 'dropped foreign and unique constraints remove only what they own',
+        files: { 'migrations/1_posts.sql': DROPPED_CONSTRAINTS_SQL },
+        fingerprints: [],
     },
     {
-        name: 'an index dropped after its unique constraint leaves no index',
-        migrations: [DROPPED_CONSTRAINTS_SQL, 'DROP INDEX author_index;'],
-        schema: { tables: ['public.posts'], secured: [], foreignKeys: ['public.posts(team_id)'], indexed: [] },
+        name: 'an index dropped after a unique constraint on its columns leaves the foreign key without an index',
+        files: {
+            'migrations/1_posts.sql': DROPPED_CONSTRAINTS_SQL,
+            'migrations/2_change.sql': 'DROP INDEX author_index;\n',
+        },
+        fingerprints: ['public.posts(author_id)'],
     },
     {
         name: 'an unnamed foreign key does not count as an index',
-        migrations: [UNNAMED_KEYS_SQL],
-        schema: {
-            tables: ['public.posts'],
-            secured: [],
-            foreignKeys: ['public.posts(author_id)'],
-            indexed: [['public.posts', ['unique (id)', 'unique (title)']]],
+        files: { 'migrations/1_posts.sql': UNNAMED_KEYS_SQL },
+        fingerprints: ['public.posts(author_id)'],
+    },
+    {
+        name: 'an unnamed foreign key is dropped by the name that Postgres gives it',
+        files: {
+            'migrations/1_posts.sql': UNNAMED_KEYS_SQL,
+            'migrations/2_change.sql': 'ALTER TABLE posts DROP CONSTRAINT posts_author_id_fkey;\n',
         },
+        fingerprints: [],
     },
     {
-        name: 'an unnamed foreign key is dropped by the PostgreSQL default name',
-        migrations: [UNNAMED_KEYS_SQL, 'ALTER TABLE posts DROP CONSTRAINT posts_author_id_fkey;'],
-        schema: {
-            tables: ['public.posts'],
-            secured: [],
-            foreignKeys: [],
-            indexed: [['public.posts', ['unique (id)', 'unique (title)']]],
+        name: 'a column addition adds its foreign key',
+        files: { 'migrations/1_posts.sql': ADDED_COLUMN_SQL },
+        fingerprints: ['public.posts(user_id)'],
+    },
+    {
+        name: 'a column removal removes its foreign key',
+        files: {
+            'migrations/1_posts.sql': ADDED_COLUMN_SQL,
+            'migrations/2_change.sql': 'ALTER TABLE posts DROP COLUMN user_id;\n',
         },
+        fingerprints: [],
     },
     {
-        name: 'a column addition adds its foreign key and index',
-        migrations: [ADDED_COLUMN_SQL],
-        schema: {
-            tables: ['public.posts'],
-            secured: [],
-            foreignKeys: ['public.posts(user_id)'],
-            indexed: [['public.posts', ['(user_id)']]],
+        name: 'a column removal removes its index',
+        files: {
+            'migrations/1_posts.sql': ADDED_COLUMN_SQL,
+            'migrations/2_change.sql': `CREATE INDEX post_users ON posts (user_id);
+ALTER TABLE posts DROP COLUMN user_id;
+ALTER TABLE posts ADD COLUMN user_id int REFERENCES users (id);
+`,
         },
+        fingerprints: ['public.posts(user_id)'],
     },
     {
-        name: 'a column removal removes its foreign key and index',
-        migrations: [ADDED_COLUMN_SQL, 'ALTER TABLE posts DROP COLUMN user_id;'],
-        schema: { tables: ['public.posts'], secured: [], foreignKeys: [], indexed: [] },
-    },
-    {
-        name: 'renamed constraints and indexes can be dropped by their new names',
-        migrations: [
-            'CREATE TABLE posts (id int, user_id int, CONSTRAINT user_fk FOREIGN KEY(user_id) REFERENCES users(id)); CREATE INDEX user_idx ON posts(user_id); ALTER TABLE posts RENAME CONSTRAINT user_fk TO renamed_fk; ALTER INDEX user_idx RENAME TO renamed_idx; ALTER TABLE posts DROP CONSTRAINT renamed_fk; DROP INDEX renamed_idx;',
-        ],
-        schema: { tables: ['public.posts'], secured: [], foreignKeys: [], indexed: [] },
-    },
-    {
-        name: 'the check does not read partial indexes, and schema changes retain security and index ownership',
-        migrations: [
-            'CREATE TABLE posts (id int, user_id int REFERENCES users(id)); CREATE INDEX partial_users ON posts(user_id) WHERE user_id > 0; ALTER TABLE posts ENABLE ROW LEVEL SECURITY; ALTER TABLE posts SET SCHEMA client;',
-        ],
-        schema: {
-            tables: ['client.posts'],
-            secured: ['client.posts'],
-            foreignKeys: ['client.posts(user_id)'],
-            indexed: [],
+        name: 'a renamed constraint and a renamed index are dropped by their new names',
+        files: {
+            'migrations/1_posts.sql': `CREATE TABLE posts (user_id int, team_id int, CONSTRAINT user_fk FOREIGN KEY (user_id) REFERENCES users (id), FOREIGN KEY (team_id) REFERENCES teams (id));
+CREATE INDEX team_idx ON posts (team_id);
+ALTER TABLE posts RENAME CONSTRAINT user_fk TO renamed_fk;
+ALTER INDEX team_idx RENAME TO renamed_idx;
+ALTER TABLE posts DROP CONSTRAINT renamed_fk;
+DROP INDEX renamed_idx;
+`,
         },
+        fingerprints: ['public.posts(team_id)'],
     },
     {
-        name: 'a unique index keeps its flag when it is renamed',
-        migrations: [
-            'CREATE TABLE posts (author_id int REFERENCES users(id)); CREATE UNIQUE INDEX author_index ON posts(author_id); ALTER INDEX author_index RENAME TO authors;',
-        ],
-        schema: {
-            tables: ['public.posts'],
-            secured: [],
-            foreignKeys: ['public.posts(author_id)'],
-            indexed: [['public.posts', ['unique (author_id)']]],
+        name: 'SET SCHEMA moves a table with its foreign keys and indexes',
+        files: {
+            'migrations/1_posts.sql': `CREATE TABLE posts (user_id int REFERENCES users (id), team_id int REFERENCES teams (id));
+CREATE INDEX posts_team ON posts (team_id);
+ALTER TABLE posts SET SCHEMA client;
+`,
         },
+        fingerprints: ['client.posts(user_id)'],
     },
     {
-        name: 'a key added with USING INDEX takes over the index, so dropping the key drops the index',
-        migrations: [
-            'CREATE TABLE posts (author_id int REFERENCES users(id)); CREATE UNIQUE INDEX author_index ON posts(author_id); ALTER TABLE posts ADD CONSTRAINT author_key UNIQUE USING INDEX author_index; ALTER TABLE posts DROP CONSTRAINT author_key;',
-        ],
-        schema: {
-            tables: ['public.posts'],
-            secured: [],
-            foreignKeys: ['public.posts(author_id)'],
-            indexed: [],
+        name: 'a renamed unique index keeps its flag, and a key takes it over by its new name with USING INDEX',
+        files: { 'migrations/1_posts.sql': RENAMED_UNIQUE_SQL },
+        fingerprints: [],
+    },
+    {
+        name: 'dropping a key that took over an index with USING INDEX drops the index',
+        files: {
+            'migrations/1_posts.sql': RENAMED_UNIQUE_SQL,
+            'migrations/2_change.sql': 'ALTER TABLE posts DROP CONSTRAINT author_key;\n',
         },
+        fingerprints: ['public.posts(tenant_id, user_id)'],
     },
     {
         name: 'the replay keeps the unnamed foreign keys of long table and column names',
-        migrations: [LONG_NAMES_SQL],
-        schema: {
-            tables: [
-                'public.subscription_renewal_reminders_for_customers',
-                'public.étéétéétéétéétéétéétéétéétéétéétéété',
-            ],
-            secured: [],
-            foreignKeys: [
-                'public.subscription_renewal_reminders_for_customers(notification_preference_identifier)',
-                'public.étéétéétéétéétéétéétéétéétéétéétéété(çolumnçolumnçolumnçolumnçolumn)',
-            ],
-            indexed: [],
-        },
+        files: { 'migrations/1_tables.sql': LONG_NAMES_SQL },
+        fingerprints: [
+            'public.subscription_renewal_reminders_for_customers(notification_preference_identifier)',
+            'public.étéétéétéétéétéétéétéétéétéétéétéété(çolumnçolumnçolumnçolumnçolumn)',
+        ],
     },
     {
         name: 'a long default name is cut at 63 bytes, and never inside a character',
-        migrations: [
-            LONG_NAMES_SQL,
-            'ALTER TABLE subscription_renewal_reminders_for_customers DROP CONSTRAINT subscription_renewal_reminder_notification_preference_iden_fkey; ALTER TABLE "étéétéétéétéétéétéétéétéétéétéétéété" DROP CONSTRAINT "étéétéétéétéétéét_çolumnçolumnçolumnçolumn_fkey";',
-        ],
-        schema: {
-            tables: [
-                'public.subscription_renewal_reminders_for_customers',
-                'public.étéétéétéétéétéétéétéétéétéétéétéété',
-            ],
-            secured: [],
-            foreignKeys: [],
-            indexed: [],
+        files: {
+            'migrations/1_tables.sql': LONG_NAMES_SQL,
+            'migrations/2_change.sql':
+                'ALTER TABLE subscription_renewal_reminders_for_customers DROP CONSTRAINT subscription_renewal_reminder_notification_preference_iden_fkey;\nALTER TABLE "étéétéétéétéétéétéétéétéétéétéétéété" DROP CONSTRAINT "étéétéétéétéétéét_çolumnçolumnçolumnçolumn_fkey";\n',
         },
-    },
-] as const;
-export const TABLE_COLUMN_CASES = [
-    {
-        name: 'columns keep the order that the table names them in',
-        migrations: ['CREATE TABLE app.items (id uuid, name text, price integer);\n'],
-        columns: [['app.items', ['id', 'name', 'price']]],
+        fingerprints: [],
     },
     {
-        name: 'columns follow added, dropped, and renamed columns',
-        migrations: [
-            'CREATE TABLE app.items (id uuid, name text, price integer);\n',
-            'ALTER TABLE app.items ADD COLUMN note text, DROP COLUMN price;\nALTER TABLE app.items RENAME COLUMN name TO title;\n',
-        ],
-        columns: [['app.items', ['id', 'title', 'note']]],
+        name: 'dropping a table drops the foreign keys that reference it',
+        files: {
+            'migrations/1_users.sql': `CREATE TABLE users (id int PRIMARY KEY);
+CREATE TABLE posts (author_id int REFERENCES users (id));
+DROP TABLE users;
+`,
+        },
+        fingerprints: [],
     },
     {
-        name: 'columns move with a renamed table and leave with a dropped one',
-        migrations: [
-            'CREATE TABLE app.items (id uuid);\nCREATE TABLE app.notes (id uuid);\n',
-            'ALTER TABLE app.items RENAME TO goods;\nDROP TABLE app.notes;\n',
-        ],
-        columns: [['app.goods', ['id']]],
+        name: 'a foreign key follows the renamed table that it references, so dropping that table drops it',
+        files: {
+            'migrations/1_teams.sql': `CREATE TABLE teams (id int PRIMARY KEY);
+CREATE TABLE members (team_id int REFERENCES teams);
+ALTER TABLE teams RENAME TO squads;
+ALTER TABLE squads SET SCHEMA app;
+DROP TABLE app.squads;
+`,
+        },
+        fingerprints: [],
     },
     {
-        name: 'a table that copies its columns from another table keeps no columns',
-        migrations: ['CREATE TABLE app.items (id uuid);\nCREATE TABLE app.copies (LIKE app.items);\n'],
-        columns: [['app.items', ['id']]],
+        name: 'dropping a schema drops the foreign keys that reference its tables',
+        files: {
+            'migrations/1_parents.sql': `CREATE TABLE app.parents (id int PRIMARY KEY);
+CREATE TABLE children (parent_id int REFERENCES app.parents (id));
+DROP SCHEMA app CASCADE;
+`,
+        },
+        fingerprints: [],
+    },
+    {
+        name: 'DROP INDEX finds an unnamed index by the name that Postgres gives it',
+        files: {
+            'migrations/1_members.sql': `CREATE TABLE members (team_id int REFERENCES teams (id));
+CREATE INDEX ON members (team_id);
+DROP INDEX members_team_id_idx;
+`,
+        },
+        fingerprints: ['public.members(team_id)'],
+    },
+    {
+        name: 'DROP INDEX finds an unnamed index on expressions by the name that Postgres gives it',
+        files: {
+            'migrations/1_members.sql': `CREATE TABLE members (team_id int REFERENCES teams (id), name text);
+CREATE INDEX ON members (team_id, lower(name), (team_id + 1));
+DROP INDEX members_team_id_lower_expr_idx;
+`,
+        },
+        fingerprints: ['public.members(team_id)'],
+    },
+    {
+        name: 'DROP INDEX finds an unnamed index on a cast, a keyword, or a call by the name that Postgres gives it',
+        files: {
+            'migrations/1_accounts.sql': `CREATE TABLE events (account_id int REFERENCES accounts (id), created_at timestamptz);
+CREATE INDEX ON events (account_id, (created_at::date));
+DROP INDEX events_account_id_created_at_idx;
+CREATE TABLE notes (account_id int REFERENCES accounts (id), kind text);
+CREATE INDEX ON notes (account_id, coalesce(kind, ''));
+DROP INDEX notes_account_id_coalesce_idx;
+CREATE TABLE tags (account_id int REFERENCES accounts (id), name text);
+CREATE INDEX ON tags (account_id, lower(name));
+DROP INDEX tags_account_id_lower_idx;
+`,
+        },
+        fingerprints: ['public.events(account_id)', 'public.notes(account_id)', 'public.tags(account_id)'],
+    },
+    {
+        name: 'DROP INDEX finds an unnamed index on a wrapped expression by the name that Postgres gives it',
+        files: {
+            'migrations/1_items.sql': `CREATE TABLE items (account_id int REFERENCES accounts (id), data jsonb, name text, done boolean);
+CREATE INDEX ON items (account_id, ((data->>'k')::int));
+DROP INDEX items_account_id_int4_idx;
+CREATE INDEX ON items (account_id, ((data->>'k')::text::int));
+DROP INDEX items_account_id_int4_idx;
+CREATE INDEX ON items (account_id, ((name)));
+DROP INDEX items_account_id_name_idx;
+CREATE INDEX ON items (account_id, (name COLLATE "C"));
+DROP INDEX items_account_id_name_idx;
+CREATE INDEX ON items (account_id, (CASE WHEN done THEN name END));
+DROP INDEX items_account_id_case_idx;
+CREATE INDEX ON items (account_id, (CASE WHEN done THEN 1 ELSE length(name) END));
+DROP INDEX items_account_id_length_idx;
+CREATE INDEX ON items (account_id, nullif(name, ''), greatest(account_id, 0));
+DROP INDEX items_account_id_nullif_greatest_idx;
+`,
+        },
+        fingerprints: ['public.items(account_id)'],
+    },
+    {
+        name: 'USING INDEX adopts an unnamed index by the name that Postgres gives it',
+        files: {
+            'migrations/1_members.sql': `CREATE TABLE members (team_id int REFERENCES teams (id));
+CREATE UNIQUE INDEX ON members (team_id);
+ALTER TABLE members ADD CONSTRAINT members_team_key UNIQUE USING INDEX members_team_id_idx;
+ALTER TABLE members DROP CONSTRAINT members_team_key;
+`,
+        },
+        fingerprints: ['public.members(team_id)'],
     },
 ] as const;
