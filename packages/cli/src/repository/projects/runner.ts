@@ -4,11 +4,11 @@ import cliPackage from '#cli-package' with { type: 'json' };
 import { LOCKFILES, PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import type { StartRunner, SetupReference } from '#cli/types/repository.ts';
 import { readPackageJson, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
-import { detectPackageManager, buildFrozenInstallArguments } from '#cli/repository/projects/package-manager.ts';
+import { detectPackageManager, buildFrozenInstallCommand } from '#cli/repository/projects/package-manager.ts';
 
 import {
     GSPOT_PROGRAM,
-    YARN_BERRY_MAJOR,
+    YARN_BERRY_VERSION,
     PNPM_WORKSPACE_FILE,
     type FROZEN_INSTALLS,
     MISE_NODE_PIN_COMMAND,
@@ -57,13 +57,7 @@ export function buildSetupReference(): SetupReference[] {
         const frozen =
             lockfile === undefined
                 ? []
-                : [
-                      name,
-                      ...buildFrozenInstallArguments(
-                          lockfile as keyof typeof FROZEN_INSTALLS,
-                          `${String(YARN_BERRY_MAJOR)}.0.0`,
-                      ),
-                  ];
+                : [buildFrozenInstallCommand(lockfile as keyof typeof FROZEN_INSTALLS, YARN_BERRY_VERSION).join(' ')];
         return {
             name,
             label,
@@ -72,7 +66,7 @@ export function buildSetupReference(): SetupReference[] {
             prerequisites,
             lines: [...prerequisites, add, `${start} init`],
             lockfile,
-            clone: [...(frozen.length === 0 ? [] : [frozen.join(' ')]), `${start} install`, `${start} check`],
+            clone: [...frozen, `${start} install`, `${start} check`],
         };
     });
 }

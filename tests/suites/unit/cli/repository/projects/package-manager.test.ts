@@ -2,7 +2,7 @@ import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { captureRejection } from '#tests/setup/matchers.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
+import { detectPackageManager, buildFrozenInstallCommand } from '#cli/repository/projects/package-manager.ts';
 
 const PACKAGE_MANAGER_PIN_CASES = [
     [
@@ -98,4 +98,15 @@ test('the first nested package by name selects the package manager, in any order
         name: 'npm',
         version: '11.19.0',
     });
+});
+
+test('a yarn.lock installs with --immutable from Yarn 2 on, and another lockfile ignores the version', () => {
+    expect(buildFrozenInstallCommand('yarn.lock', undefined)).toStrictEqual(['yarn', 'install', '--frozen-lockfile']);
+    expect(buildFrozenInstallCommand('yarn.lock', '1.22.0')).toStrictEqual(['yarn', 'install', '--frozen-lockfile']);
+    expect(buildFrozenInstallCommand('yarn.lock', '2.0.0')).toStrictEqual(['yarn', 'install', '--immutable']);
+    expect(buildFrozenInstallCommand('pnpm-lock.yaml', '9.0.0')).toStrictEqual([
+        'pnpm',
+        'install',
+        '--frozen-lockfile',
+    ]);
 });

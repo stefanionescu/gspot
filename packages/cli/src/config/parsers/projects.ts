@@ -36,6 +36,7 @@ export const INSTALLED_DEPENDENCY_SECTIONS = ['dependencies', 'devDependencies',
 export const JAVASCRIPT_LOCKFILES = LOCKFILES.flatMap((row) =>
     'configuration' in row && row.configuration === 'javascript' && !('binary' in row) ? [row.file] : [],
 );
+export const LOCKFILE_ROWS = new Map(LOCKFILES.map((row) => [row.file, row] as const));
 export const LOCKFILE_URL_FIELDS = ['resolved', 'tarball', 'repo', 'resolution'];
 export const NPM_PACKAGE_FOLDER = `${NODE_MODULES}/`;
 export const PNPM_PEER_START = '(';

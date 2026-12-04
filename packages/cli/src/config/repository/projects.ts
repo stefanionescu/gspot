@@ -48,17 +48,18 @@ export const PNPM_WORKSPACE_INSTALL = 'pnpm add --workspace-root --save-dev --sa
 
 // package managers
 export const FROZEN_INSTALLS = {
-    'package-lock.json': ['npm', 'ci'],
-    'pnpm-lock.yaml': ['pnpm', 'install', '--frozen-lockfile'],
-    'yarn.lock': ['yarn', 'install', '--frozen-lockfile'],
-    'bun.lock': ['bun', 'install', '--frozen-lockfile'],
-    'bun.lockb': ['bun', 'install', '--frozen-lockfile'],
-    'uv.lock': ['uv', 'sync', '--locked'],
+    'package-lock.json': ['ci'],
+    'pnpm-lock.yaml': ['install', '--frozen-lockfile'],
+    'yarn.lock': ['install', '--frozen-lockfile'],
+    'bun.lock': ['install', '--frozen-lockfile'],
+    'bun.lockb': ['install', '--frozen-lockfile'],
+    'uv.lock': ['sync', '--locked'],
 } as const satisfies Partial<Record<(typeof LOCKFILES)[number]['file'], readonly string[]>>;
 export const PACKAGE_MANAGERS = ['npm', 'bun', 'pnpm', 'yarn'] as const;
 export const PACKAGE_MANAGER_HASH_SUFFIX = '+sha';
-export const YARN_BERRY_INSTALL = ['yarn', 'install', '--immutable'] as const;
+export const YARN_BERRY_INSTALL = ['install', '--immutable'] as const;
 export const YARN_BERRY_MAJOR = 2;
+export const YARN_BERRY_VERSION = `${String(YARN_BERRY_MAJOR)}.0.0`;
 
 // workspaces
 export const LERNA_FILE = 'lerna.json';

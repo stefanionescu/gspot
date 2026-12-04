@@ -7,6 +7,7 @@ import { COMMAND_HELP } from '#cli/config/commands/help.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { GROUP_LABELS } from '#cli/config/commands/setup.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
+import type { FrozenLockfile } from '#cli/types/generation.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildCiReference } from '#cli/generation/builders/ci.ts';
 import { MINIMUM_NODE_VERSION } from '#cli/system/package/runtime.ts';
@@ -17,7 +18,8 @@ import { buildSetupReference } from '#cli/repository/projects/runner.ts';
 import { HOOK_PROGRAM_MISSING } from '#cli/config/generation/builders.ts';
 import { LEVEL_SUMMARY, ALL_LEVEL_SUMMARY } from '#cli/config/settings/file.ts';
 import { buildJsonSchema, buildSettingsReference } from '#cli/settings/reference.ts';
-import { FROZEN_INSTALLS, YARN_BERRY_INSTALL } from '#cli/config/repository/projects.ts';
+import { buildFrozenInstallCommand } from '#cli/repository/projects/package-manager.ts';
+import { FROZEN_INSTALLS, YARN_BERRY_VERSION } from '#cli/config/repository/projects.ts';
 import { listRuleReferences, formatDetectionConditions } from '#cli/manifests/reference.ts';
 import type { CliReference, CommandReference, ConfigurationReference } from '#cli/types/main.ts';
 import { GITHUB_TOKEN_MESSAGE, MISE_MINIMUM_VERSION, CHECKSUM_MISMATCH_MESSAGE } from '#cli/config/tools/mise.ts';
@@ -76,6 +78,8 @@ function buildConfigurationsReference(shipped: Configuration[]): ConfigurationRe
     }));
 }
 
+const YARN_BERRY_INSTALL_COMMAND = buildFrozenInstallCommand('yarn.lock', YARN_BERRY_VERSION).join(' ');
+
 /**
 Read the public facts that the documentation shows. This opens no repository and starts no tool.
 */
@@ -116,13 +120,13 @@ function readCliReference(): CliReference {
         allLevelTools: [...new Set(checks.flatMap(({ tools }) => tools))]
             .filter((tool) => !minimumLevelTools.has(tool))
             .toSorted(compareText),
-        yarnClassicInstall: FROZEN_INSTALLS['yarn.lock'].join(' '),
+        yarnClassicInstall: buildFrozenInstallCommand('yarn.lock', undefined).join(' '),
         cloneInstalls: [
-            { lockfile: 'yarn.lock', note: 'Yarn 2 or later', command: YARN_BERRY_INSTALL.join(' ') },
-            ...Object.entries(FROZEN_INSTALLS).map(([lockfile, command]) => ({
+            { lockfile: 'yarn.lock', note: 'Yarn 2 or later', command: YARN_BERRY_INSTALL_COMMAND },
+            ...(Object.keys(FROZEN_INSTALLS) as FrozenLockfile[]).map((lockfile) => ({
                 lockfile,
                 note: lockfile === 'yarn.lock' ? 'Yarn 1' : undefined,
-                command: command.join(' '),
+                command: buildFrozenInstallCommand(lockfile, undefined).join(' '),
             })),
         ],
         ci: buildCiReference(setup),

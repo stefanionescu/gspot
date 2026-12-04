@@ -1,20 +1,21 @@
 import { getUvPin } from '#cli/tools/pins.ts';
 import { GspotError } from '#cli/system/errors.ts';
+import { getRequired } from '#cli/system/tables.ts';
 import { NODE_PROGRAM } from '#cli/config/system.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
 import { CI_PINS } from '#cli/config/settings/tables.ts';
 import { CI_NODE } from '#cli/config/tools/installers.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { readMisePin } from '#cli/repository/projects/pin.ts';
-import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { STRICT_MODE } from '#cli/config/configurations/bash.ts';
 import { formatHeader } from '#cli/generation/builders/header.ts';
 import type { Session, GeneratedFile } from '#cli/types/tools.ts';
+import { FROZEN_INSTALLS } from '#cli/config/repository/projects.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { quoteCommand, quoteArgument } from '#cli/system/text/quoting.ts';
+import { PACKAGE_JSON, LOCKFILE_ROWS } from '#cli/config/parsers/projects.ts';
 import type { SetupReference, PackageManagerPin } from '#cli/types/repository.ts';
 import { WORKFLOW_EXPRESSION } from '#cli/config/configurations/github-actions.ts';
-import { FROZEN_INSTALLS, PACKAGE_MANAGERS } from '#cli/config/repository/projects.ts';
 import { Scalar, Document, type Node, stringify, type YAMLMap, type YAMLSeq } from 'yaml';
 import { GSPOT_CHECK, GSPOT_PATHS, GSPOT_INSTALL, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import type { Pipeline, ActionPin, GitlabJob, JobCommand, CiReference, FrozenLockfile } from '#cli/types/generation.ts';
@@ -202,10 +203,12 @@ function buildFrozenInstall(
     session: Session,
     { scopePath, lockfile, node }: { scopePath: string; lockfile: FrozenLockfile; node: string },
 ): readonly string[] {
-    const command = FROZEN_INSTALLS[lockfile];
-    const name = PACKAGE_MANAGERS.find((tool) => tool === command[0]);
+    const row = getRequired(LOCKFILE_ROWS, lockfile, 'lockfile');
     const uv = getUvPin();
-    const runner = name === undefined ? uv : readProjectPackageManager(session, scopePath, name);
+    const runner =
+        'configuration' in row && row.configuration === 'javascript'
+            ? readProjectPackageManager(session, scopePath, row.packageManager)
+            : uv;
     return buildPackageManagerCommand(runner, buildFrozenInstallArguments(lockfile, runner.version), node);
 }
 
