@@ -1,4 +1,5 @@
 import { extractParentFolder } from '#cli/system/paths.ts';
+import { readShippedChecks } from '#cli/manifests/checks.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { NO_ROOT_SCOPE_MESSAGE } from '#cli/config/settings/file.ts';
 import { listAlwaysSelected, selectConfigurations } from '#cli/manifests/select.ts';
@@ -43,6 +44,17 @@ export function isConfigurationSelected(
     name: string,
 ): boolean {
     return scopes.some((scope) => scope.configurations.some((configuration) => configuration.name === name));
+}
+
+/**
+Name the configuration that ships a check when no scope selects it.
+*/
+export function findUnselectedConfiguration(
+    scopes: ReadonlyArray<{ configurations: Configuration[] }>,
+    checkId: string,
+): string | undefined {
+    const owner = readShippedChecks().get(checkId)?.configuration.name;
+    return owner === undefined || isConfigurationSelected(scopes, owner) ? undefined : owner;
 }
 
 export function listRemovedConfigurations(settings: Settings): RemovedConfiguration[] {

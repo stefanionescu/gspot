@@ -93,6 +93,13 @@ export function formatRequiredRemoval(configuration: string, chain: string[]): s
     return `Cannot remove ${configuration}: ${chain.join(' requires ')}. Remove ${chain[0] as string} first, or keep ${configuration}.`;
 }
 
+/**
+Say that a setting or a check belongs to a configuration that no scope selects.
+*/
+export function formatUnselectedConfiguration(subject: string, configuration: string): string {
+    return `${subject} belongs to ${configuration}, which no scope selects. Run gspot add ${configuration}.`;
+}
+
 export function assertConfigurationsExist(names: string[]): void {
     const unknown = listUnknownConfigurations(names.map((name) => ({ name })));
     if (unknown.length > 0) throw new GspotError('arguments', unknown.map(({ message }) => message).join('\n'));

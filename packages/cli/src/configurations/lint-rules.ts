@@ -1,26 +1,18 @@
 import { GspotError } from '#cli/system/errors.ts';
+import { findCheck } from '#cli/manifests/checks.ts';
 import { readToolBinPaths } from '#cli/tools/programs/mise.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
-import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import type { Check, Configuration } from '#cli/types/manifests.ts';
-import { findCheck, readShippedChecks } from '#cli/manifests/checks.ts';
+import { findUnselectedConfiguration } from '#cli/settings/scopes.ts';
+import { formatUnselectedConfiguration } from '#cli/manifests/select.ts';
 import { readLintRuleExplanation } from '#cli/tools/rules/explanations.ts';
 import type { Session, RuleExplanation, RuleExplanationOptions } from '#cli/types/tools.ts';
 import { findRuleTool, canIgnoreRule, hasRuleExplanations, buildUnknownRuleError } from '#cli/engine/outputs/rules.ts';
 
 function rethrowForUnselectedCheck(error: unknown, check: Check, session: Session | undefined): never {
-    const name = readShippedChecks().get(check.id)?.configuration.name;
-    if (
-        !(error instanceof GspotError) ||
-        error.code !== 'tool' ||
-        session === undefined ||
-        name === undefined ||
-        isConfigurationSelected(session.scopes, name)
-    )
-        throw error;
-    throw new GspotError('tool', `${name} is not selected. Run gspot add ${name}, then gspot install.`, {
-        cause: error,
-    });
+    const name = session === undefined ? undefined : findUnselectedConfiguration(session.scopes, check.id);
+    if (!(error instanceof GspotError) || error.code !== 'tool' || name === undefined) throw error;
+    throw new GspotError('tool', formatUnselectedConfiguration(check.id, name), { cause: error });
 }
 
 async function readCheckRuleExplanation(

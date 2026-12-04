@@ -3,6 +3,7 @@ import { RECORD_FIELDS } from '#cli/settings/lookup.ts';
 import { joinSettingPaths } from '#cli/settings/values/paths.ts';
 import { isWeakening } from '#cli/settings/validation/reasons.ts';
 import { SETTINGS_BY_CONFIGURATION } from '#cli/settings/available.ts';
+import { formatUnselectedConfiguration } from '#cli/manifests/select.ts';
 import { findSetting, findSettingDefault } from '#cli/settings/values/inherit.ts';
 import { formatCodeList, formatNameList, selectSimilarNames } from '#cli/system/text/messages.ts';
 import { UNDER_TABLE, AT_TOP_LEVEL, TABLE_KEY_SEGMENTS } from '#cli/config/settings/validation.ts';
@@ -156,8 +157,7 @@ export function formatUnknownSetting(
               .filter(([, settings]) => settings.some((setting) => setting.name === key))
               .map(([name]) => name)
               .toArray();
-    if (owners.length === 1)
-        return `${key} belongs to ${String(owners[0])}, which no scope selects. Run gspot add ${String(owners[0])}.`;
+    if (owners.length === 1) return formatUnselectedConfiguration(key, String(owners[0]));
     if (owners.length > 1)
         return `${key} belongs to ${formatNameList(owners)}, and no scope selects any of them. Run gspot add with the one that this repository uses.`;
     return key.startsWith('limits.')

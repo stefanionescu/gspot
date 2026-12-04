@@ -14,11 +14,13 @@ import { formatRunReport } from '#cli/commands/check/report.ts';
 import { findProgram } from '#cli/system/processes/programs.ts';
 import { readHookStatus } from '#cli/tools/installers/hooks.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
+import { findUnselectedConfiguration } from '#cli/settings/scopes.ts';
 import { readChangedPaths } from '#cli/repository/revisions/changes.ts';
+import { formatUnselectedConfiguration } from '#cli/manifests/select.ts';
+import { listCheckIds, assertCheckExists } from '#cli/manifests/checks.ts';
 import type { CheckOptions, RevisionSource } from '#cli/types/commands.ts';
 import { formatFixes, printFailedFixers } from '#cli/commands/check/fixes.ts';
 import type { RunReport, RunResult, RunOptions } from '#cli/types/engine/run.ts';
-import { listCheckIds, assertCheckExists, readShippedChecks } from '#cli/manifests/checks.ts';
 
 function listMatchingFiles(session: Session, cwd: string, path: string, files: string[]): string[] {
     const selector = buildArgumentPath(session.toolsRoot, cwd, path);
@@ -73,22 +75,18 @@ function assertNamedChecks(session: Session, options: Pick<CheckOptions, 'only' 
     const selected = session.scopes.flatMap((scope) =>
         scope.configurations.flatMap((configuration) => configuration.checks.map((check) => ({ check, scope }))),
     );
-    const shipped = readShippedChecks();
     const settings = session.settings;
     const commandChecks = Object.values(settings.commandChecks);
     const { skip = [], only = [] } = options;
     for (const id of skip) assertCheckExists(id, commandChecks);
     return only.flatMap((id) => {
         assertCheckExists(id, commandChecks);
+        const owner = findUnselectedConfiguration(session.scopes, id);
+        if (owner !== undefined) throw new GspotError('arguments', formatUnselectedConfiguration(id, owner));
         const match = selected.find(({ check }) => check.id === id);
-        if (match !== undefined)
-            return findSettingsSkip(settings, match.scope, match.check)?.cause === 'level' ? [id] : [];
-        const owner = shipped.get(id);
-        if (owner === undefined) return [];
-        throw new GspotError(
-            'arguments',
-            `${id} belongs to ${owner.configuration.name}, which no scope selects. Run gspot add ${owner.configuration.name}.`,
-        );
+        return match !== undefined && findSettingsSkip(settings, match.scope, match.check)?.cause === 'level'
+            ? [id]
+            : [];
     });
 }
 

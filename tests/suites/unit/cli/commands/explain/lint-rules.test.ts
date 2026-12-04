@@ -238,7 +238,7 @@ test('explain css/stylelint names gspot add when no scope selects css, and only 
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['markdown']), 'style.css': '' });
     const unselected = await runGspot(sandbox.path, ['explain', 'css/stylelint', 'color-no-invalid-hex']);
     expect(unselected.code).toBe(2);
-    expect(unselected.stderr).toContain('css is not selected. Run gspot add css, then gspot install.');
+    expect(unselected.stderr).toContain('css/stylelint belongs to css, which no scope selects. Run gspot add css.');
     await createFileTree(sandbox.path, { 'gspot.toml': buildSandboxSettings(['css']) });
     const selected = await runGspot(sandbox.path, ['explain', 'css/stylelint', 'color-no-invalid-hex']);
     expect(selected.code).toBe(2);
