@@ -18,7 +18,7 @@ allowed_names = ["checkSvelteCheck"]
 reason = "Check functions start with check and spell the svelte/svelte-check check ID without repeating svelte."
 
 [[naming.exception]]
-paths = ["packages/cli/src/configurations/platform/supabase/checks.ts"]
+paths = ["packages/cli/src/configurations/platform/supabase/checks/deno/check.ts"]
 categories = ["functions"]
 allowed_names = ["checkDenoCheck"]
 reason = "Check functions start with check and spell the check name of supabase/deno-check."

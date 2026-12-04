@@ -22,7 +22,6 @@ import { NGINX_CHECKS } from '#cli/configurations/infrastructure/nginx/checks.ts
 import { XCODE_CHECKS } from '#cli/configurations/infrastructure/xcode/checks.ts';
 import { MARKDOWN_CHECKS } from '#cli/configurations/language/markdown/checks.ts';
 import { SQL_KEYWORD_CHECKS } from '#cli/configurations/language/sql/keywords.ts';
-import { SUPABASE_CHECKS } from '#cli/configurations/platform/supabase/checks.ts';
 import { CSS_CONFIG_BUILDERS } from '#cli/configurations/language/css/generate.ts';
 import { SQL_CONFIG_BUILDERS } from '#cli/configurations/language/sql/generate.ts';
 import { DOCS_CONFIG_BUILDERS } from '#cli/configurations/general/docs/generate.ts';
@@ -83,12 +82,15 @@ import { NAMING_IDENTIFIERS_CHECKS } from '#cli/configurations/general/naming/ch
 import { BASH_FUNCTION_SIZE_CHECKS } from '#cli/configurations/language/bash/checks/function-size.ts';
 import { BASH_SCRIPT_LAYOUT_CHECKS } from '#cli/configurations/language/bash/checks/script-layout.ts';
 import { SWIFT_SKIP_REASONS_CHECKS } from '#cli/configurations/language/swift/checks/skip-reasons.ts';
+import { SUPABASE_DENO_LINT_CHECKS } from '#cli/configurations/platform/supabase/checks/deno/lint.ts';
 import { POSTGRES_GRANTS_CHECKS } from '#cli/configurations/database/postgres/checks/access/grants.ts';
 import { SITE_HTML_VALIDATE_CHECKS } from '#cli/configurations/framework/site/checks/html-validate.ts';
 import { SITE_UNUSED_ASSETS_CHECKS } from '#cli/configurations/framework/site/checks/unused-assets.ts';
 import { DEPENDENCIES_CONFIG_BUILDERS } from '#cli/configurations/general/dependencies/osv-scanner.ts';
 import { BASH_INLINE_SCRIPTS_CHECKS } from '#cli/configurations/language/bash/checks/inline-scripts.ts';
 import { PYTHON_PIP_INSTALLS_CHECKS } from '#cli/configurations/language/python/checks/pip-installs.ts';
+import { SUPABASE_DENO_CHECK_CHECKS } from '#cli/configurations/platform/supabase/checks/deno/check.ts';
+import { SUPABASE_VERIFY_JWT_CHECKS } from '#cli/configurations/platform/supabase/checks/verify-jwt.ts';
 import { DOCS_VERSION_STRINGS_CHECKS } from '#cli/configurations/general/docs/checks/version-strings.ts';
 import { NAMING_ALLOWED_NAMES_CHECKS } from '#cli/configurations/general/naming/checks/allowed-names.ts';
 import { STRUCTURE_LONE_FILES_CHECKS } from '#cli/configurations/general/structure/checks/lone-files.ts';
@@ -98,6 +100,7 @@ import { POSTGRES_SECTIONS_CHECKS } from '#cli/configurations/database/postgres/
 import { GSPOT_GENERATED_FILES_CHECKS } from '#cli/configurations/general/gspot/checks/generated-files.ts';
 import { GSPOT_UNMATCHED_PATHS_CHECKS } from '#cli/configurations/general/gspot/checks/unmatched-paths.ts';
 import { STRUCTURE_BARE_BLOCKS_CHECKS } from '#cli/configurations/general/structure/checks/bare-blocks.ts';
+import { SERVICE_ROLE_KEY_CHECKS } from '#cli/configurations/platform/supabase/checks/service-role-key.ts';
 import { DOCKER_TRIVY_IMAGE_CHECKS } from '#cli/configurations/infrastructure/docker/checks/trivy-image.ts';
 import { BASH_UNREAD_ARGUMENTS_CHECKS } from '#cli/configurations/language/bash/checks/unread-arguments.ts';
 import { BASH_UNUSED_FUNCTIONS_CHECKS } from '#cli/configurations/language/bash/checks/unused-functions.ts';
@@ -121,6 +124,7 @@ import { GSPOT_CONFLICTING_CONFIGS_CHECKS } from '#cli/configurations/general/gs
 import { PASS_THROUGH_FOLDERS_CHECKS } from '#cli/configurations/general/structure/checks/pass-through-folders.ts';
 import { STRUCTURE_SHARED_PREFIXES_CHECKS } from '#cli/configurations/general/structure/checks/shared-prefixes.ts';
 import { POSTGRES_DYNAMIC_SQL_CHECKS } from '#cli/configurations/database/postgres/checks/functions/dynamic-sql.ts';
+import { SUPABASE_STORAGE_POLICIES_CHECKS } from '#cli/configurations/platform/supabase/checks/storage-policies.ts';
 import { DETECTED_CONFIGURATIONS_CHECKS } from '#cli/configurations/general/gspot/checks/detected-configurations.ts';
 import { PLACEHOLDER_DOCSTRINGS_CHECKS } from '#cli/configurations/language/python/checks/placeholder-docstrings.ts';
 import { ROW_LEVEL_SECURITY_CHECKS } from '#cli/configurations/database/postgres/checks/access/row-level-security.ts';
@@ -220,7 +224,11 @@ export const CHECK_CODE = joinTables<CheckCode>([
     PASS_THROUGH_FOLDERS_CHECKS,
     STRUCTURE_SHARED_PREFIXES_CHECKS,
     STRUCTURE_TRIVIAL_FUNCTIONS_CHECKS,
-    SUPABASE_CHECKS,
+    SUPABASE_DENO_CHECK_CHECKS,
+    SUPABASE_DENO_LINT_CHECKS,
+    SERVICE_ROLE_KEY_CHECKS,
+    SUPABASE_STORAGE_POLICIES_CHECKS,
+    SUPABASE_VERIFY_JWT_CHECKS,
     SVELTE_CHECKS,
     SWIFT_BUILD_CHECKS,
     SWIFT_PERIPHERY_CHECKS,
