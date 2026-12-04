@@ -1,12 +1,12 @@
 import semver from 'semver';
 import { realpathSync } from 'node:fs';
+import { runTool } from '#cli/tools/run.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { stripVTControlCharacters } from 'node:util';
 import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
-import { runProcess } from '#cli/system/processes/run.ts';
 import { join, dirname, basename, relative } from 'node:path';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import type { Files, SpawnResult } from '#cli/types/system.ts';
@@ -20,7 +20,6 @@ import {
     VERSION_FLAG,
     NPM_BIN_FOLDER,
     STACK_FRAME_LINE,
-    TOOL_ENVIRONMENT,
     DISTRIBUTION_SUFFIX,
     PYTHON_LIBRARY_FOLDERS,
     PYTHON_PACKAGES_FOLDER,
@@ -149,10 +148,9 @@ export async function readToolVersion(inspected: InspectedTool, path: string): P
     const metadataVersion = readMetadataVersion(inspected, path);
     if (metadataVersion !== undefined && runsVersionCommand !== true) return { version: metadataVersion };
     const isToolProgram = isGspotPath(convertToPosixPath(relative(root, path)));
-    const result = await runProcess([path, ...(tool.version_command ?? [VERSION_FLAG])], {
+    const result = await runTool([path, ...(tool.version_command ?? [VERSION_FLAG])], {
         cwd: isToolProgram ? join(root, GSPOT_FOLDER) : cwd,
         timeoutSeconds,
-        env: TOOL_ENVIRONMENT,
     });
     return parseVersionOutput(
         tool,

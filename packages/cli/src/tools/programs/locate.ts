@@ -1,17 +1,17 @@
 import which from 'which';
 import { statSync } from 'node:fs';
+import { runTool } from '#cli/tools/run.ts';
 import type { Files } from '#cli/types/system.ts';
 import { hasErrorCode } from '#cli/system/errors.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
-import { runProcess } from '#cli/system/processes/run.ts';
+import { NPM_BIN_FOLDER } from '#cli/config/tools/programs.ts';
 import { formatMiseFailure } from '#cli/tools/programs/mise.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { join, dirname, basename, relative, isAbsolute } from 'node:path';
 import type { ExecutableList, ExecutableSearch } from '#cli/types/tools.ts';
 import { MISE_WHICH, MISE_LAUNCHER_FOLDER } from '#cli/config/tools/mise.ts';
-import { NPM_BIN_FOLDER, TOOL_ENVIRONMENT } from '#cli/config/tools/programs.ts';
 import { GSPOT_FOLDER, MISE_PROGRAM, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 
 import {
@@ -51,7 +51,7 @@ async function listSystemExecutablePaths(cwd: string, name: string, timeoutSecon
         paths.map(async (path): Promise<ExecutableList> => {
             if (mise === undefined || basename(dirname(path)) !== MISE_LAUNCHER_FOLDER) return { paths: [path] };
             const command = [mise, MISE_WHICH, name];
-            const result = await runProcess(command, { cwd, env: TOOL_ENVIRONMENT, timeoutSeconds });
+            const result = await runTool(command, { cwd, timeoutSeconds });
             const program = result.stdout.trim();
             if (result.code !== 0) return { paths: [], failure: formatMiseFailure(MISE_WHICH, result) };
             return { paths: program === '' ? [] : [program] };

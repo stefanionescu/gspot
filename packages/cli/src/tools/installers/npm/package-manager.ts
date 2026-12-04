@@ -1,6 +1,6 @@
 import semver from 'semver';
+import { runTool } from '#cli/tools/run.ts';
 import { GspotError } from '#cli/system/errors.ts';
-import { runProcess } from '#cli/system/processes/run.ts';
 import { VERSION_FLAG } from '#cli/config/tools/programs.ts';
 import { runInstallStep } from '#cli/tools/installers/steps.ts';
 import { packageManagerSchema } from '#cli/schemas/repository.ts';
@@ -20,7 +20,7 @@ export async function readToolPackageManager(session: Session): Promise<ToolPack
     const name = selectToolPackageManager(pin.name);
     const command: PackageManagerCommand = name === pin.name ? pin : { name };
     if (command.version !== undefined) return { name, version: command.version, command };
-    const result = await runProcess([name, VERSION_FLAG], {
+    const result = await runTool([name, VERSION_FLAG], {
         cwd: session.toolsRoot,
         timeoutSeconds: session.settings.tool_timeout_seconds,
     });

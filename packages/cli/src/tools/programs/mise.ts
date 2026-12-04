@@ -1,19 +1,19 @@
 import { realpathSync } from 'node:fs';
+import { runTool } from '#cli/tools/run.ts';
 import { remember } from '#cli/system/cache.ts';
 import { isInside } from '#cli/system/paths.ts';
 import { listMisePins } from '#cli/tools/pins.ts';
 import { join, dirname, relative } from 'node:path';
 import { openFiles } from '#cli/system/files/open.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
-import { runProcess } from '#cli/system/processes/run.ts';
 import { buildMiseInstall } from '#cli/tools/projects.ts';
 import { miseToolSourcesSchema } from '#cli/schemas/tools.ts';
 import { findProgram } from '#cli/system/processes/programs.ts';
+import { PYTHON_EXECUTABLE } from '#cli/config/tools/programs.ts';
 import { listSelectedConfigurations } from '#cli/settings/scopes.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { GSPOT_PATHS, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import { LINE_BREAK, GSPOT_FOLDER, MISE_PROGRAM } from '#cli/config/system.ts';
-import { TOOL_ENVIRONMENT, PYTHON_EXECUTABLE } from '#cli/config/tools/programs.ts';
 import type { MiseTrust, MiseBinPaths, ToolLookupSession } from '#cli/types/tools.ts';
 
 import {
@@ -68,10 +68,10 @@ export async function readMiseBinPaths(
     const trust = buildMiseTrust(root, options.project);
     if ('refusal' in trust) return { folders: [], failure: trust.refusal };
     const command = [...MISE_BIN_PATHS_ARGUMENTS, ...toolNames];
-    const result = await runProcess(command, {
+    const result = await runTool(command, {
         cwd: join(root, GSPOT_FOLDER),
         timeoutSeconds: options.timeoutSeconds,
-        env: { ...TOOL_ENVIRONMENT, ...trust.variables },
+        env: trust.variables,
     });
     return result.code === 0
         ? { folders: result.stdout.trim().split(LINE_BREAK).filter(Boolean) }
@@ -88,12 +88,12 @@ export async function findRepositoryPython(
     options: { misePath: string; timeoutSeconds: number; cancelSignal?: AbortSignal | undefined },
 ): Promise<string | undefined> {
     const { misePath, ...limits } = options;
-    const spawn = { cwd, env: TOOL_ENVIRONMENT, ...limits };
-    const listed = await runProcess([misePath, ...MISE_TOOL_SOURCE_ARGUMENTS, PYTHON_EXECUTABLE], spawn);
+    const spawn = { cwd, ...limits };
+    const listed = await runTool([misePath, ...MISE_TOOL_SOURCE_ARGUMENTS, PYTHON_EXECUTABLE], spawn);
     if (listed.code !== 0) return undefined;
     const source = parseToolOutput(MISE_PROGRAM, listed.stdout, miseToolSourcesSchema)[0]?.source?.path;
     if (source === undefined || !isInside(relative(root, source))) return undefined;
-    const found = await runProcess([misePath, MISE_WHICH, PYTHON_EXECUTABLE], spawn);
+    const found = await runTool([misePath, MISE_WHICH, PYTHON_EXECUTABLE], spawn);
     const python = found.stdout.trim();
     return found.code === 0 && python !== '' ? python : undefined;
 }

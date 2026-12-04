@@ -5,13 +5,16 @@ import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { rm, chmod, writeFile } from 'node:fs/promises';
 import { readGitSetting } from '#cli/repository/git/run.ts';
+import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
+import { TOOL_ENVIRONMENT } from '#cli/config/tools/programs.ts';
 import { HOOKS_SETTINGS } from '#tests/config/setup/sandboxes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { STOCK_LFS_PRE_PUSH } from '#tests/config/tools/installers.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
-import { installHooks, readHookStatus } from '#cli/tools/installers/hooks.ts';
 import { createGitSandbox, createLfsRepository } from '#tests/setup/sandboxes/repositories.ts';
+import { installHooks, readHookStatus, readHookRunnerStatus } from '#cli/tools/installers/hooks.ts';
 
 test('a gspot.toml without hooks installs none', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
@@ -97,6 +100,20 @@ test.skipIf(isWindows)('the gspot hooks are not ready while a hook file is not e
         ready: false,
         lines: ['.gspot/hooks/pre-commit is not executable, so Git skips the pre-commit checks. Run gspot install.'],
     });
+});
+
+test('the hook runner status runs the gspot version command with the tool environment', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([], { tables: HOOKS_SETTINGS }),
+    });
+    await applyGeneratedFiles(sandbox.path);
+    runGitStep(sandbox.path, ['config', 'core.hooksPath', GSPOT_PATHS.hooks]);
+    const session = await openSession(sandbox.path);
+    using run = fakeCommands(undefined, () => Promise.resolve(buildProcessResult()));
+    expect(await readHookRunnerStatus(session)).toMatchObject({ ready: true, text: 'installed' });
+    expect(run.mock.calls.map(([command, options]) => ({ flag: command.at(-1), env: options.env }))).toMatchObject([
+        { flag: '--version', env: TOOL_ENVIRONMENT },
+    ]);
 });
 
 test('hooks already set to .gspot/hooks need no command or note', async () => {

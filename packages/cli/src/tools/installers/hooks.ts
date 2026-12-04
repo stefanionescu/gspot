@@ -1,10 +1,10 @@
 import { join, resolve } from 'node:path';
+import { runTool } from '#cli/tools/run.ts';
 import { statSync, readFileSync } from 'node:fs';
 import { GspotError } from '#cli/system/errors.ts';
 import { runGit } from '#cli/repository/git/run.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readHooks } from '#cli/repository/setup/read.ts';
-import { runProcess } from '#cli/system/processes/run.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { VERSION_FLAG } from '#cli/config/tools/programs.ts';
 import { LINE_BREAK, EXECUTABLE_BITS } from '#cli/config/system.ts';
@@ -161,7 +161,7 @@ export async function readHookRunnerStatus(session: Session): Promise<HookStatus
     // A hook starts gspot from the bin folder, so a package manager that puts another Node.js first changes nothing.
     const versionCommand = hasBinFolder ? [HOOK_PROGRAM, VERSION_FLAG] : [...command.split(' '), VERSION_FLAG];
     const started = hasBinFolder ? [join(session.root, HOOK_PROGRAM), VERSION_FLAG] : versionCommand;
-    const result = await runProcess(started, {
+    const result = await runTool(started, {
         cwd: session.root,
         timeoutSeconds: session.settings.tool_timeout_seconds,
     });

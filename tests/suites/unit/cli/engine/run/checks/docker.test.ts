@@ -6,13 +6,13 @@ import { runChecks } from '#cli/engine/run/checks.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { openFakeToolSession } from '#tests/setup/cli/checks.ts';
-import { DOCKER_DAEMON_NOTE } from '#cli/config/tools/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
+import { TOOL_ENVIRONMENT, DOCKER_DAEMON_NOTE } from '#cli/config/tools/programs.ts';
 
-test('Docker checks report an unavailable daemon before running', async () => {
+test('Docker checks run docker info with the tool environment and report an unavailable daemon before running', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['nginx']),
         'nginx.conf': 'events {}',
@@ -26,7 +26,9 @@ test('Docker checks report an unavailable daemon before running', async () => {
     expect(result.report.checks).toMatchObject([
         { check: 'nginx/syntax', status: 'missing', note: DOCKER_DAEMON_NOTE },
     ]);
-    expect(run.mock.calls.map(([command]) => command.slice(1))).toStrictEqual([['info']]);
+    expect(run.mock.calls.map(([command, options]) => ({ command: command.slice(1), env: options.env }))).toMatchObject(
+        [{ command: ['info'], env: TOOL_ENVIRONMENT }],
+    );
 });
 
 test('a Docker check without the docker program is missing before any process runs', async () => {

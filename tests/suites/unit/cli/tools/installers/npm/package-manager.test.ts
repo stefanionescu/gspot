@@ -4,6 +4,7 @@ import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
+import { TOOL_ENVIRONMENT } from '#cli/config/tools/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildSandboxToolInstall } from '#tests/setup/cli/tools.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
@@ -101,6 +102,16 @@ test('Yarn uses npm without querying Yarn', async () => {
         command: { name: 'npm' },
     });
     expect(run.mock.calls.map(([command]) => command)).toStrictEqual([['npm', '--version']]);
+});
+
+test('the package manager version read runs npm with the tool environment', async () => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
+    const session = await openSession(sandbox.path);
+    using run = fakeCommands('npm', () => Promise.resolve(buildProcessResult({ stdout: '11.19.0\n' })));
+    await readToolPackageManager(session);
+    expect(run.mock.calls.map(([command, options]) => ({ command, env: options.env }))).toMatchObject([
+        { command: ['npm', '--version'], env: TOOL_ENVIRONMENT },
+    ]);
 });
 
 test('a package manager version that does not parse is an install error', async () => {
