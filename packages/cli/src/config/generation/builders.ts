@@ -37,7 +37,6 @@ export const CI_FILES = { github: GITHUB_WORKFLOW, gitlab: GITLAB_WORKFLOW } as 
     string
 >;
 export const CI_JOB_NAME = 'lint';
-export const CI_PACKAGE_RUNNER = 'npx --no --';
 export const CI_STEP_NAMES = {
     checkout: 'Check out source',
     mise: 'Set up mise',

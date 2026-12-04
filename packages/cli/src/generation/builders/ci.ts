@@ -5,18 +5,20 @@ import { NODE_PROGRAM } from '#cli/config/system.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
 import { CI_PINS } from '#cli/config/settings/tables.ts';
 import { CI_NODE } from '#cli/config/tools/installers.ts';
+import { findEnclosingFolder } from '#cli/system/paths.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { readMisePin } from '#cli/repository/projects/pin.ts';
 import { STRICT_MODE } from '#cli/config/configurations/bash.ts';
 import { formatHeader } from '#cli/generation/builders/header.ts';
 import type { Session, GeneratedFile } from '#cli/types/tools.ts';
-import { FROZEN_INSTALLS } from '#cli/config/repository/projects.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { quoteCommand, quoteArgument } from '#cli/system/text/quoting.ts';
+import { isWorkspaceMember } from '#cli/repository/projects/workspaces.ts';
 import { PACKAGE_JSON, LOCKFILE_ROWS } from '#cli/config/parsers/projects.ts';
 import type { SetupReference, PackageManagerPin } from '#cli/types/repository.ts';
 import { WORKFLOW_EXPRESSION } from '#cli/config/configurations/github-actions.ts';
 import { Scalar, Document, type Node, stringify, type YAMLMap, type YAMLSeq } from 'yaml';
+import { FROZEN_INSTALLS, PACKAGE_MANAGER_RUNNERS } from '#cli/config/repository/projects.ts';
 import { GSPOT_CHECK, GSPOT_PATHS, GSPOT_INSTALL, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import type { Pipeline, ActionPin, GitlabJob, JobCommand, CiReference, FrozenLockfile } from '#cli/types/generation.ts';
 
@@ -40,7 +42,6 @@ import {
     GITLAB_BASE_LINE,
     GITLAB_VARIABLES,
     CI_BASE_ARGUMENTS,
-    CI_PACKAGE_RUNNER,
     CI_TESTS_JOB_NAME,
     GITLAB_MISE_IMAGE,
     CI_TIMEOUT_MINUTES,
@@ -199,19 +200,6 @@ function readProjectPackageManager(
     return [written, session.packageManager].find((each) => each?.name === name) ?? { name };
 }
 
-function buildFrozenInstall(
-    session: Session,
-    { scopePath, lockfile, node }: { scopePath: string; lockfile: FrozenLockfile; node: string },
-): readonly string[] {
-    const row = getRequired(LOCKFILE_ROWS, lockfile, 'lockfile');
-    const uv = getUvPin();
-    const runner =
-        'configuration' in row && row.configuration === 'javascript'
-            ? readProjectPackageManager(session, scopePath, row.packageManager)
-            : uv;
-    return buildPackageManagerCommand(runner, buildFrozenInstallArguments(lockfile, runner.version), node);
-}
-
 /**
 List the lines of the clone setup that install, without its last line, which runs gspot check without a base. Then
 list the check that gspot install changed no file.
@@ -313,18 +301,61 @@ export function listTestChecks(session: Session): string[] {
     return [...new Set(checks)];
 }
 
+/**
+List the commands that install the locked dependencies of each scope, then the CI setup commands of its configurations.
+A setup command runs with the package manager of the JavaScript install that covers its scope, so that it finds the
+installed packages. That install comes from a JavaScript lockfile of the scope, or else of the nearest enclosing scope
+with one, when the workspace there lists the scope.
+*/
 export function listProjectInstallLines(session: Session): string[] {
     const tracked = new Set(session.repository.files.map((file) => file.path));
     const node = readCiNode(session.root);
-    return session.scopes.flatMap(({ path: scopePath, configurations }) => {
-        const installs = (Object.keys(FROZEN_INSTALLS) as FrozenLockfile[])
+    const scopes = session.scopes.map(({ path: scopePath, configurations }) => ({
+        scopePath,
+        setup: configurations.flatMap((configuration) => configuration.ci_setup),
+        installs: (Object.keys(FROZEN_INSTALLS) as FrozenLockfile[])
             .filter((lockfile) => tracked.has(joinScope(scopePath, lockfile)))
-            .map((lockfile) => quoteCommand(buildFrozenInstall(session, { scopePath, lockfile, node })));
-        const setup = configurations.flatMap((configuration) => configuration.ci_setup);
+            .map((lockfile) => {
+                const row = getRequired(LOCKFILE_ROWS, lockfile, 'lockfile');
+                const packageManager =
+                    'configuration' in row && row.configuration === 'javascript'
+                        ? readProjectPackageManager(session, scopePath, row.packageManager)
+                        : undefined;
+                return { lockfile, packageManager };
+            }),
+    }));
+    const packageManagers = new Map(
+        scopes.flatMap(({ scopePath, installs }) => {
+            const found = installs.map(({ packageManager }) => packageManager).find((each) => each !== undefined);
+            return found === undefined ? [] : [[scopePath, found] as const];
+        }),
+    );
+    const lockfileScopes = new Set(packageManagers.keys());
+    return scopes.flatMap(({ scopePath, setup, installs }) => {
+        const lockfileScope = setup.length === 0 ? undefined : findEnclosingFolder(scopePath, lockfileScopes);
+        const covering =
+            lockfileScope === scopePath ||
+            (lockfileScope !== undefined && isWorkspaceMember(session.cache, lockfileScope, scopePath))
+                ? packageManagers.get(lockfileScope)
+                : undefined;
         const lines = [
-            ...installs,
-            ...(installs.length > 0 ? setup.map((command) => `${CI_PACKAGE_RUNNER} ${quoteCommand(command)}`) : []),
-        ];
+            ...installs.map(({ lockfile, packageManager = getUvPin() }) =>
+                buildPackageManagerCommand(
+                    packageManager,
+                    buildFrozenInstallArguments(lockfile, packageManager.version),
+                    node,
+                ),
+            ),
+            ...(covering === undefined
+                ? []
+                : setup.map((command) =>
+                      buildPackageManagerCommand(
+                          covering,
+                          [...PACKAGE_MANAGER_RUNNERS[covering.name].execArguments, ...command],
+                          node,
+                      ),
+                  )),
+        ].map((command) => quoteCommand(command));
         return scopePath === '' ? lines : lines.map((line) => `(cd ${quoteArgument(scopePath)} && ${line})`);
     });
 }

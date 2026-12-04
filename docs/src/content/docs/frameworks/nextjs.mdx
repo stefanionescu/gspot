@@ -18,7 +18,8 @@ each push, `nextjs/tsc` runs `next typegen`, then type-checks the app, and it do
 does not run in a Next.js scope.
 
 The check runs the `next` package of your project, which must be version 15.5.0 or later. When `next typegen` fails, the
-check stops and prints the cause. CI needs no extra step, because the gspot workflow runs `next typegen` too.
+check stops and prints the cause. The gspot workflow runs `next typegen` too, after
+[it installs the dependencies of the app](/use/ci/#install-your-dependencies).
 
 ## ESLint rules
 
