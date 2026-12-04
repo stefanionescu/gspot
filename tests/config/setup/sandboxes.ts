@@ -56,6 +56,7 @@ export const UV_PROJECT_VARIABLES = ['UV_PROJECT', 'UV_WORKING_DIR', 'UV_PROJECT
 // repository sandboxes
 export const CHANGED_CONTEXT = 'changed context';
 export const LFS_ATTRIBUTES = '*.bin filter=lfs diff=lfs merge=lfs -text\n';
+export const MEMBERS_MIGRATION_PATH = 'migrations/20240301_members.sql';
 export const NESTED_SCOPE_FILES = {
     'outside.txt': 'repository context',
     'nested settings/source.txt': 'committed',

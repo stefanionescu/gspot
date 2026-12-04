@@ -11,8 +11,12 @@ import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { TEAMS_TABLE_SQL, TEAMS_MIGRATION_PATH } from '#tests/config/setup/sandboxes.ts';
 import { getBuiltInCheck, runSandboxCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
-import { createGitSandbox, createMigrationHistory } from '#tests/setup/sandboxes/repositories.ts';
 
+import {
+    createGitSandbox,
+    createMigrationHistory,
+    commitMembersMigration,
+} from '#tests/setup/sandboxes/repositories.ts';
 import {
     CHILD_SCOPE_MIGRATIONS,
     CHILD_SCOPE_MIGRATION_PATH,
@@ -25,8 +29,7 @@ test.each([
     { change: 'deletion', apply: (path: string) => rm(path) },
 ])('edited-migrations compares a committed $change with the selected base revision', async ({ apply }) => {
     await using sandbox = await createMigrationHistory();
-    await writeFile(join(sandbox.path, 'migrations/20240301_members.sql'), 'SELECT 1;\n');
-    const base = commitAll(sandbox.path, 'members');
+    const base = await commitMembersMigration(sandbox.path);
     await apply(join(sandbox.path, TEAMS_MIGRATION_PATH));
     commitAll(sandbox.path, 'change');
     const session = await openSession(sandbox.path);
@@ -43,8 +46,7 @@ test.each([
 
 test('edited-migrations reports a deleted committed migration with no line', async () => {
     await using sandbox = await createMigrationHistory();
-    await writeFile(join(sandbox.path, 'migrations/20240301_members.sql'), 'SELECT 1;\n');
-    commitAll(sandbox.path, 'members');
+    await commitMembersMigration(sandbox.path);
     await rm(join(sandbox.path, TEAMS_MIGRATION_PATH));
     const findings = await runSandboxCheck(sandbox.path, 'postgres/edited-migrations');
     expect(findings.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual([
@@ -142,8 +144,7 @@ test.each([
     },
 ])('a staged run $name', async ({ change, paths, expected }) => {
     await using sandbox = await createMigrationHistory();
-    await writeFile(join(sandbox.path, 'migrations/20240301_members.sql'), 'SELECT 1;\n');
-    commitAll(sandbox.path, 'members');
+    await commitMembersMigration(sandbox.path);
     await change(sandbox.path);
     const { report } = await runChecks(
         await openSession(sandbox.path),

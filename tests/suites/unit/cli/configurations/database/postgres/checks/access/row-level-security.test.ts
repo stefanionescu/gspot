@@ -98,10 +98,10 @@ ALTER POLICY reader ON teams USING (true);`,
     expect(await runSandboxCheck(sandbox.path, 'postgres/row-level-security')).toStrictEqual([]);
 });
 
-test.each([...POLICY_HISTORY_CASES])('row security with $name', async ({ migrations, findings: expected }) => {
+test.each([...POLICY_HISTORY_CASES])('row security with $name', async ({ files, findings: expected }) => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres'], { tables: '[postgres]\nclient_schemas = ["public"]\n' }),
-        ...Object.fromEntries(migrations.map((sql, index) => [`migrations/${String(index + 1)}_change.sql`, sql])),
+        ...files,
     });
     const findings = await runSandboxCheck(sandbox.path, 'postgres/row-level-security');
     expect(findings.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual([...expected]);

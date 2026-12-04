@@ -13,6 +13,7 @@ import {
     TEAMS_TABLE_SQL,
     NESTED_SCOPE_FILES,
     TEAMS_MIGRATION_PATH,
+    MEMBERS_MIGRATION_PATH,
     BASH_SYNTAX_PUSH_CHECK,
 } from '#tests/config/setup/sandboxes.ts';
 
@@ -77,8 +78,23 @@ export async function createMigrationHistory(): Promise<AsyncDisposable & { path
     return sandbox;
 }
 
+/**
+Commit a migration after the one of the migration history, and return the commit.
+*/
+export async function commitMembersMigration(root: string): Promise<string> {
+    await writeFile(join(root, MEMBERS_MIGRATION_PATH), 'SELECT 1;\n');
+    return commitAll(root, 'members');
+}
+
 export async function createGitSandbox(files: DirectoryJSON): Promise<TestdirResult> {
     const sandbox = await testdir(files);
     runGitStep(sandbox.path, ['init', '--quiet']);
     return sandbox;
+}
+
+/**
+Name each migration text by its place in the list, from `migrations/1_change.sql` on.
+*/
+export function buildNumberedMigrations(texts: readonly string[]): Record<string, string> {
+    return Object.fromEntries(texts.map((text, index) => [`migrations/${String(index + 1)}_change.sql`, text]));
 }

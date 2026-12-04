@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { createGitSandbox, buildNumberedMigrations } from '#tests/setup/sandboxes/repositories.ts';
 
 import {
     DECLARATION_PASSES,
@@ -33,7 +33,7 @@ test('function-declarations names the schemas of a search_path that holds more t
 test.each([...DECLARATION_PASSES])('function-declarations passes $name', async ({ migrations }) => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': SETTINGS,
-        ...Object.fromEntries(migrations.map((sql, index) => [`migrations/${String(index + 1)}_change.sql`, sql])),
+        ...buildNumberedMigrations(migrations),
     });
     expect(await runSandboxCheck(sandbox.path, 'postgres/function-declarations')).toStrictEqual([]);
 });

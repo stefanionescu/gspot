@@ -6,102 +6,125 @@ const SWEEP_PROCEDURE_SQL = "CREATE PROCEDURE app.sweep() LANGUAGE sql SET searc
 export const CALLER_GRANT_CASES = [
     {
         name: 'a SECURITY DEFINER function that PUBLIC can run',
-        migrations: [DEFINER_PROMOTE_SQL],
+        files: { 'migrations/1_change.sql': DEFINER_PROMOTE_SQL },
         findings: [{ file: 'migrations/1_change.sql', line: 1, rule: 'public-execute' }],
     },
     {
         name: 'a revoke from PUBLIC on the function',
-        migrations: [
-            DEFINER_PROMOTE_SQL,
-            'REVOKE EXECUTE ON FUNCTION app.promote(uuid) FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION app.promote(uuid) TO admin;\n',
-        ],
+        files: {
+            'migrations/1_change.sql': DEFINER_PROMOTE_SQL,
+            'migrations/2_change.sql':
+                'REVOKE EXECUTE ON FUNCTION app.promote(uuid) FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION app.promote(uuid) TO admin;\n',
+        },
         findings: [],
     },
     {
         name: 'a revoke from PUBLIC that spells the argument type of the function another way',
-        migrations: [
-            "CREATE FUNCTION app.rank(p integer) RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$ SELECT 1 $$;\n",
-            'REVOKE EXECUTE ON FUNCTION app.rank(int4) FROM PUBLIC;\n',
-        ],
+        files: {
+            'migrations/1_change.sql':
+                "CREATE FUNCTION app.rank(p integer) RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$ SELECT 1 $$;\n",
+            'migrations/2_change.sql': 'REVOKE EXECUTE ON FUNCTION app.rank(int4) FROM PUBLIC;\n',
+        },
         findings: [],
     },
     {
         name: 'a revoke from PUBLIC on every function of the schema',
-        migrations: [DEFINER_PROMOTE_SQL, 'REVOKE ALL ON ALL FUNCTIONS IN SCHEMA app FROM PUBLIC;\n'],
+        files: {
+            'migrations/1_change.sql': DEFINER_PROMOTE_SQL,
+            'migrations/2_change.sql': 'REVOKE ALL ON ALL FUNCTIONS IN SCHEMA app FROM PUBLIC;\n',
+        },
         findings: [],
     },
     {
         name: 'default privileges that revoke EXECUTE before the function exists',
-        migrations: ['ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;\n', DEFINER_PROMOTE_SQL],
+        files: {
+            'migrations/1_change.sql': 'ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;\n',
+            'migrations/2_change.sql': DEFINER_PROMOTE_SQL,
+        },
         findings: [],
     },
     {
         name: 'a later grant to PUBLIC',
-        migrations: [
-            DEFINER_PROMOTE_SQL,
-            'REVOKE EXECUTE ON FUNCTION app.promote(uuid) FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION app.promote(uuid) TO PUBLIC;\n',
-        ],
+        files: {
+            'migrations/1_change.sql': DEFINER_PROMOTE_SQL,
+            'migrations/2_change.sql':
+                'REVOKE EXECUTE ON FUNCTION app.promote(uuid) FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION app.promote(uuid) TO PUBLIC;\n',
+        },
         findings: [{ file: 'migrations/1_change.sql', line: 1, rule: 'public-execute' }],
     },
     {
         name: 'a grant on a trigger function',
-        migrations: [
-            "CREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$ BEGIN RETURN NEW; END $$;\nGRANT EXECUTE ON FUNCTION app.touch() TO authenticated;\n",
-        ],
+        files: {
+            'migrations/1_change.sql':
+                "CREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$ BEGIN RETURN NEW; END $$;\nGRANT EXECUTE ON FUNCTION app.touch() TO authenticated;\n",
+        },
         findings: [{ file: 'migrations/1_change.sql', line: 2, rule: 'trigger-execute-grant' }],
     },
     {
         name: 'a grant to the current user on a trigger function',
-        migrations: [
-            "CREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$ BEGIN RETURN NEW; END $$;\nGRANT EXECUTE ON FUNCTION app.touch() TO CURRENT_USER;\n",
-        ],
+        files: {
+            'migrations/1_change.sql':
+                "CREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$ BEGIN RETURN NEW; END $$;\nGRANT EXECUTE ON FUNCTION app.touch() TO CURRENT_USER;\n",
+        },
         findings: [{ file: 'migrations/1_change.sql', line: 2, rule: 'trigger-execute-grant' }],
     },
     {
         name: 'a SECURITY DEFINER function that a later migration renames, then revokes from PUBLIC',
-        migrations: [
-            DEFINER_PROMOTE_SQL,
-            'ALTER FUNCTION app.promote(uuid) RENAME TO elevate;\nREVOKE EXECUTE ON FUNCTION app.elevate(uuid) FROM PUBLIC;\n',
-        ],
+        files: {
+            'migrations/1_change.sql': DEFINER_PROMOTE_SQL,
+            'migrations/2_change.sql':
+                'ALTER FUNCTION app.promote(uuid) RENAME TO elevate;\nREVOKE EXECUTE ON FUNCTION app.elevate(uuid) FROM PUBLIC;\n',
+        },
         findings: [],
     },
     {
         name: 'a SECURITY DEFINER function that a later migration drops by its name alone',
-        migrations: [DEFINER_PROMOTE_SQL, 'DROP FUNCTION app.promote;\n'],
+        files: {
+            'migrations/1_change.sql': DEFINER_PROMOTE_SQL,
+            'migrations/2_change.sql': 'DROP FUNCTION app.promote;\n',
+        },
         findings: [],
     },
     {
         name: 'a SECURITY DEFINER function in a schema that a later migration drops',
-        migrations: [DEFINER_PROMOTE_SQL, 'DROP SCHEMA app CASCADE;\n'],
+        files: {
+            'migrations/1_change.sql': DEFINER_PROMOTE_SQL,
+            'migrations/2_change.sql': 'DROP SCHEMA app CASCADE;\n',
+        },
         findings: [],
     },
     {
         name: 'a SECURITY DEFINER function that a later DROP ROUTINE drops',
-        migrations: [DEFINER_PROMOTE_SQL, 'DROP ROUTINE app.promote(uuid);\n'],
+        files: {
+            'migrations/1_change.sql': DEFINER_PROMOTE_SQL,
+            'migrations/2_change.sql': 'DROP ROUTINE app.promote(uuid);\n',
+        },
         findings: [],
     },
     {
         name: 'a SECURITY DEFINER procedure that a later migration drops by its name alone',
-        migrations: [
-            "CREATE PROCEDURE app.sweep() LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$ SELECT 1 $$;\n",
-            'DROP PROCEDURE app.sweep;\n',
-        ],
+        files: {
+            'migrations/1_change.sql':
+                "CREATE PROCEDURE app.sweep() LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$ SELECT 1 $$;\n",
+            'migrations/2_change.sql': 'DROP PROCEDURE app.sweep;\n',
+        },
         findings: [],
     },
     {
         name: 'a SECURITY DEFINER function that a later migration moves to another schema, then revokes from PUBLIC',
-        migrations: [
-            DEFINER_PROMOTE_SQL,
-            'ALTER FUNCTION app.promote(uuid) SET SCHEMA admin;\nREVOKE EXECUTE ON FUNCTION admin.promote(uuid) FROM PUBLIC;\n',
-        ],
+        files: {
+            'migrations/1_change.sql': DEFINER_PROMOTE_SQL,
+            'migrations/2_change.sql':
+                'ALTER FUNCTION app.promote(uuid) SET SCHEMA admin;\nREVOKE EXECUTE ON FUNCTION admin.promote(uuid) FROM PUBLIC;\n',
+        },
         findings: [],
     },
     {
         name: 'a later revoke of the grant option alone from PUBLIC',
-        migrations: [
-            DEFINER_PROMOTE_SQL,
-            'REVOKE GRANT OPTION FOR EXECUTE ON FUNCTION app.promote(uuid) FROM PUBLIC;\n',
-        ],
+        files: {
+            'migrations/1_change.sql': DEFINER_PROMOTE_SQL,
+            'migrations/2_change.sql': 'REVOKE GRANT OPTION FOR EXECUTE ON FUNCTION app.promote(uuid) FROM PUBLIC;\n',
+        },
         findings: [{ file: 'migrations/1_change.sql', line: 1, rule: 'public-execute' }],
     },
 ] as const;
@@ -130,25 +153,30 @@ export const PUBLIC_LEVEL_CASES = [
     {
         name: 'an invoker function without a revoke at level basic',
         level: 'basic',
-        migrations: [INVOKER_LABEL_SQL],
+        files: { 'migrations/1_change.sql': INVOKER_LABEL_SQL },
         findings: [],
     },
     {
         name: 'an invoker function without a revoke at level all',
         level: 'all',
-        migrations: [INVOKER_LABEL_SQL],
+        files: { 'migrations/1_change.sql': INVOKER_LABEL_SQL },
         findings: [{ file: 'migrations/1_change.sql', line: 1, rule: 'public-execute' }],
     },
     {
         name: 'a procedure revoked from PUBLIC at level all',
         level: 'all',
-        migrations: [`${SWEEP_PROCEDURE_SQL}REVOKE ALL ON PROCEDURE app.sweep() FROM PUBLIC;\n`],
+        files: {
+            'migrations/1_change.sql': `${SWEEP_PROCEDURE_SQL}REVOKE ALL ON PROCEDURE app.sweep() FROM PUBLIC;\n`,
+        },
         findings: [],
     },
     {
         name: 'an invoker function revoked from PUBLIC at level all',
         level: 'all',
-        migrations: [INVOKER_LABEL_SQL, 'REVOKE EXECUTE ON FUNCTION app.label(int) FROM PUBLIC;\n'],
+        files: {
+            'migrations/1_change.sql': INVOKER_LABEL_SQL,
+            'migrations/2_change.sql': 'REVOKE EXECUTE ON FUNCTION app.label(int) FROM PUBLIC;\n',
+        },
         findings: [],
     },
 ] as const;

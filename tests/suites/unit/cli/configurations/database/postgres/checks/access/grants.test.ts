@@ -33,10 +33,10 @@ test('grants in a child scope skip frozen migrations and report the newer ones',
     expect(findings.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual(CHILD_SCOPE_GRANTS.findings);
 });
 
-test.each([...CALLER_GRANT_CASES])('grants with $name', async ({ migrations, findings: expected }) => {
+test.each([...CALLER_GRANT_CASES])('grants with $name', async ({ files, findings: expected }) => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres']),
-        ...Object.fromEntries(migrations.map((sql, index) => [`migrations/${String(index + 1)}_change.sql`, sql])),
+        ...files,
     });
     const findings = await runSandboxCheck(sandbox.path, 'postgres/grants');
     expect(findings.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual([...expected]);
@@ -53,10 +53,10 @@ test('grants name a SECURITY DEFINER function by the name that a later migration
     );
 });
 
-test.each([...PUBLIC_LEVEL_CASES])('grants with $name', async ({ level, migrations, findings: expected }) => {
+test.each([...PUBLIC_LEVEL_CASES])('grants with $name', async ({ level, files, findings: expected }) => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres'], { level }),
-        ...Object.fromEntries(migrations.map((sql, index) => [`migrations/${String(index + 1)}_change.sql`, sql])),
+        ...files,
     });
     const findings = await runSandboxCheck(sandbox.path, 'postgres/grants');
     expect(findings.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual([...expected]);

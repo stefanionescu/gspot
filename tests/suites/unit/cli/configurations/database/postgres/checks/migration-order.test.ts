@@ -4,11 +4,17 @@ import { writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
 import { matchFields } from '#tests/setup/matchers.ts';
+import { runGitStep } from '#tests/setup/system/git.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
-import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { createGitSandbox, createMigrationHistory } from '#tests/setup/sandboxes/repositories.ts';
+import { MEMBERS_MIGRATION_PATH } from '#tests/config/setup/sandboxes.ts';
+
+import {
+    createGitSandbox,
+    createMigrationHistory,
+    commitMembersMigration,
+} from '#tests/setup/sandboxes/repositories.ts';
 
 test('migration-order reports a new migration older than a committed one and passes after it is renamed', async () => {
     await using sandbox = await createMigrationHistory();
@@ -28,11 +34,9 @@ test('migration-order reports a new migration older than a committed one and pas
 
 test('a commit that deletes the newest committed migration and adds an earlier version fails through frozen', async () => {
     await using sandbox = await createMigrationHistory();
-    const deleted = 'migrations/20240301_members.sql';
     const added = 'migrations/20240215_early.sql';
-    await writeFile(join(sandbox.path, deleted), 'SELECT 1;\n');
-    commitAll(sandbox.path, 'members');
-    runGitStep(sandbox.path, ['rm', '--quiet', deleted]);
+    await commitMembersMigration(sandbox.path);
+    runGitStep(sandbox.path, ['rm', '--quiet', MEMBERS_MIGRATION_PATH]);
     await writeFile(join(sandbox.path, added), 'SELECT 1;\n');
     runGitStep(sandbox.path, ['add', added]);
     const { report } = await runChecks(
@@ -40,7 +44,7 @@ test('a commit that deletes the newest committed migration and adds an earlier v
         buildRunOptions({
             stage: 'commit',
             only: ['postgres/migration-order', 'postgres/edited-migrations'],
-            selection: { content: 'index', paths: [deleted, added] },
+            selection: { content: 'index', paths: [MEMBERS_MIGRATION_PATH, added] },
         }),
     );
     expect(report.exitCode).toBe(1);
@@ -52,7 +56,11 @@ test('a commit that deletes the newest committed migration and adds an earlier v
         })),
     ).toStrictEqual([
         { check: 'postgres/migration-order', status: 'passed', findings: [] },
-        { check: 'postgres/edited-migrations', status: 'failed', findings: [{ file: deleted, rule: 'frozen' }] },
+        {
+            check: 'postgres/edited-migrations',
+            status: 'failed',
+            findings: [{ file: MEMBERS_MIGRATION_PATH, rule: 'frozen' }],
+        },
     ]);
 });
 
