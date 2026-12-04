@@ -7,7 +7,7 @@ import { packageJsonSchema } from '#cli/schemas/parsers.ts';
 import { unlink, readFile, writeFile } from 'node:fs/promises';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { APP_SCOPE_SETTINGS } from '#tests/config/setup/sandboxes.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { buildEslint, listLintFindings, listLintMessages } from '#tests/setup/eslint/lint.ts';
 
 import {
     TRPC_TYPES,
@@ -196,13 +196,10 @@ test('each file holds one import rule, the tRPC category comes first, and a refu
     });
 
     const eslint = await buildEslint(sandbox.path);
-    const [result] = await eslint.lintFiles(['app/source.ts']);
-    const messages = result?.messages
-        .filter(({ ruleId }) => ruleId === 'boundaries/dependencies')
-        .map(({ message }) => message);
+    const messages = await listLintMessages(eslint, 'app/source.ts', 'boundaries/dependencies');
     expect(messages).toHaveLength(1);
     for (const text of ['rule "app"', 'its own files and "{{core}}", not', 'from rule "storage"'])
-        expect(messages?.[0]).toContain(text);
+        expect(messages[0]).toContain(text);
 });
 
 test('an import of a javascript.externals specifier that resolves to a file passes its import rule, and other specifiers of that file are reported', async () => {

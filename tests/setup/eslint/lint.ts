@@ -1,5 +1,5 @@
-import { ESLint } from 'eslint';
 import { join, relative } from 'node:path';
+import { ESLint, type Linter } from 'eslint';
 import { openSession } from '#cli/engine/session.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
@@ -9,6 +9,12 @@ import { getConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
 import type { LintFinding, EslintConfiguration } from '#tests/types/setup.ts';
+
+// A fatal message and a message with no rule, such as a parse failure, count too, so a file that fails to parse fails a
+// test that expects no message.
+function isReportedMessage({ ruleId, fatal }: Linter.LintMessage, rules: readonly string[]): boolean {
+    return fatal === true || ruleId === null || rules.includes(ruleId);
+}
 
 export async function listLintFindings(
     eslint: ESLint,
@@ -20,7 +26,7 @@ export async function listLintFindings(
     return results
         .flatMap(({ filePath, messages }) =>
             messages
-                .filter(({ ruleId, fatal }) => fatal === true || ruleId === null || rules.includes(ruleId))
+                .filter((message) => isReportedMessage(message, rules))
                 .map(({ ruleId, line }) => ({
                     file: convertToPosixPath(relative(root, filePath)),
                     rule: ruleId,
@@ -33,6 +39,11 @@ export async function listLintFindings(
                 left.line - right.line ||
                 compareText(left.rule ?? '', right.rule ?? ''),
         );
+}
+
+export async function listLintMessages(eslint: ESLint, file: string, rule: string): Promise<string[]> {
+    const [result] = await eslint.lintFiles([file]);
+    return result!.messages.filter((message) => isReportedMessage(message, [rule])).map(({ message }) => message);
 }
 
 export async function buildEslint(root: string, options?: Pick<ESLint.Options, 'fix'>): Promise<ESLint> {

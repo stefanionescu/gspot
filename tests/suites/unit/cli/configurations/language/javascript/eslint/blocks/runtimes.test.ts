@@ -4,7 +4,7 @@ import { test, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildEslint, readEslintRules } from '#tests/setup/eslint/lint.ts';
+import { buildEslint, readEslintRules, listLintMessages } from '#tests/setup/eslint/lint.ts';
 
 import {
     FRAMEWORK_RUNTIME_CASES,
@@ -112,8 +112,7 @@ test('a later [[tools.eslint.override]] runtime replaces an earlier one', async 
     });
 
     const eslint = await buildEslint(sandbox.path);
-    const [browser] = await eslint.lintFiles(['app.js']);
-    expect(browser!.messages.filter(({ ruleId }) => ruleId === 'no-undef')).toStrictEqual([]);
+    expect(await listLintMessages(eslint, 'app.js', 'no-undef')).toStrictEqual([]);
     const [worker] = await eslint.lintFiles(['worker.js']);
     const undefinedNames = worker!.messages.filter(({ ruleId }) => ruleId === 'no-undef');
     expect(undefinedNames.map(({ line, message }) => ({ line, message }))).toStrictEqual([
@@ -133,10 +132,10 @@ test.each([...FRAMEWORK_RUNTIME_CASES])(
         });
 
         const eslint = await buildEslint(sandbox.path);
-        const [result] = await eslint.lintFiles([row.path]);
-        expect(
-            result!.messages.filter(({ ruleId }) => ruleId === 'no-undef').map(({ message }) => message),
-        ).toStrictEqual([WINDOW_UNDEFINED_MESSAGE, PROCESS_UNDEFINED_MESSAGE]);
+        expect(await listLintMessages(eslint, row.path, 'no-undef')).toStrictEqual([
+            WINDOW_UNDEFINED_MESSAGE,
+            PROCESS_UNDEFINED_MESSAGE,
+        ]);
     },
 );
 
