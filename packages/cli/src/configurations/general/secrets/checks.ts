@@ -6,6 +6,7 @@ import type { Session } from '#cli/types/tools.ts';
 import { RAN_STATUSES } from '#cli/config/engine.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
+import { readGitText } from '#cli/repository/git/run.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
 import type { EnvironmentRead } from '#cli/types/parsers.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
@@ -33,7 +34,9 @@ import {
     GITLEAKS_STAGED_FLAG,
     GITLEAKS_IGNORE_FINDING,
     ENVIRONMENT_DEFAULT_RULE,
+    GIT_EMPTY_TREE_ARGUMENTS,
     ENVIRONMENT_READ_LANGUAGES,
+    GIT_ATTRIBUTE_SOURCE_VARIABLE,
 } from '#cli/config/configurations/secrets.ts';
 
 const ENVIRONMENT_READS_KEY = Symbol('environment reads');
@@ -115,6 +118,23 @@ function addGitleaksIgnoreFinding(session: CheckSession, result: CheckResult): C
 }
 
 /**
+Run a Gitleaks scan of the staged change or the pushed commits with the attributes of the empty tree of the
+repository, in its object format. No line of .gitattributes, such as one with -diff, then makes a text file a binary
+patch that Gitleaks skips. Git older than 2.40 ignores the variable. The full scan reads the files with no Git, so it
+needs none of this.
+*/
+async function runGitleaksGitScan(
+    session: CheckSession,
+    planned: PlannedCheck,
+    options: Pick<CheckRunOptions, 'verbose' | 'command'>,
+): Promise<CheckResult> {
+    const { cancelSignal } = session;
+    const emptyTree = await readGitText(session.toolsRoot, GIT_EMPTY_TREE_ARGUMENTS, { cancelSignal });
+    const env = { ...planned.check.env, [GIT_ATTRIBUTE_SOURCE_VARIABLE]: emptyTree.trim() };
+    return runCommandCheck(session, { ...planned, check: { ...planned.check, env } }, options);
+}
+
+/**
 Scans the staged change with Gitleaks. A full check, with no staged change, path, or pushed range to narrow it, scans
 every file that Git does not ignore, so a secret that an earlier commit added still reports.
 */
@@ -128,7 +148,7 @@ async function checkGitleaksStaged(
         selection === undefined ||
         (selection.content === 'working-tree' && selection.paths === undefined && selection.reference === undefined);
     if (!isRepositoryWide || options.command !== undefined)
-        return addGitleaksIgnoreFinding(session, await runCommandCheck(session, planned, options));
+        return addGitleaksIgnoreFinding(session, await runGitleaksGitScan(session, planned, options));
     assertCommandCheck(planned);
     const command = planned.check.command
         .filter((argument) => argument !== GITLEAKS_STAGED_FLAG)
@@ -148,7 +168,7 @@ async function checkGitleaksPushed(session: CheckSession, planned: PlannedCheck)
     if (commits.length === 0) return buildBaseResult(planned, session);
     const range = session.selection?.range ?? (await readPushedRange(session.toolsRoot, session.cancelSignal));
     assertCommandCheck(planned);
-    const result = await runCommandCheck(session, planned, {
+    const result = await runGitleaksGitScan(session, planned, {
         command: [...planned.check.command, GITLEAKS_LOG_FLAG, `${GITLEAKS_LOG_OPTIONS} ${range.join(' ')} --`],
     });
     return addGitleaksIgnoreFinding(session, result);

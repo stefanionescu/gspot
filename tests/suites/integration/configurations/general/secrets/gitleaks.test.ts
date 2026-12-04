@@ -272,7 +272,7 @@ test('secrets/gitleaks-pushed reports a pushed token under a path-only ignore', 
     ]);
 });
 
-test('both Gitleaks checks report a token behind gitleaks:allow, and a .gitleaksignore at the root', async () => {
+test('both Gitleaks checks report a token behind gitleaks:allow in a file marked -diff, and a .gitleaksignore', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['secrets']) });
     await applyGeneratedFiles(sandbox.path);
     const base = commitAll(sandbox.path);

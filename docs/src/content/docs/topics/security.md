@@ -27,7 +27,9 @@ An ignore with no check leaves both scans on, and both scans also read the files
 skips binary content and the paths in the allowlist of its
 [default config](https://github.com/gitleaks/gitleaks/blob/master/config/gitleaks.toml).
 
-gspot runs Gitleaks with `--ignore-gitleaks-allow`, so a `gitleaks:allow` comment hides nothing.
+gspot runs Gitleaks with `--ignore-gitleaks-allow`, so a `gitleaks:allow` comment hides nothing. With Git 2.40 or later,
+a `.gitattributes` line such as `-diff` cannot make a text file look binary to the scans. At commit and push, Gitleaks
+still skips the files that Git Large File Storage keeps.
 
 Gitleaks reads a `.gitleaksignore` file at the root and drops the secrets that it lists, and no flag turns that off.
 Both scans therefore fail while the file is there. Move each of its entries to an ignore as above, then delete the file.

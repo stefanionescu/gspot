@@ -175,6 +175,7 @@ export const FIXED_SECRET_FILES = {
     'identity.py': 'import os\naws_access_key_id = os.environ["AWS_ACCESS_KEY_ID"]\n',
 } as const;
 export const HIDDEN_NOTES_FILES = {
+    '.gitattributes': 'NOTES.md -diff\n',
     '.gitleaksignore': 'archive.md:generic-api-key:1\n',
     'archive.md': `api_key = "${API_TOKEN}"\n`,
     'NOTES.md': `api_key = "${API_TOKEN}" # gitleaks:allow\n`,
