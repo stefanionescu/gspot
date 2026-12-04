@@ -1,5 +1,6 @@
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
+import { moveEntry } from '#cli/configurations/database/postgres/checks/schema/state.ts';
 import type { Node, DefElem, RoleSpec, TypeName, GrantStmt, ObjectWithArgs, VariableSetStmt } from '@pgsql/types';
 import type { Migration, SchemaState, DatabaseFunction, StatementApplier } from '#cli/types/configurations/database.ts';
 
@@ -204,10 +205,10 @@ export function moveFunctions(
     const moved = qualifyName(movedSchema, newname ?? bareName);
     for (const key of listFunctionKeys(state, routine)) {
         const defined = state.functions.get(key);
-        state.functions.delete(key);
         if (defined === undefined) continue;
-        const movedFunction = { ...defined, schema: movedSchema, name: moved };
-        state.functions.set(buildFunctionKey(movedFunction), movedFunction);
+        defined.schema = movedSchema;
+        defined.name = moved;
+        moveEntry(state.functions, key, buildFunctionKey(defined));
     }
 }
 

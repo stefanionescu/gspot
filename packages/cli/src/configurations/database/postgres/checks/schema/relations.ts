@@ -1,5 +1,6 @@
 import type { Node, AlterTableCmd } from '@pgsql/types';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
+import { moveEntry } from '#cli/configurations/database/postgres/checks/schema/state.ts';
 import { dropIndexes } from '#cli/configurations/database/postgres/checks/schema/indexes.ts';
 import { addConstraint } from '#cli/configurations/database/postgres/checks/schema/constraints.ts';
 import { dropForeignKeys } from '#cli/configurations/database/postgres/checks/schema/foreign-keys.ts';
@@ -54,9 +55,7 @@ export function dropColumn(state: SchemaState, at: Location, command: AlterTable
             at.table,
             names.filter((column) => column !== name),
         );
-    const constraints = state.constraints.get(at.table);
-    if (constraints !== undefined)
-        for (const [key, constraint] of constraints) if (constraint.columns.includes(name)) constraints.delete(key);
+    dropForeignKeys(state, (key) => key.table === at.table && key.columns.includes(name));
     dropIndexes(state, (index) => index.table === at.table && index.columns.includes(name));
 }
 
@@ -76,36 +75,22 @@ export function renameColumn(state: SchemaState, table: string, previous: string
 }
 
 export function renameTable(state: SchemaState, table: string, renamed: string): void {
-    const source = state.tables.get(table);
-    if (source !== undefined) {
-        state.tables.set(renamed, source);
-        state.tables.delete(table);
-    }
-    const names = state.columns.get(table);
-    if (names !== undefined) {
-        state.columns.set(renamed, names);
-        state.columns.delete(table);
-    }
+    moveEntry(state.tables, table, renamed);
+    moveEntry(state.columns, table, renamed);
+    moveEntry(state.policies, table, renamed);
+    moveEntry(state.constraints, table, renamed);
     if (state.secured.delete(table)) state.secured.add(renamed);
-    const policies = state.policies.get(table);
-    if (policies !== undefined) {
-        state.policies.set(renamed, policies);
-        state.policies.delete(table);
-    }
-    const constraints = state.constraints.get(table);
-    if (constraints !== undefined) {
-        state.constraints.set(
-            renamed,
-            new Map([...constraints].map(([constraint, key]) => [constraint, { ...key, table: renamed }])),
-        );
-        state.constraints.delete(table);
-    }
     const foreignKeys = state.constraints.values().flatMap((keys) => keys.values());
-    for (const key of foreignKeys) if (key.referencedTable === table) key.referencedTable = renamed;
+    for (const key of foreignKeys) {
+        if (key.table === table) key.table = renamed;
+        if (key.referencedTable === table) key.referencedTable = renamed;
+    }
     const [schema] = splitName(renamed);
-    state.indexes = state.indexes.map((index) =>
-        index.table === table ? { ...index, table: renamed, schema } : index,
-    );
+    for (const index of state.indexes) {
+        if (index.table !== table) continue;
+        index.table = renamed;
+        index.schema = schema;
+    }
 }
 
 export function applyViewOptions(

@@ -2,6 +2,7 @@ import type { Node } from '@pgsql/types';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
+import { moveEntry } from '#cli/configurations/database/postgres/checks/schema/state.ts';
 import { dropSchema } from '#cli/configurations/database/postgres/checks/schema/schemas.ts';
 import { FUNCTION_KINDS, RELATION_KINDS } from '#cli/config/configurations/postgres/schema.ts';
 
@@ -10,6 +11,11 @@ import {
     qualifyNameList,
     qualifyRelation,
 } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import {
+    dropPolicy,
+    applyAlterPolicy,
+    applyCreatePolicy,
+} from '#cli/configurations/database/postgres/checks/schema/policies.ts';
 import {
     addConstraint,
     dropConstraint,
@@ -21,12 +27,6 @@ import {
     renameIndex,
     applyCreateIndex,
 } from '#cli/configurations/database/postgres/checks/schema/indexes.ts';
-import {
-    dropPolicy,
-    renamePolicy,
-    applyAlterPolicy,
-    applyCreatePolicy,
-} from '#cli/configurations/database/postgres/checks/schema/policies.ts';
 import type {
     Schema,
     Location,
@@ -121,7 +121,7 @@ const applyRename: StatementApplier<'RenameStmt'> = (statement, state) => {
             break;
         }
         case 'OBJECT_POLICY': {
-            renamePolicy(state, relationName, previous, name);
+            moveEntry(state.policies.get(relationName), previous, name);
             break;
         }
         default: {

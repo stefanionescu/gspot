@@ -2,6 +2,7 @@ import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { Constraint, AlterTableCmd } from '@pgsql/types';
 import type { Location, SchemaState } from '#cli/types/configurations/database.ts';
 import { CONSTRAINT_SUFFIXES } from '#cli/config/configurations/postgres/schema.ts';
+import { moveEntry } from '#cli/configurations/database/postgres/checks/schema/state.ts';
 import { dropIndexes } from '#cli/configurations/database/postgres/checks/schema/indexes.ts';
 import { addForeignKey } from '#cli/configurations/database/postgres/checks/schema/foreign-keys.ts';
 import { splitName, buildConstraintName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
@@ -37,12 +38,7 @@ export function dropConstraint(state: SchemaState, at: Location, command: AlterT
 }
 
 export function renameConstraint(state: SchemaState, table: string, previous: string, name: string): void {
-    const constraints = state.constraints.get(table);
-    const constraint = constraints?.get(previous);
-    if (constraint !== undefined) {
-        constraints?.delete(previous);
-        constraints?.set(name, constraint);
-    }
+    moveEntry(state.constraints.get(table), previous, name);
     for (const index of state.indexes) {
         if (index.table !== table || index.constraint !== previous) continue;
         index.constraint = name;
