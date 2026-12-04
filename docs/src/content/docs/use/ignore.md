@@ -52,11 +52,12 @@ command wrote with your change.
 To cover one finding alone, give `--rule` its fingerprint. These checks give one, and `gspot check --json` prints it
 for each finding:
 
-| Check                                                   | Fingerprint                                                                                                |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `supabase/storage-policies`                             | `storage.buckets.<bucket>`, the table of the bucket in the Supabase config                                 |
-| `postgres/foreign-key-indexes`                          | `<schema>.<table>(<columns>)`, the table of the foreign key and its columns, joined by a comma and a space |
-| `secrets/gitleaks-staged` and `secrets/gitleaks-pushed` | The value that Gitleaks gives, which holds the line of the finding                                         |
+| Check                                                            | Fingerprint                                                                                                |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `supabase/storage-policies`                                      | `storage.buckets.<bucket>`, the table of the bucket in the Supabase config                                 |
+| `postgres/foreign-key-indexes`                                   | `<schema>.<table>(<columns>)`, the table of the foreign key and its columns, joined by a comma and a space |
+| `secrets/gitleaks-staged` and `secrets/gitleaks-pushed`          | The value that Gitleaks gives, which holds the line of the finding                                         |
+| A `[[command_check]]` that sets `fingerprint` in `output.fields` | The value of that field in the JSON output of the command                                                  |
 
 The message of a bucket or foreign key finding starts with its fingerprint. To ignore the finding of the `avatars`
 bucket:

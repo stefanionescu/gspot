@@ -7,8 +7,20 @@ import { OUTPUT_FORMATS } from '#cli/engine/outputs/formats.ts';
 import type { Finding, CheckCode } from '#cli/types/engine/run.ts';
 import { canReadRuleExplanations } from '#cli/tools/rules/explanations.ts';
 
+/**
+Tell whether each finding of a check names its object in a fingerprint, which the rule of an ignore can name instead of
+a lint rule.
+*/
+export function hasFingerprints(check: Check, code: CheckCode | undefined): boolean {
+    return code?.fingerprints === true || check.output.fields?.fingerprint !== undefined;
+}
+
 export function canIgnoreRule(check: Check, code: CheckCode | undefined): boolean {
-    return OUTPUT_FORMATS[check.output.format].namesRules(check.output) || code?.explanations !== undefined;
+    return (
+        OUTPUT_FORMATS[check.output.format].namesRules(check.output) ||
+        code?.explanations !== undefined ||
+        hasFingerprints(check, code)
+    );
 }
 
 /**

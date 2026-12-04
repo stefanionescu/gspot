@@ -9,6 +9,7 @@ import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
 import { ignoreSchema } from '#cli/schemas/settings/file.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
+import { hasFingerprints } from '#cli/engine/outputs/rules.ts';
 import { EVERY_CHECK } from '#cli/config/configurations/gspot.ts';
 import { RUFF_RULE_PREFIX } from '#cli/config/settings/tables.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
@@ -36,7 +37,7 @@ async function assertDocumentedRule(
     if (check === undefined) throw new GspotError('arguments', refusal);
     if (findToolName(check) === 'ruff' && RUFF_RULE_PREFIX.test(rule)) return;
     // A value that names no rule of a check with fingerprints is the fingerprint of one finding.
-    if (selectCheckCode(check)?.fingerprints === true) return;
+    if (hasFingerprints(check, selectCheckCode(check))) return;
     await readListedRuleExplanation(session.root, check, rule, session);
 }
 

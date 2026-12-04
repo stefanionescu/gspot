@@ -1,13 +1,14 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
-import { parse } from '@decimalturn/toml-patch';
 import type { TomlTable } from '#cli/types/settings.ts';
+import { parse, stringify } from '@decimalturn/toml-patch';
 import { REFUSAL_FILES } from '#tests/config/commands/edits.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { BASH_SYNTAX_CHECK } from '#tests/config/setup/sandboxes.ts';
+import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { runGspot, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
+import { runGspot, parseCheckReport, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
 
 test('ignore of an unknown check exits 2, names the close check, and leaves gspot.toml byte for byte', async () => {
     await using sandbox = await createGitSandbox({
@@ -95,6 +96,36 @@ test.each([
         'arguments',
     );
     expect(failure.message).toBe(message);
+});
+
+test('ignore takes the fingerprint of one finding of a command check whose findings name no rule', async () => {
+    const report = JSON.stringify([
+        { file: 'source.txt', message: 'A token.', id: 'kept' },
+        { file: 'source.txt', message: 'A token.', id: 'accepted' },
+    ]);
+    const tables = stringify({
+        command_check: [
+            {
+                id: 'project/tokens',
+                stage: 'commit',
+                paths: ['source.txt'],
+                output: { format: 'json', fields: { file: 'file', message: 'message', fingerprint: 'id' } },
+                command: buildProgramCommand('fakes/tool', '--stdout', report, '--exit', '1'),
+            },
+        ],
+    });
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([], { tables }),
+        'source.txt': 'Input.\n',
+    });
+    const reason = ['--reason', 'The token is a test value.'];
+    const ignored = await runGspot(sandbox.path, ['ignore', 'project/tokens', '--rule', 'accepted', ...reason]);
+    expect(ignored.code, ignored.stdout + ignored.stderr).toBe(0);
+    const checked = parseCheckReport(await runGspot(sandbox.path, ['check', '--only', 'project/tokens', '--json']));
+    const fingerprints = checked.report.checks.flatMap(({ findings }) =>
+        findings.map(({ fingerprint }) => fingerprint),
+    );
+    expect(fingerprints).toStrictEqual(['kept']);
 });
 
 test('ignore accepts a rule of a plugin that exports only an import entry', async () => {
