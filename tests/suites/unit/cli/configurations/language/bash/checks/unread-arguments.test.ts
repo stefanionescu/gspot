@@ -31,6 +31,14 @@ test('argument counts stay in their script and reach functions in sourced librar
     expect(corrected.map(({ file }) => file)).toStrictEqual(['second.sh']);
 });
 
+test('a zsh function that prints $argv[1] and is called with one argument gets no finding', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['bash']),
+        'prompt.zsh': '_greet() { print -r -- "$argv[1]"; }\n_greet world\n',
+    });
+    expect(await runSandboxCheck(sandbox.path, 'bash/unread-arguments')).toStrictEqual([]);
+});
+
 test('a function that reads flags with getopts accepts its positional arguments', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash'], { level: 'all' }),

@@ -4,7 +4,7 @@ import { BASH_SOURCE_COMMANDS } from '#cli/config/configurations/shared.ts';
 import { formatCount, formatNameState } from '#cli/system/text/messages.ts';
 import { readScripts } from '#cli/configurations/language/bash/checks/scripts.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
-import { READS_NO_POSITIONAL, UNREAD_ARGUMENTS_RULE } from '#cli/config/configurations/bash.ts';
+import { ZSH_TAG, READS_NO_POSITIONAL, UNREAD_ARGUMENTS_RULE } from '#cli/config/configurations/bash.ts';
 
 function listFunctionCalls(scripts: ScriptFile[], target: ScriptFile, name: string): ScriptFile['calls'] {
     const callers = scripts.filter(
@@ -30,9 +30,12 @@ function isChanged(
 async function checkUnreadArguments(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
     const scripts = await readScripts(session, planned);
     const narrowed = session.selection?.paths;
+    // A zsh function can read its arguments through $argv, which this check does not count. The calls in zsh files
+    // still count.
+    const zsh = new Set(planned.files.filter((file) => file.tags.includes(ZSH_TAG)).map((file) => file.path));
     return scripts.flatMap((file) =>
         file.functions.flatMap((scriptFunction) => {
-            if (!isChanged(scriptFunction.name, file, { scripts, narrowed })) return [];
+            if (zsh.has(file.path) || !isChanged(scriptFunction.name, file, { scripts, narrowed })) return [];
             const width = Math.max(
                 0,
                 ...listFunctionCalls(scripts, file, scriptFunction.name)

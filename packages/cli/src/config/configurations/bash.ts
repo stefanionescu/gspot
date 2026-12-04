@@ -145,8 +145,11 @@ const SET_COMMAND = 'set ';
 export const OPTION_COMMANDS = [SET_COMMAND, 'shopt '] as const;
 export const STRICT_MODE = 'set -euo pipefail';
 
+// shell tags
+export const BATS_TAG = 'bats';
+export const ZSH_TAG = 'zsh';
+
 // shellcheck check
-export const BATS_EXTENSION = '.bats';
 // bats runs each test in a subshell, defines tests below the helpers they call, and reads variables from loaded
 // helpers, so these warnings misread a bats file.
 export const BATS_FLAG = '--exclude=SC2030,SC2031,SC2034,SC2218';

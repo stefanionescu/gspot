@@ -27,6 +27,15 @@ test('Bats lifecycle hooks are called by the runner, and the same names in a scr
     ]);
 });
 
+test('a zsh hook such as precmd gets no finding at level all, and the calls in its zsh file still count', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['bash'], { level: 'all' }),
+        'prompt.zsh': 'precmd() { print -n; _show_branch; }\n',
+        'lib/git.sh': '#!/usr/bin/env bash\n_show_branch() { git branch --show-current; }\n',
+    });
+    expect(await runSandboxCheck(sandbox.path, 'bash/unused-functions')).toStrictEqual([]);
+});
+
 test('a call from any script in the scope counts, without a source line', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash']),

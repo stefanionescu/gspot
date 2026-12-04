@@ -64,5 +64,8 @@ gspot ignore bash/shellcheck --rule SC2086 --reason "The build flags split into 
 
 ## What gspot accepts
 
-ShellCheck skips four codes in `.bats` files that do not fit how bats runs tests. At level `all`, the naming checks accept
-the variables that the shell defines, such as `IFS`, and ignore a leading underscore.
+ShellCheck skips four codes that do not fit how bats runs tests in a bats file, which ends in `.bats` or starts with a
+bats shebang. `bash/unused-functions` and `bash/unread-arguments` read the calls in a Zsh script but skip the functions
+that it defines. Zsh calls hooks such as `precmd` itself, and a Zsh function can read its arguments through `$argv`. At
+level `all`, the naming checks accept the variables that the shell defines, such as `IFS`, and ignore a leading
+underscore.

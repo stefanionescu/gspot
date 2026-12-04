@@ -2,21 +2,24 @@ import type { Session } from '#cli/types/tools.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { readScripts } from '#cli/configurations/language/bash/checks/scripts.ts';
-import { BATS_HOOKS, MAIN_FUNCTION, NEVER_CALLED_RULE } from '#cli/config/configurations/bash.ts';
+import { ZSH_TAG, BATS_TAG, BATS_HOOKS, MAIN_FUNCTION, NEVER_CALLED_RULE } from '#cli/config/configurations/bash.ts';
 
 /**
 Report functions that no script in the scope calls. A script can call a function that another script defines, because
-a main script sources its helpers together, and bats loads them. Exclude main and the bats hooks.
+a main script sources its helpers together, and bats loads them. Exclude main, the bats hooks, and the functions of zsh
+files, because zsh calls hook functions such as precmd itself. The calls in zsh files still count.
 */
 async function checkUnusedFunctions(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const scripts = await readScripts(session, planned);
     const called = new Set(scripts.flatMap((file) => file.calls.map((call) => call.name)));
-    const bats = new Set(planned.files.filter((file) => file.tags.includes('bats')).map((file) => file.path));
+    const bats = new Set(planned.files.filter((file) => file.tags.includes(BATS_TAG)).map((file) => file.path));
+    const zsh = new Set(planned.files.filter((file) => file.tags.includes(ZSH_TAG)).map((file) => file.path));
     return scripts.flatMap((file) => {
         return file.functions
             .filter(
                 (scriptFunction) =>
                     scriptFunction.name !== MAIN_FUNCTION &&
+                    !zsh.has(file.path) &&
                     !(bats.has(file.path) && BATS_HOOKS.has(scriptFunction.name)) &&
                     !called.has(scriptFunction.name),
             )
