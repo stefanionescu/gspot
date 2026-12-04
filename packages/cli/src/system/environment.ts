@@ -28,7 +28,9 @@ export function readEnvironmentVariable(name: string): string | undefined {
 }
 
 export function readCacheFolder(): string {
-    const cache = readEnvironmentVariable('XDG_CACHE_HOME') ?? readSystemCacheFolder();
+    const xdgCacheHome = readEnvironmentVariable('XDG_CACHE_HOME') ?? '';
+    // The XDG Base Directory specification ignores an empty or relative value.
+    const cache = isAbsolute(xdgCacheHome) ? xdgCacheHome : readSystemCacheFolder();
     if (cache === undefined || !isAbsolute(cache)) throw new GspotError('filesystem', CACHE_FOLDER_MESSAGE);
     return join(cache, CACHE_FOLDER_NAME);
 }

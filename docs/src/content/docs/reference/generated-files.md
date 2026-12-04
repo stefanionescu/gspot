@@ -70,8 +70,8 @@ Do not delete the tool pins, their lockfiles, or the other files in `.gspot/`.
 | Python versions and packages | The uv data and cache folders.                                                                                                 |
 | The gspot cache              | `gspot/` in your cache folder. It holds code parsers that some checks download during `gspot install`, and Swift build output. |
 
-The cache folder is `$XDG_CACHE_HOME` when you set it. Otherwise, it is `%LOCALAPPDATA%` on Windows, `~/Library/Caches` on
-macOS, and `~/.cache` on other systems.
+The cache folder is `$XDG_CACHE_HOME` when you set it to an absolute path. Otherwise, it is `%LOCALAPPDATA%` on Windows,
+`~/Library/Caches` on macOS, and `~/.cache` on other systems.
 
 ## Free disk space
 

@@ -47,7 +47,10 @@ export const COMMANDS_OPENING = `gspot reads the \`gspot.toml\` at the top of th
 export const DEFINITION_HEADING = 'What it is';
 export const ENVIRONMENT_VARIABLES: ReadonlyArray<[name: string, meaning: string]> = [
     ['`NO_COLOR`', 'Any nonempty value turns color off.'],
-    ['`XDG_CACHE_HOME`, `LOCALAPPDATA`', 'The cache folder; it must be an absolute path.'],
+    [
+        '`XDG_CACHE_HOME`, `LOCALAPPDATA`',
+        'The cache folder, as an absolute path. gspot ignores any other `XDG_CACHE_HOME`.',
+    ],
     [
         '`GITHUB_TOKEN`',
         'A GitHub token for the release lookups of mise in `gspot init`, `gspot install`, and `gspot scan`. Without one, GitHub allows 60 lookups an hour.',
