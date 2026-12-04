@@ -1,8 +1,9 @@
-import { posix } from 'node:path';
+import { join, posix } from 'node:path';
+import { statSync, type Stats } from 'node:fs';
 import { remember } from '#cli/system/cache.ts';
-import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
+import { RAN_STATUSES } from '#cli/config/engine.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
@@ -10,6 +11,7 @@ import type { EnvironmentRead } from '#cli/types/parsers.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { PYTHON_EXTENSION } from '#cli/config/parsers/code.ts';
 import { assertCommandCheck } from '#cli/engine/plan/checks.ts';
+import { CheckStop, hasErrorCode } from '#cli/system/errors.ts';
 import { ROOT_FOLDER_NAME } from '#cli/config/tools/programs.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
@@ -26,8 +28,10 @@ import {
     GITLEAKS_GIT_MODE,
     GITLEAKS_LOG_FLAG,
     GITLEAKS_FILES_MODE,
+    GITLEAKS_IGNORE_FILE,
     GITLEAKS_LOG_OPTIONS,
     GITLEAKS_STAGED_FLAG,
+    GITLEAKS_IGNORE_FINDING,
     ENVIRONMENT_DEFAULT_RULE,
     ENVIRONMENT_READ_LANGUAGES,
 } from '#cli/config/configurations/secrets.ts';
@@ -93,6 +97,24 @@ function listMissingEnvironmentKeys(
 }
 
 /**
+Add a finding for a .gitleaksignore at the root of the scan. Gitleaks drops the secrets that it lists, and no flag turns
+that off, so each entry belongs in an ignore with a reason. It follows a link to the file, and takes a link loop for no
+file, as Gitleaks does. The finding names no file, as a failure of the whole check does, so a run that names some paths
+still reports it. The findings filter sets the status after the run.
+*/
+function addGitleaksIgnoreFinding(session: CheckSession, result: CheckResult): CheckResult {
+    if (!RAN_STATUSES.has(result.status)) return result;
+    let ignoreFile: Stats | undefined;
+    try {
+        ignoreFile = statSync(join(session.root, GITLEAKS_IGNORE_FILE), { throwIfNoEntry: false });
+    } catch (error) {
+        if (!hasErrorCode(error, 'ELOOP')) throw error;
+    }
+    if (ignoreFile?.isFile() !== true) return result;
+    return { ...result, findings: [...result.findings, { ...GITLEAKS_IGNORE_FINDING, check: result.check }] };
+}
+
+/**
 Scans the staged change with Gitleaks. A full check, with no staged change, path, or pushed range to narrow it, scans
 every file that Git does not ignore, so a secret that an earlier commit added still reports.
 */
@@ -105,7 +127,8 @@ async function checkGitleaksStaged(
     const isRepositoryWide =
         selection === undefined ||
         (selection.content === 'working-tree' && selection.paths === undefined && selection.reference === undefined);
-    if (!isRepositoryWide || options.command !== undefined) return runCommandCheck(session, planned, options);
+    if (!isRepositoryWide || options.command !== undefined)
+        return addGitleaksIgnoreFinding(session, await runCommandCheck(session, planned, options));
     assertCommandCheck(planned);
     const command = planned.check.command
         .filter((argument) => argument !== GITLEAKS_STAGED_FLAG)
@@ -113,7 +136,8 @@ async function checkGitleaksStaged(
             if (argument === GITLEAKS_GIT_MODE) return GITLEAKS_FILES_MODE;
             return argument === ROOT_PLACEHOLDER ? '.' : argument;
         });
-    return keepListedFindings(session, await runCommandCheck(session, planned, { ...options, command }));
+    const result = keepListedFindings(session, await runCommandCheck(session, planned, { ...options, command }));
+    return addGitleaksIgnoreFinding(session, result);
 }
 
 /**
@@ -124,9 +148,10 @@ async function checkGitleaksPushed(session: CheckSession, planned: PlannedCheck)
     if (commits.length === 0) return buildBaseResult(planned, session);
     const range = session.selection?.range ?? (await readPushedRange(session.toolsRoot, session.cancelSignal));
     assertCommandCheck(planned);
-    return runCommandCheck(session, planned, {
+    const result = await runCommandCheck(session, planned, {
         command: [...planned.check.command, GITLEAKS_LOG_FLAG, `${GITLEAKS_LOG_OPTIONS} ${range.join(' ')} --`],
     });
+    return addGitleaksIgnoreFinding(session, result);
 }
 
 async function checkEnvironmentExamples(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {

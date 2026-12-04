@@ -174,8 +174,15 @@ export const FIXED_SECRET_FILES = {
     'credential,é.py': 'import os\napi_key = os.environ["API_KEY"]\n',
     'identity.py': 'import os\naws_access_key_id = os.environ["AWS_ACCESS_KEY_ID"]\n',
 } as const;
-export const NOTES_FILES = { 'NOTES.md': `api_key = "${API_TOKEN}"\n` } as const;
+export const HIDDEN_NOTES_FILES = {
+    '.gitleaksignore': 'archive.md:generic-api-key:1\n',
+    'archive.md': `api_key = "${API_TOKEN}"\n`,
+    'NOTES.md': `api_key = "${API_TOKEN}" # gitleaks:allow\n`,
+} as const;
+export const IGNORE_FILE_FINDING = { file: '', rule: undefined } as const;
 export const NOTES_FINDINGS = [{ file: 'NOTES.md', rule: 'generic-api-key' }] as const;
+export const HIDDEN_NOTES_FINDINGS = [...NOTES_FINDINGS, IGNORE_FILE_FINDING] as const;
+export const NOTES_FILES = { 'NOTES.md': `api_key = "${API_TOKEN}"\n` } as const;
 export const NOTES_IGNORE = { paths: ['NOTES.md'], reason: 'The notes quote the findings of an audit.' } as const;
 export const SECRET_FILES = {
     'credential,é.py': `api_key = "${API_TOKEN}"\n`,

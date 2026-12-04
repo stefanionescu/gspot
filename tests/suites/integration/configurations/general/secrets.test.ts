@@ -13,7 +13,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
+import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 import {
     API_TOKEN,
@@ -23,7 +23,10 @@ import {
     SECRET_FILES,
     NOTES_FINDINGS,
     FIXED_SECRET_FILES,
+    HIDDEN_NOTES_FILES,
+    IGNORE_FILE_FINDING,
     DOTENV_LINTER_SAMPLE,
+    HIDDEN_NOTES_FINDINGS,
 } from '#tests/config/integration/general.ts';
 
 async function prepareHistory(root: string): Promise<GitleaksHistory> {
@@ -270,6 +273,31 @@ test('secrets/gitleaks-pushed reports a pushed token under a path-only ignore', 
     expect(pushOutputSchema.parse(JSON.parse(pushed.stdout)).revisions[0]?.report.checks[0]?.findings).toMatchObject([
         { file: 'NOTES.md', fingerprint: `${leaked}:NOTES.md:generic-api-key:1` },
     ]);
+});
+
+test('both Gitleaks checks report a token behind gitleaks:allow, and a .gitleaksignore at the root', async () => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['secrets']) });
+    await applyGeneratedFiles(sandbox.path);
+    const base = commitAll(sandbox.path);
+    await createFileTree(sandbox.path, HIDDEN_NOTES_FILES);
+    runGitStep(sandbox.path, ['add', '-A']);
+    const everyFile = ['check', '--only', 'secrets/gitleaks-staged', '--json'];
+    const runs = [
+        { command: [...everyFile, '--staged'], findings: HIDDEN_NOTES_FINDINGS },
+        { command: everyFile, findings: HIDDEN_NOTES_FINDINGS },
+        { command: [...everyFile, '--staged', 'archive.md'], findings: [IGNORE_FILE_FINDING] },
+    ];
+    for (const { command, findings } of runs) {
+        const reported = parseCheckReport(await spawnGspot(sandbox.path, command));
+        expect(reported.code, reported.stdout + reported.stderr).toBe(1);
+        expect(listFindingRows(reported.report)).toMatchObject([...findings]);
+    }
+    commitAll(sandbox.path, 'docs: add notes');
+    const pushed = parseCheckReport(
+        await spawnGspot(sandbox.path, ['check', '--base', base, '--only', 'secrets/gitleaks-pushed', '--json']),
+    );
+    expect(pushed.code, pushed.stdout + pushed.stderr).toBe(1);
+    expect(listFindingRows(pushed.report)).toMatchObject([...HIDDEN_NOTES_FINDINGS]);
 });
 
 const installedSandbox = shareInstalledSandbox({

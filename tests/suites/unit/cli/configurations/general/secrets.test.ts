@@ -1,20 +1,26 @@
+import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
+import { symlink } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
+import type { RunSelection } from '#cli/types/engine/plan.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { commitAll, stageQuotedPath } from '#tests/setup/system/git.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runSandboxCheck, openFakeToolSession } from '#tests/setup/cli/checks.ts';
+import { GITLEAKS_IGNORE_FILE, GITLEAKS_IGNORE_FINDING } from '#cli/config/configurations/secrets.ts';
 
 import {
+    IGNORE_FILE_KINDS,
     LARGE_NOTES_SAMPLE,
     ENV_ACCESSOR_EXAMPLE,
     ENVIRONMENT_SCOPE_RESULTS,
+    COVERED_IGNORE_FILE_SAMPLE,
     ENVIRONMENT_FUNCTION_EXAMPLE,
     ENVIRONMENT_FUNCTION_FINDINGS,
     COMPONENT_ENVIRONMENT_FINDINGS,
@@ -248,4 +254,59 @@ test('gitleaks-staged runs Gitleaks on a staged file whose name is not UTF-8', a
     );
     expect(result.report.checks).toMatchObject([{ check: 'secrets/gitleaks-staged', status: 'passed' }]);
     expect(spawn.mock.calls.map(([command]) => command.includes('--staged'))).toStrictEqual([true]);
+});
+
+test('gitleaks-pushed reports a .gitleaksignore at the root as a failure of the whole check', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['secrets']),
+        [GITLEAKS_IGNORE_FILE]: 'notes.md:generic-api-key:1\n',
+    });
+    await applyGeneratedFiles(sandbox.path);
+    using resources = new DisposableStack();
+    const session = await openFakeToolSession(sandbox.path, ['gitleaks'], resources);
+    resources.use(fakeCommands('gitleaks', () => Promise.resolve(buildProcessResult({ stdout: '[]' }))));
+    const pushed: RunSelection = { content: 'commit', commits: ['selected'], range: ['selected'] };
+    const result = await runChecks(
+        session,
+        buildRunOptions({ stage: 'push', only: ['secrets/gitleaks-pushed'], selection: pushed }),
+    );
+    expect(result.report.checks).toMatchObject([
+        { status: 'failed', findings: [{ file: '', message: GITLEAKS_IGNORE_FINDING.message }] },
+    ]);
+});
+
+test.each(IGNORE_FILE_KINDS)('gitleaks-staged reads a .gitleaksignore that is $name as Gitleaks does', async (kind) => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['secrets']), ...kind.files });
+    for (const [path, target] of Object.entries(kind.links)) await symlink(target, join(sandbox.path, path));
+    await applyGeneratedFiles(sandbox.path);
+    using resources = new DisposableStack();
+    const session = await openFakeToolSession(sandbox.path, ['gitleaks'], resources);
+    resources.use(fakeCommands('gitleaks', () => Promise.resolve(buildProcessResult({ stdout: '[]' }))));
+    const result = await runChecks(session, buildRunOptions({ stage: 'commit', only: ['secrets/gitleaks-staged'] }));
+    expect(result.report.checks).toMatchObject([{ status: kind.status, findings: [...kind.findings] }]);
+});
+
+test('gitleaks-staged reports a .gitleaksignore under a path-only ignore and a generated mark', async () => {
+    const { tables, files } = COVERED_IGNORE_FILE_SAMPLE;
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['secrets'], { tables }),
+        ...files,
+    });
+    await applyGeneratedFiles(sandbox.path);
+    commitAll(sandbox.path);
+    using resources = new DisposableStack();
+    const session = await openFakeToolSession(sandbox.path, ['gitleaks'], resources);
+    resources.use(fakeCommands('gitleaks', () => Promise.resolve(buildProcessResult({ stdout: '[]' }))));
+    const runs = [
+        buildRunOptions({
+            stage: 'commit',
+            only: ['secrets/gitleaks-staged'],
+            selection: { content: 'index', paths: [GITLEAKS_IGNORE_FILE] },
+        }),
+        buildRunOptions({ stage: 'commit', only: ['secrets/gitleaks-staged'] }),
+    ];
+    for (const options of runs) {
+        const result = await runChecks(session, options);
+        expect(result.report.checks).toMatchObject([{ status: 'failed', findings: [{ file: '' }] }]);
+    }
 });
