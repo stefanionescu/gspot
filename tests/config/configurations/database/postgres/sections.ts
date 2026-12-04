@@ -139,6 +139,17 @@ INSERT INTO app.config (id) VALUES (1);
         findings: [{ rule: 'misplaced-statement', text: 'INSERT INTO' }],
     },
     {
+        name: 'a cron job under Tables that names the database before the cron schema',
+        sql: `${BANNER_LINE}
+-- Tables
+${BANNER_LINE}
+
+CREATE TABLE app.config (id int);
+SELECT postgres.cron.schedule('sweep', '0 * * * *', 'SELECT 1');
+`,
+        findings: [{ rule: 'misplaced-statement', text: 'postgres.cron.schedule' }],
+    },
+    {
         name: 'a statement above the first banner',
         sql: `CREATE SCHEMA app;
 

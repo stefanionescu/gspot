@@ -15,6 +15,8 @@ ${BANNER_LINE}
 
 CREATE TABLE app.items (id uuid, name text CHECK (app.is_short(name)));
 `;
+// A call may name the database before the schema.
+export const DATABASE_CALL_SQL = CHECKED_TABLE_SQL.replace('CHECK (app.', 'CHECK (postgres.app.');
 export const ROLE_POLICIES_SQL = `${BANNER_LINE}
 -- Tables
 ${BANNER_LINE}

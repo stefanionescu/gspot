@@ -24,7 +24,12 @@ export const PUBLIC_ROLE = 'public';
 // row-level-security check
 export const IDENTITY_CALL_MESSAGE =
     'Wrap this identity call in `(select ...)`, so that the planner evaluates it once per statement.';
-export const IDENTITY_FUNCTIONS: ReadonlySet<string> = new Set(['auth.uid', 'current_setting']);
+// The name list reader puts public before a bare name, so a bare current_setting call reads as public.current_setting.
+export const IDENTITY_FUNCTIONS: ReadonlySet<string> = new Set([
+    'auth.uid',
+    'pg_catalog.current_setting',
+    'public.current_setting',
+]);
 export const OPEN_POLICY_MESSAGE =
     'This `USING (true)` policy has no comment. Say why the table is public or service-only.';
 export const POLICY_ROLES_MESSAGE = 'This policy names no role. Add `TO` with the roles that it covers.';

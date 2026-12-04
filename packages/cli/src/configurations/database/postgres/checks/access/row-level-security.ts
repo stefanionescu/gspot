@@ -7,11 +7,11 @@ import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
-import { splitName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import type { DatabasePolicy, MigrationStatement } from '#cli/types/configurations/database.ts';
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { ROW_SECURITY_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
+import { splitName, qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
 import {
     SQL_COMMENT,
@@ -28,9 +28,7 @@ function listIdentityCalls(node: unknown): string[] {
     if (Array.isArray(node)) return node.flatMap((child) => listIdentityCalls(child));
     if (!isTable(node) || 'SubLink' in node) return [];
     const call = node['FuncCall'] as SqlNodeFields['FuncCall'] | undefined;
-    const name = listNodeFields(call?.funcname, 'String')
-        .map(({ sval }) => sval)
-        .join('.');
+    const name = qualifyNameList(call?.funcname);
     return [
         ...(IDENTITY_FUNCTIONS.has(name) ? [name] : []),
         ...Object.values(node).flatMap((child) => listIdentityCalls(child)),

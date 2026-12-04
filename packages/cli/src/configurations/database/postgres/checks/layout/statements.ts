@@ -5,8 +5,12 @@ import type { CheckFinding } from '#cli/types/engine/run.ts';
 import { walkSqlNodes, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { Migration, MigrationLayout } from '#cli/types/configurations/database.ts';
 import { buildStatementFinding } from '#cli/configurations/database/postgres/checks/migrations.ts';
-import { splitName, qualifyName, qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
+import {
+    splitName,
+    qualifyNameList,
+    qualifyRelation,
+} from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import {
     SECTION_RULES,
     TABLE_ORDER_MESSAGE,
@@ -28,11 +32,10 @@ function listTableCalls(migration: Migration): TableCalls {
         if (statement.kind !== 'CreateStmt') continue;
         for (const [kind, fields] of walkSqlNodes(statement.fields.tableElts)) {
             if (kind !== 'FuncCall') continue;
-            const names = listNodeFields(fields['funcname'] as Node[] | undefined, 'String').map(
-                ({ sval = '' }) => sval,
-            );
-            if (names.length > 1) calls.qualified.add(names.join('.'));
-            else calls.bare.add(names[0] ?? '');
+            const funcname = fields['funcname'] as Node[] | undefined;
+            const names = listNodeFields(funcname, 'String');
+            if (names.length > 1) calls.qualified.add(qualifyNameList(funcname));
+            else calls.bare.add(names[0]?.sval ?? '');
         }
     }
     return calls;
@@ -46,9 +49,8 @@ function listCheckFunctions(layout: MigrationLayout): CheckFunction[] {
         .flatMap(({ statements }) => statements)
         .flatMap((statement) => {
             if (statement.kind !== 'CreateFunctionStmt') return [];
-            const names = listNodeFields(statement.fields.funcname, 'String').map(({ sval = '' }) => sval);
-            const name = names.at(-1) ?? '';
-            return [{ statement, name, qualified: qualifyName(names.length > 1 ? names[0] : undefined, name) }];
+            const qualified = qualifyNameList(statement.fields.funcname);
+            return [{ statement, name: splitName(qualified)[1], qualified }];
         });
 }
 

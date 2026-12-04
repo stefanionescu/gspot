@@ -75,8 +75,7 @@ const SECTION_READERS: SqlStatementVisitors<Sections> = {
     DeleteStmt: ({ fields }) => readRowSections(fields.relation),
     SelectStmt: ({ fields }) =>
         listNodeFields(fields.targetList, 'ResTarget').some(
-            (target) =>
-                listNodeFields(findNodeFields(target.val, 'FuncCall')?.funcname, 'String')[0]?.sval === CRON_SCHEMA,
+            (target) => splitName(qualifyNameList(findNodeFields(target.val, 'FuncCall')?.funcname))[0] === CRON_SCHEMA,
         )
             ? PLACED_SECTIONS.cron
             : undefined,

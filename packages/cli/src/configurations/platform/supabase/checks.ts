@@ -26,6 +26,7 @@ import { denoLintOutputSchema, supabaseProjectFileSchema } from '#cli/schemas/co
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 import type { FunctionEntrypoint, SupabaseProjectFile } from '#cli/types/configurations/platform.ts';
+import { splitName, qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
 import {
     DENO_CHECK_EXPLANATIONS,
@@ -81,7 +82,7 @@ function listBucketConditions(node: Node | undefined): string[] {
             : (boolean.args ?? []).flatMap((child) => listBucketConditions(child));
     }
     const expression = findNodeFields(node, 'A_Expr');
-    if (expression === undefined || listNodeFields(expression.name, 'String')[0]?.sval !== '=') return [];
+    if (expression === undefined || splitName(qualifyNameList(expression.name))[1] !== '=') return [];
     return expression.kind === 'AEXPR_OP' ? listEqualityBuckets(expression) : listMembershipBuckets(expression);
 }
 

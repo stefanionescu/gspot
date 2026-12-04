@@ -76,6 +76,11 @@ export const STORAGE_POLICIES = [
         sql: "CREATE POLICY p ON storage.objects WITH CHECK (bucket_id = ANY(ARRAY['other', 'avatars']));",
         allowed: true,
     },
+    {
+        name: 'operator with its schema',
+        sql: "CREATE POLICY p ON storage.objects USING (bucket_id OPERATOR(pg_catalog.=) 'avatars');",
+        allowed: true,
+    },
 ] as const;
 export const TWO_BUCKETS = {
     config: `[storage.buckets.avatars]

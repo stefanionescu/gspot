@@ -53,8 +53,13 @@ test('row security skips when no client schemas are selected', async () => {
 test.each([
     ['CREATE POLICY reader ON teams USING (id = 1);', 'policy-without-roles'],
     ['CREATE POLICY reader ON teams TO authenticated USING (owner = auth.uid());', 'per-row-identity-call'],
+    ['CREATE POLICY reader ON teams TO authenticated USING (owner = postgres.auth.uid());', 'per-row-identity-call'],
     [
         "CREATE POLICY reader ON teams TO authenticated WITH CHECK (tenant = current_setting('app.tenant'));",
+        'per-row-identity-call',
+    ],
+    [
+        "CREATE POLICY reader ON teams TO authenticated USING (tenant = pg_catalog.current_setting('app.tenant'));",
         'per-row-identity-call',
     ],
     ['CREATE POLICY reader ON teams TO anon USING (true);', 'open-policy'],
