@@ -17,7 +17,7 @@ import type { SetupReference, PackageManagerPin } from '#cli/types/repository.ts
 import { WORKFLOW_EXPRESSION } from '#cli/config/configurations/github-actions.ts';
 import { FROZEN_INSTALLS, PACKAGE_MANAGERS } from '#cli/config/repository/projects.ts';
 import { Scalar, Document, type Node, stringify, type YAMLMap, type YAMLSeq } from 'yaml';
-import type { Pipeline, ActionPin, JobCommand, CiReference, FrozenLockfile } from '#cli/types/generation.ts';
+import type { Pipeline, ActionPin, GitlabJob, JobCommand, CiReference, FrozenLockfile } from '#cli/types/generation.ts';
 
 import {
     findPackageManagerPin,
@@ -160,16 +160,22 @@ function formatGithubWorkflow(jobs: Record<string, unknown>): string {
     return workflow.toString({ lineWidth: 0 });
 }
 
-function listMisePathLines(tools: readonly string[]): string[] {
+/**
+Write a GitLab job that installs the tools, runs the install lines, then runs the checks. The line that sets the base
+joins the first check, which compares with the base.
+*/
+function formatGitlabJob({ tools, install, checks, stage }: GitlabJob): string {
+    const [lint, ...tests] = checks;
     const binPaths = quoteCommand(['mise', 'bin-paths', ...tools]);
-    return [
+    const script = [
+        STRICT_MODE,
         quoteCommand(['mise', 'install', ...tools]),
         `PATH="$(${binPaths} | paste -sd : -):\${PATH}"`,
         'export PATH',
+        ...install,
+        [GITLAB_BASE_LINE, lint].join('\n'),
+        ...tests,
     ];
-}
-
-function formatGitlabJob(script: readonly string[], stage: string): string {
     const job = {
         image: GITLAB_MISE_IMAGE,
         stage,
@@ -253,12 +259,11 @@ export function buildGithubWorkflow(pipeline: Pipeline): GeneratedFile {
 export function buildGitlabWorkflow(pipeline: Pipeline): GeneratedFile {
     const tools = buildGspotTools(pipeline);
     const setup = pipeline.setupCommand === undefined ? pipeline.projectInstall : [quoteCommand(pipeline.setupCommand)];
-    const [lint, ...tests] = Object.values(buildJobCommands(pipeline.testChecks, GSPOT_CHECK)).map(({ command }) =>
+    const checks = Object.values(buildJobCommands(pipeline.testChecks, GSPOT_CHECK)).map(({ command }) =>
         buildCheckLine(tools, command),
     );
-    const check = [GITLAB_BASE_LINE, lint].join('\n');
-    const install = [STRICT_MODE, ...listMisePathLines(tools), ...setup, GSPOT_INSTALL, ...CI_DIFF_LINES.gitlab];
-    const content = formatGitlabJob([...install, check, ...tests], '.pre');
+    const install = [...setup, GSPOT_INSTALL, ...CI_DIFF_LINES.gitlab];
+    const content = formatGitlabJob({ tools, install, checks, stage: '.pre' });
     return { path: GITLAB_WORKFLOW, content: `${formatHeader(GITLAB_WORKFLOW)}${content}` };
 }
 
@@ -270,11 +275,12 @@ the way the package manager of the setup starts gspot.
 export function buildCiReference(setups: readonly SetupReference[]): CiReference {
     const pipelines = setups.map((setup) => {
         const commands = Object.values(buildJobCommands(CI_EXAMPLE_TEST_CHECKS, `${setup.start} check`));
-        const steps = [...listInstallLines(setup, CI_DIFF_LINES.gitlab), ...commands.map(({ command }) => command)];
+        const install = listInstallLines(setup, CI_DIFF_LINES.gitlab);
+        const checks = commands.map(({ command }) => command);
         // test is the stage that GitLab gives a job that names none.
-        const gitlab = formatGitlabJob([...listMisePathLines([]), GITLAB_BASE_LINE, ...steps], 'test');
+        const gitlab = formatGitlabJob({ tools: [], install, checks, stage: 'test' });
         const github = buildGithubWorkflowExample(setup, commands);
-        return { label: setup.label, steps: steps.join('\n'), github, gitlab };
+        return { label: setup.label, steps: [...install, ...checks].join('\n'), github, gitlab };
     });
     return {
         baseVariable: CI_BASE_VARIABLE,

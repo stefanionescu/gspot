@@ -89,6 +89,13 @@ export type Pipeline = {
 
 export type JobCommand = { command: string; isComparingBase: boolean };
 
+export type GitlabJob = {
+    tools: readonly string[];
+    install: readonly string[];
+    checks: readonly string[];
+    stage: string;
+};
+
 export type CiReference = {
     baseVariable: string;
     timeoutMinutes: number;
