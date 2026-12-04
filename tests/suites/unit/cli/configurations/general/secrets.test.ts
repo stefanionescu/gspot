@@ -17,7 +17,7 @@ import { GITLEAKS_IGNORE_FILE } from '#cli/config/configurations/secrets.ts';
 import { runSandboxCheck, openFakeToolSession } from '#tests/setup/cli/checks.ts';
 
 import {
-    IGNORE_FILE_KINDS,
+    IGNORE_FILE_CASES,
     LARGE_NOTES_SAMPLE,
     ENV_ACCESSOR_EXAMPLE,
     ENVIRONMENT_SCOPE_RESULTS,
@@ -274,7 +274,7 @@ test('gitleaks-pushed reports a .gitleaksignore at the root as a failure of the 
     expect(result.report.checks).toMatchObject([{ status: 'failed', findings: [IGNORE_FILE_FINDING] }]);
 });
 
-test.each(IGNORE_FILE_KINDS)('gitleaks-staged reads a .gitleaksignore that is $name as Gitleaks does', async (kind) => {
+test.each(IGNORE_FILE_CASES)('gitleaks-staged reads a .gitleaksignore that is $name as Gitleaks does', async (kind) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['secrets']), ...kind.files });
     for (const [path, target] of Object.entries(kind.links)) await symlink(target, join(sandbox.path, path));
     await applyGeneratedFiles(sandbox.path);

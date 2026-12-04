@@ -59,7 +59,7 @@ reason = "The repository keeps copies of upstream files."
     status: 'failed',
     findings: [IGNORE_FILE_FINDING],
 } as const;
-export const IGNORE_FILE_KINDS = [
+export const IGNORE_FILE_CASES = [
     {
         name: 'a folder',
         files: { '.gitleaksignore/notes.md': 'notes\n' },
