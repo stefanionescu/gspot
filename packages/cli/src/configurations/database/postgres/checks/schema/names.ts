@@ -23,7 +23,7 @@ Build the name that Postgres gives a key or an index that a statement leaves unn
 label, joined by `_`. A name longer than Postgres allows loses bytes from the longer of the table and the columns first,
 and the cut never splits a character.
 */
-function buildDefaultName(table: string, columns: string[], label: string): string {
+export function buildDefaultName(table: string, columns: string[], label: string): string {
     const joinedColumns = columns.length === 0 ? [] : [columns.join('_')];
     // The label and the joined columns each follow a `_`.
     const available = MAX_NAME_BYTES - Buffer.byteLength(label) - joinedColumns.length - 1;

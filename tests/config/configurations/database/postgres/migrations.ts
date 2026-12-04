@@ -23,6 +23,7 @@ export const COMPOSITE_INDEX_CASES = [
         index: 'CREATE UNIQUE INDEX orders_lookup ON orders (user_id) WHERE user_id > 0;',
         expected: ['foreign-key-index'],
     },
+    { index: 'CREATE UNIQUE INDEX orders_lookup ON orders ((user_id));', expected: [] },
     { index: 'CREATE UNIQUE INDEX orders_lookup ON orders ((user_id + 0));', expected: ['foreign-key-index'] },
     {
         index: 'CREATE INDEX orders_lookup ON orders (tenant_id, user_id) WHERE user_id IS NOT NULL;',
@@ -51,6 +52,75 @@ DROP TABLE app.squads;
 `,
         },
         fingerprints: [],
+    },
+    {
+        name: 'DROP INDEX finds an unnamed index by the name that Postgres gives it',
+        files: {
+            'migrations/1_members.sql': `CREATE TABLE members (team_id int REFERENCES teams (id));
+CREATE INDEX ON members (team_id);
+DROP INDEX members_team_id_idx;
+`,
+        },
+        fingerprints: ['public.members(team_id)'],
+    },
+    {
+        name: 'DROP INDEX finds an unnamed index on expressions by the name that Postgres gives it',
+        files: {
+            'migrations/1_members.sql': `CREATE TABLE members (team_id int REFERENCES teams (id), name text);
+CREATE INDEX ON members (team_id, lower(name), (team_id + 1));
+DROP INDEX members_team_id_lower_expr_idx;
+`,
+        },
+        fingerprints: ['public.members(team_id)'],
+    },
+    {
+        name: 'DROP INDEX finds an unnamed index on a cast, a keyword, or a call by the name that Postgres gives it',
+        files: {
+            'migrations/1_accounts.sql': `CREATE TABLE events (account_id int REFERENCES accounts (id), created_at timestamptz);
+CREATE INDEX ON events (account_id, (created_at::date));
+DROP INDEX events_account_id_created_at_idx;
+CREATE TABLE notes (account_id int REFERENCES accounts (id), kind text);
+CREATE INDEX ON notes (account_id, coalesce(kind, ''));
+DROP INDEX notes_account_id_coalesce_idx;
+CREATE TABLE tags (account_id int REFERENCES accounts (id), name text);
+CREATE INDEX ON tags (account_id, lower(name));
+DROP INDEX tags_account_id_lower_idx;
+`,
+        },
+        fingerprints: ['public.events(account_id)', 'public.notes(account_id)', 'public.tags(account_id)'],
+    },
+    {
+        name: 'DROP INDEX finds an unnamed index on a wrapped expression by the name that Postgres gives it',
+        files: {
+            'migrations/1_items.sql': `CREATE TABLE items (account_id int REFERENCES accounts (id), data jsonb, name text, done boolean);
+CREATE INDEX ON items (account_id, ((data->>'k')::int));
+DROP INDEX items_account_id_int4_idx;
+CREATE INDEX ON items (account_id, ((data->>'k')::text::int));
+DROP INDEX items_account_id_int4_idx;
+CREATE INDEX ON items (account_id, ((name)));
+DROP INDEX items_account_id_name_idx;
+CREATE INDEX ON items (account_id, (name COLLATE "C"));
+DROP INDEX items_account_id_name_idx;
+CREATE INDEX ON items (account_id, (CASE WHEN done THEN name END));
+DROP INDEX items_account_id_case_idx;
+CREATE INDEX ON items (account_id, (CASE WHEN done THEN 1 ELSE length(name) END));
+DROP INDEX items_account_id_length_idx;
+CREATE INDEX ON items (account_id, nullif(name, ''), greatest(account_id, 0));
+DROP INDEX items_account_id_nullif_greatest_idx;
+`,
+        },
+        fingerprints: ['public.items(account_id)'],
+    },
+    {
+        name: 'USING INDEX adopts an unnamed index by the name that Postgres gives it',
+        files: {
+            'migrations/1_members.sql': `CREATE TABLE members (team_id int REFERENCES teams (id));
+CREATE UNIQUE INDEX ON members (team_id);
+ALTER TABLE members ADD CONSTRAINT members_team_key UNIQUE USING INDEX members_team_id_idx;
+ALTER TABLE members DROP CONSTRAINT members_team_key;
+`,
+        },
+        fingerprints: ['public.members(team_id)'],
     },
 ] as const;
 export const ORDER_KEYS = {

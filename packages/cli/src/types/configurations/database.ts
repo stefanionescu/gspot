@@ -1,5 +1,5 @@
-import type { AlterTableCmd } from '@pgsql/types';
 import type { TextRange } from '#cli/types/system.ts';
+import type { Node, AlterTableCmd } from '@pgsql/types';
 import type { CheckFinding } from '#cli/types/engine/run.ts';
 import type { POLICY_CLAUSES } from '#cli/config/configurations/postgres/schema.ts';
 import type { STATEMENT_CLAUSES } from '#cli/config/configurations/postgres/layout.ts';
@@ -28,6 +28,10 @@ export type Migration = {
 };
 
 export type TableIndex = { columns: string[]; unique: boolean };
+
+// The expression inside a COLLATE, a cast, or a CASE, and the name that a cast or a CASE gives an index column when that
+// expression names nothing.
+export type OuterExpression = { inner: Node | undefined; name: string | undefined };
 
 export type ForeignKey = SourceStatement & { table: string; columns: string[]; referencedTable: string };
 

@@ -1,18 +1,82 @@
-import type { Constraint } from '@pgsql/types';
-import { listNodeFields } from '#cli/parsers/code/sql.ts';
-import type { SchemaState, StatementApplier } from '#cli/types/configurations/database.ts';
-import { qualifyName, qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import type { Node, Constraint } from '@pgsql/types';
+import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
+import type { SchemaState, OuterExpression, StatementApplier } from '#cli/types/configurations/database.ts';
+
+import {
+    INDEX_SUFFIX,
+    CASE_COLUMN_NAME,
+    EXPRESSION_KEYWORDS,
+    EXPRESSION_COLUMN_NAME,
+} from '#cli/config/configurations/postgres/schema.ts';
+import {
+    splitName,
+    qualifyName,
+    qualifyNameList,
+    qualifyRelation,
+    buildDefaultName,
+} from '#cli/configurations/database/postgres/checks/schema/names.ts';
+
+function getColumnName(expression: Node | undefined): string | undefined {
+    return listNodeFields(findNodeFields(expression, 'ColumnRef')?.fields, 'String').at(-1)?.sval;
+}
+
+/**
+Get the name that a function call or a keyword gives an index column. A keyword expression takes the name of its node,
+or of the operation of a node that stands for several keywords.
+*/
+function getCallName(expression: Node): string | undefined {
+    const call = findNodeFields(expression, 'FuncCall');
+    // A node holds one key, its kind.
+    const operation =
+        findNodeFields(expression, 'A_Expr')?.kind ??
+        findNodeFields(expression, 'MinMaxExpr')?.op ??
+        findNodeFields(expression, 'SQLValueFunction')?.op ??
+        Object.keys(expression).join('');
+    return call === undefined ? EXPRESSION_KEYWORDS[operation] : splitName(qualifyNameList(call.funcname))[1];
+}
+
+/**
+Unwrap a COLLATE, a cast, or a CASE around an index expression. The expression inside it, the ELSE of a CASE, names the
+column when it names anything. Otherwise a cast names the column after its type, and a CASE names it `case`.
+*/
+function unwrapExpression(expression: Node | undefined): OuterExpression | undefined {
+    const collated = findNodeFields(expression, 'CollateClause');
+    if (collated !== undefined) return { inner: collated.arg, name: undefined };
+    const cast = findNodeFields(expression, 'TypeCast');
+    if (cast !== undefined) return { inner: cast.arg, name: splitName(qualifyNameList(cast.typeName?.names))[1] };
+    const choice = findNodeFields(expression, 'CaseExpr');
+    return choice === undefined ? undefined : { inner: choice.defresult, name: CASE_COLUMN_NAME };
+}
+
+/**
+Get the name that Postgres gives an index column of an expression, as its FigureIndexColname does: the name of a column,
+of a called function, or of a keyword, inside any COLLATE, cast, or CASE. When that names nothing, the outermost cast or
+CASE names the column.
+*/
+function getExpressionName(expression: Node | undefined): string {
+    let inner = expression;
+    let outerName: string | undefined;
+    for (let outer = unwrapExpression(inner); outer !== undefined; outer = unwrapExpression(inner)) {
+        inner = outer.inner;
+        outerName ??= outer.name;
+    }
+    const ownName = inner === undefined ? undefined : (getColumnName(inner) ?? getCallName(inner));
+    return ownName ?? outerName ?? EXPRESSION_COLUMN_NAME;
+}
 
 export const applyCreateIndex: StatementApplier<'IndexStmt'> = (statement, state) => {
     if (statement.fields.whereClause !== undefined) return;
-    const columns = listNodeFields(statement.fields.indexParams, 'IndexElem').map((column) => column.name ?? '');
-    if (columns.length === 0) return;
+    const elements = listNodeFields(statement.fields.indexParams, 'IndexElem');
+    if (elements.length === 0) return;
     const table = qualifyRelation(statement.fields.relation);
+    // Postgres adds a number to an index name that another relation holds, and the replay leaves out that number.
+    const names = elements.map(({ name, expr }) => name ?? getExpressionName(expr));
     state.indexes.push({
         table,
         schema: statement.fields.relation?.schemaname,
-        name: statement.fields.idxname ?? '',
-        columns,
+        name: statement.fields.idxname ?? buildDefaultName(splitName(table)[1], names, INDEX_SUFFIX),
+        // Postgres indexes `((column))` as the column itself.
+        columns: elements.map(({ name, expr }) => name ?? getColumnName(expr) ?? ''),
         unique: statement.fields.unique === true,
         constraint: '',
     });
