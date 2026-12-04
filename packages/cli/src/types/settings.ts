@@ -33,7 +33,7 @@ export type Setting = {
 
 export type ImportExtensionStyle = (typeof IMPORT_EXTENSION_STYLES)[number];
 
-export type ScopeConfigurations = { scopePath: string; selected: Configuration[] };
+export type ScopeConfigurations = { scopePath: string; configurations: Configuration[] };
 
 export type DetectedScopes = { repository: Repository; scopes: ReadonlyArray<{ path: string }> };
 

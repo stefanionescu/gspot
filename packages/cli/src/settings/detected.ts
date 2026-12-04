@@ -7,6 +7,7 @@ import type { Repository } from '#cli/types/repository.ts';
 import { buildFilenameMatcher } from '#cli/system/patterns.ts';
 import { findText, readText } from '#cli/system/files/reads.ts';
 import { findTsconfig } from '#cli/parsers/projects/tsconfig.ts';
+import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
 import { requireTypescript } from '#cli/system/package/typescript.ts';
 import { parseBuildSettings } from '#cli/parsers/projects/xcode/targets.ts';
@@ -32,7 +33,7 @@ import {
 } from '#cli/config/settings/detected.ts';
 
 function buildOpenApiTable(selection: ScopeConfigurations, { repository, scopes }: DetectedScopes): TomlTable {
-    const openapi = selection.selected.find((configuration) => configuration.name === OPENAPI_CONFIGURATION);
+    const openapi = selection.configurations.find((configuration) => configuration.name === OPENAPI_CONFIGURATION);
     if (openapi === undefined) return {};
     const isDocument = buildFilenameMatcher(openapi.detect.filenames);
     const document = listOwnFiles(repository.files, scopes, selection.scopePath).find((file) =>
@@ -42,7 +43,7 @@ function buildOpenApiTable(selection: ScopeConfigurations, { repository, scopes 
 }
 
 function buildSwiftTable(selection: ScopeConfigurations, { repository, scopes }: DetectedScopes): TomlTable {
-    if (selection.selected.every(({ name }) => name !== SWIFT_CONFIGURATION)) return {};
+    if (!isConfigurationSelected([selection], SWIFT_CONFIGURATION)) return {};
     const file = listOwnFiles(repository.files, scopes, selection.scopePath).find(({ path }) =>
         path.endsWith(PBXPROJ_SUFFIX),
     )?.path;
@@ -59,13 +60,13 @@ function buildSwiftTable(selection: ScopeConfigurations, { repository, scopes }:
 }
 
 function buildCloudflareTable(selection: ScopeConfigurations, { repository }: DetectedScopes): TomlTable {
-    if (selection.selected.every(({ name }) => name !== CLOUDFLARE_CONFIGURATION)) return {};
+    if (!isConfigurationSelected([selection], CLOUDFLARE_CONFIGURATION)) return {};
     const dependencies = listProjectDependencyNames(repository.dependencyFiles, selection.scopePath);
     return dependencies.includes(OPENNEXT_PACKAGE) ? { cloudflare: { ...OPENNEXT_TYPE_DEFAULTS } } : {};
 }
 
 function buildTranslationsTable(selection: ScopeConfigurations, { repository }: DetectedScopes): TomlTable {
-    if (selection.selected.every(({ name }) => name !== TRANSLATIONS_CONFIGURATION)) return {};
+    if (!isConfigurationSelected([selection], TRANSLATIONS_CONFIGURATION)) return {};
     const folder = joinScope(selection.scopePath, MESSAGES_FOLDER);
     const hasMessages = repository.files.some(
         ({ path }) => path.startsWith(`${folder}/`) && path.endsWith(MESSAGE_FILE_SUFFIX),
@@ -107,10 +108,10 @@ function hasTsImports(repository: Repository, scopePath: string, cache: RunCache
 }
 
 function buildImportExtensionTable(selection: ScopeConfigurations, repository: Repository, cache: RunCache): TomlTable {
-    if (selection.selected.every(({ name }) => name !== JAVASCRIPT_CONFIGURATION)) return {};
+    if (!isConfigurationSelected([selection], JAVASCRIPT_CONFIGURATION)) return {};
     const style = detectImportExtension(repository, selection.scopePath, cache);
     if (style === undefined) return {};
-    const hasFrameworkStyle = selection.selected.some((configuration) =>
+    const hasFrameworkStyle = selection.configurations.some((configuration) =>
         Object.hasOwn(configuration.defaults, IMPORT_EXTENSION_SETTING),
     );
     const isSuffixRequired = style === 'js' || (style === 'ts' && hasTsImports(repository, selection.scopePath, cache));

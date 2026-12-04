@@ -177,11 +177,11 @@ export function parsePrettierFile(path: string, text: string, scripts: PrettierS
 }
 
 export function readScopeFormat(
-    { scopePath, selected }: ScopeConfigurations,
+    { scopePath, configurations }: ScopeConfigurations,
     draft: SettingsDraft,
     repository: Repository,
 ): TomlTable {
-    const format = selected.find((configuration) => configuration.name === FORMAT_CONFIGURATION);
+    const format = configurations.find((configuration) => configuration.name === FORMAT_CONFIGURATION);
     if (format === undefined) return {};
     const read = readFormatOptions(
         { root: repository.root, scopePath, scripts: draft.prettierScripts },

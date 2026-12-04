@@ -20,7 +20,7 @@ function buildSettingsTable(draft: SettingsDraft, repository: Repository): TomlT
     const scopes = ['', ...draft.scopes.map((each) => each.path)];
     const scopeConfigurations = scopes.map((scopePath) => ({
         scopePath,
-        selected: selectConfigurationsForScope(selected, scopePath),
+        configurations: selectConfigurationsForScope(selected, scopePath),
     }));
     const detected = buildDetectedTables(scopeConfigurations, { repository, scopes: draft.scopes });
     const tables = new Map(
