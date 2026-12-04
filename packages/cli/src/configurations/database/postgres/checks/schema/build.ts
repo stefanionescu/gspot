@@ -4,7 +4,6 @@ import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
 import { dropSchema } from '#cli/configurations/database/postgres/checks/schema/schemas.ts';
 import { FUNCTION_KINDS, RELATION_KINDS } from '#cli/config/configurations/postgres/schema.ts';
-import { dropForeignKeys } from '#cli/configurations/database/postgres/checks/schema/foreign-keys.ts';
 
 import {
     qualifyName,
@@ -46,6 +45,7 @@ import {
     applyDefaultFunctionPrivileges,
 } from '#cli/configurations/database/postgres/checks/schema/functions.ts';
 import {
+    dropView,
     addColumn,
     dropColumn,
     removeTable,
@@ -84,12 +84,8 @@ const applyAlterTable: StatementApplier<'AlterTableStmt'> = (statement, state, m
 
 const DROP_APPLIERS: Partial<Record<string, (state: SchemaState, name: string, names: Node[] | undefined) => void>> = {
     OBJECT_POLICY: dropPolicy,
-    OBJECT_TABLE: (state, name) => {
-        removeTable(state, name);
-        // Postgres drops a table that a foreign key references only with CASCADE, which drops that foreign key.
-        dropForeignKeys(state, (key) => key.referencedTable === name);
-    },
-    OBJECT_VIEW: (state, name) => state.unprotectedViews.delete(name),
+    OBJECT_TABLE: removeTable,
+    OBJECT_VIEW: dropView,
     OBJECT_INDEX: (state, name) => {
         dropIndexes(state, (index) => qualifyName(index.schema, index.name) === name);
     },

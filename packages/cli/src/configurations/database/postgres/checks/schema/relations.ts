@@ -2,6 +2,7 @@ import type { Node, AlterTableCmd } from '@pgsql/types';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import { dropIndexes } from '#cli/configurations/database/postgres/checks/schema/indexes.ts';
 import { addConstraint } from '#cli/configurations/database/postgres/checks/schema/constraints.ts';
+import { dropForeignKeys } from '#cli/configurations/database/postgres/checks/schema/foreign-keys.ts';
 import { splitName, qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { DISABLED_OPTION_VALUES, SECURITY_INVOKER_OPTION } from '#cli/config/configurations/postgres/schema.ts';
 import type { Location, SchemaState, SourceStatement, StatementApplier } from '#cli/types/configurations/database.ts';
@@ -13,6 +14,8 @@ export function removeTable(state: SchemaState, table: string): void {
     state.policies.delete(table);
     state.constraints.delete(table);
     dropIndexes(state, (index) => index.table === table);
+    // Postgres drops a table that a foreign key references only with CASCADE, which drops that foreign key.
+    dropForeignKeys(state, (key) => key.referencedTable === table);
 }
 
 export const applyCreateTable: StatementApplier<'CreateStmt'> = (statement, state, migration) => {
@@ -128,3 +131,7 @@ export const applyCreateView: StatementApplier<'ViewStmt'> = (statement, state, 
         text: migration.text,
     });
 };
+
+export function dropView(state: SchemaState, view: string): void {
+    state.unprotectedViews.delete(view);
+}

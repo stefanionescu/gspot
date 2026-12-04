@@ -54,6 +54,16 @@ DROP TABLE app.squads;
         fingerprints: [],
     },
     {
+        name: 'dropping a schema drops the foreign keys that reference its tables',
+        files: {
+            'migrations/1_parents.sql': `CREATE TABLE app.parents (id int PRIMARY KEY);
+CREATE TABLE children (parent_id int REFERENCES app.parents (id));
+DROP SCHEMA app CASCADE;
+`,
+        },
+        fingerprints: [],
+    },
+    {
         name: 'DROP INDEX finds an unnamed index by the name that Postgres gives it',
         files: {
             'migrations/1_members.sql': `CREATE TABLE members (team_id int REFERENCES teams (id));

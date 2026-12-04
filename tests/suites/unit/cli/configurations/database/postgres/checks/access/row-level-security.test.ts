@@ -82,6 +82,7 @@ test.each([
     'CREATE VIEW public.team_names AS SELECT 1;\nALTER VIEW public.team_names SET (security_invoker = true);',
     'CREATE VIEW private.team_names AS SELECT 1;',
     'CREATE VIEW public.team_names AS SELECT 1;\nDROP VIEW public.team_names;',
+    'CREATE VIEW public.team_names AS SELECT 1;\nDROP SCHEMA public CASCADE;',
     'CREATE POLICY reader ON teams USING (id = 1);\nDROP POLICY reader ON teams;',
     `CREATE POLICY reader ON teams TO anon USING (true);
 -- The catalog is public.
