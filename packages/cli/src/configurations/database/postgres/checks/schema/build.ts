@@ -49,8 +49,8 @@ import {
     addColumn,
     dropColumn,
     removeTable,
-    renameTable,
     renameColumn,
+    renameRelation,
     applyCreateView,
     applyViewOptions,
     applyCreateTable,
@@ -104,7 +104,7 @@ const applyRename: StatementApplier<'RenameStmt'> = (statement, state) => {
     const relationName = qualifyRelation(relation);
     if (FUNCTION_KINDS.has(renameType)) moveFunctions(state, statement.fields);
     if (RELATION_KINDS.has(renameType)) {
-        renameTable(state, relationName, qualifyName(relation.schemaname, name));
+        renameRelation(state, relationName, qualifyName(relation.schemaname, name));
         return;
     }
     switch (renameType) {
@@ -137,7 +137,7 @@ const applySetSchema: StatementApplier<'AlterObjectSchemaStmt'> = ({ fields }, s
     const { objectType = '', relation } = fields;
     if (FUNCTION_KINDS.has(objectType)) moveFunctions(state, fields);
     if (!RELATION_KINDS.has(objectType)) return;
-    renameTable(state, qualifyRelation(relation), qualifyName(fields.newschema, relation?.relname));
+    renameRelation(state, qualifyRelation(relation), qualifyName(fields.newschema, relation?.relname));
 };
 
 const STATEMENT_APPLIERS: SqlStatementVisitors<void, [SchemaState, Migration]> = {
