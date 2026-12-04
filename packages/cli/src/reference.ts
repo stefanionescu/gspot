@@ -18,9 +18,9 @@ import { HOOK_PROGRAM_MISSING } from '#cli/config/generation/builders.ts';
 import { LEVEL_SUMMARY, ALL_LEVEL_SUMMARY } from '#cli/config/settings/file.ts';
 import { buildJsonSchema, buildSettingsReference } from '#cli/settings/reference.ts';
 import { FROZEN_INSTALLS, YARN_BERRY_INSTALL } from '#cli/config/repository/projects.ts';
-import { GITHUB_TOKEN_MESSAGE, CHECKSUM_MISMATCH_MESSAGE } from '#cli/config/tools/mise.ts';
 import { listRuleReferences, formatDetectionConditions } from '#cli/manifests/reference.ts';
 import type { CliReference, CommandReference, ConfigurationReference } from '#cli/types/main.ts';
+import { GITHUB_TOKEN_MESSAGE, MISE_MINIMUM_VERSION, CHECKSUM_MISMATCH_MESSAGE } from '#cli/config/tools/mise.ts';
 
 // The docs site imports the CLI only through this file. package.json names it in `exports` under the condition
 // `gspot-source`, which only this repository sets, because the published package holds no source.
@@ -111,6 +111,7 @@ function readCliReference(): CliReference {
         checksumMismatchMessage: CHECKSUM_MISMATCH_MESSAGE,
         runtimeMinimums: { node: MINIMUM_NODE_VERSION },
         packageManagerMinimums: RELEASE_AGE_VERSIONS,
+        installerMinimums: { mise: MISE_MINIMUM_VERSION },
         levelSummaries: { basic: LEVEL_SUMMARY, all: ALL_LEVEL_SUMMARY },
         allLevelTools: [...new Set(checks.flatMap(({ tools }) => tools))]
             .filter((tool) => !minimumLevelTools.has(tool))

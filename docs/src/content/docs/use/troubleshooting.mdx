@@ -49,9 +49,9 @@ which names the download address and both checksums, and then:
 
 <Code code={CLI_REFERENCE.checksumMismatchMessage} lang="text" />
 
-mise before 2026.12.0 can save an error page of the GitHub release server as the download, so the install fails at
-random, as [jdx/mise#16284](https://github.com/jdx/mise/issues/16284) describes. Leave `.gspot/mise.lock` as it is,
-because gspot accepts only the checksums that it pins.
+{`mise before ${CLI_REFERENCE.installerMinimums.mise}`} can save an error page of the GitHub release server as the
+download, so the install fails at random, as [jdx/mise#16284](https://github.com/jdx/mise/issues/16284) describes.
+Leave `.gspot/mise.lock` as it is, because gspot accepts only the checksums that it pins.
 
 ## A generated file has local edits
 

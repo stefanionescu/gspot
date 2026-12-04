@@ -21,10 +21,10 @@ you fix or ignore the old findings.
 When your own pipeline runs gspot, keep `ci.enabled` off, so that gspot writes no second workflow.
 
 Clone with the full Git history, so that gspot can compare with the base revision. When a shallow clone lacks the base,
-gspot checks every file and skips the checks that read history, and the report names the fix. Install mise 2026.12.0 or
-later and the runtime of your project, and set `GITHUB_TOKEN`, which mise uses to look up tool releases. Then run these
-steps, which start each gspot command the way your package manager does, as [Add gspot](/start/install/#add-gspot)
-shows:
+gspot checks every file and skips the checks that read history, and the report names the fix. Install
+{`mise ${CLI_REFERENCE.installerMinimums.mise} or later`} and the runtime of your project, and set `GITHUB_TOKEN`, which
+mise uses to look up tool releases. Then run these steps, which start each gspot command the way your package manager
+does, as [Add gspot](/start/install/#add-gspot) shows:
 
 <Tabs syncKey="package-manager">
     {CLI_REFERENCE.ci.pipelines.map(({ label, steps }) => (

@@ -54,6 +54,7 @@ export type CliReference = {
     checksumMismatchMessage: string;
     runtimeMinimums: { node: string };
     packageManagerMinimums: typeof RELEASE_AGE_VERSIONS;
+    installerMinimums: { mise: string };
     levelSummaries: Record<Level, string>;
     allLevelTools: string[];
     yarnClassicInstall: string;
