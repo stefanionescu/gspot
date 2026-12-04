@@ -5,7 +5,7 @@ import { qualifyName, buildConstraintName } from '#cli/configurations/database/p
 
 export function addForeignKey(state: SchemaState, location: Location, node: Constraint, columns: string[]): void {
     const constraints = state.constraints.get(location.table) ?? new Map<string, ForeignKey>();
-    constraints.set(buildConstraintName(state, location.table, node, columns), {
+    constraints.set(buildConstraintName(location.table, node, columns), {
         table: location.table,
         columns,
         referencedTable: qualifyName(node.pktable?.schemaname, node.pktable?.relname),

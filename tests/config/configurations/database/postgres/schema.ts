@@ -15,6 +15,8 @@ const EQUIVALENT_INDEXES_SQL = `
         CREATE INDEX second ON posts(author_id);
         DROP INDEX first;
     `;
+const LONG_NAMES_SQL =
+    'CREATE TABLE subscription_renewal_reminders_for_customers (notification_preference_identifier int REFERENCES users(id)); CREATE TABLE "étéétéétéétéétéétéétéétéétéétéétéété" ("çolumnçolumnçolumnçolumnçolumn" int REFERENCES users(id));';
 const UNNAMED_KEYS_SQL =
     'CREATE TABLE posts (id int PRIMARY KEY, author_id int REFERENCES users(id), title text UNIQUE, CHECK (id > 0));';
 export const DATABASE_SCHEMA_CASES = [
@@ -31,7 +33,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         schema: {
             tables: ['public.groups'],
             secured: ['public.groups'],
-            foreignKeys: ['public.groups.teams_tenant_id_user_id_fkey (organization_id, user_id)'],
+            foreignKeys: ['public.groups(organization_id, user_id)'],
             indexed: [['public.groups', ['(organization_id, user_id)']]],
         },
     },
@@ -44,7 +46,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         schema: {
             tables: ['public.posts'],
             secured: [],
-            foreignKeys: ['public.posts.posts_author_id_fkey (author_id)', 'public.posts.team_fk (team_id)'],
+            foreignKeys: ['public.posts(author_id)', 'public.posts(team_id)'],
             indexed: [['public.posts', ['unique (id)', '(author_id, id)']]],
         },
     },
@@ -62,7 +64,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         schema: {
             tables: ['public.posts'],
             secured: [],
-            foreignKeys: ['public.posts.posts_author_id_fkey (author_id)'],
+            foreignKeys: ['public.posts(author_id)'],
             indexed: [],
         },
     },
@@ -72,7 +74,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         schema: {
             tables: ['public.posts'],
             secured: ['public.posts'],
-            foreignKeys: ['public.posts.posts_author_id_fkey (author_id)'],
+            foreignKeys: ['public.posts(author_id)'],
             indexed: [['public.posts', ['(author_id)']]],
         },
     },
@@ -82,7 +84,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         schema: {
             tables: ['public.posts'],
             secured: [],
-            foreignKeys: ['public.posts.posts_author_id_fkey (author_id)'],
+            foreignKeys: ['public.posts(author_id)'],
             indexed: [],
         },
     },
@@ -92,14 +94,14 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         schema: {
             tables: ['public.posts'],
             secured: [],
-            foreignKeys: ['public.posts.team_fk (team_id)'],
+            foreignKeys: ['public.posts(team_id)'],
             indexed: [['public.posts', ['(author_id)']]],
         },
     },
     {
         name: 'an index dropped after its unique constraint leaves no index',
         migrations: [DROPPED_CONSTRAINTS_SQL, 'DROP INDEX author_index;'],
-        schema: { tables: ['public.posts'], secured: [], foreignKeys: ['public.posts.team_fk (team_id)'], indexed: [] },
+        schema: { tables: ['public.posts'], secured: [], foreignKeys: ['public.posts(team_id)'], indexed: [] },
     },
     {
         name: 'an unnamed foreign key does not count as an index',
@@ -107,7 +109,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         schema: {
             tables: ['public.posts'],
             secured: [],
-            foreignKeys: ['public.posts.posts_author_id_fkey (author_id)'],
+            foreignKeys: ['public.posts(author_id)'],
             indexed: [['public.posts', ['unique (id)', 'unique (title)']]],
         },
     },
@@ -127,7 +129,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         schema: {
             tables: ['public.posts'],
             secured: [],
-            foreignKeys: ['public.posts.posts_user_id_fkey (user_id)'],
+            foreignKeys: ['public.posts(user_id)'],
             indexed: [['public.posts', ['(user_id)']]],
         },
     },
@@ -151,7 +153,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         schema: {
             tables: ['client.posts'],
             secured: ['client.posts'],
-            foreignKeys: ['client.posts.posts_user_id_fkey (user_id)'],
+            foreignKeys: ['client.posts(user_id)'],
             indexed: [],
         },
     },
@@ -163,7 +165,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         schema: {
             tables: ['public.posts'],
             secured: [],
-            foreignKeys: ['public.posts.posts_author_id_fkey (author_id)'],
+            foreignKeys: ['public.posts(author_id)'],
             indexed: [['public.posts', ['(author_id) where author_id, group_id not null']]],
         },
     },
@@ -175,7 +177,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         schema: {
             tables: ['public.posts'],
             secured: [],
-            foreignKeys: ['public.posts.posts_author_id_fkey (author_id)'],
+            foreignKeys: ['public.posts(author_id)'],
             indexed: [],
         },
     },
@@ -187,7 +189,7 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         schema: {
             tables: ['public.posts'],
             secured: [],
-            foreignKeys: ['public.posts.posts_author_id_fkey (author_id)'],
+            foreignKeys: ['public.posts(author_id)'],
             indexed: [['public.posts', ['unique (author_id)']]],
         },
     },
@@ -199,32 +201,13 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
         schema: {
             tables: ['public.posts'],
             secured: [],
-            foreignKeys: ['public.posts.posts_author_id_fkey (author_id)'],
+            foreignKeys: ['public.posts(author_id)'],
             indexed: [],
         },
     },
     {
-        name: 'unnamed keys of one schema get numbered names when a default name is taken',
-        migrations: [
-            'CREATE TABLE posts (author_id int REFERENCES users(id), FOREIGN KEY (author_id) REFERENCES authors(id)); CREATE TABLE a (b_c int REFERENCES users(id)); CREATE TABLE a_b (c int REFERENCES users(id));',
-        ],
-        schema: {
-            tables: ['public.posts', 'public.a', 'public.a_b'],
-            secured: [],
-            foreignKeys: [
-                'public.posts.posts_author_id_fkey (author_id)',
-                'public.posts.posts_author_id_fkey1 (author_id)',
-                'public.a.a_b_c_fkey (b_c)',
-                'public.a_b.a_b_c_fkey1 (c)',
-            ],
-            indexed: [],
-        },
-    },
-    {
-        name: 'a long default name is cut at 63 bytes, and never inside a character',
-        migrations: [
-            'CREATE TABLE subscription_renewal_reminders_for_customers (notification_preference_identifier int REFERENCES users(id)); CREATE TABLE "étéétéétéétéétéétéétéétéétéétéétéété" ("çolumnçolumnçolumnçolumnçolumn" int REFERENCES users(id));',
-        ],
+        name: 'the replay keeps the unnamed foreign keys of long table and column names',
+        migrations: [LONG_NAMES_SQL],
         schema: {
             tables: [
                 'public.subscription_renewal_reminders_for_customers',
@@ -232,9 +215,25 @@ ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
             ],
             secured: [],
             foreignKeys: [
-                'public.subscription_renewal_reminders_for_customers.subscription_renewal_reminder_notification_preference_iden_fkey (notification_preference_identifier)',
-                'public.étéétéétéétéétéétéétéétéétéétéétéété.étéétéétéétéétéét_çolumnçolumnçolumnçolumn_fkey (çolumnçolumnçolumnçolumnçolumn)',
+                'public.subscription_renewal_reminders_for_customers(notification_preference_identifier)',
+                'public.étéétéétéétéétéétéétéétéétéétéétéété(çolumnçolumnçolumnçolumnçolumn)',
             ],
+            indexed: [],
+        },
+    },
+    {
+        name: 'a long default name is cut at 63 bytes, and never inside a character',
+        migrations: [
+            LONG_NAMES_SQL,
+            'ALTER TABLE subscription_renewal_reminders_for_customers DROP CONSTRAINT subscription_renewal_reminder_notification_preference_iden_fkey; ALTER TABLE "étéétéétéétéétéétéétéétéétéétéétéété" DROP CONSTRAINT "étéétéétéétéétéét_çolumnçolumnçolumnçolumn_fkey";',
+        ],
+        schema: {
+            tables: [
+                'public.subscription_renewal_reminders_for_customers',
+                'public.étéétéétéétéétéétéétéétéétéétéétéété',
+            ],
+            secured: [],
+            foreignKeys: [],
             indexed: [],
         },
     },

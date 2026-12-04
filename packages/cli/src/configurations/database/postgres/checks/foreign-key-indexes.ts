@@ -28,13 +28,13 @@ async function checkForeignKeyIndexes(session: Session, planned: PlannedCheck): 
             );
         })
         .map((key) => {
-            const fingerprint = `${key.table}.${key.name}`;
+            const fingerprint = `${key.table}(${key.columns.join(', ')})`;
             return {
                 file: key.path,
                 ...getPosition(key.text, key.offset),
                 rule: FOREIGN_KEY_INDEX_RULE,
                 fingerprint,
-                message: `${fingerprint} (${key.columns.join(', ')}) is a foreign key, but no index starts with these columns and no primary or unique key uses only these columns.`,
+                message: `${fingerprint} is a foreign key, but no index starts with these columns and no primary or unique key uses only these columns.`,
             };
         });
 }

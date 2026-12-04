@@ -18,7 +18,7 @@ export function addConstraint(state: SchemaState, location: Location, node: Cons
             : { keys: [column], columns: [column] };
     if (kind === 'CONSTR_FOREIGN') addForeignKey(state, location, node, columns);
     else if (keys.length > 0) {
-        const name = buildConstraintName(state, location.table, node, keys);
+        const name = buildConstraintName(location.table, node, keys);
         state.indexes.push({
             table: location.table,
             schema: location.table.slice(0, location.table.indexOf('.')),

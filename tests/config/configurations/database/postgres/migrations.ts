@@ -20,7 +20,7 @@ ALTER TABLE posts ADD FOREIGN KEY (author_id) REFERENCES users;
 ALTER TABLE users DROP CONSTRAINT users_email_key CASCADE;
 `,
         },
-        fingerprints: ['public.posts.posts_author_id_fkey'],
+        fingerprints: ['public.posts(author_id)'],
     },
     {
         name: 'dropping a table with CASCADE drops the foreign keys that reference it',
@@ -32,7 +32,7 @@ CREATE TABLE users (id int PRIMARY KEY);
 ALTER TABLE posts ADD FOREIGN KEY (author_id) REFERENCES users (id);
 `,
         },
-        fingerprints: ['public.posts.posts_author_id_fkey'],
+        fingerprints: ['public.posts(author_id)'],
     },
     {
         name: 'a foreign key follows the renamed table and columns that it references, so CASCADE still drops it',
@@ -60,7 +60,7 @@ ALTER TABLE users ADD COLUMN id int PRIMARY KEY;
 ALTER TABLE posts ADD FOREIGN KEY (author_id) REFERENCES users (id);
 `,
         },
-        fingerprints: ['public.posts.posts_author_id_fkey'],
+        fingerprints: ['public.posts(author_id)'],
     },
     {
         name: 'dropping a unique column with CASCADE drops the foreign keys that reference it',
@@ -72,7 +72,7 @@ ALTER TABLE users ADD COLUMN email text UNIQUE;
 ALTER TABLE posts ADD FOREIGN KEY (author_email) REFERENCES users (email);
 `,
         },
-        fingerprints: ['public.posts.posts_author_email_fkey'],
+        fingerprints: ['public.posts(author_email)'],
     },
     {
         name: 'dropping a primary key column with CASCADE drops a foreign key of the same table that references it',
@@ -83,7 +83,7 @@ ALTER TABLE nodes ADD COLUMN id int PRIMARY KEY;
 ALTER TABLE nodes ADD FOREIGN KEY (parent_id) REFERENCES nodes;
 `,
         },
-        fingerprints: ['public.nodes.nodes_parent_id_fkey'],
+        fingerprints: ['public.nodes(parent_id)'],
     },
     {
         name: 'dropping a unique index with CASCADE drops the foreign keys that reference its columns, and dropping an index that is not unique keeps them',
@@ -98,7 +98,7 @@ CREATE UNIQUE INDEX users_email_index ON users (email);
 ALTER TABLE posts ADD FOREIGN KEY (author_email) REFERENCES users (email);
 `,
         },
-        fingerprints: ['public.posts.posts_author_id_fkey', 'public.posts.posts_author_email_fkey'],
+        fingerprints: ['public.posts(author_id)', 'public.posts(author_email)'],
     },
     {
         name: 'dropping a partial unique index with CASCADE keeps the foreign keys, which reference a full one',
@@ -110,7 +110,7 @@ DROP INDEX users_email_present CASCADE;
 ALTER TABLE posts ADD FOREIGN KEY (author_email) REFERENCES users (email);
 `,
         },
-        fingerprints: ['public.posts.posts_author_email_fkey', 'public.posts.posts_author_email_fkey1'],
+        fingerprints: ['public.posts(author_email)'],
     },
     {
         name: 'dropping the predicate column of a partial unique index with CASCADE keeps the foreign keys',
@@ -122,7 +122,7 @@ ALTER TABLE users DROP COLUMN name CASCADE;
 ALTER TABLE posts ADD FOREIGN KEY (author_email) REFERENCES users (email);
 `,
         },
-        fingerprints: ['public.posts.posts_author_email_fkey', 'public.posts.posts_author_email_fkey1'],
+        fingerprints: ['public.posts(author_email)'],
     },
     {
         name: 'dropping an INCLUDE column of a unique index with CASCADE drops the index and its foreign keys',
@@ -136,7 +136,7 @@ CREATE UNIQUE INDEX users_email_index ON users (email);
 ALTER TABLE posts ADD FOREIGN KEY (author_email) REFERENCES users (email);
 `,
         },
-        fingerprints: ['public.posts.posts_author_email_fkey'],
+        fingerprints: ['public.posts(author_email)'],
     },
     {
         name: 'dropping an INCLUDE column of a primary key with CASCADE drops the key and its foreign keys',
@@ -148,7 +148,7 @@ ALTER TABLE users ADD PRIMARY KEY (id);
 ALTER TABLE posts ADD FOREIGN KEY (author_id) REFERENCES users;
 `,
         },
-        fingerprints: ['public.posts.posts_author_id_fkey'],
+        fingerprints: ['public.posts(author_id)'],
     },
     {
         name: 'renaming the index of a key renames the key, so dropping the key by its new name still cascades',
@@ -161,7 +161,7 @@ ALTER TABLE users ADD PRIMARY KEY (id);
 ALTER TABLE posts ADD FOREIGN KEY (author_id) REFERENCES users;
 `,
         },
-        fingerprints: ['public.posts.posts_author_id_fkey'],
+        fingerprints: ['public.posts(author_id)'],
     },
 ] as const;
 export const COMPOSITE_INDEX_CASES = [
@@ -200,21 +200,21 @@ export const ORDER_KEYS = {
     findings: [
         {
             line: 1,
-            fingerprint: 'orders.orders.orders_currency_code_fkey',
+            fingerprint: 'orders.orders(currency_code)',
             message:
-                'orders.orders.orders_currency_code_fkey (currency_code) is a foreign key, but no index starts with these columns and no primary or unique key uses only these columns.',
+                'orders.orders(currency_code) is a foreign key, but no index starts with these columns and no primary or unique key uses only these columns.',
         },
         {
             line: 1,
-            fingerprint: 'orders.orders.orders_customer_fk',
+            fingerprint: 'orders.orders(customer_id)',
             message:
-                'orders.orders.orders_customer_fk (customer_id) is a foreign key, but no index starts with these columns and no primary or unique key uses only these columns.',
+                'orders.orders(customer_id) is a foreign key, but no index starts with these columns and no primary or unique key uses only these columns.',
         },
     ],
 } as const;
 export const RENAMED_ORDER_KEYS = {
     sql: 'ALTER TABLE orders.orders RENAME CONSTRAINT orders_customer_fk TO orders_buyer_fk;\nALTER TABLE orders.orders RENAME TO purchases;\n',
-    fingerprints: ['orders.purchases.orders_currency_code_fkey', 'orders.purchases.orders_buyer_fk'],
+    fingerprints: ['orders.purchases(currency_code)', 'orders.purchases(customer_id)'],
 } as const;
 
 // migrations

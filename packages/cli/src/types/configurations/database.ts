@@ -42,7 +42,7 @@ export type Schema = {
     tables: Map<string, SourceStatement>;
     secured: Set<string>;
     unprotectedViews: Map<string, SourceStatement>;
-    foreignKeys: Array<ForeignKey & { name: string }>;
+    foreignKeys: ForeignKey[];
     indexed: Map<string, TableIndex[]>;
     policies: Map<string, Map<string, DatabasePolicy>>;
     functions: Map<string, DatabaseFunction>;

@@ -182,7 +182,7 @@ export function buildDatabaseSchema(migrations: Migration[]): Schema {
         }
     const foreignKeys = state.constraints
         .values()
-        .flatMap((constraints) => constraints.entries().map(([name, key]) => ({ ...key, name })))
+        .flatMap((constraints) => constraints.values())
         .toArray();
     const indexed = new Map<string, TableIndex[]>();
     for (const index of state.indexes) {

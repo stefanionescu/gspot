@@ -26,7 +26,7 @@ test.each([...COMPOSITE_INDEX_CASES])(
             expected.map((rule) => ({ file: 'migrations/1_orders.sql', rule })),
         );
         expect(findings.map(({ fingerprint }) => fingerprint)).toStrictEqual(
-            expected.map(() => 'public.orders.orders_tenant_id_user_id_fkey'),
+            expected.map(() => 'public.orders(tenant_id, user_id)'),
         );
     },
 );
@@ -42,7 +42,7 @@ test('foreign-key-indexes reports a foreign key column that no index leads with 
             file: 'migrations/1_members.sql',
             line: 2,
             rule: 'foreign-key-index',
-            fingerprint: 'public.members.members_team_id_fkey',
+            fingerprint: 'public.members(team_id)',
         }),
     ]);
     await writeFile(
@@ -65,12 +65,12 @@ test('foreign-key-indexes reports a foreign key that ALTER TABLE ADD CONSTRAINT 
             file: 'migrations/2_team.sql',
             line: 1,
             rule: 'foreign-key-index',
-            fingerprint: 'public.members.members_team_fk',
+            fingerprint: 'public.members(team_id)',
         }),
     ]);
 });
 
-test('two foreign keys of one CREATE TABLE report on its line, each with the fingerprint of its constraint', async () => {
+test('two foreign keys of one CREATE TABLE report on its line, each with the fingerprint of its columns', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres']),
         'migrations/1_orders.sql': ORDER_KEYS.sql,
@@ -78,7 +78,7 @@ test('two foreign keys of one CREATE TABLE report on its line, each with the fin
     expect(await runSandboxCheck(sandbox.path, 'postgres/foreign-key-indexes')).toMatchObject([...ORDER_KEYS.findings]);
 });
 
-test('the fingerprint of a foreign key follows a renamed constraint and a renamed table', async () => {
+test('the fingerprint of a foreign key follows a renamed table and keeps its columns when the constraint is renamed', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres']),
         'migrations/1_orders.sql': ORDER_KEYS.sql,
