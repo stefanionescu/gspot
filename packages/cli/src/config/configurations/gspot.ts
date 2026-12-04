@@ -11,12 +11,22 @@ import {
     IMPORT_LAYOUT_RULES,
 } from '#cli/config/configurations/javascript/rules.ts';
 
-// conflicting-configs check
+// check rules
 export const GSPOT_RULES = {
     unmatchedPath: 'unmatched-path',
     conflictingConfig: 'conflicting-config',
     detectedConfiguration: 'detected-configuration',
     lintCommand: 'lint-command',
+} as const;
+export const WEAKENING_RULES = {
+    configuration: 'configuration',
+    hooks: 'hooks',
+    ignore: 'ignore',
+    importRule: 'import-rule',
+    level: 'level',
+    ruleFiles: 'rule-files',
+    ruleOptions: 'rule-options',
+    setting: 'setting',
 } as const;
 
 // generated-files check
@@ -62,16 +72,6 @@ export const SHIPPED_ESLINT_RULES: Readonly<Record<string, unknown>> = {
     ...PACKAGE_JSON_RULES,
     ...ENVIRONMENT_RULES,
 };
-export const WEAKENING_RULES = {
-    configuration: 'configuration',
-    hooks: 'hooks',
-    ignore: 'ignore',
-    importRule: 'import-rule',
-    level: 'level',
-    ruleFiles: 'rule-files',
-    ruleOptions: 'rule-options',
-    setting: 'setting',
-} as const;
 export const WEAKENING_FIXES = {
     [WEAKENING_RULES.configuration]: 'Run `gspot remove <configuration> --reason "<why>"`, or select it again.',
     [WEAKENING_RULES.importRule]:
