@@ -8,7 +8,6 @@ import { PLUGIN_RULE_BLOCKS } from '#cli/config/configurations/javascript/blocks
 import { listCodePatterns } from '#cli/configurations/language/javascript/sources.ts';
 import { listProjectDependencyNames } from '#cli/repository/projects/dependencies.ts';
 import { ASTRO_BLOCK_BUILDERS } from '#cli/configurations/framework/astro/generate.ts';
-import { VITEST_BLOCK_BUILDERS } from '#cli/configurations/testing/vitest/generate.ts';
 import { NESTJS_BLOCK_BUILDERS } from '#cli/configurations/framework/nestjs/generate.ts';
 import { NEXTJS_BLOCK_BUILDERS } from '#cli/configurations/framework/nextjs/generate.ts';
 import { SVELTE_BLOCK_BUILDERS } from '#cli/configurations/framework/svelte/generate.ts';
@@ -47,7 +46,6 @@ const CONFIGURATION_BUILDERS = joinTables<EslintBlockBuilder>([
     SVELTE_BLOCK_BUILDERS,
     TESTING_LIBRARY_BLOCK_BUILDERS,
     TYPESCRIPT_BLOCK_BUILDERS,
-    VITEST_BLOCK_BUILDERS,
     VUE_BLOCK_BUILDERS,
     ZUSTAND_BLOCK_BUILDERS,
 ]);

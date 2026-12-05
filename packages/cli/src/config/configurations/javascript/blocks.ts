@@ -144,6 +144,21 @@ export const PLUGIN_RULE_BLOCKS: Readonly<Record<string, PluginRuleBlock>> = {
         },
         allLevelRules: { 'jest/valid-title': ['error', { disallowedWords: VAGUE_TEST_TITLE_WORDS }] },
     },
+    vitest: {
+        calls: [{ name: 'addPlugins', args: [{ plugins: ['@vitest/eslint-plugin'] }] }],
+        presets: [{ package: '@vitest/eslint-plugin', path: 'configs.recommended', merge: 'rules' }],
+        files: 'tests',
+        rules: {
+            'gspot/require-test-assertions': 'off',
+            'vitest/no-disabled-tests': 'error',
+            'vitest/prefer-strict-equal': 'error',
+            'vitest/no-focused-tests': ['error', { fixable: false }],
+            'vitest/prefer-vi-mocked': 'error',
+            'vitest/prefer-each': 'error',
+            'vitest/max-nested-describe': 'error',
+        },
+        allLevelRules: { 'vitest/valid-title': ['error', { disallowedWords: VAGUE_TEST_TITLE_WORDS }] },
+    },
     expo: {
         calls: [{ name: 'addPlugins', args: [{ plugins: ['eslint-plugin-expo'] }] }],
         files: 'code',
