@@ -44,6 +44,15 @@ function prepareParentFolder(folder: string): Stats {
     return lstatSync(folder);
 }
 
+/**
+Keep only the permissions that the system file API shows. Windows shows a read-only flag.
+*/
+function normalizeFileMode(file: Pick<FileContents, 'mode' | 'isSymlink'>): number {
+    if (file.isSymlink) return PERMISSION_BITS;
+    if (process.platform !== 'win32') return file.mode;
+    return (file.mode & OWNER_WRITE_BIT) === 0 ? READ_ONLY_FILE : WRITABLE_FILE;
+}
+
 function readRegularFile(absolutePath: string, stat: Stats, path: string): FileContents {
     if (!stat.isFile()) throw new GspotError('filesystem', `${path} is not a regular file. Use a regular file.`);
     const bytes = readFileSync(absolutePath);
@@ -94,15 +103,6 @@ export function buildContainedPath(
             );
     }
     return join(root, ...segments);
-}
-
-/**
-Keep only the permissions that the system file API shows. Windows shows a read-only flag.
-*/
-export function normalizeFileMode(file: Pick<FileContents, 'mode' | 'isSymlink'>): number {
-    if (file.isSymlink) return PERMISSION_BITS;
-    if (process.platform !== 'win32') return file.mode;
-    return (file.mode & OWNER_WRITE_BIT) === 0 ? READ_ONLY_FILE : WRITABLE_FILE;
 }
 
 export function isSameContents(found: FileContents | undefined, expected: FileContents | undefined): boolean {

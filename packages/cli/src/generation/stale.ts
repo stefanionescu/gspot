@@ -42,7 +42,7 @@ function buildStaleWrite(files: Files, plan: WritePlan, options: { verbose?: boo
 List each generated file that `gspot install` changes, from the write plan of the install. A plan that the install
 refuses counts as changed, because the file on disk differs from the generated one.
 */
-export function listStaleFiles(
+function listStaleFiles(
     session: Session,
     generated: Generation,
     options: { verbose?: boolean | undefined } = {},

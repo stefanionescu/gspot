@@ -1,25 +1,43 @@
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
+import { createFileTree } from 'testdirs';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
-import type { CheckStop } from '#cli/system/errors.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
+import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
+import { mkdir, symlink, readFile, writeFile } from 'node:fs/promises';
 import { runChecks, buildCheckSession } from '#cli/engine/run/checks.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { matchFields, captureRejection } from '#tests/setup/cli/matchers.ts';
 import { runSandboxCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
-import { mkdir, unlink, symlink, readFile, writeFile } from 'node:fs/promises';
-import { listBuiltFiles, readSuccessfulBuild } from '#cli/configurations/framework/site/checks/build.ts';
+import { readSuccessfulBuild } from '#cli/configurations/framework/site/checks/build.ts';
+
+/**
+Read the files of a site build that writes a local file, a file outside its build folder, a folder, and the links.
+*/
+async function readBuiltFiles(root: string, links: Record<string, string>): Promise<string[]> {
+    using _build = fakeCommands().mockImplementation(async (_argv, options) => {
+        await createFileTree(options.cwd, { 'dist/local.txt': 'local', 'external.txt': 'external' });
+        await mkdir(join(options.cwd, 'dist/pages'));
+        for (const [path, target] of Object.entries(links)) await symlink(target, join(options.cwd, 'dist', path));
+        return buildProcessResult({ code: 0 });
+    });
+    using session = await openSession(root);
+    const build = await readSuccessfulBuild(
+        buildCheckSession(session, CHECK_GENERATION),
+        planSandboxCheck(session, 'site/build'),
+    );
+    return build.files;
+}
 
 test('build: a scope build reads the tracked files at the repository root in its copy', async () => {
     const command = buildProgramCommand('fakes/site-build', '--copy', '../README.md=dist/index.html');
@@ -106,29 +124,24 @@ test('a site build whose output folder is a link stops with an error', async () 
 });
 
 test('build: a dist link that leaves the build folder is refused', async () => {
-    await using sandbox = await createGitSandbox({ 'dist/local.txt': 'local', 'external.txt': 'external' });
-
-    const link = join(sandbox.path, 'dist/linked.txt');
-    await symlink('../external.txt', link);
-    expect(() => listBuiltFiles(join(sandbox.path, 'dist'))).toThrow(
-        matchFields<CheckStop>({
-            name: 'CheckStop',
-            status: 'error',
-            message: expect.stringContaining('linked.txt') as string,
+    const buildCommand = buildProgramCommand('fakes/tool');
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['site'], {
+            level: 'all',
+            tables: `[site]\nbuild_command = ${JSON.stringify(buildCommand)}\n`,
         }),
-    );
-    await unlink(link);
-    await symlink('local.txt', link);
-    expect(listBuiltFiles(join(sandbox.path, 'dist'))).toStrictEqual(['linked.txt', 'local.txt']);
-    await mkdir(join(sandbox.path, 'dist/pages'));
-    await symlink('pages', join(sandbox.path, 'dist/linked-pages'));
-    expect(() => listBuiltFiles(join(sandbox.path, 'dist'))).toThrow(
-        matchFields<CheckStop>({
-            name: 'CheckStop',
-            status: 'error',
-            message: expect.stringContaining('linked-pages') as string,
-        }),
-    );
+        'page.md': '# Page\n',
+    });
+    const outside = await captureRejection(readBuiltFiles(sandbox.path, { 'linked.txt': '../external.txt' }));
+    expect(outside).toMatchObject({ name: 'CheckStop', status: 'error' });
+    expect(outside.message).toContain('linked.txt');
+    expect(await readBuiltFiles(sandbox.path, { 'linked.txt': 'local.txt' })).toStrictEqual([
+        'linked.txt',
+        'local.txt',
+    ]);
+    const folder = await captureRejection(readBuiltFiles(sandbox.path, { 'linked-pages': 'pages' }));
+    expect(folder).toMatchObject({ name: 'CheckStop', status: 'error' });
+    expect(folder.message).toContain('linked-pages');
 });
 
 test('build: a failed site build skips every check that reads the build', async () => {

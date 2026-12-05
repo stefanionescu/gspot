@@ -11,7 +11,6 @@ import { fakeNpmTool } from '#tests/setup/cli/tools.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
-import { normalizeFileMode } from '#cli/system/files/bounded.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -126,7 +125,7 @@ export const total = accepted;
     expect(await runSandboxCheck(sandbox.path, 'javascript/tsc')).toStrictEqual([]);
     expect(await readFile(join(sandbox.path, target), 'utf8')).toBe(generated);
     const { mode } = await stat(join(sandbox.path, target));
-    expect(mode & 0o777).toBe(normalizeFileMode({ mode: 0o444 }));
+    expect(mode & 0o777).toBe(0o444);
 });
 
 test('javascript/tsc resolves a types entry from the folder of the tsconfig of a scope', async () => {

@@ -107,6 +107,13 @@ function buildToolCarryover(input: ToolCarryoverInput): CarryoverSection {
     };
 }
 
+function convertRule(value: unknown, { hasSeverity }: { hasSeverity: boolean }): RuleState {
+    const [first, ...rest] = [value].flat();
+    if (hasSeverity) return { on: first !== 0 && first !== 'off', options: rest };
+    if (first === null || first === false) return { on: false, options: [] };
+    return { on: true, options: first === true ? rest : [first, ...rest] };
+}
+
 /**
 Find where gspot writes the config that `{config_file:<name>}` names, for the files of a scope.
 
@@ -119,13 +126,6 @@ export function findConfigTarget(session: Session, scopePath: string, name: stri
     );
     if (named === undefined) throw new Error(`No selected configuration writes the ${name} config.`);
     return getConfigTarget(scopePath, named.config, buildConfigs(session));
-}
-
-export function convertRule(value: unknown, { hasSeverity }: { hasSeverity: boolean }): RuleState {
-    const [first, ...rest] = [value].flat();
-    if (hasSeverity) return { on: first !== 0 && first !== 'off', options: rest };
-    if (first === null || first === false) return { on: false, options: [] };
-    return { on: true, options: first === true ? rest : [first, ...rest] };
 }
 
 /**

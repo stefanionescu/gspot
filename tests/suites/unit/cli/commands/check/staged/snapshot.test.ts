@@ -6,7 +6,6 @@ import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { createFileTree, type TestdirResult } from 'testdirs';
 import { DEPENDENCY_REVISION_NOTE } from '#cli/config/engine.ts';
-import { normalizeFileMode } from '#cli/system/files/bounded.ts';
 import { BROKEN_IF_SCRIPT } from '#tests/config/setup/languages.ts';
 import { fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
@@ -93,6 +92,7 @@ test('a staged check reads index bytes and file modes, converts no line endings,
     runGitStep(sandbox.path, ['add', '-A']);
     await writeFile(join(sandbox.path, 'payload.dat'), Buffer.from([0, 1, 2]));
     await chmod(join(sandbox.path, 'task.sh'), 0o644);
+    const { mode } = await stat(join(sandbox.path, 'task.sh'));
     const result = parseCheckReport(
         await runGspot(sandbox.path, ['check', '--staged', '--only', 'project/index-bytes', '--json', '--verbose']),
     );
@@ -103,7 +103,7 @@ test('a staged check reads index bytes and file modes, converts no line endings,
     );
     expect(await readFile(join(sandbox.path, 'payload.dat'))).toStrictEqual(Buffer.from([0, 1, 2]));
     const attributes = await stat(join(sandbox.path, 'task.sh'));
-    expect(attributes.mode & 0o777).toBe(normalizeFileMode({ mode: 0o644 }));
+    expect(attributes.mode).toBe(mode);
     expect(existsSync(join(sandbox.path, 'created.txt'))).toBe(false);
 });
 

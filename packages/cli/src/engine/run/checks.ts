@@ -146,6 +146,30 @@ async function planAfterFixes(session: CheckSession, options: Run['options']): P
     return { session: fixed, planned: planChecks(fixed, options), codes, fixes };
 }
 
+async function runBuiltInCheck(
+    builtInCheck: BuiltInCheck,
+    session: CheckSession,
+    planned: PlannedCheck,
+    options: CheckRunOptions,
+): Promise<CheckResult> {
+    const started = performance.now();
+    const result = await builtInCheck(session, planned, options);
+    const findings = (Array.isArray(result) ? result : result.findings).map((finding) => ({
+        ...finding,
+        check: planned.check.id,
+        fixable: finding.fixable === true,
+    }));
+    const files = Array.isArray(result) ? undefined : [...new Set(result.files)];
+    return {
+        ...buildBaseResult(planned),
+        findings,
+        ...(files !== undefined && { files, fileCount: files.length }),
+        ...(!Array.isArray(result) && result.notes !== undefined && { reportNotes: result.notes }),
+        status: findings.length > 0 ? 'failed' : 'passed',
+        duration: Math.round(performance.now() - started),
+    };
+}
+
 async function runCheckPlan(session: Session, options: Run['options']): Promise<RunResult> {
     const started = options.started ?? new Date();
     const { selection } = options;
@@ -203,30 +227,6 @@ export function buildCheckSession(
     selection?: RunSelection,
 ): CheckSession {
     return { ...session, generation, selection, limitProcess: pLimit(availableParallelism()) };
-}
-
-export async function runBuiltInCheck(
-    builtInCheck: BuiltInCheck,
-    session: CheckSession,
-    planned: PlannedCheck,
-    options: CheckRunOptions,
-): Promise<CheckResult> {
-    const started = performance.now();
-    const result = await builtInCheck(session, planned, options);
-    const findings = (Array.isArray(result) ? result : result.findings).map((finding) => ({
-        ...finding,
-        check: planned.check.id,
-        fixable: finding.fixable === true,
-    }));
-    const files = Array.isArray(result) ? undefined : [...new Set(result.files)];
-    return {
-        ...buildBaseResult(planned),
-        findings,
-        ...(files !== undefined && { files, fileCount: files.length }),
-        ...(!Array.isArray(result) && result.notes !== undefined && { reportNotes: result.notes }),
-        status: findings.length > 0 ? 'failed' : 'passed',
-        duration: Math.round(performance.now() - started),
-    };
 }
 
 export async function runCheckCode(

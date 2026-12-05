@@ -6,7 +6,6 @@ import { openFiles } from '#cli/system/files/open.ts';
 import type { GspotError } from '#cli/system/errors.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
-import { normalizeFileMode } from '#cli/system/files/bounded.ts';
 import { link, stat, symlink, readFile } from 'node:fs/promises';
 
 test.skipIf(isWindows)(
@@ -68,8 +67,8 @@ test('a refused file replacement keeps the original bytes and reports a filesyst
 test('write and remove keep the file modes of a read-only file and its replacement', async () => {
     await using sandbox = await testdir();
     const root = openFiles(sandbox.path);
-    const previous = { bytes: Buffer.from([0, 255, 10]), mode: normalizeFileMode({ mode: 0o444 }) };
-    const replacement = { bytes: Buffer.from('replacement'), mode: normalizeFileMode({ mode: 0o644 }) };
+    const previous = { bytes: Buffer.from([0, 255, 10]), mode: 0o444 };
+    const replacement = { bytes: Buffer.from('replacement'), mode: 0o666 };
     root.write('config/input', previous);
     expect(root.read('config/input')).toStrictEqual(previous);
     root.write('config/input', replacement);

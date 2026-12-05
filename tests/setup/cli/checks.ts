@@ -2,10 +2,11 @@ import type { Session } from '#cli/types/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
+import { readShippedChecks } from '#cli/manifests/checks.ts';
 import { ROOT_LABEL } from '#tests/config/setup/programs.ts';
-import { CHECK_CODE, selectCheckCode } from '#cli/configurations/registry.ts';
+import { selectCheckCode } from '#cli/configurations/registry.ts';
+import { runCheckCode, buildCheckSession } from '#cli/engine/run/checks.ts';
 import type { Finding, PlannedCheck, RunSelection } from '#cli/types/engine.ts';
-import { runCheckCode, runBuiltInCheck, buildCheckSession } from '#cli/engine/run/checks.ts';
 
 export function planSandboxCheck(
     session: Session,
@@ -49,15 +50,11 @@ export function getBuiltInCheck(
     checkId: string,
     selection?: RunSelection,
 ): (session: Session, planned: PlannedCheck) => Promise<Finding[]> {
-    const check = CHECK_CODE[checkId]?.check;
-    if (check === undefined) throw new Error(`${checkId} has no built-in check.`);
+    const check = readShippedChecks().get(checkId)?.check;
+    const code = check === undefined ? undefined : selectCheckCode(check);
+    if (code?.check === undefined) throw new Error(`${checkId} has no built-in check.`);
     return async (session, planned) => {
-        const result = await runBuiltInCheck(
-            check,
-            buildCheckSession(session, CHECK_GENERATION, selection),
-            planned,
-            {},
-        );
+        const result = await runCheckCode(buildCheckSession(session, CHECK_GENERATION, selection), planned, code, {});
         return [...result.findings];
     };
 }

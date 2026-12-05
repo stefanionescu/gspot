@@ -10,7 +10,6 @@ import { readConfigurations } from '#cli/manifests/read.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
-import { normalizeFileMode } from '#cli/system/files/bounded.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { stat, chmod, readFile, writeFile } from 'node:fs/promises';
@@ -110,7 +109,7 @@ test.each([...ACTIONLINT_EXITS])(
         expect(existsSync(workspace)).toBe(false);
         expect(await readFile(join(sandbox.path, '.github/workflows/caller.yml'), 'utf8')).toBe(workflow);
         const attributes = await stat(join(sandbox.path, '.github/workflows/caller.yml'));
-        expect(attributes.mode & 0o777).toBe(normalizeFileMode({ mode: 0o444 }));
+        expect(attributes.mode & 0o777).toBe(0o444);
         expect(result.findings).toMatchObject(findings);
     },
 );

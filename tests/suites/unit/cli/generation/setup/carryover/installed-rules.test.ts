@@ -1,9 +1,9 @@
 import { test, expect } from 'bun:test';
+import type { RuleTable } from '#cli/types/generation.ts';
 import { planInit } from '#cli/generation/setup/planner.ts';
 import { GSPOT_SCAN, GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { getConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
-import { convertRule } from '#cli/generation/setup/carryover/rules.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { PRINTED_RULE_TOOLS, NOT_COMPARED_MESSAGE } from '#cli/config/generation/setup.ts';
 import { readUserRules, compareInstalledRules } from '#cli/generation/setup/carryover/installed-rules.ts';
@@ -22,16 +22,14 @@ test('scan sorts the ESLint rules of the repository by what gspot runs', async (
         'max-depth': [2, { max: 3 }],
         'no-alert': [0],
     });
-    const user = new Map(
-        Object.entries({
-            eqeqeq: [2, 'always'],
-            semi: [2, 'never'],
-            curly: [0],
-            'max-depth': [2, { max: 9 }],
-            'no-alert': [0],
-            'acme/no-legacy': [2],
-        }).map(([rule, value]) => [rule, convertRule(value, { hasSeverity: true })]),
-    );
+    const user: RuleTable = new Map([
+        ['eqeqeq', { on: true, options: ['always'] }],
+        ['semi', { on: true, options: ['never'] }],
+        ['curly', { on: false, options: [] }],
+        ['max-depth', { on: true, options: [{ max: 9 }] }],
+        ['no-alert', { on: false, options: [] }],
+        ['acme/no-legacy', { on: true, options: [] }],
+    ]);
     const [definition] = PRINTED_RULE_TOOLS;
     const text = `export default [{ rules: ${JSON.stringify(Object.fromEntries(user))} }];\n`;
     const rows = await compareInstalledRules(sandbox.path, [
@@ -58,10 +56,10 @@ test('scan sorts the ESLint rules of the repository by what gspot runs', async (
 test('scan offers no plugin record for a rule of a plugin that gspot loads', async () => {
     await using sandbox = await createGitSandbox({ 'a.js': 'export const a = 1;\n' });
     await writePrinter(sandbox.path, { curly: [2], 'unicorn/no-null': [2] });
-    const user = new Map(
+    const user: RuleTable = new Map(
         ['unicorn/no-array-reduce', 'acme/no-legacy', 'curl/no-legacy'].map((rule) => [
             rule,
-            convertRule([2], { hasSeverity: true }),
+            { on: true, options: [] },
         ]),
     );
     const [definition] = PRINTED_RULE_TOOLS;
@@ -79,7 +77,7 @@ test.each([
     {
         name: 'the tool of gspot',
         printed: undefined,
-        user: new Map([['semi', convertRule([2], { hasSeverity: true })]]),
+        user: new Map([['semi', { on: true, options: [] }]]),
     },
 ])('scan says so when $name cannot print its rules', async ({ printed, user }) => {
     await using sandbox = await createGitSandbox({ 'a.js': 'export const a = 1;\n' });
@@ -94,13 +92,11 @@ test.each([
 test('scan compares only the rules that the config file names, not the rules of its shared configs', async () => {
     await using sandbox = await createGitSandbox({ 'a.js': 'export const a = 1;\n' });
     await writePrinter(sandbox.path, { 'no-const-assign': [2], 'no-constant-binary-expression': [2, {}], semi: [2] });
-    const user = new Map(
-        Object.entries({
-            'no-const-assign': [0],
-            'no-constant-binary-expression': [2],
-            semi: [0],
-        }).map(([rule, value]) => [rule, convertRule(value, { hasSeverity: true })]),
-    );
+    const user: RuleTable = new Map([
+        ['no-const-assign', { on: false, options: [] }],
+        ['no-constant-binary-expression', { on: true, options: [] }],
+        ['semi', { on: false, options: [] }],
+    ]);
     const [definition] = PRINTED_RULE_TOOLS;
     const text = "import shared from 'shared-config';\nexport default [...shared, { rules: { semi: 'off' } }];\n";
     const rows = await compareInstalledRules(sandbox.path, [

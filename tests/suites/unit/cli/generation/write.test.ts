@@ -5,7 +5,7 @@ import { openSession } from '#cli/engine/session.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readFile, writeFile } from 'node:fs/promises';
-import { listStaleFiles } from '#cli/generation/stale.ts';
+import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { readGitSetting } from '#cli/repository/git/run.ts';
 import { listInstallNotes } from '#cli/generation/report.ts';
 import { writeGeneratedFiles } from '#cli/generation/write.ts';
@@ -78,8 +78,8 @@ test('removing css drops its managed stylelint field and keeps authored fields b
         } else expect(written).toBe(source);
     }
     const settled = await openSession(sandbox.path);
-    const output = buildGeneratedFiles(settled);
-    expect(listStaleFiles(settled, output)).toStrictEqual(listStaleLockfiles(settled, output.files));
+    const { files } = buildGeneratedFiles(settled);
+    expect(CHECK_GENERATION.listStaleFiles(settled, {})).toStrictEqual(listStaleLockfiles(settled, files));
 });
 
 test('writing a mise project preserves its lockfile and asks for an install after a changed hook', async () => {

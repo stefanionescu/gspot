@@ -6,7 +6,6 @@ import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { runCommand } from '#tests/setup/system/processes.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
-import { normalizeFileMode } from '#cli/system/files/bounded.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { assertFilesCommitted } from '#cli/generation/setup/conflicts.ts';
@@ -24,10 +23,10 @@ import {
     STYLELINT_REPLACEMENT_CASES,
 } from '#tests/config/generation/setup.ts';
 
-async function assertFileKept(root: string, path: string, previous: string): Promise<void> {
-    expect(await readFile(join(root, path), 'utf8')).toBe(previous);
+async function assertFileKept(root: string, path: string, previous: { text: string; mode: number }): Promise<void> {
+    expect(await readFile(join(root, path), 'utf8')).toBe(previous.text);
     const attributes = await stat(join(root, path));
-    expect(attributes.mode & 0o777).toBe(normalizeFileMode({ mode: 0o640 }));
+    expect(attributes.mode).toBe(previous.mode);
 }
 
 test('init deletes the config files that the selected configurations replace', async () => {
@@ -68,6 +67,7 @@ test('init keeps a linked shared file and the bytes and mode of the file it link
     await createFileTree(sandbox.path, { 'settings/shared.cfg': SHARED_SETUP_CONFIG, 'query.sql': 'SELECT 1;\n' });
     const target = join(sandbox.path, 'settings/shared.cfg');
     await chmod(target, 0o640);
+    const { mode } = await stat(target);
     await symlink('settings/shared.cfg', join(sandbox.path, 'setup.cfg'));
     const { plan } = await applySandboxInit(sandbox.path, { configurations: ['sql'] });
     expect(plan.keep).toStrictEqual([{ path: 'setup.cfg', note: expect.stringContaining('sqlfluff') as string }]);
@@ -75,7 +75,7 @@ test('init keeps a linked shared file and the bytes and mode of the file it link
     expect(await readlink(join(sandbox.path, 'setup.cfg'))).toBe(join('settings', 'shared.cfg'));
     expect(await readFile(target, 'utf8')).toBe(SHARED_SETUP_CONFIG);
     const attributes = await stat(target);
-    expect(attributes.mode & 0o777).toBe(normalizeFileMode({ mode: 0o640 }));
+    expect(attributes.mode).toBe(mode);
     const generated = join(sandbox.path, getManifestTarget('sql', 'sqlfluff.cfg'));
     expect(existsSync(generated)).toBe(true);
 });
@@ -91,9 +91,10 @@ test.each([...REPLACED_PYPROJECT_TABLES])(
             [source.file]: source.text,
         });
         await chmod(join(sandbox.path, path), 0o640);
+        const { mode } = await stat(join(sandbox.path, path));
         const { plan } = await applySandboxInit(sandbox.path, { configurations: [configuration] });
         expect(plan.keep).toStrictEqual([{ path, note: expect.stringContaining(table) as string }]);
-        await assertFileKept(sandbox.path, path, previous);
+        await assertFileKept(sandbox.path, path, { text: previous, mode });
         expect(existsSync(join(sandbox.path, generated))).toBe(true);
     },
 );

@@ -69,11 +69,7 @@ async function checkSiteBuild(session: CheckSession, planned: PlannedCheck): Pro
     ];
 }
 
-export function convertToBuildPath(planned: PlannedCheck, file: string): string {
-    return `${getTable(planned.scope.settings, 'site').build_folder}/${convertToPosixPath(normalize(file))}`;
-}
-
-export function listBuiltFiles(folder: string): string[] {
+function listBuiltFiles(folder: string): string[] {
     const root = realpathSync.native(folder);
     const files = openFiles(root);
     const found: string[] = [];
@@ -88,6 +84,10 @@ export function listBuiltFiles(folder: string): string[] {
         return false;
     });
     return found.toSorted((left, right) => compareText(left, right));
+}
+
+export function convertToBuildPath(planned: PlannedCheck, file: string): string {
+    return `${getTable(planned.scope.settings, 'site').build_folder}/${convertToPosixPath(normalize(file))}`;
 }
 
 /**

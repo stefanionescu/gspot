@@ -8,7 +8,6 @@ import { runChecks } from '#cli/engine/run/checks.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { listFindingRows } from '#tests/setup/cli/commands.ts';
-import { normalizeFileMode } from '#cli/system/files/bounded.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { stat, chmod, readFile, writeFile } from 'node:fs/promises';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
@@ -107,6 +106,7 @@ test('a solution builds referenced projects in a copy and leaves each scope its 
         'app/tsconfig.json': authored,
     });
     await chmod(join(sandbox.path, 'app/tsconfig.json'), 0o640);
+    const { mode } = await stat(join(sandbox.path, 'app/tsconfig.json'));
     await linkInstalledModules(join(sandbox.path, 'node_modules'));
     await applyGeneratedFiles(sandbox.path);
     const failed = await runChecks(await openSession(sandbox.path), buildRunOptions({ only: ['typescript/tsc'] }));
@@ -121,7 +121,7 @@ test('a solution builds referenced projects in a copy and leaves each scope its 
     expect(existsSync(join(sandbox.path, 'app/tsconfig.tsbuildinfo'))).toBe(false);
     expect(await readFile(join(sandbox.path, 'app/tsconfig.json'), 'utf8')).toBe(authored);
     const attributes = await stat(join(sandbox.path, 'app/tsconfig.json'));
-    expect(attributes.mode & 0o777).toBe(normalizeFileMode({ mode: 0o640 }));
+    expect(attributes.mode).toBe(mode);
     expect(await readFile(join(sandbox.path, 'config/base.json'), 'utf8')).toBe(baseConfig);
     await writeFile(join(sandbox.path, 'app/src/main.ts'), mainSource.replace('"wrong"', '8080'));
     const remaining = await runChecks(await openSession(sandbox.path), buildRunOptions({ only: ['typescript/tsc'] }));
