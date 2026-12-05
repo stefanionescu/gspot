@@ -22,7 +22,7 @@ The scan shows the plan for level `basic`. Level `all` also replaces the configs
 `.commitlintrc.json`.
 
 To start from another repository's `gspot.toml`, follow
-[Copy settings](/start/copy-settings/). It also copies `hooks.enabled` and `rule_files.enabled`.
+[Copy settings](/start/copy-settings/).
 
 ## Read the plan
 
@@ -42,9 +42,9 @@ To start from another repository's `gspot.toml`, follow
 ## Formatting that init carries over
 
 `gspot init` copies the options of these formatters into the `[format]` table of `gspot.toml`. `what init carries` marks
-an option that init cannot copy as dropped, and the format check then expects the format that gspot writes. A `format`
-script that calls another formatter stays in place, and the plan lists it, because the two formatters can disagree on
-the same file.
+an option that init cannot copy as dropped, such as the Prettier option `quoteProps` or the Ruff quote style `preserve`,
+and the format check then expects the format that gspot writes. A `format` script that calls another formatter stays in
+place, and the plan lists it, because the two formatters can disagree on the same file.
 
 - Prettier: the indent style, indent width, line width, quotes, semicolons, trailing commas, `bracketSpacing`,
   `arrowParens`, and `proseWrap`, from a JSON, YAML, or TOML file, the `prettier` key of `package.json`, or a JavaScript
@@ -56,8 +56,7 @@ the same file.
 
 `gspot init` reads Prettier settings in the root folder and in each scope. To read a JavaScript or TypeScript config, it
 loads the file the way Prettier does, so the code in that file runs. When the file fails to load, the plan says so, and
-you set `format.indent_width` and `format.print_width` yourself. `gspot.toml` has no setting for some Prettier options,
-such as `quoteProps`, and cannot hold some values, such as the Ruff quote style `preserve`, so init drops them.
+you set `format.indent_width` and `format.print_width` yourself.
 
 In a repository that has code, gspot fills in each width or quote style that no config sets, with the Prettier defaults:
 2 spaces, 80 columns, and double quotes. Python files get the Ruff defaults through a `[[format.override]]` record: 4
@@ -81,15 +80,15 @@ it.
 gspot compares each lint rule in your configs, with its options, to the rules that gspot runs. `what init carries` prints
 one row for each replaced config, and sorts the rules of that config into these groups:
 
-| Group                                 | Meaning                                                                                                                                                                                                                                           | What you do                                                             |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| covered                               | gspot runs the rule the same way.                                                                                                                                                                                                                 | Nothing.                                                                |
-| carried over                          | For Ruff, markdownlint, and commitlint, init wrote the rule into `gspot.toml`. An entry `ignore <rule>` is a rule that you turned off or gave a weaker limit, and init wrote an `[[ignore]]` record with the reason "Carried over from `<file>`." | Nothing. When you know the real reason, write it in place of that one.  |
-| other options, to set after init      | For ESLint and Stylelint, gspot runs the rule with options other than yours.                                                                                                                                                                      | To keep your options, set them in `tools.<tool>.rules`.                 |
-| needs a reason                        | For ESLint and Stylelint, `gspot scan` found a rule that you turned off or gave a weaker limit, and the row names a `gspot ignore` command with the reason "Carried over from `<file>`."                                                          | Fix the findings, or run the `gspot ignore` command that the row names. |
-| keep with a plugin record             | The rule comes from a plugin that gspot does not install. `gspot init` never writes such a record, because a plugin is code that runs in every check.                                                                                             | Add a [plugin record](/configure/lint-rules/#plugins).                  |
-| keep with a command check of your own | gspot does not run the rule, and no plugin record can add it.                                                                                                                                                                                     | Keep it with a [command check](/configure/command-checks/).             |
-| dropped                               | `gspot.toml` has no setting for it.                                                                                                                                                                                                               | Decide whether you still need it.                                       |
+| Group                                 | Meaning                                                                                                                                                                                                                                           | What you do                                                                                                                  |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| covered                               | gspot runs the rule the same way.                                                                                                                                                                                                                 | Nothing.                                                                                                                     |
+| carried over                          | For Ruff, markdownlint, and commitlint, init wrote the rule into `gspot.toml`. An entry `ignore <rule>` is a rule that you turned off or gave a weaker limit, and init wrote an `[[ignore]]` record with the reason "Carried over from `<file>`." | Nothing. When you know the real reason, write it in place of that one.                                                       |
+| other options, to set after init      | For ESLint and Stylelint, gspot runs the rule with options other than yours.                                                                                                                                                                      | To keep your options, set them in `tools.<tool>.rules`.                                                                      |
+| needs a reason                        | For ESLint and Stylelint, `gspot scan` found a rule that you turned off or gave a weaker limit.                                                                                                                                                   | Fix the findings, or run the `gspot ignore` command that the row names, which gives the reason "Carried over from `<file>`." |
+| keep with a plugin record             | The rule comes from a plugin that gspot does not install. `gspot init` never writes such a record, because a plugin is code that runs in every check.                                                                                             | Add a [plugin record](/configure/lint-rules/#plugins).                                                                       |
+| keep with a command check of your own | gspot does not run the rule, and no plugin record can add it.                                                                                                                                                                                     | Keep it with a [command check](/configure/command-checks/).                                                                  |
+| dropped                               | `gspot.toml` has no setting for it.                                                                                                                                                                                                               | Decide whether you still need it.                                                                                            |
 
 `gspot init` compares the rules of three tools itself. Your ESLint and Stylelint rules need the plugins that
 `gspot install` adds, and init makes its plan before it installs them, so only `gspot scan` compares those:

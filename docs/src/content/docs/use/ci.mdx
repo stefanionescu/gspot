@@ -3,15 +3,14 @@ title: CI
 ---
 
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
-import { getRequired, CLI_REFERENCE } from '@gspothq/cli/reference';
+import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import { CI_BASE_ROWS } from '#docs/config/reference.ts';
 
 gspot runs in CI in one of two ways:
 
 - Run gspot in your own pipeline when your repository has one, or when the checks need secrets, services, private
   packages, or other triggers.
-- Let gspot write the workflow when a GitHub or GitLab repository has no pipeline. It runs the checks on each pull
-  request and on each push to the default branch.
+- Let gspot write the workflow when a GitHub or GitLab repository has no pipeline.
 
 A pull request that changes `gspot.toml` or a file in `.gspot/` checks every file, so start running gspot in CI after
 you fix or ignore the old findings.
@@ -34,14 +33,12 @@ does, as [Add gspot](/start/install/#add-gspot) shows:
     ))}
 </Tabs>
 
-When you add gspot with mise, the steps start with `gspot install`. Otherwise, the first command installs the
-dependencies from the committed lockfile. Yarn Classic installs with <code>{CLI_REFERENCE.yarnClassicInstall}</code>.
-`git diff --exit-code` fails when `gspot install` changed a file, such as an out-of-date lockfile in `.gspot/`. The
-comparison leaves out `.cache/`, where the GitLab job below keeps its caches.
+Yarn Classic installs with <code>{CLI_REFERENCE.yarnClassicInstall}</code>. `git diff --exit-code` fails when
+`gspot install` changed a file, such as an out-of-date lockfile in `.gspot/`. The comparison leaves out `.cache/`, where
+the GitLab job below keeps its caches.
 
-The last two commands split the checks. The first runs every check except the tests, against the base. The second runs
-each test suite in full, as [What the job checks](#what-the-job-checks) explains. Write the test checks of your
-configurations in place of <code>{CLI_REFERENCE.ci.exampleTestChecks.join(',')}</code>, with commas between them. When
+Write the test checks of your configurations in place of <code>{CLI_REFERENCE.ci.exampleTestChecks.join(',')}</code>,
+with commas between them, so that each suite runs in full, as [What the job checks](#what-the-job-checks) explains. When
 you use no test runner, drop `--skip` and the last command.
 
 <code>{`$${CLI_REFERENCE.ci.baseVariable}`}</code> names the revision to compare with, so that gspot checks only the
@@ -55,54 +52,20 @@ changed files, and it follows the rules of [What the job checks](#what-the-job-c
         </tr>
     </thead>
     <tbody>
-        {CI_BASE_ROWS.map(({ label, base }) => (
+        {CI_BASE_ROWS.map(({ label, href, base }) => (
             <tr>
-                <td>{label}</td>
+                <td>{href === undefined ? label : <a href={href}>{label}</a>}</td>
                 <td>
                     <code>{base}</code>
                 </td>
             </tr>
         ))}
-        <tr>
-            <td>
-                <a href="https://support.atlassian.com/bitbucket-cloud/docs/variables-and-secrets/">Bitbucket Pipelines</a>
-            </td>
-            <td>
-                <code>$BITBUCKET_PR_DESTINATION_COMMIT</code>
-            </td>
-        </tr>
-        <tr>
-            <td>
-                <a href="https://learn.microsoft.com/en-us/azure/devops/pipelines/build/variables">Azure Pipelines</a>
-            </td>
-            <td>
-                <code>{'origin/${SYSTEM_PULLREQUEST_TARGETBRANCH#refs/heads/}'}</code>
-            </td>
-        </tr>
-        <tr>
-            <td>
-                <a href="https://www.jenkins.io/doc/book/pipeline/multibranch/">Jenkins</a>
-            </td>
-            <td>
-                <code>origin/$CHANGE_TARGET</code>
-            </td>
-        </tr>
-        <tr>
-            <td>Any other provider, such as CircleCI</td>
-            <td>
-                <code>{'$(git merge-base origin/<default-branch> HEAD)'}</code>
-            </td>
-        </tr>
     </tbody>
 </table>
 
-A GitHub expression goes through the `env` of the step, as the `run-expression` rule of `github-actions/workflow-shape`
-asks, because GitHub expands an expression in `run:` before the shell runs it.
-
 ### Files to copy
 
-On GitHub, this workflow runs the steps on each pull request, in the merge queue, and on each push to the default
-branch. It installs mise and the tools that `mise.toml` pins, so pin Node.js and your package manager there.
+Both files below install the tools that `mise.toml` pins, so pin Node.js and your package manager there. For GitHub:
 
 <Tabs syncKey="package-manager">
     {CLI_REFERENCE.ci.pipelines.map(({ label, github }) => (
@@ -112,13 +75,10 @@ branch. It installs mise and the tools that `mise.toml` pins, so pin Node.js and
     ))}
 </Tabs>
 
-On GitHub, gspot also checks the workflow you write. In the commit that adds it, run `gspot add github-actions` and
-`gspot install`, and commit the files they write. Until then, `gspot/detected-configurations` reports <code>{getRequired(new Map(CLI_REFERENCE.configurations.map(({ name, detection }) => [name, detection])), 'github-actions', 'configuration')}</code>
-and names the same command.
+On GitHub, gspot also checks the workflow you write, so run `gspot add github-actions` and `gspot install` in the commit
+that adds it.
 
-On GitLab, add this job to your `.gitlab-ci.yml`. It runs in merge request pipelines and in pipelines of the default
-branch, in an image that holds mise. It installs the tools that `mise.toml` pins, so pin Node.js and your package manager
-there. Then it sets the base and runs the steps.
+For GitLab, add this job to your `.gitlab-ci.yml`:
 
 <Tabs syncKey="package-manager">
     {CLI_REFERENCE.ci.pipelines.map(({ label, gitlab }) => (
@@ -144,9 +104,6 @@ To cache downloads and installed tools, but no credentials, build the cache key 
 `.gspot/` that pin the tools, and your lockfiles.
 
 ## Let gspot write the workflow
-
-For a GitHub or GitLab repository with no pipeline, gspot writes one workflow file beside your other workflows. The job
-that gspot writes passes no secret to the install step and starts no service container.
 
 ### Turn CI on
 
@@ -191,14 +148,10 @@ The lint job runs `gspot check --base` with the base of the pull request or merg
 it checks what changed after that commit. It leaves out the manual checks and the tests.
 
 An empty base, the all-zero hash of a branch's first push, or a full hash that the clone lacks checks every file, and
-the report says why. A base that shares no commit with `HEAD` checks every file too. These runs skip `gspot/weakenings`,
-because they have no base to compare `gspot.toml` with. Any other base that Git cannot find stops the run with exit
-code 2. In a shallow clone, the note that says gspot checked every file and the message of exit code 2 also say how to
-fetch the history.
+the report says why. A base that shares no commit with `HEAD` checks every file too. Any other base that Git cannot find
+stops the run with exit code 2.
 
-The tests job runs `gspot check --only` with the test checks and no base, so each suite runs in full on every event. A
-test reads templates, fixtures, and lockfiles that a list of changed files cannot tie to it. On GitLab, the one job runs
-`gspot check --base` with `--skip` and the test checks, then `gspot check --only` with them.
+The tests job runs `gspot check --only` with the test checks and no base, so each suite runs in full on every event.
 
 The job fails when `gspot install` changes a file in the clone, such as a generated file that someone edited by hand, or
 a lockfile that is missing or out of date. To fix the job, run `gspot install` on your machine and commit the changed
@@ -248,14 +201,13 @@ Before `gspot install`, the job installs the dependencies from the lockfiles of 
 </table>
 
 Each command fails when the lockfile does not match its project. A Next.js scope then runs `next typegen` with the
-package manager that installed it, so that the lint rules that read types find the route types. That install comes from a
-JavaScript lockfile in the scope, or else from the nearest scope above it with one, when the workspace there lists the
-scope. Without such an install, the scope skips `next typegen`.
+package manager that installed it, so that the lint rules that read types find the route types. Without an install of
+the scope, from its own lockfile or from a workspace above it that lists it, the scope skips `next typegen`.
 
-The job runs gspot and these commands with the Node.js version that your root mise files pin, so CI runs the version
-that your machine runs. These are the mise files at the root of your repository, such as `mise.toml` and
-`.config/mise.toml`, without `mise.local.toml` and `.mise.local.toml`, which CI never has. When none of them pins
-Node.js, the job uses the version that gspot runs its own tests on.
+The job runs gspot and these commands with the Node.js version that the mise files at the root of your repository pin,
+such as `mise.toml` and `.config/mise.toml`. CI then runs the version that your machine runs. The job leaves out
+`mise.local.toml` and `.mise.local.toml`, which CI does not have. When none of them pins Node.js, gspot chooses the
+version and writes it into the workflow, so pin Node.js to choose it yourself.
 
 The job runs `gspot check` under `mise exec`, so a `[[command_check]]` reads the variables that the `[env]` table of your
 mise config sets.

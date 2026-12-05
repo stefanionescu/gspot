@@ -57,8 +57,9 @@ repository that added its remote later, run `git remote set-head origin --auto` 
 first push to an empty remote, run `gspot check --only push`, because the remote has no `HEAD` yet.
 
 `--only` and `--skip` take several check IDs: separate them with commas, or repeat the option. A path after `--only` is a
-file to check, not another check. `--only` can also run a check that your [level](/start/concepts/#levels) turns off, with
-a note, because the check still needs its tools and settings.
+file to check, not another check. `--only` also runs a check that your [level](/start/concepts/#levels) turns off, and a
+note says that the hooks skip it at that level. When such a check ends `missing` or `error`, the note says instead that
+`gspot install` leaves out its files at your level, and to run `gspot set level all`.
 
 `--only` chooses the checks, and the other options still choose the files. With `--base`, a check that you name runs
 only when a file that it reads changed, so `gspot check --base origin/main --only vitest/tests` can skip the tests. To

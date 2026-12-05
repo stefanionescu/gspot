@@ -5,9 +5,8 @@ configurations: [sql, postgres]
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
-gspot lints SQL files with SQLFluff, and installs SQLFluff itself, so your project needs no Python packages. Each
-SQLFluff run uses as many processes as gspot runs tools at once, and at most one process per file. The `postgres`
-configuration adds checks of your migrations and of the tables, policies, and functions that they define:
+gspot lints SQL files with SQLFluff, and installs SQLFluff itself, so your project needs no Python packages. The
+`postgres` configuration adds checks of your migrations and of the tables, policies, and functions that they define:
 
 <ChecksTable />
 
@@ -23,31 +22,10 @@ gspot set sql.dialect postgres
 The [`postgres` configuration](/reference/configurations/postgres/) sets it for you. SQLFluff reads each file as plain SQL,
 and does not expand Jinja or other templates.
 
-SQLFluff reads a function body between `$$` quotes as one string. Under the `postgres` dialect, gspot also gives it
-the SQL inside each body: every statement and every expression. An expression is the condition of an `IF`, the value
-of an assignment, or an argument of a `RAISE`. It reports their findings at their line and column in the file. In a body,
-gspot skips the rules about indentation, blank lines, and references, because PL/pgSQL sets the indent and its
-variables look like unknown columns. The SQLFluff fixer leaves a body unchanged, so fix those findings by hand.
-
-`sql/keywords` checks what SQLFluff does not read, and `gspot check --fix` writes each of them:
-
-- The keywords of PL/pgSQL, such as `BEGIN`, `IF`, `INTO`, `PERFORM`, and `RETURN`, and the built-in types of a
-  `DECLARE` section, stand in upper case.
-- `ANY`, `ALL`, `SOME`, `EXISTS`, `NOT`, and `DISTINCT` before a bracket stand in upper case with one space before the
-  bracket, and `ARRAY` with none. SQLFluff reads them as function calls there.
-- `NEW`, `OLD`, `FOUND`, `SQLERRM`, `SQLSTATE`, and the `TG_` names of a trigger function stand in upper case, as the
-  Postgres manual writes them, or in lower case. gspot reports a mix such as `New`.
-
-gspot drops the SQLFluff findings that misread valid Postgres:
-
-- `ST05` skips a `LATERAL` subquery that reads a row of its statement, which a common table expression cannot replace.
-- SQLFluff cannot parse `ROWS FROM`, so gspot drops the findings that it anchors on that clause.
-- A branch after `UNION`, `INTERSECT`, or `EXCEPT`, and the `SELECT` of an `INSERT`, take their column names from
-  elsewhere, so they need no column aliases.
-- In a body, a query that fills scalar variables or the function result, such as `SELECT ... INTO` or `RETURN QUERY`,
-  needs no column names. A query that fills a `RECORD` keeps those rules, because the record takes their names.
-- The gap where gspot blanks an `INTO` target draws no spacing finding.
-- A type behind a schema, such as `accounts.cards`, is the name of your type and stays lower case.
+Under the `postgres` dialect, gspot also gives SQLFluff the statements and expressions inside each function body between
+`$$` quotes, which SQLFluff alone reads as one string. In a body, gspot skips the rules about indentation, blank lines,
+and references, because PL/pgSQL sets the indent and its variables look like unknown columns. The SQLFluff fixer leaves
+a body unchanged, so fix those findings by hand.
 
 When one folder holds another dialect, such as SQLite migrations beside a Postgres database, set the dialect in the
 [scope](/configure/monorepos/#settings-in-a-scope) of that folder:
@@ -58,8 +36,8 @@ path = "d1"
 sql.dialect = "sqlite"
 ```
 
-`naming/identifiers` reads SQL names with a Postgres parser. Under a dialect other than `postgres`, which includes
-the default dialect, it checks the files that this parser can read, and reports no `syntax` finding for the others.
+`naming/identifiers` reads SQL names with a Postgres parser. Under any dialect but `postgres`, the default included, it
+checks the files that this parser can read, and reports no `syntax` finding for the others.
 
 ## Style
 
@@ -85,23 +63,15 @@ The `postgres` configuration reads the functions that your migrations define. At
   trigger runs it or a grant exposes it. A call such as `.rpc('get_profile')` in your app code counts as a place.
 - `postgres/function-shape` reports PL/pgSQL that hides what it does, such as a variable that only carries a value to
   `RETURN`. It also reports a parameter that nothing reads, and a `WHEN OTHERS` handler that drops the error.
-- `postgres/function-shape` also reports a body between single quotes, because gspot and SQLFluff read only a body
-  between `$$` quotes.
-- `postgres/function-declarations` reports a function without `SET search_path` or a volatility. It also reports a
-  search_path that names a schema other than `pg_catalog` and `pg_temp`, such as `SET search_path = public`.
+- `postgres/function-declarations` reports a function without `SET search_path` or a volatility.
 
-At every level, `postgres/definer-search-path` reports a `SECURITY DEFINER` function whose search_path is missing,
-comes `FROM CURRENT`, or names `public` or `"$user"`. `postgres/dynamic-sql` reports an `EXECUTE` that builds SQL by
-joining text, and `postgres/grants`
+At every level, `postgres/dynamic-sql` reports an `EXECUTE` that builds SQL by joining text, and `postgres/grants`
 reports a `SECURITY DEFINER` function that `PUBLIC` can run and an `EXECUTE` grant on a trigger function. At level
 `all`, `postgres/grants` also reports every other function that `PUBLIC` can run, so each function revokes `EXECUTE`
 from `PUBLIC`.
 
-A procedure takes no volatility. A procedure that commits or rolls back takes no `SET` clause, because Postgres refuses
-transaction control beside one. A SQL function that the planner inlines takes no `SET` clause either, because the
-clause stops the inlining, so qualify every name in it instead.
-A function with a SQL-standard body, `BEGIN ATOMIC ... END` or `RETURN`, needs no
-`SET search_path`, because Postgres resolves its names when it creates the function.
+A procedure that commits or rolls back, and a SQL function that the planner inlines, take no `SET` clause, so qualify
+every name in them.
 
 The `limits.sql` settings change these limits. Raising a size limit, or lowering `limits.sql.trivial_function_lines`,
 needs a reason:
@@ -110,42 +80,24 @@ needs a reason:
 gspot set limits.sql.max_function_lines 120 --reason "The billing function keeps its steps in one transaction."
 ```
 
-The size, trivial, and shape checks skip a function whose last definition sits in a migration at or before
-[`postgres.frozen_through`](#migration-history). The other function checks read every migration, because a new
-migration fixes what they report, with `ALTER FUNCTION`, `REVOKE`, or `CREATE OR REPLACE FUNCTION`.
-
 ## Migration history
 
-A database that ran a migration keeps what the migration made, and never runs it again. `postgres/edited-migrations`
-compares each migration of the base revision with its file, and reports `frozen` when a change edits, renames, or
-deletes it. Write each change as a new migration instead. The check leaves the down section of a migration and each
-`.down.sql` file alone. A rollback runs the down part as it stands, and an edit is how a broken rollback gets fixed.
+`postgres/edited-migrations` leaves the down section of a migration and each `.down.sql` file alone, because a rollback
+runs them as they stand, so you fix a broken rollback by editing it.
 
-`postgres/migration-order` reports a migration without a version, two migrations with one version, and a new migration
-that sorts before a committed one.
-
-`postgres.frozen_through` names the last migration version that has run on every database: `none`, `all`, or a
-version. Once a database keeps the migrations it ran, set it to the newest version that every database has run:
+Once a database keeps the migrations it ran, set `postgres.frozen_through` to the newest version that every database has
+run:
 
 ```shell
 gspot set postgres.frozen_through 20240601120000
 ```
 
 A check skips the migrations at or before that version when only an edit of their text, or a rewrite of shipped code
-for style, fixes what it reports:
+for style, fixes what it reports. [`postgres.frozen_through`](/reference/gspot-toml/#postgres.frozen_through) says which
+checks skip them.
 
-- Squawk, the `drift-guard` rule of `postgres/edited-migrations`, and the `grant-all` rule of `postgres/grants`.
-- `postgres/policy-names`, `postgres/sections`, `postgres/grant-order`, `postgres/statement-layout`,
-  `postgres/list-layout`, and `postgres/comment-layout`.
-- `postgres/function-size`, `postgres/function-shape`, and `postgres/trivial-functions`, for a function whose last
-  definition sits in one of those migrations.
-
-The other checks read every migration. The `frozen` rule and `postgres/migration-order` guard the history itself.
-`postgres/foreign-key-indexes`, `postgres/definer-search-path`, `postgres/function-declarations`,
-`postgres/dynamic-sql`, the other rules of `postgres/grants`, and `postgres/row-level-security` report what a new
-migration fixes. `postgres/row-level-security` judges the policies that hold once every migration has run. An
-`ALTER POLICY` in a new migration fixes a finding in an older one. A policy finding points at the statement that last
-set the part of the policy that its rule reads.
+The other checks read every migration, because a new migration fixes what they report, such as with `ALTER FUNCTION`,
+`REVOKE`, `CREATE OR REPLACE FUNCTION`, or `ALTER POLICY`.
 
 ## Migration layout
 
@@ -159,7 +111,7 @@ reads the banners that open its sections:
 ```
 
 A banner line is `--`, a space, and 76 `=`. The title names a section, and `: <topic>` after it splits a section into
-topics that sit next to each other. A title in another case, such as `tables`, draws a finding that names the title to write. The sections keep this order, and a migration leaves out the ones it does not need:
+topics that sit next to each other. The sections keep this order, and a migration leaves out the ones it does not need:
 
 1. Extensions, Schema, Roles, then Types.
 2. Check functions, then Tables. Check functions holds only the functions that a table of the migration calls in a
@@ -171,9 +123,7 @@ topics that sit next to each other. A title in another case, such as `tables`, d
 
 Each statement sits in the section of its kind, and only `SET` statements come before the first banner. A migration
 never alters a table that it creates, except to turn on row level security, and Row Level Security turns it on for
-every table before the first policy. Row Level Security sorts each run of the `ALTER TABLE` lines of row level security
-by length, shortest first. `ENABLE`, `DISABLE`, `FORCE`, and `NO FORCE` lines each form their own runs. A blank line or
-a comment ends a run.
+every table before the first policy.
 
 `postgres/grant-order` orders the Grants section as schema grants, table grants, function revokes, then function
 grants. It also checks privileges in the order `SELECT`, `INSERT`, `UPDATE`, `DELETE`, granted columns in the order of
@@ -186,42 +136,10 @@ their table, and each run of revokes or grants by length, shortest first. A blan
 The action is `read`, `insert`, `update`, `delete`, or `manage` for `FOR ALL`, and `user` may stand for the
 `authenticated` role.
 
-`postgres/statement-layout` lays out the statements that SQLFluff leaves alone:
-
-- A trigger puts each clause on its own line, flush left, and a policy does too, with `FOR` and `TO` on one line.
-- A grant or a revoke names one object. It stands on one line when it fits `format.print_width`, and otherwise each
-  privilege starts its own line, with `ON` and the roles on the last line.
-- A `CHECK` stands on one line when it fits, and otherwise puts each condition on its own line with `AND` or `OR` first.
-  The `AND` of a `BETWEEN`, and each `AND` or `OR` inside a `CASE`, stay in their condition.
-- The `VALUES` of an `INSERT` start their own line, with one row per line, flush left.
-- A trigger, a policy, or a grant that holds a comment keeps its layout, and `statement-comment` reports the comment,
-  which belongs above the statement.
-
-```sql
-CREATE TRIGGER trg_items_touch
-BEFORE UPDATE ON app.items
-FOR EACH ROW
-EXECUTE FUNCTION app.touch();
-
-CREATE POLICY reader_can_read_items ON app.items
-FOR SELECT TO reader
-USING (app.is_visible(owner_id));
-```
-
-`postgres/comment-layout` refills a comment line past `postgres.comment_width`, or past `format.print_width` without
-that setting. It puts one space after `--`, and deletes a bare `--` line inside a comment block. Outside function
-bodies, it puts a blank line before a comment that follows a line of code. A comment inside a statement, as between
-the columns of a table, takes none. A `--` line
-inside a string, such as the text of `COMMENT ON` or a string of a function body, is no comment and stays as it is:
-
-```shell
-gspot set postgres.comment_width 120
-```
-
 `gspot check --fix` sorts the runs of revokes, grants, and the `ALTER TABLE` lines of row level security, lays out the
 lists, statements, and comments, and splits a grant on several objects. It writes a migration only when its statements
-stay the same, and it keeps the CRLF line ends of a file that has them. The other layout rules only report, because
-moving a statement to another section can leave behind the comment that explains it.
+stay the same. The other layout rules only report, because moving a statement to another section can leave behind the
+comment that explains it.
 
 ## Old settings and ignores
 

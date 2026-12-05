@@ -41,6 +41,18 @@ const GITLAB_BASE_LABELS = [
 export const CI_BASE_ROWS = [
     ...GITHUB_BASE_LABELS.map(([event, label]) => ({ label, base: `\${{ ${CLI_REFERENCE.ci.bases.github[event]} }}` })),
     ...GITLAB_BASE_LABELS.map(([event, label]) => ({ label, base: `$${CLI_REFERENCE.ci.bases.gitlab[event]}` })),
+    {
+        label: 'Bitbucket Pipelines',
+        href: 'https://support.atlassian.com/bitbucket-cloud/docs/variables-and-secrets/',
+        base: '$BITBUCKET_PR_DESTINATION_COMMIT',
+    },
+    {
+        label: 'Azure Pipelines',
+        href: 'https://learn.microsoft.com/en-us/azure/devops/pipelines/build/variables',
+        base: `origin/\${SYSTEM_PULLREQUEST_TARGETBRANCH#refs/heads/}`,
+    },
+    { label: 'Jenkins', href: 'https://www.jenkins.io/doc/book/pipeline/multibranch/', base: 'origin/$CHANGE_TARGET' },
+    { label: 'Any other provider, such as CircleCI', base: '$(git merge-base origin/<default-branch> HEAD)' },
 ];
 
 // command pages

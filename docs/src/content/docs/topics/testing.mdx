@@ -9,8 +9,7 @@ gspot runs your tests as a check before each push:
 
 <ChecksTable />
 
-The check fails when a test fails, or when the coverage falls below its minimum. For a test runner that gspot has no
-configuration for, write a [command check](/configure/command-checks/).
+For a test runner that gspot has no configuration for, write a [command check](/configure/command-checks/).
 
 | Runner | Check          | Coverage minimums                      | Install in your project                                    |
 | ------ | -------------- | -------------------------------------- | ---------------------------------------------------------- |
@@ -24,8 +23,7 @@ When gspot does not detect your runner, run `gspot add <runner>`, such as `gspot
 ## What starts the tests
 
 A push that changes any file of a scope runs the whole suite of that scope, because a test reads templates, fixtures,
-and lockfiles too. In CI, the tests job runs every suite in full, as [CI](/use/ci/#what-the-job-checks) shows. To keep a
-folder that no test reads from starting the suite, ignore its paths for the check:
+and lockfiles too. To keep a folder that no test reads from starting the suite, ignore its paths for the check:
 
 ```shell
 gspot ignore vitest/tests --paths "docs/**" --reason "No test reads the docs."
@@ -58,9 +56,10 @@ retries tests, such as `vitest --retry` or `pytest --reruns`, and a step that us
 
 ## pytest
 
-Install pytest in the `.venv` of your project. An unregistered marker or an unknown pytest setting fails the check, and
-the check skips a scope without test files. The coverage settings that gspot writes leave out the files of
-[`test_files`](#test-files), and your own coverage settings take their place when the project has them.
+Install pytest in the Python environment that your shell activated, or otherwise in the `.venv` of your project. An
+unregistered marker or an unknown pytest setting fails the check, and the check skips a scope without test files. The
+coverage settings that gspot writes leave out the files of [`test_files`](#test-files), and your own coverage settings
+take their place when the project has them.
 
 ## Test files
 

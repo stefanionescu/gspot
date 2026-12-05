@@ -16,8 +16,9 @@ To limit which module may import which, see [Import rules](/configure/import-rul
 ## Before you start
 
 In a repository without a `package.json`, install gspot with mise, as the [Quickstart](/start/quickstart/) shows.
-basedpyright and pytest read the `.venv` of the project, so manage the project with uv, and run `uv sync` before
-`gspot init` and again after each new clone.
+basedpyright, deptry, and pytest read the Python environment that your shell activated, such as one from Poetry or
+conda, and otherwise the `.venv` of the project. With uv, run `uv sync` before `gspot init` and again after each new
+clone.
 
 If you add `uv.lock` after `gspot init`, run `gspot install` so that basedpyright finds `.venv`. gspot runs Ruff and its
 other Python tools on its own Python, so they work whatever Python version your project uses.

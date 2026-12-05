@@ -50,8 +50,7 @@ finding.
 
 After you write the first rule, run `gspot install`, because JavaScript and TypeScript import rules need an ESLint
 plugin that it adds. Until you run it, `javascript/eslint` reports `missing`, or at level `all`, runs without the import
-rules. After a later edit of the rules, `gspot check --fix` rewrites the generated ESLint config. `gspot install`
-rewrites it too, then installs the tools.
+rules. After a later edit of the rules, run `gspot check --fix` to rewrite the generated ESLint config.
 
 An edit that lets more imports through needs a reason. `gspot/weakenings` reports a rule that owns a file and goes
 away, a rule that gains a path or may import more rules, and a folder that leaves `javascript.import_boundaries`.

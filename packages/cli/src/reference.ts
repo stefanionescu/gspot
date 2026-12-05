@@ -33,7 +33,6 @@ import { formatDetectedConfiguration } from '#cli/configurations/general/gspot/c
 
 // The docs site imports the CLI only through this file. package.json names it in `exports` under the condition
 // `gspot-source`, which only this repository sets, because the published package holds no source.
-export { getRequired } from '#cli/system/maps.ts';
 export { compareText } from '#cli/system/text/order.ts';
 export { formatNameList } from '#cli/system/text/messages.ts';
 export { MISE_RELEASE_HOSTS } from '#cli/config/tools/mise.ts';
@@ -89,7 +88,7 @@ function buildConfigurationsReference(shipped: Configuration[]): ConfigurationRe
 
 /**
 List the fields of a JSON object from its schema, each with the fields of the object or the list of objects that it
-holds. A field of a union of objects appears once, with the description of the first object that holds it. A field is
+holds. A field of a union of objects appears once, with its description in the first object that holds it. A field is
 optional when its schema is, or when an object of the union lacks it.
 */
 function listJsonFields(schema: z.ZodType): JsonField[] {

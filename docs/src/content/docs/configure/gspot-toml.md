@@ -41,8 +41,7 @@ a `.sh` file, a GitHub Actions workflow, or a `vitest` dependency. The finding n
 gspot.toml:1  detected-configuration  No check reads bash (1 .sh file). Run gspot add bash, or gspot remove bash --reason "<why>".
 ```
 
-Run that `gspot add` command, then `gspot install`. The check does not suggest a configuration in
-`removed_configurations`.
+Run that `gspot add` command, then `gspot install`.
 
 When you delete all the files of a configuration, gspot skips its checks, and the configuration, its settings, its
 ignores, and its command checks stay in `gspot.toml`.
@@ -105,8 +104,7 @@ max_function_lines = { value = 80, reason = "The parser is one state machine." }
 A change with a reason prints as a note, and a change without one fails the check. The check compares `gspot.toml` with
 its version before your change: where the pushed commits start, the revision that `--base` names, or the last commit.
 When that version does not fit the schema, as after an upgrade, the check reads it without the keys that the schema
-refuses. When it still does not fit, the check compares with the shipped defaults. Only CI or a run by hand reports the
-change when the hooks are off.
+refuses. When it still does not fit, the check compares with the shipped defaults.
 
 When `gspot.toml` has no version before your change, the check has nothing to compare and reports a skip. Without a
 base, the check also skips when Git holds `gspot.toml` unchanged in the last commit.
@@ -150,8 +148,8 @@ gspot check --only gspot/generated-files --verbose
 gspot check --fix --only gspot/generated-files
 ```
 
-`gspot check --fix` rewrites the stale generated files. `gspot install` rewrites them too, then installs the tools and
-writes the tool lockfiles under `.gspot/`, so run it when the edit needs a new tool.
+Run `gspot install` instead when the edit needs a new tool, because only it installs tools and writes the tool lockfiles
+under `.gspot/`.
 
 `gspot.toml` uses TOML 1.0, so keep each inline table on one line. [Editors](/use/editors/#validate-gspottoml) shows how
 to validate the file as you type.

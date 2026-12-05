@@ -45,16 +45,12 @@ then run `gspot scan` again.
 
 ## `gspot install` or `gspot scan` fails with a checksum mismatch
 
-mise checks each download against the checksum in `.gspot/mise.lock`. When they differ, gspot prints the end of the mise
-output, repeats the lines of that output that name the download address and both checksums, and then prints:
+mise checks each download against the checksum in `.gspot/mise.lock`. When they differ, gspot ends its output with:
 
 <Code code={CLI_REFERENCE.checksumMismatchMessage} lang="text" />
 
-At the same mismatch, `gspot scan` stops with exit code 2 and names `gspot scan` in place of `gspot install`.
-
 {`mise before ${CLI_REFERENCE.installerMinimums.mise}`} can save an error page of the GitHub release server as the
-download, so the install fails at random, as [jdx/mise#16284](https://github.com/jdx/mise/issues/16284) describes.
-Leave `.gspot/mise.lock` as it is, because gspot accepts only the checksums that it pins.
+download, as [jdx/mise#16284](https://github.com/jdx/mise/issues/16284) describes, so upgrade mise first.
 
 ## A generated file has local edits
 
@@ -81,6 +77,3 @@ message names the program and the `PATH` that the Git client gave the hook:
 
 A Git client in an editor can get a different `PATH` from your terminal. Start the client from a terminal, or add the
 folder of the program to the `PATH` of the client, then restart the client.
-
-When the hook says that gspot is not installed in the worktree, run the install command that the hook prints in that
-worktree, then `gspot install`. With mise, run `mise install` in that worktree, then `gspot install`.

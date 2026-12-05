@@ -20,10 +20,7 @@ project, the build and coverage checks need macOS, with Xcode chosen through `xc
 
 ## Compiler warnings
 
-`swift/build` fails on a compiler warning in your own sources. A Swift package builds with warnings as errors. An Xcode
-scheme builds without that flag, because Xcode builds the packages that the project depends on with their warnings
-turned off, and the compiler refuses both options together. gspot reads the warnings of the build instead and reports
-each one whose file is in your repository.
+`swift/build` fails on a compiler warning in your own sources.
 
 ## Xcode projects
 
@@ -37,9 +34,7 @@ xcode_destination = "generic/platform=iOS Simulator"
 ```
 
 When `gspot.toml` sets `swift.xcode_project`, the build, Periphery, analyzer, and coverage checks use that project or
-workspace. The `xcode` configuration also checks property lists, string catalogs, asset catalogs, unused assets, Swift
-files that no target lists, the App Transport Security settings, and the entitlements against
-`xcode.allowed_entitlements`.
+workspace.
 
 ## Analyzer
 

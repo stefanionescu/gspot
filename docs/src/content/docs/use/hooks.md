@@ -24,29 +24,21 @@ flowchart LR
     prepush -- failed --> refused["no push"]
 ```
 
-A commit checks what you stage, and what your staged change breaks in other files, so a commit that touches an old file
-fails on that file's old findings. A change to `gspot.toml` does not run the commit checks on other files, so the setup
-commit fails only on what `gspot/conflicting-configs` reports and on the files that it stages.
-[Clean up the first findings](/start/quickstart/#clean-up-the-first-findings) shows what to do.
+A commit checks what you stage, and what your staged change breaks in other files. A change to `gspot.toml` does not run
+the commit checks on other files. [Clean up the first findings](/start/quickstart/#clean-up-the-first-findings) shows
+how to handle old findings.
 
 The pre-push hook checks only the newest commit of each pushed branch, so a newer commit can fix a mistake in an older
-one. It leaves out the commit checks, because the pre-commit hook ran them on each commit, and CI runs both. Checks that read the whole project, such as the type checker, report findings in files you did not
-change, so the first push fails until you fix or ignore them.
+one. It leaves out the commit checks, because the pre-commit hook ran them on each commit, and CI runs both.
 
-A test check, such as `vitest/tests`, runs the whole suite of a scope when a push changes any file of that scope, because
-a test reads templates, fixtures, and lockfiles too. To keep a folder from starting the suite, ignore its paths for the
-check, as [Tests](/topics/testing/#what-starts-the-tests) shows.
+A test check, such as `vitest/tests`, runs the whole suite of a scope when a push changes any file of that scope, as
+[Tests](/topics/testing/#what-starts-the-tests) explains.
 
 Hooks in npm, pnpm, and Bun repositories start gspot from `node_modules/.bin`, so they need `node` on the `PATH` that the
 Git client gives hooks, and Yarn and mise repositories need `yarn` or `mise` there instead. That `PATH` can differ from
 the one in your terminal, so a hook can find an older Node.js and stop on the Node.js minimum. When a hook cannot start
 gspot, the commit stops, and [Troubleshooting](/use/troubleshooting/#a-hook-cannot-find-nodejs-yarn-or-mise) shows how to
 fix it.
-
-## When a hook fails
-
-If a finding does not apply to your code, add an ignore with a reason, as [Ignore findings](/use/ignore/) describes.
-Stage `gspot.toml` and the generated files that the command wrote with your change.
 
 ## Turn hooks on or off
 
@@ -58,8 +50,7 @@ To turn the hooks on, run `gspot set hooks.enabled true`, then `gspot install`. 
 
 If Husky, Lefthook, pre-commit, `simple-git-hooks`, or a hooks folder of your own already runs your Git hooks, gspot
 leaves it in charge, and `gspot install` prints what to add. A `.githooks/` or `.git-hooks/` folder counts only when
-`core.hooksPath` points into it. A hook without those lines runs no gspot checks. For a hook
-folder or `simple-git-hooks`, add each line to the hook of the same name:
+`core.hooksPath` points into it. For a hook folder or `simple-git-hooks`, add each line to the hook of the same name:
 
 ```shell
 # pre-commit
@@ -128,9 +119,8 @@ gspot check --hook commit-msg -- .git/COMMIT_EDITMSG
 
 The pre-push hook reads the remote and the list of pushed commits from Git, so test it with a real `git push`. After a
 failed push, the `rerun:` line of the report is `gspot check --only <check> --base <hash>`. `<hash>` is the commit that
-the remote had. For a new branch, it is the newest commit that the branch shares with its upstream, or else with the
-default branch of `origin`. Without such a commit, it is the first commit of the branch. To see the result without
-pushing, run `gspot check --base origin/HEAD`.
+the remote had. For a new branch, it is the commit where the branch leaves its upstream or the default branch. To see
+the result without pushing, run `gspot check --base origin/HEAD`.
 
 ## Large files
 

@@ -53,7 +53,7 @@ libraries:
 | `pyjwt`            | The project depends on `PyJWT`                                                                 | A decode that skips the signature check, the `none` algorithm, and a signing key written in the source.                                                                                    |
 | `machine-learning` | The project depends on `torch`, `transformers`, `huggingface-hub`, `joblib`, or `scikit-learn` | `torch.load` with `weights_only=False`, `numpy.load` with `allow_pickle=True`, and `trust_remote_code=True`. Level `all` adds `joblib.load` and hub downloads without a pinned `revision`. |
 
-gspot rejects a rule file path that names no file:
+To add rule files of your own, list them in `security.semgrep_rules`. gspot rejects a path that names no file:
 
 ```shell title="example"
 gspot set security.semgrep_rules rules/semgrep.yml

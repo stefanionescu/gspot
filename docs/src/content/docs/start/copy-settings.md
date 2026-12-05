@@ -12,8 +12,7 @@ gspot init --from ../api/gspot.toml
 `gspot init` turns on the configurations that the file lists, and the configurations that it detects in the new
 repository. It copies the settings that fit any repository: the level, the limits with their reasons, naming, formatting,
 prose, coverage, the lint rule lists, and the word lists. It also copies each ignore that covers a whole check or lint
-rule. It also copies `hooks.enabled` and `rule_files.enabled`, so a repository that turned off its Git hooks or its rule files
-passes that on. A `--level` option overrides the level of the file.
+rule, and `hooks.enabled` and `rule_files.enabled`. A `--level` option overrides the level of the file.
 
 The plan lists under `left out of <file>` each setting that fits only the other repository:
 
