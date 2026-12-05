@@ -1,34 +1,27 @@
+import { existsSync } from 'node:fs';
 import { join, posix } from 'node:path';
+import type { Scope } from '#cli/types/settings.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
-import { hasErrorCode } from '#cli/system/errors.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
 import { readBytes } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import type { RuleExplanations } from '#cli/types/tools.ts';
 import { createCheckCopy } from '#cli/engine/copies/files.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { listMatchingPaths } from '#cli/system/files/folders.ts';
-import type { Substitutions } from '#cli/types/engine/tool-runs.ts';
+import type { Session, RuleExplanations } from '#cli/types/tools.ts';
+import { SETTING_PLACEHOLDER } from '#cli/config/repository/files.ts';
 import { fillSettingGlobs } from '#cli/repository/files/selection.ts';
 import { escapeGlob, buildPathMatcher } from '#cli/system/patterns.ts';
 import { buildCommandSetup } from '#cli/engine/run/tool-runs/launch.ts';
 import type { CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import type { GeneratorRun, GeneratorOutput } from '#cli/types/configurations/shared.ts';
 import { GENERATOR_OUTPUT_RULES, GENERATOR_IGNORED_FOLDERS } from '#cli/config/configurations/shared.ts';
-import { expandCommand, replacePlaceholders, buildFileCommandLines } from '#cli/engine/run/tool-runs/placeholders.ts';
+import { expandCommand, getScalarSetting, buildFileCommandLines } from '#cli/engine/run/tool-runs/placeholders.ts';
 
 function listMissingOutputs(session: CheckSession, outputs: GeneratorOutput[], commandText: string): CheckFinding[] {
     return outputs
-        .filter((target) => {
-            try {
-                readBytes(session.cache, target.path);
-                return false;
-            } catch (error) {
-                if (hasErrorCode(error, 'ENOENT')) return true;
-                throw error;
-            }
-        })
+        .filter((target) => !existsSync(join(session.root, target.path)))
         .map((output) => ({
             file: output.path,
             line: 1,
@@ -90,28 +83,6 @@ function stripScopePrefix(path: string, scopePath: string): string {
         : path;
 }
 
-function listGeneratorOutputs(
-    session: CheckSession,
-    planned: PlannedCheck,
-    substitutions: Substitutions,
-): { listed: GeneratorOutput[]; named: string[] } {
-    const named: string[] = [];
-    const generatorOutputs = (planned.check.generator_outputs ?? []).flatMap((output): GeneratorOutput[] => {
-        const { kind, path: pattern } = output;
-        if (kind !== 'pattern') {
-            const path = replacePlaceholders(session, planned, pattern, substitutions);
-            return path === '' ? [] : [{ kind, path }];
-        }
-        const isNamed = pattern.includes('{setting:');
-        const paths = fillSettingGlobs(pattern, planned.scope.settings.valuesByKey).map((glob) =>
-            isNamed ? stripScopePrefix(glob, escapeGlob(planned.scope.path)) : glob,
-        );
-        if (isNamed) named.push(...paths);
-        return paths.map((path) => ({ kind, path }));
-    });
-    return { listed: generatorOutputs, named };
-}
-
 function planGeneratorRun(session: CheckSession, planned: PlannedCheck): GeneratorRun | undefined {
     const folders = { root: session.root, cwd: join(session.root, planned.scope.path) };
     const values = buildCommandSetup(session, planned, folders).substitutions;
@@ -119,7 +90,7 @@ function planGeneratorRun(session: CheckSession, planned: PlannedCheck): Generat
     const command = expandCommand(session, planned, declaration, values);
     if (command.length === 0) return undefined;
 
-    const { listed, named } = listGeneratorOutputs(session, planned, values);
+    const { listed, named } = listGeneratorOutputs(session, planned.scope, planned.check.generator_outputs ?? []);
     if (listed.length === 0) return undefined;
     const targets = listed.filter((output) => output.kind !== 'pattern');
     const patterns = listed.filter((output) => output.kind === 'pattern').map((output) => output.path);
@@ -130,6 +101,34 @@ function planGeneratorRun(session: CheckSession, planned: PlannedCheck): Generat
 
     const commandText = command.filter((argument) => typeof argument === 'string').join(' ');
     return { substitutions: values, commandText, declaration, patterns, named, targets, selected };
+}
+
+/**
+List the outputs of a check in one scope, with the setting placeholders filled from that scope. A pattern that a setting
+names is matched in the scope folder, so it loses the scope prefix of the setting, and it is listed in named too.
+*/
+export function listGeneratorOutputs(
+    session: Session,
+    scope: Scope,
+    outputs: readonly GeneratorOutput[],
+): { listed: GeneratorOutput[]; named: string[] } {
+    const named: string[] = [];
+    const generatorOutputs = outputs.flatMap((output): GeneratorOutput[] => {
+        const { kind, path: pattern } = output;
+        if (kind !== 'pattern') {
+            const path = pattern.replaceAll(SETTING_PLACEHOLDER, (_placeholder, name: string) =>
+                getScalarSetting(session, scope, name),
+            );
+            return path === '' ? [] : [{ kind, path }];
+        }
+        const isNamed = pattern.matchAll(SETTING_PLACEHOLDER).toArray().length > 0;
+        const paths = fillSettingGlobs(pattern, scope.settings.valuesByKey).map((glob) =>
+            isNamed ? stripScopePrefix(glob, escapeGlob(scope.path)) : glob,
+        );
+        if (isNamed) named.push(...paths);
+        return paths.map((path) => ({ kind, path }));
+    });
+    return { listed: generatorOutputs, named };
 }
 
 export async function checkGeneratorOutputs(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {

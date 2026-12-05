@@ -21,13 +21,13 @@ import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { listFileTaskNames } from '#cli/repository/setup/mise-tasks.ts';
 import { listExecutableNames } from '#cli/system/processes/programs.ts';
 import { buildGitignoreMatcher } from '#cli/repository/files/gitignore.ts';
-import { getScalarSetting } from '#cli/engine/run/tool-runs/placeholders.ts';
 import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
+import { MISE_FILES, MISE_CONFIG_GLOB } from '#cli/config/repository/files.ts';
+import { listGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
 import type { PathIndex, TaskNames } from '#cli/types/configurations/general.ts';
 import { includeParentFolders, listEnclosingFolders } from '#cli/system/paths.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { MISSING_PATH_EXPLANATIONS } from '#cli/configurations/general/docs/explanations.ts';
-import { MISE_FILES, MISE_CONFIG_GLOB, SETTING_PLACEHOLDER } from '#cli/config/repository/files.ts';
 
 import {
     BUN_RUN,
@@ -47,19 +47,18 @@ import {
     RELATIVE_PATH_PREFIXES,
 } from '#cli/config/configurations/docs.ts';
 
-function listGeneratorPaths(session: Session, planned: PlannedCheck): string[] {
-    const paths: string[] = [];
-    const generatorOutputs = planned.scope.configurations.flatMap((configuration) =>
-        configuration.checks.flatMap((check) => check.generator_outputs ?? []),
+/**
+List the files that the generator checks of every scope write, as each scope fills their settings, because a document
+may name a file that a configuration of a child scope generates.
+*/
+function listGeneratorPaths(session: Session): string[] {
+    return session.scopes.flatMap((scope) =>
+        scope.configurations
+            .flatMap((configuration) => configuration.checks)
+            .flatMap((check) => listGeneratorOutputs(session, scope, check.generator_outputs ?? []).listed)
+            .filter((output) => output.kind !== 'pattern')
+            .map((output) => output.path),
     );
-    for (const output of generatorOutputs) {
-        if (output.kind === 'pattern') continue;
-        const path = output.path.replaceAll(SETTING_PLACEHOLDER, (_placeholder, name: string) =>
-            getScalarSetting(session, planned.scope, name),
-        );
-        if (path !== '') paths.push(path);
-    }
-    return paths;
 }
 
 function listRepositoryPaths(session: Session, planned: PlannedCheck): Set<string> {
@@ -68,7 +67,7 @@ function listRepositoryPaths(session: Session, planned: PlannedCheck): Set<strin
     for (const path of generatedPaths) repositoryPaths.add(path);
     const configs = planned.scope.configurations.flatMap((configuration) => configuration.configs);
     for (const config of configs) repositoryPaths.add(config.target);
-    for (const path of listGeneratorPaths(session, planned)) repositoryPaths.add(path);
+    for (const path of listGeneratorPaths(session)) repositoryPaths.add(path);
     // A check ID reads like a path, such as docs/lychee, and a document may name it.
     const checkNames = [
         ...readConfigurations()

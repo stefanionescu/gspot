@@ -256,6 +256,19 @@ test('missing-paths: a generator output named by a setting counts as present bef
     ]);
 });
 
+test('missing-paths: a generator output of a configuration in a child scope counts as present', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['docs'], {
+            level: 'all',
+            scopes: [{ path: 'apps/api', configurations: ['supabase'] }],
+            tables: '[scope.supabase]\ntypes_file = "src/types/database.ts"\n',
+        }),
+        'apps/api/README.md': 'Run the generator to write `src/types/database.ts`.\n',
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'docs/missing-paths', { paths: ['apps/api/README.md'] });
+    expect(findings).toStrictEqual([]);
+});
+
 test.each(['CHANGELOG.md', 'docs/HISTORY.md'])(
     'missing-paths leaves %s out, because it names files that are gone',
     async (path) => {
