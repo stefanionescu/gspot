@@ -71,7 +71,7 @@ kind = "package"
 name = "@gspothq/eslint-plugin"
 npm = "@gspothq/eslint-plugin"
 rule_prefix = "gspot"
-version = "0.3.2"
+version = "0.3.3"
 
 [[tool]]
 kind = "package"

@@ -7,7 +7,7 @@ JavaScript test files and the files under a folder path, and `postgres/edited-mi
 migration. One ignore can name one storage bucket or one foreign key by its fingerprint. The generated CI runs each test
 suite in full and pins mise 2026.12.0, and the settings `ci.operating_systems` and `ci.linux_runner` are gone. SQLFluff
 runs on up to four processes, and the line counts leave out docstrings and the comments of components and SQL function
-bodies. After the upgrade, run `gspot install` and commit what it writes.
+bodies. After the upgrade, run `gspot install` and commit what it writes. `@gspothq/eslint-plugin` is 0.3.3.
 
 ### Breaking changes
 
