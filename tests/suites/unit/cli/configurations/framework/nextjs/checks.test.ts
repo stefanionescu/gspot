@@ -13,7 +13,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 import type { SpawnResult, CancelableSpawnOptions } from '#cli/types/system.ts';
 
 import {
@@ -150,7 +150,7 @@ test('the Next.js metadata, middleware, and request files may export a default',
             files.map((path) => [path, 'export default function read(): number {\n    return 1;\n}\n']),
         ),
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(
         await listLintFindings(eslint, sandbox.path, [...files, 'lib/reader.ts'], ['import-x/no-default-export']),
     ).toStrictEqual([{ file: 'lib/reader.ts', rule: 'import-x/no-default-export', line: 1 }]);

@@ -12,7 +12,7 @@ import { installValePackages } from '#cli/tools/installers/vale.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildSandboxToolInstall } from '#tests/setup/cli/tools.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { PROSE_SANDBOX, GOOGLE_RULE_PATH } from '#tests/config/integration/prose.ts';
@@ -24,7 +24,7 @@ const AUTHORED_VALE_FILES = {
     files: { 'authored.txt': 'keep\n', [STRAY_STYLE_PATH]: 'stray style bytes\n' },
 } as const;
 
-const installedSandbox = shareInstalledSandbox(PROSE_SANDBOX);
+const installedSandbox = createSharedSandbox(PROSE_SANDBOX);
 
 test('gspot install restores deleted Vale dictionaries, and prose/vale passes again', async () => {
     const { root } = installedSandbox();

@@ -2,7 +2,7 @@ import { ESLint } from 'eslint';
 import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
-import { buildEslint } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint } from '#tests/setup/eslint/lint.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 
@@ -14,7 +14,7 @@ test('the import-cycles config parses TypeScript files and resolves their import
         'src/first.ts': "import { second } from '@/second.ts';\nexport const first: number = second + 1;\n",
         'src/second.ts': "import { first } from './first.ts';\nexport const second: number = first - 1;\n",
     });
-    await buildEslint(sandbox.path);
+    await prepareEslint(sandbox.path);
     const eslint = new ESLint({
         cwd: sandbox.path,
         overrideConfigFile: join(sandbox.path, getManifestTarget('javascript', 'eslint/import-cycles.mjs')),

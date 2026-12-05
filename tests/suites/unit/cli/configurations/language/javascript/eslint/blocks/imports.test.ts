@@ -3,7 +3,7 @@ import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { testdir, createFileTree } from 'testdirs';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 import { HOST_MODULE, IMPORT_CASES, IMPORT_FILES } from '#tests/config/configurations/language/javascript/plugins.ts';
 
 test('a bundler scope drops only code suffixes, and its Node scripts keep every suffix', async () => {
@@ -20,7 +20,7 @@ test('a bundler scope drops only code suffixes, and its Node scripts keep every 
         'app/tool.mjs': '',
     });
 
-    const eslint = await buildEslint(sandbox.path, { fix: true });
+    const eslint = await prepareEslint(sandbox.path, { fix: true });
     const rules = ['n/file-extension-in-import'];
     const bundled =
         'import "./styles.css";\nimport data from "./data.json" with { type: "json" };\nimport { value } from "./value";\nexport { data, value };\n';
@@ -50,7 +50,7 @@ test('Supabase functions and a scope with deno.json ask for the real .ts extensi
         'supabase/functions/hello/value.ts': 'export const value = 1;\n',
         'supabase/functions/hello/index.ts': '',
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const rules = ['n/file-extension-in-import'];
     const paths = ['edge/source.ts', 'supabase/functions/hello/index.ts'];
     await createFileTree(
@@ -75,7 +75,7 @@ test('a Node script imports through package.json imports, never through TypeScri
         'tools/run/tool.mjs': '',
     });
 
-    const eslint = await buildEslint(sandbox.path, { fix: ({ ruleId }) => ruleId === 'gspot/import-boundaries' });
+    const eslint = await prepareEslint(sandbox.path, { fix: ({ ruleId }) => ruleId === 'gspot/import-boundaries' });
     const [fixed] = await eslint.lintText('import { value } from "../../src/app/value.mjs";\nexport { value };\n', {
         filePath: 'tools/run/tool.mjs',
     });
@@ -91,7 +91,7 @@ test('an import of a javascript.externals path gets no gspot/import-boundaries f
         'web/src/a.js': `import '${HOST_MODULE}';\n`,
     });
     const rules = ['gspot/import-boundaries'];
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(await listLintFindings(eslint, sandbox.path, ['web/src/a.js'], rules)).toStrictEqual([
         { file: 'web/src/a.js', rule: 'gspot/import-boundaries', line: 1 },
     ]);
@@ -103,7 +103,7 @@ test('an import of a javascript.externals path gets no gspot/import-boundaries f
             tables: `[javascript]\nexternals = { value = ["${HOST_MODULE}"], reason = "The host supplies this module." }\n`,
         }),
     );
-    const external = await buildEslint(sandbox.path);
+    const external = await prepareEslint(sandbox.path);
     expect(await listLintFindings(external, sandbox.path, ['web/src/a.js'], rules)).toStrictEqual([]);
 });
 
@@ -121,7 +121,7 @@ test('javascript.import_boundaries keeps relative imports inside each folder, an
         'gspot.toml': buildSandboxSettings(['typescript'], { level: 'all' }),
         ...files,
     });
-    const open = await buildEslint(sandbox.path, fix);
+    const open = await prepareEslint(sandbox.path, fix);
     const [unbounded] = await open.lintText(source, target);
     expect(unbounded?.output).toBeUndefined();
     await writeFile(
@@ -131,7 +131,7 @@ test('javascript.import_boundaries keeps relative imports inside each folder, an
             tables: '[javascript]\nimport_boundaries = ["src/features/*"]\n',
         }),
     );
-    const bounded = await buildEslint(sandbox.path, fix);
+    const bounded = await prepareEslint(sandbox.path, fix);
     const [fixed] = await bounded.lintText(source, target);
     expect(fixed?.output).toBe('import { session } from "@/features/auth/session.ts";\nexport { session };\n');
 });
@@ -144,7 +144,7 @@ test('at level basic, the import rules apply in root and child scopes', async ()
             tables: '[[scope]]\npath = "app"\nconfigurations = ["typescript"]\n',
         }),
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     for (const file of ['src/source.ts', 'app/src/source.ts']) {
         for (const [name, source, rule, count] of IMPORT_CASES) {
             await createFileTree(sandbox.path, { [file]: source });

@@ -34,7 +34,7 @@ export function getRuleFilePath(configuration: string, file: string): string {
     return posix.join(GSPOT_PATHS.rules, rule.path);
 }
 
-export async function buildGeneratedFile(
+export async function readGeneratedFile(
     settings: string,
     path: string,
     files: Record<string, string>,

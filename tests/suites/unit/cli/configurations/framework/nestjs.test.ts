@@ -3,7 +3,7 @@ import { test, expect } from 'bun:test';
 import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { STRICT_COMPILER_OPTIONS } from '#tests/config/setup/languages.ts';
-import { buildEslint, readEslintRules, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, readEslintRules, listLintFindings } from '#tests/setup/eslint/lint.ts';
 
 test.each([
     { name: 'without', swagger: {}, expected: [] },
@@ -39,7 +39,7 @@ export class GreetingController {
 `,
     });
     const findings = await listLintFindings(
-        await buildEslint(sandbox.path),
+        await prepareEslint(sandbox.path),
         sandbox.path,
         ['src/greeting.controller.ts'],
         [
@@ -59,7 +59,7 @@ test('the NestJS injectable rule reads the sources of its own scope', async () =
         'api/tsconfig.json': '{"compilerOptions":{"strict":true},"include":["src"]}',
         'api/src/main.ts': 'export const value = 1;\n',
     });
-    const rules = await readEslintRules(await buildEslint(sandbox.path), ['api/src/main.ts']);
+    const rules = await readEslintRules(await prepareEslint(sandbox.path), ['api/src/main.ts']);
     expect(rules['api/src/main.ts']!['@darraghor/nestjs-typed/injectable-should-be-provided']?.[1]).toMatchObject({
         src: ['api/**/*.ts'],
     });

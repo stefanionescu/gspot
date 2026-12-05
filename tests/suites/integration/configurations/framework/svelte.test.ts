@@ -5,11 +5,11 @@ import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
 import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { CLEAN_SVELTE, SVELTE_CASES, SVELTE_SANDBOX } from '#tests/config/integration/components.ts';
 
-const installedSandbox = shareInstalledSandbox({
+const installedSandbox = createSharedSandbox({
     ...SVELTE_SANDBOX,
     dependencies: { svelte: SANDBOX_PACKAGES.svelte },
 });

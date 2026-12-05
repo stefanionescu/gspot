@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
 import type { EslintConfiguration } from '#tests/types/setup.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 
 test('Testing Library with react reports debugging only in dependency-owned test files', async () => {
     await using sandbox = await testdir({
@@ -19,7 +19,7 @@ test('Testing Library with react reports debugging only in dependency-owned test
         'neighbor/source.test.js': '',
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const source = "import { screen } from '@testing-library/react';\nscreen.debug();\n";
     const paths = ['source.test.js', 'source.js', 'child/source.test.js', 'neighbor/source.test.js'];
     await createFileTree(sandbox.path, Object.fromEntries(paths.map((path) => [path, source])));
@@ -40,7 +40,7 @@ test('Testing Library rules take the framework package of each scope', async () 
         'app/sample.test.js': 'export const value = 1;\n',
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const configuration = (await eslint.calculateConfigForFile('sample.test.js')) as EslintConfiguration;
     expect(configuration.rules['testing-library/no-dom-import']).toStrictEqual([2, 'react']);
     const applicationConfiguration = (await eslint.calculateConfigForFile('app/sample.test.js')) as EslintConfiguration;
@@ -60,7 +60,7 @@ test('Testing Library rules read Testing Library queries and leave a Playwright 
         'page.test.js':
             "import { test } from '@playwright/test';\ntest('opens', ({ page }) => page.getByRole('button'));\n",
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(
         await listLintFindings(
             eslint,
@@ -77,7 +77,7 @@ test('a scope with only jest-dom gets the dom rules', async () => {
         'package.json': '{"private":true,"dependencies":{"@testing-library/jest-dom":"*"}}',
         'sample.test.js': 'export const value = 1;\n',
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const configuration = (await eslint.calculateConfigForFile('sample.test.js')) as EslintConfiguration;
     expect(configuration.rules['testing-library/await-async-queries']?.[0]).toBe(2);
     expect(configuration.rules['testing-library/no-dom-import']).toBeUndefined();

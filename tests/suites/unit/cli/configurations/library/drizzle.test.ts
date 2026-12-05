@@ -1,7 +1,7 @@
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 import { DRIZZLE_SCOPE_SETTINGS } from '#tests/config/configurations/language/javascript/blocks.ts';
 
 test('Drizzle reports delete and update without where only for its client names', async () => {
@@ -12,7 +12,7 @@ test('Drizzle reports delete and update without where only for its client names'
         'app/source.js': 'connection.update(table).set({ value: 1 });\nother.update(table).set({ value: 1 });\n',
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const rules = ['drizzle/enforce-delete-with-where', 'drizzle/enforce-update-with-where'];
     expect(await listLintFindings(eslint, sandbox.path, ['source.js', 'app/source.js'], rules)).toStrictEqual([
         { file: 'app/source.js', rule: 'drizzle/enforce-update-with-where', line: 1 },

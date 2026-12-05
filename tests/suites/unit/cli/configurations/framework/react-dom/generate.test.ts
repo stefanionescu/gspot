@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildEslint, readEslintRules, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, readEslintRules, listLintFindings } from '#tests/setup/eslint/lint.ts';
 
 test('in a React DOM file, a scrollable region may take tabIndex, and an article may not', async () => {
     await using sandbox = await testdir({
@@ -12,7 +12,7 @@ test('in a React DOM file, a scrollable region may take tabIndex, and an article
         'story.jsx': 'export function Story() {\n    return <article tabIndex={0}>Text</article>;\n}\n',
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(
         await listLintFindings(
             eslint,
@@ -33,7 +33,7 @@ test('React Native turns off DOM accessibility rules only inside its scope', asy
         }),
         ...Object.fromEntries(files.map((file) => [file, 'export const value = 1;\n'])),
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const rules = await readEslintRules(eslint, files);
     expect(rules['native/App.tsx']!['jsx-a11y-x/alt-text']).toBeUndefined();
     expect(rules['web/App.tsx']!['jsx-a11y-x/alt-text']![0]).toBe(2);

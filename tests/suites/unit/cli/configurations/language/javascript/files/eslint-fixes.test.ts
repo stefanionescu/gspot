@@ -1,6 +1,6 @@
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
-import { buildEslint } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint } from '#tests/setup/eslint/lint.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 
 test('the fix of an indented documentation comment leaves no line of spaces', async () => {
@@ -19,7 +19,7 @@ test('the fix of an indented documentation comment leaves no line of spaces', as
             '',
         ].join('\n'),
     });
-    const eslint = await buildEslint(sandbox.path, { fix: true });
+    const eslint = await prepareEslint(sandbox.path, { fix: true });
     const [result] = await eslint.lintFiles(['reader.js']);
     expect(result?.output?.split('\n').slice(1, 6)).toStrictEqual([
         '    /**',
@@ -43,7 +43,7 @@ test('the boolean name fix renames a plain name and leaves a name that starts wi
             '',
         ].join('\n'),
     });
-    const eslint = await buildEslint(sandbox.path, { fix: true });
+    const eslint = await prepareEslint(sandbox.path, { fix: true });
     const [result] = await eslint.lintFiles(['flags.js']);
     expect(result?.output?.split('\n').slice(1, 4)).toStrictEqual([
         '    const wasReady = value === 1;',
@@ -63,7 +63,7 @@ test('an upper-case boolean constant keeps its finding without a fix', async () 
         'package.json': '{"private":true,"type":"module"}',
         'flags.js': '',
     });
-    const eslint = await buildEslint(sandbox.path, { fix: true });
+    const eslint = await prepareEslint(sandbox.path, { fix: true });
     const source = 'export const WAS_READY = Math.random() === 1;\n';
     const [result] = await eslint.lintText(source, { filePath: 'flags.js' });
     expect(result?.output).toBeUndefined();

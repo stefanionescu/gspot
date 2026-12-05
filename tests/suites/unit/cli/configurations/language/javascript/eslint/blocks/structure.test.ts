@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 import { STRICT_TSCONFIG_TEXT } from '#tests/config/configurations/language/typescript.ts';
 import { ENVIRONMENT_CASES, ENVIRONMENT_TABLES } from '#tests/config/configurations/language/javascript/blocks.ts';
 
@@ -36,7 +36,7 @@ test('environment reads are allowed only in environment_readers files of each sc
             ]),
         ),
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     for (const path of paths) {
         const isRejected = !['config/env.js', 'app/src/env/source.js', 'literal/config/env.js'].includes(path);
         for (const { source, rule } of ENVIRONMENT_CASES) {
@@ -56,7 +56,7 @@ test('without environment_readers, environment reads are allowed at level all', 
         'tsconfig.json': '{"compilerOptions":{"strict":true},"include":["src/**/*.ts"]}',
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     for (const { source, rule } of ENVIRONMENT_CASES) {
         await createFileTree(sandbox.path, { 'src/source.js': source });
         expect(await listLintFindings(eslint, sandbox.path, ['src/source.js'], [rule])).toStrictEqual([]);
@@ -89,7 +89,7 @@ configurations = ["nextjs"]
             }),
             ...Object.fromEntries(files.map((file) => [file, 'export const value = 1;\n'])),
         });
-        const eslint = await buildEslint(sandbox.path);
+        const eslint = await prepareEslint(sandbox.path);
         const forwarding = 'import { value } from "./value.js";\nexport { value };\n';
         for (const file of ['app/page.tsx', 'app/format.ts', 'library/page.tsx']) {
             await createFileTree(sandbox.path, { [file]: forwarding });
@@ -118,7 +118,7 @@ test.each([...LEVEL_REEXPORT_CASES])(
                 tables: `[structure]\nreexports = ${reexports === 'index-only' ? INDEX_ONLY_REEXPORTS : '"none"'}\n[[scope]]\npath = "app"\nconfigurations = ["typescript"]\n`,
             }),
         });
-        const eslint = await buildEslint(sandbox.path);
+        const eslint = await prepareEslint(sandbox.path);
         for (const file of ['src/source.ts', 'src/index.ts', 'app/src/source.ts', 'app/src/index.ts']) {
             const isBanned = level === 'all' && (reexports === 'none' || !file.endsWith('/index.ts'));
             for (const [source, count] of REEXPORT_CASES) {

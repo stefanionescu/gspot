@@ -5,7 +5,7 @@ import { LEVELS } from '#cli/config/manifests.ts';
 import { testdir, createFileTree } from 'testdirs';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { APP_SCOPE_SETTINGS } from '#tests/config/setup/sandboxes.ts';
-import { buildEslint, listLintMessages, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, listLintMessages, listLintFindings } from '#tests/setup/eslint/lint.ts';
 
 import {
     TEST_IMPORT_CASES,
@@ -29,7 +29,7 @@ test.each([...LEVELS])(
             'apps/api/storage/value.js': 'export const value = 1;\n',
             ...TEST_IMPORT_RULE_FILES,
         });
-        const eslint = await buildEslint(sandbox.path);
+        const eslint = await prepareEslint(sandbox.path);
         expect(
             await listLintFindings(eslint, sandbox.path, Object.keys(TEST_IMPORT_RULE_FILES), [
                 'boundaries/dependencies',
@@ -51,7 +51,7 @@ test.each([
                 ? buildSandboxSettings(['javascript', 'trpc'], { level, tables: OUTSIDE_TEST_TRPC_TABLES })
                 : buildSandboxSettings(['javascript'], { level, tables: OUTSIDE_TEST_TABLES }),
         });
-        const eslint = await buildEslint(sandbox.path);
+        const eslint = await prepareEslint(sandbox.path);
         expect(
             await listLintFindings(eslint, sandbox.path, ['tests/source.js'], ['boundaries/dependencies']),
         ).toStrictEqual([]);
@@ -63,7 +63,7 @@ test('at level all, a file may not import a test file, and the message says why'
         ...OUTSIDE_TEST_FILES,
         'gspot.toml': buildSandboxSettings(['javascript'], { level: 'all', tables: OUTSIDE_TEST_TABLES }),
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(await listLintMessages(eslint, 'app/source.js', 'boundaries/dependencies')).toStrictEqual([
         TEST_FILE_MESSAGE,
     ]);
@@ -97,7 +97,7 @@ test('a file outside test_files may not import a test file, in root and child sc
         })),
     );
     for (const row of files) await writeFile(join(sandbox.path, row.path), row.source);
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     for (const row of files) {
         expect(await listLintFindings(eslint, sandbox.path, [row.path], ['boundaries/dependencies'])).toStrictEqual(
             row.rejected ? [{ file: row.path, rule: 'boundaries/dependencies', line: 1 }] : [],

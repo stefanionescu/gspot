@@ -1,7 +1,7 @@
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildEslint, readEslintRules, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, readEslintRules, listLintFindings } from '#tests/setup/eslint/lint.ts';
 
 test('the src files of a Vite app may read only VITE_ variables, and its other files may read any', async () => {
     await using sandbox = await testdir({
@@ -12,7 +12,7 @@ test('the src files of a Vite app may read only VITE_ variables, and its other f
         'vite.config.ts': 'export default {};\n',
         'server/src/main.ts': 'export const value = 1;\n',
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const rules = await readEslintRules(eslint, ['src/main.ts', 'src/App.vue', 'vite.config.ts', 'server/src/main.ts']);
     for (const file of ['src/main.ts', 'src/App.vue']) {
         const options = rules[file]!['gspot/no-client-environment']?.[1];
@@ -31,7 +31,7 @@ test('Expo app code may read only EXPO_PUBLIC_ variables, and API routes and con
         'app/items+api.js': 'export function GET() { return Response.json([]); }\n',
         'app.config.js': 'export default {};\n',
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const rules = await readEslintRules(eslint, ['app/index.jsx', 'app/items+api.js', 'app.config.js']);
     const options = rules['app/index.jsx']!['gspot/no-client-environment']?.[1];
     expect(options).toMatchObject({ client: true, publicPrefixes: ['EXPO_PUBLIC_'] });
@@ -49,7 +49,7 @@ test('the server files of a SvelteKit app under src may read any variable', asyn
         'src/routes/+page.server.ts': 'export const value = 1;\n',
         'src/lib/server/database.ts': 'export const value = 1;\n',
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const rules = await readEslintRules(eslint, [
         'src/routes/+page.svelte',
         'src/routes/api/+server.ts',
@@ -71,7 +71,7 @@ test('only the scope that depends on vite gets the VITE_ prefix', async () => {
         'web/package.json': '{"private":true,"type":"module","devDependencies":{"vite":"0.0.0-test"}}',
         'web/src/main.ts': 'export const value = 1;\n',
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const rules = await readEslintRules(eslint, ['src/main.ts', 'web/src/main.ts']);
     expect(rules['src/main.ts']!['gspot/no-client-environment']?.[1]).toMatchObject({ client: false });
     expect(rules['web/src/main.ts']!['gspot/no-client-environment']?.[1]).toMatchObject({
@@ -94,7 +94,7 @@ const title = process.env.SECRET_TITLE;
 </script>
 `,
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const file = 'src/components/Widget.astro';
     expect(await listLintFindings(eslint, sandbox.path, [file], ['gspot/no-client-environment'])).toStrictEqual([
         { file, rule: 'gspot/no-client-environment', line: 7 },
@@ -112,7 +112,7 @@ test('declaration merging is accepted only in declaration files at level all', a
         'aliases.ts': 'export type RequestContext = { accountId: string; };\n',
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(
         await listLintFindings(
             eslint,

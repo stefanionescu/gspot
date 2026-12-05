@@ -1,8 +1,8 @@
 import { test, expect } from 'bun:test';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
-const installedSandbox = shareInstalledSandbox({
+const installedSandbox = createSharedSandbox({
     configurations: ['javascript', 'zod'],
     level: 'basic',
     dependencies: { zod: '*' },

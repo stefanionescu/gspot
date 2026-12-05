@@ -12,12 +12,12 @@ import { GREETING_SOURCE } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { getManifestTarget, buildGeneratedFile } from '#tests/setup/cli/generated-files.ts';
+import { getManifestTarget, readGeneratedFile } from '#tests/setup/cli/generated-files.ts';
 import { PRETTIER_OPTIONS_BY_FILE, FORMAT_OVERRIDES_SETTINGS } from '#tests/config/configurations/general/format.ts';
 
 test('a format override selector that EditorConfig cannot express is a settings error', async () => {
     const format = { override: [{ paths: ['src/*.+(ts|js)'], indent_width: 2 }] };
-    const generated = buildGeneratedFile(
+    const generated = readGeneratedFile(
         buildSandboxSettings(['format'], { tables: stringify({ format }) }),
         getManifestTarget('format', '.editorconfig'),
         {},
@@ -51,7 +51,7 @@ test('plugin overrides come before the format overrides', async () => {
         format: { override: [{ paths: ['docs/**'], print_width: 80 }] },
     };
     const { overrides } = JSON.parse(
-        await buildGeneratedFile(stringify(settings), getManifestTarget('format', 'prettier.json'), {
+        await readGeneratedFile(stringify(settings), getManifestTarget('format', 'prettier.json'), {
             'source.astro': '<h1>Example</h1>\n',
         }),
     ) as { overrides: unknown[] };

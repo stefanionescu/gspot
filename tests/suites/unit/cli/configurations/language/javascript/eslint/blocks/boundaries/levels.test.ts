@@ -5,7 +5,7 @@ import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { packageJsonSchema } from '#cli/schemas/parsers.ts';
 import { unlink, readFile, writeFile } from 'node:fs/promises';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 
 import {
     IMPORT_RULE_CASES,
@@ -19,7 +19,7 @@ test.each([...IMPORT_RULE_CASES])(
         await using sandbox = await testdir();
         const settings = buildSandboxSettings(['typescript'], { level, tables: IMPORT_RULE_TABLES[declarations] });
         await createFileTree(sandbox.path, { ...IMPORT_RULE_FILES, 'gspot.toml': settings });
-        const eslint = await buildEslint(sandbox.path);
+        const eslint = await prepareEslint(sandbox.path);
         const text = await readFile(join(sandbox.path, GSPOT_PATHS.npmProject), 'utf8');
         const { devDependencies = {} } = packageJsonSchema.parse(JSON.parse(text));
         const isEnabled = level === 'all' || declarations !== 'none';

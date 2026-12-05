@@ -8,7 +8,7 @@ import type { EslintConfiguration } from '#tests/types/setup.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 import { setRuntime } from '#cli/configurations/language/javascript/files/eslint-functions.ts';
 import { CONFIGURATION_RULE_OPTIONS } from '#tests/config/configurations/language/javascript/overrides.ts';
 
@@ -29,7 +29,7 @@ test('ESLint resolves imports over several projects without a warning', async ()
         'root.ts': "import { value } from './app/value.ts';\nexport const root: number = value;\n",
         'app/value.ts': 'export const value = 1;\n',
     });
-    await buildEslint(sandbox.path);
+    await prepareEslint(sandbox.path);
     const eslint = join(sandbox.path, 'node_modules/eslint/bin/eslint.js');
     const config = getManifestTarget('javascript', 'eslint/eslint.mjs');
     const result = await runCommand(['node', eslint, '--config', config, '--format', 'json', 'root.ts'], {
@@ -49,7 +49,7 @@ test('a failed Astro import restores the working folder', async () => {
         }),
     });
     const previousFolder = process.cwd();
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const error = await captureRejection(eslint.lintFiles(['Card.astro']));
     expect(error.message).toContain('lib/index.mjs');
     expect(process.cwd()).toBe(previousFolder);
@@ -67,7 +67,7 @@ test('all applies your rule options except in script and test files', async () =
         'tests/example.test.js': '',
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const source = (await eslint.calculateConfigForFile('source.js')) as EslintConfiguration;
     const script = (await eslint.calculateConfigForFile('scripts/run.js')) as EslintConfiguration;
     const testFile = (await eslint.calculateConfigForFile('tests/example.test.js')) as EslintConfiguration;
@@ -84,7 +84,7 @@ test('your options for a rule that a configuration adds, such as @typescript-esl
         }),
         ...CONFIGURATION_RULE_OPTIONS.files,
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(
         await listLintFindings(eslint, sandbox.path, ['source.ts'], ['@typescript-eslint/no-floating-promises']),
     ).toStrictEqual([{ file: 'source.ts', rule: '@typescript-eslint/no-floating-promises', line: 2 }]);
@@ -99,7 +99,7 @@ test.each(LEVELS)('ESLint refuses options for a rule that no block turns on at l
         'package.json': '{"private":true,"type":"module"}',
         'source.js': '',
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const error = await captureRejection(eslint.calculateConfigForFile('source.js'));
     expect(error.message).toContain('id-length');
     expect(error.message).toContain('acme/foo');
@@ -112,7 +112,7 @@ test('a Vue component that does not parse gets a fatal parse message', async () 
         'tsconfig.json': '{"compilerOptions":{"strict":true},"include":["**/*"]}',
         'Broken.vue': '<script setup lang="ts">const value = ;</script>\n<template><p>Hello</p></template>\n',
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const [result] = await eslint.lintFiles(['Broken.vue']);
     expect(result?.messages.map(({ fatal }) => fatal)).toStrictEqual([true]);
 });

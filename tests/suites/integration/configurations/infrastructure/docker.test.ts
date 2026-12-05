@@ -10,9 +10,9 @@ import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { hasLinuxDocker } from '#tests/setup/system/platform.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { runBlockingCommand } from '#tests/setup/system/processes.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
@@ -165,7 +165,7 @@ test.skipIf(!hasLinuxDocker())(
     },
 );
 
-const installedSandbox = shareInstalledSandbox(DOCKER_SANDBOX);
+const installedSandbox = createSharedSandbox(DOCKER_SANDBOX);
 
 test('docker/compose reports api/compose.yml and passes after the fix', async () => {
     const { expected } = DOCKER_COMPOSE_SAMPLE;

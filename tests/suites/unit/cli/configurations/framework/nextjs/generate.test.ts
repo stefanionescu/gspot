@@ -2,7 +2,7 @@ import { testdir } from 'testdirs';
 import { test, spyOn, expect } from 'bun:test';
 import type { EslintConfiguration } from '#tests/types/setup.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 import { NEXTJS_ROUTE_FILES } from '#tests/config/configurations/framework/nextjs.ts';
 
 test('Next.js keeps its project root and pages rule with a pages scope', async () => {
@@ -11,7 +11,7 @@ test('Next.js keeps its project root and pages rule with a pages scope', async (
         'package.json': '{"private":true,"type":"module","dependencies":{"next":"0.0.0-test"}}',
         'pages/index.jsx': 'export default function Page() { return <a href="/about">About</a>; }\n',
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const config = (await eslint.calculateConfigForFile('pages/index.jsx')) as EslintConfiguration;
     expect(config.rules['@next/next/no-html-link-for-pages']?.[0]).toBe(2);
     expect(config.settings.next).toStrictEqual({ rootDir: sandbox.path });
@@ -29,7 +29,7 @@ test('Next.js reports require-server-only in .server files and server folders', 
         'app/server/data.js': 'export const value = 1;\n',
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(
         await listLintFindings(
             eslint,
@@ -56,7 +56,7 @@ test('Next.js route rules use each project root and stay off in a scope without 
         }),
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     using warnings = spyOn(console, 'warn');
 
     for (const [scope, path] of [
@@ -85,7 +85,7 @@ test('react-refresh knows the catchError wrapper of next/error in a Next.js scop
         'web/components/mixed.jsx': 'export const count = 2;\nexport function Mixed() { return null; }\n',
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(
         await listLintFindings(
             eslint,

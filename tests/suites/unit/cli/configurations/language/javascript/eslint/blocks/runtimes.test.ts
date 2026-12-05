@@ -4,7 +4,7 @@ import { test, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildEslint, readEslintRules, listLintMessages } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, readEslintRules, listLintMessages } from '#tests/setup/eslint/lint.ts';
 
 import {
     FRAMEWORK_RUNTIME_CASES,
@@ -28,7 +28,7 @@ test('a browser override gets no Node.js globals and no Node.js rules, and other
         'server.js': 'process.exit(0);\n',
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const [result] = await eslint.lintFiles(['application/source.js']);
     expect(result!.messages.map(({ ruleId, line }) => ({ ruleId, line }))).toStrictEqual([
         { ruleId: 'no-undef', line: 1 },
@@ -48,7 +48,7 @@ test('ES modules reject CommonJS globals and .cjs files keep CommonJS', async ()
         'source.cjs': 'module.exports = __dirname;\n',
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const [module] = await eslint.lintFiles(['source.mjs']);
     expect(module!.messages.map(({ ruleId, line }) => ({ ruleId, line }))).toStrictEqual([
         { ruleId: 'no-undef', line: 1 },
@@ -70,7 +70,7 @@ test('framework runtimes and your runtime settings stay inside their scopes', as
         'web/scripts/build.js': 'Buffer.from("");\n',
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const results = await eslint.lintFiles(RUNTIME_GLOBAL_FINDINGS.map(({ file }) => file));
     expect(
         results.map(({ filePath, messages }) => ({
@@ -92,7 +92,7 @@ test('a later [[tools.eslint.override]] runtime replaces an earlier one', async 
         'worker.js': 'postMessage("value");\nwindow.alert("value");\n',
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(await listLintMessages(eslint, 'app.js', 'no-undef')).toStrictEqual([]);
     const [worker] = await eslint.lintFiles(['worker.js']);
     const undefinedNames = worker!.messages.filter(({ ruleId }) => ruleId === 'no-undef');
@@ -112,7 +112,7 @@ test.each([...FRAMEWORK_RUNTIME_CASES])(
             [row.path]: row.source,
         });
 
-        const eslint = await buildEslint(sandbox.path);
+        const eslint = await prepareEslint(sandbox.path);
         expect(await listLintMessages(eslint, row.path, 'no-undef')).toStrictEqual([
             WINDOW_UNDEFINED_MESSAGE,
             PROCESS_UNDEFINED_MESSAGE,
@@ -127,7 +127,7 @@ test('a typeless package lints its .js files as CommonJS and its .mjs files as a
         'server.js': '',
         'tool.mjs': '',
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const configs = (await Promise.all(
         ['server.js', 'tool.mjs'].map((path) => eslint.calculateConfigForFile(path)),
     )) as Array<{ languageOptions: { sourceType: string } }>;
@@ -140,7 +140,7 @@ test('a Next.js page in a package without a type is a module', async () => {
         'package.json': '{"private":true}\n',
         'app/page.js': '',
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const config = (await eslint.calculateConfigForFile('app/page.js')) as {
         languageOptions: { sourceType: string };
     };
@@ -158,7 +158,7 @@ test('a browser runtime block turns unicorn/prefer-iterator-to-array off', async
         'web/client.jsx': '',
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const tables = await readEslintRules(eslint, ['server.js', 'web/client.jsx']);
     expect(
         Object.fromEntries(

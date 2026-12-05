@@ -8,14 +8,14 @@ import { runCommand } from '#tests/setup/system/processes.ts';
 import { parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { expandCommand } from '#cli/engine/run/tool-runs/placeholders.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { parseCommandFindings } from '#cli/engine/run/tool-runs/output.ts';
 import { PLUTIL_SAMPLE } from '#tests/config/integration/infrastructure.ts';
 
 describe.skipIf(!isMacos)('Xcode samples', () => {
-    const installedSandbox = shareInstalledSandbox({
+    const installedSandbox = createSharedSandbox({
         install: false,
         configurations: ['xcode'],
         files: {},

@@ -3,13 +3,13 @@ import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { buildSandboxChanges, writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { HTML_SANDBOX, AUTOPLAY_PAGE, CONTROLLED_PLAYBACK_PAGE } from '#tests/config/integration/languages.ts';
 import { OUTLOOK_EMAIL_FILES, OUTLOOK_EMAIL_RULES, OUTLOOK_EMAIL_IGNORES } from '#tests/config/integration/general.ts';
 
-const installedSandbox = shareInstalledSandbox(HTML_SANDBOX);
+const installedSandbox = createSharedSandbox(HTML_SANDBOX);
 
 test('html/html-validate reports audio and video autoplay and accepts user-controlled playback', async () => {
     const { root } = installedSandbox();

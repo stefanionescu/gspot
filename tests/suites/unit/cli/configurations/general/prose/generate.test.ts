@@ -4,10 +4,10 @@ import { openSession } from '#cli/engine/session.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { getManifestTarget, buildGeneratedFile } from '#tests/setup/cli/generated-files.ts';
+import { getManifestTarget, readGeneratedFile } from '#tests/setup/cli/generated-files.ts';
 
 test('your banned headings and the shipped ones reach the heading style once', async () => {
-    const style = await buildGeneratedFile(
+    const style = await readGeneratedFile(
         buildSandboxSettings(['prose', 'docs'], {
             level: 'all',
             tables: '[prose]\nbanned_headings = ["Owner: [module]", "project layout"]\n',
@@ -35,7 +35,7 @@ test('the naming terms reach the terms style', async () => {
 
 test('Vale keeps the configured sentence-length rule and its message', async () => {
     const style: unknown = parse(
-        await buildGeneratedFile(
+        await readGeneratedFile(
             buildSandboxSettings(['prose'], { level: 'all', tables: '[prose]\nmax_sentence_words = 17\n' }),
             getManifestTarget('prose', 'styles/gspot/sentence-length.yml'),
             { 'guide.md': '# Guide\n' },

@@ -6,7 +6,7 @@ import type { EslintConfiguration } from '#tests/types/setup.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { ESLINT_RULE_DUPLICATES } from '#cli/config/configurations/javascript/eslint.ts';
-import { buildEslint, readEslintRules, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, readEslintRules, listLintFindings } from '#tests/setup/eslint/lint.ts';
 
 import {
     ESLINT_RULE_SETTING_CASES,
@@ -25,7 +25,7 @@ test.each([...LEVELS])(
             'view.tsx': '',
         });
 
-        const eslint = await buildEslint(sandbox.path);
+        const eslint = await prepareEslint(sandbox.path);
         const levels = new Set(level === 'all' ? ['recommended', 'all'] : ['recommended']);
         const duplicates = new Set<string>(level === 'all' ? ESLINT_RULE_SETTING_CASES.map(({ kept }) => kept) : []);
         const expected = Object.fromEntries(
@@ -55,7 +55,7 @@ test.each([...ESLINT_RULE_SETTING_CASES])(
             'package.json': '{"private":true,"type":"module"}\n',
             'source.js': '',
         });
-        const eslint = await buildEslint(sandbox.path);
+        const eslint = await prepareEslint(sandbox.path);
         const { 'source.js': table } = await readEslintRules(eslint, ['source.js']);
         const duplicates = ESLINT_RULE_SETTING_CASES.map(({ kept }) => kept);
         expect(duplicates.map((name) => [name, table?.[name]?.[0] ?? 0])).toStrictEqual(
@@ -71,7 +71,7 @@ test('level all keeps a duplicate gspot rule on when the settings give it option
         'package.json': '{"private":true,"type":"module"}\n',
         'source.js': '',
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const { 'source.js': table } = await readEslintRules(eslint, ['source.js']);
     expect(table?.[kept]?.[0]).toBe(2);
 });
@@ -84,7 +84,7 @@ test('level all keeps every rule that level basic turns on for a React file', as
             'package.json': '{"private":true,"type":"module"}',
             'client.jsx': '',
         });
-        const eslint = await buildEslint(sandbox.path);
+        const eslint = await prepareEslint(sandbox.path);
         const config = (await eslint.calculateConfigForFile('client.jsx')) as EslintConfiguration;
         rules[level] = config.rules;
     }
@@ -105,7 +105,7 @@ test('--fix keeps a suppression for a rule that level basic does not run', async
         'package.json': '{"private":true,"type":"module"}',
         'source.js': '',
     });
-    const eslint = await buildEslint(sandbox.path, { fix: true });
+    const eslint = await prepareEslint(sandbox.path, { fix: true });
     const source =
         '// eslint-disable-next-line max-lines-per-function -- reason: The table reads best in one place.\nexport const value = 1;\n';
     const [fixed] = await eslint.lintText(source, { filePath: 'source.js' });
@@ -122,7 +122,7 @@ test.each(LEVELS)('level %s reports the unicorn style rules only at level all', 
         ),
     });
     const rules = ['unicorn/prefer-event-target'];
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const findings = await listLintFindings(eslint, sandbox.path, ['style.js'], rules);
     expect(findings.map(({ rule, line }) => [line, rule])).toStrictEqual(
         level === 'all' ? rules.map((rule, index) => [index + 2, rule]) : [],
@@ -136,7 +136,7 @@ test('an unused disable comment is reported at level all', async () => {
         'source.js':
             '// eslint-disable-next-line no-console -- reason: The command prints its result.\nexport const value = 1;\n',
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(await listLintFindings(eslint, sandbox.path, ['source.js'], [])).toStrictEqual([
         { file: 'source.js', rule: null, line: 1 },
     ]);

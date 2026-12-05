@@ -8,9 +8,9 @@ import { isWindows } from '#tests/setup/system/platform.ts';
 import { GUIDE } from '#tests/config/integration/general.ts';
 import { runCommand } from '#tests/setup/system/processes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { README, LICENSE } from '#tests/config/setup/configurations.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 import {
@@ -21,7 +21,7 @@ import {
     MARKDOWNLINT_TABLES,
 } from '#tests/config/integration/languages.ts';
 
-const installedSandbox = shareInstalledSandbox({
+const installedSandbox = createSharedSandbox({
     configurations: ['markdown'],
     files: { 'README.md': README, 'docs/guide.md': GUIDE, 'docs/second.md': GUIDE, LICENSE },
 });

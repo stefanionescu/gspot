@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
 import { compareText } from '#cli/system/text/order.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildEslint, listLintMessages, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, listLintMessages, listLintFindings } from '#tests/setup/eslint/lint.ts';
 
 import {
     TRPC_FILES,
@@ -38,7 +38,7 @@ path = "flat"
         ),
     };
     await createFileTree(sandbox.path, files);
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const paths = [
         'public.ts',
         'form-value.js',
@@ -78,7 +78,7 @@ test.each([...TRPC_SERVER_CASES])(
             ...TRPC_SERVER_FILES,
             'gspot.toml': buildSandboxSettings(['trpc', 'typescript'], { level, tables: TRPC_SERVER_TABLES }),
         });
-        const eslint = await buildEslint(sandbox.path);
+        const eslint = await prepareEslint(sandbox.path);
         const files = Object.keys(TRPC_SERVER_FILES).filter((path) => path.endsWith('.ts'));
         expect(await listLintFindings(eslint, sandbox.path, files, ['boundaries/dependencies'])).toStrictEqual([
             ...TRPC_SERVER_FINDINGS,

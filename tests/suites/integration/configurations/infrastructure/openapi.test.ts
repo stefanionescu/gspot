@@ -3,12 +3,12 @@ import { test, expect } from 'bun:test';
 import { copyFile } from 'node:fs/promises';
 import { runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { OPENAPI_CASES, OPENAPI_SANDBOX } from '#tests/config/integration/infrastructure.ts';
 import { spawnCheck, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
-const installedSandbox = shareInstalledSandbox(OPENAPI_SANDBOX);
+const installedSandbox = createSharedSandbox(OPENAPI_SANDBOX);
 
 test.each([...OPENAPI_CASES])('$check reports $expected.rule and passes after the fix', async (sample) => {
     const failed = parseCheckReport(await runCheckOnChanges(installedSandbox(), sample));

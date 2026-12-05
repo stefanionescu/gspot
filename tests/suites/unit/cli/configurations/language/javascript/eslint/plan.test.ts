@@ -4,7 +4,7 @@ import { test, expect } from 'bun:test';
 import { unlink, writeFile } from 'node:fs/promises';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 
 import {
     IGNORE_CASES,
@@ -29,7 +29,7 @@ test.each(IGNORE_CASES)('an ignore of an ESLint rule applies after your rule opt
         'source.js': 'console.log("example");\n',
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(await listLintFindings(eslint, sandbox.path, ['source.js'], ['no-console'])).toStrictEqual(
         ignored ? [] : [{ file: 'source.js', rule: 'no-console', line: 1 }],
     );
@@ -54,7 +54,7 @@ test.each(IGNORE_CASES)(
             'apps/web/admin/page.js': source,
         });
 
-        const eslint = await buildEslint(sandbox.path);
+        const eslint = await prepareEslint(sandbox.path);
         await writeFile(join(sandbox.path, 'tests/future.js'), source);
         const files = ['source.js', 'tests', 'apps'];
         const output = await listLintFindings(eslint, sandbox.path, files, ['eqeqeq']);
@@ -84,7 +84,7 @@ test("a scope's javascript.banned_imports ban reports the import only in that sc
         ...SCOPE_IMPORT_FILES,
         'gspot.toml': buildSandboxSettings(['javascript'], { level: 'all', tables: SCOPE_IMPORT_TABLES }),
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(
         await listLintFindings(
             eslint,
@@ -103,7 +103,7 @@ test('a JavaScript child applies its import restrictions under a Python root', a
             tables: '[scope.javascript]\nbanned_imports = [{ name = "node:fs", message = "Use the storage service." }]\n',
         }),
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(await listLintFindings(eslint, sandbox.path, ['app/source.js'], ['no-restricted-imports'])).toStrictEqual([
         { file: 'app/source.js', rule: 'no-restricted-imports', line: 1 },
     ]);
@@ -120,7 +120,7 @@ test('an ignore of a package-json rule for one file keeps the finding in other f
         'cli/package.json': JSON.stringify(packageJson),
         'library/package.json': JSON.stringify(packageJson),
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(
         await listLintFindings(
             eslint,
@@ -138,6 +138,6 @@ test('a scope with rule options whose folder is missing still builds', async () 
         }),
         'source.js': 'export const ready = true;\n',
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(await listLintFindings(eslint, sandbox.path, ['source.js'], ['eqeqeq'])).toStrictEqual([]);
 });

@@ -4,7 +4,7 @@ import { compareText } from '#cli/system/text/order.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { TYPO } from '#tests/config/setup/configurations.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnCheck, spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { changeSandbox, buildSandboxChanges, writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 
@@ -14,7 +14,7 @@ import {
     SPELLING_LOCALE_SETTINGS,
 } from '#tests/config/integration/general.ts';
 
-const installedSandbox = shareInstalledSandbox(SPELLING_SANDBOX);
+const installedSandbox = createSharedSandbox(SPELLING_SANDBOX);
 
 async function runTyposCheck(files: Record<string, string>) {
     const sandbox = installedSandbox();

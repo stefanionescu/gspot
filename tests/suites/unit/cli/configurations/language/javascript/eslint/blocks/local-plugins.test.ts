@@ -2,10 +2,10 @@ import { test, expect } from 'bun:test';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildGeneratedFile } from '#tests/setup/cli/generated-files.ts';
+import { readGeneratedFile } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { LOCAL_PLUGIN_TABLES } from '#tests/config/setup/configurations.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 
 import {
     LOCAL_PLUGIN,
@@ -23,7 +23,7 @@ test('a scope plugin reaches its scope and an inherited root plugin reaches nest
     });
 
     commitAll(sandbox.path);
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(
         await listLintFindings(
             eslint,
@@ -51,7 +51,7 @@ test('a plugin package loads from .gspot/node_modules and reports with its rule 
     });
 
     commitAll(sandbox.path);
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(await listLintFindings(eslint, sandbox.path, ['source.js'], ['acme/no-forbidden'])).toStrictEqual([
         { file: 'source.js', rule: 'acme/no-forbidden', line: 1 },
     ]);
@@ -59,7 +59,7 @@ test('a plugin package loads from .gspot/node_modules and reports with its rule 
 
 test('one plugin name with two modules is a settings error that names both paths', async () => {
     const error = await captureRejection(
-        buildGeneratedFile(
+        readGeneratedFile(
             buildSandboxSettings(['javascript'], { tables: CONFLICTING_LOCAL_PLUGIN_TABLES }),
             'eslint.config.mjs',
             CONFLICTING_LOCAL_PLUGIN_FILES,

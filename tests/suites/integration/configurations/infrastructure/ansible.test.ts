@@ -3,8 +3,8 @@ import { writeFile } from 'node:fs/promises';
 import { test, expect, describe } from 'bun:test';
 import { hasToolBuild } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { COMMAND_PLAYBOOK } from '#tests/config/setup/configurations.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { buildSandboxChanges, writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { ANSIBLE_CONFIG, ANSIBLE_SANDBOX, ANSIBLE_PLAYBOOK } from '#tests/config/integration/infrastructure.ts';
@@ -14,7 +14,7 @@ const ANSIBLE_LINT_CHECK = ['check', '--only', 'ansible/ansible-lint', '--json']
 const SHORT_ACTION_PLAYBOOK = ANSIBLE_PLAYBOOK.replace('ansible.builtin.systemd:', 'systemd:');
 
 describe.skipIf(!hasToolBuild('ansible-lint'))('ansible-lint', () => {
-    const installedSandbox = shareInstalledSandbox(ANSIBLE_SANDBOX);
+    const installedSandbox = createSharedSandbox(ANSIBLE_SANDBOX);
 
     test('reports command-instead-of-module in the root and in a scope without ansible.cfg, and passes after the fix', async () => {
         const { root } = installedSandbox();

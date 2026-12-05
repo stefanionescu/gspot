@@ -2,8 +2,8 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { PYPROJECT, GOOGLE_PYPROJECT } from '#tests/config/setup/languages.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
@@ -16,7 +16,7 @@ import {
 
 const PYDOCLINT_CHECK_ARGUMENTS = ['check', '--only', 'python/pydoclint', '--json'] as const;
 
-const installedSandbox = shareInstalledSandbox(PYTHON_SANDBOX);
+const installedSandbox = createSharedSandbox(PYTHON_SANDBOX);
 
 test('pydoclint finds the docstring style of each file and does not ask for types again', async () => {
     const { root } = installedSandbox();

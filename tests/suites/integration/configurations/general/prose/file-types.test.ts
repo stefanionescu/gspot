@@ -5,7 +5,7 @@ import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnCheck, listFindingRows } from '#tests/setup/cli/commands.ts';
 import { VALE_INI, PROSE_SANDBOX, CONCRETE_RULE, PROSE_COMMENT_CASES } from '#tests/config/integration/prose.ts';
 
@@ -87,4 +87,4 @@ test.each([...PROSE_COMMENT_CASES])(
     },
 );
 
-const installedSandbox = shareInstalledSandbox(PROSE_SANDBOX);
+const installedSandbox = createSharedSandbox(PROSE_SANDBOX);

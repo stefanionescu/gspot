@@ -5,7 +5,7 @@ import { hasToolBuild } from '#tests/setup/cli/tools.ts';
 import { CLEAN_SWIFT } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { spawnCheck, spawnGspot } from '#tests/setup/cli/commands.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { changeSandbox, applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 
@@ -21,7 +21,7 @@ import {
     SPACED_COMMENT_FINDINGS,
 } from '#tests/config/integration/swift.ts';
 
-const installedSandbox = shareInstalledSandbox(SWIFT_SANDBOX);
+const installedSandbox = createSharedSandbox(SWIFT_SANDBOX);
 
 async function readFormatFindings(root: string, code: 0 | 1) {
     const result = await spawnCheck(root, ['swift/swiftformat']);

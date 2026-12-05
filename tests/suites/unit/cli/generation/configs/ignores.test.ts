@@ -16,7 +16,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { SWIFT_VALUE_SOURCE } from '#tests/config/setup/languages.ts';
 import { buildIgnoreSections } from '#cli/generation/configs/ignores.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { getManifestTarget, buildGeneratedFile } from '#tests/setup/cli/generated-files.ts';
+import { getManifestTarget, readGeneratedFile } from '#tests/setup/cli/generated-files.ts';
 
 import {
     LANGUAGE_IGNORES,
@@ -69,7 +69,7 @@ test('negative ignores follow positives for ordered tools, and their ignore stay
 test('an ignore path that starts with an extglob such as !(generated) stays in the jscpd ignore', async () => {
     const settings = buildSandboxSettings(['bash'], { level: 'all', tables: EXTGLOB_IGNORE_TABLES });
     const jscpd = JSON.parse(
-        await buildGeneratedFile(settings, getManifestTarget('structure', 'jscpd.json'), { 'run.sh': 'echo run\n' }),
+        await readGeneratedFile(settings, getManifestTarget('structure', 'jscpd.json'), { 'run.sh': 'echo run\n' }),
     ) as { ignore: string[] };
     expect(jscpd.ignore).toContain('!(generated)/**');
 });
@@ -162,7 +162,7 @@ test.each([...PATH_IGNORE_CASES])(
                 },
             ],
         });
-        const content = await buildGeneratedFile(settings, path, { 'source.js': 'export const port = 8080;\n' });
+        const content = await readGeneratedFile(settings, path, { 'source.js': 'export const port = 8080;\n' });
         const parsed: unknown = path.endsWith('.toml') ? parse(content) : (JSON.parse(content) as unknown);
         const patterns = findValueAt(parsed, nativePath);
         expect(patterns).toContain('selected/**');

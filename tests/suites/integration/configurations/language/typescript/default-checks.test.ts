@@ -2,8 +2,8 @@ import { join } from 'node:path';
 import { appendFile } from 'node:fs/promises';
 import { test, expect, describe, beforeAll } from 'bun:test';
 import { assertCheckSample } from '#tests/setup/cli/samples.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 import {
@@ -17,7 +17,7 @@ import {
 } from '#tests/config/integration/typescript.ts';
 
 describe('after the shared TypeScript sandbox installs its tools', () => {
-    const installedSandbox = shareInstalledSandbox(TYPESCRIPT_SANDBOX);
+    const installedSandbox = createSharedSandbox(TYPESCRIPT_SANDBOX);
 
     beforeAll(async () => {
         await appendFile(join(installedSandbox().root, 'gspot.toml'), ARCHITECTURE_SETTINGS);

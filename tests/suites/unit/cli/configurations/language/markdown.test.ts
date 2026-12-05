@@ -7,7 +7,7 @@ import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { MARKDOWN_FENCE_CASES } from '#tests/config/configurations/language/markdown.ts';
-import { getManifestTarget, buildGeneratedFile } from '#tests/setup/cli/generated-files.ts';
+import { getManifestTarget, readGeneratedFile } from '#tests/setup/cli/generated-files.ts';
 
 test.each([...MARKDOWN_FENCE_CASES])(
     'markdown/fences reports each fence that does not parse: $name',
@@ -46,9 +46,9 @@ test('a selected configuration turns off its markdownlint rules', async () => {
     const target = getManifestTarget('markdown', 'markdownlint.jsonc');
     const rules = (readConfigurations().get('mkdocs')?.markdownlint.rules_off ?? []).flatMap((entry) => entry.rules);
     const selected = JSON.parse(
-        await buildGeneratedFile(buildSandboxSettings(['markdown', 'mkdocs']), target, {}),
+        await readGeneratedFile(buildSandboxSettings(['markdown', 'mkdocs']), target, {}),
     ) as Record<string, unknown>;
-    const alone = JSON.parse(await buildGeneratedFile(buildSandboxSettings(['markdown']), target, {})) as Record<
+    const alone = JSON.parse(await readGeneratedFile(buildSandboxSettings(['markdown']), target, {})) as Record<
         string,
         unknown
     >;

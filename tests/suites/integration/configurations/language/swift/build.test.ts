@@ -6,7 +6,7 @@ import { stat, readFile, writeFile } from 'node:fs/promises';
 import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { redirectCacheFolder } from '#tests/setup/cli/swift.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { SWIFT_LANGUAGE_PACKAGE } from '#tests/config/setup/languages.ts';
 import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -82,7 +82,7 @@ xcode_destination = "platform=macOS"
 );
 
 describe.skipIf(!isMacos)('Swift package samples', () => {
-    const installedSandbox = shareInstalledSandbox(SWIFT_PACKAGE_SANDBOX);
+    const installedSandbox = createSharedSandbox(SWIFT_PACKAGE_SANDBOX);
 
     test.each([...SWIFT_PACKAGE_CASES])(
         '$check reports $expected.rule in a Swift package and passes after the fix',

@@ -5,12 +5,12 @@ import { doctorOutputSchema } from '#tests/schemas/setup.ts';
 import { runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
 import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { ASTRO_PAGE, ASTRO_PAGE_PATH } from '#tests/config/integration/components.ts';
 import { ANSWER_MODULE, COMPONENT_TSCONFIG } from '#tests/config/integration/general.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
-const installedSandbox = shareInstalledSandbox({
+const installedSandbox = createSharedSandbox({
     configurations: ['typescript', 'astro', 'format'],
     dependencies: { astro: SANDBOX_PACKAGES.astro },
     json: { 'tsconfig.json': COMPONENT_TSCONFIG },

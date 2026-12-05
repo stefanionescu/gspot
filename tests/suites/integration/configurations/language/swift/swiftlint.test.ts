@@ -9,8 +9,8 @@ import { CLEAN_SWIFT } from '#tests/config/setup/languages.ts';
 import { runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import type { LinterJsonFinding } from '#tests/types/integration.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runCommand, runBlockingCommand } from '#tests/setup/system/processes.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
@@ -30,7 +30,7 @@ import {
     SWIFTLINT_PARAMETER_LIMIT_CASE,
 } from '#tests/config/integration/swift.ts';
 
-const installedSandbox = shareInstalledSandbox(SWIFT_SANDBOX);
+const installedSandbox = createSharedSandbox(SWIFT_SANDBOX);
 
 async function prepareSwiftScope(scopePath: string) {
     await using resources = new AsyncDisposableStack();

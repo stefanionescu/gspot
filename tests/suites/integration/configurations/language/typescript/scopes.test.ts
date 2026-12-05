@@ -7,7 +7,7 @@ import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { APP_SCOPE_SETTINGS } from '#tests/config/setup/sandboxes.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 import {
@@ -17,7 +17,7 @@ import {
     STANDALONE_TYPESCRIPT_FINDINGS,
 } from '#tests/config/integration/typescript.ts';
 
-const installedSandbox = shareInstalledSandbox(TYPESCRIPT_SCOPES_SANDBOX);
+const installedSandbox = createSharedSandbox(TYPESCRIPT_SCOPES_SANDBOX);
 
 test.each([...LEVELS])(
     "typescript/tsc at level %s checks each scope alone and keeps the authored declarations, without gspot's own @types",

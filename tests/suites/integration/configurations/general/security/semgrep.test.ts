@@ -7,7 +7,7 @@ import { BROKEN_IF_SCRIPT } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import type { Sandbox, SandboxChanges } from '#tests/types/setup.ts';
 import { SEMGREP_SANDBOX } from '#tests/config/integration/general.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { changeSandbox, applyGeneratedFiles, buildSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 
@@ -26,7 +26,7 @@ async function applyStagedSandboxChanges(sandbox: Sandbox, changes: SandboxChang
 }
 
 describe.skipIf(!hasToolBuild('semgrep'))('semgrep', () => {
-    const installedSandbox = shareInstalledSandbox(SEMGREP_SANDBOX);
+    const installedSandbox = createSharedSandbox(SEMGREP_SANDBOX);
 
     test('Semgrep reports a Bash file it cannot parse as a finding at its position', async () => {
         const sandbox = installedSandbox();

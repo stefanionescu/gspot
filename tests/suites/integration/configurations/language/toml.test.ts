@@ -5,11 +5,11 @@ import { writeFile } from 'node:fs/promises';
 import { buildJsonSchema } from '#cli/settings/reference.ts';
 import { runCommand } from '#tests/setup/system/processes.ts';
 import { assertCheckSample } from '#tests/setup/cli/samples.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
-const installedSandbox = shareInstalledSandbox({
+const installedSandbox = createSharedSandbox({
     configurations: ['toml'],
     files: { 'settings/clean.toml': 'a = 1\n' },
 });

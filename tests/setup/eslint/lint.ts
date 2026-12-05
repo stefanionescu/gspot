@@ -46,7 +46,7 @@ export async function listLintMessages(eslint: ESLint, file: string, rule: strin
     return result!.messages.filter((message) => isReportedMessage(message, [rule])).map(({ message }) => message);
 }
 
-export async function buildEslint(root: string, options?: Pick<ESLint.Options, 'fix'>): Promise<ESLint> {
+export async function prepareEslint(root: string, options?: Pick<ESLint.Options, 'fix'>): Promise<ESLint> {
     runGitStep(root, ['init', '--quiet']);
     await linkInstalledModules(join(root, 'node_modules'));
     await applyGeneratedFiles(root);

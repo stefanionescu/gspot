@@ -1,7 +1,7 @@
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 import { ZUSTAND_FILES } from '#tests/config/configurations/library/zustand.ts';
 
 test('at basic, Zustand store files keep your import restrictions and other files get the Zustand restriction', async () => {
@@ -17,7 +17,7 @@ store_files = { value = ["**/store.js"], reason = "This test sets the allowed lo
         }),
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const files = ['src/widget.js', 'src/store.js'];
     expect(await listLintFindings(eslint, sandbox.path, files, ['no-restricted-imports'])).toStrictEqual([
         { file: 'src/store.js', rule: 'no-restricted-imports', line: 2 },

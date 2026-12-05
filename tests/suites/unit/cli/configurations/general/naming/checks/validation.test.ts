@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildScopeNamingSettings } from '#tests/setup/cli/naming.ts';
+import { readScopeNamingSettings } from '#tests/setup/cli/naming.ts';
 import { validateIdentifiers } from '#cli/configurations/general/naming/checks/validation.ts';
 import type { FileNaming, Identifier, NamingSettings } from '#cli/types/configurations/naming.ts';
 
@@ -15,7 +15,7 @@ import {
 
 async function readNaming(tables: string): Promise<FileNaming> {
     return buildFileNaming(
-        await buildScopeNamingSettings(
+        await readScopeNamingSettings(
             buildSandboxSettings(['typescript', 'python', 'bash', 'naming'], { rules: true, tables }),
         ),
     );
@@ -37,7 +37,7 @@ function buildIdentifier(fields: Pick<Identifier, 'name'> & Partial<Identifier>)
 test.each([...NAMING_LIMIT_CASES])(
     '$language accepts its exact limits and reports the next character or word',
     async ({ language, category, characters, words }) => {
-        const naming = await buildScopeNamingSettings(
+        const naming = await readScopeNamingSettings(
             buildSandboxSettings(['naming'], {
                 rules: true,
                 tables: `[naming.${language}]\nmax_characters = ${String(characters)}\nmax_words = ${String(words)}\n`,
@@ -112,7 +112,7 @@ test('a Swift name keeps its acronym', async () => {
 });
 
 test('a number word such as base64 counts as one word', async () => {
-    const naming = await buildScopeNamingSettings(buildSandboxSettings(['naming'], { rules: true }));
+    const naming = await readScopeNamingSettings(buildSandboxSettings(['naming'], { rules: true }));
     const context = buildFileNaming({ ...naming, limitLookup: () => ({ cases: [], maxCharacters: 35, maxWords: 4 }) });
     const declaration = buildIdentifier({ name: 'base64User', category: 'variables', file: 'source.ts' });
     expect(listRules(declaration, context)).toStrictEqual([]);

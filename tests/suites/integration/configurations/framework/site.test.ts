@@ -5,8 +5,8 @@ import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 import {
@@ -18,7 +18,7 @@ import {
     BUILT_HTML_SITES,
 } from '#tests/config/integration/sites.ts';
 
-const installedSandbox = shareInstalledSandbox(SITE_SANDBOX);
+const installedSandbox = createSharedSandbox(SITE_SANDBOX);
 
 test.each([...OUTPUT_CASES])(
     '$check reports its finding in the built site and passes after the fix: $name',

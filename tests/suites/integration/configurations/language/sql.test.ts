@@ -2,8 +2,8 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile, writeFile } from 'node:fs/promises';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 import {
@@ -24,7 +24,7 @@ import {
     SQLFLUFF_DIALECT_SETTINGS,
 } from '#tests/config/integration/sql.ts';
 
-const installedSandbox = shareInstalledSandbox(SQL_SANDBOX);
+const installedSandbox = createSharedSandbox(SQL_SANDBOX);
 
 test("SQLFluff uses each scope's dialect setting instead of the PostgreSQL default", async () => {
     const { root } = installedSandbox();

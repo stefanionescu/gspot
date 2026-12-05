@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildScopeNamingSettings } from '#tests/setup/cli/naming.ts';
+import { readScopeNamingSettings } from '#tests/setup/cli/naming.ts';
 import { SWIFT_NAMING_LIMITS } from '#tests/config/configurations/general/naming/languages.ts';
 
 test('category limits inherit root and scope language settings while explicit categories take precedence', async () => {
@@ -13,7 +13,7 @@ test('category limits inherit root and scope language settings while explicit ca
         { scope: 'app', characters: 36, functions: 35, words: 3 },
         { scope: 'sibling', characters: 38, functions: 37, words: 4 },
     ] as const) {
-        const naming = await buildScopeNamingSettings(text, scope);
+        const naming = await readScopeNamingSettings(text, scope);
         expect(naming.limitLookup('swift', 'functions')).toStrictEqual({
             cases: ['camel-acronym'],
             maxCharacters: functions,

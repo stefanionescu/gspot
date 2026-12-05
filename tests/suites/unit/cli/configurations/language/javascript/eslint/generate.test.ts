@@ -1,10 +1,10 @@
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
-import { buildEslint } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint } from '#tests/setup/eslint/lint.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { LINGUIST_GENERATED_PATTERN } from '#tests/config/configurations/shared.ts';
-import { getManifestTarget, buildGeneratedFile } from '#tests/setup/cli/generated-files.ts';
+import { getManifestTarget, readGeneratedFile } from '#tests/setup/cli/generated-files.ts';
 
 test('ESLint skips build output and files marked linguist-generated in .gitattributes', async () => {
     await using sandbox = await testdir({
@@ -17,7 +17,7 @@ test('ESLint skips build output and files marked linguist-generated in .gitattri
         '.gitattributes': LINGUIST_GENERATED_PATTERN,
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     for (const filePath of ['tests/build/check.js', 'emitted/check.js']) {
         expect(await eslint.isPathIgnored(filePath)).toBe(true);
     }
@@ -25,7 +25,7 @@ test('ESLint skips build output and files marked linguist-generated in .gitattri
 
 test('options for a rule that only level all runs stop the config at basic', async () => {
     const error = await captureRejection(
-        buildGeneratedFile(
+        readGeneratedFile(
             buildSandboxSettings(['javascript'], {
                 level: 'basic',
                 tables: '[tools.eslint.rules]\n"no-nested-ternary" = []\n',

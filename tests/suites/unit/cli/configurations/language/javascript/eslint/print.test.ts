@@ -7,7 +7,7 @@ import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 import { ESCAPED_SCOPE_CONFIGURATIONS } from '#tests/config/configurations/language/javascript/overrides.ts';
 
 async function parseScopeShape(scopePath: string): Promise<string> {
@@ -38,7 +38,7 @@ async function parseScopeShape(scopePath: string): Promise<string> {
     expect(literals).toContain(`${scopePath}/**/*`);
     expect(literals).toContain(`${child}/**/*`);
     expect(literals).toContain(`${child}/**`);
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const filePath = `${child}/source.js`;
     await createFileTree(sandbox.path, { [filePath]: 'missing();' });
     expect(await listLintFindings(eslint, sandbox.path, [filePath], ['no-undef'])).toStrictEqual([
@@ -58,7 +58,7 @@ test('a scope named with glob characters keeps its rules in its own folder', asy
             tables: '[scope.javascript]\nbanned_imports = [{ name = "node:fs", message = "Use the storage service." }]\n',
         }),
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(
         await listLintFindings(
             eslint,

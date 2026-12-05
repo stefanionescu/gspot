@@ -3,7 +3,7 @@ import type { NamingSettings } from '#cli/types/configurations/naming.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { readNamingSettings } from '#cli/configurations/general/naming/checks/settings.ts';
 
-export async function buildScopeNamingSettings(text: string, scopePath = ''): Promise<NamingSettings> {
+export async function readScopeNamingSettings(text: string, scopePath = ''): Promise<NamingSettings> {
     await using sandbox = await createGitSandbox({
         'gspot.toml': text,
         ...(scopePath !== '' && { [`${scopePath}/.keep`]: '' }),

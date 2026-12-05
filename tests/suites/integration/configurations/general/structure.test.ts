@@ -3,8 +3,8 @@ import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { spawnCheck } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { EXCLUSION_COPIES_SAMPLE } from '#tests/config/integration/general.ts';
 
 const DUPLICATED_METADATA = JSON.stringify(
@@ -34,7 +34,7 @@ const COUNT_STEPS = Array.from(
     (_, index) => `    printf 'step %s of %s\\n' "${String(index)}" "$total"\n    total=$((total + ${String(index)}))`,
 ).join('\n');
 
-const installedSandbox = shareInstalledSandbox({ configurations: [], files: {} });
+const installedSandbox = createSharedSandbox({ configurations: [], files: {} });
 
 const LANGUAGE_SETTINGS = buildSandboxSettings(['bash', 'typescript', 'python'], { level: 'all' });
 

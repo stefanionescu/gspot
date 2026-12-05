@@ -2,12 +2,12 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { buildSandboxChanges, writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { RUFF_SANDBOX, UNUSED_IMPORT_SOURCE, EXCLUSION_IGNORE_SAMPLE } from '#tests/config/integration/python.ts';
 
-const installedSandbox = shareInstalledSandbox(RUFF_SANDBOX);
+const installedSandbox = createSharedSandbox(RUFF_SANDBOX);
 
 test('Ruff alone reports an unused import, and basedpyright still reports the type error', async () => {
     const { root } = installedSandbox();

@@ -1,7 +1,7 @@
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildEslint, listLintMessages, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, listLintMessages, listLintFindings } from '#tests/setup/eslint/lint.ts';
 
 import {
     IMPORT_RULE_FILES,
@@ -23,7 +23,7 @@ test('each file holds one import rule, the tRPC category comes first, and a refu
         'storage/value.ts': 'export type Value = number;\n',
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const messages = await listLintMessages(eslint, 'app/source.ts', 'boundaries/dependencies');
     expect(messages).toHaveLength(1);
     for (const text of REFUSED_IMPORT_SAMPLE.texts) expect(messages[0]).toContain(text);
@@ -35,7 +35,7 @@ test('an import rule path that names a folder owns the files under it, before a 
         'gspot.toml': buildSandboxSettings(['typescript'], { tables: BARE_FOLDER_RULE_TABLES }),
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(await listLintMessages(eslint, 'app/inner/source.ts', 'boundaries/dependencies')).toStrictEqual([
         BARE_FOLDER_RULE_MESSAGE,
     ]);
@@ -49,7 +49,7 @@ test.each([...BARE_FOLDER_SETTING_CASES])(
             'gspot.toml': buildSandboxSettings([...configurations], { level, tables }),
         });
 
-        const eslint = await buildEslint(sandbox.path);
+        const eslint = await prepareEslint(sandbox.path);
         expect(
             await listLintFindings(eslint, sandbox.path, ['app/source.js'], ['boundaries/dependencies']),
         ).toStrictEqual([{ file: 'app/source.js', rule: 'boundaries/dependencies', line: 1 }]);

@@ -6,7 +6,7 @@ import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { SQUAWK_ALL_LEVEL_ON } from '#cli/config/configurations/postgres/migrations.ts';
-import { getConfigPath, getManifestTarget, buildGeneratedFile } from '#tests/setup/cli/generated-files.ts';
+import { getConfigPath, getManifestTarget, readGeneratedFile } from '#tests/setup/cli/generated-files.ts';
 
 import {
     CHILD_MIGRATIONS,
@@ -15,7 +15,7 @@ import {
 } from '#tests/config/configurations/database/postgres/migrations.ts';
 
 test('Squawk skips migrations through version 9007199254740992 without rounding', async () => {
-    const text = await buildGeneratedFile(
+    const text = await readGeneratedFile(
         buildSandboxSettings(['postgres'], { tables: '[postgres]\nfrozen_through = "9007199254740992"\n' }),
         getManifestTarget('postgres', 'squawk.toml'),
         SQUAWK_MIGRATION_FILES,
@@ -47,7 +47,7 @@ test('an all-level squawk rule that is turned off is excluded, not included', as
     const [rule] = SQUAWK_ALL_LEVEL_ON;
     const ignore = `[[ignore]]\ncheck = "postgres/squawk"\nrule = "${rule}"\nreason = "Every table sits in public."\n`;
     const config = parse(
-        await buildGeneratedFile(
+        await readGeneratedFile(
             buildSandboxSettings(['postgres'], { level: 'all', tables: ignore }),
             getManifestTarget('postgres', 'squawk.toml'),
             { 'migrations/1_teams.sql': 'SELECT 1;\n' },

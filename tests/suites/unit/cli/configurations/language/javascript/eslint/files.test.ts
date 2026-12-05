@@ -6,7 +6,7 @@ import { compareText } from '#cli/system/text/order.ts';
 import type { LintFinding } from '#tests/types/setup.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import type { ScriptFindingCase } from '#tests/types/configurations.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 import { buildScopeFiles } from '#cli/configurations/language/javascript/eslint/files.ts';
 
 import {
@@ -46,7 +46,7 @@ test("a child scope's test_files and script_files get the test and script rule b
             tables: '[[scope]]\npath = "app"\ntest_files = ["spec/**"]\n[scope.javascript]\nscript_files = ["scripts/**"]\n',
         }),
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(await listLintFindings(eslint, sandbox.path, NESTED_ESLINT_PATHS, NESTED_ESLINT_RULES)).toStrictEqual([
         { file: 'app/source.js', rule: 'no-console', line: 1 },
         { file: 'app/source.js', rule: 'n/no-process-exit', line: 2 },
@@ -63,7 +63,7 @@ test('a child scope wildcard exempts its tests and scripts without exempting sib
             tables: 'test_files = ["**/read.js"]\n[scope.javascript]\nscript_files = { value = ["**/build.js"], reason = "Nested build entrypoints are scripts in this scope." }\n',
         }),
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(await listLintFindings(eslint, sandbox.path, ['app', 'sibling'], ['no-console'])).toStrictEqual([
         { file: 'sibling/build.js', rule: 'no-console', line: 1 },
         { file: 'sibling/read.js', rule: 'no-console', line: 1 },
@@ -76,7 +76,7 @@ test('ESLint lints Node script files by role and shebang, and skips generated, v
         'gspot.toml': buildSandboxSettings(['typescript'], { level: 'all', tables: NODE_SCRIPT_TABLES }),
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const paths = NODE_SCRIPT_CASES.map(({ file }) => file);
     const configurations = await Promise.all(
         UNLINTED_FILES.map(async (file) => ({
@@ -102,7 +102,7 @@ test('Node scripts without an extension get syntax, global, engine, import and s
         'source.js': 'export const value = 1;\n',
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     for (const isCorrected of [false, true]) {
         if (isCorrected)
             for (const contract of EXTENSIONLESS_SCRIPT_CASES)

@@ -6,7 +6,7 @@ import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { SITE_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { getManifestTarget, buildGeneratedFile } from '#tests/setup/cli/generated-files.ts';
+import { getManifestTarget, readGeneratedFile } from '#tests/setup/cli/generated-files.ts';
 
 test.each(['html/html-validate', 'site/html-validate'])(
     'an ignore for %s turns valid-id off only in its own html-validate file',
@@ -50,7 +50,7 @@ test('source HTML leaves layout to Prettier while built pages keep their existin
 });
 
 test('source HTML needs integrity on a script or stylesheet from another origin, and not on its own files', async () => {
-    const content = await buildGeneratedFile(
+    const content = await readGeneratedFile(
         buildSandboxSettings(['html']),
         getManifestTarget('html', 'html-validate.json'),
         { 'index.html': '<!doctype html><title>Root</title>' },
@@ -76,7 +76,7 @@ test.each([
     ['a Starlight site', '{"private":true,"dependencies":{"@astrojs/starlight":"0.0.0-test"}}', []],
     ['another site', '{"private":true}', ['no-implicit-button-type', 'unique-landmark']],
 ])('the built pages of %s report the markup that its packages write: %j', async (_name, packageJson, expected) => {
-    const content = await buildGeneratedFile(
+    const content = await readGeneratedFile(
         buildSandboxSettings(['html', SITE_CONFIGURATION]),
         getManifestTarget(SITE_CONFIGURATION, 'html-validate.json'),
         { 'package.json': packageJson, 'index.html': '<!doctype html><title>Root</title>' },

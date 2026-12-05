@@ -13,7 +13,7 @@ import { readTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
 import workspacePackage from '#root-package' with { type: 'json' };
 import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 
 import {
     NEXT_PACKAGE,
@@ -36,7 +36,7 @@ const dependencies = Object.fromEntries(
     }).toSorted(([left], [right]) => compareText(left, right)),
 );
 
-const installedSandbox = shareInstalledSandbox({
+const installedSandbox = createSharedSandbox({
     ...NEXTJS_SANDBOX,
     dependencies,
     files: {

@@ -3,7 +3,7 @@ import { LEVELS } from '#cli/config/manifests.ts';
 import { testdir, createFileTree } from 'testdirs';
 import type { EslintConfiguration } from '#tests/types/setup.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 import { COMPONENT_FILES, MATCHING_SCOPE_SETTINGS } from '#tests/config/configurations/language/javascript/blocks.ts';
 
 // The framework integration tests lint these files in the root scope, so this test covers a nested scope.
@@ -18,7 +18,7 @@ test('Vue, Svelte and Astro files parse in a nested scope', async () => {
         ...Object.fromEntries(Object.entries(COMPONENT_FILES).map(([path, text]) => [`app/${path}`, text])),
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const files = Object.keys(COMPONENT_FILES).map((path) => `app/${path}`);
     expect(await listLintFindings(eslint, sandbox.path, files, [])).toStrictEqual([]);
 });
@@ -38,7 +38,7 @@ test('a scope that removes Vue, Svelte and Astro gets none of their rules, and t
         'plain/source.js': 'export const count = 1;\n',
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     for (const path of ['Card.vue', 'app/Card.vue']) {
         const vue = (await eslint.calculateConfigForFile(path)) as EslintConfiguration;
         expect(vue.rules['vue/no-v-html']?.[0]).toBeGreaterThan(0);
@@ -66,7 +66,7 @@ test("a parent's configuration block covers a matching nested scope, and a diffe
         'different/custom/sample.ts': 'export const custom = 1;\n',
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const same = (await eslint.calculateConfigForFile('same/sample.test.ts')) as EslintConfiguration;
     const different = (await eslint.calculateConfigForFile('different/custom/sample.ts')) as EslintConfiguration;
     const code = (await eslint.calculateConfigForFile('different/src/sample.ts')) as EslintConfiguration;
@@ -82,7 +82,7 @@ test('ESLint loads the config when a selected configuration has no block for its
         'sample.test.js': 'export const value = 1;\n',
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(await listLintFindings(eslint, sandbox.path, ['sample.test.js'], [])).toStrictEqual([]);
 });
 
@@ -100,7 +100,7 @@ configurations = [ "jest" ]
         'app/sample.test.js': '',
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const focused =
         "import { test, expect } from '@jest/globals';\ntest.only('counts', () => { expect(1).toBe(1); });\n";
     const root = 'root.test.jsx';
@@ -129,7 +129,7 @@ test('the translations configuration reports literal UI text outside the test fi
             ]),
         ),
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     for (const file of [...tested, ...ordinary, 'sibling/source.jsx']) {
         expect(await listLintFindings(eslint, sandbox.path, [file], ['i18next/no-literal-string']), file).toStrictEqual(
             ordinary.has(file) ? [{ file, rule: 'i18next/no-literal-string', line: 1 }] : [],
@@ -146,7 +146,7 @@ test.each((['vitest', 'jest'] as const).flatMap((configuration) => LEVELS.map((l
             'tests/sum.test.js':
                 "test('works', () => {});\ntest('no longer takes a callback', () => {});\ntest('adds two numbers', () => {});\n",
         });
-        const eslint = await buildEslint(sandbox.path);
+        const eslint = await prepareEslint(sandbox.path);
         const findings = await listLintFindings(
             eslint,
             sandbox.path,

@@ -9,8 +9,8 @@ import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import type { GitleaksHistory } from '#tests/types/integration.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { IGNORE_FILE_FINDING } from '#tests/config/setup/configurations.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
@@ -295,7 +295,7 @@ test('both Gitleaks checks report a token behind gitleaks:allow in a file marked
     expect(pushed.report.checks.flatMap((result) => result.findings)).toMatchObject([...HIDDEN_NOTES_FINDINGS]);
 });
 
-const installedSandbox = shareInstalledSandbox({
+const installedSandbox = createSharedSandbox({
     install: false,
     configurations: ['secrets'],
     files: { '.env.example': 'PORT=3000\n' },

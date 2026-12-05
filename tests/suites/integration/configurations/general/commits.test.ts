@@ -5,8 +5,8 @@ import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import { LICENSE } from '#tests/config/setup/configurations.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { CLEAN_BASH_SCRIPT } from '#tests/config/setup/languages.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { test, expect, describe, beforeAll, beforeEach } from 'bun:test';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
@@ -78,7 +78,7 @@ test('commitlint accepts exact folder-name scopes or no scope and reports bad me
     }
 });
 
-const installedSandbox = shareInstalledSandbox({
+const installedSandbox = createSharedSandbox({
     configurations: ['commits'],
     level: 'all',
     files: {

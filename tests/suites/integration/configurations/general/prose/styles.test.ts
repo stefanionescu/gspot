@@ -4,9 +4,9 @@ import { runGitStep } from '#tests/setup/system/git.ts';
 import type { FindingRow } from '#tests/types/setup.ts';
 import { TYPO } from '#tests/config/setup/configurations.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { test, expect, afterAll, describe, beforeAll } from 'bun:test';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnCheck, spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 import {
@@ -20,7 +20,7 @@ import {
     VERSION_RANGE_SOURCE,
 } from '#tests/config/integration/prose.ts';
 
-const installedSandbox = shareInstalledSandbox(PROSE_SANDBOX);
+const installedSandbox = createSharedSandbox(PROSE_SANDBOX);
 
 test('at level all, Vale skips ESLint and Stylelint directives and checks ordinary comment punctuation', async () => {
     const { root } = installedSandbox();

@@ -8,7 +8,7 @@ import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { toolModules } from '#tests/setup/sandboxes/node-modules.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { getManifestTarget, buildGeneratedFile } from '#tests/setup/cli/generated-files.ts';
+import { getManifestTarget, readGeneratedFile } from '#tests/setup/cli/generated-files.ts';
 
 const { default: stylelint } = (await import(Bun.resolveSync('stylelint', toolModules))) as {
     default: typeof stylelintModule;
@@ -16,7 +16,7 @@ const { default: stylelint } = (await import(Bun.resolveSync('stylelint', toolMo
 
 test('level basic turns off each Stylelint rule that only level all runs', async () => {
     const config = JSON.parse(
-        await buildGeneratedFile(buildSandboxSettings(['css']), getManifestTarget('css', 'stylelint.json'), {
+        await readGeneratedFile(buildSandboxSettings(['css']), getManifestTarget('css', 'stylelint.json'), {
             'site.css': '',
         }),
     ) as { rules: Record<string, unknown> };

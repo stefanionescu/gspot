@@ -3,7 +3,7 @@ import { test, expect } from 'bun:test';
 import { LEVELS } from '#cli/config/manifests.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 import { DUPLICATE_RULE_CASES, DUPLICATE_RULE_FILES } from '#tests/config/configurations/language/javascript/blocks.ts';
 
 test.each([...DUPLICATE_RULE_CASES])(
@@ -15,7 +15,7 @@ test.each([...DUPLICATE_RULE_CASES])(
             ...Object.fromEntries(DUPLICATE_RULE_CASES.map(({ file, source }) => [file, source])),
         });
 
-        const eslint = await buildEslint(sandbox.path);
+        const eslint = await prepareEslint(sandbox.path);
 
         const reports = await listLintFindings(eslint, sandbox.path, [file], rules);
         expect(
@@ -35,7 +35,7 @@ test('level all keeps an if-else helper, whose ternary form gspot/no-trivial-fun
         'ternary.js':
             "function countLabel(count) {\n    return count === 1 ? 'one item' : 'many items';\n}\nexport const label = countLabel(2);\n",
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(await listLintFindings(eslint, sandbox.path, ['branch.js', 'ternary.js'], rules)).toStrictEqual([
         { file: 'ternary.js', rule: 'gspot/no-trivial-functions', line: 1 },
     ]);
@@ -54,7 +54,7 @@ test('a boolean name starts with is, has, or can at level all', async () => {
             'export const requiresLogin = true;',
         ].join('\n'),
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(
         await listLintFindings(eslint, sandbox.path, ['flags.js'], ['unicorn/consistent-boolean-name']),
     ).toStrictEqual([4, 5, 6].map((line) => ({ file: 'flags.js', rule: 'unicorn/consistent-boolean-name', line })));
@@ -68,7 +68,7 @@ test('a test file may hold template text, and a function named for its action re
         'steps.js':
             'export const step = "run: echo ${{ github.sha }}";\nexport function kill() { return true; }\nexport const ready = true;\n',
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const rules = ['no-template-curly-in-string', 'unicorn/consistent-boolean-name'];
     expect(await listLintFindings(eslint, sandbox.path, ['steps.test.js', 'steps.js'], rules)).toStrictEqual([
         { file: 'steps.js', rule: 'no-template-curly-in-string', line: 1 },
@@ -90,7 +90,7 @@ test('at level all, a listener that hands its promise to then passes the promise
             '});',
         ].join('\n'),
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const rules = [
         'unicorn/prefer-await',
         '@typescript-eslint/no-floating-promises',
@@ -112,7 +112,7 @@ test.each([...LEVELS])('at level %s, a template takes a number and refuses a boo
             'export const state = `ready: ${isReady}`;',
         ].join('\n'),
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const rules = ['@typescript-eslint/restrict-template-expressions'];
     expect(await listLintFindings(eslint, sandbox.path, ['count.ts'], rules)).toStrictEqual([
         { file: 'count.ts', rule: '@typescript-eslint/restrict-template-expressions', line: 4 },

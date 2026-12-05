@@ -1,7 +1,7 @@
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 import { ROOT_PARAMETERS } from '#tests/config/configurations/language/javascript/plugins.ts';
 
 test('a JavaScript doc comment needs its types, and a TypeScript one may not repeat them', async () => {
@@ -16,7 +16,7 @@ test('a JavaScript doc comment needs its types, and a TypeScript one may not rep
         'client.ts': `${typed}export function measure(value: string): number { return value.length; }\n`,
         'client.js': `${untyped}export function measure(value) { return value.length; }\n`,
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const rules = ['jsdoc/no-types', 'jsdoc/require-param-type'];
     expect(await listLintFindings(eslint, sandbox.path, ['client.js', 'client.ts'], rules)).toStrictEqual([
         { file: 'client.js', rule: 'jsdoc/require-param-type', line: 3 },
@@ -41,7 +41,7 @@ test('a doc comment leaves out the parameters that say enough, and a @param line
             'export function fetchPage({ url, timeout }: { url: string; timeout: number }): string {\n    return `${url}:${timeout}`;\n}\n',
         ].join('\n'),
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const rules = ['jsdoc/require-param', 'jsdoc/require-param-description', 'jsdoc/check-param-names'];
     expect(await listLintFindings(eslint, sandbox.path, ['measure.ts'], rules)).toStrictEqual([
         { file: 'measure.ts', rule: 'jsdoc/check-param-names', line: 11 },
@@ -55,7 +55,7 @@ test('jsdoc/match-name reports the root0 placeholder and keeps a parameter named
         'source.js': ROOT_PARAMETERS,
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(await listLintFindings(eslint, sandbox.path, ['source.js'], ['jsdoc/match-name'])).toStrictEqual([
         { file: 'source.js', rule: 'jsdoc/match-name', line: 11 },
     ]);

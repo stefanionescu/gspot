@@ -1,7 +1,7 @@
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 
 import {
     IMPORT_RULE_FILES,
@@ -19,7 +19,7 @@ test.each(STYLESHEET_IMPORT_CASES)(
             'app/source.module.css': '.card { color: red; }\n',
             'styles/global.css': 'a { color: red; }\n',
         });
-        const eslint = await buildEslint(sandbox.path);
+        const eslint = await prepareEslint(sandbox.path);
         expect(
             await listLintFindings(eslint, sandbox.path, ['app/source.ts'], ['boundaries/dependencies']),
         ).toStrictEqual([...findings]);

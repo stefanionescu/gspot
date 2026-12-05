@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 
 test('the Supabase configuration checks the JSON body of each edge function', async () => {
     await using sandbox = await createGitSandbox({
@@ -12,7 +12,7 @@ test('the Supabase configuration checks the JSON body of each edge function', as
         'supabase/functions/order/index.js': '',
         'scripts/order.js': '',
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const files = ['supabase/functions/order/index.js', 'scripts/order.js'];
     const edgeFunction =
         'export async function handle(req) {\n    const body = await req.json();\n    return body;\n}\n';

@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test';
 import { parse, stringify } from '@decimalturn/toml-patch';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { getManifestTarget, buildGeneratedFile } from '#tests/setup/cli/generated-files.ts';
+import { getManifestTarget, readGeneratedFile } from '#tests/setup/cli/generated-files.ts';
 
 test('typos.toml writes allowed words and ignored paths as TOML strings that add no table', async () => {
     const words = ['café', "apostrophe'word", 'long-term'];
@@ -15,7 +15,7 @@ test('typos.toml writes allowed words and ignored paths as TOML strings that add
         }),
     };
     const parsed = parse(
-        await buildGeneratedFile(
+        await readGeneratedFile(
             buildSandboxSettings(['spelling'], settings),
             getManifestTarget('spelling', 'typos.toml'),
             {},
@@ -34,7 +34,7 @@ test('typos.toml writes allowed words and ignored paths as TOML strings that add
 
 test('typos.toml excludes *.lock once and no named lockfile', async () => {
     const parsed = parse(
-        await buildGeneratedFile(buildSandboxSettings(['spelling']), getManifestTarget('spelling', 'typos.toml'), {}),
+        await readGeneratedFile(buildSandboxSettings(['spelling']), getManifestTarget('spelling', 'typos.toml'), {}),
     ) as { files: { 'extend-exclude': string[] } };
     const lockPatterns = parsed.files['extend-exclude'].filter((pattern) => pattern.endsWith('.lock'));
     expect(lockPatterns).toStrictEqual(['**/*.lock']);

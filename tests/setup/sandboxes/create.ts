@@ -115,7 +115,7 @@ export async function createSandbox(plan: SandboxPlan): Promise<Sandbox & AsyncD
     };
 }
 
-export function shareInstalledSandbox(plan: InstalledSandboxPlan): () => Sandbox {
+export function createSharedSandbox(plan: InstalledSandboxPlan): () => Sandbox {
     const resources = new AsyncDisposableStack();
     let sandbox: Sandbox;
     beforeAll(async () => {

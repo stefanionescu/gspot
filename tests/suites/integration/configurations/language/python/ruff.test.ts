@@ -7,7 +7,7 @@ import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildVenvExecutablePath } from '#tests/setup/cli/tools.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { createPythonProject } from '#tests/setup/sandboxes/projects/python.ts';
 import { runCommand, runBlockingCommand } from '#tests/setup/system/processes.ts';
@@ -23,7 +23,7 @@ import {
     RUFF_PARAMETER_LIMIT_CASE,
 } from '#tests/config/integration/python.ts';
 
-const installedSandbox = shareInstalledSandbox(RUFF_SANDBOX);
+const installedSandbox = createSharedSandbox(RUFF_SANDBOX);
 
 function listScopeRules(
     report: RunReport,

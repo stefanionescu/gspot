@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildEslint, readEslintRules, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, readEslintRules, listLintFindings } from '#tests/setup/eslint/lint.ts';
 import { COMMENTED_MODULE_CASE } from '#tests/config/configurations/language/javascript/blocks.ts';
 
 test('a JavaScript file takes the JavaScript limits, and a TypeScript file the TypeScript ones', async () => {
@@ -17,7 +17,7 @@ test('a JavaScript file takes the JavaScript limits, and a TypeScript file the T
         'example.js': `export function choose${body}\n`,
         'example.ts': `export function choose${body.replace('(value)', '(value: number)')}\n`,
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(await listLintFindings(eslint, sandbox.path, ['example.js', 'example.ts'], ['complexity'])).toStrictEqual([
         { file: 'example.js', rule: 'complexity', line: 1 },
     ]);
@@ -39,7 +39,7 @@ test('a switch counts once against the cyclomatic limit, however many cases it h
             'export function choose(value) { if (value > 2) return 2; if (value > 1) return 1; if (value > 0) return 0; return -1; }',
         ].join('\n'),
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(await listLintFindings(eslint, sandbox.path, ['example.js'], ['complexity'])).toStrictEqual([
         { file: 'example.js', rule: 'complexity', line: 2 },
     ]);
@@ -59,7 +59,7 @@ test('a scope that lowers only its TypeScript limit keeps the JavaScript limit i
         'child/example.js': source,
         'child/example.ts': typedSource,
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const files = ['child/example.js', 'child/example.ts'];
     expect(await listLintFindings(eslint, sandbox.path, files, ['max-params'])).toStrictEqual([
         { file: 'child/example.ts', rule: 'max-params', line: 1 },
@@ -82,7 +82,7 @@ test('a scope that lowers a limit gets it in its own files, and the root keeps i
         'child/example.js': source,
         'child/example.ts': typedSource,
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const files = ['example.js', 'example.ts', 'child/example.js', 'child/example.ts'];
     expect(await listLintFindings(eslint, sandbox.path, files, ['max-params'])).toStrictEqual([
         { file: 'child/example.js', rule: 'max-params', line: 1 },
@@ -100,7 +100,7 @@ test('max-lines counts no blank line and no comment-only line of a JavaScript or
         'tsconfig.json': '{"compilerOptions":{"strict":true},"include":["*.ts"]}',
         ...COMMENTED_MODULE_CASE.files,
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const files = Object.keys(COMMENTED_MODULE_CASE.files);
     expect(await listLintFindings(eslint, sandbox.path, files, ['max-lines'])).toStrictEqual(
         COMMENTED_MODULE_CASE.findings,
@@ -116,7 +116,7 @@ test('max-lines stays off in a component and in the scripts that Astro splits ou
         'main.ts': 'export const value = 1;\n',
     });
     const files = ['App.vue', 'Page.astro', 'Page.astro/0_0.ts', 'main.ts'];
-    const rules = await readEslintRules(await buildEslint(sandbox.path), files);
+    const rules = await readEslintRules(await prepareEslint(sandbox.path), files);
     expect(Object.fromEntries(files.map((file) => [file, rules[file]?.['max-lines']?.[0]]))).toStrictEqual({
         'App.vue': 0,
         'Page.astro': 0,
@@ -133,7 +133,7 @@ test('max-lines stays on in a folder named like an Astro file when the repositor
         'pages.astro/main.ts': 'export const value = 1;\n',
     });
     const files = ['App.vue', 'pages.astro/main.ts'];
-    const rules = await readEslintRules(await buildEslint(sandbox.path), files);
+    const rules = await readEslintRules(await prepareEslint(sandbox.path), files);
     expect(Object.fromEntries(files.map((file) => [file, rules[file]?.['max-lines']?.[0]]))).toStrictEqual({
         'App.vue': 0,
         'pages.astro/main.ts': 2,

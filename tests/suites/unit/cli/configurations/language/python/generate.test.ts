@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test';
 import { parse } from '@decimalturn/toml-patch';
 import type { RuffConfig } from '#tests/types/configurations.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { getManifestTarget, buildGeneratedFile } from '#tests/setup/cli/generated-files.ts';
+import { getManifestTarget, readGeneratedFile } from '#tests/setup/cli/generated-files.ts';
 
 import {
     EVERY_CHECK_IGNORE_TABLES,
@@ -11,7 +11,7 @@ import {
 
 async function buildRuffIgnore(tables: string): Promise<string[]> {
     const ruff = parse(
-        await buildGeneratedFile(
+        await readGeneratedFile(
             buildSandboxSettings(['python'], { tables }),
             getManifestTarget('python', 'ruff.toml'),
             { 'example.py': 'value = 1\n' },
@@ -22,7 +22,7 @@ async function buildRuffIgnore(tables: string): Promise<string[]> {
 
 test('python.import_folders reach the basedpyright search paths', async () => {
     const config = JSON.parse(
-        await buildGeneratedFile(
+        await readGeneratedFile(
             buildSandboxSettings(['python'], { tables: '[python]\nimport_folders = ["vendor/host"]\n' }),
             getManifestTarget('python', 'basedpyright.json'),
             { 'main.py': 'VALUE = 1\n' },
@@ -35,9 +35,9 @@ test('basedpyright names the project environment only beside a uv lockfile', asy
     const target = getManifestTarget('python', 'basedpyright.json');
     const files = { 'main.py': 'VALUE = 1\n' };
     const locked = JSON.parse(
-        await buildGeneratedFile(buildSandboxSettings(['python']), target, { ...files, 'uv.lock': 'version = 1\n' }),
+        await readGeneratedFile(buildSandboxSettings(['python']), target, { ...files, 'uv.lock': 'version = 1\n' }),
     ) as Record<string, unknown>;
-    const unlocked = JSON.parse(await buildGeneratedFile(buildSandboxSettings(['python']), target, files)) as Record<
+    const unlocked = JSON.parse(await readGeneratedFile(buildSandboxSettings(['python']), target, files)) as Record<
         string,
         unknown
     >;
@@ -47,7 +47,7 @@ test('basedpyright names the project environment only beside a uv lockfile', asy
 
 test('basedpyright takes the lowest Python of requires-python, and leaves a nested scope out', async () => {
     const config = JSON.parse(
-        await buildGeneratedFile(
+        await readGeneratedFile(
             buildSandboxSettings(['python'], { scopes: [{ path: 'docs/source', configurations: ['python'] }] }),
             getManifestTarget('python', 'basedpyright.json'),
             {
@@ -63,7 +63,7 @@ test('basedpyright takes the lowest Python of requires-python, and leaves a nest
 
 test('ignores of one test path share one Ruff per-file-ignores list', async () => {
     const ignored = parse(
-        await buildGeneratedFile(
+        await readGeneratedFile(
             buildSandboxSettings(['python', 'pytest'], {
                 tables: '[[ignore]]\ncheck = "python/ruff"\nrule = "D102"\npaths = ["**/test_*.py"]\nreason = "Samples are documented by their names."\n[[ignore]]\ncheck = "python/ruff"\nrule = "D103"\npaths = ["**/test_*.py"]\nreason = "Samples are documented by their names."\n',
             }),
@@ -78,10 +78,10 @@ test('an ignore with a ! path stays out of the Ruff per-file-ignores and exclude
     const settings = buildSandboxSettings(['python'], { tables: EXCLUSION_IGNORE_KINDS_TABLES });
     const files = { 'exclusions/src/keep.py': 'VALUE = 1\n' };
     const ruff = parse(
-        await buildGeneratedFile(settings, getManifestTarget('python', 'ruff.toml'), files),
+        await readGeneratedFile(settings, getManifestTarget('python', 'ruff.toml'), files),
     ) as RuffConfig;
     const basedpyright = JSON.parse(
-        await buildGeneratedFile(settings, getManifestTarget('python', 'basedpyright.json'), files),
+        await readGeneratedFile(settings, getManifestTarget('python', 'basedpyright.json'), files),
     ) as { exclude: string[] };
     const written = [
         ...Object.keys(ruff.lint['per-file-ignores']!),
@@ -93,7 +93,7 @@ test('an ignore with a ! path stays out of the Ruff per-file-ignores and exclude
 
 test('Ruff excludes the path of an ignore that names no check once', async () => {
     const ruff = parse(
-        await buildGeneratedFile(
+        await readGeneratedFile(
             buildSandboxSettings(['python'], { tables: EVERY_CHECK_IGNORE_TABLES }),
             getManifestTarget('python', 'ruff.toml'),
             { 'example.py': 'value = 1\n', 'legacy/old.py': 'VALUE = 1\n' },
@@ -114,7 +114,7 @@ test('tools.ruff.rules turns on a rule that gspot leaves off, and an ignore of i
 
 test('Ruff accepts print in a module that pyproject.toml names as a console script', async () => {
     const ruff = parse(
-        await buildGeneratedFile(buildSandboxSettings(['python']), getManifestTarget('python', 'ruff.toml'), {
+        await readGeneratedFile(buildSandboxSettings(['python']), getManifestTarget('python', 'ruff.toml'), {
             'example.py': 'value = 1\n',
             'pyproject.toml': '[project]\nname = "sample"\n[project.scripts]\nsample = "sample.cli:main"\n',
         }),
@@ -138,7 +138,7 @@ test.each([
     'Ruff keeps the runtime imports that Pydantic and FastAPI read, and none without them: $configurations',
     async ({ configurations, files, expected }) => {
         const ruff = parse(
-            await buildGeneratedFile(
+            await readGeneratedFile(
                 buildSandboxSettings(configurations),
                 getManifestTarget('python', 'ruff.toml'),
                 files,
@@ -152,7 +152,7 @@ test('Ruff takes its style from a format override that names every Python file',
     const tables =
         '[format]\nprint_width = 120\n[[format.override]]\npaths = ["**/*.py"]\nquotes = "single"\nprint_width = 88\n';
     const ruff = parse(
-        await buildGeneratedFile(
+        await readGeneratedFile(
             buildSandboxSettings(['python'], { tables }),
             getManifestTarget('python', 'ruff.toml'),
             {

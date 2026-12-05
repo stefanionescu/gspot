@@ -2,10 +2,10 @@ import { test, expect } from 'bun:test';
 import { parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { WEB_TSCONFIG, REACT_SAMPLE, CLEAN_COMPONENT } from '#tests/config/integration/components.ts';
 
-const installedSandbox = shareInstalledSandbox({
+const installedSandbox = createSharedSandbox({
     ...({
         configurations: ['typescript', 'react-dom'],
         json: { 'tsconfig.json': WEB_TSCONFIG },

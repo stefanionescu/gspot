@@ -4,12 +4,12 @@ import { rm, writeFile } from 'node:fs/promises';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { COMPILER_SOURCE } from '#tests/config/integration/general.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { buildSandboxChanges, writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { JSCONFIG_SANDBOX, KNIP_FOLDER_FILES, OWN_TYPESCRIPT_RESULTS } from '#tests/config/integration/javascript.ts';
 
-const installedSandbox = shareInstalledSandbox(JSCONFIG_SANDBOX);
+const installedSandbox = createSharedSandbox(JSCONFIG_SANDBOX);
 
 test("javascript/tsc uses gspot's own TypeScript when the project has none", async () => {
     const { root } = installedSandbox();

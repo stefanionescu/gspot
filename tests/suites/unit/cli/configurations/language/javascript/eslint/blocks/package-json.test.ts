@@ -2,7 +2,7 @@ import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import type { EslintConfiguration } from '#tests/types/setup.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 
 test('the pin rule pins every range of a private package and only the dev dependencies of a published one', async () => {
     await using sandbox = await testdir({
@@ -25,7 +25,7 @@ test('the pin rule pins every range of a private package and only the dev depend
         )}\n`,
         'source.js': 'export const value = 1;\n',
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const findings = await listLintFindings(
         eslint,
         sandbox.path,
@@ -47,7 +47,7 @@ test('every package.json gets the package-json rules and no code rules, and only
             '{"name":"test-tests","version":"1.0.0","private":true,"dependencies":{"b":"1.0.0","a":"1.0.0"}}\n',
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const files = ['package.json', 'tests/package.json'];
     const configuration = await Promise.all(
         files.map(async (file) => (await eslint.calculateConfigForFile(file)) as EslintConfiguration),
@@ -70,7 +70,7 @@ test('a package.json that does not parse leaves the ESLint config whole', async 
         'package.json': '{"name":"app","private":true,"type":"module","dependencies":{"left-pad":"^1.3.0"}}\n',
         'packages/x/package.json': '{"name": \n',
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(
         await listLintFindings(eslint, sandbox.path, ['package.json'], ['package-json/restrict-dependency-ranges']),
     ).toStrictEqual([{ file: 'package.json', rule: 'package-json/restrict-dependency-ranges', line: 1 }]);

@@ -3,7 +3,7 @@ import { relative } from 'node:path';
 import { test, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
 import { convertToPosixPath } from '#cli/system/paths.ts';
-import { buildEslint } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint } from '#tests/setup/eslint/lint.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import type { SelectorSample } from '#tests/types/configurations.ts';
 import { BASE_SELECTOR_SAMPLES } from '#tests/config/configurations/language/javascript/base-selectors.ts';
@@ -34,7 +34,7 @@ test.each<SelectorSample>([...BASE_SELECTOR_SAMPLES, ...CONFIGURATION_SELECTOR_S
         }),
         ...sample.files,
     });
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     expect(await listSelectorLines(eslint, sandbox.path, sample)).toStrictEqual(sample.findings);
     if (sample.corrected === undefined) return;
     await createFileTree(sandbox.path, sample.corrected);

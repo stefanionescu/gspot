@@ -5,8 +5,8 @@ import { hasToolBuild } from '#tests/setup/cli/tools.ts';
 import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { SEMGREP_SANDBOX } from '#tests/config/integration/general.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { buildSandboxChanges, writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 
@@ -18,7 +18,7 @@ import {
 } from '#tests/config/integration/security.ts';
 
 describe.skipIf(!hasToolBuild('semgrep'))('semgrep', () => {
-    const installedSandbox = shareInstalledSandbox(SEMGREP_SANDBOX);
+    const installedSandbox = createSharedSandbox(SEMGREP_SANDBOX);
     test('the FastAPI rules report exception text, a CORS wildcard with credentials, and debug mode, and accept their fixes', async () => {
         const sourceFiles = {
             'gspot.toml': buildSandboxSettings(['fastapi', 'security']),

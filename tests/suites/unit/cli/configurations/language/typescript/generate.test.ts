@@ -6,7 +6,7 @@ import { convertToPosixPath } from '#cli/system/paths.ts';
 import { runCommand } from '#tests/setup/system/processes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { toolModules } from '#tests/setup/sandboxes/node-modules.ts';
-import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 import { TYPED_RULE_PROJECTS } from '#tests/config/configurations/language/javascript/blocks.ts';
 
 // typescript-estree keeps the first project service of a process, and unit files share a process, so ESLint runs alone.
@@ -20,7 +20,7 @@ test('a config file outside every tsconfig gets the typed rules, and one that a 
         'vitest.config.ts': 'export const timeout = Number("3000") as number;\n',
         'scripts/deploy.ts': 'export const target = String("production") as string;\n',
     });
-    await buildEslint(sandbox.path);
+    await prepareEslint(sandbox.path);
     const linted = await runCommand(
         [
             join(toolModules, '.bin/eslint'),
@@ -57,7 +57,7 @@ test.each([...TYPED_RULE_PROJECTS])('$name gets typed lint rules', async ({ conf
         ...files,
     });
 
-    const eslint = await buildEslint(sandbox.path);
+    const eslint = await prepareEslint(sandbox.path);
     const rules = ['@typescript-eslint/no-unnecessary-type-assertion'];
     expect(await listLintFindings(eslint, sandbox.path, [file], rules)).toStrictEqual([
         { file, rule: '@typescript-eslint/no-unnecessary-type-assertion', line: 4 },
@@ -72,7 +72,7 @@ test('a default import with an inline type merges with a type-only import into c
         'client.ts': '',
     });
 
-    const eslint = await buildEslint(sandbox.path, { fix: ({ ruleId }) => ruleId === 'import-x/no-duplicates' });
+    const eslint = await prepareEslint(sandbox.path, { fix: ({ ruleId }) => ruleId === 'import-x/no-duplicates' });
     const source =
         "import type { Level } from 'hls.js';\nimport Hls, { Events, type Config } from 'hls.js';\nexport { Hls, Events, type Config, type Level };\n";
     const [result] = await eslint.lintText(source, { filePath: 'client.ts' });
@@ -90,7 +90,7 @@ test('nine root config files outside every tsconfig still lint', async () => {
         'src/value.ts': 'export const value = 1;\n',
         ...Object.fromEntries(files.map((file) => [file, 'export const port = 3000;\n'])),
     });
-    await buildEslint(sandbox.path);
+    await prepareEslint(sandbox.path);
     const linted = await runCommand([join(toolModules, '.bin/eslint'), '--format', 'json', ...files], {
         cwd: sandbox.path,
     });

@@ -3,12 +3,12 @@ import { test, expect } from 'bun:test';
 import { readFile, writeFile } from 'node:fs/promises';
 import { spawnGspot } from '#tests/setup/cli/commands.ts';
 import { assertCheckSample } from '#tests/setup/cli/samples.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { ESLINT_SANDBOX, DEBUGGER_SAMPLE, JAVASCRIPT_MODULE } from '#tests/config/integration/javascript.ts';
 
-const eslintSandbox = shareInstalledSandbox({ ...ESLINT_SANDBOX, level: 'basic' });
+const eslintSandbox = createSharedSandbox({ ...ESLINT_SANDBOX, level: 'basic' });
 
-const strictSandbox = shareInstalledSandbox({ ...ESLINT_SANDBOX, level: 'all' });
+const strictSandbox = createSharedSandbox({ ...ESLINT_SANDBOX, level: 'all' });
 
 test('javascript/eslint runs with only the packages that the javascript configuration installs', async () => {
     await assertCheckSample(eslintSandbox(), DEBUGGER_SAMPLE);

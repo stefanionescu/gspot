@@ -1,9 +1,9 @@
 import { test, expect } from 'bun:test';
 import { parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { runCheckOnChanges } from '#tests/setup/cli/samples.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 
-const installedSandbox = shareInstalledSandbox({ configurations: ['xml'], files: {} });
+const installedSandbox = createSharedSandbox({ configurations: ['xml'], files: {} });
 
 test('xml/xmllint reports a malformed XML file and passes after the fix', async () => {
     const check = 'xml/xmllint';

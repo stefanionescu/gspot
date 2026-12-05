@@ -3,8 +3,8 @@ import { test, expect } from 'bun:test';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runCommand } from '#tests/setup/system/processes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
-import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 import {
@@ -15,7 +15,7 @@ import {
     COVERAGE_LIMIT_CASES,
 } from '#tests/config/integration/python.ts';
 
-const installedSandbox = shareInstalledSandbox({ install: false, ...PYTEST_SANDBOX, commands: [['uv', 'sync']] });
+const installedSandbox = createSharedSandbox({ install: false, ...PYTEST_SANDBOX, commands: [['uv', 'sync']] });
 
 test.each([...COVERAGE_LIMIT_CASES])(
     "pytest/tests with a $limit limit uses the project's Python and needs pytest-cov only above 0",
