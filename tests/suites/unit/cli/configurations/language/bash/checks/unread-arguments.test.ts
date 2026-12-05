@@ -7,7 +7,7 @@ import { createSandbox } from '#tests/setup/sandboxes/create.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { BASH_SANDBOX } from '#tests/config/configurations/shared.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { UNREAD_ARGUMENT_CASES } from '#tests/config/configurations/language/bash.ts';
+import { UNREAD_ARGUMENT_CASES, KSH_UNREAD_ARGUMENT_SAMPLE } from '#tests/config/configurations/language/bash.ts';
 
 test.each([...UNREAD_ARGUMENT_CASES])(
     'bash/unread-arguments reports $expected.rule in $expected.file and passes after the fix',
@@ -29,6 +29,13 @@ test('argument counts stay in their script and reach functions in sourced librar
     await writeFile(join(sandbox.path, 'first.sh'), '#!/usr/bin/env bash\n. ./second.sh\n_show one two\n');
     const corrected = await runSandboxCheck(sandbox.path, 'bash/unread-arguments');
     expect(corrected.map(({ file }) => file)).toStrictEqual(['second.sh']);
+});
+
+test('a ksh file without a shebang reports a call with an argument that its function never reads', async () => {
+    const { files, expected } = KSH_UNREAD_ARGUMENT_SAMPLE;
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['bash']), ...files });
+    const found = await runSandboxCheck(sandbox.path, 'bash/unread-arguments');
+    expect(found.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([...expected]);
 });
 
 test('a zsh function that prints $argv[1] and is called with one argument gets no finding', async () => {

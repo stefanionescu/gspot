@@ -7,7 +7,12 @@ import { createSandbox } from '#tests/setup/sandboxes/create.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { BASH_SANDBOX } from '#tests/config/configurations/shared.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { UNUSED_FUNCTION_SAMPLE, LITERAL_FUNCTION_REFERENCES } from '#tests/config/configurations/language/bash.ts';
+
+import {
+    KSH_CALLER_FILES,
+    UNUSED_FUNCTION_SAMPLE,
+    LITERAL_FUNCTION_REFERENCES,
+} from '#tests/config/configurations/language/bash.ts';
 
 test('bash/unused-functions reports never-called in scripts/orphan.sh and passes after the fix', async () => {
     await using sandbox = await createSandbox(BASH_SANDBOX);
@@ -49,6 +54,11 @@ test('a call from any script in the scope counts, without a source line', async 
         { file: 'helpers/aliases.sh', message: expect.stringContaining('_unused') as string },
     ]);
     await writeFile(join(sandbox.path, 'setup.d/postfix.sh'), '#!/usr/bin/env bash\n_create_aliases\n_unused\n');
+    expect(await runSandboxCheck(sandbox.path, 'bash/unused-functions')).toStrictEqual([]);
+});
+
+test('a call from a ksh file without a shebang counts', async () => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['bash']), ...KSH_CALLER_FILES });
     expect(await runSandboxCheck(sandbox.path, 'bash/unused-functions')).toStrictEqual([]);
 });
 

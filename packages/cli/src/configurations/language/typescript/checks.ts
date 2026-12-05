@@ -2,6 +2,8 @@ import { join, posix, relative } from 'node:path';
 import type { Session } from '#cli/types/tools.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
+import type { TrackedFile } from '#cli/types/repository.ts';
+import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { CheckStop, GspotError } from '#cli/system/errors.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { claimProjectCheck } from '#cli/configurations/tsc/compiler.ts';
@@ -23,17 +25,17 @@ import {
     UNREADABLE_TSCONFIG_RULE,
 } from '#cli/config/configurations/typescript.ts';
 
-function listTsconfigPaths(planned: PlannedCheck, scopeTsconfig: string): string[] {
+function listTsconfigPaths(files: TrackedFile[], scopeTsconfig: string): string[] {
     return [
         ...new Set([
             scopeTsconfig,
-            ...planned.files.map((file) => file.path).filter((path) => TSCONFIG_NAME.test(posix.basename(path))),
+            ...files.map((file) => file.path).filter((path) => TSCONFIG_NAME.test(posix.basename(path))),
         ]),
     ];
 }
 
-function listUnreadableTsconfigs(session: Session, planned: PlannedCheck): CheckFinding[] {
-    return listTsconfigPaths(planned, joinScope(planned.scope.path, TSCONFIG_FILE)).flatMap((path) => {
+function listUnreadableTsconfigs(session: Session, scopePath: string, files: TrackedFile[]): CheckFinding[] {
+    return listTsconfigPaths(files, joinScope(scopePath, TSCONFIG_FILE)).flatMap((path) => {
         try {
             readTsconfig(session.root, join(session.root, path), session.cache);
             return [];
@@ -77,19 +79,21 @@ Reports each required compiler option that a scope tsconfig leaves off. A tsconf
 because the other checks treat it as absent.
 */
 function checkTsconfig(session: Session, planned: PlannedCheck): CheckFinding[] {
-    const unreadable = listUnreadableTsconfigs(session, planned);
+    const files = listCheckedFiles(planned);
+    const unreadable = listUnreadableTsconfigs(session, planned.scope.path, files);
     if (unreadable.length > 0) return unreadable;
+    const sources = files.filter((file) => file.tags.includes(TYPESCRIPT_TAG));
     const project = readTsconfigProject(
         session.root,
         planned.scope.path,
-        planned.files.filter((file) => file.tags.includes(TYPESCRIPT_TAG)).map((file) => file.path),
+        sources.map((file) => file.path),
         session.cache,
     );
     const scopeTsconfig =
         project === undefined
             ? joinScope(planned.scope.path, TSCONFIG_FILE)
             : convertToPosixPath(relative(session.root, project.path));
-    if (project === undefined && planned.files.some((file) => file.tags.includes(TYPESCRIPT_TAG)))
+    if (project === undefined && sources.length > 0)
         return [
             {
                 file: scopeTsconfig,
@@ -99,7 +103,7 @@ function checkTsconfig(session: Session, planned: PlannedCheck): CheckFinding[] 
             },
         ];
     const required = selectRequiredTsconfigOptions(session.settings.level, planned.scope.configurations);
-    const projects = listTsconfigPaths(planned, scopeTsconfig).flatMap((path) => {
+    const projects = listTsconfigPaths(files, scopeTsconfig).flatMap((path) => {
         const parsed = readTsconfig(session.root, join(session.root, path), session.cache);
         return parsed === undefined || (parsed.fileNames.length === 0 && (parsed.projectReferences?.length ?? 0) > 0)
             ? []

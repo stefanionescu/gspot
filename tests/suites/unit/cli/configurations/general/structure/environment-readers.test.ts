@@ -39,6 +39,20 @@ let spaced = ProcessInfo . processInfo . environment
     expect(await runSandboxCheck(sandbox.path, 'structure/environment-readers')).toStrictEqual([]);
 });
 
+test('a Python script without an extension reports its environment reads', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['python'], {
+            level: 'all',
+            tables: '[structure]\nenvironment_readers = ["environment.py"]\n',
+        }),
+        'bin/tool': `#!/usr/bin/env python3\n${OS_VALUE_SOURCE}`,
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'structure/environment-readers');
+    expect(findings.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual([
+        { file: 'bin/tool', line: 3, rule: 'read-outside-reader' },
+    ]);
+});
+
 test('Python reads through os aliases are reported; shadowed and unrelated names are not', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['python'], {

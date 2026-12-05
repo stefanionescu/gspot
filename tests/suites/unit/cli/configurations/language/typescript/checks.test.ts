@@ -178,6 +178,18 @@ test('strict requires explicitly disabled members of the strict family', async (
     ]);
 });
 
+test('a vendored tsconfig that fails to load neither reports nor hides the findings of the scope tsconfig', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['typescript']),
+        'tsconfig.json': STRICT_TSCONFIG_TEXT.replace('"strict":true', '"strict":true,"strictNullChecks":false'),
+        'vendor/lib/tsconfig.json': '{',
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'typescript/tsconfig');
+    expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([
+        { file: 'tsconfig.json', rule: 'strictNullChecks' },
+    ]);
+});
+
 test('a template tsconfig that extends an uninstalled package is an unreadable finding of its scope', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript', 'typescript']),

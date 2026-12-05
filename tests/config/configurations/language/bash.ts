@@ -183,6 +183,10 @@ main "$@"
 } as const;
 
 // unread arguments
+export const KSH_UNREAD_ARGUMENT_SAMPLE = {
+    files: { 'run.ksh': '_show() { echo ready; }\n_show one\n' },
+    expected: [{ file: 'run.ksh', rule: 'unread-arguments' }],
+} as const;
 export const UNREAD_ARGUMENT_CASES = [
     {
         files: {
@@ -234,6 +238,10 @@ main() {
 
 main "$@"
 `;
+export const KSH_CALLER_FILES = {
+    'lib/greet.sh': '#!/usr/bin/env bash\n_greet() { printf ready; }\n',
+    'run.ksh': '_greet\n',
+} as const;
 export const LITERAL_FUNCTION_REFERENCES = ['xargs -n1 _each', 'export -f _each'] as const;
 export const UNUSED_FUNCTION_SAMPLE = {
     check: 'bash/unused-functions',

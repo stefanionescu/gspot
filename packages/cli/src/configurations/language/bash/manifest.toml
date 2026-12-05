@@ -93,6 +93,7 @@ why = "A script without strict mode runs on after a failed command, and one with
 
 [[check]]
 example = "A private function `_orphan` that no script calls reports a finding. Delete it, or record a hook that needs it with `gspot ignore` and a reason."
+files = { tags = ["shell"] }
 help = "Delete the function."
 level = "all"
 name = "unused-functions"
@@ -104,6 +105,7 @@ why = "A function that nothing calls still costs reading and upkeep, and it hide
 
 [[check]]
 example = "`_deaf one two` reports dead parameters when `_deaf` never reads its arguments. Drop them from the call, or use them in the function."
+files = { tags = ["shell"] }
 help = "Read the argument in the function, or drop it from every call."
 name = "unread-arguments"
 rules = ["BASH.md"]
