@@ -108,6 +108,7 @@ export async function readRepository(
         unreadablePaths,
         index,
         files: tracked,
+        paths: new Set(tracked.map((file) => file.path)),
         dependencyFiles,
         scopeFolders: new Map([...discovered, ...written].map((scope) => [scope.path, scope]))
             .values()

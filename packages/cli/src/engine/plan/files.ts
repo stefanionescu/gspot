@@ -89,10 +89,10 @@ function listNarrowedFiles(planned: PlannedScope, scopeCheck: ScopeCheck, files:
 function listDeletedTriggers(planned: PlannedScope, scopeCheck: ScopeCheck, scopePath: string): string[] {
     const { check, configuration } = scopeCheck;
     if (check.runs === 'files' || planned.narrowedPaths === undefined) return [];
-    const { inventory, children, scope } = planned;
+    const { session, children, scope } = planned;
     const paths = [...planned.narrowedPaths].filter(
         (path) =>
-            !inventory.trackedPaths.has(path) &&
+            !session.repository.paths.has(path) &&
             (configuration === undefined || !isGspotPath(path)) &&
             isInScope(path, scopePath) &&
             (check.runs !== 'scope' || isOutsideChildScopes(path, children)),
@@ -181,9 +181,9 @@ export function stripIgnoredFiles<File extends Pick<TrackedFile, 'path'>>(
 }
 
 /**
-Index the tracked files once per plan: their paths, the tracked files among the narrowed paths, and the files under
-each scope folder. A change to gspot.toml or to a gspot file can change what every check reads. Such a change leaves
-the narrowed files out, so every check plans its whole scope, outside a staged run, which reads only the staged files.
+Index the tracked files once per plan: the tracked files among the narrowed paths, and the files under each scope
+folder. A change to gspot.toml or to a gspot file can change what every check reads. Such a change leaves the narrowed
+files out, so every check plans its whole scope, outside a staged run, which reads only the staged files.
 */
 export function buildPlanInventory(
     files: TrackedFile[],
@@ -195,7 +195,6 @@ export function buildPlanInventory(
         (selection?.content === 'index' ||
             (!narrowedPaths.has(SETTINGS_FILE) && narrowedPaths.values().every((path) => !isGspotPath(path))));
     return {
-        trackedPaths: new Set(files.map(({ path }) => path)),
         narrowedFiles: isNarrowed ? files.filter((file) => narrowedPaths.has(file.path)) : undefined,
         scopeFiles: new Map(),
         ownFiles: new Map(),

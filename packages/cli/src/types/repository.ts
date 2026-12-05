@@ -76,6 +76,7 @@ export type Repository = {
     index: GitIndexFile[];
     unreadablePaths: string[];
     files: TrackedFile[];
+    paths: ReadonlySet<string>;
     dependencyFiles: DependencyFile[];
     scopeFolders: ScopeFolder[];
 };

@@ -11,6 +11,7 @@ import { formatCount } from '#cli/system/text/messages.ts';
 import { ROOT_FOLDER_NAME } from '#cli/config/tools/programs.ts';
 import { buildPythonProjectTable } from '#cli/tools/projects.ts';
 import type { ReplacementRequest } from '#cli/types/repository.ts';
+import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { formatUnavailableNote } from '#cli/tools/programs/inspect.ts';
 import { parseUvLockfile } from '#cli/parsers/projects/tool-lockfiles.ts';
@@ -150,8 +151,12 @@ export async function installPythonTools(
     return `installed ${formatCount(count, PYTHON_TOOL_NOUN)} in ${GSPOT_PATHS.pythonEnvironment}`;
 }
 
+/**
+List the scope folders that hold a tracked `uv.lock` and `pyproject.toml`. An untracked lockfile does not count, so
+every clone syncs the same projects.
+*/
 export function listLockedPythonProjects(session: Pick<ToolInstall['session'], 'repository' | 'scopes'>): string[] {
-    const tracked = new Set(session.repository.files.map((file) => file.path));
+    const tracked = new Set(listTrackedPaths(session.repository));
     return session.scopes
         .map((scope) => scope.path)
         .filter(

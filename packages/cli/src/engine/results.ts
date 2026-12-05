@@ -85,7 +85,7 @@ function buildCwdRelativePath(run: Run, path: string): string {
 function findFixCommand(run: Run, result: CheckResult): Pick<CheckResult, 'fixCommand'> {
     const { options, session } = run;
     if (options.fix) return {};
-    const listed = new Set(session.repository.files.map(({ path }) => path));
+    const listed = session.repository.paths;
     const fixable = [
         ...new Set(
             result.findings.filter((finding) => finding.fixable && listed.has(finding.file)).map(({ file }) => file),
@@ -182,9 +182,8 @@ may name a file in decomposed Unicode, as macOS returns it from the disk. A find
 one whose name Git does not list takes the listed name with the same composed form.
 */
 export function keepListedFindings(session: CheckSession, result: CheckResult): CheckResult {
-    const paths = session.repository.files.map(({ path }) => path);
-    const listed = new Set(paths);
-    const listedByForm = new Map(paths.map((path) => [path.normalize('NFC'), path]));
+    const listed = session.repository.paths;
+    const listedByForm = new Map([...listed].map((path) => [path.normalize('NFC'), path]));
     return {
         ...result,
         findings: result.findings.flatMap((finding) => {

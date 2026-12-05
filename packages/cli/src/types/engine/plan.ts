@@ -46,7 +46,6 @@ export type PlannedScope = {
 };
 
 export type PlanInventory = {
-    trackedPaths: ReadonlySet<string>;
     narrowedFiles: TrackedFile[] | undefined;
     scopeFiles: Map<string, TrackedFile[]>;
     ownFiles: Map<string, TrackedFile[]>;
