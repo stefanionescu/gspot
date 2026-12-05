@@ -70,7 +70,7 @@ export function buildLimitRuleBlocks(
     const components = planned.eslintFiles.code.filter((pattern) => COMPONENT_EXTENSION.test(pattern));
     const scopeBlocks = buildScopeOverrideBlocks(session.scopes, {
         base: planned.scope,
-        read: ({ settings }) => buildScopeLimitRules(settings),
+        get: ({ settings }) => buildScopeLimitRules(settings),
         build: ({ scope, parent, value }) => {
             const inherited = buildScopeLimitRules((parent ?? planned.scope).settings);
             const javascriptFiles = [buildExtensionGlob(JAVASCRIPT_TAG), ...buildNodePatterns(nodeFiles, scope.path)];

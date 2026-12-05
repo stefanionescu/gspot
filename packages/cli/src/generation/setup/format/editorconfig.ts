@@ -1,4 +1,4 @@
-import { findText } from '#cli/system/files/reads.ts';
+import { readText } from '#cli/system/files/reads.ts';
 import type { PrettierOptions } from '#cli/types/generation.ts';
 import { DIGITS_ONLY } from '#cli/config/configurations/naming.ts';
 import { prettierOptionsSchema } from '#cli/schemas/generation.ts';
@@ -33,7 +33,7 @@ function parseEditorSection(files: string, fields: Record<string, string>): Pret
 }
 
 export function readEditorconfig(folder: string): PrettierOptions | null {
-    const text = findText(folder, EDITORCONFIG_FILE);
+    const text = readText(folder, EDITORCONFIG_FILE);
     if (text === undefined) return null;
     const sections = parseEditorconfigSections(text);
     const project = Object.fromEntries(

@@ -12,7 +12,7 @@ import { parseSqlFile, listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { parseComponentSources } from '#cli/parsers/code/components.ts';
 import { parseSource, detectGrammar } from '#cli/parsers/code/grammars.ts';
 import { getTomlRange, parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
-import { findFunctionBody, readFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
+import { findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 import { blankText, getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import type { ParseCache, GrammarName, CommentParser, SourceComment, ComponentBlock } from '#cli/types/parsers.ts';
 
@@ -177,7 +177,7 @@ async function listBodyComments(text: string, cache: ParseCache): Promise<TextRa
     const { statements } = await parseSqlFile(text, cache.cache);
     return statements.flatMap((statement) => {
         if (statement.kind !== 'CreateFunctionStmt' && statement.kind !== 'DoStmt') return [];
-        const language = readFunctionLanguage(statement);
+        const language = getFunctionLanguage(statement);
         const body = language === 'plpgsql' || language === 'sql' ? findFunctionBody(text, statement) : undefined;
         if (body === undefined) return [];
         return parseSqlComments(body.text).map(({ start, end }) => ({

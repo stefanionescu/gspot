@@ -2,8 +2,8 @@ import type { Session } from '#cli/types/tools.ts';
 import type { Level } from '#cli/types/settings.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { readPyproject } from '#cli/parsers/projects/pyproject.ts';
 import { PYTHON_DEFINITION_NODES } from '#cli/config/parsers/code.ts';
@@ -26,7 +26,7 @@ import {
 } from '#cli/config/configurations/python.ts';
 
 async function detectDocstringStyle(session: Session, path: string): Promise<PythonDocstringStyle | undefined> {
-    const module = await parsePythonModule(path, readText(session.cache, path), session);
+    const module = await parsePythonModule(path, readTrackedText(session.cache, path), session);
     using tree = module.tree;
     const definitions = tree.rootNode.descendantsOfType([...PYTHON_DEFINITION_NODES]);
     for (const node of definitions) {

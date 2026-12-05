@@ -1,10 +1,10 @@
 import type { Session } from '#cli/types/tools.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { readNamingDefaults } from '#cli/manifests/read.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { findSettingLine } from '#cli/settings/toml/text.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { UNUSED_RECORD_RULE } from '#cli/config/configurations/naming.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
@@ -27,7 +27,7 @@ async function readSourceNames(session: Session, planned: PlannedCheck): Promise
             const folders = buildFolderIdentifiers(file.path, language, containers);
             const { identifiers, error } = await parseIdentifiers(
                 file,
-                readText(session.cache, file.path),
+                readTrackedText(session.cache, file.path),
                 language,
                 session,
             );
@@ -77,7 +77,7 @@ async function checkAllowedNames(session: Session, planned: PlannedCheck): Promi
     );
     const files = await readSourceNames(session, { ...planned, files: covered });
     const folders = files.flatMap((file) => file.folders).filter((identifier) => identifier.category === 'folders');
-    const text = readText(session.cache, SETTINGS_FILE);
+    const text = readTrackedText(session.cache, SETTINGS_FILE);
     return session.settings.naming.exception.flatMap((exception, index) => {
         const sourceNames = listExceptionNames(exception, files, folders);
         return (exception.allowed_names ?? [])

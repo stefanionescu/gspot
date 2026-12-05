@@ -1,7 +1,7 @@
-import { readText } from '#cli/system/files/reads.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { getSessionTool } from '#cli/manifests/read.ts';
 import { listOwnFiles } from '#cli/repository/scopes.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { findToolPath } from '#cli/tools/programs/inspect.ts';
 import { join, extname, relative, isAbsolute } from 'node:path';
 import { COMPONENT_EXTENSION } from '#cli/config/parsers/code.ts';
@@ -31,7 +31,7 @@ async function readScopeStyles(session: CheckSession, planned: PlannedCheck): Pr
     );
     const styles: string[] = [];
     for (const file of files) {
-        const text = readText(session.cache, file.path);
+        const text = readTrackedText(session.cache, file.path);
         if (STYLE_EXTENSIONS.has(extname(file.path))) {
             styles.push(text);
             continue;

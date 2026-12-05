@@ -50,15 +50,15 @@ export async function runRequiredInstallStep(
         env?: Record<string, string | undefined>;
         step: string;
         name: string;
-        readAdvice?: (result: SpawnResult) => string;
+        selectAdvice?: (result: SpawnResult) => string;
     },
 ): Promise<SpawnResult> {
-    const { name, readAdvice = () => NETWORK_ADVICE, ...spawn } = options;
+    const { name, selectAdvice = () => NETWORK_ADVICE, ...spawn } = options;
     const result = await runInstallStep(install, command, spawn);
     if (result.code !== 0)
         throw new GspotError(
             'install',
-            `${name} failed (${formatExit(result)}):\n${redactInstallOutput(result, [])}\n${readAdvice(result)}`,
+            `${name} failed (${formatExit(result)}):\n${redactInstallOutput(result, [])}\n${selectAdvice(result)}`,
         );
     return result;
 }

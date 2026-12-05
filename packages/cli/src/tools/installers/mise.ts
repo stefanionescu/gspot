@@ -91,7 +91,7 @@ async function runMiseInstall(install: ToolInstall, command: string[]): Promise<
         env: { ...MISE_LOCKED_ENVIRONMENT, ...trust.variables },
         step: `installing mise tools from ${GSPOT_PATHS.miseProject}`,
         name: `The command ${command.join(' ')}`,
-        readAdvice: (result) => selectInstallAdvice(result, install.rerun),
+        selectAdvice: (result) => selectInstallAdvice(result, install.rerun),
     });
 }
 

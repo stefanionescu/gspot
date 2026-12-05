@@ -5,7 +5,7 @@ import { joinScope } from '#cli/repository/scopes.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { PACKAGE_JSON, TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
-import { findTsconfig, getPathsBase } from '#cli/parsers/projects/tsconfig.ts';
+import { getPathsBase, readLoadableTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { IMPORT_CONDITIONS, LOCAL_PATH_PREFIX } from '#cli/config/configurations/javascript/projects.ts';
 
 function findImportTarget(target: unknown): string | undefined {
@@ -40,7 +40,7 @@ adds none.
 export function readScopeAliases(root: string, scopePath: string, cache: RunCache): Record<string, string> {
     const prefix = joinScope(scopePath, '');
     const aliases = readPackageAliases(root, prefix);
-    const config = findTsconfig(root, join(root, prefix, TSCONFIG_FILE), cache);
+    const config = readLoadableTsconfig(root, join(root, prefix, TSCONFIG_FILE), cache);
     if (config?.options.paths === undefined) return aliases;
     const base = getPathsBase(config.options);
     for (const [pattern, targets] of Object.entries(config.options.paths)) {

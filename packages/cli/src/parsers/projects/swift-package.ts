@@ -1,8 +1,8 @@
 import { posix } from 'node:path';
 import type { RunCache } from '#cli/types/system.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import type { SwiftModule } from '#cli/types/parsers.ts';
 import { extractParentFolder } from '#cli/system/paths.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { listSwiftMemberCalls } from '#cli/parsers/code/swift.ts';
 import { SWIFTPM_TARGET_FOLDERS } from '#cli/config/parsers/projects.ts';
 
@@ -18,7 +18,7 @@ A target whose name or path is not a plain string is left out, because its folde
 */
 export async function listPackageModules(cache: RunCache, path: string, swiftFiles: string[]): Promise<SwiftModule[]> {
     const packageFolder = extractParentFolder(path);
-    const calls = await listSwiftMemberCalls(cache, readText(cache, path));
+    const calls = await listSwiftMemberCalls(cache, readTrackedText(cache, path));
     return calls.flatMap((call) => {
         const folders = SWIFTPM_TARGET_FOLDERS[call.member];
         if (folders === undefined) return [];

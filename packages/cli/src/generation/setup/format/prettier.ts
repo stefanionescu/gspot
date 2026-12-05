@@ -1,7 +1,7 @@
 import { join, posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { muteOutput } from '#cli/system/terminal.ts';
-import { findText } from '#cli/system/files/reads.ts';
+import { readText } from '#cli/system/files/reads.ts';
 import { getShippedTool } from '#cli/manifests/read.ts';
 import { extractParentFolder } from '#cli/system/paths.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
@@ -71,7 +71,7 @@ function listParsedPrettierFiles({ root, scopePath, scripts }: FormatSearch, pre
         .filter((name) => !IGNORE_FILE_NAME.test(name))
         .flatMap((name) => {
             const path = joinScope(scopePath, name);
-            const text = findText(root, path);
+            const text = readText(root, path);
             const options = text === undefined ? undefined : parsePrettierFile(path, text, scripts);
             return options === undefined ? [] : [{ path, options }];
         });
@@ -102,10 +102,10 @@ function readPrettierOptions(
 }
 
 /**
-Read the format options of a scope from its sources. A scope with no Prettier source and no Prettier dependency keeps
+Get the format options of a scope from its sources. A scope with no Prettier source and no Prettier dependency keeps
 only its EditorConfig options.
 */
-function readFormatOptions(scopePath: string, draft: SettingsDraft, repository: Repository): PrettierStyle | null {
+function getFormatOptions(scopePath: string, draft: SettingsDraft, repository: Repository): PrettierStyle | null {
     const sources = draft.formatSources.prettier.get(scopePath) ?? [];
     const editorconfig = sources.find(({ path }) => posix.basename(path) === EDITORCONFIG_FILE)?.options ?? null;
     const prettier = sources.find(({ path }) => posix.basename(path) !== EDITORCONFIG_FILE)?.options;
@@ -209,7 +209,7 @@ export function readScopeFormat(
     repository: Repository,
 ): TomlTable {
     if (!isConfigurationSelected([{ configurations }], FORMAT_CONFIGURATION)) return {};
-    const read = readFormatOptions(scopePath, draft, repository);
+    const read = getFormatOptions(scopePath, draft, repository);
     const options = scopePath === '' && hasCode(repository) ? { ...PRETTIER_DEFAULTS, ...read } : read;
     const fields = options === null ? {} : convertPrettierFormat(options);
     const overrides = [

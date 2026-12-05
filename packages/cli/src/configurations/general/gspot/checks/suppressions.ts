@@ -5,9 +5,9 @@ import type { SourceComment } from '#cli/types/parsers.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
-import { findText, readText } from '#cli/system/files/reads.ts';
 import { listCoveredFiles } from '#cli/repository/files/selection.ts';
 import { isReasonAccepted } from '#cli/settings/validation/reasons.ts';
+import { readText, readTrackedText } from '#cli/system/files/reads.ts';
 import { TEXT_TAG, SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { MESSAGE_REFERENCES } from '#cli/config/configurations/general.ts';
 import { parseComments, stripCommentEnd } from '#cli/parsers/code/comments.ts';
@@ -128,7 +128,7 @@ async function checkSuppressions(session: Session, planned: PlannedCheck): Promi
         const syntaxes = listSuppressionSyntaxes(scope, files);
         for (const file of files) {
             const forms = syntaxes.filter((form) => form.covered.has(file.path));
-            const source = readText(session.cache, file.path);
+            const source = readTrackedText(session.cache, file.path);
             const comments = await parseComments(file.path, source, file.tags, session);
             found.push(
                 ...comments.flatMap((comment, index) => {
@@ -140,7 +140,7 @@ async function checkSuppressions(session: Session, planned: PlannedCheck): Promi
             );
         }
     }
-    const settings = findText(session.cache, SETTINGS_FILE) ?? '';
+    const settings = readText(session.cache, SETTINGS_FILE) ?? '';
     const settingsReasons = settings
         .matchAll(SETTINGS_REASON)
         .flatMap((match) =>

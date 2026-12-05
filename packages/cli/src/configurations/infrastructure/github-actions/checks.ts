@@ -1,8 +1,8 @@
 import { join, posix } from 'node:path';
 import type { Session } from '#cli/types/tools.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import { createCopy } from '#cli/engine/copies/files.ts';
 import type { PositionedYaml } from '#cli/types/parsers.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import { parseYamlPositions } from '#cli/parsers/formats/yaml.ts';
 import { parseBashScript } from '#cli/parsers/code/bash/script.ts';
@@ -245,7 +245,7 @@ async function checkActionlint(session: CheckSession, planned: PlannedCheck): Pr
         ].map((file) => [file.path, file]),
     );
     for (const file of actionFiles.values()) {
-        const source = readText(session.cache, file.path);
+        const source = readTrackedText(session.cache, file.path);
         const replaced = replaceSelfReferences(source);
         if (replaced !== source) replacements.set(file.path, replaced);
     }
@@ -268,7 +268,7 @@ async function checkActionlint(session: CheckSession, planned: PlannedCheck): Pr
 async function checkWorkflowShape(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const findings = await Promise.all(
         planned.files.map(async ({ path }) => {
-            const text = readText(session.cache, path);
+            const text = readTrackedText(session.cache, path);
             const { documents, findPosition } = parseYamlPositions(text);
             const document = documents.length === 1 ? documents[0] : undefined;
             if (document?.errors.length !== 0 || !isMap(document.contents)) return [];

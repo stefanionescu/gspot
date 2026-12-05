@@ -1,9 +1,9 @@
 import { posix } from 'node:path';
 import type { Session } from '#cli/types/tools.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import { FILE_PLACEHOLDER } from '#cli/config/engine.ts';
 import { listCheckFiles } from '#cli/engine/plan/files.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { assertCommandCheck } from '#cli/engine/plan/checks.ts';
 import type { ComposeDeclaration } from '#cli/types/parsers.ts';
 import { YAML_EXTENSIONS } from '#cli/config/parsers/formats.ts';
@@ -86,7 +86,7 @@ export function readComposeDocuments(session: Session, planned: PlannedCheck): C
     const groups = listComposeFiles(listCheckFiles(planned, COMPOSE_CHECK));
     for (const group of groups) {
         const declarations = [...group.before, group.last].flatMap(({ path }) => {
-            const parsed = parseCheckedFile(path, () => parseComposeFile(path, readText(session.cache, path)));
+            const parsed = parseCheckedFile(path, () => parseComposeFile(path, readTrackedText(session.cache, path)));
             if ('error' in parsed) {
                 documents.findings.push(parsed.error);
                 return [];

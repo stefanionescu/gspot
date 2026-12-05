@@ -1,8 +1,8 @@
 import { getLimit } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import { escapeRegExp } from '#cli/system/patterns.ts';
 import { isReadableFile } from '#cli/engine/plan/files.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
 import type { Migration } from '#cli/types/configurations/postgres.ts';
 import { blankText, replaceRanges } from '#cli/system/text/positions.ts';
@@ -43,7 +43,7 @@ function readCallerTexts(session: Session, planned: PlannedCheck, migrations: Mi
                 !migrationPaths.has(file.path) &&
                 isReadableFile(session, planned.check, file),
         )
-        .map(({ path }) => readText(session.cache, path));
+        .map(({ path }) => readTrackedText(session.cache, path));
     return [...blanked, ...sources];
 }
 

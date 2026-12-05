@@ -1,4 +1,4 @@
-import { findText } from '#cli/system/files/reads.ts';
+import { readText } from '#cli/system/files/reads.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { RuleFile } from '#cli/types/generation.ts';
@@ -74,7 +74,7 @@ function addManagedBlocks(session: Session, rules: RuleFile[], generated: Genera
     );
     generated.blocks.push({ path: GITATTRIBUTES_FILE, body: [GIT_ATTRIBUTES_BLOCK, ...generatedLines].join('\n') });
     if (!settings.rule_files.enabled) return;
-    const agents = findText(cache, AGENTS_FILE) ?? '';
+    const agents = readText(cache, AGENTS_FILE) ?? '';
     const agentsText = stripBlock(AGENTS_FILE, agents);
     const block = buildAgentsBlock({
         hasOwnTitle: hasTopHeading(agentsText),

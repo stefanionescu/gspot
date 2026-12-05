@@ -1,7 +1,7 @@
 import { CheckStop } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
-import { readText } from '#cli/system/files/reads.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { listMatchingLines } from '#cli/system/text/positions.ts';
 import { REQUIREMENTS_FILE } from '#cli/config/repository/projects.ts';
 import type { CheckCode, CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
@@ -37,7 +37,7 @@ function checkPipInstalls(session: Session, planned: PlannedCheck): CheckFinding
         .filter((file) => INSTALL_FILE_TAGS.some((tag) => file.tags.includes(tag)))
         .flatMap((file) =>
             listMatchingLines(
-                readText(session.cache, file.path),
+                readTrackedText(session.cache, file.path),
                 (text) => PIP_INSTALL.test(text) && !text.trimStart().startsWith('#'),
             ).map((line) => ({
                 file: file.path,

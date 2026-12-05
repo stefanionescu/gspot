@@ -2,7 +2,7 @@ import { print } from '#cli/system/terminal.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { EXIT_FINDINGS } from '#cli/config/system.ts';
-import { findText } from '#cli/system/files/reads.ts';
+import { readText } from '#cli/system/files/reads.ts';
 import type { ToolFolders } from '#cli/types/tools.ts';
 import { formatNoteLine } from '#cli/generation/report.ts';
 import { formatDetection } from '#cli/commands/init/report.ts';
@@ -65,7 +65,7 @@ async function runInitCommand({
     template,
     configurations,
 }: InitOptions & ToolFolders): Promise<CommandResult<InitJson | CanceledCommandJson>> {
-    if (findText(root, SETTINGS_FILE) !== undefined) throw new GspotError('arguments', SETTINGS_EXIST_MESSAGE);
+    if (readText(root, SETTINGS_FILE) !== undefined) throw new GspotError('arguments', SETTINGS_EXIST_MESSAGE);
     const initPlan = await planInit(root, { level, template, configurations }, GSPOT_INSTALL);
     await assertFilesCommitted(root, initPlan.replaced);
     print(formatDetection(initPlan.detection));

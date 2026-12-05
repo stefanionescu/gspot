@@ -2,7 +2,7 @@ import semver from 'semver';
 import { join, posix } from 'node:path';
 import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
-import { findText } from '#cli/system/files/reads.ts';
+import { readText } from '#cli/system/files/reads.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { findSettingLine } from '#cli/settings/toml/text.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
@@ -103,7 +103,7 @@ async function checkAllowed(session: CheckSession, planned: PlannedCheck): Promi
             rule: LICENSE_RULES.disallowedLicense,
             message: `${name}@${version} uses ${licenses.join(' or ')}, which is not allowed.`,
         }));
-    const text = findText(session.cache, SETTINGS_FILE) ?? '';
+    const text = readText(session.cache, SETTINGS_FILE) ?? '';
     const unused = records.flatMap((record, index) =>
         packages.some((locked) => isPackageAllowed(record, locked))
             ? []

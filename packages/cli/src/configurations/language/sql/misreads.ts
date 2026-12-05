@@ -67,10 +67,10 @@ function listRowsFromClauses({ masked }: SqlfluffSource): RowsFromClause[] {
 }
 
 /**
-Read the text of a statement before an offset that stands at the bracket depth of that offset: from the bracket that
+Get the text of a statement before an offset that stands at the bracket depth of that offset: from the bracket that
 holds the offset, or from the start of the statement, with the brackets that close before the offset blank.
 */
-function readLevelBefore(masked: string, offset: number): string {
+function getLevelBefore(masked: string, offset: number): string {
     const statement = masked.slice(masked.lastIndexOf(';', offset - 1) + 1, offset);
     const characters = statement.split('');
     const opens: number[] = [];
@@ -87,7 +87,7 @@ INTERSECT, or EXCEPT takes the names of the first branch, and the SELECT of an I
 position.
 */
 function isPositionalSelect({ masked }: SqlfluffSource, offset: number): boolean {
-    const level = readLevelBefore(masked, offset);
+    const level = getLevelBefore(masked, offset);
     const select = level.matchAll(SELECT_LIST_START).toArray().at(-1);
     if (select === undefined) return false;
     const lead = level.slice(0, select.index);
@@ -165,7 +165,7 @@ const COPY_MISREADS: ReadonlyArray<(rule: string, offset: number, run: TextRange
         rule === SQLFLUFF_TARGETS_RULE && expressions.some(({ start, end }) => offset >= start && offset < end),
 ];
 
-export function readSqlfluffSource(text: string): SqlfluffSource {
+export function buildSqlfluffSource(text: string): SqlfluffSource {
     const lines = text.split('\n');
     const starts: number[] = [];
     let offset = 0;

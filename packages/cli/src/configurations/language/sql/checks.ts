@@ -7,9 +7,9 @@ import { createCopy } from '#cli/engine/copies/files.ts';
 import { blankText } from '#cli/system/text/positions.ts';
 import { mergeCheckResults } from '#cli/engine/results.ts';
 import type { BodyStatement } from '#cli/types/parsers.ts';
-import { findText, readText } from '#cli/system/files/reads.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
+import { readText, readTrackedText } from '#cli/system/files/reads.ts';
 import { RAN_STATUSES, FILES_PLACEHOLDER } from '#cli/config/engine.ts';
 import { listDisabledRules } from '#cli/configurations/rule-options.ts';
 import { listPlacedQueries } from '#cli/parsers/code/placed-queries.ts';
@@ -26,7 +26,7 @@ import {
 import {
     keepsCopyFinding,
     listSelectRanges,
-    readSqlfluffSource,
+    buildSqlfluffSource,
     keepsSqlfluffFinding,
 } from '#cli/configurations/language/sql/misreads.ts';
 
@@ -52,7 +52,7 @@ function buildBodyCopy(text: string, statements: readonly BodyStatement[]): stri
 async function listBodyCopies(session: CheckSession, planned: PlannedCheck): Promise<BodyCopy[]> {
     const copies = await Promise.all(
         planned.files.map(async (file) => {
-            const source = readText(session.cache, file.path);
+            const source = readTrackedText(session.cache, file.path);
             const { statements } = await parseSqlFile(source, session.cache);
             const placed = await Promise.all(
                 statements.map((statement) =>
@@ -64,7 +64,7 @@ async function listBodyCopies(session: CheckSession, planned: PlannedCheck): Pro
             const body = placed.flat();
             if (body.length === 0) return [];
             const bodies = {
-                starts: readSqlfluffSource(source).starts,
+                starts: buildSqlfluffSource(source).starts,
                 // The spaces in front of a placed query are blanked source text too, as between two expressions of
                 // one line.
                 gaps: body.flatMap(({ start, blanked }) => [...blanked, { start: start - 1, end: start }]),
@@ -111,7 +111,7 @@ async function checkSqlfluff(session: CheckSession, planned: PlannedCheck): Prom
     const ran = await runCommandCheck(session, planned);
     const sources = new Map<string, SqlfluffSource>();
     const readSource = (path: string): SqlfluffSource => {
-        const source = sources.get(path) ?? readSqlfluffSource(findText(session.cache, path) ?? '');
+        const source = sources.get(path) ?? buildSqlfluffSource(readText(session.cache, path) ?? '');
         sources.set(path, source);
         return source;
     };
@@ -129,13 +129,13 @@ async function checkSqlfluff(session: CheckSession, planned: PlannedCheck): Prom
     const files = copies.map(({ file }) => file);
     const command = buildBodyCommand(session, planned);
     const checked = await runCommandCheck(session, planned, { root: folder.path, files, command });
-    const copySources = new Map(copies.map(({ file, copy }) => [file.path, readSqlfluffSource(copy)]));
+    const copySources = new Map(copies.map(({ file, copy }) => [file.path, buildSqlfluffSource(copy)]));
     const copiedBodies = new Map(copies.map(({ file, bodies }) => [file.path, bodies]));
     return mergeCheckResults(result, {
         ...checked,
         findings: checked.findings
             .filter((finding) => {
-                const source = copySources.get(finding.file) ?? readSqlfluffSource('');
+                const source = copySources.get(finding.file) ?? buildSqlfluffSource('');
                 const bodies = copiedBodies.get(finding.file) ?? { starts: [], gaps: [], selects: [], expressions: [] };
                 return keepsSqlfluffFinding(finding, source) && keepsCopyFinding(finding, source.lines, bodies);
             })

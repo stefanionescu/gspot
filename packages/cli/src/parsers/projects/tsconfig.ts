@@ -6,9 +6,9 @@ import { tsconfigSchema } from '#cli/schemas/parsers.ts';
 import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
 import { GSPOT_FOLDER, NODE_MODULES } from '#cli/config/system.ts';
 import { requireTypescript } from '#cli/system/package/typescript.ts';
-import { findText, readContainedPath } from '#cli/system/files/reads.ts';
 import { join, dirname, resolve, relative, isAbsolute } from 'node:path';
 import type { ParsedTsconfig, TypeScriptProject } from '#cli/types/parsers.ts';
+import { readText, readRequiredContainedPath } from '#cli/system/files/reads.ts';
 import { isInside, convertToPosixPath, listEnclosingFolders } from '#cli/system/paths.ts';
 
 import {
@@ -136,10 +136,10 @@ function readCompilerFile(root: string, path: string, cache: RunCache): string |
         const dependency = segments.indexOf(NODE_MODULES);
         if (dependency !== -1 && segments[0] !== GSPOT_FOLDER) {
             if (dependency > 0 && isInside(local))
-                readContainedPath(realpathSync(root), segments.slice(0, dependency).join('/'));
+                readRequiredContainedPath(realpathSync(root), segments.slice(0, dependency).join('/'));
             return readFileSync(path, 'utf8');
         }
-        return findText(cache, local);
+        return readText(cache, local);
     } catch (error) {
         if (hasErrorCode(error, 'ENOENT')) return undefined;
         throw error;
@@ -182,7 +182,7 @@ export function readTsconfig(root: string, path: string, cache: RunCache): Parse
 Resolve a tsconfig like readTsconfig, and treat a tsconfig that fails to load as absent. typescript/tsconfig reports
 that file in its scope, so the caller goes on without it.
 */
-export function findTsconfig(root: string, path: string, cache: RunCache): ParsedTsconfig | undefined {
+export function readLoadableTsconfig(root: string, path: string, cache: RunCache): ParsedTsconfig | undefined {
     try {
         return readTsconfig(root, path, cache);
     } catch (error) {
@@ -209,7 +209,7 @@ export function readTsconfigProject(
 ): TypeScriptProject | undefined {
     for (const folder of listEnclosingFolders(scopePath)) {
         const path = join(root, folder, TSCONFIG_FILE);
-        const config = findTsconfig(root, path, cache);
+        const config = readLoadableTsconfig(root, path, cache);
         if (config === undefined) continue;
         const projects = readReferencedProjects(root, path, cache);
         const members = new Set(

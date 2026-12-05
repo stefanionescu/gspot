@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
-import { readText } from '#cli/system/files/reads.ts';
 import { extractParentFolder } from '#cli/system/paths.ts';
 import type { Files, RunCache } from '#cli/types/system.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import type { AttributePattern } from '#cli/types/repository.ts';
 import { convertToGlob } from '#cli/repository/files/gitignore.ts';
 import { GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
@@ -118,7 +118,7 @@ export function readAuthoredLinguistPatterns(cache: RunCache, paths: string[]): 
             paths
                 .filter((path) => posix.basename(path) === GITATTRIBUTES_FILE)
                 .flatMap((path) =>
-                    listSetPatterns(stripBlock(path, readText(cache, path)), extractParentFolder(path), [
+                    listSetPatterns(stripBlock(path, readTrackedText(cache, path)), extractParentFolder(path), [
                         GENERATED_ATTRIBUTE,
                         VENDORED_ATTRIBUTE,
                     ]),

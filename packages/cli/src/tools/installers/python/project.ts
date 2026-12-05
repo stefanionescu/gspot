@@ -178,7 +178,7 @@ export async function installPythonProjects(install: ToolInstall, executable: st
             cwd,
             step: `installing the Python environment of ${place}`,
             name: `uv sync in ${place}`,
-            readAdvice: (result) =>
+            selectAdvice: (result) =>
                 UV_STALE_LOCKFILE.test(result.stderr)
                     ? `Run uv lock in ${place} to update ${UV_LOCKFILE}, then run ${install.rerun} again.`
                     : NETWORK_ADVICE,

@@ -14,7 +14,7 @@ import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { workspaceGlobsSchema } from '#cli/schemas/repository.ts';
 import { join, posix, dirname, resolve, relative } from 'node:path';
 import { DRIVE_LETTER, FOLDER_CONTENTS } from '#cli/config/system.ts';
-import { findReadableText, findContainedPath } from '#cli/system/files/reads.ts';
+import { findReadableText, readContainedPath } from '#cli/system/files/reads.ts';
 import { PnpmTool, RushTool, LernaTool, InvalidMonorepoError } from '@manypkg/tools';
 import { listMatchingPaths, assertInsideFolder } from '#cli/system/files/folders.ts';
 import { listSourceFiles, readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
@@ -206,7 +206,7 @@ export function listWorkspaceMembers(cache: RunCache, workspaceFolder = ''): str
         if (workspace === undefined) return [];
         const entries = workspace.packages.filter((found) => found !== '' && found !== '.');
         for (const found of entries)
-            if (findContainedPath(cache.root, join(workspaceFolder, found)) === undefined)
+            if (readContainedPath(cache.root, join(workspaceFolder, found)) === undefined)
                 throw new GspotError(
                     'filesystem',
                     `Workspace package ${found} in ${joinScope(workspaceFolder, workspace.file)} leaves the repository. Remove it from the workspace list, or replace the link with a folder in the repository.`,

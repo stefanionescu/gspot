@@ -3,7 +3,7 @@ import { tryParseFile } from '#cli/parsers/validation.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
-import { findText, findReadableText } from '#cli/system/files/reads.ts';
+import { readText, findReadableText } from '#cli/system/files/reads.ts';
 import { PYRIGHT_CONFIG_FILE } from '#cli/config/generation/builders.ts';
 import { BASEDPYRIGHT_CHECK } from '#cli/config/configurations/python.ts';
 import { buildPathMatcher, stripGlobExclusion } from '#cli/system/patterns.ts';
@@ -21,7 +21,7 @@ import {
 function readPyrightOptions(
     root: string,
 ): { path: string; include: string[]; exclude: string[]; typeCheckingMode?: string | undefined } | undefined {
-    const config = findText(root, PYRIGHT_CONFIG_FILE);
+    const config = readText(root, PYRIGHT_CONFIG_FILE);
     if (config !== undefined) {
         const options = tryParseFile(() => parseJsonFile(PYRIGHT_CONFIG_FILE, config, pyrightScopeSchema));
         return options === undefined ? undefined : { path: PYRIGHT_CONFIG_FILE, ...options };

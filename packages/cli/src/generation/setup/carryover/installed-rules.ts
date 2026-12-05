@@ -1,4 +1,4 @@
-import { findText } from '#cli/system/files/reads.ts';
+import { readText } from '#cli/system/files/reads.ts';
 import { escapeRegExp } from '#cli/system/patterns.ts';
 import { listToolNames } from '#cli/manifests/tools.ts';
 import { CONFIG_PLACEHOLDER } from '#cli/config/engine.ts';
@@ -49,7 +49,7 @@ export async function readUserRules(planning: InitPlanning): Promise<RuleRead[]>
                 definition: { ...definition, gspotArguments },
                 path,
                 others: others.map((other) => other.path),
-                text: findText(root, path) ?? '',
+                text: readText(root, path) ?? '',
                 sample,
             },
         ];

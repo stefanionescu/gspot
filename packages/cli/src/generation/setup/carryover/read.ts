@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
-import { findText } from '#cli/system/files/reads.ts';
-import { readRuffCarryover } from '#cli/generation/setup/carryover/ruff.ts';
+import { readText } from '#cli/system/files/reads.ts';
+import { buildRuffCarryover } from '#cli/generation/setup/carryover/ruff.ts';
 import { listUnparsedCiFiles } from '#cli/repository/setup/lint-commands.ts';
 import { readIgnoreFiles } from '#cli/generation/setup/carryover/ignore-files.ts';
 import { readPyrightCarryover } from '#cli/generation/setup/carryover/pyright.ts';
@@ -41,7 +41,7 @@ function listUnreadRows(input: CarryoverInput, rows: CarryoverRow[]): CarryoverR
     return [...new Map(unread.map(({ path, tool }) => [path, tool]))].map(([path, tool]) => {
         const isUnreadable =
             tool === 'prettier' &&
-            parsePrettierFile(path, findText(repository.root, path) ?? '', prettierScripts) === undefined;
+            parsePrettierFile(path, readText(repository.root, path) ?? '', prettierScripts) === undefined;
         let dropped = UNREAD_CONFIG_MESSAGE;
         if (isUnreadable) dropped = UNREADABLE_CONFIG_MESSAGE;
         else if (tool === 'typos') dropped = UNREAD_TYPOS_MESSAGE;
@@ -94,7 +94,7 @@ export async function readCarryover(input: CarryoverInput): Promise<Carryover> {
     const sections = [
         { ...EMPTY_CARRYOVER, rows: [...listPrettierRows(input), ...listUncomparedRows(input)] },
         readIgnoreFiles(input),
-        readRuffCarryover(input),
+        buildRuffCarryover(input),
         readPyrightCarryover(input),
         readMarkdownlintCarryover(input),
         await readCommitlintCarryover(input),

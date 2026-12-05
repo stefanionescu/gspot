@@ -3,11 +3,11 @@ import type { Node } from 'web-tree-sitter';
 import { isInFolder } from '#cli/system/paths.ts';
 import { getLimit } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import type { GrammarName } from '#cli/types/parsers.ts';
 import { listCheckFiles } from '#cli/engine/plan/files.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { selectGrammar } from '#cli/configurations/syntax.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
 import { visitParsedSources } from '#cli/parsers/code/grammars.ts';
@@ -107,7 +107,7 @@ async function listNameUses(session: Session, planned: PlannedCheck, names: Read
     });
     for (const file of session.repository.files) {
         if (!isInFolder(file.path, scope.path) || !TEMPLATE_EXTENSIONS.has(posix.extname(file.path))) continue;
-        const code = readText(session.cache, file.path).replaceAll(TEMPLATE_IMPORT_CLAUSE, '');
+        const code = readTrackedText(session.cache, file.path).replaceAll(TEMPLATE_IMPORT_CLAUSE, '');
         for (const [, name = '', call] of code.matchAll(TEMPLATE_NAME))
             if (names.has(name)) uses.push({ name, ...(call !== undefined && { caller: file.path }) });
     }
@@ -149,7 +149,7 @@ export function listFilesHoldingNames(
 ): TrackedFile[] {
     return listCheckFiles({ scope: planned.scope, files: session.repository.files }, planned.check.id).filter(
         (file) => {
-            const text = readText(session.cache, file.path);
+            const text = readTrackedText(session.cache, file.path);
             return names.some((name) => text.includes(name));
         },
     );

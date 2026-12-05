@@ -1,7 +1,7 @@
 import { runTool } from '#cli/tools/run.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { openFiles } from '#cli/system/files/open.ts';
-import { findText } from '#cli/system/files/reads.ts';
+import { readText } from '#cli/system/files/reads.ts';
 import { getSessionTool } from '#cli/manifests/read.ts';
 import { createCopy } from '#cli/engine/copies/files.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
@@ -65,7 +65,7 @@ function findMissingConfig(
 ): ProcessFailure | undefined {
     const files = openFiles(root);
     const missing = listCommandConfigs(session, planned, command).find(
-        (path) => (isGspotPath(path) ? files.read(path) : findText(session.cache, path)) === undefined,
+        (path) => (isGspotPath(path) ? files.read(path) : readText(session.cache, path)) === undefined,
     );
     return missing === undefined ? undefined : { status: 'error', note: buildMissingFileStop(missing).message };
 }

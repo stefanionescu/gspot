@@ -1,6 +1,6 @@
 import type { Session } from '#cli/types/tools.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
-import { findText } from '#cli/system/files/reads.ts';
+import { readText } from '#cli/system/files/reads.ts';
 import { isTomlKind, parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { readSupabaseProjectFile } from '#cli/configurations/platform/supabase/checks/project-file.ts';
@@ -14,7 +14,7 @@ import {
 
 function checkVerifyJwt(session: Session, planned: PlannedCheck): CheckFinding[] {
     const file = joinScope(planned.scope.path, SUPABASE_PROJECT_FILE);
-    const text = findText(session.cache, file);
+    const text = readText(session.cache, file);
     const parsed = readSupabaseProjectFile(session, planned);
     if (text === undefined || parsed === undefined) return [];
     if ('error' in parsed) return [parsed.error];

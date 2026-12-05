@@ -1,6 +1,6 @@
 import type { Session } from '#cli/types/tools.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import { isMap, isSeq, isScalar, type YAMLMap } from 'yaml';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { parseYamlPositions } from '#cli/parsers/formats/yaml.ts';
 import type { ComposeHit } from '#cli/types/configurations/infrastructure.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
@@ -47,7 +47,7 @@ that does not parse gets no finding here, and docker/compose reports it.
 */
 function checkServiceSecurity(session: Session, planned: PlannedCheck): CheckFinding[] {
     return planned.files.flatMap(({ path }) => {
-        const { documents, findPosition } = parseYamlPositions(readText(session.cache, path));
+        const { documents, findPosition } = parseYamlPositions(readTrackedText(session.cache, path));
         const document = documents.length === 1 ? documents[0] : undefined;
         const services = document?.errors.length === 0 ? document.get('services', true) : undefined;
         if (!isMap(services)) return [];

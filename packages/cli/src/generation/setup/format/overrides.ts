@@ -7,7 +7,7 @@ import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { readPyproject } from '#cli/parsers/projects/pyproject.ts';
 import { findRootConfig } from '#cli/repository/setup/conflicts.ts';
-import { findText, findReadableText } from '#cli/system/files/reads.ts';
+import { readText, findReadableText } from '#cli/system/files/reads.ts';
 import type { Repository, ConflictingConfig } from '#cli/types/repository.ts';
 import { ruffOptionsSchema, ruffProjectSchema } from '#cli/schemas/generation.ts';
 import type { RuffOptions, FormatSources, SettingsDraft } from '#cli/types/generation.ts';
@@ -61,7 +61,7 @@ makes a new script change a generated file.
 function detectScriptIndent(repository: Repository): TomlTable {
     const steps = repository.files
         .filter((file) => file.kind === 'source' && SCRIPT_EXTENSIONS.includes(extractExtension(file.path)))
-        .flatMap((file) => listIndentSteps(findText(repository.root, file.path) ?? ''));
+        .flatMap((file) => listIndentSteps(readText(repository.root, file.path) ?? ''));
     const [step] =
         [...Map.groupBy(steps, (each) => each)].toSorted(
             ([firstStep, firstLines], [secondStep, secondLines]) =>

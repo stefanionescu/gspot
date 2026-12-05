@@ -64,7 +64,7 @@ function compareRuffRules(input: RuffRuleInput): RuffRules {
     return { rules, ignores, row };
 }
 
-export function readRuffCarryover(input: CarryoverInput): CarryoverSection {
+export function buildRuffCarryover(input: CarryoverInput): CarryoverSection {
     const { repository, tools, session, formatSources } = input;
     const { level } = session.settings;
     const found = tools.has('ruff') ? formatSources.ruff : undefined;

@@ -19,9 +19,9 @@ import type {
     WrittenScopeTable,
 } from '#cli/types/settings.ts';
 
-function readPathStats(files: Files, path: string): ReturnType<Files['findStats']> | Error {
+function readPathStats(files: Files, path: string): ReturnType<Files['readStats']> | Error {
     try {
-        const stats = files.findStats(path);
+        const stats = files.readStats(path);
         return stats?.isSymbolicLink() === true ? new Error(`${path} ${LINK_REFUSAL}`) : stats;
     } catch (error) {
         if (!(error instanceof Error)) throw error;

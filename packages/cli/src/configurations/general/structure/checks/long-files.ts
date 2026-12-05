@@ -1,7 +1,7 @@
 import { getLimit } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { detectGrammar } from '#cli/parsers/code/grammars.ts';
 import { COMPONENT_EXTENSION } from '#cli/config/parsers/code.ts';
 import { countFileCodeLines } from '#cli/parsers/code/comments.ts';
@@ -19,7 +19,7 @@ async function checkLongFiles(session: Session, planned: PlannedCheck): Promise<
     });
     const findings = await Promise.all(
         sources.map(async ({ file, language, limit }) => {
-            const count = await countFileCodeLines(file, readText(session.cache, file.path), language, session);
+            const count = await countFileCodeLines(file, readTrackedText(session.cache, file.path), language, session);
             return count <= limit
                 ? []
                 : [

@@ -2,12 +2,12 @@ import { posix } from 'node:path';
 import { camelCase } from 'scule';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import { escapeRegExp } from '#cli/system/patterns.ts';
 import { extractParentFolder } from '#cli/system/paths.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { SWIFT_EXTENSION } from '#cli/config/parsers/code.ts';
 import { parseCheckedFile } from '#cli/configurations/syntax.ts';
 import { listSourcePaths } from '#cli/repository/files/selection.ts';
@@ -46,7 +46,7 @@ function extractAssetSetName(path: string): string {
 function checkFilesWithoutTarget(session: Session, planned: PlannedCheck): CheckFinding[] {
     const files = listCheckedFiles(planned);
     const projects = listSourcePaths(files, [PBXPROJ_SUFFIX]).map((path) =>
-        parseProjectSources(path, readText(session.cache, path), session.cache),
+        parseProjectSources(path, readTrackedText(session.cache, path), session.cache),
     );
     if (projects.length === 0) return [];
     const referenced = new Set(projects.flatMap((project) => [...project.sources]));
@@ -67,7 +67,7 @@ function checkFilesWithoutTarget(session: Session, planned: PlannedCheck): Check
 function checkAssets(session: Session, planned: PlannedCheck): CheckFinding[] {
     const repositoryPaths = new Set(session.repository.files.map(({ path }) => path));
     return listSourcePaths(listCheckedFiles(planned), [ASSET_CONTENTS]).flatMap((path) => {
-        const text = readText(session.cache, path);
+        const text = readTrackedText(session.cache, path);
         const at = { file: path, line: 1 };
         const parsed = parseCheckedFile(path, () => parseJsonFile(path, text, assetContentsSchema));
         if ('error' in parsed) return [parsed.error];
@@ -96,7 +96,9 @@ function checkAssets(session: Session, planned: PlannedCheck): CheckFinding[] {
 
 function checkXcodeUnusedAssets(session: Session, planned: PlannedCheck): CheckFinding[] {
     const files = listCheckedFiles(planned);
-    const sourceTexts = listSourcePaths(files, ASSET_REFERENCE_ENDINGS).map((path) => readText(session.cache, path));
+    const sourceTexts = listSourcePaths(files, ASSET_REFERENCE_ENDINGS).map((path) =>
+        readTrackedText(session.cache, path),
+    );
     return listSourcePaths(files, [ASSET_CONTENTS])
         .filter((path) => NAMED_SETS.some((ending) => path.endsWith(ending)))
         .filter((path) => {
@@ -122,7 +124,7 @@ function checkXcodeUnusedAssets(session: Session, planned: PlannedCheck): CheckF
 
 function checkXcstrings(session: Session, planned: PlannedCheck): CheckFinding[] {
     return listCheckedFiles(planned).flatMap(({ path }) => {
-        const text = readText(session.cache, path);
+        const text = readTrackedText(session.cache, path);
         const at = { file: path, line: 1 };
         const parsed = parseCheckedFile(path, () => parseJsonFile(path, text, stringsFileSchema));
         if ('error' in parsed) return [parsed.error];
@@ -152,7 +154,7 @@ function checkXcstrings(session: Session, planned: PlannedCheck): CheckFinding[]
 function checkEntitlements(session: Session, planned: PlannedCheck): CheckFinding[] {
     const allowed = new Set(getTable(planned.scope.settings, 'xcode').allowed_entitlements);
     return listCheckedFiles(planned).flatMap(({ path }) => {
-        const text = readText(session.cache, path);
+        const text = readTrackedText(session.cache, path);
         return text
             .matchAll(PLIST_KEY)
             .filter((match) => !allowed.has(match.groups?.['name'] ?? ''))
@@ -171,7 +173,7 @@ function checkEntitlements(session: Session, planned: PlannedCheck): CheckFindin
 
 function checkAppTransportSecurity(session: Session, planned: PlannedCheck): CheckFinding[] {
     return listCheckedFiles(planned).flatMap(({ path }): CheckFinding[] => {
-        const text = readText(session.cache, path);
+        const text = readTrackedText(session.cache, path);
         const found = INSECURE_TRANSPORT_SETTING.exec(text);
         if (found === null) return [];
         const line = getPosition(text, found.index).line;
@@ -189,7 +191,7 @@ function checkAppTransportSecurity(session: Session, planned: PlannedCheck): Che
 function checkBuildSettings(session: Session, planned: PlannedCheck): CheckFinding[] {
     return listCheckedFiles(planned).flatMap(({ path }) => {
         const parsed = parseCheckedFile(path, () =>
-            parseBuildTargets(path, readText(session.cache, path), session.cache),
+            parseBuildTargets(path, readTrackedText(session.cache, path), session.cache),
         );
         if ('error' in parsed) return [parsed.error];
         return parsed.value.flatMap((target) =>

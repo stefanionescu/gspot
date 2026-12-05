@@ -158,7 +158,7 @@ export async function installUnlockedNpmTools(install: NpmToolInstall): Promise<
     const path = buildLockfilePath(packageManager.name);
     assertSettingsFree(install);
     writer.deleteTree(GSPOT_PATHS.nodeModules);
-    if (writer.findStats(path) !== undefined) writer.deleteFile(path);
+    if (writer.readStats(path) !== undefined) writer.deleteFile(path);
     const installArguments = new Set<string>(PACKAGE_MANAGER_ARGUMENTS.npm.install);
     // The one run resolves and installs, so it takes the arguments that the lock run and the install run share.
     const lockArguments = PACKAGE_MANAGER_ARGUMENTS.npm.lockfile.filter((argument) => installArguments.has(argument));

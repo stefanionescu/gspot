@@ -46,7 +46,7 @@ export function findMissingDependencies(
     if (names.every((name) => GSPOT_PACKAGES.includes(name))) return undefined;
     const files = openFiles(session.toolsRoot);
     const isInstalled = listEnclosingFolders(scopePath).some((folder) => {
-        const modules = files.findStats(joinScope(folder, NODE_MODULES));
+        const modules = files.readStats(joinScope(folder, NODE_MODULES));
         return modules?.isDirectory() === true || modules?.isSymbolicLink() === true;
     });
     return isInstalled ? undefined : { status: 'missing', note: formatMissingDependencies(scopePath) };

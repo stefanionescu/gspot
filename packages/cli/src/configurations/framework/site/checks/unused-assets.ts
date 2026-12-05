@@ -1,7 +1,7 @@
 import { join, posix } from 'node:path';
 import type { Node } from 'web-tree-sitter';
 import type { Session } from '#cli/types/tools.ts';
-import { findText } from '#cli/system/files/reads.ts';
+import { readText } from '#cli/system/files/reads.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { extractParentFolder } from '#cli/system/paths.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
@@ -102,7 +102,7 @@ async function checkSiteUnusedAssets(session: Session, planned: PlannedCheck): P
     const aliases = readScopeAliases(session.root, planned.scope.path, session.cache);
     const texts: AssetSource[] = [];
     for (const path of paths) {
-        const text = TEXT_EXTENSIONS.has(posix.extname(path)) ? findText(session.cache, path) : undefined;
+        const text = TEXT_EXTENSIONS.has(posix.extname(path)) ? readText(session.cache, path) : undefined;
         if (text !== undefined) texts.push(await readAssetSource(path, text, session, planned.scope.path));
     }
     return planned.files

@@ -1,6 +1,6 @@
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { readText } from '#cli/system/files/reads.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { listMatchingLines } from '#cli/system/text/positions.ts';
 import { escapeGlob, buildPathMatcher } from '#cli/system/patterns.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
@@ -17,7 +17,7 @@ function checkServiceRoleKey(session: Session, planned: PlannedCheck): CheckFind
     const isAllowed = buildPathMatcher([`${escapeGlob(folder)}/**`, ...tests]);
     const files = planned.files.filter((file) => !isAllowed(file.path));
     return files.flatMap((file) =>
-        listMatchingLines(readText(session.cache, file.path), (text) =>
+        listMatchingLines(readTrackedText(session.cache, file.path), (text) =>
             SERVICE_ROLE_KEY_NAMES.some((name) => text.includes(name)),
         ).map((line) => ({
             file: file.path,

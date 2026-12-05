@@ -1,5 +1,5 @@
 import { posix } from 'node:path';
-import { readText } from '#cli/system/files/reads.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { parseYamlPositions } from '#cli/parsers/formats/yaml.ts';
 import type { YamlFinding, YamlAnchorToken } from '#cli/types/configurations/language.ts';
 import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
@@ -134,7 +134,7 @@ function listDocumentFindings(text: string, document: Document.Parsed): YamlFind
 
 function checkYaml(session: CheckSession, planned: PlannedCheck): CheckFinding[] {
     return planned.files.flatMap(({ path: file }) => {
-        const text = readText(session.cache, file);
+        const text = readTrackedText(session.cache, file);
         const { documents, findPosition } = parseYamlPositions(text);
         const findings = documents.flatMap((document) => listDocumentFindings(text, document));
         if (documents.length > 1)

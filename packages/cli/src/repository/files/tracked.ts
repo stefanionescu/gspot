@@ -2,7 +2,7 @@ import { join, posix } from 'node:path';
 import { statSync, lstatSync } from 'node:fs';
 import { hasErrorCode } from '#cli/system/errors.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { findContainedPath } from '#cli/system/files/reads.ts';
+import { readContainedPath } from '#cli/system/files/reads.ts';
 import { GITLINK_MODE, GIT_FILE_MODES } from '#cli/config/repository/files.ts';
 import type { ListedFile, Repository, GitIndexFile } from '#cli/types/repository.ts';
 import { isInFolder, extractParentFolder, isInInstalledFolder } from '#cli/system/paths.ts';
@@ -12,7 +12,7 @@ function readSymlinkFile(root: string, path: string, { isTracked }: { isTracked:
     const link = { path, size: 0, executable: false, isSymlink: true };
     let target: string | undefined;
     try {
-        target = findContainedPath(root, path);
+        target = readContainedPath(root, path);
     } catch (error) {
         if (!hasErrorCode(error, 'ENOENT') && !hasErrorCode(error, 'ELOOP')) throw error;
         return isTracked ? link : undefined;

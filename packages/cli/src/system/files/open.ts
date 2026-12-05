@@ -1,8 +1,8 @@
 import type { Files } from '#cli/types/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { readContainedPath } from '#cli/system/files/reads.ts';
 import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
 import { LINK_REFUSAL, PRIVATE_FOLDER } from '#cli/config/system.ts';
+import { readRequiredContainedPath } from '#cli/system/files/reads.ts';
 import { extractParentFolder, listEnclosingFolders } from '#cli/system/paths.ts';
 import { rmSync, chmodSync, lstatSync, mkdirSync, rmdirSync, unlinkSync, readdirSync, realpathSync } from 'node:fs';
 
@@ -63,7 +63,7 @@ export function openFiles(root: string): Files {
         },
         deleteTree(path) {
             try {
-                const stat = files.findStats(path);
+                const stat = files.readStats(path);
                 if (stat?.isSymbolicLink() === true) throw new GspotError('filesystem', `${path} ${LINK_REFUSAL}`);
                 if (stat?.isDirectory() === false)
                     throw new GspotError('filesystem', `${path} is not a folder. Choose a folder.`);
@@ -72,9 +72,9 @@ export function openFiles(root: string): Files {
                 throw buildWriteError(path, error);
             }
         },
-        readCanonicalPath: (path) => (path === '' ? canonical : readContainedPath(canonical, path)),
+        readCanonicalPath: (path) => (path === '' ? canonical : readRequiredContainedPath(canonical, path)),
         list: (path) => listBoundedFolder(canonical, path),
-        findStats(path) {
+        readStats(path) {
             try {
                 return lstatSync(buildContainedPath(canonical, path));
             } catch (error) {

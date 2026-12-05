@@ -2,9 +2,9 @@ import { posix } from 'node:path';
 import type { Node } from 'web-tree-sitter';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { listPythonImports } from '#cli/parsers/code/python.ts';
 import { findImportedModule } from '#cli/parsers/code/swift.ts';
 import type { SwiftModule, PythonSearch } from '#cli/types/parsers.ts';
@@ -78,7 +78,7 @@ async function validateFileImports(
 ): Promise<CheckFinding[]> {
     const from = lookup.findOwner(source.path);
     if (from === undefined) return [];
-    using tree = await parseSource(source.grammar, readText(session.cache, source.path), session);
+    using tree = await parseSource(source.grammar, readTrackedText(session.cache, source.path), session);
     return listImports(tree.rootNode).flatMap(({ node, module, owners }) => {
         const owner = findRefusedOwner(lookup, from, owners);
         if (owner === undefined) return [];

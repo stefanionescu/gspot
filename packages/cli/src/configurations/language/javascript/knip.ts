@@ -2,11 +2,11 @@ import { posix } from 'node:path';
 import { getTable } from '#cli/settings/tables.ts';
 import { GLOB_EXCLUDE } from '#cli/config/system.ts';
 import type { RunCache } from '#cli/types/system.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { listDistinctTools } from '#cli/manifests/tools.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import type { Scope, Settings } from '#cli/types/settings.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
@@ -102,7 +102,7 @@ function listFileTaskPackages(planned: PlannedConfig, dependencyNames: Set<strin
     const isFileTask = buildPathMatcher(MISE_TASK_FOLDERS.map((folder) => `**/${folder}/**`));
     const names = files
         .filter((file) => file.kind === 'source' && isFileTask(file.path))
-        .flatMap((file) => listRunPackages(readText(planned.session.cache, file.path)));
+        .flatMap((file) => listRunPackages(readTrackedText(planned.session.cache, file.path)));
     return [...new Set(names)]
         .filter((name) => dependencyNames.has(name))
         .toSorted((left, right) => compareText(left, right));

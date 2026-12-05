@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
 import type { RunCache } from '#cli/types/system.ts';
-import { findText } from '#cli/system/files/reads.ts';
+import { readText } from '#cli/system/files/reads.ts';
 import { listOwnFiles } from '#cli/repository/scopes.ts';
 import { PBXPROJ_SUFFIX } from '#cli/config/parsers/projects.ts';
 import { parseBuildSettings } from '#cli/parsers/projects/xcode/targets.ts';
@@ -17,7 +17,7 @@ function buildSwiftTable(
         path.endsWith(PBXPROJ_SUFFIX),
     )?.path;
     if (file === undefined) return {};
-    const text = findText(repository.root, file);
+    const text = readText(repository.root, file);
     const sdkRoot = text === undefined ? undefined : parseBuildSettings(file, text, cache).sdkRoot;
     const destination = XCODE_DESTINATIONS.get(sdkRoot);
     return {

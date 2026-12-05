@@ -1,6 +1,6 @@
 import type { Session } from '#cli/types/tools.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
 import type { HeaderBlock, NumberedLine } from '#cli/types/parsers.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
@@ -55,7 +55,7 @@ function validateRedirects(text: string): NumberedLine[] {
 
 function checkRedirects(session: Session, planned: PlannedCheck): CheckFinding[] {
     return planned.files.flatMap(({ path }) =>
-        validateRedirects(readText(session.cache, path)).map((invalidLine) =>
+        validateRedirects(readTrackedText(session.cache, path)).map((invalidLine) =>
             buildSyntaxFinding(path, { line: invalidLine.number, text: invalidLine.text }),
         ),
     );
@@ -63,7 +63,7 @@ function checkRedirects(session: Session, planned: PlannedCheck): CheckFinding[]
 
 function checkHeaders(session: Session, planned: PlannedCheck): CheckFinding[] {
     return planned.files.flatMap(({ path }) => {
-        const { blocks, errors } = parseHeadersFile(readText(session.cache, path));
+        const { blocks, errors } = parseHeadersFile(readTrackedText(session.cache, path));
         return [
             ...errors.map((error) => buildSyntaxFinding(path, { line: error.number, text: error.text })),
             ...listMissingHeaders(blocks).map((name) => ({

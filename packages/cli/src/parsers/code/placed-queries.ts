@@ -1,7 +1,7 @@
 import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { RunCache, TextRange } from '#cli/types/system.ts';
-import { parsePlpgsql, walkStatements, findFunctionBody, readFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
+import { parsePlpgsql, walkStatements, findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 
 import type {
     BodyText,
@@ -197,7 +197,7 @@ that a linter reads them as separate statements. A PL/pgSQL query keeps its text
 export async function listPlacedQueries(text: string, statement: CodeBlock, cache: RunCache): Promise<PlacedQuery[]> {
     const body = findFunctionBody(text, statement);
     if (body === undefined) return [];
-    const language = readFunctionLanguage(statement);
+    const language = getFunctionLanguage(statement);
     if (language === 'sql') {
         const query = body.text.trimEnd();
         const source = { start: body.start, end: body.start + query.length };

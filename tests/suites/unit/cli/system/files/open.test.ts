@@ -44,7 +44,7 @@ test('deleteFolder refuses linked and outside parents and keeps folders that are
     }).toThrow(matchFields<GspotError>({ name: 'GspotError', code: 'filesystem' }));
     files.createPrivateFolder('cache/empty');
     files.deleteFolder('cache/empty');
-    expect(files.findStats('cache/empty')).toBeUndefined();
+    expect(files.readStats('cache/empty')).toBeUndefined();
     files.write('cache/kept/value', { bytes: Buffer.from('retained'), mode: 0o600 });
     expect(() => {
         files.deleteFolder('cache/kept');
@@ -105,7 +105,7 @@ test.skipIf(isWindows)('writing and removing a linked file replace the link and 
     root.write('linked', written);
     expect(root.readKeepingLinks('linked')).toStrictEqual(written);
     root.deleteFile('linked');
-    expect(root.findStats('linked')).toBeUndefined();
+    expect(root.readStats('linked')).toBeUndefined();
 });
 
 test.skipIf(isWindows)('createPrivateFolder sets the folder mode', async () => {

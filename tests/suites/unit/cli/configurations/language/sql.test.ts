@@ -13,7 +13,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { getManifestTarget, readGeneratedFile } from '#tests/setup/cli/generated-files.ts';
-import { readSqlfluffSource, keepsSqlfluffFinding } from '#cli/configurations/language/sql/misreads.ts';
+import { buildSqlfluffSource, keepsSqlfluffFinding } from '#cli/configurations/language/sql/misreads.ts';
 import { fakeToolExecutables, buildPythonToolFiles, buildVenvExecutablePath } from '#tests/setup/cli/tools.ts';
 
 import {
@@ -164,7 +164,7 @@ test.each([
 
 test.each([...SQLFLUFF_MISREAD_CASES])('sql/sqlfluff keeps $name: $kept', ({ text, finding, kept }) => {
     const reported = { check: 'sql/sqlfluff', file: 'query.sql', message: 'finding', fixable: false, ...finding };
-    expect(keepsSqlfluffFinding(reported, readSqlfluffSource(text))).toBe(kept);
+    expect(keepsSqlfluffFinding(reported, buildSqlfluffSource(text))).toBe(kept);
 });
 
 test('sqlfluff.cfg leaves the case of keyword calls and of PL/pgSQL names to sql/keywords', async () => {

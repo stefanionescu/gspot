@@ -4,13 +4,13 @@ import { isInFolder } from '#cli/system/paths.ts';
 import { setKey } from '#cli/settings/toml/edit.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import type { Repository } from '#cli/types/repository.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
-import { findTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
 import { TYPESCRIPT_TAG } from '#cli/config/configurations/shared.ts';
 import { requireTypescript } from '#cli/system/package/typescript.ts';
+import { readLoadableTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import type { DetectedTableBuilder } from '#cli/types/configurations/shared.ts';
 import { listProjectDependencyNames } from '#cli/repository/projects/dependencies.ts';
 import type { TomlTable, DetectedScopes, ScopeConfigurations, ImportExtensionStyle } from '#cli/types/settings.ts';
@@ -36,7 +36,7 @@ function detectImportExtension(
     cache: RunCache,
 ): ImportExtensionStyle | undefined {
     const path = join(repository.root, joinScope(scopePath, TSCONFIG_FILE));
-    const options = findTsconfig(repository.root, path, cache)?.options;
+    const options = readLoadableTsconfig(repository.root, path, cache)?.options;
     const compilerStyle = options === undefined ? undefined : detectCompilerStyle(options);
     if (compilerStyle !== undefined) return compilerStyle;
     return listProjectDependencyNames(repository.dependencyFiles, scopePath).some((name) => BUNDLER_PACKAGES.has(name))
@@ -51,7 +51,7 @@ function hasTsImports(repository: Repository, scopePath: string, cache: RunCache
             file.kind === 'source' &&
             isInFolder(file.path, scopePath) &&
             extensions.includes(posix.extname(file.path)) &&
-            TS_SUFFIX_IMPORT.test(readText(cache, file.path)),
+            TS_SUFFIX_IMPORT.test(readTrackedText(cache, file.path)),
     );
 }
 

@@ -4,7 +4,7 @@ import { runTool } from '#cli/tools/run.ts';
 import { findTool } from '#cli/manifests/tools.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { createRunCache } from '#cli/system/cache.ts';
-import { findText } from '#cli/system/files/reads.ts';
+import { readText } from '#cli/system/files/reads.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
@@ -86,7 +86,7 @@ function readValeRule(root: string, identifier: string): RuleExplanation | undef
     if (!hasValePackages(root)) throw new GspotError('tool', VALE_PACKAGES_MESSAGE);
     for (const folder of [VALE_STYLES_PATH, GSPOT_PATHS.valePackages]) {
         const path = `${folder}/${identifier.replace('.', '/')}.yml`;
-        const text = findText(root, path);
+        const text = readText(root, path);
         if (text !== undefined) {
             const { message, link } = parseYamlFile(path, text, valeRuleSchema);
             return { description: message.replaceAll('%s', '<text>'), ...(link !== undefined && { url: link }) };

@@ -7,7 +7,7 @@ import { convertToPosixPath } from '#cli/system/paths.ts';
 import { quoteCommand } from '#cli/system/text/quoting.ts';
 import { statSync, lstatSync, realpathSync } from 'node:fs';
 import { createCheckCopy } from '#cli/engine/copies/files.ts';
-import { findContainedPath } from '#cli/system/files/reads.ts';
+import { readContainedPath } from '#cli/system/files/reads.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { openFiles, walkFiles } from '#cli/system/files/open.ts';
 import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
@@ -76,7 +76,7 @@ function listBuiltFiles(folder: string): string[] {
     walkFiles(files, '', (path) => {
         const absolute = join(root, path);
         if (lstatSync(absolute).isDirectory()) return true;
-        if (findContainedPath(root, path) === undefined)
+        if (readContainedPath(root, path) === undefined)
             throw new CheckStop('error', `The build output links outside the build folder: ${path}`);
         const stat = statSync(absolute);
         if (stat.isDirectory()) throw new CheckStop('error', `The build output entry is a directory link: ${path}`);

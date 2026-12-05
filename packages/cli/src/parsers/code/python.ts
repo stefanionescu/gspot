@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
 import type { Node } from 'web-tree-sitter';
 import { remember } from '#cli/system/cache.ts';
-import { readText } from '#cli/system/files/reads.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { parseSource, detectGrammar } from '#cli/parsers/code/grammars.ts';
 
 import type {
@@ -120,7 +120,7 @@ export function readPythonFiles(sources: SourceFiles): Promise<PythonFiles> {
         const modules: PythonModule[] = [];
         for (const file of sources.files) {
             if (file.kind !== 'source' || detectGrammar(file) !== 'python') continue;
-            const module = await parsePythonModule(file.path, readText(sources.cache, file.path), sources);
+            const module = await parsePythonModule(file.path, readTrackedText(sources.cache, file.path), sources);
             sources.resources.push(module.tree);
             modules.push(module);
         }

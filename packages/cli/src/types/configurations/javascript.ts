@@ -205,7 +205,7 @@ export type PluginRuleBlock = {
 
 export type ScopeOverride<Value, Block> = {
     base?: Scope;
-    read: (scope: Scope) => Value;
+    get: (scope: Scope) => Value;
     build: (change: { scope: Scope; parent: Scope | undefined; value: Value; ignores: string[] }) => Block[];
 };
 

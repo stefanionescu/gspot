@@ -5,7 +5,7 @@ import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_SCAN } from '#cli/config/manifests.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
-import { findText } from '#cli/system/files/reads.ts';
+import { readText } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { printProgress } from '#cli/engine/run/progress.ts';
@@ -38,7 +38,7 @@ function listCodeRunners(session: Session): string[] {
 }
 
 async function runScanCommand(root: string, cancelSignal: AbortSignal): Promise<CommandResult<ScanReport>> {
-    if (findText(root, SETTINGS_FILE) !== undefined) throw new GspotError('arguments', SCAN_SETTINGS_MESSAGE);
+    if (readText(root, SETTINGS_FILE) !== undefined) throw new GspotError('arguments', SCAN_SETTINGS_MESSAGE);
     using copy = await copyRevision(root, { kind: 'index' }, cancelSignal);
     await prepareScanCopy(root, copy.path, cancelSignal);
     const planning = await planInit(copy.path, {}, GSPOT_SCAN);

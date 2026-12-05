@@ -1,6 +1,6 @@
 import semver from 'semver';
 import { findTool } from '#cli/manifests/tools.ts';
-import { findText } from '#cli/system/files/reads.ts';
+import { readText } from '#cli/system/files/reads.ts';
 import type { SessionBase } from '#cli/types/tools.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
@@ -15,7 +15,7 @@ clone reads the same version.
 function readLockedTypescript(session: Pick<SessionBase, 'cache' | 'repository'>): string | undefined {
     const { cache, repository } = session;
     const tracked = new Set(listTrackedPaths(repository));
-    const lockfile = JAVASCRIPT_LOCKFILES.find((name) => findText(cache, name) !== undefined);
+    const lockfile = JAVASCRIPT_LOCKFILES.find((name) => readText(cache, name) !== undefined);
     if (lockfile === undefined || !tracked.has(lockfile)) return undefined;
     return semver.valid(readLockedVersions(cache, '')?.get(TYPESCRIPT_PACKAGE)) ?? undefined;
 }

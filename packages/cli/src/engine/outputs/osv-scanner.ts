@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import type { RunCache } from '#cli/types/system.ts';
-import { findText } from '#cli/system/files/reads.ts';
+import { readText } from '#cli/system/files/reads.ts';
 import type { ToolFolders } from '#cli/types/tools.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import { osvScannerReportSchema } from '#cli/schemas/engine.ts';
@@ -49,7 +49,7 @@ export function parseOsvScannerPackages(stdout: string, source: string | RunCach
     const posixRoot = convertToPosixPath(paths.root);
     return results.flatMap(({ source: lockfile, packages }) => {
         const file = buildRootRelativePath(lockfile.path, paths.cwd, posixRoot);
-        const text = findText(source, file) ?? '';
+        const text = readText(source, file) ?? '';
         return packages.map((reported) => ({
             ...reported,
             file,

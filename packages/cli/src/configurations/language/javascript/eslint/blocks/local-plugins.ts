@@ -11,7 +11,7 @@ import { buildScopeOverrideBlocks } from '#cli/configurations/language/javascrip
 
 function listPluginRecords(scopes: Scope[]) {
     return buildScopeOverrideBlocks(listJavascriptScopes(scopes), {
-        read: ({ settings }) => getTable(settings, ESLINT_SETTINGS_TABLE).plugins,
+        get: ({ settings }) => getTable(settings, ESLINT_SETTINGS_TABLE).plugins,
         build: ({ scope, parent, value }) => {
             const inherited = parent?.settings.tables[ESLINT_SETTINGS_TABLE]?.plugins ?? [];
             return value

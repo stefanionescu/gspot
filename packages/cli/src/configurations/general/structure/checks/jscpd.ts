@@ -7,13 +7,13 @@ import { convertToPosixPath } from '#cli/system/paths.ts';
 import { CONFIG_FLAG } from '#cli/config/tools/programs.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
-import { findText, readText } from '#cli/system/files/reads.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { jscpdOutputSchema } from '#cli/schemas/configurations.ts';
 import { listSourceConfigurations } from '#cli/manifests/select.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { listCoveredFiles } from '#cli/repository/files/selection.ts';
+import { readText, readTrackedText } from '#cli/system/files/reads.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { join, relative, isAbsolute, toNamespacedPath } from 'node:path';
 import { formatToolOutput, buildMissingFileStop } from '#cli/engine/run/tool-runs/failures.ts';
@@ -75,7 +75,7 @@ async function checkJscpd(session: CheckSession, planned: PlannedCheck): Promise
     writeFileSync(config, JSON.stringify({ ...shipped, path: [...owned].map((path) => join(session.root, path)) }));
     const commandArguments = [JSCPD_TOOL, CONFIG_FLAG, config, ...JSCPD_ARGUMENTS, OUTPUT_FLAG, workFolder.path];
     const result = await runCheckTool(session, planned, commandArguments, { cwd: session.root, exitCodes: [] });
-    const output = findText(workFolder.path, JSCPD_REPORT_FILE);
+    const output = readText(workFolder.path, JSCPD_REPORT_FILE);
     if (output === undefined)
         throw new CheckStop('error', `The jscpd command wrote no report: ${formatToolOutput(result)}`);
     const report = parseToolOutput(JSCPD_TOOL, output, jscpdOutputSchema);
@@ -88,7 +88,7 @@ async function checkJscpd(session: CheckSession, planned: PlannedCheck): Promise
         ) as [string, string];
         if (!owned.has(file)) return [];
         const other = `${first}:${String(clone.firstFile.start)}`;
-        const source = readText(session.cache, file);
+        const source = readTrackedText(session.cache, file);
         const repeated = clone.lines - countImportLines(source, { start: clone.secondFile.start, lines: clone.lines });
         if (repeated < minimum) return [];
         return [

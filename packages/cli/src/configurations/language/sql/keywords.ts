@@ -3,15 +3,15 @@ import { getTable } from '#cli/settings/tables.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
-import { readText, decodeUtf8 } from '#cli/system/files/reads.ts';
 import { applyLayoutEdits } from '#cli/configurations/text-edits.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { parseSqlFile, maskSqlTokens } from '#cli/parsers/code/sql.ts';
 import { listPlacedQueries } from '#cli/parsers/code/placed-queries.ts';
 import type { PlacedQuery, BodyStatement } from '#cli/types/parsers.ts';
+import { decodeUtf8, readTrackedText } from '#cli/system/files/reads.ts';
 import { SQL_WORD, POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
 import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
-import { parsePlpgsql, findFunctionBody, readFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
+import { parsePlpgsql, findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 
 import {
     KEYWORD_CALL,
@@ -87,7 +87,7 @@ async function listFileEdits(text: string, cache: RunCache): Promise<LayoutEdit[
         const body = findFunctionBody(text, statement);
         if (body === undefined) continue;
         edits.push(...listCodeEdits(maskSqlTokens(body.text, ' '), body.start));
-        if (readFunctionLanguage(statement) !== 'plpgsql') continue;
+        if (getFunctionLanguage(statement) !== 'plpgsql') continue;
         const parsed = await parsePlpgsql(text.slice(statement.start, statement.end), cache);
         if (parsed === undefined) continue;
         const names = new Set(parsed.names.map((name) => name.toLowerCase()));
@@ -102,7 +102,7 @@ async function checkKeywords(session: CheckSession, planned: PlannedCheck): Prom
         throw new CheckStop('skipped', KEYWORD_DIALECT_NOTE);
     const findings = await Promise.all(
         planned.files.map(async ({ path }) => {
-            const text = readText(session.cache, path);
+            const text = readTrackedText(session.cache, path);
             const edits = await listFileEdits(text, session.cache);
             return edits.map(({ rule, message, range }) => ({
                 file: path,

@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs';
 import { setFlagsFromString } from 'node:v8';
 import { remember } from '#cli/system/cache.ts';
 import { setImmediate } from 'node:timers/promises';
-import { readText } from '#cli/system/files/reads.ts';
 import { extractExtension } from '#cli/system/paths.ts';
 import { blankText } from '#cli/system/text/positions.ts';
 import { readCacheFolder } from '#cli/system/environment.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { Parser, Language, type Tree } from 'web-tree-sitter';
 import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
 import type { ParseCache, SourceTree, GrammarName, ParserGrammars, GrammarSourceFiles } from '#cli/types/parsers.ts';
@@ -138,7 +138,7 @@ export async function visitParsedSources<Grammar extends GrammarName>(
     visit: (source: SourceTree<Grammar>) => void,
 ): Promise<void> {
     for (const file of sources.files) {
-        const text = readText(sources.cache, file.path);
+        const text = readTrackedText(sources.cache, file.path);
         using tree = await parseSource(file.grammar, text, sources);
         visit({ path: file.path, grammar: file.grammar, text, rootNode: tree.rootNode });
     }

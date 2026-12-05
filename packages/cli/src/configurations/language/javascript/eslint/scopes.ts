@@ -21,13 +21,13 @@ export function buildScopeOverrideBlocks<Value, Block>(
     scopes: Scope[],
     override: ScopeOverride<Value, Block>,
 ): Block[] {
-    const { read, build, base } = override;
+    const { get, build, base } = override;
     const changes = scopes
         .toSorted((left, right) => compareScopeDepth(left.path, right.path))
-        .map((scope) => ({ scope, parent: findParentScope(scopes, scope.path), value: read(scope) }))
+        .map((scope) => ({ scope, parent: findParentScope(scopes, scope.path), value: get(scope) }))
         .filter(({ parent, value }) => {
             const inherited = parent ?? base;
-            return !isDeepStrictEqual(value, inherited && read(inherited));
+            return !isDeepStrictEqual(value, inherited && get(inherited));
         });
     return changes.flatMap(({ scope, parent, value }) =>
         build({

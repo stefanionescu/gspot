@@ -144,7 +144,7 @@ function listMiseRunCommands(place: LintCommandPlace): Array<[name: string, comm
 List the mise tasks by each name that `mise run` takes, each with the commands it runs. A file task takes its names from
 its path below the tasks folder, and a task in a mise config file from its table.
 */
-function readMiseTasks(places: LintCommandPlace[]): Map<string, string> {
+function listMiseTasks(places: LintCommandPlace[]): Map<string, string> {
     return new Map(
         places
             .filter(({ source }) => source === 'mise-task')
@@ -245,7 +245,7 @@ export function listOtherFormatScripts(input: Pick<LintCommandSearch, 'root' | '
     const search = {
         tools,
         scripts: new Map(Object.entries(scripts)),
-        miseTasks: readMiseTasks(readPlaces(input)),
+        miseTasks: listMiseTasks(readPlaces(input)),
     };
     return Object.entries(scripts)
         .filter(([name, command]) => FORMAT_SCRIPT.test(name) && findCalledTool(command, search) === undefined)
@@ -288,7 +288,7 @@ export function listLintCommands(input: LintCommandSearch): LintCommand[] {
     const scripts = new Map(
         packages.flatMap(({ manifest }) => (manifest.scripts === undefined ? [] : Object.entries(manifest.scripts))),
     );
-    const search = { ...input, scripts, miseTasks: readMiseTasks(places) };
+    const search = { ...input, scripts, miseTasks: listMiseTasks(places) };
     const staged = [
         ...packages.flatMap(({ place, manifest }) => {
             const keyLine = findLine(place.text, `"${LINT_STAGED_KEY}"`);

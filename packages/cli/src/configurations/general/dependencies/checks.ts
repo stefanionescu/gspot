@@ -6,12 +6,12 @@ import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { miseToolsSchema } from '#cli/schemas/repository.ts';
 import { findMisePin } from '#cli/repository/projects/pin.ts';
-import { findText, readText } from '#cli/system/files/reads.ts';
 import { parseCheckedFile } from '#cli/configurations/syntax.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { importerSectionsSchema } from '#cli/schemas/parsers.ts';
 import type { MisePin, MiseFile } from '#cli/types/repository.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
+import { readText, readTrackedText } from '#cli/system/files/reads.ts';
 import { escapeGlob, buildPathMatcher } from '#cli/system/patterns.ts';
 import { isWorkspaceMember } from '#cli/repository/projects/workspaces.ts';
 import { MISE_FILES, MISE_CONFIG_GLOB } from '#cli/config/repository/files.ts';
@@ -57,7 +57,7 @@ function findUrlOffset(text: string, url: string, start: number): number {
 }
 
 function validateLockfileHosts(session: Session, path: string, hosts: Set<string>): CheckFinding[] {
-    const text = readText(session.cache, path);
+    const text = readTrackedText(session.cache, path);
     let nextOffset = 0;
     return listLockfileUrls(path, text).flatMap((url) => {
         const offset = findUrlOffset(text, url, nextOffset);
@@ -122,7 +122,7 @@ function readScopeMisePin(
         ...(base === folder ? configFiles : []),
     ]);
     for (const path of paths) {
-        const text = findText(session.cache, path);
+        const text = readText(session.cache, path);
         if (text === undefined) continue;
         const parsed = parseCheckedFile(path, () => parseTomlFile(path, text, miseToolsSchema));
         if ('error' in parsed) findings.push(parsed.error);
@@ -159,8 +159,8 @@ function listMissingPins(session: Session, planned: PlannedCheck): CheckFinding[
     return LOCKFILES.filter(
         ({ file, packageManager }) =>
             UNBUNDLED_PACKAGE_MANAGERS.includes(packageManager) &&
-            findText(session.cache, posix.join(folder, file)) !== undefined &&
-            findText(session.cache, packageJsonPath) !== undefined,
+            readText(session.cache, posix.join(folder, file)) !== undefined &&
+            readText(session.cache, packageJsonPath) !== undefined,
     ).map(({ packageManager }) => {
         const { pin } = readScopeMisePin(session, planned, packageManager);
         const version = semver.valid(pin?.version) ?? '<version>';

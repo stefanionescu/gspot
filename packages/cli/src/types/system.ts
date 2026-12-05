@@ -9,7 +9,7 @@ export type PathBytes = Map<string, Buffer | undefined>;
 export type Files = {
     readCanonicalPath(path: string): string;
     list(path: string): string[];
-    findStats(path: string): Stats | undefined;
+    readStats(path: string): Stats | undefined;
     readKeepingLinks(path: string): FileContents | undefined;
     read(path: string): FileContents | undefined;
     write(path: string, value: FileContents): void;

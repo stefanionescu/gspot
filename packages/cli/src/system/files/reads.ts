@@ -55,12 +55,15 @@ export function readBytes(source: string | RunCache, path: string): Buffer;
 export function readBytes(source: RunCache, path: string, options: { limit: number }): Buffer;
 
 export function readBytes(source: string | RunCache, path: string, options?: { limit: number }): Buffer {
-    if (typeof source === 'string') return readFileSync(readContainedPath(realpathSync(source), path));
+    if (typeof source === 'string') return readFileSync(readRequiredContainedPath(realpathSync(source), path));
     const held = source.sources.get(path);
     if (options !== undefined)
-        return held?.subarray(0, options.limit) ?? readFilePrefix(readContainedPath(source.root, path), options.limit);
+        return (
+            held?.subarray(0, options.limit) ??
+            readFilePrefix(readRequiredContainedPath(source.root, path), options.limit)
+        );
     if (held !== undefined) return held;
-    const bytes = readFileSync(readContainedPath(source.root, path));
+    const bytes = readFileSync(readRequiredContainedPath(source.root, path));
     source.sources.set(path, bytes);
     return bytes;
 }
@@ -78,7 +81,7 @@ export function readContents(sourceRoot: string, paths: string[]): PathBytes {
     return contents;
 }
 
-export function findText(source: string | RunCache, path: string, label = path): string | undefined {
+export function readText(source: string | RunCache, path: string, label = path): string | undefined {
     const bytes = findBytes(source, path, label);
     return bytes === undefined ? undefined : decodeCachedText(source, bytes, label);
 }
@@ -96,8 +99,8 @@ export function findReadableText(source: string | RunCache, path: string, label 
 Read tracked UTF-8 text and refuse a missing file. A tracked link whose target is missing is present, and reads as
 empty text, because Git tracks the link and not its target.
 */
-export function readText(source: string | RunCache, path: string): string {
-    const text = findText(source, path);
+export function readTrackedText(source: string | RunCache, path: string): string {
+    const text = readText(source, path);
     if (text !== undefined) return text;
     const root = typeof source === 'string' ? source : source.root;
     if (lstatSync(join(root, path), { throwIfNoEntry: false })?.isSymbolicLink() === true) return '';
@@ -107,13 +110,13 @@ export function readText(source: string | RunCache, path: string): string {
     );
 }
 
-export function findContainedPath(root: string, path: string): string | undefined {
+export function readContainedPath(root: string, path: string): string | undefined {
     const target = realpathSync.native(join(root, path));
     return isInside(relative(realpathSync.native(root), target)) ? target : undefined;
 }
 
-export function readContainedPath(root: string, path: string): string {
-    const target = findContainedPath(root, join(...splitSystemPath(path)));
+export function readRequiredContainedPath(root: string, path: string): string {
+    const target = readContainedPath(root, join(...splitSystemPath(path)));
     if (target === undefined)
         throw new GspotError(
             'filesystem',

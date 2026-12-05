@@ -6,8 +6,8 @@ import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { EDGE_SLASHES } from '#cli/config/parsers/formats.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
 import { DOCKERIGNORE } from '#cli/config/repository/files.ts';
-import { findText, readText } from '#cli/system/files/reads.ts';
 import type { DockerignorePattern } from '#cli/types/parsers.ts';
+import { readText, readTrackedText } from '#cli/system/files/reads.ts';
 import { WHITESPACE_RUN, FOLDER_CONTENTS } from '#cli/config/system.ts';
 import { listDockerInstructions } from '#cli/parsers/formats/dockerfile.ts';
 import { listDockerignorePatterns } from '#cli/parsers/formats/dockerignore.ts';
@@ -92,7 +92,7 @@ function checkDockerignore(session: Session, planned: PlannedCheck): CheckFindin
                 ];
                 const ignore = paths
                     .values()
-                    .map((path) => ({ path, text: findText(session.cache, path) }))
+                    .map((path) => ({ path, text: readText(session.cache, path) }))
                     .find((file): file is typeof file & { text: string } => file.text !== undefined);
                 if (ignore === undefined)
                     return [
@@ -116,12 +116,14 @@ function checkDockerignore(session: Session, planned: PlannedCheck): CheckFindin
                                   message: `Add these entries to ${ignore.path}: ${missing.join(', ')}.`,
                               },
                           ]),
-                    ...listIgnoredSources(readText(session.cache, dockerfile), ignored).map(({ line, source }) => ({
-                        file: dockerfile,
-                        line,
-                        rule: DOCKER_RULES.ignoredSource,
-                        message: `${ignore.path} excludes ${source}, so this COPY finds nothing.`,
-                    })),
+                    ...listIgnoredSources(readTrackedText(session.cache, dockerfile), ignored).map(
+                        ({ line, source }) => ({
+                            file: dockerfile,
+                            line,
+                            rule: DOCKER_RULES.ignoredSource,
+                            message: `${ignore.path} excludes ${source}, so this COPY finds nothing.`,
+                        }),
+                    ),
                 ];
             }),
     ];

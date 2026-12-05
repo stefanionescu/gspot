@@ -5,7 +5,7 @@ import { getPosition } from '#cli/system/text/positions.ts';
 import { countCodeLines } from '#cli/parsers/code/comments.ts';
 import type { FunctionBody } from '#cli/types/configurations/postgres.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
-import { parsePlpgsql, findFunctionBody, readFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
+import { parsePlpgsql, findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 
 import {
     readParsedMigrations,
@@ -37,7 +37,7 @@ export async function readFunctionBodies(
     return Promise.all(
         defined.map(async ({ migration, statement, ...state }) => {
             const body = findFunctionBody(migration.text, statement);
-            const language = readFunctionLanguage(statement);
+            const language = getFunctionLanguage(statement);
             const text = migration.text.slice(statement.start, statement.end);
             return {
                 ...state,

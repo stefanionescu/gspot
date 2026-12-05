@@ -7,7 +7,7 @@ import { join, posix, dirname, basename, relative } from 'node:path';
 import { readIgnoredPaths } from '#cli/repository/files/gitignore.ts';
 import type { CopyPlan, DeclarationDependencies } from '#cli/types/engine.ts';
 import { JSCONFIG_FILE, TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
-import { findTsconfig, listSourceFiles } from '#cli/parsers/projects/tsconfig.ts';
+import { listSourceFiles, readLoadableTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { NODE_MODULES, DECLARATION_EXTENSIONS, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { isInside, isInFolder, splitSystemPath, extractExtension, convertToPosixPath } from '#cli/system/paths.ts';
 
@@ -90,7 +90,7 @@ function readMatchingTsconfig(
     unchangedPaths: ReadonlySet<string>,
 ): ParsedTsconfig | undefined {
     if (!unchangedPaths.has(path)) return undefined;
-    const tsconfig = findTsconfig(cache.root, join(cache.root, path), cache);
+    const tsconfig = readLoadableTsconfig(cache.root, join(cache.root, path), cache);
     const changed = tsconfig?.tsconfigFiles.some((file) => {
         const local = convertToPosixPath(relative(cache.root, file));
         return !splitSystemPath(local).includes(NODE_MODULES) && !unchangedPaths.has(local);

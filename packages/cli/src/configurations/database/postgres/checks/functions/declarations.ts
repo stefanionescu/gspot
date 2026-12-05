@@ -5,7 +5,7 @@ import { parseSqlFile, walkSqlNodes } from '#cli/parsers/code/sql.ts';
 import type { CheckCode, CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
 import type { DatabaseFunction, FunctionDefinition } from '#cli/types/configurations/postgres.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
-import { parsePlpgsql, walkStatements, findFunctionBody, readFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
+import { parsePlpgsql, walkStatements, findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 
 import {
     readParsedMigrations,
@@ -27,7 +27,7 @@ import {
 Tell whether the PL/pgSQL body of a definition commits or rolls back.
 */
 async function controlsTransactions({ migration, statement }: FunctionDefinition, cache: RunCache): Promise<boolean> {
-    if (readFunctionLanguage(statement) !== 'plpgsql') return false;
+    if (getFunctionLanguage(statement) !== 'plpgsql') return false;
     const parsed = await parsePlpgsql(migration.text.slice(statement.start, statement.end), cache);
     return walkStatements(parsed?.body ?? []).some(({ kind }) => TRANSACTION_CONTROL_KINDS.has(kind));
 }
@@ -52,7 +52,7 @@ async function parseInlineSelect(
     cache: RunCache,
 ): Promise<SqlNodeFields['SelectStmt'] | undefined> {
     const body = findFunctionBody(migration.text, statement);
-    if (readFunctionLanguage(statement) !== 'sql' || body === undefined) return undefined;
+    if (getFunctionLanguage(statement) !== 'sql' || body === undefined) return undefined;
     const { statements } = await parseSqlFile(body.text, cache);
     const [select] = statements;
     return select?.kind === 'SelectStmt' && statements.length === 1 ? select.fields : undefined;

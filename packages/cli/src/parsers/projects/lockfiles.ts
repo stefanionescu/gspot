@@ -4,7 +4,7 @@ import { isTable } from '#cli/system/tables.ts';
 import { LINE_BREAK } from '#cli/config/system.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import type { RunCache } from '#cli/types/system.ts';
-import { findText } from '#cli/system/files/reads.ts';
+import { readText } from '#cli/system/files/reads.ts';
 import { escapeRegExp } from '#cli/system/patterns.ts';
 import type { LockfileName } from '#cli/types/parsers.ts';
 import { listEnclosingFolders } from '#cli/system/paths.ts';
@@ -184,7 +184,7 @@ export function findNearestLockfile<Name extends string>(
     for (const base of listEnclosingFolders(folder)) {
         for (const lockfile of lockfiles) {
             const path = posix.join(base, lockfile);
-            const text = findText(cache, path);
+            const text = readText(cache, path);
             if (text !== undefined) return { lockfile, path, base, text };
         }
     }
@@ -199,7 +199,7 @@ export function readLockedVersions(cache: RunCache, folder: string): Map<string,
         'pnpm-lock.yaml': parsePnpmVersions,
         'yarn.lock': (path, text) => {
             const manifest = posix.join(folder, PACKAGE_JSON);
-            const content = findText(cache, manifest);
+            const content = readText(cache, manifest);
             const specifiers =
                 content === undefined
                     ? new Map<string, string>()

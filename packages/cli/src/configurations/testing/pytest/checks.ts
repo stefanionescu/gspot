@@ -1,7 +1,7 @@
 import { isTable } from '#cli/system/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
-import { findText } from '#cli/system/files/reads.ts';
+import { readText } from '#cli/system/files/reads.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { selectCheckCommand } from '#cli/engine/plan/coverage.ts';
 import { readPyproject } from '#cli/parsers/projects/pyproject.ts';
@@ -10,11 +10,11 @@ import { COVERAGE_INI_SECTION } from '#cli/config/configurations/testing.ts';
 import type { CheckCode, CheckResult, PlannedCheck, CheckSession, CheckRunOptions } from '#cli/types/engine.ts';
 
 function hasProjectCoverage(session: Session, scopePath: string): boolean {
-    if (findText(session.cache, joinScope(scopePath, '.coveragerc')) !== undefined) return true;
+    if (readText(session.cache, joinScope(scopePath, '.coveragerc')) !== undefined) return true;
     const project = readPyproject(session.cache, joinScope(scopePath, PYPROJECT_TOML));
     if (isTable(project?.['tool']) && Object.hasOwn(project['tool'], 'coverage')) return true;
     return ['setup.cfg', 'tox.ini'].some((name) =>
-        COVERAGE_INI_SECTION.test(findText(session.cache, joinScope(scopePath, name)) ?? ''),
+        COVERAGE_INI_SECTION.test(readText(session.cache, joinScope(scopePath, name)) ?? ''),
     );
 }
 

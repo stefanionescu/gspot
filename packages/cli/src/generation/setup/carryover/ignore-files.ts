@@ -1,4 +1,4 @@
-import { findText } from '#cli/system/files/reads.ts';
+import { readText } from '#cli/system/files/reads.ts';
 import { FOLDER_CONTENTS } from '#cli/config/system.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { IgnoreRecord } from '#cli/types/settings.ts';
@@ -52,7 +52,7 @@ export function readIgnoreFiles({ repository, tools, conflictingConfigs }: Carry
     const owned = IGNORE_FILES.filter(({ tool }) => tools.has(tool)).flatMap(({ tool, check }) =>
         conflictingConfigs
             .filter((config) => config.tool === tool && IGNORE_FILE_NAME.test(config.path))
-            .map(({ path }) => ({ path, tool, check, text: findText(repository.root, path) ?? '' })),
+            .map(({ path }) => ({ path, tool, check, text: readText(repository.root, path) ?? '' })),
     );
     const converted = owned.map((each) => ({ ...each, ...convertIgnoreFile(each.path, each.text, tracked) }));
     return {

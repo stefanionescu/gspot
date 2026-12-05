@@ -2,8 +2,8 @@ import { posix } from 'node:path';
 import { isInFolder } from '#cli/system/paths.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { parseCheckedFile } from '#cli/configurations/syntax.ts';
 import { MESSAGE_FILE_SUFFIX } from '#cli/config/settings/detected.ts';
 import { parseTranslationFile } from '#cli/parsers/formats/translations.ts';
@@ -171,7 +171,7 @@ function readMessageFiles(
     const paths = new Set([...files, ...files.map((file) => selectBaseFile(file, messageFiles))]);
     for (const path of paths) {
         if (!messageFiles.paths.has(path)) continue;
-        const text = readText(session.cache, path);
+        const text = readTrackedText(session.cache, path);
         const messages = parseCheckedFile(path, () => parseTranslationFile(path, text));
         if ('error' in messages) findings.push(messages.error);
         else

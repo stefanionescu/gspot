@@ -1,6 +1,6 @@
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { readText } from '#cli/system/files/reads.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
 import { SQL_SYNTAX_HELP } from '#cli/config/configurations/naming.ts';
 import { POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
@@ -14,7 +14,7 @@ async function checkIdentifiers(session: Session, planned: PlannedCheck): Promis
     const settings = readNamingSettings(session.settings, planned.scope);
     const findings: CheckFinding[] = [];
     for (const { file, language } of listNamedFiles(planned)) {
-        const text = readText(session.cache, file.path);
+        const text = readTrackedText(session.cache, file.path);
         const { identifiers, error } = await parseIdentifiers(file, text, language, session);
         if (error !== undefined) {
             const isSql = language === 'sql';

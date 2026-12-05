@@ -65,7 +65,7 @@ export function buildEnvironmentRuleBlocks(
     const { session, nodeFiles } = planned;
     if (session.settings.level !== 'all') return [];
     return buildScopeOverrideBlocks(session.scopes, {
-        read: (scope) => scope.settings.tables.structure?.environment_readers ?? [],
+        get: (scope) => scope.settings.tables.structure?.environment_readers ?? [],
         build: ({ scope, value, ignores }) =>
             value.length === 0
                 ? []
@@ -88,7 +88,7 @@ export function buildTrivialRuleBlocks(planned: Pick<PlannedEslintFile, 'session
     if (session.settings.level !== 'all') return [];
     const { reexports } = session.settings.structure;
     return buildScopeOverrideBlocks(session.scopes, {
-        read: (scope) => CODE_LANGUAGES.map((language) => buildTrivialRules(scope, language, reexports)),
+        get: (scope) => CODE_LANGUAGES.map((language) => buildTrivialRules(scope, language, reexports)),
         build: ({ scope, parent }) =>
             groupTrivialRules(scope, parent, reexports).map(({ rules, languages }) => ({
                 scopePath: scope.path,

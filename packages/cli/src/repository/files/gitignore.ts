@@ -1,7 +1,7 @@
 import ignore from 'ignore';
 import { posix } from 'node:path';
 import type { RunCache } from '#cli/types/system.ts';
-import { readText } from '#cli/system/files/reads.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import type { GitignoreMatcher } from '#cli/types/repository.ts';
 import { runGit, buildGitError } from '#cli/repository/git/run.ts';
@@ -81,7 +81,7 @@ export function buildGitignoreMatcher(cache: RunCache, trackedPaths: string[]): 
         .toSorted(compareScopeDepth)
         .map((folder) => ({
             base: joinScope(folder, ''),
-            matcher: ignore().add(readText(cache, joinScope(folder, GITIGNORE_FILE))),
+            matcher: ignore().add(readTrackedText(cache, joinScope(folder, GITIGNORE_FILE))),
         }));
     return (path) => {
         if (!isInside(path)) return false;
@@ -102,7 +102,7 @@ export function listGitignorePatterns(cache: RunCache, trackedPaths: string[]): 
             trackedPaths
                 .filter((path) => posix.basename(path) === GITIGNORE_FILE && !isGspotPath(path))
                 .flatMap((file) =>
-                    listIgnoreLines(readText(cache, file))
+                    listIgnoreLines(readTrackedText(cache, file))
                         .filter((pattern) => !pattern.includes('\\') && !pattern.startsWith(IGNORE_NEGATION_START))
                         .map((pattern) => anchorPattern(pattern, extractParentFolder(file))),
                 ),

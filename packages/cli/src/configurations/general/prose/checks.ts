@@ -1,7 +1,6 @@
 import { join, dirname } from 'node:path';
 import { CheckStop } from '#cli/system/errors.ts';
 import { LINE_BREAK } from '#cli/config/system.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { extractExtension } from '#cli/system/paths.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
@@ -10,6 +9,7 @@ import { getPosition } from '#cli/system/text/positions.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { SCRIPT_TAG } from '#cli/config/repository/files.ts';
 import { parseOutput } from '#cli/engine/outputs/formats.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { parseComments } from '#cli/parsers/code/comments.ts';
 import { hasValePackages } from '#cli/tools/installers/vale.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
@@ -74,7 +74,7 @@ async function runValeOnStdin(
         session,
         planned,
         [...command, `--ext=${route.extension}`, `--path=${join(session.root, route.path)}${route.extension}`],
-        { cwd: folder, stdin: readText(session.cache, route.path) },
+        { cwd: folder, stdin: readTrackedText(session.cache, route.path) },
     );
     return findings.map((finding) => ({ ...finding, file: route.path }));
 }
@@ -97,7 +97,7 @@ function listRouteBatches(files: TrackedFile[]): ProseRouteBatch[] {
 }
 
 async function listFileDates(session: CheckSession, file: TrackedFile): Promise<CheckFinding[]> {
-    const source = readText(session.cache, file.path);
+    const source = readTrackedText(session.cache, file.path);
     const texts = file.tags.includes('markdown')
         ? listMarkdownTexts(source)
         : await parseComments(file.path, source, file.tags, session);

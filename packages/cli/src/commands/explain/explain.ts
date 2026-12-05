@@ -1,7 +1,7 @@
 import { GspotError } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { findText } from '#cli/system/files/reads.ts';
+import { readText } from '#cli/system/files/reads.ts';
 import { listCheckIds } from '#cli/manifests/checks.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { explainPath } from '#cli/commands/explain/path.ts';
@@ -35,7 +35,7 @@ function formatUnknownSubject(session: Session | undefined, subject: string): st
 async function runExplainCommand(input: ExplainOptions): Promise<CommandResult> {
     const { subject, rule, verbose, cwd, root } = input;
 
-    const session = findText(root, SETTINGS_FILE) === undefined ? undefined : await openSession(root);
+    const session = readText(root, SETTINGS_FILE) === undefined ? undefined : await openSession(root);
 
     const result =
         rule === undefined

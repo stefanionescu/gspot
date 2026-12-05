@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { isInside } from '#cli/system/paths.ts';
 import { findValueAt } from '#cli/system/tables.ts';
 import { readFileSync, realpathSync } from 'node:fs';
-import { findText } from '#cli/system/files/reads.ts';
+import { readText } from '#cli/system/files/reads.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import type { RuleExplanation } from '#cli/types/tools.ts';
@@ -46,7 +46,7 @@ Find the root entry of an installed package that `require` cannot resolve, becau
 */
 function findImportEntry(root: string, name: string): string | undefined {
     const manifest = `${GSPOT_PATHS.nodeModules}/${name}/package.json`;
-    const text = findText(root, manifest);
+    const text = readText(root, manifest);
     if (text === undefined) return undefined;
     const entry = findValueAt(parseJsonFile(manifest, text), ['exports', '.']);
     const target = findValueAt(entry, ['import']) ?? findValueAt(entry, ['default']);

@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { stringify } from '@decimalturn/toml-patch';
 import { PRIVATE_FILE } from '#cli/config/system.ts';
-import { findText } from '#cli/system/files/reads.ts';
+import { readText } from '#cli/system/files/reads.ts';
 import type { PythonIndexSettings } from '#cli/types/tools.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
@@ -17,8 +17,8 @@ export function writeUvSettings(folder: string, indexes: PythonIndexSettings['se
 }
 
 export function readPythonSettings(root: string): PythonIndexSettings {
-    const uv = findText(root, UV_SETTINGS_FILE);
-    const project = findText(root, PYPROJECT_TOML);
+    const uv = readText(root, UV_SETTINGS_FILE);
+    const project = readText(root, PYPROJECT_TOML);
     const table =
         uv === undefined
             ? parseTomlFile(PYPROJECT_TOML, project ?? '', uvProjectSettingsSchema).tool.uv

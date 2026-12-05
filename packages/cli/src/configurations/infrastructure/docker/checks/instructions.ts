@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
 import type { Session } from '#cli/types/tools.ts';
-import { readText } from '#cli/system/files/reads.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { INTERPRETER_COMMANDS } from '#cli/config/parsers/code.ts';
 import { parseBashScript } from '#cli/parsers/code/bash/script.ts';
 import { NPM_PROGRAM, WHITESPACE_RUN } from '#cli/config/system.ts';
@@ -71,7 +71,7 @@ function listStaticHits({ name, text }: DockerInstruction): Array<keyof typeof I
 
 async function checkInstructions(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const instructions = planned.files.flatMap(({ path }) =>
-        listDockerInstructions(readText(session.cache, path)).map((instruction) => ({ ...instruction, path })),
+        listDockerInstructions(readTrackedText(session.cache, path)).map((instruction) => ({ ...instruction, path })),
     );
     const findings = await Promise.all(
         instructions.map(async (instruction) => {

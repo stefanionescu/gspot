@@ -47,7 +47,7 @@ export function hasValePackages(root: string): boolean {
     const files = openFiles(root);
     if (files.read(GSPOT_PATHS.valeConfig) === undefined) return false;
     return VALE_PACKAGE_FOLDERS.every(
-        (name) => files.findStats(`${GSPOT_PATHS.valePackages}/${name}`)?.isDirectory() === true,
+        (name) => files.readStats(`${GSPOT_PATHS.valePackages}/${name}`)?.isDirectory() === true,
     );
 }
 

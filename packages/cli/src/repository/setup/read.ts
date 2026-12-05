@@ -3,7 +3,7 @@ import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
-import { findContainedPath } from '#cli/system/files/reads.ts';
+import { readContainedPath } from '#cli/system/files/reads.ts';
 import { YAML_EXTENSIONS } from '#cli/config/parsers/formats.ts';
 import { LINE_BREAK, EXECUTABLE_BITS } from '#cli/config/system.ts';
 import { MARKDOWN_EXTENSION } from '#cli/config/repository/files.ts';
@@ -44,7 +44,7 @@ import {
 
 function listFolder(root: string, folder: string): string[] {
     if (statSync(join(root, folder), { throwIfNoEntry: false }) === undefined) return [];
-    const target = findContainedPath(root, folder);
+    const target = readContainedPath(root, folder);
     if (target === undefined || !statSync(target).isDirectory()) return [];
     return readdirSync(target)
         .toSorted((left, right) => compareText(left, right))

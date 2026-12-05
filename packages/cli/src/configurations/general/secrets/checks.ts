@@ -4,10 +4,10 @@ import { remember } from '#cli/system/cache.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { RAN_STATUSES } from '#cli/config/engine.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { readGitText } from '#cli/repository/git/run.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import type { EnvironmentRead } from '#cli/types/parsers.ts';
 import { PYTHON_EXTENSION } from '#cli/config/parsers/code.ts';
 import { assertCommandCheck } from '#cli/engine/plan/checks.ts';
@@ -52,7 +52,7 @@ async function readEnvironmentReferences(
     path: string,
     environmentFunctions: string[],
 ): Promise<EnvironmentRead[]> {
-    const text = readText(session.cache, path);
+    const text = readTrackedText(session.cache, path);
     if (!path.endsWith(PYTHON_EXTENSION))
         return await listJavascriptEnvironmentReads(path, text, environmentFunctions, session);
     using tree = await parseSource('python', text, session);
@@ -190,7 +190,7 @@ async function checkEnvironmentExamples(session: Session, planned: PlannedCheck)
         );
     const exampleKeys = new Set(
         examples.flatMap((file) => {
-            const lines = readText(session.cache, file.path).split('\n');
+            const lines = readTrackedText(session.cache, file.path).split('\n');
             return lines.flatMap((line) => {
                 const key = ENV_KEY_LINE.exec(line.trim())?.groups?.['key'];
                 return key === undefined ? [] : [key];

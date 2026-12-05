@@ -1,7 +1,7 @@
 import type { Session } from '#cli/types/tools.ts';
 import type { Parsed } from '#cli/types/parsers.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
-import { findText } from '#cli/system/files/reads.ts';
+import { readText } from '#cli/system/files/reads.ts';
 import { parseCheckedFile } from '#cli/configurations/syntax.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import type { CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
@@ -14,7 +14,7 @@ export function readSupabaseProjectFile(
     planned: PlannedCheck,
 ): Parsed<SupabaseProjectFile, CheckFinding> | undefined {
     const local = joinScope(planned.scope.path, SUPABASE_PROJECT_FILE);
-    const text = findText(session.cache, local);
+    const text = readText(session.cache, local);
     return text === undefined
         ? undefined
         : parseCheckedFile(local, () => parseTomlFile(local, text, supabaseProjectFileSchema));

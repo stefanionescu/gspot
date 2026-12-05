@@ -56,7 +56,7 @@ export type SourcedConfig = Extract<Config, { source: string }>;
 export type GeneratorOutput = NonNullable<Check['generator_outputs']>[number];
 
 export type SqlStatementVisitors<Result, Arguments extends unknown[] = []> = {
-    [Kind in keyof SqlNodeFields]?: (statement: SqlStatement<Kind>, ...readerArguments: Arguments) => Result;
+    [Kind in keyof SqlNodeFields]?: (statement: SqlStatement<Kind>, ...visitorArguments: Arguments) => Result;
 };
 
 // A change that a fix of SQL text makes: the rule it serves, its message, the range of the text that it replaces, and

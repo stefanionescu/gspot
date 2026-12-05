@@ -1,4 +1,4 @@
-import { readText } from '#cli/system/files/reads.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { assertCommandCheck } from '#cli/engine/plan/checks.ts';
 import { runCommandBatches } from '#cli/engine/run/tool-runs/check.ts';
 import { SHEBANG_PREFIX, DEFAULT_DIALECT } from '#cli/config/repository/files.ts';
@@ -13,7 +13,7 @@ async function checkShellcheck(session: CheckSession, planned: PlannedCheck): Pr
     const groups = Map.groupBy(planned.files, (file) => {
         if (file.tags.includes(BATS_TAG)) return BATS_FLAG;
         if (file.path.endsWith(`.${DEFAULT_DIALECT}`)) return undefined;
-        return readText(session.cache, file.path).startsWith(SHEBANG_PREFIX)
+        return readTrackedText(session.cache, file.path).startsWith(SHEBANG_PREFIX)
             ? undefined
             : `${SHELLCHECK_DIALECT_FLAG}${DEFAULT_DIALECT}`;
     });

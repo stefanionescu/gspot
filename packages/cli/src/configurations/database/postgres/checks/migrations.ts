@@ -3,10 +3,10 @@ import { remember } from '#cli/system/cache.ts';
 import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
 import { SQL_EXTENSION } from '#cli/config/configurations/shared.ts';
 import { parseSqlFile, listSqlTokens } from '#cli/parsers/code/sql.ts';
@@ -33,7 +33,7 @@ async function parseMigrations(
 ): Promise<Migration[]> {
     const migrations: Migration[] = [];
     for (const { path, version } of paths) {
-        const text = extractForwardText(readText(session.cache, path));
+        const text = extractForwardText(readTrackedText(session.cache, path));
         const name = posix.basename(path);
         const parsed = await parseSqlFile(text, session.cache);
         migrations.push({

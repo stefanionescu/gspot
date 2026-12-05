@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { isTable } from '#cli/system/tables.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { findText } from '#cli/system/files/reads.ts';
+import { readText } from '#cli/system/files/reads.ts';
 import { extractExtension } from '#cli/system/paths.ts';
 import { configTableSchema } from '#cli/schemas/parsers.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
@@ -69,7 +69,7 @@ function splitMarkdownlintTable(path: string, table: Record<string, unknown>): M
 function readMarkdownlintFile(root: string, path: string): MarkdownlintConfig | undefined {
     // markdownlint-cli2 runs a script config, which init does not run, so the table names it unread.
     if (SCRIPT_CONFIG_FILE.test(path)) return undefined;
-    const text = findText(root, path) ?? '';
+    const text = readText(root, path) ?? '';
     const table = tryParseFile(() =>
         parseFileFields(path, parseSharedFile(path, text, extractExtension(path)), configTableSchema),
     );

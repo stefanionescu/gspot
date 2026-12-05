@@ -38,7 +38,7 @@ import {
 
 export function buildImportStyleBlocks(scopes: Scope[], nodeFiles: string[], denoFolders: Set<string>): EslintBlock[] {
     return buildScopeOverrideBlocks(scopes, {
-        read: ({ path, settings }) =>
+        get: ({ path, settings }) =>
             denoFolders.has(path) ? DENO_IMPORT_EXTENSION : settings.tables.javascript?.import_extension,
         build: ({ scope: { path }, value, ignores }) =>
             value === undefined
@@ -156,7 +156,7 @@ export function buildRestrictedImportBlocks(
     planned: Pick<PlannedEslintFile, 'session' | 'eslintFiles'>,
 ): EslintBlockFields[] {
     return buildScopeOverrideBlocks(listJavascriptScopes(planned.session.scopes), {
-        read: ({ settings }) => getTable(settings, 'javascript').banned_imports,
+        get: ({ settings }) => getTable(settings, 'javascript').banned_imports,
         build: ({ scope, parent, value, ignores }) =>
             parent === undefined && value.length === 0
                 ? []

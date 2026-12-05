@@ -8,7 +8,7 @@ import type { ParsedTsconfig } from '#cli/types/parsers.ts';
 import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
 import { extractExtension, buildRelativePath } from '#cli/system/paths.ts';
 import { JSCONFIG_FILE, TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
-import { readTsconfig, findTsconfig } from '#cli/parsers/projects/tsconfig.ts';
+import { readTsconfig, readLoadableTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { convertToGlobs, removeExclusionIgnores } from '#cli/configurations/ignores.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { JAVASCRIPT_TAG, STANDALONE_OPTIONS } from '#cli/config/configurations/shared.ts';
@@ -33,7 +33,7 @@ function buildExtendedExclude(
     const declaring = chain
         .map((file) => ({
             file,
-            exclude: findValueAt(file === paths.owner ? authored.raw : findTsconfig(root, file, cache)?.raw, [
+            exclude: findValueAt(file === paths.owner ? authored.raw : readLoadableTsconfig(root, file, cache)?.raw, [
                 'exclude',
             ]),
         }))
@@ -103,7 +103,7 @@ function buildJsconfigFile(planned: PlannedConfig): string {
     // No check reports a jsconfig.json that fails to load, so this read stops the command with the error.
     const jsconfigOwner = readTsconfig(root, join(root, scopePath, JSCONFIG_FILE), cache);
     const owner = jsconfigOwner === undefined ? TSCONFIG_FILE : JSCONFIG_FILE;
-    const authored = jsconfigOwner ?? findTsconfig(root, join(root, scopePath, owner), cache);
+    const authored = jsconfigOwner ?? readLoadableTsconfig(root, join(root, scopePath, owner), cache);
     const compilerOptions: Record<string, unknown> = {
         ...JAVASCRIPT_OPTIONS,
         jsx: STANDALONE_OPTIONS.jsx,

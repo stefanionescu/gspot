@@ -1,10 +1,10 @@
 import { parseAllDocuments } from 'yaml';
 import type { Session } from '#cli/types/tools.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { parse as parseToml } from '@decimalturn/toml-patch';
 import { FENCE_GRAMMARS } from '#cli/config/parsers/code.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { JSONC_OPTIONS } from '#cli/config/parsers/formats.ts';
 import { listCodeFences } from '#cli/parsers/formats/markdown.ts';
 import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
@@ -110,7 +110,7 @@ async function validateCodeFences(text: string, cache: ParseCache): Promise<Fenc
 async function checkFences(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const findings: CheckFinding[] = [];
     for (const file of planned.files) {
-        const text = readText(session.cache, file.path);
+        const text = readTrackedText(session.cache, file.path);
         const errors = await validateCodeFences(text, session);
         findings.push(
             ...errors.map((error) =>

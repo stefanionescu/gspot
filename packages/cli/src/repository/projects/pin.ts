@@ -13,7 +13,7 @@ import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { openTomlFile } from '#cli/parsers/formats/toml/edit.ts';
 import type { MisePin, MiseFile } from '#cli/types/repository.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
-import { findText, decodeUtf8File } from '#cli/system/files/reads.ts';
+import { readText, decodeUtf8File } from '#cli/system/files/reads.ts';
 import { readLockedVersions } from '#cli/parsers/projects/lockfiles.ts';
 import { NODE_PROGRAM, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 import { MISE_FILES, MISE_SHARED_FILES } from '#cli/config/repository/files.ts';
@@ -33,7 +33,7 @@ function getMiseToolVersion(entry: unknown): string | undefined {
 
 function* readRootMiseFiles(root: string, files: readonly string[]): Generator<MiseFile> {
     for (const path of files) {
-        const text = findText(root, path);
+        const text = readText(root, path);
         if (text !== undefined) yield { path, tools: parseTomlFile(path, text, miseToolsSchema).tools };
     }
 }

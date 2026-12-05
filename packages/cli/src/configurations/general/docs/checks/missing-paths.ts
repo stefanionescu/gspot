@@ -8,13 +8,13 @@ import { readConfigurations } from '#cli/manifests/read.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { NPM_BIN_FOLDER } from '#cli/config/tools/programs.ts';
-import { findText, readText } from '#cli/system/files/reads.ts';
 import { miseTasksSchema } from '#cli/schemas/configurations.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { MISE_TASK_FOLDERS } from '#cli/config/repository/setup.ts';
 import { extractProseLines } from '#cli/parsers/formats/markdown.ts';
 import { TRAILING_SLASH, WHITESPACE_RUN } from '#cli/config/system.ts';
 import { listGeneratedPaths } from '#cli/repository/files/classify.ts';
+import { readText, readTrackedText } from '#cli/system/files/reads.ts';
 import { escapeGlob, buildPathMatcher } from '#cli/system/patterns.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { listFileTaskNames } from '#cli/repository/setup/mise-tasks.ts';
@@ -160,7 +160,7 @@ function readTaskNames(session: Session, scopePath: string): TaskNames {
     return {
         mise: new Set([
             ...files.flatMap((file) => {
-                const text = findText(session.cache, file);
+                const text = readText(session.cache, file);
                 if (text === undefined) return [];
                 const { tasks } = parseTomlFile(file, text, miseTasksSchema);
                 return Object.entries(tasks).flatMap(([name, task]) => {
@@ -238,7 +238,7 @@ function checkMissingPaths(session: CheckSession, planned: PlannedCheck): CheckF
     const findings = [...projects].flatMap(([scopePath, sources]) => {
         const index: PathIndex = { paths: repositoryPaths, isIgnored, tasks: readTaskNames(session, scopePath) };
         return sources.flatMap((file) => {
-            const text = readText(session.cache, file.path);
+            const text = readTrackedText(session.cache, file.path);
             return extractProseLines(text, isCommandFence).flatMap((prose) =>
                 validateProseLine(file.path, prose, index),
             );
