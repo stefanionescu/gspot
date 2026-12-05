@@ -7,6 +7,7 @@ import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 import {
+    SAMPLE_CHECKS,
     LATER_RULE_CASE,
     UNUSED_FILE_CASE,
     TYPESCRIPT_SANDBOX,
@@ -14,17 +15,6 @@ import {
     TEST_FILE_RULE_CASE,
     ARCHITECTURE_SETTINGS,
 } from '#tests/config/integration/typescript.ts';
-
-const SAMPLE_CHECKS = [
-    'format/prettier',
-    'javascript/biome',
-    'javascript/eslint',
-    'javascript/import-cycles',
-    'javascript/knip',
-    'javascript/tsc',
-    'typescript/tsc',
-    'typescript/tsconfig',
-] as const;
 
 describe('after the shared TypeScript sandbox installs its tools', () => {
     const installedSandbox = shareInstalledSandbox(TYPESCRIPT_SANDBOX);

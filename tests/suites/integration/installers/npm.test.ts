@@ -27,13 +27,12 @@ import { spawnGspot, runGspotStep, parseCheckReport } from '#tests/setup/cli/com
 import { REGISTRY_HOST, AUTHENTICATION_REQUIRED_MESSAGE } from '#tests/config/setup/runner.ts';
 
 import {
+    PACKAGE_MANAGERS,
     NPM_PROJECT_FILES,
     NPM_REGISTRY_TOKEN,
     NPM_PROJECT_IGNORES,
     NPM_PROJECT_ROOT_PACKAGE,
 } from '#tests/config/integration/general.ts';
-
-const PACKAGE_MANAGERS = ['npm', 'bun', 'pnpm'] as const;
 
 async function writeNpmProject(options: {
     root: string;

@@ -4,13 +4,7 @@ import { LEVELS } from '#cli/config/manifests.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
-import { DUPLICATE_RULE_CASES } from '#tests/config/configurations/language/javascript/blocks.ts';
-
-const DUPLICATE_RULE_FILES = {
-    'package.json': '{"private":true,"type":"module"}\n',
-    'tsconfig.json':
-        '{"compilerOptions":{"target":"ESNext","module":"NodeNext","moduleResolution":"NodeNext","types":[]},"include":["*.ts"]}\n',
-} as const;
+import { DUPLICATE_RULE_CASES, DUPLICATE_RULE_FILES } from '#tests/config/configurations/language/javascript/blocks.ts';
 
 test.each([...DUPLICATE_RULE_CASES])(
     'each pair of duplicate rules reports a defect once, from the kept rule ($kept)',

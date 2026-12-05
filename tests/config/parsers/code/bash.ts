@@ -18,6 +18,11 @@ export const BASH_FUNCTIONS = [
         assignments: 0,
     },
 ];
+export const CONTINUED_TRAP_SOURCE = String.raw`tmp=$(mktemp -d)
+trap "\
+rm -rf -- \"\$tmp\"; \
+false || :" EXIT
+`;
 export const FORWARDING_CALL_CASES = [
     { source: 'consume "$*"\n', count: 1, forwards: true },
     { source: 'consume one "$@"\n', count: 2, forwards: true },

@@ -12,18 +12,7 @@ import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { expandCommand } from '#cli/engine/run/tool-runs/placeholders.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { parseCommandFindings } from '#cli/engine/run/tool-runs/output.ts';
-
-const PLUTIL_SAMPLE = {
-    check: 'xcode/plutil',
-    files: { 'app/Info.plist': '<plist><dict><key>A</key></plist>\n' },
-    expected: { file: 'app/Info.plist' },
-    corrected: {
-        files: {
-            'app/Info.plist':
-                '<?xml version="1.0"?><plist version="1.0"><dict><key>A</key><string>value</string></dict></plist>\n',
-        },
-    },
-} as const;
+import { PLUTIL_SAMPLE } from '#tests/config/integration/infrastructure.ts';
 
 describe.skipIf(!isMacos)('Xcode samples', () => {
     const installedSandbox = shareInstalledSandbox({

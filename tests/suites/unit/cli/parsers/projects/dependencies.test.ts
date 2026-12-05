@@ -5,16 +5,9 @@ import { writeFile } from 'node:fs/promises';
 import { createRunCache } from '#cli/system/cache.ts';
 import type { GspotError } from '#cli/system/errors.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
-import { SWIFT_DEPENDENCY_CALLS } from '#tests/config/parsers/formats.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { PACKAGE_FIELDS, SWIFT_DEPENDENCY_CALLS } from '#tests/config/parsers/projects.ts';
 import { readPackageJson, DEPENDENCY_FILE_PARSERS } from '#cli/parsers/projects/dependencies.ts';
-
-const PACKAGE_FIELDS = {
-    name: 'example-package',
-    dependencies: { next: '16.0.0' },
-    'simple-git-hooks': null,
-    customSettings: { enabled: true },
-} as const;
 
 test('Swift dependencies include package calls and exclude comments, strings, local paths, and binary targets', async () => {
     const parsed = await DEPENDENCY_FILE_PARSERS.get('Package.swift')!(

@@ -37,6 +37,9 @@ ${PYTHON_PROJECT_OPTIONS}`;
 export const GOOGLE_PYPROJECT = `${PYPROJECT}
 ${PYDOCLINT_GOOGLE}`;
 
+// sql migrations
+export const BANNER_LINE = `-- ${'='.repeat(76)}`;
+
 // swift sources
 export const CLEAN_SWIFT = String.raw`import Foundation
 

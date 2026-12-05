@@ -4,22 +4,7 @@ import { runCommand } from '#tests/setup/system/processes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { readSuppressionResults } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-
-const VALE_SUPPRESSIONS = [
-    { source: '<!-- vale off -->', suppressed: true, directive: true },
-    { source: '<!-- vale Example.Concrete = NO -->', suppressed: true, directive: true },
-    { source: '<!-- vale on -->', suppressed: false, directive: true },
-    { source: '<!-- Example vale off -->', suppressed: false, directive: false },
-    { source: '`<!-- vale off -->`', suppressed: false, directive: false },
-    { source: '```markdown\n<!-- vale off -->\n```', suppressed: false, directive: false },
-] as const;
-
-const VALE_SUPPRESSION_SETTINGS = `StylesPath = styles
-[formats]
-mdx = md
-[*]
-BasedOnStyles = Example
-`;
+import { VALE_SUPPRESSIONS, VALE_SUPPRESSION_SETTINGS } from '#tests/config/integration/general.ts';
 
 test('suppression detection finds Vale comments and skips documented examples', async () => {
     const documents = VALE_SUPPRESSIONS.flatMap((suppression, index) =>

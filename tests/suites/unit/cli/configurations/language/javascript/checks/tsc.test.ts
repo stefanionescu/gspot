@@ -21,6 +21,8 @@ import { linkTypescript, linkInstalledModules } from '#tests/setup/sandboxes/nod
 
 import {
     JSCONFIG_CASES,
+    AUTHORED_CACHE,
+    IMPORTED_AMBIENT_FILES,
     EXCLUSION_LIBRARY_SAMPLE,
     JAVASCRIPT_PROJECT_FILES,
 } from '#tests/config/configurations/language/javascript/checks.ts';
@@ -141,8 +143,6 @@ test('javascript/tsc resolves a types entry from the folder of the tsconfig of a
     expect(await runSandboxCheck(sandbox.path, 'javascript/tsc', { scope: 'site' })).toStrictEqual([]);
 });
 
-const AUTHORED_CACHE = 'Preserve this cache.\n';
-
 test("javascript/tsc reads each scope's own jsconfig options, and a broken one fails only its scope", async () => {
     await using sandbox = await createGitSandbox({});
     const { corrected } = await prepareJsconfigScopes(sandbox.path);
@@ -228,15 +228,6 @@ test('a scope whose jsconfig lists no JavaScript file passes with nothing to com
         findings: [],
     });
 });
-
-const IMPORTED_AMBIENT_FILES = {
-    'base.json':
-        '{"compilerOptions":{"strict":true,"types":[],"allowJs":true,"checkJs":true,"noEmit":true,"baseUrl":".","paths":{"shared-api":["types/api.d.ts"]}}}',
-    'types/api.d.ts': 'export declare const amount: number;\n',
-    'apps/web/jsconfig.json': '{"extends":"../../base.json","files":["src/main.js"]}',
-    'apps/web/src/main.js': 'import { amount } from "shared-api"; export const total = amount.toFixed();\n',
-    'sibling/bad.js': 'unknownValue();\n',
-} as const;
 
 test('javascript/tsc of one named file copies its imported declarations and leaves other scopes apart', async () => {
     await using sandbox = await createGitSandbox({

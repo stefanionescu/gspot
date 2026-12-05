@@ -5,6 +5,7 @@ import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import { fakeNpmTool } from '#tests/setup/cli/tools.ts';
+import { PYVENV_HOME } from '#tests/config/engine/run.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
@@ -16,8 +17,6 @@ import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { UV_PROJECT_ENVIRONMENT } from '#cli/config/tools/installers.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { readCallRecords, buildProgramCommand } from '#tests/setup/system/programs.ts';
-
-const PYVENV_HOME = 'home = /usr/bin\n';
 
 test('a Python check that runs in a copy uses the environment that the working tree installed', async () => {
     await using working = await createGitSandbox({});

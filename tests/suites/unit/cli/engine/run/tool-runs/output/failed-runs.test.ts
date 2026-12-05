@@ -1,10 +1,9 @@
 import { test, expect } from 'bun:test';
-import { getTool } from '#cli/manifests/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
 import type { CommandRun } from '#cli/types/engine.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
+import { getShippedTool } from '#cli/manifests/read.ts';
 import { BROKEN_TOOL_ADVICE } from '#cli/config/engine.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { addCommandLine } from '#cli/engine/run/tool-runs/output.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
@@ -17,7 +16,7 @@ test('an unexplained failed invocation fails the run with one finding', async ()
     });
     const session = await openSession(sandbox.path);
     const planned = planChecks(session, { stage: 'commit', only: ['format/prettier'] })[0]!;
-    const tool = getTool(readConfigurations().values(), 'prettier');
+    const tool = getShippedTool('prettier');
     const state: CommandRun = { root: sandbox.path, cwd: sandbox.path, findings: [], failed: false };
     addCommandLine(
         planned,
@@ -43,7 +42,7 @@ test('an unexplained failure of a tool that fails to load ends with gspot instal
     const stderr = `Error [ERR_MODULE_NOT_FOUND]: Cannot find module '${sandbox.path}/.gspot/node_modules/prettier/index.mjs'\n`;
     addCommandLine(
         planned,
-        getTool(readConfigurations().values(), 'prettier'),
+        getShippedTool('prettier'),
         {
             commandLine: { commandArguments: ['prettier'] },
             result: buildProcessResult({ code: 1, stderr }),

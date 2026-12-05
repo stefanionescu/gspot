@@ -6,9 +6,8 @@ import { runGitStep } from '#tests/setup/system/git.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { UNCLOSED_SEQUENCE } from '#tests/config/integration/languages.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
-
-const UNCLOSED_SEQUENCE = 'invalid: [\n';
 
 const installedSandbox = shareInstalledSandbox({
     configurations: ['json'],

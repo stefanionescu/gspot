@@ -7,6 +7,7 @@ import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 import {
+    SQL_SANDBOX,
     INTO_GAP_SQL,
     ROWS_FROM_SQL,
     BODY_JOIN_SOURCE,
@@ -16,31 +17,12 @@ import {
     BODY_JOIN_FINDINGS,
     FILLING_QUERIES_SQL,
     BODY_QUERY_FINDINGS,
+    SQL_FUNCTION_SOURCE,
     BODY_EXPRESSIONS_SQL,
     CORRELATED_LATERAL_SQL,
     BODY_EXPRESSION_FINDINGS,
+    SQLFLUFF_DIALECT_SETTINGS,
 } from '#tests/config/integration/sql.ts';
-
-const SQL_SANDBOX = {
-    configurations: ['sql'],
-    files: {},
-} as const;
-
-const SQL_FUNCTION_SOURCE = `CREATE FUNCTION get_user_name() RETURNS TEXT AS $$ SELECT 'Alex'; $$ LANGUAGE sql;
-SELECT get_user_name();
-`;
-
-const SQLFLUFF_DIALECT_SETTINGS = {
-    tables: `[sql]
-dialect = "postgres"
-[[scope]]
-path = "warehouse"
-[scope.sql]
-dialect = "duckdb"
-[[scope]]
-path = "warehouse/child"
-`,
-} as const;
 
 const installedSandbox = shareInstalledSandbox(SQL_SANDBOX);
 

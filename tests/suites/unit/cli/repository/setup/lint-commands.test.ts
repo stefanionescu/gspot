@@ -14,7 +14,7 @@ import {
 async function listRows(root: string): Promise<LintCommand[]> {
     const { files } = await readTestRepository(root);
     const tools = new Set(['eslint', 'prettier', 'ruff', 'basedpyright']);
-    return listLintCommands({ root, files, tools, pins: { eslint: '10.13.0' } });
+    return listLintCommands({ root, files, tools, pins: { eslint: '99.0.0' } });
 }
 
 test('lint commands: a script names its line, and a hook or CI step that runs the script counts', async () => {
@@ -141,7 +141,7 @@ test('lint commands: a devDependency that gspot pins names its own line and both
     const rows = await listRows(sandbox.path);
     expect(
         rows.filter(({ source }) => source === 'dependency').map(({ line, command }) => [line, command]),
-    ).toStrictEqual([[6, 'eslint ^8.57.0, and gspot pins 10.13.0']]);
+    ).toStrictEqual([[6, 'eslint ^8.57.0, and gspot pins 99.0.0']]);
 });
 
 test('lint commands: the settings of a tool count only while gspot runs the tool that covers it', async () => {

@@ -3,25 +3,8 @@ import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { USED_SOURCE, UNUSED_FUNCTION } from '#tests/config/integration/python.ts';
 import { spawnGspot, runGspotStep, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
-
-const USED_SOURCE = `"""Totals."""
-
-
-def double(value: int) -> int:
-    """Double a number."""
-    return value * 2
-
-
-print(double(2))
-`;
-
-const UNUSED_FUNCTION = `
-
-def never_called(value: int) -> int:
-    """Triple a number."""
-    return value * 3
-`;
 
 test('python/vulture reports an unused function at its line and passes once it goes', async () => {
     await using sandbox = await createGitSandbox({

@@ -1,3 +1,4 @@
+import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { MILLISECONDS_PER_SECOND } from '#cli/config/system.ts';
 
 // environments
@@ -88,7 +89,7 @@ export const SPAWN_DESCENDANT_OPTIONS = {
     line: { type: 'string' },
     forward: { type: 'string' },
 } as const;
-export const STYLELINT_MODULE_PATH = '.gspot/node_modules/stylelint/lib/index.mjs';
+export const STYLELINT_MODULE_PATH = `${GSPOT_PATHS.nodeModules}/stylelint/lib/index.mjs`;
 export const WAIT_INTERVAL_MILLISECONDS = 60_000;
 
 // tool fakes

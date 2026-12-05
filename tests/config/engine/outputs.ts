@@ -61,6 +61,9 @@ export const TWO_LEVEL_FORMAT = {
     fields: { file: 'source.path', rule: 'id', message: ['package.name', 'package.version', 'summary'] },
 } as const;
 
+// osv-scanner output
+export const PYJWT_LOCKFILE = 'version = 1\n\n[[package]]\nname = "pyjwt"\nversion = "2.10.1"\n';
+
 // output formats
 export const CHECK_OUTPUTS = [
     { format: 'knip', inputs: ['shape', 'foreign'] },

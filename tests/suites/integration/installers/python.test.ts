@@ -6,6 +6,7 @@ import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { test, expect, afterAll, beforeAll } from 'bun:test';
 import { runCommand } from '#tests/setup/system/processes.ts';
 import { chmod, readFile, writeFile } from 'node:fs/promises';
+import { UV_SETTINGS_FILE } from '#cli/config/tools/installers.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { spawnGspot, runGspotStep } from '#tests/setup/cli/commands.ts';
@@ -16,10 +17,7 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { createPythonProject } from '#tests/setup/sandboxes/projects/python.ts';
 import { readToolProjectFiles, buildVenvExecutablePath } from '#tests/setup/cli/tools.ts';
 import { REGISTRY_HOST, AUTHENTICATION_REQUIRED_MESSAGE } from '#tests/config/setup/runner.ts';
-
-const PYTHON_INDEX_CREDENTIALS = { user: 'gspot', password: 'synthetic-uv-password' } as const;
-
-const UV_RELEASE_CUTOFF_LINE = /^exclude-newer = .*$/mu;
+import { UV_RELEASE_CUTOFF_LINE, PYTHON_INDEX_CREDENTIALS } from '#tests/config/integration/python.ts';
 
 const ZIP_FILE_OPTIONS = {
     regular: { os: 3, attrs: 0o10_0644 * 0x1_00_00 },
@@ -27,8 +25,6 @@ const ZIP_FILE_OPTIONS = {
 } as const;
 
 const resources = new AsyncDisposableStack();
-
-const UV_CONFIGURATION = 'uv.toml';
 
 const pythonIndex = Promise.withResolvers<{ url: string }>();
 
@@ -40,7 +36,7 @@ beforeAll(async () => {
 afterAll(() => resources.disposeAsync());
 
 async function createPythonIndex(workFolder: string): Promise<Disposable & { url: string }> {
-    await using _source = await createPythonProject(workFolder, { indexFile: UV_CONFIGURATION });
+    await using _source = await createPythonProject(workFolder, { indexFile: UV_SETTINGS_FILE });
     await runGspotStep({ root: workFolder, run: spawnGspot }, ['install']);
     const binary = buildVenvExecutablePath(join(workFolder, GSPOT_PATHS.pythonEnvironment), 'ruff');
     const inspected = await runCommand([binary, '--version'], { cwd: workFolder });
@@ -120,7 +116,7 @@ async function createIndexedPythonProject(root: string): Promise<IndexedPythonPr
     await using resources = new AsyncDisposableStack();
     const index = await pythonIndex.promise;
     const project = resources.use(
-        await createPythonProject(root, { indexFile: UV_CONFIGURATION, indexUrl: index.url }),
+        await createPythonProject(root, { indexFile: UV_SETTINGS_FILE, indexUrl: index.url }),
     );
     await runGspotStep({ root, run: spawnGspot }, ['install']);
     const projectFiles = await readToolProjectFiles(root, 'uv');
@@ -144,7 +140,7 @@ test('install from an authenticated uv.toml index keeps the authored project fil
 test('a fresh Python clone with uv.toml installs the locked tools twice without changing tracked files, and its Python runs from .gspot/.venv', async () => {
     await using sandbox = await createGitSandbox({});
     await using artifacts = await createGitSandbox({});
-    await using project = await createPythonProject(sandbox.path, { indexFile: UV_CONFIGURATION });
+    await using project = await createPythonProject(sandbox.path, { indexFile: UV_SETTINGS_FILE });
     await runGspotStep({ root: sandbox.path, run: spawnGspot }, ['install']);
     const { projectFile, lockfile } = await readToolProjectFiles(sandbox.path, 'uv');
     const { rootConfiguration } = project;
@@ -159,7 +155,7 @@ test('a fresh Python clone with uv.toml installs the locked tools twice without 
         expect({
             projectFile: await readFile(join(clone, GSPOT_PATHS.pythonProject)),
             lockfile: await readFile(join(clone, GSPOT_PATHS.uvLockfile)),
-            configuration: await readFile(join(clone, UV_CONFIGURATION)),
+            configuration: await readFile(join(clone, UV_SETTINGS_FILE)),
         }).toStrictEqual({ projectFile, lockfile, configuration: rootConfiguration });
     }
     expect(existsSync(join(clone, GSPOT_PATHS.pythonEnvironment, 'pyvenv.cfg'))).toBe(true);
@@ -232,7 +228,7 @@ test('apply keeps a conflicted Python lockfile and install repairs it', async ()
     expect(repaired.replace(UV_RELEASE_CUTOFF_LINE, '')).toBe(
         lockfile.toString('utf8').replace(UV_RELEASE_CUTOFF_LINE, ''),
     );
-    expect(await readFile(join(sandbox.path, UV_CONFIGURATION))).toStrictEqual(rootConfiguration);
+    expect(await readFile(join(sandbox.path, UV_SETTINGS_FILE))).toStrictEqual(rootConfiguration);
 });
 
 test('install after a changed release age relocks the Python tools', async () => {

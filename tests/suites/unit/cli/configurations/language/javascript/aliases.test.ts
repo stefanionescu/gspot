@@ -4,20 +4,7 @@ import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { createRunCache } from '#cli/system/cache.ts';
 import { readScopeAliases, readPackageAliases } from '#cli/configurations/language/javascript/aliases.ts';
-
-const ALIAS_PROJECT = {
-    'package.json': '{"imports":{"#app/*":"./src/*","#root/*":"./root/*","#shared/*":"./package/*"}}',
-    'tsconfig.json': '{"compilerOptions":{"paths":{"@root/*":["./typed/*"],"#shared/*":["./compiler/*"]}}}',
-    'web/package.json': '{"imports":{"#app/*":"./src/*","#shared/*":"./package/*"}}',
-    'web/tsconfig.json': '{"compilerOptions":{"paths":{"@web/*":["./typed/*"],"#shared/*":["./compiler/*"]}}}',
-} as const;
-
-const SCOPE_ALIASES = {
-    '#app/*': 'src/*',
-    '#root/*': 'root/*',
-    '@root/*': 'typed/*',
-    '#shared/*': 'compiler/*',
-} as const;
+import { ALIAS_PROJECT, SCOPE_ALIASES } from '#tests/config/configurations/language/javascript/checks.ts';
 
 test('root and child aliases read their own files, and tsconfig paths win', async () => {
     await using sandbox = await testdir(ALIAS_PROJECT);

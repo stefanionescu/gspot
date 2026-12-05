@@ -66,6 +66,77 @@ export const IGNORED_LOCKFILE = {
     },
     packageManager: { name: 'npm' },
 } as const;
+export const PACKAGE_MANAGER_PIN_CASES = [
+    [
+        'a packageManager with a hash suffix',
+        { 'package.json': '{"packageManager":"pnpm@9.1.0+sha512.0a1b2c"}' },
+        'pnpm@9.1.0',
+    ],
+    [
+        'an exact devEngines version',
+        { 'package.json': '{"devEngines":{"packageManager":{"name":"yarn","version":"4.2.0"}}}' },
+        'yarn@4.2.0',
+    ],
+    [
+        'an explicit manager before a competing lockfile and devEngines declaration',
+        {
+            'package.json':
+                '{"packageManager":"npm@10.9.0","devEngines":{"packageManager":{"name":"yarn","version":"4.2.0"}}}',
+            'pnpm-lock.yaml': "lockfileVersion: '9.0'\n",
+        },
+        'npm@10.9.0',
+    ],
+    [
+        'the first devEngines manager in a list',
+        {
+            'package.json':
+                '{"devEngines":{"packageManager":[{"name":"yarn","version":"4.2.0"},{"name":"npm","version":"10.9.0"}]}}',
+        },
+        'yarn@4.2.0',
+    ],
+] as const;
+export const REFUSED_PACKAGE_MANAGER_PINS = [
+    {
+        written: '^9.1.0',
+        field: 'devEngines.packageManager',
+        packageJson: '{"devEngines":{"packageManager":{"name":"pnpm","version":"^9.1.0"}}}',
+    },
+    { written: 'pnpm@^9.1.0', field: 'packageManager', packageJson: '{"packageManager":"pnpm@^9.1.0"}' },
+    { written: 'pnpm', field: 'packageManager', packageJson: '{"packageManager":"pnpm"}' },
+    { written: 'cnpm@9.0.0', field: 'packageManager', packageJson: '{"packageManager":"cnpm@9.0.0"}' },
+    { written: 'pnpm@9.0.0@x', field: 'packageManager', packageJson: '{"packageManager":"pnpm@9.0.0@x"}' },
+    {
+        written: '9.0.0',
+        field: 'devEngines.packageManager',
+        packageJson: '{"devEngines":{"packageManager":{"name":"cnpm","version":"9.0.0"}}}',
+    },
+] as const;
+
+// project dependencies
+export const INVALID_DEPENDENCY_FILES = [
+    ['package.json', '{"dependencies":{"typescript":7}}'],
+    ['pyproject.toml', '[project'],
+] as const;
+export const PROJECT_DEPENDENCY_FILES = {
+    'package.json': '{"dependencies":{"@nestjs/swagger":"11.2.3"}}',
+    'app/package.json': '{"devDependencies":{"tailwindcss":"4.1.13"}}',
+    'other/package.json': '{"dependencies":{"next":"16.3.5"}}',
+    'empty/package.json': '{"private":true}',
+} as const;
+export const PROJECT_DEPENDENCY_SCOPES = [
+    { scope: '', names: ['@nestjs/swagger'] },
+    { scope: 'application', names: ['@nestjs/swagger'] },
+    { scope: 'app', names: ['tailwindcss'] },
+    { scope: 'app/styles', names: ['tailwindcss'] },
+    { scope: 'empty', names: [] },
+] as const;
+export const REACT_VUE_PACKAGES = {
+    'package.json': '{"name":"root-sandbox","private":true,"dependencies":{"react":"19.0.0"}}',
+    'app/package.json': '{"name":"child-sandbox","private":true,"dependencies":{"vue":"3.5.0"}}',
+    'main.js': 'export const ready = true;\n',
+    'app/main.js': 'export const ready = true;\n',
+} as const;
+export const ROOT_PACKAGE_WITHOUT_DEPENDENCIES = '{"name":"root-sandbox","private":true,"dependencies":{}}';
 
 // project scopes
 export const NESTED_NEXT_APP = {
@@ -169,6 +240,19 @@ export const OPTIONAL_CLI_PIN = {
 } as const;
 
 // workspaces
+export const INACTIVE_LERNA_FILES = {
+    'package.json': '{}',
+    'pnpm-workspace.yaml': 'packages: ["packages/*"]\n',
+    'lerna.json': 'malformed inactive configuration',
+    'packages/app/package.json': '{"name":"inside"}',
+} as const;
+export const NESTED_WORKSPACE_FILES = {
+    'package.json': '{"workspaces":["packages/*"]}',
+    'pnpm-workspace.yaml': 'packages: ["packages/*"]',
+    'packages/parent/package.json': '{"name":"parent"}',
+    'child/package.json': '{}',
+    'empty/source.py': '',
+} as const;
 export const WORKSPACE_FILE_CASES = [
     { 'package.json': '{"workspaces":["packages/*"]}' },
     { 'package.json': '{"workspaces":{"packages":["packages/*"]}}' },

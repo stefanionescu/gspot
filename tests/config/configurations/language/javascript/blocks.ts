@@ -1,6 +1,12 @@
 import { STRICT_COMPILER_OPTIONS } from '#tests/config/setup/languages.ts';
+import { MODULE_PACKAGE } from '#tests/config/configurations/language/javascript/base-selectors.ts';
 
 // configuration blocks
+export const COMPONENT_FILES = {
+    'Card.vue': '<template><p>{{ count }}</p></template>\n<script setup lang="ts">const count: number = 1;</script>\n',
+    'Card.svelte': '<script lang="ts">const count: number = 1;</script>\n<p>{count}</p>\n',
+    'Card.astro': '---\nconst count: number = 1;\n---\n<p>{count}</p>\n',
+} as const;
 export const MATCHING_SCOPE_SETTINGS = `[[scope]]
 path = "same"
 configurations = []
@@ -115,6 +121,11 @@ test('counts the rows', () => {});
         rules: ['gspot/require-test-assertions', 'jest/expect-expect'],
     },
 ] as const;
+export const DUPLICATE_RULE_FILES = {
+    'package.json': MODULE_PACKAGE,
+    'tsconfig.json':
+        '{"compilerOptions":{"target":"ESNext","module":"NodeNext","moduleResolution":"NodeNext","types":[]},"include":["*.ts"]}\n',
+} as const;
 
 // typed rules
 const PORT_SOURCE = `// The port the service listens on.
@@ -128,7 +139,7 @@ export const TYPED_RULE_PROJECTS = [
         configurations: ['typescript'],
         tables: '',
         files: {
-            'package.json': '{"private":true,"type":"module"}\n',
+            'package.json': MODULE_PACKAGE,
             'tsconfig.json': '{"compilerOptions":{"strict":true,"noEmit":true},"include":["**/*.ts"]}\n',
             'source.ts': PORT_SOURCE,
         },

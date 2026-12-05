@@ -1,4 +1,4 @@
-import { BANNER_LINE } from '#tests/config/configurations/database/postgres/migration-samples.ts';
+import { BANNER_LINE } from '#tests/config/setup/languages.ts';
 
 const ROW_SECURITY_TABLES_SQL = `${BANNER_LINE}
 -- Tables

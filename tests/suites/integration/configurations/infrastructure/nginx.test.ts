@@ -10,31 +10,7 @@ import { hasLinuxDocker } from '#tests/setup/system/platform.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
-
-const NGINX_SERVER = `server {
-    listen 443 ssl;
-    include /etc/nginx/tls#local.conf;
-    location / { proxy_pass "http://api:3000"; }
-}
-`;
-
-const NGINX_SCOPE_TABLES = `[nginx]
-image = "nginx:1.29.3-alpine@"
-[[scope]]
-path = "proxy"
-
-configurations = []
-[scope.nginx]
-image = "nginx:1.29.3-alpine"
-`;
-
-const NGINX_INCLUDE_FILES = {
-    'proxy/nginx.conf': 'events {}\nhttp { include "conf.d/*.conf"; }\n',
-    'proxy/tls#local.conf': `ssl_certificate "/etc/nginx/ssl/server  certificate.pem"; ssl_certificate_key "/etc/nginx/ssl/server key.pem";
-# include /outside/ignored.conf;
-`,
-    'proxy/unrelated.conf': 'include /outside/not-used.conf;\n',
-} as const;
+import { NGINX_SERVER, NGINX_SCOPE_TABLES, NGINX_INCLUDE_FILES } from '#tests/config/integration/infrastructure.ts';
 
 test.skipIf(!hasLinuxDocker())(
     'nginx/syntax follows include globs to the source line and tells invalid configuration from an unavailable image',

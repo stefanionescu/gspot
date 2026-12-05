@@ -36,6 +36,30 @@ def _split_row(line):
     findings: [{ file: 'MAIN.PY', line: 5, rule: 'private-below-public' }],
 } as const;
 
+// jscpd
+export const JSCPD_SCOPE_FINDINGS = [
+    {
+        file: 'scripts/café.sh',
+        line: 3,
+        rule: 'clone',
+        message: '30 lines repeat scripts/original.sh:7.',
+    },
+] as const;
+
+// swift import rules
+export const SWIFT_LAYER_RULES = `[[import_rule]]
+name = "core"
+paths = ["Core/**", "Package.swift"]
+
+[[import_rule]]
+name = "feature"
+paths = ["Feature/**"]
+
+[[import_rule]]
+name = "app"
+paths = ["App/**"]
+`;
+
 // trivial functions
 export const ACCESSOR_DECLARATIONS = `class A {
     init() {}

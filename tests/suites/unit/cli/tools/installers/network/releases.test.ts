@@ -6,33 +6,24 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildSandboxToolInstall } from '#tests/setup/cli/tools.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { HOLD_ADVICE, ESLINT_RELEASE } from '#tests/config/tools/installers.ts';
 import { explainReleaseAgeHold } from '#cli/tools/installers/network/releases.ts';
 
-const ESLINT_RELEASE = {
-    label: 'eslint@10.13.0',
-    kind: 'npm',
-    version: '10.13.0',
-    url: 'https://registry.example.com/eslint',
-} as const;
-
-const HOLD_ADVICE =
-    'eslint@10.13.0 came out less than 7 days ago. The setting dependencies.min_release_age_days holds back each release for 7 days. Wait for the release to age, or lower the setting with gspot set dependencies.min_release_age_days <days> --reason "<why>".\n';
-
 test.each([
-    { name: 'a release inside the hold', status: 200, published: { '10.13.0': new Date() }, expected: HOLD_ADVICE },
-    { name: 'a release older than the hold', status: 200, published: { '10.13.0': new Date(0) }, expected: '' },
+    { name: 'a release inside the hold', status: 200, published: { '99.0.0': new Date() }, expected: HOLD_ADVICE },
+    { name: 'a release older than the hold', status: 200, published: { '99.0.0': new Date(0) }, expected: '' },
     { name: 'a failed lookup', status: 500, published: {}, expected: '' },
     {
         name: 'a registry without the package',
         status: 404,
         published: {},
-        expected: 'The registry has no release eslint@10.13.0.\n',
+        expected: 'The registry has no release eslint@99.0.0.\n',
     },
     {
         name: 'a package without the release',
         status: 200,
         published: { '1.0.0': new Date(0) },
-        expected: 'The registry has no release eslint@10.13.0.\n',
+        expected: 'The registry has no release eslint@99.0.0.\n',
     },
 ])('$name gives its explanation', async ({ status, published, expected }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
@@ -42,7 +33,7 @@ test.each([
             preconnect: fetch.preconnect,
         }),
     );
-    const output = 'npm error notarget No matching version found for eslint@10.13.0 with a date before 10/23/2026.';
+    const output = 'npm error notarget No matching version found for eslint@99.0.0 with a date before 10/23/2026.';
     const prettier = { ...ESLINT_RELEASE, label: 'prettier@3.8.1' };
     expect(await explainReleaseAgeHold(install, output, [ESLINT_RELEASE, prettier])).toBe(expected);
 });
@@ -56,7 +47,7 @@ test.each([
     using _registry = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.reject(failure), { preconnect: fetch.preconnect }),
     );
-    const output = 'npm error notarget No matching version found for eslint@10.13.0.';
+    const output = 'npm error notarget No matching version found for eslint@99.0.0.';
     expect(await explainReleaseAgeHold(install, output, [ESLINT_RELEASE])).toBe('');
 });
 
@@ -70,7 +61,7 @@ test.each([
     using _registry = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.resolve(respond()), { preconnect: fetch.preconnect }),
     );
-    const output = 'npm error notarget No matching version found for eslint@10.13.0.';
+    const output = 'npm error notarget No matching version found for eslint@99.0.0.';
     expect(await explainReleaseAgeHold(install, output, [ESLINT_RELEASE])).toBe('');
 });
 
@@ -83,7 +74,7 @@ test('the release lookup turns on the proxy that the environment names', async (
     using _registry = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.reject(new TypeError('Fetch failed.')), { preconnect: fetch.preconnect }),
     );
-    const output = 'npm error notarget No matching version found for eslint@10.13.0.';
+    const output = 'npm error notarget No matching version found for eslint@99.0.0.';
     await explainReleaseAgeHold(install, output, [ESLINT_RELEASE]);
     expect(setProxy).toHaveBeenCalledTimes(1);
 });
@@ -94,7 +85,7 @@ test('a release age of zero makes no registry lookup', async () => {
     using registry = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.reject(new TypeError('Unexpected lookup.')), { preconnect: fetch.preconnect }),
     );
-    const output = 'npm error notarget No matching version found for eslint@10.13.0.';
+    const output = 'npm error notarget No matching version found for eslint@99.0.0.';
     expect(await explainReleaseAgeHold({ ...install, releaseAgeDays: 0 }, output, [ESLINT_RELEASE])).toBe('');
     expect(registry).not.toHaveBeenCalled();
 });
@@ -115,6 +106,6 @@ test('a canceled install ends a release lookup that waits for the registry', asy
     using _registry = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(cancelWhileWaiting, { preconnect: fetch.preconnect }),
     );
-    const output = 'npm error notarget No matching version found for eslint@10.13.0.';
+    const output = 'npm error notarget No matching version found for eslint@99.0.0.';
     expect(await captureRejection(explainReleaseAgeHold(install, output, [ESLINT_RELEASE]))).toBe(cancel);
 });

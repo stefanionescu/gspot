@@ -13,99 +13,14 @@ import { readTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
 import workspacePackage from '#root-package' with { type: 'json' };
 import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
-import { NEXT_MESSAGES } from '#tests/config/setup/configurations.ts';
 import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
-import { STRICT_COMPILER_OPTIONS } from '#tests/config/setup/languages.ts';
 
-const NEXT_PACKAGE = {
-    name: 'example',
-    version: '1.0.0',
-    description: 'A test Next.js app for the tests.',
-    private: true,
-    type: 'module',
-    scripts: {
-        build: 'next build --webpack',
-    },
-    dependencies: {
-        'next-intl': '4.3.9',
-    },
-} as const;
-
-const NEXT_CONFIG_SOURCE = `// The framework configuration.
-const config = { reactStrictMode: true };
-
-export default config;
-`;
-
-const NEXT_PAGE = `// The home page.
-
-/**
-Renders the home page.
-@returns text for the application entry route
-*/
-export default function Page(): string {
-    return "home";
-}
-`;
-
-const NEXT_LAYOUT = `// The root layout.
-import type { ReactNode } from 'react';
-
-/**
-Wraps every page.
-@param props content to place inside the document body
-@param props.children route content to render inside the body
-@returns the HTML wrapper shared by every route
-*/
-export default function Layout({ children }: Readonly<{ children: ReactNode }>): ReactNode {
-    return (
-        <html lang="en">
-            <body>{children}</body>
-        </html>
-    );
-}
-`;
-
-const NEXTJS_SANDBOX = {
-    configurations: ['nextjs', 'translations'],
-    json: {
-        'tsconfig.json': {
-            compilerOptions: {
-                ...STRICT_COMPILER_OPTIONS,
-                module: 'ESNext',
-                moduleResolution: 'Bundler',
-                jsx: 'react-jsx',
-                lib: ['DOM', 'DOM.Iterable', 'ES2022'],
-                noEmit: true,
-                plugins: [{ name: 'next' }],
-            },
-            include: ['app'],
-        },
-    },
-    without: ['css'],
-    files: {
-        '.gitignore': `node_modules
-.next
-`,
-        'next.config.mjs': NEXT_CONFIG_SOURCE,
-        'app/page.tsx': NEXT_PAGE,
-        'app/layout.tsx': NEXT_LAYOUT,
-        ...NEXT_MESSAGES,
-    },
-} as const;
-
-const REFERENCE_PROJECT_FILES = {
-    'compiler-ref/tsconfig.json':
-        '{"compilerOptions":{"composite":true,"strict":true,"types":[],"outDir":"./dist"},"files":["source.ts"]}\n',
-    'compiler-ref/source.ts': 'export const value: number = "wrong";\n',
-} as const;
-
-const REFERENCED_PROJECT_FINDING = {
-    file: 'compiler-ref/source.ts',
-    rule: 'TS2322',
-    line: 1,
-    column: 14,
-} as const;
+import {
+    NEXT_PACKAGE,
+    NEXTJS_SANDBOX,
+    REFERENCE_PROJECT_FILES,
+    REFERENCED_PROJECT_FINDING,
+} from '#tests/config/integration/sites.ts';
 
 const npmPins = listPackagePins(readConfigurations().values().toArray()).npm;
 

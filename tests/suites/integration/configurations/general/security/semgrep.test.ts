@@ -11,29 +11,11 @@ import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { changeSandbox, applyGeneratedFiles, buildSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 
-const REPOSITORY_RULE = `rules:
-    - id: test-no-double
-      pattern: double(...)
-      message: The test rule of the repository fires here.
-      languages: [typescript]
-      severity: ERROR
-`;
-
-const REPOSITORY_BASH_RULE = `rules:
-    - id: test-no-eval
-      pattern: eval ...
-      message: The test rule of the repository fires here.
-      languages: [bash]
-      severity: ERROR
-`;
-
-const MALFORMED_SEMGREP_RESULTS = [
-    {
-        check: 'security/semgrep',
-        status: 'failed',
-        findings: [{ file: 'scripts/café build.sh', line: 1, column: 1, rule: 'parse-error' }],
-    },
-] as const;
+import {
+    REPOSITORY_RULE,
+    REPOSITORY_BASH_RULE,
+    MALFORMED_SEMGREP_RESULTS,
+} from '#tests/config/integration/security.ts';
 
 async function applyStagedSandboxChanges(sandbox: Sandbox, changes: SandboxChanges): Promise<AsyncDisposable> {
     await using resources = new AsyncDisposableStack();

@@ -5,8 +5,8 @@ import type { GitFile } from '#cli/types/repository.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { symlink, readFile, writeFile } from 'node:fs/promises';
 import { UNREADABLE_HISTORY_MESSAGE } from '#cli/config/repository/revisions.ts';
-import { commitAll, runGitStep, stageUnmergedFile } from '#tests/setup/system/git.ts';
 import { createGitSandbox, prepareNestedRepository } from '#tests/setup/sandboxes/repositories.ts';
+import { commitAll, runGitStep, readHeadCommit, stageUnmergedFile } from '#tests/setup/system/git.ts';
 
 import {
     INDEX_PATH,
@@ -65,7 +65,7 @@ test('a revision lists the entries of its tree, with SHA-1 and SHA-256 hashes', 
                 path,
             ]);
         runGitStep(sandbox.path, ['commit', '--quiet', '--message', 'init']);
-        const head = runGitStep(sandbox.path, ['rev-parse', 'HEAD']);
+        const head = readHeadCommit(sandbox.path);
         expect(hash).toHaveLength(hashLength);
         expect(await listRevisionFiles(sandbox.path, { kind: 'commit', hash: head })).toStrictEqual(entries);
     }

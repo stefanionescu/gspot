@@ -8,11 +8,7 @@ import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { FAILED_DOCTOR_OUTPUT } from '#tests/config/configurations/framework/expo.ts';
-
-const APP_FOLDERS = ['apps/first', 'apps/second'] as const;
-
-const EXPO_PACKAGE_JSON = '{"private":true,"dependencies":{"expo":"54.0.0"}}\n';
+import { APP_FOLDERS, EXPO_PACKAGE_JSON, FAILED_DOCTOR_OUTPUT } from '#tests/config/configurations/framework/expo.ts';
 
 async function prepareExpoApps(
     result: Partial<SpawnResult>,

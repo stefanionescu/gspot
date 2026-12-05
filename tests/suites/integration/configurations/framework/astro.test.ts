@@ -6,18 +6,9 @@ import { runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
 import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
 import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { ASTRO_PAGE, ASTRO_PAGE_PATH } from '#tests/config/integration/components.ts';
 import { ANSWER_MODULE, COMPONENT_TSCONFIG } from '#tests/config/integration/general.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
-
-const ASTRO_PAGE = `---
-const title: string = 'Home';
----
-
-<h1>{title}</h1>
-<img src="logo.png" alt="The logo" />
-`;
-
-const ASTRO_PAGE_PATH = 'src/pages/index.astro';
 
 const installedSandbox = shareInstalledSandbox({
     configurations: ['typescript', 'astro', 'format'],

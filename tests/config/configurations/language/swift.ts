@@ -198,3 +198,6 @@ export const ANALYZER_EXIT_CASES = [
     { buildCode: 7, analyzerCode: 0, stage: 'build' },
     { buildCode: 0, analyzerCode: 7, stage: 'swiftlint' },
 ] as const;
+
+// xcode destination
+export const SIMULATOR_DESTINATION = 'generic/platform=iOS Simulator';

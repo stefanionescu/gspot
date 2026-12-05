@@ -38,6 +38,23 @@ export const BUN_PROJECT_FILES = {
     }),
 } as const;
 
+// generator outputs
+export const BINARY_OUTPUT_HEX = '00ff8047454e455241544544';
+export const CLOUDFLARE_ENV_SOURCE = 'interface CloudflareEnv {}\n';
+export const DATABASE_SCHEMAS = ['public', 'private', 'audit'] as const;
+export const GENERATOR_CASES = [
+    { configuration: 'drizzle', check: 'drizzle/stale-migrations', output: 'migrations/0000_initial.sql', tables: '' },
+    {
+        configuration: 'supabase',
+        check: 'supabase/stale-types',
+        output: 'database.ts',
+        tables: '[supabase]\ntypes_file = "database.ts"\n',
+    },
+] as const;
+export const PROJECT_NOTES = 'Keep project notes\n';
+export const SUPABASE_TYPES_OUTPUT = 'export type Database = { public: { Tables: {} } };\n';
+export const UNTRACKED_NOTES = 'Keep untracked notes\n';
+
 // gitattributes
 export const LINGUIST_GENERATED_PATTERN = 'emitted/** linguist-generated\n';
 

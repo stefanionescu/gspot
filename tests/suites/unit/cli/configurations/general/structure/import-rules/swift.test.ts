@@ -3,20 +3,8 @@ import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { GROUPED_PBXPROJ } from '#tests/config/setup/configurations.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { SWIFT_LAYER_RULES } from '#tests/config/configurations/general/structure/code.ts';
 import { NAMED_TARGET_SOURCE, NATIVE_TARGET_SOURCE } from '#tests/config/setup/languages.ts';
-
-const SWIFT_LAYER_RULES = `[[import_rule]]
-name = "core"
-paths = ["Core/**", "Package.swift"]
-
-[[import_rule]]
-name = "feature"
-paths = ["Feature/**"]
-
-[[import_rule]]
-name = "app"
-paths = ["App/**"]
-`;
 
 test('Swift imports follow the import rules through the SwiftPM targets, and a file outside every rule is reported', async () => {
     await using sandbox = await createGitSandbox({

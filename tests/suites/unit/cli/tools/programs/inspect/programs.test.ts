@@ -1,11 +1,10 @@
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
-import { getTool } from '#cli/manifests/tools.ts';
 import { testdir, createFileTree } from 'testdirs';
 import type { Tool } from '#cli/types/manifests.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
+import { getShippedTool } from '#cli/manifests/read.ts';
 import { packageJsonSchema } from '#cli/schemas/parsers.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
@@ -40,7 +39,7 @@ test('tool inspection finds the project compiler, and the repository compiler fr
     const snapshot = join(sandbox.path, 'snapshot');
     await linkTypescript(join(work, GSPOT_PATHS.nodeModules));
     await linkTypescript(join(work, 'node_modules'));
-    const compiler = getTool(readConfigurations().values(), 'tsc');
+    const compiler = getShippedTool('tsc');
     const projectPath = join(work, 'node_modules/typescript/package.json');
     const project = parseJsonFile(projectPath, await readFile(projectPath, 'utf8'), packageJsonSchema);
     expect(await inspectTool(buildToolSearch(work), compiler)).toMatchObject({
@@ -57,7 +56,7 @@ test('tool inspection finds the project compiler, and the repository compiler fr
 
 test('a mise-pinned program in the repository node_modules or .venv is missing and does not run', async () => {
     await using sandbox = await testdir();
-    const tool = getTool(readConfigurations().values(), 'gitleaks');
+    const tool = getShippedTool('gitleaks');
     const version = ['--line', tool.version!];
     await writeProgramCommand(
         sandbox.path,
@@ -83,7 +82,7 @@ test('a program on PATH wins over an unrelated mise shim', async () => {
     const active = join(sandbox.path, 'active', isWindows ? 'tsc.cmd' : 'tsc');
     using _environment = overrideEnvironment({ MISE_DATA_DIR: join(sandbox.path, 'mise') });
     using _which = fakeExecutableLookup(active);
-    const inspection = await inspectTool(buildToolSearch(sandbox.path), getTool(readConfigurations().values(), 'tsc'));
+    const inspection = await inspectTool(buildToolSearch(sandbox.path), getShippedTool('tsc'));
     expect(inspection.state).toBe('system');
     expect(inspection.path).toBe(active);
 });
@@ -203,7 +202,7 @@ test('a missing managed program names mise being absent from PATH instead of cla
 });
 
 test('a project tool names the install command of its package manager, or the missing install', async () => {
-    const tool = getTool(readConfigurations().values(), 'vitest');
+    const tool = getShippedTool('vitest');
     using _which = fakeExecutableLookup(null);
     await using sandbox = await testdir(PROJECT_TOOL_HELP.files);
     const helps = await Promise.all(
@@ -217,7 +216,7 @@ test('a project tool names the install command of its package manager, or the mi
 });
 
 test('a project tool names the package manager of the tracked lockfile in a nested project', async () => {
-    const tool = getTool(readConfigurations().values(), 'vitest');
+    const tool = getShippedTool('vitest');
     using _which = fakeExecutableLookup(null);
     await using sandbox = await createGitSandbox(NESTED_LOCKFILE_HELP.files, { commit: true });
     const repository = await readTestRepository(sandbox.path);

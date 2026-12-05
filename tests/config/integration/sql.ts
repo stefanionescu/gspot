@@ -136,3 +136,87 @@ FOR EACH ROW
 WHEN (OLD.id IS DISTINCT FROM new.id)
 EXECUTE FUNCTION app.touch();
 `;
+
+// sqlfluff
+export const SQL_FUNCTION_SOURCE = `CREATE FUNCTION get_user_name() RETURNS TEXT AS $$ SELECT 'Alex'; $$ LANGUAGE sql;
+SELECT get_user_name();
+`;
+export const SQL_SANDBOX = {
+    configurations: ['sql'],
+    files: {},
+} as const;
+export const SQLFLUFF_DIALECT_SETTINGS = {
+    tables: `[sql]
+dialect = "postgres"
+[[scope]]
+path = "warehouse"
+[scope.sql]
+dialect = "duckdb"
+[[scope]]
+path = "warehouse/child"
+`,
+} as const;
+
+// squawk migrations
+export const SQUAWK_CHILD_MIGRATION_PATH = 'transactional/child/supabase/migrations/0001_initial.sql';
+export const SQUAWK_ROOT_MIGRATION_PATH = 'supabase/migrations/0001_initial.sql';
+export const SQUAWK_SCOPE_SETTINGS = `[postgres]
+assume_in_transaction = false
+[[scope]]
+path = "transactional"
+
+[scope.postgres]
+assume_in_transaction = true
+[[scope]]
+path = "transactional/child"
+
+`;
+export const UNWRAPPED_MIGRATION_SQL = `SET lock_timeout = '5s';
+SET statement_timeout = '30s';
+ALTER TABLE public.teams ADD COLUMN size BIGINT;
+`;
+
+// supabase
+export const SUPABASE_CASES = [
+    {
+        check: 'supabase/deno-lint',
+        files: {
+            'supabase/functions/greet/index.ts': 'var greeting = "hello";\nDeno.serve(() => new Response(greeting));\n',
+        },
+        expected: { file: 'supabase/functions/greet/index.ts', rule: 'no-var', line: 1 },
+        corrected: {
+            files: {
+                'supabase/functions/greet/index.ts':
+                    'const greeting = "hello";\nDeno.serve(() => new Response(greeting));\n',
+            },
+        },
+    },
+    {
+        check: 'supabase/deno-check',
+        files: {
+            'supabase/functions/greet/index.ts':
+                'const count: number = "one";\nDeno.serve(() => new Response(String(count)));\n',
+        },
+        expected: { file: 'supabase/functions/greet/index.ts', rule: 'type-error', line: 1 },
+        corrected: {
+            files: {
+                'supabase/functions/greet/index.ts':
+                    'const count: number = 1;\nDeno.serve(() => new Response(String(count)));\n',
+            },
+        },
+    },
+] as const;
+export const SUPABASE_SANDBOX = {
+    install: false,
+    configurations: ['supabase'],
+
+    without: ['typescript'],
+    files: {
+        'supabase/config.toml': `project_id = "example"
+
+[functions.greet]
+verify_jwt = true
+`,
+        'supabase/functions/greet/index.ts': 'Deno.serve(() => new Response("hello"));\n',
+    },
+} as const;

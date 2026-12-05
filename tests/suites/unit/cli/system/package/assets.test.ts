@@ -3,13 +3,13 @@ import { test, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
 import { BASH_MANIFEST } from '#tests/config/system.ts';
 import { cp, symlink, readFile } from 'node:fs/promises';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { runBlockingCommand } from '#tests/setup/system/processes.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 
 const PACKAGE_FOLDER = 'workspace % café';
 
 async function writePackageFolder(folder: string): Promise<string> {
-    const root = join(import.meta.dir, '../../../../../..');
     await createFileTree(folder, {
         [`${PACKAGE_FOLDER}/tsconfig.json`]: JSON.stringify({
             compilerOptions: {
@@ -20,7 +20,7 @@ async function writePackageFolder(folder: string): Promise<string> {
             },
         }),
         [`${PACKAGE_FOLDER}/packages/cli/package.json`]: await readFile(
-            join(root, 'packages/cli/package.json'),
+            join(REPOSITORY_ROOT, 'packages/cli/package.json'),
             'utf8',
         ),
         [`${PACKAGE_FOLDER}/packages/cli/src/configurations/language/bash/manifest.toml`]: BASH_MANIFEST,
@@ -34,12 +34,16 @@ async function writePackageFolder(folder: string): Promise<string> {
     const cwd = join(folder, PACKAGE_FOLDER);
     const [, program = ''] = buildProgramCommand('processes/assets');
     await cp(program, join(cwd, 'assets.ts'));
-    await cp(join(root, 'packages/cli/src'), join(cwd, 'packages/cli/src'), {
+    await cp(join(REPOSITORY_ROOT, 'packages/cli/src'), join(cwd, 'packages/cli/src'), {
         recursive: true,
-        filter: (source) => !source.startsWith(join(root, 'packages/cli/src/configurations')),
+        filter: (source) => !source.startsWith(join(REPOSITORY_ROOT, 'packages/cli/src/configurations')),
     });
-    await symlink(join(root, 'packages/cli/node_modules'), join(cwd, 'packages/cli/node_modules'), 'junction');
-    await symlink(join(root, 'node_modules'), join(cwd, 'node_modules'), 'junction');
+    await symlink(
+        join(REPOSITORY_ROOT, 'packages/cli/node_modules'),
+        join(cwd, 'packages/cli/node_modules'),
+        'junction',
+    );
+    await symlink(join(REPOSITORY_ROOT, 'node_modules'), join(cwd, 'node_modules'), 'junction');
     return cwd;
 }
 

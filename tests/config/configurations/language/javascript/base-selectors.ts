@@ -1,5 +1,5 @@
 // selector planning
-const MODULE_PACKAGE = '{"private":true,"type":"module"}\n';
+export const MODULE_PACKAGE = '{"private":true,"type":"module"}\n';
 export const STANDALONE_BLOCK_FILES = {
     'package.json': MODULE_PACKAGE,
     'source.js': `export const first = 1;

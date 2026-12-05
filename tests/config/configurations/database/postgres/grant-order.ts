@@ -1,4 +1,4 @@
-import { BANNER_LINE } from '#tests/config/configurations/database/postgres/migration-samples.ts';
+import { BANNER_LINE } from '#tests/config/setup/languages.ts';
 
 const GRANTS_BANNER = `${BANNER_LINE}
 -- Grants

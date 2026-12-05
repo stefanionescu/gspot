@@ -4,10 +4,7 @@ import { DOCKER_DAEMON_NOTE } from '#cli/config/engine.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { prepareSupabaseStaleTypes } from '#tests/setup/cli/supabase.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-
-const DATABASE_SCHEMAS = ['public', 'private', 'audit'] as const;
-
-const SUPABASE_TYPES_OUTPUT = 'export type Database = { public: { Tables: {} } };\n';
+import { DATABASE_SCHEMAS, SUPABASE_TYPES_OUTPUT } from '#tests/config/configurations/shared.ts';
 
 test('Supabase passes every configured schema as its own --schema in a scope', async () => {
     const scope = 'apps/api';

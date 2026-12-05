@@ -1,9 +1,8 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { pathToFileURL } from 'node:url';
-import { getTool } from '#cli/manifests/tools.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
+import { getShippedTool } from '#cli/manifests/read.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { toolModules } from '#tests/setup/sandboxes/node-modules.ts';
@@ -13,7 +12,7 @@ import { PURGECSS_STYLE_CASES } from '#tests/config/configurations/framework/sit
 import { buildProgramCommand, writeProgramCommand } from '#tests/setup/system/programs.ts';
 
 test.each([...PURGECSS_STYLE_CASES])('site/purgecss checks $name', async ({ source, css, expected }) => {
-    const { version } = getTool(readConfigurations().values(), 'purgecss');
+    const { version } = getShippedTool('purgecss');
     const library = pathToFileURL(join(toolModules, 'purgecss/lib/purgecss.esm.js')).href;
     const buildCommand = buildProgramCommand(
         'fakes/site-build',

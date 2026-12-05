@@ -1,10 +1,9 @@
 import { test, expect } from 'bun:test';
 import type { Config } from 'stylelint';
 import type stylelintModule from 'stylelint';
-import { getTool } from '#cli/manifests/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
+import { getShippedTool } from '#cli/manifests/read.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { toolModules } from '#tests/setup/sandboxes/node-modules.ts';
@@ -21,7 +20,7 @@ test('level basic turns off each Stylelint rule that only level all runs', async
             'site.css': '',
         }),
     ) as { rules: Record<string, unknown> };
-    const levelOff = getTool(readConfigurations().values(), 'stylelint').off?.basic ?? [];
+    const levelOff = getShippedTool('stylelint').off?.basic ?? [];
     expect(levelOff.map((rule) => [rule, config.rules[rule]])).toStrictEqual(levelOff.map((rule) => [rule, null]));
 });
 

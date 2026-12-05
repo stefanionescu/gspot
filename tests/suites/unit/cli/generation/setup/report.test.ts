@@ -3,13 +3,7 @@ import { DOCS_PATHS } from '#cli/config/manifests.ts';
 import { planSandboxInit } from '#tests/setup/cli/init.ts';
 import { formatInitPlan } from '#cli/generation/setup/report.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-
-const WORKSPACE_PYTHON_FILES = {
-    'package.json': '{"private":true,"workspaces":["service"]}',
-    'source.ts': 'export {};\n',
-    'service/package.json': '{"private":true}',
-    'service/main.py': 'value = 1\n',
-} as const;
+import { WORKSPACE_PYTHON_FILES } from '#tests/config/generation/setup.ts';
 
 test('the init plan prints each scope, folds the always-selected configurations, names the CI page, and shows gspot.toml', async () => {
     await using sandbox = await createGitSandbox({ ...WORKSPACE_PYTHON_FILES, 'AGENTS.md': '# Agents\n' });

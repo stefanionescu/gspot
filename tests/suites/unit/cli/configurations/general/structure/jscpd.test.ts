@@ -13,15 +13,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-
-const JSCPD_SCOPE_FINDINGS = [
-    {
-        file: 'scripts/café.sh',
-        line: 3,
-        rule: 'clone',
-        message: '30 lines repeat scripts/original.sh:7.',
-    },
-] as const;
+import { JSCPD_SCOPE_FINDINGS } from '#tests/config/configurations/general/structure/code.ts';
 
 async function prepareDuplicationSandbox(resources: AsyncDisposableStack): Promise<string> {
     const folder = resources.use(await createGitSandbox({}));

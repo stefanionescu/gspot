@@ -2,35 +2,7 @@ import { test, expect } from 'bun:test';
 import { findValueAt } from '#cli/system/tables.ts';
 import { planSandboxInit } from '#tests/setup/cli/init.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-
-const IMPORT_STYLE_CASES = [
-    {
-        name: 'a tsconfig that imports .ts files by name',
-        files: {
-            'package.json': '{"private":true,"type":"module"}',
-            'tsconfig.json': '{"compilerOptions":{"allowImportingTsExtensions":true,"noEmit":true}}',
-            'src/entry.ts': 'export const value = 1;\n',
-        },
-        expected: 'ts',
-    },
-    {
-        name: 'an esbuild bundle',
-        files: {
-            'package.json': '{"private":true,"type":"module","devDependencies":{"esbuild":"0.25.0"}}',
-            'src/entry.ts': 'export const value = 1;\n',
-        },
-        expected: 'extensionless',
-    },
-    {
-        name: 'a Node.js package',
-        files: {
-            'package.json': '{"private":true,"type":"module"}',
-            'tsconfig.json': '{"compilerOptions":{"module":"NodeNext","moduleResolution":"NodeNext"}}',
-            'src/entry.ts': 'export const value = 1;\n',
-        },
-        expected: undefined,
-    },
-] as const;
+import { IMPORT_STYLE_CASES } from '#tests/config/configurations/language/javascript/plugins.ts';
 
 test.each([...IMPORT_STYLE_CASES])('init writes the import style of $name', async ({ files, expected }) => {
     await using sandbox = await createGitSandbox(files);

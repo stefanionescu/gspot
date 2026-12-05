@@ -12,9 +12,7 @@ import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runCheckCode, buildCheckSession } from '#cli/engine/run/checks.ts';
-import { COVERAGE_PROJECT_FILES } from '#tests/config/configurations/language/python.ts';
-
-const COVERAGE_FLAG = '--cov-config=';
+import { COVERAGE_FLAG, COVERAGE_PROJECT_FILES } from '#tests/config/configurations/language/python.ts';
 
 async function runPytest(root: string): Promise<{ result: CheckResult; commands: string[][] }> {
     await applyGeneratedFiles(root);

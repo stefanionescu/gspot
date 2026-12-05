@@ -18,11 +18,10 @@ import {
     commitMembersMigration,
 } from '#tests/setup/sandboxes/repositories.ts';
 import {
+    NAME_COLUMN_SQL,
     CHILD_SCOPE_MIGRATIONS,
     CHILD_SCOPE_MIGRATION_PATH,
 } from '#tests/config/configurations/database/postgres/migrations.ts';
-
-const NAME_COLUMN_SQL = 'ALTER TABLE teams ADD COLUMN name text;\n';
 
 test.each([
     { change: 'edit', apply: (path: string) => writeFile(path, TEAMS_TABLE_SQL + NAME_COLUMN_SQL) },

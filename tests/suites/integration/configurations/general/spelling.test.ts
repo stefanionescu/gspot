@@ -5,37 +5,14 @@ import { isWindows } from '#tests/setup/system/platform.ts';
 import { TYPO } from '#tests/config/setup/configurations.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
-import { BASE_INSTALLED_FILES } from '#tests/config/integration/general.ts';
 import { spawnCheck, spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { changeSandbox, buildSandboxChanges, writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 
-const SPELLING_IGNORE_CASES = [
-    {
-        patterns: ['nested/src/**'],
-        expected: ['nested/bad.txt', 'nested/child/bad.txt', 'nested/child/src/bad.txt', 'nested/trc/bad.txt'],
-    },
-    { patterns: ['*.txt', '!**/keep.txt'], expected: ['nested/src/keep.txt'] },
-] as const;
-
-const SPELLING_SANDBOX = {
-    install: false,
-    configurations: ['spelling'],
-    level: 'all',
-    files: BASE_INSTALLED_FILES,
-} as const;
-
-const SPELLING_LOCALE_SETTINGS = {
-    level: 'all',
-    tables: `[spelling]
-locale = "en-us"
-[[scope]]
-path = "british"
-[scope.spelling]
-locale = "en-gb"
-[[scope]]
-path = "british/child"
-`,
-} as const;
+import {
+    SPELLING_SANDBOX,
+    SPELLING_IGNORE_CASES,
+    SPELLING_LOCALE_SETTINGS,
+} from '#tests/config/integration/general.ts';
 
 const installedSandbox = shareInstalledSandbox(SPELLING_SANDBOX);
 

@@ -2,11 +2,10 @@ import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
-import { getTool } from '#cli/manifests/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
+import { getShippedTool } from '#cli/manifests/read.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
@@ -21,11 +20,10 @@ import { readCallRecords, writeProgramCommand } from '#tests/setup/system/progra
 
 import {
     ACTIONLINT_EXITS,
+    ACTIONLINT_TOOLS,
     WORKFLOW_TEXT_CASES,
     WORKFLOW_SHAPE_CASES,
 } from '#tests/config/configurations/infrastructure/github-actions.ts';
-
-const ACTIONLINT_TOOLS = ['actionlint', 'shellcheck'];
 
 test('actionlint copies root actions and unchanged actions outside .github with workflow replacements', async () => {
     const setupAction = 'name: Setup\nruns:\n  using: composite\n  steps:\n    - shell: bash\n      run: echo safe\n';
@@ -74,7 +72,7 @@ test.each([...ACTIONLINT_EXITS])(
         const record = join(sandbox.path, 'workspace.txt');
         const executable = join(sandbox.path, 'actionlint');
         const workflow = CALLER_WORKFLOW;
-        const { version } = getTool(readConfigurations().values(), 'actionlint');
+        const { version } = getShippedTool('actionlint');
         await createFileTree(sandbox.path, {
             'gspot.toml': buildSandboxSettings(['github-actions']),
             '.github/workflows/caller.yml': workflow,

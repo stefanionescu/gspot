@@ -1,13 +1,12 @@
 import { test, expect } from 'bun:test';
 import { join, dirname } from 'node:path';
 import { parse } from '@decimalturn/toml-patch';
-import { getTool } from '#cli/manifests/tools.ts';
 import { UV_PROGRAM } from '#cli/config/system.ts';
 import { testdir, createFileTree } from 'testdirs';
+import { getShippedTool } from '#cli/manifests/read.ts';
 import { hasToolBuild } from '#tests/setup/cli/tools.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
 import { runtimePinsSchema } from '#tests/schemas/setup.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
@@ -29,7 +28,7 @@ async function runQuickstart(tutorial: typeof PYTHON_TUTORIAL | typeof SWIFT_TUT
     };
     const pins = await readFile(join(REPOSITORY_ROOT, MISE_CONFIG_FILE), 'utf8');
     const runtimePins = runtimePinsSchema.parse(parse(pins)).tools;
-    const uvPin = String(getTool(readConfigurations().values(), UV_PROGRAM).version);
+    const uvPin = String(getShippedTool(UV_PROGRAM).version);
     for (const command of [
         ['mise', 'use', `node@${runtimePins.node}`, `uv@${uvPin}`, `npm:@gspothq/cli@${cliPackage.version}`],
         ...tutorial.projectCommands,

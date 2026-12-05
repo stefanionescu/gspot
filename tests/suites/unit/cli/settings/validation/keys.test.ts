@@ -9,7 +9,12 @@ import { getSettingValue } from '#cli/settings/values/inherit.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { buildSandboxSettings, validateSettingsText } from '#tests/setup/cli/settings.ts';
-import { INVALID_MARKDOWNLINT_NAMES, SCOPE_CONFIGURATION_SETTINGS } from '#tests/config/settings/validation/keys.ts';
+
+import {
+    CONFLICT_MESSAGE,
+    INVALID_MARKDOWNLINT_NAMES,
+    SCOPE_CONFIGURATION_SETTINGS,
+} from '#tests/config/settings/validation/keys.ts';
 
 const sqlConfiguration = readConfigurations().get('sql') as Configuration;
 
@@ -17,9 +22,6 @@ const conflictingSettings: AvailableSettings = buildAvailableSettings(
     [sqlConfiguration, { ...sqlConfiguration, name: 'alternate-sql', defaults: { 'sql.dialect': 'postgres' } }],
     'basic',
 );
-
-const CONFLICT_MESSAGE =
-    'The configurations sql and alternate-sql set sql.dialect to different values. Set it yourself in gspot.toml to decide.';
 
 test.each(INVALID_MARKDOWNLINT_NAMES)('markdownlint refuses $name at its rule key', ({ name, value }) => {
     expect(

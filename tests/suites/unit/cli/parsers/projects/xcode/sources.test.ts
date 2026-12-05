@@ -5,7 +5,7 @@ import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { GROUPED_PBXPROJ } from '#tests/config/setup/configurations.ts';
 import { parseProjectSources } from '#cli/parsers/projects/xcode/sources.ts';
 import { NAMED_TARGET_SOURCE, NATIVE_TARGET_SOURCE } from '#tests/config/setup/languages.ts';
-import { PROJECT_SYNTAX_CASES, FIRST_GROUP_SWIFT_PATH } from '#tests/config/parsers/formats.ts';
+import { PROJECT_SYNTAX_CASES, FIRST_GROUP_SWIFT_PATH } from '#tests/config/parsers/projects.ts';
 
 test('the project folder offset and source roots apply separately', () => {
     const cache = createRunCache(process.cwd());

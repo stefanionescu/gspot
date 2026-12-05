@@ -18,12 +18,7 @@ import { GSPOT_PATHS, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { buildReportingCheck, buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { runGspot, spawnGspot, runGspotStep, parseCheckReport } from '#tests/setup/cli/commands.ts';
-
-const UNQUOTED_FINDING_PREFIX = '  scripts/b.sh:2:6  SC2086  ';
-
-const UNQUOTED_SCRIPT = '#!/usr/bin/env bash\necho $1\n';
-
-const HOOKS_OFF_SETTINGS = '[hooks]\nenabled = false\n';
+import { UNQUOTED_SCRIPT, HOOKS_OFF_SETTINGS, UNQUOTED_FINDING_PREFIX } from '#tests/config/integration/languages.ts';
 
 async function assertCloneHooks(source: string, environment: Record<string, string>): Promise<void> {
     await using cloneRoot = await createGitSandbox({});

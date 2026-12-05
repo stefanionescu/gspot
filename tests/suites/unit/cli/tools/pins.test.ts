@@ -1,13 +1,12 @@
 import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
-import { getTool } from '#cli/manifests/tools.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { findPackagePin } from '#cli/tools/pins.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import { getShippedTool } from '#cli/manifests/read.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
 import { packageJsonSchema } from '#cli/schemas/parsers.ts';
 import { buildProgramPin } from '#tests/setup/cli/tools.ts';
 import { buildToolProjects } from '#cli/tools/project-files.ts';
@@ -60,6 +59,6 @@ test('Next ESLint plugin keeps its shipped pin when two folders declare differen
     runGitStep(join(sandbox.path, 'project'), ['init', '--quiet']);
     const session = await openSession(join(sandbox.path, 'project'));
     expect(readToolDependencies(session)?.['@next/eslint-plugin-next']).toBe(
-        getTool(readConfigurations().values(), '@next/eslint-plugin-next').version,
+        getShippedTool('@next/eslint-plugin-next').version,
     );
 });

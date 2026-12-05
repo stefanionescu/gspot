@@ -16,27 +16,12 @@ import {
     NODE_SCRIPT_RULES,
     NODE_SCRIPT_TABLES,
     NESTED_ESLINT_RULES,
+    NESTED_ESLINT_PATHS,
+    NESTED_ESLINT_FILES,
+    WILDCARD_ESLINT_FILES,
     EXTENSIONLESS_SCRIPT_CASES,
     EXTENSIONLESS_SCRIPT_RULES,
 } from '#tests/config/configurations/language/javascript/eslint-files.ts';
-
-const NESTED_ESLINT_FILES = {
-    'package.json': '{"private":true,"type":"module"}\n',
-    'app/package.json':
-        '{"name":"nested-app","version":"0.0.0-test","type":"module","devDependencies":{"zod":"0.0.0-test"}}\n',
-    'app/spec/read.js':
-        'import { z } from "zod";\nexport function read(value) { return z.string().parse(value); }\nconsole.log("test");\n',
-    'app/scripts/build.js': 'console.log("script");\nprocess.exit(0);\n',
-    'app/.mise/tasks/build.js': 'console.log("task");\nprocess.exit(0);\n',
-    'app/source.js': 'console.log("source");\nprocess.exit(0);\n',
-} as const;
-
-const NESTED_ESLINT_PATHS = [
-    'app/spec/read.js',
-    'app/scripts/build.js',
-    'app/.mise/tasks/build.js',
-    'app/source.js',
-] as const;
 
 function buildExpectedFindings(cases: readonly ScriptFindingCase[]): LintFinding[] {
     return cases
@@ -67,14 +52,6 @@ test("a child scope's test_files and script_files get the test and script rule b
         { file: 'app/source.js', rule: 'n/no-process-exit', line: 2 },
     ]);
 });
-
-const WILDCARD_ESLINT_FILES = {
-    'package.json': '{"private":true,"type":"module"}\n',
-    'app/read.js': 'console.log("test");\n',
-    'app/build.js': 'console.log("script");\n',
-    'sibling/read.js': 'console.log("source");\n',
-    'sibling/build.js': 'console.log("source");\n',
-} as const;
 
 test('a child scope wildcard exempts its tests and scripts without exempting sibling code', async () => {
     await using sandbox = await testdir({

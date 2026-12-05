@@ -7,6 +7,7 @@ export const ACTIONLINT_EXITS = [
     },
     { code: 3, status: 'error', findings: [] },
 ] as const;
+export const ACTIONLINT_TOOLS = ['actionlint', 'shellcheck'];
 const CALLED_WORKFLOW = '.github/workflows/called.yml';
 const CALLED_WORKFLOW_REFERENCES = [
     [`$/${CALLED_WORKFLOW}`, `./${CALLED_WORKFLOW}`],

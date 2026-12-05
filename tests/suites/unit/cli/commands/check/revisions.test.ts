@@ -7,11 +7,11 @@ import { isWindows } from '#tests/setup/system/platform.ts';
 import { MILLISECONDS_PER_SECOND } from '#cli/config/system.ts';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { buildSpawnEnvironment } from '#cli/system/environment.ts';
-import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import type { PausedGit, ProcessOutput } from '#tests/types/setup.ts';
 import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { SIGNAL_EXITS, AUTHORED_SCRIPT } from '#tests/config/commands/check.ts';
+import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
 import { buildProgramCommand, writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { SIGNAL_MARKER_OPTION, CHILD_TIMEOUT_SECONDS } from '#tests/config/setup/programs.ts';
 import { waitForExit, waitForFile, captureChild, limitCommand } from '#tests/setup/system/processes.ts';
@@ -109,11 +109,10 @@ test.skipIf(isWindows)(
             'source.sh': 'echo first\n',
         });
 
-        commitAll(sandbox.path);
-        const first = runGitStep(sandbox.path, ['rev-parse', 'HEAD']);
+        const first = commitAll(sandbox.path);
         await writeFile(join(sandbox.path, 'source.sh'), 'echo second\n');
         runGitStep(sandbox.path, ['commit', '-qam', 'feat: second']);
-        const second = runGitStep(sandbox.path, ['rev-parse', 'HEAD']);
+        const second = readHeadCommit(sandbox.path);
         await writeFile(join(sandbox.path, 'source.sh'), 'echo edited\n');
         const marker = join(sandbox.path, 'started.json');
         await using binaries = await testdir();

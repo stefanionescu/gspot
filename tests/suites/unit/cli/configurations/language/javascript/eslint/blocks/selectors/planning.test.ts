@@ -6,7 +6,11 @@ import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 import { STANDALONE_BLOCK_FILES } from '#tests/config/configurations/language/javascript/base-selectors.ts';
 
 import {
+    SELECTOR_FILES,
+    JWT_SCOPE_FILES,
+    EXPRESS_SCOPE_FILES,
     EXPRESS_SCOPE_SETTINGS,
+    UNCHECKED_ROUTER_FILES,
     SUPABASE_FOLDER_SETTINGS,
 } from '#tests/config/configurations/language/javascript/selectors.ts';
 
@@ -45,18 +49,6 @@ test.each([...LEVELS])(
         ]);
     },
 );
-
-const SELECTOR_FILES = {
-    'native/App.jsx':
-        'const list = <FlatList data={items} />;\nconst scroll = <ScrollView>{items.map(renderItem)}</ScrollView>;\n',
-    'forms/Fields.jsx': `const checkbox = <input type="checkbox" value="a" {...register("choice")} />;
-const radio = <input type="radio" value="a" {...register("choice")} />;
-const text = <input type="text" value="a" {...register("choice")} />;
-const memberCheckbox = <input type="checkbox" value="a" {...form.register("choice")} />;
-const memberRadio = <input type="radio" value="a" {...form.register("choice")} />;
-const memberText = <input type="text" value="a" {...form.register("choice")} />;
-`,
-} as const;
 
 test('form validation and list security run at level basic', async () => {
     await using sandbox = await testdir({
@@ -104,20 +96,6 @@ test('the next-intl import bans apply only in a project that declares next-intl'
     expect(await listFindings({})).toStrictEqual([]);
 });
 
-const JWT_SCOPE_FILES = {
-    'package.json': '{"private":true}',
-    'source.js': 'jwt.decode(token);\n',
-    'jwt/package.json': '{"private":true,"dependencies":{"jsonwebtoken":"9.0.2"}}',
-    'jwt/source.js': `jwt.verify(token, key);
-jwt.verify(token, key, { algorithms: ["RS256"] });
-jwt.verify(token, key, { issuer });
-jwt.decode(token);
-`,
-    'jwt/child/source.js': 'jwt.decode(token);\n',
-    'other/package.json': '{"private":true}',
-    'other/source.js': 'jwt.decode(token);\n',
-} as const;
-
 test('the JWT selectors run only where the nearest package.json names jsonwebtoken', async () => {
     await using sandbox = await testdir({
         'gspot.toml': buildSandboxSettings(['javascript'], {
@@ -138,14 +116,6 @@ test('the JWT selectors run only where the nearest package.json names jsonwebtok
         ...[1, 3, 4].map((line) => ({ file: 'jwt/source.js', line, rule: 'gspot/restricted-syntax' })),
     ]);
 });
-
-const EXPRESS_SCOPE_FILES = {
-    'app/package.json': '{"name":"security-app","private":true,"dependencies":{"express":"0.0.0-test"}}',
-    'source.js': 'db.query(`SELECT * FROM users WHERE id = ${req.body.id}`);\n',
-    'app/source.js': 'db.query(`SELECT * FROM users WHERE id = ${req.body.id}`);\n',
-    'app/child/source.js': 'db.query(`SELECT * FROM users WHERE id = ${req.body.id}`);\n',
-    'sibling/source.js': 'db.query(`SELECT * FROM users WHERE id = ${req.body.id}`);\n',
-} as const;
 
 test('the Express selectors stay within the scopes that inherit Express', async () => {
     await using sandbox = await testdir({
@@ -184,14 +154,6 @@ test('a selector that a folder setting limits reads the folder of its scope', as
         await listLintFindings(eslint, sandbox.path, Object.keys(SUPABASE_FOLDER_FILES), ['gspot/restricted-syntax']),
     ).toStrictEqual([{ file: 'api/edge/cors.js', line: 1, rule: 'gspot/restricted-syntax' }]);
 });
-
-const UNCHECKED_ROUTER_FILES: string[] = [
-    'routers/default.ts',
-    'inherited/routers/action.ts',
-    'outside/action.ts',
-    'child/custom/action.ts',
-    'plain/routers/action.ts',
-];
 
 test('tRPC procedures need an input schema in router role files of each scope at basic', async () => {
     await using sandbox = await testdir();

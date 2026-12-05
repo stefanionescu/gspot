@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { readFile, writeFile } from 'node:fs/promises';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
-import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
+import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
 import { testdir, createFileTree, type DirectoryJSON, type TestdirResult } from 'testdirs';
 import { buildSandboxSettings, BASH_SYNTAX_PUSH_CHECK } from '#tests/setup/cli/settings.ts';
 
@@ -18,7 +18,7 @@ import {
 
 export async function readPushWorkingTree(root: string): Promise<{ head: string; settings: string; changed: string }> {
     return {
-        head: runGitStep(root, ['rev-parse', 'HEAD']),
+        head: readHeadCommit(root),
         settings: await readFile(join(root, SETTINGS_FILE), 'utf8'),
         changed: await readFile(join(root, 'changed.sh'), 'utf8'),
     };

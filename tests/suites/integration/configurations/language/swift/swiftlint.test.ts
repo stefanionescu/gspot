@@ -21,22 +21,14 @@ import {
     PARSER_SOURCE,
     SWIFT_SANDBOX,
     XCTEST_SCOPES,
+    BRANCHING_SOURCE,
+    LONG_LINE_REASON,
+    PARAMETER_LIMITS,
+    COMPLEXITY_LEVELS,
     CORRECTED_PARSER_SOURCE,
     SWIFTLINT_FILE_LENGTH_CASE,
     SWIFTLINT_PARAMETER_LIMIT_CASE,
 } from '#tests/config/integration/swift.ts';
-
-const BRANCHING_SOURCE = `/// Counts the matches of a sample value.
-public func matches(_ value: Int) -> Int {
-    var total = 0
-    if value == 1 { total += 1 }
-    if value == 2 { total += 1 }
-    if value == 3 { total += 1 }
-    return total
-}
-`;
-
-const REASON = 'The generated parser keeps its long lines.';
 
 const installedSandbox = shareInstalledSandbox(SWIFT_SANDBOX);
 
@@ -160,15 +152,6 @@ test.skipIf(!hasToolBuild('swiftlint'))(
     },
 );
 
-const PARAMETER_LIMITS = [
-    {
-        limit: 7,
-        code: SWIFTLINT_PARAMETER_LIMIT_CASE.failureStatus,
-        findings: [SWIFTLINT_PARAMETER_LIMIT_CASE.finding],
-    },
-    { limit: 8, code: 0, findings: [] },
-] as const;
-
 test.skipIf(!hasToolBuild('swiftlint')).each([...PARAMETER_LIMITS])(
     'SwiftLint with max_function_parameters $limit reports a function of eight parameters only past the limit',
     async ({ limit, code, findings: expected }) => {
@@ -222,14 +205,6 @@ test.skipIf(!hasToolBuild('swiftlint')).each([...SWIFTLINT_FILE_LENGTH_CASE.limi
     },
 );
 
-const COMPLEXITY_LEVELS = [
-    {
-        level: 'all',
-        findings: [{ line: 2, reason: 'Function should have complexity 2 or less; currently complexity is 3' }],
-    },
-    { level: 'basic', findings: [] },
-] as const;
-
 test.skipIf(!hasToolBuild('swiftlint')).each([...COMPLEXITY_LEVELS])(
     'SwiftLint at level $level takes every generated rule name, and level all applies the complexity limit',
     async ({ level, findings: expected }) => {
@@ -270,7 +245,7 @@ test.skipIf(!hasToolBuild('swiftlint'))(
             '--rule',
             'no_such_rule',
             '--reason',
-            REASON,
+            LONG_LINE_REASON,
             '--json',
         ]);
         expect(refused.code).toBe(2);
@@ -281,10 +256,12 @@ test.skipIf(!hasToolBuild('swiftlint'))(
             '--rule',
             'line_length',
             '--reason',
-            REASON,
+            LONG_LINE_REASON,
         ]);
         expect(ignored.code, ignored.stdout + ignored.stderr).toBe(0);
         const settings = parse(await readFile(join(root, 'gspot.toml'), 'utf8')) as { ignore?: unknown };
-        expect(settings.ignore).toStrictEqual([{ check: 'swift/swiftlint', rule: 'line_length', reason: REASON }]);
+        expect(settings.ignore).toStrictEqual([
+            { check: 'swift/swiftlint', rule: 'line_length', reason: LONG_LINE_REASON },
+        ]);
     },
 );

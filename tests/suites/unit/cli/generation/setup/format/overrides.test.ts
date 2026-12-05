@@ -5,11 +5,7 @@ import { parseSettings } from '#cli/settings/parse.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
 import { planSandboxInit } from '#tests/setup/cli/init.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-
-const PRETTIER_FORMAT_OPTIONS = {
-    quotes: 'double',
-    override: [{ paths: ['**/*.ts', 'src/**/*.css'], indent_width: 2, print_width: 100 }],
-} as const;
+import { PRETTIER_FORMAT_OPTIONS } from '#tests/config/generation/setup.ts';
 
 test('init keeps the format overrides of a scope', async () => {
     await using sandbox = await createGitSandbox({

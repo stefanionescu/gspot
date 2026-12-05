@@ -7,13 +7,8 @@ import {
     QUOTED_TRAP_CALLS,
     MKTEMP_CLEANUP_CASES,
     FORWARDING_CALL_CASES,
+    CONTINUED_TRAP_SOURCE,
 } from '#tests/config/parsers/code/bash.ts';
-
-const CONTINUED_TRAP_SOURCE = String.raw`tmp=$(mktemp -d)
-trap "\
-rm -rf -- \"\$tmp\"; \
-false || :" EXIT
-`;
 
 test('comment masking keeps quoted hashes and line numbers and drops blank lines', async () => {
     const parsed = await parseBashScript('\n# note\necho "a # b" # c\n  ');

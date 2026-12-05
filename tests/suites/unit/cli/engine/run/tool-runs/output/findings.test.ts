@@ -2,14 +2,12 @@ import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { pathToFileURL } from 'node:url';
 import { join, resolve } from 'node:path';
-import { getTool } from '#cli/manifests/tools.ts';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import { listChecksById } from '#cli/manifests/checks.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
 import { buildCheckSession } from '#cli/engine/run/checks.ts';
 import { getShippedCheck } from '#tests/setup/cli/manifests.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -18,8 +16,18 @@ import { SWIFT_VALUE_SOURCE } from '#tests/config/setup/languages.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { getShippedTool, readConfigurations } from '#cli/manifests/read.ts';
 import { buildCheckResult, parseCommandFindings } from '#cli/engine/run/tool-runs/output.ts';
-import { BASE_CHECK, LOCATED_CHECK, FILE_LINE_PATTERN, REGEX_OUTPUT_CASES } from '#tests/config/engine/run.ts';
+
+import {
+    BASE_CHECK,
+    LOCATED_CHECK,
+    BANNER_FINDING,
+    LOCATED_FINDING,
+    JSON_FILE_OUTPUT,
+    FILE_LINE_PATTERN,
+    REGEX_OUTPUT_CASES,
+} from '#tests/config/engine/run.ts';
 
 function buildLinkReport(line: string): string[] {
     return buildProgramCommand('fakes/tool', '--line', 'Errors in guide.md', '--line', line, '--exit', '2', '{files}');
@@ -38,7 +46,7 @@ test('the javascript crash pattern does not match a module error word inside a f
     await using sandbox = await testdir({ [path]: 'const message = "ERR_MODULE_NOT_FOUND";\n' });
     const planned = {
         check: getShippedCheck('javascript/eslint'),
-        tool: getTool(readConfigurations().values(), 'eslint'),
+        tool: getShippedTool('eslint'),
     };
     const stdout = JSON.stringify([
         {
@@ -184,26 +192,20 @@ test('a finding in a folder outside the scope keeps its repository path when the
     expect(checked.findings.map(({ file }) => file)).toStrictEqual(['lib/x.ts', 'app/src/a.swift']);
 });
 
-const BANNER = { check: BASE_CHECK.id, file: '', message: 'Banner', fixable: false };
-
-const LOCATED = { ...BANNER, file: 'source.ts', message: 'A defect.' };
-
-const FILE_OUTPUT = { format: 'json' as const, fields: { file: 'file', message: 'message' } };
-
 test.each([
     {
         name: 'a shipped check whose format names no file keeps a line of a passing run',
         planned: listChecksById(readConfigurations().values()).get('docker/compose')!,
         failed: false,
-        findings: [BANNER],
+        findings: [BANNER_FINDING],
         status: 'failed',
-        kept: [BANNER],
+        kept: [BANNER_FINDING],
     },
     {
         name: 'a command check whose format names no file drops a line of a passing run',
         planned: { check: BASE_CHECK },
         failed: false,
-        findings: [BANNER],
+        findings: [BANNER_FINDING],
         status: 'passed',
         kept: [],
     },
@@ -211,17 +213,17 @@ test.each([
         name: 'a failed run keeps a line that names no file',
         planned: { check: BASE_CHECK },
         failed: true,
-        findings: [BANNER],
+        findings: [BANNER_FINDING],
         status: 'failed',
-        kept: [BANNER],
+        kept: [BANNER_FINDING],
     },
     {
         name: 'a passing run of a format that names files drops a line with neither a file nor a line number',
-        planned: { check: { ...BASE_CHECK, output: FILE_OUTPUT } },
+        planned: { check: { ...BASE_CHECK, output: JSON_FILE_OUTPUT } },
         failed: false,
-        findings: [LOCATED, BANNER],
+        findings: [LOCATED_FINDING, BANNER_FINDING],
         status: 'failed',
-        kept: [LOCATED],
+        kept: [LOCATED_FINDING],
     },
 ])('$name', ({ planned, failed, findings, status, kept }) => {
     const result = buildCheckResult(planned, {

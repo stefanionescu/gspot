@@ -2,20 +2,7 @@ import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
-
-const ZUSTAND_FILES = {
-    'package.json': '{"name":"restricted-imports","private":true,"type":"module","dependencies":{"zustand":"5.0.8"}}',
-    'src/widget.js': `import { create } from "zustand";
-import { readFile } from "node:fs";
-import { createStore } from "zustand/vanilla";
-export const widget = create(() => ({ readFile, value: createStore(() => ({})) }));
-`,
-    'src/store.js': `import { create } from "zustand";
-import { readFile } from "node:fs";
-import { createStore } from "zustand/vanilla";
-export const store = create(() => ({ readFile, value: createStore(() => ({})) }));
-`,
-} as const;
+import { ZUSTAND_FILES } from '#tests/config/configurations/library/zustand.ts';
 
 test('at basic, Zustand store files keep your import restrictions and other files get the Zustand restriction', async () => {
     await using sandbox = await testdir({

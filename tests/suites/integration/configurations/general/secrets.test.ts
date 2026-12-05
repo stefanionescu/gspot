@@ -7,7 +7,6 @@ import type { CheckResult } from '#cli/types/engine.ts';
 import { writeFile, appendFile } from 'node:fs/promises';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import { assertCheckSample } from '#tests/setup/cli/samples.ts';
-import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import type { GitleaksHistory } from '#tests/types/integration.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
@@ -15,6 +14,7 @@ import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { IGNORE_FILE_FINDING } from '#tests/config/setup/configurations.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
+import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
 
 import {
     API_TOKEN,
@@ -32,16 +32,11 @@ import {
 async function prepareHistory(root: string): Promise<GitleaksHistory> {
     await applyGeneratedFiles(root);
     await createFileTree(root, FIXED_SECRET_FILES);
-    commitAll(root);
-    const base = runGitStep(root, ['rev-parse', 'HEAD']);
+    const base = commitAll(root);
     await createFileTree(root, SECRET_FILES);
-    runGitStep(root, ['add', '-A']);
-    runGitStep(root, ['commit', '-qm', 'feat: settings']);
-    const leaked = runGitStep(root, ['rev-parse', 'HEAD']);
+    const leaked = commitAll(root, 'feat: settings');
     await createFileTree(root, FIXED_SECRET_FILES);
-    runGitStep(root, ['add', '-A']);
-    runGitStep(root, ['commit', '-qm', 'fix: remove settings']);
-    const removed = runGitStep(root, ['rev-parse', 'HEAD']);
+    const removed = commitAll(root, 'fix: remove settings');
     return { base, leaked, removed };
 }
 
@@ -172,7 +167,7 @@ test('secrets/gitleaks-pushed drops a finding only when an ignore names its exac
     await writeFile(join(sandbox.path, 'gspot.toml'), settings + stringify({ ignore: [identityIgnore] }));
     runGitStep(sandbox.path, ['add', 'gspot.toml']);
     runGitStep(sandbox.path, ['commit', '-qm', 'docs: review historical token']);
-    const reviewedRevision = runGitStep(sandbox.path, ['rev-parse', 'HEAD']);
+    const reviewedRevision = readHeadCommit(sandbox.path);
     const reviewed = await spawnGspot(
         sandbox.path,
         command,
@@ -203,7 +198,7 @@ test('secrets/gitleaks-pushed drops a finding only when an ignore names its exac
     );
     runGitStep(sandbox.path, ['add', 'gspot.toml']);
     runGitStep(sandbox.path, ['commit', '-qm', 'docs: review other historical token']);
-    const acceptedRevision = runGitStep(sandbox.path, ['rev-parse', 'HEAD']);
+    const acceptedRevision = readHeadCommit(sandbox.path);
     const accepted = await spawnGspot(
         sandbox.path,
         command,

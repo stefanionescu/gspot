@@ -6,9 +6,10 @@ import { findPackagePin } from '#cli/tools/pins.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import { getShippedTool } from '#cli/manifests/read.ts';
 import * as locate from '#cli/tools/programs/locate.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
+import { listDistinctTools } from '#cli/manifests/tools.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { doctorOutputSchema } from '#tests/schemas/setup.ts';
 import { join, dirname, extname, delimiter } from 'node:path';
@@ -16,7 +17,6 @@ import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { MISE_INSTALL_URL } from '#cli/config/tools/programs.ts';
 import { APP_PYPROJECT } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { getTool, listDistinctTools } from '#cli/manifests/tools.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
@@ -35,7 +35,7 @@ test.each(['ok', 'newer', 'outdated'] as const)(
     'doctor exit code follows the library state %s: an outdated tool exits 1',
     async (state) => {
         await using sandbox = await createGitSandbox({});
-        const pin = getTool(readConfigurations().values(), 'eslint-plugin-zod');
+        const pin = getShippedTool('eslint-plugin-zod');
         const versions = { ok: pin.version!, newer: semver.inc(pin.version!, 'major')!, outdated: '0.0.0' };
         const version = versions[state];
         await createFileTree(sandbox.path, {
@@ -100,7 +100,7 @@ test('doctor lists a tool once when two scopes find the same install', async () 
             kind: 'package',
             state: 'missing',
             help: 'Run gspot install.',
-            want: getTool(readConfigurations().values(), 'eslint-plugin-zod').version!,
+            want: getShippedTool('eslint-plugin-zod').version!,
         },
     ]);
 });
@@ -161,7 +161,7 @@ test('a missing pinned program reports the version it wants', async () => {
     const result = await runGspot(sandbox.path, ['doctor', '--json']);
     expect(result.code).toBe(1);
     const report = doctorOutputSchema.parse(JSON.parse(result.stdout));
-    const prettier = String(getTool(readConfigurations().values(), 'prettier').version);
+    const prettier = String(getShippedTool('prettier').version);
     expect(report.tools).toContainEqual({
         name: 'prettier',
         kind: 'program',

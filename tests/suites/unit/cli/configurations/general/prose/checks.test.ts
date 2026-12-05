@@ -12,22 +12,14 @@ import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { SCHEDULE_RELEASE_MARKDOWN } from '#tests/config/configurations/general/prose.ts';
 import { EMPTY_VALE_INI, VALE_INSTALLED_FILES } from '#tests/config/setup/configurations.ts';
 import { getBuiltInCheck, runSandboxCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
 
-const VALE_ALERT = {
-    Line: 1,
-    Span: [3, 5],
-    Check: 'gspot.Example',
-    Message: 'Use a concrete example.',
-} as const;
-
-const VALE_SANDBOX_FILES = {
-    ...VALE_INSTALLED_FILES,
-    [GSPOT_PATHS.valeConfig]: EMPTY_VALE_INI,
-    'example.md': '# Documentation\n',
-};
+import {
+    VALE_ALERT,
+    VALE_SANDBOX_FILES,
+    SCHEDULE_RELEASE_MARKDOWN,
+} from '#tests/config/configurations/general/prose.ts';
 
 async function openValeSandbox(resources: AsyncDisposableStack) {
     const settings = buildSandboxSettings(['prose', 'markdown'], { level: 'all' });

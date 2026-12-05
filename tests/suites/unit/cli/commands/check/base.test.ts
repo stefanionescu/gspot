@@ -49,8 +49,7 @@ test('an absent full base hash in a shallow clone checks every file, names the b
     const source = join(sandbox.path, 'source');
     await prepareChangedRepository(source, { 'api/source.txt': 'before' });
     runGitStep(source, ['init', '-b', 'main']);
-    commitAll(source);
-    const base = runGitStep(source, ['rev-parse', 'HEAD']);
+    const base = commitAll(source);
     await writeFile(join(source, 'api/source.txt'), 'after');
     commitAll(source);
     runGitStep(sandbox.path, ['clone', '--depth=1', pathToFileURL(source).href, 'checkout']);

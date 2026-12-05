@@ -4,56 +4,14 @@ import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { TRACKED_SOURCE } from '#tests/config/repository/files.ts';
 import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
 import { readTestRepository } from '#tests/setup/cli/repository.ts';
-import { IGNORED_LOCKFILE } from '#tests/config/repository/projects.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { detectPackageManager, buildFrozenInstallCommand } from '#cli/repository/projects/package-manager.ts';
 
-const PACKAGE_MANAGER_PIN_CASES = [
-    [
-        'a packageManager with a hash suffix',
-        { 'package.json': '{"packageManager":"pnpm@9.1.0+sha512.0a1b2c"}' },
-        'pnpm@9.1.0',
-    ],
-    [
-        'an exact devEngines version',
-        { 'package.json': '{"devEngines":{"packageManager":{"name":"yarn","version":"4.2.0"}}}' },
-        'yarn@4.2.0',
-    ],
-    [
-        'an explicit manager before a competing lockfile and devEngines declaration',
-        {
-            'package.json':
-                '{"packageManager":"npm@10.9.0","devEngines":{"packageManager":{"name":"yarn","version":"4.2.0"}}}',
-            'pnpm-lock.yaml': "lockfileVersion: '9.0'\n",
-        },
-        'npm@10.9.0',
-    ],
-    [
-        'the first devEngines manager in a list',
-        {
-            'package.json':
-                '{"devEngines":{"packageManager":[{"name":"yarn","version":"4.2.0"},{"name":"npm","version":"10.9.0"}]}}',
-        },
-        'yarn@4.2.0',
-    ],
-] as const;
-
-const REFUSED_PACKAGE_MANAGER_PINS = [
-    {
-        written: '^9.1.0',
-        field: 'devEngines.packageManager',
-        packageJson: '{"devEngines":{"packageManager":{"name":"pnpm","version":"^9.1.0"}}}',
-    },
-    { written: 'pnpm@^9.1.0', field: 'packageManager', packageJson: '{"packageManager":"pnpm@^9.1.0"}' },
-    { written: 'pnpm', field: 'packageManager', packageJson: '{"packageManager":"pnpm"}' },
-    { written: 'cnpm@9.0.0', field: 'packageManager', packageJson: '{"packageManager":"cnpm@9.0.0"}' },
-    { written: 'pnpm@9.0.0@x', field: 'packageManager', packageJson: '{"packageManager":"pnpm@9.0.0@x"}' },
-    {
-        written: '9.0.0',
-        field: 'devEngines.packageManager',
-        packageJson: '{"devEngines":{"packageManager":{"name":"cnpm","version":"9.0.0"}}}',
-    },
-] as const;
+import {
+    IGNORED_LOCKFILE,
+    PACKAGE_MANAGER_PIN_CASES,
+    REFUSED_PACKAGE_MANAGER_PINS,
+} from '#tests/config/repository/projects.ts';
 
 test.each([...PACKAGE_MANAGER_PIN_CASES])(
     '%s names the package manager and its version',

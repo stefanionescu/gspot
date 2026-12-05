@@ -14,6 +14,7 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { fakeToolExecutables, buildPythonToolFiles, buildVenvExecutablePath } from '#tests/setup/cli/tools.ts';
 
 import {
+    GOOGLE_RETURNS_SOURCE,
     NUMPY_DOCSTRING_MODULE,
     GOOGLE_DOCSTRING_MODULE,
     PYDOCLINT_PROJECT_CASES,
@@ -67,9 +68,6 @@ test.each([
     const index = commandArguments.indexOf('--skip-checking-short-docstrings');
     expect(index === -1 ? [] : commandArguments.slice(index, index + 2)).toStrictEqual([...checked]);
 });
-
-const GOOGLE_RETURNS_SOURCE =
-    'def read_value() -> int:\n    """Read the value.\n\n    Returns:\n        The value.\n    """\n    return 1\n';
 
 test.each([
     { name: 'only a Google Returns section', source: GOOGLE_RETURNS_SOURCE, setting: undefined, expected: 'google' },

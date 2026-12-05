@@ -10,6 +10,7 @@ import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 import { setRuntime } from '#cli/configurations/language/javascript/files/eslint-functions.ts';
+import { CONFIGURATION_RULE_OPTIONS } from '#tests/config/configurations/language/javascript/overrides.ts';
 
 test('a runtime that the globals package does not name stops the config', () => {
     expect(() => setRuntime({}, { node: {}, browser: {} }, 'nodejs', 'module')).toThrow(/\bnodejs\b/u);
@@ -74,16 +75,6 @@ test('all applies your rule options except in script and test files', async () =
     expect(script.rules['n/no-process-exit']![0]).toBe(0);
     expect(testFile.rules['n/no-unpublished-import']![0]).toBe(0);
 });
-
-const CONFIGURATION_RULE_OPTIONS = {
-    tables: '[tools.eslint.rules]\n"@typescript-eslint/no-floating-promises" = [{ ignoreVoid = true }]\n',
-    files: {
-        'package.json': '{"private":true,"type":"module"}\n',
-        'tsconfig.json':
-            '{"compilerOptions":{"strict":true,"target":"ES2022","module":"NodeNext","moduleResolution":"NodeNext","types":[]},"include":["source.ts"]}\n',
-        'source.ts': 'void Promise.resolve();\nPromise.resolve();\n',
-    },
-} as const;
 
 test('your options for a rule that a configuration adds, such as @typescript-eslint/no-floating-promises, reach the ESLint file at level all', async () => {
     await using sandbox = await createGitSandbox({

@@ -1,10 +1,38 @@
-import { STRICT_COMPILER_OPTIONS } from '#tests/config/setup/languages.ts';
 import { IGNORE_FILE_FINDING } from '#tests/config/setup/configurations.ts';
+import { BANNER_LINE, STRICT_COMPILER_OPTIONS } from '#tests/config/setup/languages.ts';
+
+// commit messages
+export const COMMIT_MESSAGES = [
+    { message: 'fix(Core): repair the parser', rule: undefined },
+    { message: 'fix: repair the parser', rule: undefined },
+    { message: 'feat(Core)!: drop the parser option', rule: undefined },
+    { message: 'fix(core): repair the parser', rule: 'scope-enum' },
+] as const;
+export const UNTYPED_MESSAGE_RULES = ['type-empty', 'subject-empty', 'subject-full-stop'] as const;
 
 // dependencies
 export const SYNCPACK_PACKAGE_FILES = {
     'package.json': '{"name":"root","private":true,"dependencies":{"shared-library":"1.0.0"}}\n',
     'packages/app/package.json': '{"name":"app","private":true,"dependencies":{"shared-library":"2.0.0"}}\n',
+} as const;
+
+// docs links
+export const LINK_PAGE = `<!doctype html>
+<html lang="en"><head><title>Setup</title></head><body><h1 id="setup">Setup</h1><p>Current setup.</p></body></html>
+`;
+export const LINK_SCOPE_TABLES = `[docs]
+allowed_urls = { value = ["/root-only$"], reason = "The root guide describes an unavailable endpoint." }
+[[scope]]
+path = "app"
+configurations = []
+[scope.docs]
+allowed_urls = { value = ["/child-only$"], reason = "The child guide describes an unavailable endpoint." }
+`;
+export const ROOT_LINK_FILES = {
+    'root.md': '# Links\n\nRead [the setup guide](/guides/setup.md#setup).\n',
+    'guides/setup.md': '# Setup\n',
+    'guides/shop.mdx': '# Shop\n\n<a href={link}>Open the shop</a>\n',
+    'web/index.md': '# Shop\n\nRead [the install page](/start/install/).\n',
 } as const;
 
 // framework components
@@ -16,6 +44,22 @@ The fixed input shared by the component examples.
 export const answer = 42;
 `;
 export const COMPONENT_TSCONFIG = { compilerOptions: STRICT_COMPILER_OPTIONS, include: ['src'] } as const;
+
+// gspot suppressions
+export const VALE_SUPPRESSION_SETTINGS = `StylesPath = styles
+[formats]
+mdx = md
+[*]
+BasedOnStyles = Example
+`;
+export const VALE_SUPPRESSIONS = [
+    { source: '<!-- vale off -->', suppressed: true, directive: true },
+    { source: '<!-- vale Example.Concrete = NO -->', suppressed: true, directive: true },
+    { source: '<!-- vale on -->', suppressed: false, directive: true },
+    { source: '<!-- Example vale off -->', suppressed: false, directive: false },
+    { source: '`<!-- vale off -->`', suppressed: false, directive: false },
+    { source: '```markdown\n<!-- vale off -->\n```', suppressed: false, directive: false },
+] as const;
 
 // html email
 export const OUTLOOK_EMAIL_FILES = {
@@ -122,12 +166,12 @@ export const NPM_PROJECT_ROOT_PACKAGE = {
     workspaces: ['**'],
 } as const;
 export const NPM_REGISTRY_TOKEN = 'synthetic-package-install-token';
+export const PACKAGE_MANAGERS = ['npm', 'bun', 'pnpm'] as const;
 
 // postgres layout
-const LAYOUT_LINE = `-- ${'='.repeat(76)}`;
-export const LAYOUT_FIXED_SQL = `${LAYOUT_LINE}
+export const LAYOUT_FIXED_SQL = `${BANNER_LINE}
 -- Tables
-${LAYOUT_LINE}
+${BANNER_LINE}
 
 CREATE TABLE app.items (
     id BIGINT PRIMARY KEY,
@@ -137,26 +181,26 @@ CREATE TABLE app.items (
 );
 CREATE TABLE app.orders (id BIGINT PRIMARY KEY);
 
-${LAYOUT_LINE}
+${BANNER_LINE}
 -- Triggers
-${LAYOUT_LINE}
+${BANNER_LINE}
 
 CREATE TRIGGER trg_items_touch
 BEFORE UPDATE ON app.items
 FOR EACH ROW
 EXECUTE FUNCTION app.touch();
 
-${LAYOUT_LINE}
+${BANNER_LINE}
 -- Row Level Security
-${LAYOUT_LINE}
+${BANNER_LINE}
 
 CREATE POLICY reader_can_read_items ON app.items
 FOR SELECT TO reader
 USING (TRUE);
 
-${LAYOUT_LINE}
+${BANNER_LINE}
 -- Grants
-${LAYOUT_LINE}
+${BANNER_LINE}
 
 GRANT SELECT ON TABLE app.items TO reader;
 GRANT SELECT ON TABLE app.orders TO reader;
@@ -167,9 +211,9 @@ ON TABLE app.items TO editor_with_a_long_role_name_for_items;
 REVOKE ALL ON FUNCTION app.a() FROM public;
 REVOKE ALL ON FUNCTION app.longer_name() FROM public;
 
-${LAYOUT_LINE}
+${BANNER_LINE}
 -- Rows
-${LAYOUT_LINE}
+${BANNER_LINE}
 
 -- These rows seed the items that the tests read, and this comment runs past the comment width of one hundred and
 -- twenty.
@@ -178,9 +222,9 @@ VALUES
 (1, 'one', 10),
 (2, 'two', 20);
 `;
-export const LAYOUT_UNFIXED_SQL = `${LAYOUT_LINE}
+export const LAYOUT_UNFIXED_SQL = `${BANNER_LINE}
 -- Tables
-${LAYOUT_LINE}
+${BANNER_LINE}
 
 CREATE TABLE app.items (
     id BIGINT PRIMARY KEY,
@@ -193,30 +237,30 @@ CREATE TABLE app.items (
 );
 CREATE TABLE app.orders (id BIGINT PRIMARY KEY);
 
-${LAYOUT_LINE}
+${BANNER_LINE}
 -- Triggers
-${LAYOUT_LINE}
+${BANNER_LINE}
 
 CREATE TRIGGER trg_items_touch BEFORE UPDATE ON app.items FOR EACH ROW EXECUTE FUNCTION app.touch();
 
-${LAYOUT_LINE}
+${BANNER_LINE}
 -- Row Level Security
-${LAYOUT_LINE}
+${BANNER_LINE}
 
 CREATE POLICY reader_can_read_items ON app.items FOR SELECT TO reader USING (TRUE);
 
-${LAYOUT_LINE}
+${BANNER_LINE}
 -- Grants
-${LAYOUT_LINE}
+${BANNER_LINE}
 
 GRANT SELECT ON TABLE app.items, app.orders TO reader;
 GRANT INSERT (id, title, price, description), UPDATE (title, price, description), DELETE ON TABLE app.items TO editor_with_a_long_role_name_for_items;
 REVOKE ALL ON FUNCTION app.longer_name() FROM public;
 REVOKE ALL ON FUNCTION app.a() FROM public;
 
-${LAYOUT_LINE}
+${BANNER_LINE}
 -- Rows
-${LAYOUT_LINE}
+${BANNER_LINE}
 
 -- These rows seed the items that the tests read, and this comment runs past the comment width of one hundred and twenty.
 INSERT INTO app.items (id, title, price) VALUES (1, 'one', 10), (2, 'two', 20);
@@ -255,6 +299,33 @@ export const SECRET_FILES = {
 // security
 export const SEMGREP_SANDBOX = {
     configurations: ['python', 'security', 'fastapi'],
+    level: 'all',
+    files: BASE_INSTALLED_FILES,
+} as const;
+
+// spelling
+export const SPELLING_IGNORE_CASES = [
+    {
+        patterns: ['nested/src/**'],
+        expected: ['nested/bad.txt', 'nested/child/bad.txt', 'nested/child/src/bad.txt', 'nested/trc/bad.txt'],
+    },
+    { patterns: ['*.txt', '!**/keep.txt'], expected: ['nested/src/keep.txt'] },
+] as const;
+export const SPELLING_LOCALE_SETTINGS = {
+    level: 'all',
+    tables: `[spelling]
+locale = "en-us"
+[[scope]]
+path = "british"
+[scope.spelling]
+locale = "en-gb"
+[[scope]]
+path = "british/child"
+`,
+} as const;
+export const SPELLING_SANDBOX = {
+    install: false,
+    configurations: ['spelling'],
     level: 'all',
     files: BASE_INSTALLED_FILES,
 } as const;

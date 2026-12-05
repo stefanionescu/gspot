@@ -1,5 +1,4 @@
 import { MARKERS } from '#cli/config/parsers/formats.ts';
-import { GROUPED_PBXPROJ } from '#tests/config/setup/configurations.ts';
 
 // json edits
 export const JSON_KEY_REMOVAL = {
@@ -15,105 +14,6 @@ export const JSON_KEY_REMOVAL = {
 }
 `,
 } as const;
-
-// lockfiles
-export const LOCKED_VERSION_CASES = [
-    {
-        name: 'npm root',
-        file: 'package-lock.json',
-        folder: '',
-        text: '{"packages":{"":{"dependencies":{"react":"^18.3.0","react-dom":"18.3.1"}},"node_modules/react":{"version":"18.3.1"},"node_modules/react-dom":{"version":"18.3.1"},"node_modules/old-chart/node_modules/react":{"version":"17.0.2"}}}',
-    },
-    {
-        name: 'npm workspace',
-        file: 'package-lock.json',
-        folder: 'app',
-        text: '{"packages":{"":{"dependencies":{"react":"17.0.2"}},"app":{"dependencies":{"react":"^18.3.0","react-dom":"18.3.1"}},"node_modules/react":{"version":"17.0.2"},"app/node_modules/react":{"version":"18.3.1"},"node_modules/react-dom":{"version":"18.3.1"}}}',
-    },
-    {
-        name: 'Bun root',
-        file: 'bun.lock',
-        folder: '',
-        text: '{"workspaces":{"":{"dependencies":{"react":"^18.3.0","react-dom":"18.3.1"}}},"packages":{"react":["react@18.3.1"],"react-dom":["react-dom@18.3.1"],"old-chart/react":["react@17.0.2"]}}',
-    },
-    {
-        name: 'Bun workspace',
-        file: 'bun.lock',
-        folder: 'app',
-        text: '{"workspaces":{"":{"dependencies":{"react":"17.0.2"}},"app":{"name":"web","dependencies":{"react":"^18.3.0","react-dom":"18.3.1"}}},"packages":{"react":["react@17.0.2"],"web/react":["react@18.3.1"],"react-dom":["react-dom@18.3.1"]}}',
-    },
-    {
-        name: 'pnpm workspace',
-        file: 'pnpm-lock.yaml',
-        folder: 'app',
-        text: `importers:
-  .:
-    dependencies:
-      react: {specifier: 17.0.2, version: 17.0.2}
-  app:
-    dependencies:
-      react: {specifier: ^18.3.0, version: 18.3.1}
-    devDependencies:
-      react-dom: {specifier: 18.3.1, version: 18.3.1(react@18.3.1)}
-packages:
-  react@17.0.2: {}
-  react@18.3.1: {}
-  react-dom@18.3.1: {}
-`,
-    },
-    {
-        name: 'pnpm 12 lock of the package manager and the project',
-        file: 'pnpm-lock.yaml',
-        folder: '',
-        text: `---
-lockfileVersion: '9.0'
-importers:
-  .:
-    packageManagerDependencies:
-      pnpm: {specifier: 12.16.1, version: 12.16.1}
-packages:
-  pnpm@12.16.1: {}
----
-lockfileVersion: '9.0'
-importers:
-  .:
-    dependencies:
-      react: {specifier: ^18.3.0, version: 18.3.1}
-      react-dom: {specifier: 18.3.1, version: 18.3.1(react@18.3.1)}
-packages:
-  react@18.3.1: {}
-  react-dom@18.3.1: {}
-`,
-    },
-    {
-        name: 'Yarn classic',
-        file: 'yarn.lock',
-        folder: '',
-        text: `# yarn lockfile v1
-
-"react@^18.0.0", "react@^18.3.0":
-  version "18.3.1"
-"react@17.0.2":
-  version "17.0.2"
-"react-dom@18.3.1":
-  version "18.3.1"
-`,
-    },
-    {
-        name: 'Yarn Berry workspace',
-        file: 'yarn.lock',
-        folder: 'app',
-        text: `__metadata:
-  version: 8
-"react@npm:^18.0.0, react@npm:^18.3.0":
-  version: 18.3.1
-"react@npm:17.0.2":
-  version: 17.0.2
-"react-dom@npm:18.3.1":
-  version: 18.3.1
-`,
-    },
-] as const;
 
 // managed blocks
 export const BLOCK_FORMATS = [
@@ -148,70 +48,76 @@ body
     },
 ] as const;
 
-// project dependencies
-export const SWIFT_DEPENDENCY_CALLS = `import PackageDescription
-let package = Package(
-    dependencies: [
-        .package(url: "https://example.com/live.git", from: "1.0.0"),
-        /* .package(url: "https://example.com/removed.git", from: "1.0.0") */
-        .package(path: "../local")
-    ],
-    targets: [
-        .binaryTarget(name: "Vendor", url: "https://example.com/Vendor.xcframework.zip", checksum: "abc")
-    ]
-)
-let example = """
-.package(url: "https://example.com/documentation.git", from: "1.0.0")
-"""
-`;
-
-// swift packages
-export const INTERPOLATED_TARGET_PACKAGES = [
+// swift tags
+export const SWIFT_TAG_CASES = [
     {
-        argument: 'name',
-        path: 'Package.swift',
-        text: String.raw`// swift-tools-version:5.9
-import PackageDescription
-let suffix = "Pro"
-let package = Package(
-    name: "App",
-    targets: [
-        .target(name: "App\(suffix)"),
-        .target(name: "Core"),
-    ]
-)
-`,
-        files: ['Sources/App/View.swift', 'Sources/Core/Model.swift'],
-        names: ['Core'],
+        name: 'XCTest import',
+        path: 'Examples/Checks.swift',
+        source: 'import XCTest\n',
+        tag: 'swift-test',
+        tagged: true,
     },
     {
-        argument: 'path',
-        path: 'Package.swift',
-        text: String.raw`// swift-tools-version:5.9
-import PackageDescription
-let group = "Shared"
-let package = Package(
-    name: "App",
-    targets: [
-        .target(name: "Core", path: "Sources/\(group)/Core"),
-        .target(name: "Model"),
-    ]
-)
-`,
-        files: ['Sources/Core/Core.swift', 'Sources/Model/Model.swift'],
-        names: ['Model'],
+        name: 'qualified Testing attribute',
+        path: 'Examples/Checks.swift',
+        source: '@Testing.Test func checks() {}\n',
+        tag: 'swift-test',
+        tagged: true,
     },
-] as const;
-
-// xcode projects
-export const FIRST_GROUP_SWIFT_PATH = '/repo/First Group/Shared.swift';
-export const PROJECT_SYNTAX_CASES = [
-    { name: 'quoted keys', source: GROUPED_PBXPROJ.replace('rootObject = P;', '"rootObject" = P;') },
     {
-        name: 'comments inside arrays',
-        source: GROUPED_PBXPROJ.replace(
-            'files = (B1, B2,);',
-            'files = (B1, /* first source */ B2, // second source\n);',
-        ),
+        name: 'comment and string examples',
+        path: 'Examples/Checks.swift',
+        source: '// import Testing\nlet example = "@Test"\n',
+        tag: 'swift-test',
+        tagged: false,
+    },
+    {
+        name: 'TestingSupport import',
+        path: 'Examples/Checks.swift',
+        source: 'import TestingSupport\n',
+        tag: 'swift-test',
+        tagged: false,
+    },
+    {
+        name: 'an executable test target',
+        path: 'Package.swift',
+        source: 'import PackageDescription\nlet package = Package(name: "App", targets: [.testTarget(name: "Checks")])\n',
+        tag: 'swift-test-target',
+        tagged: true,
+    },
+    {
+        name: 'a comment and a string',
+        path: 'Package.swift',
+        source: '// .testTarget(name: "Checks")\nlet example = ".testTarget"\n',
+        tag: 'swift-test-target',
+        tagged: false,
+    },
+    {
+        name: 'SwiftUI import',
+        path: 'View.swift',
+        source: 'import SwiftUI\n',
+        tag: 'swift-import:SwiftUI',
+        tagged: true,
+    },
+    {
+        name: 'import of one UIKit class',
+        path: 'View.swift',
+        source: 'import class UIKit.UIView\n',
+        tag: 'swift-import:UIKit',
+        tagged: true,
+    },
+    {
+        name: 'UIKit import in a comment',
+        path: 'View.swift',
+        source: '// import UIKit\n',
+        tag: 'swift-import:UIKit',
+        tagged: false,
+    },
+    {
+        name: 'SwiftUI import in a string',
+        path: 'View.swift',
+        source: 'let text = "import SwiftUI"\n',
+        tag: 'swift-import:SwiftUI',
+        tagged: false,
     },
 ] as const;

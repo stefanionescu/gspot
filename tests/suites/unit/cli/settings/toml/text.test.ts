@@ -6,8 +6,8 @@ import { buildSettingsText } from '#cli/settings/toml/text.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { buildInitSettings } from '#cli/generation/setup/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { FIELD_COMMENT_CASES } from '#tests/config/settings/parse/text.ts';
 import { readRepository, listRepositoryFiles } from '#cli/repository/read.ts';
-import { FIELD_COMMENT_CASES } from '#tests/config/settings/parse/comments.ts';
 import { setKey, addScopeTable, buildEditedSettings } from '#cli/settings/toml/edit.ts';
 
 test.each([...FIELD_COMMENT_CASES])(

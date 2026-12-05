@@ -26,10 +26,14 @@ export function runGitStep(
     return result.stdout.trim();
 }
 
+export function readHeadCommit(cwd: string): string {
+    return runGitStep(cwd, ['rev-parse', 'HEAD']);
+}
+
 export function commitAll(cwd: string, message = 'init'): string {
     runGitStep(cwd, ['add', '-A']);
     runGitStep(cwd, ['commit', '-qm', message]);
-    return runGitStep(cwd, ['rev-parse', 'HEAD']);
+    return readHeadCommit(cwd);
 }
 
 /**

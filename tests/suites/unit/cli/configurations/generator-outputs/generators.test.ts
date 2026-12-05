@@ -12,20 +12,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runCheckCode, buildCheckSession } from '#cli/engine/run/checks.ts';
-
-const GENERATOR_CASES = [
-    { configuration: 'drizzle', check: 'drizzle/stale-migrations', output: 'migrations/0000_initial.sql', tables: '' },
-    {
-        configuration: 'supabase',
-        check: 'supabase/stale-types',
-        output: 'database.ts',
-        tables: '[supabase]\ntypes_file = "database.ts"\n',
-    },
-] as const;
-
-const PROJECT_NOTES = 'Keep project notes\n';
-
-const UNTRACKED_NOTES = 'Keep untracked notes\n';
+import { PROJECT_NOTES, GENERATOR_CASES, UNTRACKED_NOTES } from '#tests/config/configurations/shared.ts';
 
 async function prepareGeneratorCheck(root: string, scenario: (typeof GENERATOR_CASES)[number]) {
     await createFileTree(root, {

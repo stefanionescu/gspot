@@ -4,29 +4,12 @@ import { writeFile } from 'node:fs/promises';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
-import { PROSE_SANDBOX } from '#tests/config/integration/prose.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnCheck, listFindingRows } from '#tests/setup/cli/commands.ts';
-
-const PROSE_COMMENT_CASES = [
-    { name: 'a .mts file', extension: 'mts', marker: '//', code: 'const text = "delve";' },
-    { name: 'an extensionless script', extension: '', marker: '#', code: 'text = "delve"' },
-] as const;
-
-const CONCRETE_RULE = `extends: existence
-message: "Use inspect."
-level: error
-tokens: [delve]
-`;
+import { VALE_INI, PROSE_SANDBOX, CONCRETE_RULE, PROSE_COMMENT_CASES } from '#tests/config/integration/prose.ts';
 
 const EXAMPLE_STYLE_FOLDER = `${dirname(GSPOT_PATHS.valeConfig)}/styles/Example`;
-
-const VALE_INI = `StylesPath = styles
-MinAlertLevel = suggestion
-[*]
-BasedOnStyles = Example
-`;
 
 test('prose/vale reports a finding in a .sh file and passes after the fix', async () => {
     const sandbox = installedSandbox();

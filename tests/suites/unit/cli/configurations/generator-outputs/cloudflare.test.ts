@@ -8,8 +8,7 @@ import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-
-const CLOUDFLARE_ENV_SOURCE = 'interface CloudflareEnv {}\n';
+import { CLOUDFLARE_ENV_SOURCE } from '#tests/config/configurations/shared.ts';
 
 function fakeWranglerTypes(source: string) {
     return fakeCommands().mockImplementation(async (_commandArguments, options) => {

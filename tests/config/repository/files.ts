@@ -1,6 +1,101 @@
 import { SOURCE_KIND } from '#cli/config/repository/files.ts';
 import { GENERATED_HEADER_TEXT } from '#cli/config/generation/builders.ts';
 
+// configuration detection
+export const MKDOCS_CASES = [
+    {
+        name: 'admonitions in a nested mkdocs.yml',
+        path: 'docs/mkdocs.yml',
+        source: 'site_name: Example\nmarkdown_extensions:\n  - admonition\n  - toc:\n      permalink: true\n',
+        detected: true,
+    },
+    {
+        name: 'content tabs with options',
+        path: 'mkdocs.yaml',
+        source: 'markdown_extensions:\n  - pymdownx.tabbed:\n      alternate_style: true\n',
+        detected: true,
+    },
+    {
+        name: 'no indented extension',
+        path: 'mkdocs.yml',
+        source: 'markdown_extensions:\n  - toc\n  # - admonition\n',
+        detected: false,
+    },
+] as const;
+export const PRISMA_SCHEMA_CASES = [
+    {
+        name: 'Postgres provider',
+        path: 'prisma/schema.prisma',
+        source: `datasource db {
+  provider = "postgresql"
+}
+`,
+        detected: true,
+    },
+    {
+        name: 'SQLite provider',
+        path: 'prisma/schema.prisma',
+        source: `datasource db {
+  provider = "sqlite"
+}
+`,
+        detected: false,
+    },
+    {
+        name: 'a commented provider',
+        path: 'prisma/schema.prisma',
+        source: '// provider = "postgresql"\n',
+        detected: false,
+    },
+    { name: 'an unrelated text file', path: 'notes.txt', source: 'provider = "postgresql"\n', detected: false },
+] as const;
+export const RUNTIME_DETECTION_CASES = [
+    { name: 'node engine', runtime: 'node', package: { engines: { node: '>=1' } }, source: '', detected: true },
+    {
+        name: 'node script',
+        runtime: 'node',
+        package: { scripts: { start: 'node run entry.js' } },
+        source: '',
+        detected: true,
+    },
+    {
+        name: 'node shebang',
+        runtime: 'node',
+        package: {},
+        source: '#!/usr/bin/env node\nconsole.log(1);\n',
+        detected: true,
+    },
+    {
+        name: 'node quoted script text',
+        runtime: 'node',
+        package: { scripts: { start: 'echo "node entry.js"' } },
+        source: '',
+        detected: false,
+    },
+    {
+        name: 'node type dependency',
+        runtime: 'node',
+        package: { devDependencies: { '@types/node': '1.0.0' } },
+        source: '',
+        detected: false,
+    },
+    {
+        name: 'node tool-project manifest',
+        runtime: 'node',
+        package: {},
+        source: '',
+        toolProjectPackageJson: { engines: { node: '>=1' } },
+        detected: false,
+    },
+    {
+        name: 'JavaScript without a declared runtime',
+        runtime: 'node',
+        package: {},
+        source: 'console.log(1);\n',
+        detected: false,
+    },
+];
+
 // file classification
 export const GENERATED_PATH_CASES = [
     { configurations: ['nextjs', 'cloudflare'], tables: '', generated: ['next-env.d.ts', 'worker-configuration.d.ts'] },

@@ -2,8 +2,7 @@ import { test, expect } from 'bun:test';
 import { planSandboxInit } from '#tests/setup/cli/init.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { BUILD_SETTINGS_PBXPROJ } from '#tests/config/setup/configurations.ts';
-
-const SIMULATOR_DESTINATION = 'generic/platform=iOS Simulator';
+import { SIMULATOR_DESTINATION } from '#tests/config/configurations/language/swift.ts';
 
 test('init finds the Xcode project of the scope and picks the destination from its SDKROOT', async () => {
     const source = BUILD_SETTINGS_PBXPROJ.replace('SDKROOT=macosx', 'SDKROOT=iphoneos');

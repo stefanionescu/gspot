@@ -16,6 +16,13 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { toolModules, linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
 import { getManifestTarget, buildGeneratedFile } from '#tests/setup/cli/generated-files.ts';
 
+import {
+    KNIP_UNUSED_FILES,
+    KNIP_POINTER_FILES,
+    KNIP_COMPONENT_FILES,
+    KNIP_WORKSPACE_FILES,
+} from '#tests/config/configurations/language/javascript/checks.ts';
+
 /**
 Give the project a Knip that gspot accepts. gspot refuses a tool file that links out of the repository, so the package
 holds its own package.json and an entry file that loads the installed Knip.
@@ -43,35 +50,6 @@ async function listKnipFindings(root: string, rule: string): Promise<Array<{ fil
     const findings = await runSandboxCheck(root, 'javascript/knip');
     return findings.filter((finding) => finding.rule === rule).map(({ file }) => ({ file, rule }));
 }
-
-const KNIP_COMPONENT_FILES = {
-    'package.json':
-        '{"name":"native-project","private":true,"type":"module","workspaces":["child"],"dependencies":{"vue":"3.5.0","svelte":"5.57.0","astro":"7.3.2","@astrojs/mdx":"4.0.0"}}',
-    'main.js': 'export const used = 1;\n',
-    'native-tests/widget.js': 'export const widget = 1;\n',
-    'space name.jsx': 'export const unused = <div />;\n',
-    'unused.vue': '<template><div>Unused</div></template>\n',
-    'unused.svelte': '<div>Unused</div>\n',
-    'unused.astro': `---
-const unused = 1;
----
-<div />
-`,
-    'unused.mdx': '# Unused\n',
-    'child/package.json': '{"name":"child-project","private":true,"type":"module"}',
-    'child/main.js': 'export const child = 1;\n',
-    'child/verification/widget.js': 'export const widget = 1;\n',
-    'child/unused.jsx': 'export const unused = <div />;\n',
-} as const;
-
-const KNIP_UNUSED_FILES = [
-    'child/unused.jsx',
-    'space name.jsx',
-    'unused.astro',
-    'unused.mdx',
-    'unused.svelte',
-    'unused.vue',
-] as const;
 
 test('Knip finds unused framework component files and uses the entry points of each scope', async () => {
     await using sandbox = await createGitSandbox({});
@@ -113,17 +91,6 @@ test('Knip reports each unused dependency that you declare, also when it names a
         Array.from({ length: 5 }, () => ({ file: 'package.json', rule: 'dependencies' })),
     );
 });
-
-const KNIP_POINTER_FILES = {
-    'package.json': '{"name":"pointer-project","private":true,"type":"module","workspaces":["child"]}',
-    'README.md': '# Link file project\n',
-    'child/README.md': '# Child pointer file project\n',
-    'main.js': 'export const root = 1;\n',
-    'eslint.config.js': 'export default {};\n',
-    'child/package.json': '{"name":"child-pointer-project","private":true,"type":"module"}',
-    'child/main.js': 'export const child = 1;\n',
-    'child/eslint.config.js': 'export default {};\n',
-} as const;
 
 test('Knip treats script configuration files as entries and ignores pointer files', async () => {
     await using sandbox = await createGitSandbox({
@@ -174,14 +141,6 @@ test("Knip gets each scope's test_files as entry points without sibling leaks", 
         sibling: ['sibling-tests/**'],
     });
 });
-
-const KNIP_WORKSPACE_FILES = {
-    'package.json': '{"private":true,"type":"module","workspaces":["api","web"]}\n',
-    'api/package.json': '{"name":"api","private":true}\n',
-    'api/serve.js': '',
-    'web/package.json': '{"name":"web","private":true}\n',
-    'lib/index.js': '',
-} as const;
 
 test('Knip workspaces come from package workspaces, your entries and the configuration entry files', async () => {
     const files = KNIP_WORKSPACE_FILES;

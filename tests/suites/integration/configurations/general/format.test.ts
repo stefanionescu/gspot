@@ -2,7 +2,6 @@ import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
-import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -11,30 +10,13 @@ import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { applyGeneratedFiles, writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 
-const EDITORCONFIG_SAMPLES = [
-    {
-        file: 'line-endings.txt',
-        broken: 'content\r\n',
-        corrected: 'content\n',
-        lines: [undefined, undefined],
-    },
-    {
-        file: 'trailing-whitespace.txt',
-        broken: 'content \n',
-        corrected: 'content\n',
-        lines: [1],
-    },
-] as const;
-
-const STAGED_FORMAT_SOURCE = {
-    staged: 'export const value = {\n  value: {\n    active: false,\n  },\n};\n',
-    working: 'export const value = {\n    value: {\n        active: false,\n    },\n};\n',
-} as const;
-
-const STAGED_FORMAT_PATHS = {
-    source: 'app/value.js',
-    scopeConfig: `${GSPOT_PATHS.configurations}/format/scopes/app/prettier.json`,
-} as const;
+import {
+    YAML_SCOPE_FILES,
+    YAML_SCOPE_TABLES,
+    STAGED_FORMAT_PATHS,
+    EDITORCONFIG_SAMPLES,
+    STAGED_FORMAT_SOURCE,
+} from '#tests/config/integration/languages.ts';
 
 const STAGED_FORMAT_CHECK_ARGUMENTS = [
     'check',
@@ -45,29 +27,6 @@ const STAGED_FORMAT_CHECK_ARGUMENTS = [
     '--',
     'app/value.js',
 ] as const;
-
-const YAML_SCOPE_TABLES = `[format]
-indent_width = 4
-[[format.override]]
-paths = ["**/*.yml"]
-indent_width = 2
-[[scope]]
-path = "app"
-configurations = []
-`;
-
-const YAML_SCOPE_FILES = {
-    'settings/project.yml': `parent:
-  enabled: true
-on:
-  enabled: true
-`,
-    'app/settings/project.yml': `parent:
-  enabled: false
-on:
-  enabled: false
-`,
-} as const;
 
 const installedSandbox = shareInstalledSandbox({
     configurations: ['format'],

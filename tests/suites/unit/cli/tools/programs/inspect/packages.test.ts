@@ -1,9 +1,8 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
-import { getTool } from '#cli/manifests/tools.ts';
 import { testdir, createFileTree } from 'testdirs';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
+import { getShippedTool } from '#cli/manifests/read.ts';
 import { buildToolSearch } from '#tests/setup/cli/tools.ts';
 import { inspectTool } from '#cli/tools/programs/inspect.ts';
 import { unlink, symlink, writeFile } from 'node:fs/promises';
@@ -19,7 +18,7 @@ test('a system library is read from the requested project, not from the tool pro
         'app/package.json': '{}',
     });
 
-    const tool = getTool(readConfigurations().values(), '@vitest/coverage-v8');
+    const tool = getShippedTool('@vitest/coverage-v8');
     const context = buildToolSearch(sandbox.path, { cwd: join(sandbox.path, 'app') });
     expect(await inspectTool(context, tool)).toMatchObject({ name: tool.name, state: 'missing' });
     await using project = await testdir();
@@ -37,7 +36,7 @@ test('a system library is read from the requested project, not from the tool pro
 
 test.each([...SYSTEM_PLUGIN_REPORTS])('a system plugin query classifies the $name report', async (report) => {
     await using sandbox = await testdir();
-    const tool = getTool(readConfigurations().values(), 'pytest-cov');
+    const tool = getShippedTool('pytest-cov');
     using _which = fakeExecutableLookup('/native/pytest');
     using versionRun = fakeCommands().mockResolvedValue(
         buildProcessResult({ code: report.code, stdout: report.stdout }),

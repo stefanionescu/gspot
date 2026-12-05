@@ -6,8 +6,7 @@ import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-
-const BINARY_OUTPUT_HEX = '00ff8047454e455241544544';
+import { BINARY_OUTPUT_HEX } from '#tests/config/configurations/shared.ts';
 
 test('a [[command_check]] with outputs reports an output that differs from what its command writes', async () => {
     const generator = JSON.stringify(

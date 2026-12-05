@@ -1,5 +1,4 @@
-// banners
-export const BANNER_LINE = `-- ${'='.repeat(76)}`;
+import { BANNER_LINE } from '#tests/config/setup/languages.ts';
 
 // sections
 export const CHECKED_TABLE_SQL = `${BANNER_LINE}

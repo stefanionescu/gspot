@@ -4,13 +4,7 @@ import { testdir, createFileTree } from 'testdirs';
 import type { EslintConfiguration } from '#tests/types/setup.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
-import { MATCHING_SCOPE_SETTINGS } from '#tests/config/configurations/language/javascript/blocks.ts';
-
-const COMPONENT_FILES = {
-    'Card.vue': '<template><p>{{ count }}</p></template>\n<script setup lang="ts">const count: number = 1;</script>\n',
-    'Card.svelte': '<script lang="ts">const count: number = 1;</script>\n<p>{count}</p>\n',
-    'Card.astro': '---\nconst count: number = 1;\n---\n<p>{count}</p>\n',
-} as const;
+import { COMPONENT_FILES, MATCHING_SCOPE_SETTINGS } from '#tests/config/configurations/language/javascript/blocks.ts';
 
 // The framework integration tests lint these files in the root scope, so this test covers a nested scope.
 test('Vue, Svelte and Astro files parse in a nested scope', async () => {

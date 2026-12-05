@@ -4,9 +4,9 @@ import { rm, writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
-import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
 import { WEAKENING_UNCHANGED_NOTE, WEAKENING_ADDED_FILE_NOTE } from '#cli/config/configurations/gspot.ts';
 
 test('gspot/weakenings compares with the base of the run, not the last commit', async () => {
@@ -74,7 +74,7 @@ test('gspot/weakenings reports a skip that names the revision it compares with w
     const unborn = await runChecks(await openSession(sandbox.path), buildRunOptions({ only }));
     runGitStep(sandbox.path, ['add', 'a.md']);
     runGitStep(sandbox.path, ['commit', '-qm', 'before gspot']);
-    const base = runGitStep(sandbox.path, ['rev-parse', 'HEAD']);
+    const base = readHeadCommit(sandbox.path);
     const uncommitted = await runChecks(await openSession(sandbox.path), buildRunOptions({ only }));
     commitAll(sandbox.path, 'add gspot');
     const selection = { content: 'working-tree', reference: base, base } as const;

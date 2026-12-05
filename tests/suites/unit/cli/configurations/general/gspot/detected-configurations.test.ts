@@ -4,7 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { GENERATED_WORKFLOW_FILES } from '#tests/config/configurations/general/gspot/detected-configurations.ts';
+import { GENERATED_WORKFLOW_FILES } from '#tests/config/configurations/general/gspot/weakenings.ts';
 
 async function listDetectedNames(root: string): Promise<Array<string | undefined>> {
     const findings = await runSandboxCheck(root, 'gspot/detected-configurations');

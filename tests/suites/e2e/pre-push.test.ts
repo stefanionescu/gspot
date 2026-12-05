@@ -8,8 +8,8 @@ import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { runCommand } from '#tests/setup/system/processes.ts';
 import { initSandbox } from '#tests/setup/sandboxes/create.ts';
-import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { OFFLINE_ENVIRONMENT } from '#tests/config/setup/programs.ts';
+import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
 import { createGspotProject, isolatedEnvironment } from '#tests/setup/sandboxes/projects/gspot.ts';
 
 const PAGE_FILE = 'src/plugin-page.ts';
@@ -66,10 +66,10 @@ test('a pre-push check on Node reports a type error in a pushed commit that HEAD
     writeFileSync(invalid, "export const total: number = 'none';\n");
     runGitStep(root, ['add', '-A']);
     runGitStep(root, ['commit', '--no-verify', '-qm', 'feat: add the total']);
-    const broken = runGitStep(root, ['rev-parse', 'HEAD']);
+    const broken = readHeadCommit(root);
     writeFileSync(invalid, 'export const total: number = 0;\n');
     runGitStep(root, ['commit', '--no-verify', '-qam', 'fix: type the total']);
-    const corrected = runGitStep(root, ['rev-parse', 'HEAD']);
+    const corrected = readHeadCommit(root);
     const push = async (hash: string) => {
         const cli = join(installation.root, 'node_modules', cliPackage.name, cliPackage.bin.gspot);
         const command = ['node', cli, 'check', '--hook', 'pre-push', '--only', 'typescript/tsc', '--json'];

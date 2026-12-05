@@ -7,9 +7,9 @@ import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import { parseBashScript } from '#cli/parsers/code/bash/script.ts';
-import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { BROKEN_IF_SCRIPT } from '#tests/config/setup/languages.ts';
 import { PUSH_CHECK_COMMAND } from '#tests/config/commands/check.ts';
+import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings, BASH_SYNTAX_PUSH_CHECK } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox, preparePushRepository } from '#tests/setup/sandboxes/repositories.ts';
 
@@ -47,8 +47,7 @@ test('a pushed commit that changes gspot.toml checks every file of that commit',
         'legacy.sh': BROKEN_IF_SCRIPT,
     });
 
-    commitAll(sandbox.path);
-    const base = runGitStep(sandbox.path, ['rev-parse', 'HEAD']);
+    const base = commitAll(sandbox.path);
     await writeFile(join(sandbox.path, 'changed.sh'), 'echo changed\n');
     await writeFile(
         join(sandbox.path, 'gspot.toml'),
@@ -56,7 +55,7 @@ test('a pushed commit that changes gspot.toml checks every file of that commit',
     );
     runGitStep(sandbox.path, ['add', 'gspot.toml', 'changed.sh']);
     runGitStep(sandbox.path, ['commit', '-qm', 'full pushed tree']);
-    const pushedCommit = runGitStep(sandbox.path, ['rev-parse', 'HEAD']);
+    const pushedCommit = readHeadCommit(sandbox.path);
     const all = await runGspot(
         sandbox.path,
         ['check', '--hook', 'pre-push', '--only', 'project/bash-syntax', '--json', '--', 'origin', 'unused'],

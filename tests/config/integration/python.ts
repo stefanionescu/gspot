@@ -1,3 +1,4 @@
+import { GOOGLE_PYPROJECT } from '#tests/config/setup/languages.ts';
 import { BASE_INSTALLED_FILES } from '#tests/config/integration/general.ts';
 
 // arithmetic module
@@ -27,6 +28,98 @@ def triple(value: int) -> int:
     """
     return value * 3
 `;
+
+// pydoclint
+export const ARITHMETIC_MODULE_PATH = 'example/math.py';
+export const DOCSTRING_MODULES = {
+    'google.py': `def double(value: int) -> int:
+    """Double a number.
+
+    Args:
+        amount: The number.
+
+    Returns:
+        Twice the number.
+    """
+    return value * 2
+`,
+    'numpy.py': `EXAMPLE = """
+Args:
+"""
+
+def double(value: int) -> int:
+    """Double a number.
+
+    Parameters
+    ----------
+    amount
+        The number.
+
+    Returns
+    -------
+    The doubled number.
+    """
+    return value * 2
+`,
+} as const;
+export const PYTHON_SANDBOX = {
+    configurations: ['python'],
+    files: {
+        'pyproject.toml': GOOGLE_PYPROJECT,
+        'example/__init__.py': '"""The test package."""\n',
+        [ARITHMETIC_MODULE_PATH]: ARITHMETIC_MODULE,
+    },
+} as const;
+
+// pytest
+export const ARITHMETIC_TESTS = `"""Tests of the arithmetic."""
+
+from example.math import double, triple
+
+def test_multiplication() -> None:
+    """Both functions multiply."""
+    assert double(2) == 4
+    assert triple(2) == 6
+`;
+export const COVERAGE_LIMIT_CASES = [
+    {
+        limit: 80,
+        coverage: '[coverage]\nmin_line_percent = 80\n',
+        code: 2,
+        result: { status: 'missing', coverage: undefined },
+    },
+    {
+        limit: 0,
+        coverage:
+            '[coverage]\nmin_line_percent = { value = 0, reason = "This test checks execution without coverage collection." }\n',
+        code: 0,
+        result: { status: 'passed', coverage: false },
+    },
+] as const;
+export const PRICING_TESTS = 'from pricing import gross, net\n\n\ndef test_net():\n    assert net(2) == 2\n';
+export const PYTEST_PYPROJECT = `[project]
+name = "example"
+version = "1.0.0"
+requires-python = ">=3.12"
+dependencies = ["pytest==9.1.1", "pytest-cov==7.1.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+`;
+export const PYTEST_SANDBOX = {
+    configurations: ['python', 'pytest', 'naming'],
+    files: {
+        'pyproject.toml': PYTEST_PYPROJECT,
+        'example/__init__.py': '"""The package."""\n',
+        'example/math.py': ARITHMETIC_MODULE,
+        'tests/__init__.py': '"""Arithmetic tests."""\n',
+        'tests/test_math.py': ARITHMETIC_TESTS,
+    },
+} as const;
+
+// python index
+export const PYTHON_INDEX_CREDENTIALS = { user: 'gspot', password: 'synthetic-uv-password' } as const;
+export const UV_RELEASE_CUTOFF_LINE = /^exclude-newer = .*$/mu;
 
 // ruff
 export const PYTEST_SAMPLE = `"""Sample declarations."""
@@ -141,3 +234,21 @@ reason = "The sources import modules for their side effects."
         { check: 'python/basedpyright', file: 'src/keep.py', line: 5, rule: 'reportAssignmentType' },
     ],
 } as const;
+
+// vulture
+export const UNUSED_FUNCTION = `
+
+def never_called(value: int) -> int:
+    """Triple a number."""
+    return value * 3
+`;
+export const USED_SOURCE = `"""Totals."""
+
+
+def double(value: int) -> int:
+    """Double a number."""
+    return value * 2
+
+
+print(double(2))
+`;

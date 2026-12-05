@@ -3,12 +3,12 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runCommand } from '#tests/setup/system/processes.ts';
 import { TEST_RUN_FOLDER } from '#tests/setup/runner/run-folder.ts';
+import { NPM_DEFAULT_REGISTRY } from '#cli/config/tools/installers.ts';
 import type { NpmRegistry, PackedPackage, RegistryPackage } from '#tests/types/setup.ts';
 
 import {
     REGISTRY_HOST,
     NPM_PACK_FLAGS,
-    UPSTREAM_REGISTRY,
     GSPOT_PACKAGE_SCOPE,
     PACKED_PUBLISH_TIME,
     PACKED_PACKAGES_FILE,
@@ -28,7 +28,7 @@ async function answerRegistryRequest(
     if (packed === undefined)
         return name.startsWith(GSPOT_PACKAGE_SCOPE)
             ? Response.json({ error: 'Package not found' }, { status: 404 })
-            : Response.redirect(new URL(url.pathname, UPSTREAM_REGISTRY));
+            : Response.redirect(new URL(url.pathname, NPM_DEFAULT_REGISTRY));
     const tarball = `${name}/-/${name.slice(name.lastIndexOf('/') + 1)}-${packed.version}.tgz`;
     if (pathname.includes('/-/'))
         return pathname === tarball

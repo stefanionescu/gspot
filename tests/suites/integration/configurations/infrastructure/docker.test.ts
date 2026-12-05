@@ -16,79 +16,14 @@ import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
-const DOCKER_SANDBOX = {
-    install: false,
-    configurations: ['docker'],
-    files: {
-        'api/Dockerfile': `FROM node:22.11.0-bookworm-slim
-WORKDIR /app
-COPY package.json ./
-USER node
-HEALTHCHECK CMD ["node", "--version"]
-CMD ["node", "index.js"]
-`,
-        'api/.dockerignore': `.git
-node_modules
-.env*
-`,
-        'api/compose.yml': `services:
-    api:
-        build: .
-`,
-        'api/package.json': `{
-    "name": "example",
-    "private": true
-}
-`,
-    },
-} as const;
-
-const DOCKER_COMPOSE_SAMPLE = {
-    check: 'docker/compose',
-    files: {
-        'api/compose.yml': `services:
-    api:
-        image: example/image
-        bogus: true
-`,
-    },
-    expected: { file: 'api/compose.yml', message: 'bogus' },
-};
-
-const ROOT_USER_DOCKERFILE = `FROM node:22.11.0-bookworm-slim
-WORKDIR /app
-USER root
-HEALTHCHECK CMD ["node", "--version"]
-CMD ["node", "index.js"]
-`;
-
-const DEBIAN_DOCKERFILE = `FROM debian:12
-RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
-USER 1000
-`;
-
-const TRIVY_SCOPE_TABLES = `[[scope]]
-path = "app"
-
-[[scope]]
-path = "app/child"
-
-[[scope]]
-path = "sibling"
-
-[[ignore]]
-check = "docker/trivy-config"
-rule = "DS-0002"
-paths = ["app/**"]
-reason = "This test exercises scoped advisory exceptions."
-`;
-
-const TRIVY_SCOPE_RESULTS = [
-    { scope: '', status: 'failed' as const, files: ['Dockerfile'] },
-    { scope: 'app', status: 'passed' as const, files: [] },
-    { scope: 'app/child', status: 'passed' as const, files: [] },
-    { scope: 'sibling', status: 'failed' as const, files: ['sibling/Dockerfile'] },
-];
+import {
+    DOCKER_SANDBOX,
+    DEBIAN_DOCKERFILE,
+    TRIVY_SCOPE_TABLES,
+    TRIVY_SCOPE_RESULTS,
+    ROOT_USER_DOCKERFILE,
+    DOCKER_COMPOSE_SAMPLE,
+} from '#tests/config/integration/infrastructure.ts';
 
 async function importImage(root: string, tag: string, contents: string | Buffer): Promise<void> {
     await writeFile(join(root, 'payload.pem'), contents);

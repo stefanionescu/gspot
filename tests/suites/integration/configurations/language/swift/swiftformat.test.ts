@@ -3,94 +3,23 @@ import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { hasToolBuild } from '#tests/setup/cli/tools.ts';
 import { CLEAN_SWIFT } from '#tests/config/setup/languages.ts';
-import { SWIFT_SANDBOX } from '#tests/config/integration/swift.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { spawnCheck, spawnGspot } from '#tests/setup/cli/commands.ts';
 import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { changeSandbox, applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 
-const INLINE_COMMENT_FINDINGS = [
-    [4, 'blockComments'],
-    [4, 'docComments'],
-    [5, 'blankLinesBetweenScopes'],
-    [7, 'blockComments'],
-    [7, 'docComments'],
-    [8, 'blockComments'],
-    [8, 'docComments'],
-    [11, 'blockComments'],
-] as const;
-
-const FORMATTED_INLINE_DOCS = `/// A choice.
-public enum Choice {
-    /// The first choice.
-    case one // Inline documentation.
-}
-
-/// A literal.
-public let example = "/** literal */" // After a string.
-/** Ordinary comment. */ // After a comment.
-/// An inline /** example */ remains documentation.
-public let value = "safe"
-// Ordinary* nested comment.
-// swiftformat:disable:next blockComments - An external declaration retains its layout.
-/** A retained declaration. */
-public let preserved = "fixed"
-`;
-
-const SWIFT_DOCS_SOURCE = `/** Parses a sample value. */
-public func parsed(_ value: String) -> Int {
-    Int(value) ?? 0
-}
-
-/// The literal /** example */ is documentation syntax.
-public let example = "/** not documentation */"
-
-/* Ordinary comment with a nested /** comment */ inside. */
-`;
-
-const SWIFT_INLINE_DOCS = `/// A choice.
-public enum Choice {
-    /// The first choice.
-    case one /** Inline documentation. */
-}
-/// A literal.
-public let example = "/** literal */" /** After a string. */
-/* Ordinary comment. */ /** After a comment. */
-/// An inline /** example */ remains documentation.
-public let value = "safe"
-/* Ordinary /** nested */ comment. */
-// swiftformat:disable:next blockComments - An external declaration retains its layout.
-/** A retained declaration. */
-public let preserved = "fixed"
-`;
-
-const SOURCE_HEADER = `// Greeting.swift
-// Created by Alex Garcia.
-// Copyright 2026 Example Contributors.
-
-`;
-
-const FORMATTED_DOCS_SOURCE = `/// Parses a sample value.
-public func parsed(_ value: String) -> Int {
-    Int(value) ?? 0
-}
-
-/// The literal /** example */ is documentation syntax.
-public let example = "/** not documentation */"
-
-// Ordinary comment with a nested* comment inside.
-`;
-
-const BLOCK_COMMENT_FINDINGS = [
-    [1, 1, 'blockComments'],
-    [9, 1, 'blockComments'],
-] as const;
-
-const SPACED_COMMENT_FINDINGS = [
-    [9, 1, 'docComments'],
-    [9, 1, 'spaceInsideComments'],
-] as const;
+import {
+    SWIFT_SANDBOX,
+    SOURCE_HEADER,
+    SWIFT_DOCS_SOURCE,
+    SWIFT_INLINE_DOCS,
+    FORMATTED_INLINE_DOCS,
+    FORMATTED_DOCS_SOURCE,
+    BLOCK_COMMENT_FINDINGS,
+    INLINE_COMMENT_FINDINGS,
+    SPACED_COMMENT_FINDINGS,
+} from '#tests/config/integration/swift.ts';
 
 const installedSandbox = shareInstalledSandbox(SWIFT_SANDBOX);
 

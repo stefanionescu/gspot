@@ -2,56 +2,19 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { ARITHMETIC_MODULE } from '#tests/config/integration/python.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { PYPROJECT, GOOGLE_PYPROJECT } from '#tests/config/setup/languages.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
+import {
+    PYTHON_SANDBOX,
+    ARITHMETIC_MODULE,
+    DOCSTRING_MODULES,
+    ARITHMETIC_MODULE_PATH,
+} from '#tests/config/integration/python.ts';
+
 const PYDOCLINT_CHECK_ARGUMENTS = ['check', '--only', 'python/pydoclint', '--json'] as const;
-
-const DOCSTRING_MODULES = {
-    'google.py': `def double(value: int) -> int:
-    """Double a number.
-
-    Args:
-        amount: The number.
-
-    Returns:
-        Twice the number.
-    """
-    return value * 2
-`,
-    'numpy.py': `EXAMPLE = """
-Args:
-"""
-
-def double(value: int) -> int:
-    """Double a number.
-
-    Parameters
-    ----------
-    amount
-        The number.
-
-    Returns
-    -------
-    The doubled number.
-    """
-    return value * 2
-`,
-} as const;
-
-const ARITHMETIC_MODULE_PATH = 'example/math.py';
-
-const PYTHON_SANDBOX = {
-    configurations: ['python'],
-    files: {
-        'pyproject.toml': GOOGLE_PYPROJECT,
-        'example/__init__.py': '"""The test package."""\n',
-        [ARITHMETIC_MODULE_PATH]: ARITHMETIC_MODULE,
-    },
-} as const;
 
 const installedSandbox = shareInstalledSandbox(PYTHON_SANDBOX);
 

@@ -201,6 +201,22 @@ export const UV_LOCKFILE_ORIGINS = [
     },
 ] satisfies Array<{ name: string; registry: string; url: string; expected: boolean; indexes: Record<string, unknown> }>;
 
+// registry credentials
+export const REGISTRY_PASSWORDS = [
+    ['https://alex@example.com/simple', []],
+    ['https://alex:test%2Bpassword@example.com/simple', ['test%2Bpassword', 'test+password']],
+] as const;
+
+// release ages
+export const ESLINT_RELEASE = {
+    label: 'eslint@99.0.0',
+    kind: 'npm',
+    version: '99.0.0',
+    url: 'https://registry.example.com/eslint',
+} as const;
+export const HOLD_ADVICE =
+    'eslint@99.0.0 came out less than 7 days ago. The setting dependencies.min_release_age_days holds back each release for 7 days. Wait for the release to age, or lower the setting with gspot set dependencies.min_release_age_days <days> --reason "<why>".\n';
+
 // tool pins
 const PNPM_TYPESCRIPT_LOCK = `lockfileVersion: '9.0'
 

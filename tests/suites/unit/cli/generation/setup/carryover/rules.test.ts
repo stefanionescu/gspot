@@ -3,7 +3,7 @@ import { planSandboxInit } from '#tests/setup/cli/init.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { UNREAD_CONFIG_MESSAGE } from '#cli/config/generation/setup.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { MARKDOWNLINT_SCRIPT_SAMPLE, MARKDOWNLINT_FILE_ORDER_SAMPLE } from '#tests/config/generation/setup.ts';
+import { MARKDOWNLINT_SCRIPT_SAMPLE, MARKDOWNLINT_FILE_ORDER_SAMPLE } from '#tests/config/generation/carryover.ts';
 
 test('init compares the markdownlint table with what gspot runs', async () => {
     await using sandbox = await createGitSandbox({

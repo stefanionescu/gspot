@@ -1,13 +1,12 @@
 import { spyOn } from 'bun:test';
 import { tmpdir } from 'node:os';
 import { join, basename } from 'node:path';
-import { getTool } from '#cli/manifests/tools.ts';
 import { stringify } from '@decimalturn/toml-patch';
 import * as mise from '#cli/tools/programs/mise.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { createRunCache } from '#cli/system/cache.ts';
 import { readHost } from '#cli/system/environment.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
+import { getShippedTool } from '#cli/manifests/read.ts';
 import { findMissingBuild } from '#cli/tools/host-builds.ts';
 import type { ToolProjectFiles } from '#tests/types/setup.ts';
 import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
@@ -135,7 +134,7 @@ with the version or minimum version of the tool. A program with an npm package g
 package version, gspot follows the program through links, which fails on a missing file.
 */
 export function fakeToolExecutables(names: readonly string[]): DisposableStack {
-    const tools = names.map((name) => getTool(readConfigurations().values(), name));
+    const tools = names.map((name) => getShippedTool(name));
     const resources = new DisposableStack();
     const folder = join(tmpdir(), 'test-tools');
     mkdirSync(folder, { recursive: true });
@@ -170,7 +169,7 @@ export function fakeToolExecutables(names: readonly string[]): DisposableStack {
 }
 
 export async function fakeNpmTool(root: string, tool: string): Promise<Tool> {
-    const declaration = getTool(readConfigurations().values(), tool);
+    const declaration = getShippedTool(tool);
     const installer = declaration.installers['npm'];
     if (installer === undefined) throw new Error(`The tool ${tool} has no npm installer.`);
     if (declaration.version === undefined) throw new Error(UNPINNED_NPM_MESSAGE);
@@ -184,7 +183,7 @@ export async function fakeNpmTool(root: string, tool: string): Promise<Tool> {
 }
 
 export function buildPythonToolFiles(tool: string): Record<string, string> {
-    const declaration = getTool(readConfigurations().values(), tool);
+    const declaration = getShippedTool(tool);
     const name = declaration.installers.pypi?.name;
     if (name === undefined) throw new Error(`The tool ${tool} has no PyPI installer.`);
     const folder = `${name}-${String(declaration.version)}.dist-info`;
@@ -204,7 +203,7 @@ export async function fakeNpmPackage(
 
 export function hasToolBuild(name: string): boolean {
     const operatingSystem = readHost().platform;
-    const pin = getTool(readConfigurations().values(), name);
+    const pin = getShippedTool(name);
     return findMissingBuild(pin, { platform: operatingSystem, arch: process.arch }) === undefined;
 }
 

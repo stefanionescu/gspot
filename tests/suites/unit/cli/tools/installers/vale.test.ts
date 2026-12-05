@@ -2,12 +2,11 @@ import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { test, spyOn, expect } from 'bun:test';
-import { getTool } from '#cli/manifests/tools.ts';
 import { testdir, createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import { getShippedTool } from '#cli/manifests/read.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildSandboxToolInstall } from '#tests/setup/cli/tools.ts';
@@ -18,7 +17,7 @@ import { VALE_PACKAGE_FOLDERS, VALE_PACKAGE_RELEASES } from '#cli/config/tools/v
 import { PREVIOUS_BYTES, VALE_PACKAGES_INI } from '#tests/config/setup/configurations.ts';
 
 async function writeValeProgram(root: string): Promise<string> {
-    const tool = getTool(readConfigurations().values(), 'vale');
+    const tool = getShippedTool('vale');
     return await writeProgramCommand(root, 'mise/bin/vale', 'fakes/tool', '--line', String(tool.version));
 }
 

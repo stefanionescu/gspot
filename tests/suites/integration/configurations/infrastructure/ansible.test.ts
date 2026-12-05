@@ -7,23 +7,7 @@ import { COMMAND_PLAYBOOK } from '#tests/config/setup/configurations.ts';
 import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { buildSandboxChanges, writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
-
-const ANSIBLE_CONFIG = '[defaults]\ninventory = inventory\n';
-
-const ANSIBLE_PLAYBOOK = `---
-- name: Deploy the service
-  hosts: all
-  tasks:
-    - name: Restart the service
-      ansible.builtin.systemd:
-        name: test
-        state: restarted
-`;
-
-const ANSIBLE_SANDBOX = {
-    configurations: ['ansible'],
-    files: { 'deploy/ansible.cfg': ANSIBLE_CONFIG, 'deploy/site.yml': ANSIBLE_PLAYBOOK },
-} as const;
+import { ANSIBLE_CONFIG, ANSIBLE_SANDBOX, ANSIBLE_PLAYBOOK } from '#tests/config/integration/infrastructure.ts';
 
 const ANSIBLE_LINT_CHECK = ['check', '--only', 'ansible/ansible-lint', '--json'] as const;
 

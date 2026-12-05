@@ -13,6 +13,7 @@ import { buildNpmToolInstall } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { CREDENTIAL_TOKEN, CREDENTIAL_LOCKFILE, CREDENTIAL_PACKAGE_JSON } from '#tests/config/tools/npm.ts';
 import { installNpmTools, planNpmLockfile, installUnlockedNpmTools } from '#cli/tools/installers/npm/project.ts';
 
 import {
@@ -27,15 +28,6 @@ import {
     PLUGIN_PACKAGE_TABLES,
     SCOPE_REGISTRY_RELEASE_URL,
 } from '#tests/config/tools/installers.ts';
-
-const CREDENTIAL_TOKEN = 'synthetic-generated-lockfile-token';
-
-const CREDENTIAL_PACKAGE_JSON = JSON.stringify({ ...NPM_TOOL_PROJECT, devDependencies: { prettier: '3.8.1' } });
-
-const CREDENTIAL_LOCKFILE = JSON.stringify({
-    workspaces: { '': { devDependencies: { prettier: '3.8.1' } } },
-    packages: { prettier: ['prettier@3.8.1', `https://registry.example.com/${CREDENTIAL_TOKEN}`, {}, 'integrity'] },
-});
 
 async function captureLockfileRefusal(root: string, packageJson: string, lockfile: string) {
     await createFileTree(root, {

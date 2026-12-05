@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test';
 import { createRunCache } from '#cli/system/cache.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { listPackageModules } from '#cli/parsers/projects/swift-package.ts';
-import { INTERPOLATED_TARGET_PACKAGES } from '#tests/config/parsers/formats.ts';
+import { INTERPOLATED_TARGET_PACKAGES } from '#tests/config/parsers/projects.ts';
 
 test.each([...INTERPOLATED_TARGET_PACKAGES])(
     'a SwiftPM target whose $argument interpolates a value is no module',

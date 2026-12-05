@@ -11,75 +11,12 @@ import { PRETTIER_SCRIPT_NOTE } from '#cli/config/generation/setup.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import type { FormatSettings } from '#cli/types/configurations/general.ts';
 
-const FORMAT_FILE_CASES = [
-    {
-        name: 'partial Prettier JSON configuration',
-        files: { '.prettierrc.json': '{"tabWidth":3}' },
-        expected: { indent_width: 3, print_width: 80, quotes: 'double' },
-    },
-    {
-        name: 'Prettier .prettierrc configuration',
-        files: { '.prettierrc': 'printWidth: 100\ntabWidth: 4\n' },
-        expected: { indent_width: 4, print_width: 100 },
-    },
-    {
-        name: 'Prettier .prettierrc.json5 configuration',
-        files: { '.prettierrc.json5': '{ printWidth: 100, tabWidth: 4, }\n' },
-        expected: { indent_width: 4, print_width: 100 },
-    },
-    {
-        name: 'Prettier ignore file beside EditorConfig',
-        files: { '.prettierignore': 'dist/\n', '.editorconfig': '[*]\nindent_size = 4\nmax_line_length = 100\n' },
-        expected: { indent_width: 4, print_width: 100 },
-    },
-    {
-        name: 'Prettier .prettierrc.toml configuration',
-        files: { '.prettierrc.toml': 'printWidth = 100\ntabWidth = 4\n' },
-        expected: { indent_width: 4, print_width: 100 },
-    },
-    {
-        name: 'Prettier package configuration',
-        files: { 'package.json': '{"prettier":{"tabWidth":6,"printWidth":100,"singleQuote":true}}' },
-        expected: { indent_width: 6, print_width: 100, quotes: 'single' },
-    },
-    {
-        name: 'EditorConfig project settings and section overrides',
-        files: { '.editorconfig': '[*]\nindent_size = 4\n[*.json]\nindent_size = 2\n', 'data.json': '{}\n' },
-        expected: { indent_width: 4, override: [{ paths: ['**/*.json'], indent_width: 2 }] },
-    },
-    {
-        name: 'EditorConfig before declared Prettier defaults',
-        files: {
-            'package.json': '{"devDependencies":{"prettier":"3.8.1"}}',
-            '.editorconfig': `root = true
-[*]
-indent_size = 6
-max_line_length = 96
-`,
-        },
-        expected: { indent_width: 6, print_width: 96, quotes: 'double' },
-    },
-] as const;
-
-const SCOPE_FORMAT_FILES = {
-    '.prettierrc.json': '{"tabWidth":2,"printWidth":90,"singleQuote":false}',
-    'app/.prettierrc.json': '{"tabWidth":6,"printWidth":100,"singleQuote":true}',
-    'app/source.js': 'export const app = 1;\n',
-    'app/deep/source.js': 'export const deep = 1;\n',
-    'sibling/source.js': 'export const sibling = 1;\n',
-} as const;
-
-const FORMAT_WORKSPACE_FILES = {
-    'package.json': '{"private":true,"workspaces":["app","app/deep","sibling"]}',
-    'app/package.json': '{"private":true}',
-    'app/deep/package.json': '{"private":true}',
-    'sibling/package.json': '{"private":true}',
-} as const;
-
-const UNREADABLE_PRETTIER_FILES = [
-    { path: 'prettier.config.mjs', text: "import missing from './missing.mjs';\nexport default missing;\n" },
-    { path: '.prettierrc.json5', text: '// formatting\n{ tabWidth: 4, }\n' },
-] as const;
+import {
+    FORMAT_FILE_CASES,
+    SCOPE_FORMAT_FILES,
+    FORMAT_WORKSPACE_FILES,
+    UNREADABLE_PRETTIER_FILES,
+} from '#tests/config/generation/setup.ts';
 
 async function planScopeFormats(root: string): Promise<Array<{ path: string; format: FormatSettings }>> {
     const { settingsText } = await planSandboxInit(root, { configurations: ['format'] });

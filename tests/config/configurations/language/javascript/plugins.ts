@@ -1,3 +1,5 @@
+import { MODULE_PACKAGE } from '#tests/config/configurations/language/javascript/base-selectors.ts';
+
 // imports
 export const HOST_MODULE = '../../scripts/app.js';
 export const IMPORT_CASES = [
@@ -21,6 +23,34 @@ export const IMPORT_FILES = {
     'app/src/owner.ts': 'export const value = 1;\n',
     'app/src/index.ts': 'export const source = 1;\n',
 } as const;
+export const IMPORT_STYLE_CASES = [
+    {
+        name: 'a tsconfig that imports .ts files by name',
+        files: {
+            'package.json': '{"private":true,"type":"module"}',
+            'tsconfig.json': '{"compilerOptions":{"allowImportingTsExtensions":true,"noEmit":true}}',
+            'src/entry.ts': 'export const value = 1;\n',
+        },
+        expected: 'ts',
+    },
+    {
+        name: 'an esbuild bundle',
+        files: {
+            'package.json': '{"private":true,"type":"module","devDependencies":{"esbuild":"0.25.0"}}',
+            'src/entry.ts': 'export const value = 1;\n',
+        },
+        expected: 'extensionless',
+    },
+    {
+        name: 'a Node.js package',
+        files: {
+            'package.json': '{"private":true,"type":"module"}',
+            'tsconfig.json': '{"compilerOptions":{"module":"NodeNext","moduleResolution":"NodeNext"}}',
+            'src/entry.ts': 'export const value = 1;\n',
+        },
+        expected: undefined,
+    },
+] as const;
 
 // jsdoc
 export const ROOT_PARAMETERS = `/**
@@ -71,6 +101,33 @@ export const LOCAL_PLUGIN = `export default {
     },
 };
 `;
+export const CONFLICTING_LOCAL_PLUGIN_FILES = {
+    'package.json': MODULE_PACKAGE,
+    'first/package.json': MODULE_PACKAGE,
+    'second/package.json': MODULE_PACKAGE,
+    'first/tools/lint/first.mjs': LOCAL_PLUGIN,
+    'second/tools/lint/second.mjs': LOCAL_PLUGIN,
+};
+export const SCOPE_PLUGIN_FILES = {
+    '.gitignore': 'node_modules/\n',
+    'package.json': MODULE_PACKAGE,
+    'tools/lint/plugin.mjs': LOCAL_PLUGIN,
+    'source.js': 'export const forbidden = 1;\n',
+    'outside/source.js': 'export const forbidden = 1;\n',
+    'app/package.json': MODULE_PACKAGE,
+    'app/tools/lint/plugin.mjs': LOCAL_PLUGIN,
+    'app/source.js': 'export const forbidden = 1;\n',
+    'app/nested/package.json': MODULE_PACKAGE,
+    'app/nested/source.js': 'export const forbidden = 1;\n',
+};
+export const SCOPE_PLUGIN_FINDINGS = [
+    { file: 'app/nested/source.js', rule: 'local/no-forbidden', line: 1 },
+    { file: 'app/nested/source.js', rule: 'scoped/no-forbidden', line: 1 },
+    { file: 'app/source.js', rule: 'local/no-forbidden', line: 1 },
+    { file: 'app/source.js', rule: 'scoped/no-forbidden', line: 1 },
+    { file: 'outside/source.js', rule: 'local/no-forbidden', line: 1 },
+    { file: 'source.js', rule: 'local/no-forbidden', line: 1 },
+];
 export const SCOPE_PLUGIN_TABLES = `[[tools.eslint.plugins]]
 name = "local"
 path = "tools/lint/plugin.mjs"

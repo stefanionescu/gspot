@@ -7,23 +7,13 @@ import { compareText } from '#cli/system/text/order.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { UNCLOSED_PACKAGES } from '#tests/config/setup/languages.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { WORKSPACE_FILE_CASES } from '#tests/config/repository/projects.ts';
 import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
 
-const INACTIVE_LERNA_FILES = {
-    'package.json': '{}',
-    'pnpm-workspace.yaml': 'packages: ["packages/*"]\n',
-    'lerna.json': 'malformed inactive configuration',
-    'packages/app/package.json': '{"name":"inside"}',
-} as const;
-
-const NESTED_WORKSPACE_FILES = {
-    'package.json': '{"workspaces":["packages/*"]}',
-    'pnpm-workspace.yaml': 'packages: ["packages/*"]',
-    'packages/parent/package.json': '{"name":"parent"}',
-    'child/package.json': '{}',
-    'empty/source.py': '',
-} as const;
+import {
+    WORKSPACE_FILE_CASES,
+    INACTIVE_LERNA_FILES,
+    NESTED_WORKSPACE_FILES,
+} from '#tests/config/repository/projects.ts';
 
 const OUTSIDE_WORKSPACE_FILES = [
     ['package.json', '{"workspaces":["../*"]}', 'A path pattern cannot leave its folder: ../*', ''],

@@ -3,8 +3,7 @@ import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { parseOutput } from '#cli/engine/outputs/formats.ts';
 import { getShippedCheck } from '#tests/setup/cli/manifests.ts';
-
-const LOCKFILE = 'version = 1\n\n[[package]]\nname = "pyjwt"\nversion = "2.10.1"\n';
+import { PYJWT_LOCKFILE } from '#tests/config/engine/outputs.ts';
 
 function buildAdvisory(id: string, fixed: string[]) {
     return {
@@ -21,7 +20,7 @@ function buildAdvisory(id: string, fixed: string[]) {
 }
 
 async function readFindings(packageReport: object) {
-    await using sandbox = await testdir({ 'uv.lock': LOCKFILE });
+    await using sandbox = await testdir({ 'uv.lock': PYJWT_LOCKFILE });
     const report = {
         results: [
             {

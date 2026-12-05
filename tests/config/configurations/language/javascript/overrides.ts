@@ -1,7 +1,18 @@
+import { MODULE_PACKAGE } from '#tests/config/configurations/language/javascript/base-selectors.ts';
+
 // block calls
 export const ESCAPED_SCOPE_CONFIGURATIONS = ['javascript', 'react'] as const;
 
 // rule options
+export const CONFIGURATION_RULE_OPTIONS = {
+    tables: '[tools.eslint.rules]\n"@typescript-eslint/no-floating-promises" = [{ ignoreVoid = true }]\n',
+    files: {
+        'package.json': MODULE_PACKAGE,
+        'tsconfig.json':
+            '{"compilerOptions":{"strict":true,"target":"ES2022","module":"NodeNext","moduleResolution":"NodeNext","types":[]},"include":["source.ts"]}\n',
+        'source.ts': 'void Promise.resolve();\nPromise.resolve();\n',
+    },
+} as const;
 export const ESLINT_OVERRIDES_SETTINGS = `configurations = [ "javascript" ]
 
 [rule_files]
@@ -66,7 +77,7 @@ import { create } from 'zustand';
 export const store = create(() => ({ readFile, join }));
 `;
 export const SCOPE_IMPORT_FILES = {
-    'package.json': '{"private":true,"type":"module"}\n',
+    'package.json': MODULE_PACKAGE,
     'source.js': RESTRICTED_IMPORT_SOURCE,
     'sibling/source.js': RESTRICTED_IMPORT_SOURCE,
     'app/source.js': RESTRICTED_IMPORT_SOURCE,
@@ -114,6 +125,25 @@ export const FRAMEWORK_RUNTIME_CASES = [
     },
 ] as const;
 export const PROCESS_UNDEFINED_MESSAGE = "'process' is not defined.";
+export const RUNTIME_GLOBAL_FINDINGS = [
+    { file: 'server.js', messages: [] },
+    { file: 'native/src/source.js', messages: [{ ruleId: 'no-undef', line: 2, message: "'Buffer' is not defined." }] },
+    {
+        file: 'native/src/browser.js',
+        messages: [
+            { ruleId: 'no-undef', line: 2, message: "'__DEV__' is not defined." },
+            { ruleId: 'no-undef', line: 3, message: PROCESS_UNDEFINED_MESSAGE },
+        ],
+    },
+    { file: 'web/source.js', messages: [{ ruleId: 'no-undef', line: 2, message: PROCESS_UNDEFINED_MESSAGE }] },
+    { file: 'native/scripts/build.js', messages: [] },
+    { file: 'native/server/source.js', messages: [] },
+    { file: 'web/scripts/build.js', messages: [] },
+    {
+        file: 'native/scripts/worker.js',
+        messages: [{ ruleId: 'no-undef', line: 2, message: "'Buffer' is not defined." }],
+    },
+];
 export const RUNTIME_OVERRIDE_SETTINGS = {
     rules: true,
     tables: `[[tools.eslint.override]]

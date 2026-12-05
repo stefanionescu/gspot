@@ -3,6 +3,7 @@ import { test, spyOn, expect } from 'bun:test';
 import type { EslintConfiguration } from '#tests/types/setup.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { NEXTJS_ROUTE_FILES } from '#tests/config/configurations/framework/nextjs.ts';
 
 test('Next.js keeps its project root and pages rule with a pages scope', async () => {
     await using sandbox = await testdir({
@@ -41,15 +42,6 @@ test('Next.js reports require-server-only in .server files and server folders', 
         { file: 'app/server/data.js', rule: 'gspot/require-server-only', line: 1 },
     ]);
 });
-
-const NEXTJS_ROUTE_FILES = {
-    'package.json': '{"private":true,"type":"module"}\n',
-    'apps/first/pages/about.jsx': 'export default function About() { return <p>About</p>; }\n',
-    'apps/first/pages/index.jsx': 'export default function Home() { return <a href="/about">About</a>; }\n',
-    'apps/second/src/pages/about.jsx': 'export default function About() { return <p>About</p>; }\n',
-    'apps/second/src/pages/index.jsx': 'export default function Home() { return <a href="/about">About</a>; }\n',
-    'apps/empty/component.jsx': 'export function Empty() { return <p>Empty</p>; }\n',
-};
 
 test('Next.js route rules use each project root and stay off in a scope without pages', async () => {
     await using sandbox = await testdir({

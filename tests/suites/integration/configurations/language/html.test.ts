@@ -6,45 +6,8 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { buildSandboxChanges, writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
-
-import {
-    OUTLOOK_EMAIL_FILES,
-    OUTLOOK_EMAIL_RULES,
-    BASE_INSTALLED_FILES,
-    OUTLOOK_EMAIL_IGNORES,
-} from '#tests/config/integration/general.ts';
-
-const AUTOPLAY_PAGE = `<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8" /><title>Example</title></head>
-<body>
-<main>
-<h1>Example</h1>
-<audio src="sound.ogg" autoplay controls></audio>
-<video src="movie.mp4" autoplay controls></video>
-</main>
-</body>
-</html>
-`;
-
-const CONTROLLED_PLAYBACK_PAGE = `<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8" /><title>Example</title></head>
-<body>
-<main>
-<h1>Example</h1>
-<audio src="sound.ogg" controls></audio>
-<video src="movie.mp4" controls></video>
-</main>
-</body>
-</html>
-`;
-
-const HTML_SANDBOX = {
-    configurations: ['html'],
-    level: 'all',
-    files: BASE_INSTALLED_FILES,
-} as const;
+import { HTML_SANDBOX, AUTOPLAY_PAGE, CONTROLLED_PLAYBACK_PAGE } from '#tests/config/integration/languages.ts';
+import { OUTLOOK_EMAIL_FILES, OUTLOOK_EMAIL_RULES, OUTLOOK_EMAIL_IGNORES } from '#tests/config/integration/general.ts';
 
 const installedSandbox = shareInstalledSandbox(HTML_SANDBOX);
 

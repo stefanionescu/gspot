@@ -3,23 +3,15 @@ import { writeFile } from 'node:fs/promises';
 import { stringify } from '@decimalturn/toml-patch';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import { LICENSE } from '#tests/config/setup/configurations.ts';
-import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { CLEAN_BASH_SCRIPT } from '#tests/config/setup/languages.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { test, expect, describe, beforeAll, beforeEach } from 'bun:test';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
 import { spawnGspot, runGspotStep, parseCheckReport } from '#tests/setup/cli/commands.ts';
-
-const COMMIT_MESSAGES = [
-    { message: 'fix(Core): repair the parser', rule: undefined },
-    { message: 'fix: repair the parser', rule: undefined },
-    { message: 'feat(Core)!: drop the parser option', rule: undefined },
-    { message: 'fix(core): repair the parser', rule: 'scope-enum' },
-] as const;
-
-const UNTYPED_MESSAGE_RULES = ['type-empty', 'subject-empty', 'subject-full-stop'] as const;
+import { COMMIT_MESSAGES, UNTYPED_MESSAGE_RULES } from '#tests/config/integration/general.ts';
 
 async function assertDraftCheck(root: string, draft: string, rules: string[] = []): Promise<void> {
     const checked = parseCheckReport(
@@ -113,7 +105,7 @@ describe('a repository with the commit hooks installed', () => {
         await writeFile(join(root, 'more.md'), '# More\n');
         runGitStep(root, ['add', '-A']);
         runGitStep(root, ['commit', '-qm', 'Pushed past the hook.', '--no-verify']);
-        const pushed = runGitStep(root, ['rev-parse', 'HEAD']);
+        const pushed = readHeadCommit(root);
         const range = parseCheckReport(await spawnGspot(root, command));
         expect(range.code, range.stdout + range.stderr).toBe(1);
         const { findings } = range.report.checks[0]!;
@@ -123,7 +115,7 @@ describe('a repository with the commit hooks installed', () => {
 
     test('the pre-push check reads every pushed commit message, even when the trees are equal', async () => {
         const { root } = installedSandbox();
-        const base = runGitStep(root, ['rev-parse', 'HEAD']);
+        const base = readHeadCommit(root);
         const tree = runGitStep(root, ['rev-parse', 'HEAD^{tree}']);
         const good = runGitStep(root, ['commit-tree', tree, '-p', base, '-m', 'docs: reviewed']);
         const bad = runGitStep(root, ['commit-tree', tree, '-p', base, '-m', 'Bad message.']);
@@ -153,6 +145,6 @@ describe('a repository with the commit hooks installed', () => {
             { stdin: `refs/heads/good ${good} refs/heads/good ${base}\n` },
         );
         expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
-        expect(runGitStep(root, ['rev-parse', 'HEAD'])).toBe(base);
+        expect(readHeadCommit(root)).toBe(base);
     });
 });

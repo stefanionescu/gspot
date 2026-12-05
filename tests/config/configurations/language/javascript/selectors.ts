@@ -1,4 +1,13 @@
+import { MODULE_PACKAGE } from '#tests/config/configurations/language/javascript/base-selectors.ts';
+
 // selector planning
+export const EXPRESS_SCOPE_FILES = {
+    'app/package.json': '{"name":"security-app","private":true,"dependencies":{"express":"0.0.0-test"}}',
+    'source.js': 'db.query(`SELECT * FROM users WHERE id = ${req.body.id}`);\n',
+    'app/source.js': 'db.query(`SELECT * FROM users WHERE id = ${req.body.id}`);\n',
+    'app/child/source.js': 'db.query(`SELECT * FROM users WHERE id = ${req.body.id}`);\n',
+    'sibling/source.js': 'db.query(`SELECT * FROM users WHERE id = ${req.body.id}`);\n',
+} as const;
 export const EXPRESS_SCOPE_SETTINGS = `[[scope]]
 path = "app"
 configurations = ["express"]
@@ -9,6 +18,30 @@ path = "app/child"
 [[scope]]
 path = "sibling"
 `;
+export const JWT_SCOPE_FILES = {
+    'package.json': '{"private":true}',
+    'source.js': 'jwt.decode(token);\n',
+    'jwt/package.json': '{"private":true,"dependencies":{"jsonwebtoken":"9.0.2"}}',
+    'jwt/source.js': `jwt.verify(token, key);
+jwt.verify(token, key, { algorithms: ["RS256"] });
+jwt.verify(token, key, { issuer });
+jwt.decode(token);
+`,
+    'jwt/child/source.js': 'jwt.decode(token);\n',
+    'other/package.json': '{"private":true}',
+    'other/source.js': 'jwt.decode(token);\n',
+} as const;
+export const SELECTOR_FILES = {
+    'native/App.jsx':
+        'const list = <FlatList data={items} />;\nconst scroll = <ScrollView>{items.map(renderItem)}</ScrollView>;\n',
+    'forms/Fields.jsx': `const checkbox = <input type="checkbox" value="a" {...register("choice")} />;
+const radio = <input type="radio" value="a" {...register("choice")} />;
+const text = <input type="text" value="a" {...register("choice")} />;
+const memberCheckbox = <input type="checkbox" value="a" {...form.register("choice")} />;
+const memberRadio = <input type="radio" value="a" {...form.register("choice")} />;
+const memberText = <input type="text" value="a" {...form.register("choice")} />;
+`,
+} as const;
 export const SUPABASE_FOLDER_SETTINGS = `[[scope]]
 path = "api"
 configurations = ["supabase"]
@@ -19,9 +52,15 @@ functions_folder = "edge"
 [[scope]]
 path = "sibling"
 `;
+export const UNCHECKED_ROUTER_FILES: string[] = [
+    'routers/default.ts',
+    'inherited/routers/action.ts',
+    'outside/action.ts',
+    'child/custom/action.ts',
+    'plain/routers/action.ts',
+];
 
 // selector samples
-const MODULE_PACKAGE = '{"private":true,"type":"module"}\n';
 const NEXT_CONFIG_FILES = {
     'tsconfig.json': '{"include":["*.ts"]}\n',
     'settings.ts': 'export const settings = { env: { API_TOKEN: "text" } };\n',

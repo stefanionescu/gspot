@@ -3,9 +3,9 @@ import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { stringify } from '@decimalturn/toml-patch';
-import { runGitStep } from '#tests/setup/system/git.ts';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
+import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
 import { buildReportingCheck, buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 
 async function runChangeChecks(format: 'sha1' | 'sha256'): Promise<unknown> {
@@ -20,16 +20,14 @@ async function runChangeChecks(format: 'sha1' | 'sha256'): Promise<unknown> {
     await using sandbox = await testdir(files);
 
     runGitStep(sandbox.path, ['init', '-q', `--object-format=${format}`]);
-    runGitStep(sandbox.path, ['add', '-A']);
-    runGitStep(sandbox.path, ['commit', '-qm', 'base']);
-    const base = runGitStep(sandbox.path, ['rev-parse', 'HEAD']);
+    const base = commitAll(sandbox.path, 'base');
     await writeFile(join(sandbox.path, 'src/changed.ts'), 'export const changed = 1;\n');
     runGitStep(sandbox.path, ['add', 'src/changed.ts']);
     const staged = parseCheckReport(
         await runGspot(sandbox.path, ['check', '--only', 'sandbox/report', '--staged', '--json']),
     );
     runGitStep(sandbox.path, ['commit', '-qm', 'change']);
-    const head = runGitStep(sandbox.path, ['rev-parse', 'HEAD']);
+    const head = readHeadCommit(sandbox.path);
     runGitStep(sandbox.path, ['update-ref', 'refs/remotes/origin/main', base]);
     const pushed = await runGspot(
         sandbox.path,

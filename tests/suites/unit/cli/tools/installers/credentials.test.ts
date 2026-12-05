@@ -1,11 +1,7 @@
 import { test, expect } from 'bun:test';
 import { TAIL_LINES } from '#cli/config/system.ts';
+import { REGISTRY_PASSWORDS } from '#tests/config/tools/installers.ts';
 import { extractUrlPasswords, redactInstallOutput } from '#cli/tools/installers/credentials.ts';
-
-const REGISTRY_PASSWORDS = [
-    ['https://alex@example.com/simple', []],
-    ['https://alex:test%2Bpassword@example.com/simple', ['test%2Bpassword', 'test+password']],
-] as const;
 
 test.each(REGISTRY_PASSWORDS)('registry passwords are read in both encodings from %s', (url, expected) => {
     expect(extractUrlPasswords(url)).toStrictEqual([...expected]);

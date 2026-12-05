@@ -1,4 +1,6 @@
 // key validation
+export const CONFLICT_MESSAGE =
+    'The configurations sql and alternate-sql set sql.dialect to different values. Set it yourself in gspot.toml to decide.';
 export const INVALID_MARKDOWNLINT_NAMES = [
     { name: 'no-hard-tabs', value: { spaces_per_tab: 4 } },
     { name: 'default', value: false },

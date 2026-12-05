@@ -28,6 +28,9 @@ export const BATCH_IGNORE = {
     reason: 'This case verifies ignores on error results.',
 };
 
+// check copies
+export const PYVENV_HOME = 'home = /usr/bin\n';
+
 // copy dependencies
 export const VALUE_ONE_LINE = 'export const value = 1;';
 
@@ -228,6 +231,11 @@ export const CHILD_SCOPE_SETTINGS = {
         { path: 'web', configurations: [] },
     ],
 } as const;
+
+// tool findings
+export const BANNER_FINDING = { check: BASE_CHECK.id, file: '', message: 'Banner', fixable: false };
+export const JSON_FILE_OUTPUT = { format: 'json' as const, fields: { file: 'file', message: 'message' } };
+export const LOCATED_FINDING = { ...BANNER_FINDING, file: 'source.ts', message: 'A defect.' };
 
 // tool patterns
 export const TOOL_PATTERN_CASES = [

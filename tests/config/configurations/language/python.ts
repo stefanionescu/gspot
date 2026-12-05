@@ -1,3 +1,5 @@
+import { GOOGLE_PYPROJECT } from '#tests/config/setup/languages.ts';
+
 // deptry
 export const DEPTRY_SCOPE_PATHS = {
     '': {
@@ -55,6 +57,25 @@ export const REQUIREMENTS_FILE_FINDINGS = [
 ] as const;
 
 // placeholder docstrings
+export const CLEAN_PYTHON_MODULE = `"""Prices."""
+
+
+def _rounded(amount: float) -> float:
+    """Round to cents, half up."""
+    shifted = amount * 100
+    whole = int(shifted + 0.5)
+    return whole / 100
+
+
+def total(prices: list[float]) -> float:
+    """Add prices and round the sum."""
+    summed = sum(prices)
+    checked = max(summed, 0.0)
+    return _rounded(checked) + _rounded(0.0)
+
+
+__all__ = ["total"]
+`;
 export const PLACEHOLDER_DOCSTRING_CASES = [
     {
         check: 'python/placeholder-docstrings',
@@ -83,6 +104,15 @@ def load_orders() -> None:
         expected: { file: 'example/empty.py', rule: 'placeholder-docstring', line: 4 },
     },
 ] as const;
+export const PYTHON_MODULE_SANDBOX = {
+    configurations: ['python'],
+    cleanSource: CLEAN_PYTHON_MODULE,
+    files: {
+        'pyproject.toml': GOOGLE_PYPROJECT,
+        'example/__init__.py': '"""The test package."""\n',
+        'example/prices.py': CLEAN_PYTHON_MODULE,
+    },
+} as const;
 
 // pydoclint
 export const GOOGLE_DOCSTRING_MODULE = `def double(value: int) -> int:
@@ -93,6 +123,8 @@ export const GOOGLE_DOCSTRING_MODULE = `def double(value: int) -> int:
     """
     return value * 2
 `;
+export const GOOGLE_RETURNS_SOURCE =
+    'def read_value() -> int:\n    """Read the value.\n\n    Returns:\n        The value.\n    """\n    return 1\n';
 export const NUMPY_DOCSTRING_MODULE = `def double(value: int) -> int:
     """Double it.
 
@@ -139,6 +171,7 @@ skip-checking-raises = true
 ] as const;
 
 // pytest coverage
+export const COVERAGE_FLAG = '--cov-config=';
 export const COVERAGE_PROJECT_FILES = [
     { name: 'generated defaults', files: {}, generated: true },
     { name: '.coveragerc', files: { '.coveragerc': '[run]\nomit = custom/**\n' }, generated: false },

@@ -9,6 +9,7 @@ import { buildEslint, readEslintRules, listLintMessages } from '#tests/setup/esl
 import {
     FRAMEWORK_RUNTIME_CASES,
     RUNTIME_OVERRIDE_TABLES,
+    RUNTIME_GLOBAL_FINDINGS,
     WINDOW_UNDEFINED_MESSAGE,
     PROCESS_UNDEFINED_MESSAGE,
     RUNTIME_OVERRIDE_SETTINGS,
@@ -55,26 +56,6 @@ test('ES modules reject CommonJS globals and .cjs files keep CommonJS', async ()
     const [required] = await eslint.lintFiles(['source.cjs']);
     expect(required!.messages).toStrictEqual([]);
 });
-
-const RUNTIME_GLOBAL_FINDINGS = [
-    { file: 'server.js', messages: [] },
-    { file: 'native/src/source.js', messages: [{ ruleId: 'no-undef', line: 2, message: "'Buffer' is not defined." }] },
-    {
-        file: 'native/src/browser.js',
-        messages: [
-            { ruleId: 'no-undef', line: 2, message: "'__DEV__' is not defined." },
-            { ruleId: 'no-undef', line: 3, message: PROCESS_UNDEFINED_MESSAGE },
-        ],
-    },
-    { file: 'web/source.js', messages: [{ ruleId: 'no-undef', line: 2, message: PROCESS_UNDEFINED_MESSAGE }] },
-    { file: 'native/scripts/build.js', messages: [] },
-    { file: 'native/server/source.js', messages: [] },
-    { file: 'web/scripts/build.js', messages: [] },
-    {
-        file: 'native/scripts/worker.js',
-        messages: [{ ruleId: 'no-undef', line: 2, message: "'Buffer' is not defined." }],
-    },
-];
 
 test('framework runtimes and your runtime settings stay inside their scopes', async () => {
     await using sandbox = await testdir({

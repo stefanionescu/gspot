@@ -6,19 +6,11 @@ import { parseSettings } from '#cli/settings/parse.ts';
 import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { planInit } from '#cli/generation/setup/planner.ts';
-import { INIT_PIN_CASES } from '#tests/config/generation/setup.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { planSandboxInit, applySandboxInit } from '#tests/setup/cli/init.ts';
+import { INIT_PIN_CASES, QUALITY_PACKAGE_FILES } from '#tests/config/generation/setup.ts';
 import { ATTRIBUTES_ROW, UNREAD_SUBMODULE_MESSAGE, DROPPED_LINE_SETTINGS_NOTE } from '#cli/config/generation/setup.ts';
-
-const QUALITY_PACKAGE_FILES = {
-    'package.json': '{"name":"shop","private":true,"type":"module","dependencies":{"react":"19.0.0"}}\n',
-    'src/app.tsx': 'export const App = () => null;\n',
-    'quality/package.json': '{"name":"shop-quality","private":true,"dependencies":{"ts-morph":"26.0.0"}}\n',
-    'quality/check.ts': 'export const value = 1;\n',
-    '.commitlintrc.json': '{"extends":["@commitlint/config-conventional"]}\n',
-} as const;
 
 test.each([
     { name: 'a new .gitattributes under write', files: {}, attributes: 'write' },

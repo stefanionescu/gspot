@@ -1,7 +1,9 @@
+import { MODULE_PACKAGE } from '#tests/config/configurations/language/javascript/base-selectors.ts';
+
 const MODULE_TSCONFIG =
     '{"compilerOptions":{"strict":true,"noEmit":true,"target":"ES2022","module":"NodeNext","moduleResolution":"NodeNext","types":[]},"include":["app/**/*.ts","storage/**/*.ts"]}\n';
 export const BARE_FOLDER_RULE_FILES = {
-    'package.json': '{"private":true,"type":"module"}\n',
+    'package.json': MODULE_PACKAGE,
     'tsconfig.json': MODULE_TSCONFIG,
     'app/inner/source.ts': "import { value } from '../../storage/value.js';\nexport const result = value;\n",
     'storage/value.ts': 'export const value = 1;\n',
@@ -28,7 +30,7 @@ export const BARE_FOLDER_SETTING_CASES = [
         level: 'all',
         tables: 'test_files = ["tests"]\n',
         files: {
-            'package.json': '{"private":true,"type":"module"}\n',
+            'package.json': MODULE_PACKAGE,
             'app/source.js': "import { value } from '../tests/value.js';\nconsole.log(value);\n",
             'tests/value.js': 'export const value = 1;\n',
         },
@@ -39,7 +41,7 @@ export const BARE_FOLDER_SETTING_CASES = [
         level: 'basic',
         tables: '[trpc]\nserver_files = ["server"]\n',
         files: {
-            'package.json': '{"private":true,"type":"module"}\n',
+            'package.json': MODULE_PACKAGE,
             'app/source.js': "import { router } from '../server/router.js';\nconsole.log(router);\n",
             'server/router.js': 'export const router = {};\n',
         },
@@ -67,7 +69,7 @@ export const IMPORT_RULE_CASES = [
     { level: 'all', declarations: 'none' },
 ] as const;
 export const IMPORT_RULE_FILES = {
-    'package.json': '{"private":true,"type":"module"}\n',
+    'package.json': MODULE_PACKAGE,
     'tsconfig.json': MODULE_TSCONFIG,
     'apps/api/tsconfig.json': MODULE_TSCONFIG,
     'app/source.ts': "import { value } from '../storage/value.js';\nexport const result = value;\n",
@@ -108,7 +110,7 @@ paths = [ "apps/api/storage/**" ]
 `,
 } as const;
 export const OUTSIDE_TEST_FILES = {
-    'package.json': '{"private":true,"type":"module"}\n',
+    'package.json': MODULE_PACKAGE,
     'app/source.js': "import { tested } from './value.test.js';\nconsole.log(tested);\n",
     'app/value.test.js': 'export const tested = 1;\n',
     'storage/value.js': 'export const value = 1;\n',
@@ -260,7 +262,7 @@ export const TRPC_SERVER_CASES = [
 ] as const;
 export const TRPC_SERVER_FILES = {
     'tsconfig.json': '{"include":["**/*.ts"]}',
-    'package.json': '{"private":true,"type":"module"}\n',
+    'package.json': MODULE_PACKAGE,
     'server/router.ts': "import { value } from '../storage/value.js';\nexport const router = value;\n",
     'server/handler.ts': "import { router } from './router.js';\nexport const handler = router;\n",
     'server/check.test.ts': "import { value } from '../storage/value.js';\nexport const checked = value;\n",

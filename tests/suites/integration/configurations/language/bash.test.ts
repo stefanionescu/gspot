@@ -17,52 +17,12 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { parseCommandFindings } from '#cli/engine/run/tool-runs/output.ts';
 import { spawnCheck, spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
-const DIALECT_SOURCES = {
-    'posix.sh': String.raw`#!/bin/sh
-if [[ -n "$1" ]]; then
-    printf "%s\n" "$1"
-fi
-`,
-    'fallback.sh': String.raw`if [[ -n "$1" ]]; then
-    printf "%s\n" "$1"
-fi
-`,
-    'app/posix.sh': String.raw`#!/bin/sh
-if [[ -n "$1" ]]; then
-    printf "%s\n" "$1"
-fi
-`,
-} as const;
-
-const DIALECT_FIXES = {
-    ...DIALECT_SOURCES,
-    'posix.sh': String.raw`#!/bin/sh
-if [ -n "$1" ]; then
-    printf "%s\n" "$1"
-fi
-`,
-    'app/posix.sh': String.raw`#!/bin/sh
-if [ -n "$1" ]; then
-    printf "%s\n" "$1"
-fi
-`,
-} as const;
-
-const SHELLCHECK_DIALECT_FINDINGS = [
-    { file: 'app/posix.sh', rule: 'SC3010' },
-    { file: 'posix.sh', rule: 'SC3010' },
-] as const;
-
-const SYNTAX_FILES = {
-    'script.sh': 'echo example\n',
-    launcher: '#!/usr/bin/env -S bash -e\necho example\n',
-    'script.zsh': 'repeat 2 do print example; done\n',
-    zlauncher: '#!/usr/bin/env -S zsh -f\nrepeat 2 do print example; done\n',
-    'script.bats': `@test "example" {
-    true
-}
-`,
-} as const;
+import {
+    SYNTAX_FILES,
+    DIALECT_FIXES,
+    DIALECT_SOURCES,
+    SHELLCHECK_DIALECT_FINDINGS,
+} from '#tests/config/integration/languages.ts';
 
 test('ShellCheck reports a finding in a filename that starts with a dash', async () => {
     await using sandbox = await createGitSandbox({

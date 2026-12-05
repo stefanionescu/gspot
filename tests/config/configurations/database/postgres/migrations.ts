@@ -5,6 +5,7 @@ export const CHILD_SCOPE_MIGRATIONS = {
     [CHILD_SCOPE_MIGRATION_PATH]: 'SELECT 1;\n',
     'app/supabase/migrations/20240301_members.sql': 'SELECT 1;\n',
 } as const;
+export const NAME_COLUMN_SQL = 'ALTER TABLE teams ADD COLUMN name text;\n';
 
 // foreign key indexes
 export const COMPOSITE_INDEX_CASES = [

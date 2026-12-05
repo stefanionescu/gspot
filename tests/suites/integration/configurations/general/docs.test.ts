@@ -9,26 +9,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { spawnCheck, spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
-
-const LINK_PAGE = `<!doctype html>
-<html lang="en"><head><title>Setup</title></head><body><h1 id="setup">Setup</h1><p>Current setup.</p></body></html>
-`;
-
-const LINK_SCOPE_TABLES = `[docs]
-allowed_urls = { value = ["/root-only$"], reason = "The root guide describes an unavailable endpoint." }
-[[scope]]
-path = "app"
-configurations = []
-[scope.docs]
-allowed_urls = { value = ["/child-only$"], reason = "The child guide describes an unavailable endpoint." }
-`;
-
-const ROOT_LINK_FILES = {
-    'root.md': '# Links\n\nRead [the setup guide](/guides/setup.md#setup).\n',
-    'guides/setup.md': '# Setup\n',
-    'guides/shop.mdx': '# Shop\n\n<a href={link}>Open the shop</a>\n',
-    'web/index.md': '# Shop\n\nRead [the install page](/start/install/).\n',
-} as const;
+import { LINK_PAGE, ROOT_LINK_FILES, LINK_SCOPE_TABLES } from '#tests/config/integration/general.ts';
 
 async function assertLinkFailures(root: string, checkId: string, failures: readonly LinkFailure[]): Promise<void> {
     const checked = await spawnCheck(root, [checkId]);

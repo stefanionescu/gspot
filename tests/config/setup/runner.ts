@@ -23,7 +23,6 @@ export const GSPOT_PACKAGE_SCOPE = '@gspothq/';
 export const NPM_PACK_FLAGS = ['--ignore-scripts', '--json'] as const;
 export const PACKED_PUBLISH_TIME = '2025-01-01T00:00:00.000Z';
 export const REGISTRY_HOST = '127.0.0.1';
-export const UPSTREAM_REGISTRY = 'https://registry.npmjs.org/';
 
 // test runner
 export const GSPOT_LAUNCHER_PATH = 'bin/gspot';

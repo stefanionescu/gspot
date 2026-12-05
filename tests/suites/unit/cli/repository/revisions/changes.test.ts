@@ -5,10 +5,10 @@ import { test, expect } from 'bun:test';
 import { pathToFileURL } from 'node:url';
 import { utimes, readFile, writeFile } from 'node:fs/promises';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
-import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { isMacos, isWindows } from '#tests/setup/system/platform.ts';
 import { SHALLOW_CLONE_HELP } from '#cli/config/repository/revisions.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
 import { readDefaultRef, readTreeStatus, readChangedPaths } from '#cli/repository/revisions/changes.ts';
 
 test('the status of an unborn index lists its staged, unstaged, and untracked paths', async () => {
@@ -87,7 +87,7 @@ test('a new branch compares with the remote default without losing unpushed comm
 
     commitAll(sandbox.path);
     runGitStep(sandbox.path, ['commit', '--allow-empty', '-qm', 'Published']);
-    const published = runGitStep(sandbox.path, ['rev-parse', 'HEAD']);
+    const published = readHeadCommit(sandbox.path);
     runGitStep(sandbox.path, ['update-ref', 'refs/remotes/origin/main', published]);
     runGitStep(sandbox.path, ['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main']);
     runGitStep(sandbox.path, ['checkout', '-qb', 'topic']);
@@ -95,7 +95,7 @@ test('a new branch compares with the remote default without losing unpushed comm
     const compared = await readDefaultRef(sandbox.path, 'HEAD');
     expect(compared).toBe('refs/remotes/origin/main');
     const { commits } = await readChangedPaths(sandbox.path, compared);
-    expect(commits).toStrictEqual([runGitStep(sandbox.path, ['rev-parse', 'HEAD'])]);
+    expect(commits).toStrictEqual([readHeadCommit(sandbox.path)]);
 });
 
 test('a branch comparison includes untracked files but excludes ignored files', async () => {
