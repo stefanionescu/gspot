@@ -20,6 +20,15 @@ buildRuleTester().run('no-exclusive-tests', noExclusiveTests, {
             ],
         },
         {
+            code: 'it.only.each(table)("adds", run);',
+            errors: [
+                {
+                    messageId: 'exclusive',
+                    suggestions: [{ messageId: 'removeOnly', output: 'it.each(table)("adds", run);' }],
+                },
+            ],
+        },
+        {
             code: 'test.describe . only("cart", run);',
             errors: [
                 {

@@ -32,5 +32,11 @@ buildRuleTester().run('no-ui-test-debugging', noUiTestDebugging, {
             errors: [{ messageId: 'debug', line: 3 }],
         },
         { code: 'const paused = await page.pause();', filename: 'file.test.ts', errors: [{ messageId: 'debug' }] },
+        {
+            code: 'import { screen } from "@testing-library/react/pure";\nscreen.debug();',
+            filename: 'page.test.tsx',
+            output: 'import { screen } from "@testing-library/react/pure";\n',
+            errors: [{ messageId: 'debug', line: 2 }],
+        },
     ],
 });

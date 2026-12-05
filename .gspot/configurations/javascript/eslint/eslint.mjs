@@ -1583,7 +1583,7 @@ export default setRuleOptions(defineConfig([
                                 }
                             }
                         },
-                        "message": "Import rule \"plugin-types\" may import only its own files, not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                        "message": "Import rule \"plugin-types\" may import its own files and \"plugin-config\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
                     },
                     {
                         "from": {
@@ -1596,7 +1596,8 @@ export default setRuleOptions(defineConfig([
                                 "file": {
                                     "categories": {
                                         "anyOf": [
-                                            "rule \"plugin-types"
+                                            "rule \"plugin-types",
+                                            "rule \"plugin-config"
                                         ]
                                     }
                                 }

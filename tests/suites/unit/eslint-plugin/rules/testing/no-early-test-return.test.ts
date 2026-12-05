@@ -73,5 +73,12 @@ buildRuleTester({ root }).run('no-early-test-return', noEarlyTestReturn, {
             filename: join(root, 'plain/d.test.ts'),
             errors: [{ messageId: 'bun' }],
         },
+        {
+            code: `import { test } from "@playwright/test";
+import { jest } from "@jest/globals";
+test("pays", async () => { if (mobile) return; await pay(); });`,
+            filename: join(root, 'plain/e.test.ts'),
+            errors: [{ messageId: 'playwright', line: 3 }],
+        },
     ],
 });

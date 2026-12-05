@@ -170,7 +170,7 @@ can_import = []
 [[import_rule]]
 name = "plugin-types"
 paths = ["packages/eslint-plugin/src/types/**"]
-can_import = []
+can_import = ["plugin-config"]
 
 [[import_rule]]
 name = "plugin"
@@ -327,3 +327,8 @@ reason = "As checked on 2026-12-03, only glob 14.0.6 adds the braceExpandMax lim
 check = "dependencies/osv-scanner"
 rule = "GHSA-c859-jr93-m5j4"
 reason = "As checked on 2026-12-03, only minimatch 11.0.8 fixes minimatch.escape, and ESLint, typescript-estree, and @npmcli/map-workspaces require minimatch ^10. None of the packages in the lockfile calls minimatch.escape."
+
+[[ignore]]
+check = "gspot/weakenings"
+rule = "import-rule"
+reason = "The owner allowed plugin types to derive from plugin config, as the CLI's types do (2026-12-05)"

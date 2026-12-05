@@ -2,7 +2,7 @@ import { createRule } from '../../rule.ts';
 import type { QueryUse } from '../../types/testing.ts';
 import { FUNCTION_NODES } from '../../config/plugin.ts';
 import type { MemberCall } from '../../types/plugin.ts';
-import { getModuleName } from '../../language/modules.ts';
+import { isLibraryName } from '../../libraries/testing.ts';
 import { unwrapExpression } from '../../language/syntax.ts';
 import { getExpectCall } from '../../libraries/assertions.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
@@ -13,16 +13,7 @@ import {
     ALL_QUERY_METHOD,
     REMOVAL_CALLBACK,
     PRESENCE_MATCHERS,
-    TESTING_LIBRARY_MODULES,
 } from '../../config/testing.ts';
-
-function isLibraryName(node: TSESTree.Node, name: string, source: TSESLint.SourceCode): boolean {
-    const qualified = getModuleName(node, source) ?? '';
-    return TESTING_LIBRARY_MODULES.some(
-        (module) =>
-            qualified === `${module}.${name}` || (qualified.startsWith(`${module}/`) && qualified.endsWith(`.${name}`)),
-    );
-}
 
 function getScreenQuery(node: TSESTree.Node, source: TSESLint.SourceCode): TSESTree.Identifier | undefined {
     const value = unwrapExpression(node);

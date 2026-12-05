@@ -2,25 +2,21 @@ import { createRule } from '../../rule.ts';
 import { getTypes } from '../../language/checker.ts';
 import { listChildren } from '../../language/syntax.ts';
 import type { TypeReader } from '../../types/plugin.ts';
-import { isModuleUsed } from '../../language/packages.ts';
 import { findFunction } from '../../language/functions.ts';
-import { getCalleeChain } from '../../libraries/testing.ts';
 import type { AssertionSearch } from '../../types/assertions.ts';
-import { readAssertionKind } from '../../libraries/assertions.ts';
+import { getCalleeChain, selectFramework } from '../../libraries/testing.ts';
+import { readAssertionKind, hasAssertionEvidence } from '../../libraries/assertions.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 import {
     ASSERTION_TEXT,
     CHAI_TERMINALS,
     DONE_CALLBACKS,
-    EVIDENCE_IMPORTS,
     HTTP_EXPECTATIONS,
     CHECKED_TEST_NAMES,
     HTTP_TESTING_MODULE,
-    EVIDENCE_DEPENDENCIES,
     CHECKED_TEST_MODIFIERS,
-    TEST_FRAMEWORK_IMPORTS,
-    TEST_FRAMEWORK_DEPENDENCIES,
+    CHECKED_TEST_FRAMEWORKS,
 } from '../../config/assertions/evidence.ts';
 
 /**
@@ -125,9 +121,9 @@ export const requireTestAssertions = createRule<[], 'missing'>({
     create(context) {
         const source = context.sourceCode;
         const doneUses = new Set<TSESTree.Node>();
-        const hasTests = isModuleUsed(context, TEST_FRAMEWORK_IMPORTS, TEST_FRAMEWORK_DEPENDENCIES);
+        const hasTests = selectFramework(context, CHECKED_TEST_FRAMEWORKS) !== undefined;
         const search = { context, source, types: getTypes(context), visited: new Map<TSESTree.Node, boolean>() };
-        if (!hasTests || !isModuleUsed(context, EVIDENCE_IMPORTS, EVIDENCE_DEPENDENCIES)) return {};
+        if (!hasTests || !hasAssertionEvidence(context)) return {};
         return {
             [DONE_CALLBACKS]: (node: TSESTree.Identifier) => doneUses.add(node),
             'CallExpression:exit': function (node: TSESTree.CallExpression) {

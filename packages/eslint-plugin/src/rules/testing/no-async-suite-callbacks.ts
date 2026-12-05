@@ -1,17 +1,16 @@
 import { createRule } from '../../rule.ts';
 import { listBodyNodes } from '../../language/syntax.ts';
-import { getTestCall } from '../../libraries/testing.ts';
-import { isModuleUsed } from '../../language/packages.ts';
 import type { FunctionNode } from '../../types/plugin.ts';
 import { findFunction } from '../../language/functions.ts';
+import { ASYNC_SUITE_MODIFIERS, ASYNC_SUITE_FRAMEWORKS } from '../../config/testing.ts';
 import { type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
-import { ASYNC_SUITE_MODULES, ASYNC_SUITE_ORIGINS, ASYNC_SUITE_MODIFIERS } from '../../config/testing.ts';
+import { getTestCall, selectFramework, isFrameworkModule } from '../../libraries/testing.ts';
 
 function getSuiteCallback(node: TSESTree.CallExpression, source: TSESLint.SourceCode): FunctionNode | undefined {
     const call = getTestCall(node, source);
     const isSuite =
         call?.kind === 'suite' &&
-        ASYNC_SUITE_ORIGINS.has(call.module) &&
+        (call.module === undefined || isFrameworkModule(call.module, ASYNC_SUITE_FRAMEWORKS)) &&
         call.modifiers.every((modifier) => ASYNC_SUITE_MODIFIERS.has(modifier));
     if (!isSuite) return undefined;
     const functions = node.arguments.map((argument) => findFunction(argument, source));
@@ -96,7 +95,7 @@ export const noAsyncSuiteCallbacks = createRule<
         },
     },
     create(context) {
-        if (!isModuleUsed(context, ASYNC_SUITE_MODULES)) return {};
+        if (selectFramework(context, ASYNC_SUITE_FRAMEWORKS) === undefined) return {};
         const source = context.sourceCode;
         const reportKeyword = (callback: FunctionNode): void => {
             const token = source.getFirstToken(callback);

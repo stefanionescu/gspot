@@ -1,18 +1,17 @@
 import { createRule } from '../../rule.ts';
 import { listChildren } from '../../language/syntax.ts';
-import { getTestCall } from '../../libraries/testing.ts';
-import { isModuleUsed } from '../../language/packages.ts';
+import type { FileContext } from '../../types/plugin.ts';
 import { listImportedModules } from '../../language/modules.ts';
 import type { TestCall, SimilarTest } from '../../types/testing.ts';
+import { getTestCall, selectFramework, isFrameworkModule } from '../../libraries/testing.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 import {
+    TEST_FRAMEWORKS,
     SIMILAR_TEST_NAMES,
     SIMILAR_TEST_LIMITS,
-    GLOBAL_TEST_BLOCKERS,
-    SIMILAR_TEST_MODULES,
-    SIMILAR_TEST_ORIGINS,
     CONCRETE_TEST_MODIFIERS,
+    SIMILAR_TEST_FRAMEWORKS,
 } from '../../config/testing.ts';
 
 function mapLiterals(node: TSESTree.Node, source: TSESLint.SourceCode, literals: Map<number, TSESTree.Literal>): void {
@@ -98,14 +97,31 @@ function getComparableTest(
     return { title, body, literals };
 }
 
+/**
+Check whether a global test call of the file can come from a framework of this rule: the file uses one of them that runs
+its tests as globals, and imports no other framework that does.
+*/
+function hasRuleGlobals(context: FileContext): boolean {
+    const imported = listImportedModules(context.sourceCode);
+    const frameworks: readonly string[] = SIMILAR_TEST_FRAMEWORKS;
+    const globals = TEST_FRAMEWORKS.filter((entry) => entry.globals);
+    const served = SIMILAR_TEST_FRAMEWORKS.filter((framework) =>
+        globals.some((entry) => entry.framework === framework),
+    );
+    const isOtherImported = globals.some(
+        ({ framework, modules }) => !frameworks.includes(framework) && modules.some((module) => imported.has(module)),
+    );
+    return !isOtherImported && selectFramework(context, served) !== undefined;
+}
+
 function getSimilarCall(
     node: TSESTree.CallExpression,
-    source: TSESLint.SourceCode,
-    origins: ReadonlySet<string | undefined>,
+    { source, hasGlobals }: { source: TSESLint.SourceCode; hasGlobals: boolean },
 ): TestCall | undefined {
     const call = getTestCall(node, source);
-    const isTest = call?.kind === 'test' && SIMILAR_TEST_NAMES.has(call.name) && origins.has(call.module);
-    return isTest ? call : undefined;
+    if (call?.kind !== 'test' || !SIMILAR_TEST_NAMES.has(call.name)) return undefined;
+    const isOrigin = call.module === undefined ? hasGlobals : isFrameworkModule(call.module, SIMILAR_TEST_FRAMEWORKS);
+    return isOrigin ? call : undefined;
 }
 
 export const preferTestTable = createRule<[], 'table'>({
@@ -126,19 +142,13 @@ export const preferTestTable = createRule<[], 'table'>({
         messages: { table: 'Replace these {{count}} tests with a single parameterized one.' },
     },
     create(context) {
-        const active = SIMILAR_TEST_MODULES.filter(({ modules, dependencies }) =>
-            isModuleUsed(context, modules, dependencies),
-        );
-        if (active.length === 0) return {};
+        if (selectFramework(context, SIMILAR_TEST_FRAMEWORKS) === undefined) return {};
         const source = context.sourceCode;
-        const imported = listImportedModules(source);
-        const isGlobal =
-            active.some((each) => each.isGlobal) && GLOBAL_TEST_BLOCKERS.every((module) => !imported.has(module));
-        const origins = new Set<string | undefined>([...SIMILAR_TEST_ORIGINS, ...(isGlobal ? [undefined] : [])]);
+        const hasGlobals = hasRuleGlobals(context);
         const frames = new Map<TSESTree.Node | undefined, SimilarTest[]>();
         return {
             CallExpression(node) {
-                const call = getSimilarCall(node, source, origins);
+                const call = getSimilarCall(node, { source, hasGlobals });
                 if (call?.callback === undefined) return;
                 const frame = source
                     .getAncestors(node)

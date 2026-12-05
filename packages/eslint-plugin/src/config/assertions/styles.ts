@@ -1,5 +1,3 @@
-import { JASMINE_PACKAGES } from '../testing.ts';
-
 // assertion libraries
 export const ASSERT_FUNCTION = /^(?:chai\.|node:)?assert(?:\/strict)?$/u;
 export const CHAI_ASSERTION = /^(?:chai\.)?assert(?:\.|$)/u;
@@ -30,7 +28,7 @@ export const CHAI_COMPARISONS: ReadonlyMap<string | null | undefined, 'deep' | '
     ['eql', 'deep'],
     ['eqls', 'deep'],
 ]);
-export const CHAI_MODULES = ['chai', 'chai/register-assert', 'chai/register-expect', 'chai/register-should', 'cypress'];
+export const CHAI_FRAMEWORKS = ['chai', 'cypress'] as const;
 export const CHAI_PREDICATES: ReadonlyMap<
     string | null,
     'exists' | 'false' | 'null' | 'true' | 'truthy' | 'undefined'
@@ -44,7 +42,6 @@ export const CHAI_PREDICATES: ReadonlyMap<
     ['exists', 'exists'],
 ]);
 export const CYPRESS_ASSERTIONS: ReadonlySet<string | null> = new Set(['should', 'and']);
-export const CYPRESS_MODULES = ['cypress'];
 export const EXPECT_COMPARISONS: ReadonlyMap<string | null, 'deep' | 'strict'> = new Map([
     ['toBe', 'strict'],
     ['toEqual', 'deep'],
@@ -58,11 +55,13 @@ export const EXPECT_PREDICATES: ReadonlyMap<string | null, 'defined' | 'falsy' |
         ['toBeUndefined', 'undefined'],
         ['toBeNull', 'null'],
     ]);
-export const EXPECT_STYLES = [
-    { style: 'jest-like', modules: ['vitest', 'bun:test', '@jest/globals'], dependencies: ['jest'] },
-    { style: 'jasmine', modules: ['jasmine'], dependencies: [...JASMINE_PACKAGES] },
-    { style: 'playwright', modules: ['@playwright/test'], dependencies: ['@playwright/test'] },
-] as const;
+export const EXPECT_STYLES = new Map([
+    ['bun', 'jest-like'],
+    ['jasmine', 'jasmine'],
+    ['jest', 'jest-like'],
+    ['playwright', 'playwright'],
+    ['vitest', 'jest-like'],
+] as const);
 export const NODE_ASSERTION = /^(?:node:)?assert(?:\/strict)?(?:\.|$)/u;
 export const NODE_ASSERT_CHECKS = [
     ['assert', { predicate: 'truthy', negated: false }],
@@ -74,7 +73,6 @@ export const NODE_ASSERT_CHECKS = [
     ['deepEqual', { comparison: 'loose', negated: false }],
     ['notDeepEqual', { comparison: 'loose', negated: true }],
 ] as const;
-export const NODE_ASSERT_MODULES = ['assert', 'node:assert', 'assert/strict', 'node:assert/strict'];
 
 // no-incomplete-assertions rule
 export const ASSERTION_METHODS: ReadonlySet<string | null> = new Set([

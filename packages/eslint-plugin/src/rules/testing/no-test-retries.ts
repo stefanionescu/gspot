@@ -1,7 +1,5 @@
 import { createRule } from '../../rule.ts';
-import { RETRY_MODULES } from '../../config/testing.ts';
-import { isModuleUsed } from '../../language/packages.ts';
-import { listEnclosingTestCalls } from '../../libraries/testing.ts';
+import { selectFramework, listEnclosingTestCalls } from '../../libraries/testing.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 function getJestOrigin(node: TSESTree.Node, source: TSESLint.SourceCode): string | undefined {
@@ -29,7 +27,7 @@ export const noTestRetries = createRule<[], 'retry'>({
         messages: { retry: 'Make your tests stable so that they pass on the first try, or remove the flaky ones.' },
     },
     create(context) {
-        const isJestUsed = isModuleUsed(context, RETRY_MODULES, ['jest']);
+        const isJestUsed = selectFramework(context, ['jest']) !== undefined;
         const source = context.sourceCode;
         return {
             'CallExpression[callee.type="MemberExpression"][callee.property.name="retryTimes"]': function (

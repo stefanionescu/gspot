@@ -1,23 +1,21 @@
-import { JASMINE_PACKAGES, MARKED_TEST_MODIFIERS, RUNNING_TEST_MODIFIERS } from '../testing.ts';
+import { MARKED_TEST_MODIFIERS, RUNNING_TEST_MODIFIERS } from '../testing.ts';
 
 // assertion evidence
-export const EVIDENCE_DEPENDENCIES = ['cypress', 'jasmine', 'jest', '@playwright/test'];
-export const EVIDENCE_IMPORTS = [
+export const EVIDENCE_FRAMEWORKS = [
+    'angularHttpTesting',
+    'bun',
+    'cdkAssertions',
     'chai',
+    'cypress',
+    'jasmine',
+    'jest',
+    'nodeAssert',
+    'playwright',
     'sinon',
     'supertest',
-    'assert',
-    'assert/strict',
-    'node:assert',
-    'node:assert/strict',
-    'uvu/assert',
+    'uvu',
     'vitest',
-    'vitest/node',
-    'bun:test',
-    '@playwright/test',
-    'aws-cdk-lib/assertions',
-    '@angular/common/http/testing',
-];
+] as const;
 
 // assertion kinds
 export const EXPECT_SETUP =
@@ -29,8 +27,7 @@ export const GLOBAL_EXPECTS = new Set([
     'expectSubscriptions',
     'expectTypeOf',
 ]);
-export const GLOBAL_EXPECT_DEPENDENCIES = ['jasmine', 'jest', 'cypress', '@playwright/test'];
-export const GLOBAL_EXPECT_IMPORTS = ['bun:test', '@playwright/test'];
+export const GLOBAL_EXPECT_FRAMEWORKS = ['bun', 'cypress', 'jasmine', 'jest', 'playwright'] as const;
 export const NODE_TEST_NAME = /^(?:node:)?test(?:\.|$)/u;
 export const PLAYWRIGHT_EXPECT = /^@playwright\/test\.(?:test\.)?expect(?:\.|$)/u;
 export const RUNNER_ASSERTION = /^(?:vitest|bun:test)\.expect(?:\.|$)/u;
@@ -123,6 +120,20 @@ export const CHAI_TERMINALS: ReadonlySet<string | null> = new Set([
     'true',
     'undefined',
 ]);
+export const CHECKED_TEST_FRAMEWORKS = [
+    'bun',
+    'chai',
+    'cypress',
+    'jasmine',
+    'jest',
+    'mocha',
+    'nodeTest',
+    'playwright',
+    'sinon',
+    'supertest',
+    'uvu',
+    'vitest',
+] as const;
 export const CHECKED_TEST_MODIFIERS: ReadonlySet<string> = new Set([
     ...MARKED_TEST_MODIFIERS,
     ...RUNNING_TEST_MODIFIERS,
@@ -133,31 +144,3 @@ export const DONE_CALLBACKS =
     'CallExpression[arguments.length>0] > Identifier.callee, CallExpression[callee.property.name="catch"] > Identifier.arguments:first-child, CallExpression[callee.property.name=/^(?:then|subscribe)$/] > Identifier.arguments:nth-child(2), CallExpression[callee.property.name="subscribe"] > ObjectExpression > Property[key.name="error"] > Identifier.value';
 export const HTTP_EXPECTATIONS: ReadonlySet<string | null> = new Set(['expectOne', 'expectNone', 'verify']);
 export const HTTP_TESTING_MODULE = '@angular/common/http/testing';
-export const TEST_FRAMEWORK_DEPENDENCIES = [
-    '@jest/globals',
-    '@playwright/test',
-    'chai',
-    'cypress',
-    ...JASMINE_PACKAGES,
-    'jest',
-    'mocha',
-    'sinon',
-    'supertest',
-    'uvu',
-    'vitest',
-];
-export const TEST_FRAMEWORK_IMPORTS = [
-    '@jest/globals',
-    '@playwright/test',
-    'chai',
-    'cypress',
-    'jasmine',
-    'jest',
-    'mocha',
-    'bun:test',
-    'node:test',
-    'sinon',
-    'supertest',
-    'uvu',
-    'vitest',
-];

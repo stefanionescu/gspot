@@ -1,40 +1,32 @@
 import { isGlobalName } from '../language/variables.ts';
+import { readPackageFacts } from '../language/packages.ts';
 import type { MemberCall, FileContext } from '../types/plugin.ts';
-import { isModuleUsed, readPackageFacts } from '../language/packages.ts';
 import { findFunction, findEnclosingFunction } from '../language/functions.ts';
-import { getRequiredModule, listImportedModules } from '../language/modules.ts';
+import { getModuleName, getRequiredModule, listImportedModules } from '../language/modules.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
+import type { TestCall, TableCall, TestCallee, TestOrigin, CalleeChain, TestFramework } from '../types/testing.ts';
 
-import type {
-    TestCall,
-    TableCall,
-    TestCallee,
-    TestOrigin,
-    CalleeChain,
-    FrameworkImport,
-    FrameworkDependency,
-} from '../types/testing.ts';
 import {
     CALL_STEP,
     TEST_KINDS,
     TEST_FOLDERS,
-    TABLE_MODULES,
-    TABLE_ORIGINS,
+    TEST_FRAMEWORKS,
+    TABLE_FRAMEWORKS,
     TABLE_TEST_NAMES,
     TEST_FILE_MARKERS,
     PLAYWRIGHT_LOCATOR,
-    TABLE_DEPENDENCIES,
     TEST_FILE_EXTENSIONS,
+    TEST_CALL_FRAMEWORKS,
     MARKED_TEST_MODIFIERS,
     PLAYWRIGHT_SUITE_MODES,
     RUNNING_TEST_MODIFIERS,
-    TEST_FRAMEWORK_MODULES,
+    TESTING_LIBRARY_MODULES,
 } from '../config/testing.ts';
 
 function getImportedOrigin(definition: TSESLint.Scope.Definition): TestOrigin | undefined {
     const { node, parent } = definition;
     const module = parent?.type === AST_NODE_TYPES.ImportDeclaration ? parent.source.value : '';
-    if (!TEST_FRAMEWORK_MODULES.has(module)) return undefined;
+    if (!isFrameworkModule(module, TEST_CALL_FRAMEWORKS)) return undefined;
     if (node.type === AST_NODE_TYPES.ImportDefaultSpecifier) return { name: 'test', module };
     if (node.type !== AST_NODE_TYPES.ImportSpecifier) return undefined;
     const { imported } = node;
@@ -45,7 +37,7 @@ function getRequiredOrigin(definition: TSESLint.Scope.Definition): TestOrigin | 
     const { node, name } = definition;
     if (node.type !== AST_NODE_TYPES.VariableDeclarator || node.init === null) return undefined;
     const module = getRequiredModule(node.init) ?? '';
-    if (!TEST_FRAMEWORK_MODULES.has(module)) return undefined;
+    if (!isFrameworkModule(module, TEST_CALL_FRAMEWORKS)) return undefined;
     const member = node.init.type === AST_NODE_TYPES.MemberExpression ? ASTUtils.getPropertyName(node.init) : 'test';
     const key = name.parent.type === AST_NODE_TYPES.Property ? ASTUtils.getPropertyName(name.parent) : member;
     return key === null ? undefined : { name: key, module };
@@ -77,7 +69,21 @@ function listCalleeSteps(callee: TSESTree.Node): { steps: string[]; base: TSESTr
 function isTableTest(call: TestCall | undefined, context: FileContext): call is TestCall {
     const isRunning = call?.modifiers.slice(0, -1).every((modifier) => RUNNING_TEST_MODIFIERS.has(modifier)) === true;
     const isTable = isRunning && TABLE_TEST_NAMES.has(call.name);
-    return isTable && (TABLE_ORIGINS.has(call.module) || isModuleUsed(context, TABLE_MODULES, TABLE_DEPENDENCIES));
+    return (
+        isTable &&
+        (isFrameworkModule(call.module, TABLE_FRAMEWORKS) || selectFramework(context, TABLE_FRAMEWORKS) !== undefined)
+    );
+}
+
+/**
+Check whether a package.json file up to the root lists a dependency of one of `frameworks`.
+*/
+function isFrameworkListed(context: FileContext, frameworks: readonly TestFramework[]): boolean {
+    const listed = readPackageFacts(context).dependencies;
+    return TEST_FRAMEWORKS.some(
+        ({ framework, dependencies }) =>
+            frameworks.includes(framework) && dependencies.some((name) => listed.has(name)),
+    );
 }
 
 /**
@@ -166,20 +172,51 @@ export function isTestRelatedPath(path: string): boolean {
 }
 
 /**
-Select the test framework of a file from the first entry of `imports` whose modules it imports. Without one, take the
-first entry of `dependencies` that a package.json file up to the root lists. The imports win, because a repository can
-list several frameworks.
+Select the test framework of a file among `frameworks`, in the order of `TEST_FRAMEWORKS`: the first whose modules the
+file imports or, without one, the first whose dependencies a package.json file up to the root lists. The imports win,
+because a repository can list several frameworks.
 */
-export function selectFramework<Framework>(
+export function selectFramework<Framework extends TestFramework>(
     context: FileContext,
-    imports: ReadonlyArray<FrameworkImport<Framework>>,
-    dependencies: ReadonlyArray<FrameworkDependency<Framework>>,
+    frameworks: readonly Framework[],
 ): Framework | undefined {
+    const ordered = TEST_FRAMEWORKS.flatMap(({ framework }) => frameworks.filter((each) => each === framework));
+    return (
+        ordered.find((framework) => isFrameworkImported(context, [framework])) ??
+        ordered.find((framework) => isFrameworkListed(context, [framework]))
+    );
+}
+
+/**
+Check whether a file imports a module of one of `frameworks`.
+*/
+export function isFrameworkImported(context: FileContext, frameworks: readonly TestFramework[]): boolean {
     const imported = listImportedModules(context.sourceCode);
-    const direct = imports.find(({ modules }) => modules.some((module) => imported.has(module)));
-    if (direct !== undefined) return direct.framework;
-    const listed = readPackageFacts(context).dependencies;
-    return dependencies.find((entry) => entry.dependencies.some((name) => listed.has(name)))?.framework;
+    return TEST_FRAMEWORKS.some(
+        ({ framework, modules }) => frameworks.includes(framework) && modules.some((module) => imported.has(module)),
+    );
+}
+
+/**
+Check whether a module belongs to one of `frameworks`. A global, which has no module, belongs to none.
+*/
+export function isFrameworkModule(module: string | undefined, frameworks: readonly TestFramework[]): boolean {
+    return TEST_FRAMEWORKS.some(({ framework, modules }) => {
+        const names: readonly string[] = modules;
+        return module !== undefined && frameworks.includes(framework) && names.includes(module);
+    });
+}
+
+/**
+Check whether a node reads the export `name` of a Testing Library package, also through a subpath such as
+`@testing-library/react/pure`.
+*/
+export function isLibraryName(node: TSESTree.Node, name: string, source: TSESLint.SourceCode): boolean {
+    const qualified = getModuleName(node, source) ?? '';
+    return TESTING_LIBRARY_MODULES.some(
+        (module) =>
+            qualified === `${module}.${name}` || (qualified.startsWith(`${module}/`) && qualified.endsWith(`.${name}`)),
+    );
 }
 
 /**

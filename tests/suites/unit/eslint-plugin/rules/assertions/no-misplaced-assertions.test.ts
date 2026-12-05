@@ -2,7 +2,10 @@ import { join } from 'node:path';
 import { buildRuleTester, writePackageFolders } from '#tests/setup/eslint/rule-tester.ts';
 import { noMisplacedAssertions } from '#eslint-plugin/rules/assertions/no-misplaced-assertions.ts';
 
-const root = writePackageFolders({ jest: { devDependencies: { jest: '30.0.0' } } });
+const root = writePackageFolders({
+    jest: { devDependencies: { jest: '30.0.0' } },
+    vitest: { devDependencies: { vitest: '4.0.0' } },
+});
 
 buildRuleTester({ root }).run('no-misplaced-assertions', noMisplacedAssertions, {
     valid: [
@@ -14,6 +17,10 @@ buildRuleTester({ root }).run('no-misplaced-assertions', noMisplacedAssertions, 
         'import { expect } from "chai";\nexpect(add(1, 2)).to.equal(3);',
         'import { expect } from "vitest";\nexpectTypeOf(add).toBeFunction();',
         'import { expectTypeOf } from "vitest";\ndescribe("add", () => { expectTypeOf(add).toBeFunction(); });',
+        {
+            code: 'describe("cart", () => { expect(cart.items).toHaveLength(0); });',
+            filename: join(root, 'vitest/a.test.ts'),
+        },
     ],
     invalid: [
         {

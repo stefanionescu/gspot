@@ -1,8 +1,7 @@
 import { createRule } from '../../rule.ts';
-import { isModuleUsed } from '../../language/packages.ts';
-import { TEST_FRAMEWORK_MODULES } from '../../config/testing.ts';
+import { TEST_CALL_FRAMEWORKS } from '../../config/testing.ts';
 import { ASTUtils, type TSESTree } from '@typescript-eslint/utils';
-import { getTestCall, isRunningTestCall } from '../../libraries/testing.ts';
+import { getTestCall, selectFramework, isRunningTestCall } from '../../libraries/testing.ts';
 
 export const noEmptyTestTitles = createRule<[], 'empty'>({
     name: 'no-empty-test-titles',
@@ -20,7 +19,7 @@ export const noEmptyTestTitles = createRule<[], 'empty'>({
         messages: { empty: 'Replace this empty or blank title with a name for the behavior under test.' },
     },
     create(context) {
-        if (!isModuleUsed(context, [...TEST_FRAMEWORK_MODULES])) return {};
+        if (selectFramework(context, TEST_CALL_FRAMEWORKS) === undefined) return {};
         return {
             'CallExpression[arguments.0.type=/^(Literal|TemplateLiteral)$/]': function (node: TSESTree.CallExpression) {
                 const call = getTestCall(node, context.sourceCode);

@@ -5,8 +5,11 @@ import { requireTestAssertions } from '#eslint-plugin/rules/assertions/require-t
 
 const root = writePackageFolders({
     cypress: { devDependencies: { cypress: '15.0.0' } },
+    jasmine: { devDependencies: { 'karma-jasmine': '5.1.0' } },
     jest: { devDependencies: { jest: '30.0.0' } },
+    mocha: { devDependencies: { chai: '6.0.0', mocha: '11.0.0' } },
     typed: { devDependencies: { mocha: '11.0.0' } },
+    vitest: { devDependencies: { vitest: '4.0.0' } },
 });
 writeFileSync(
     join(root, 'tsconfig.json'),
@@ -45,6 +48,12 @@ buildRuleTester({ root }).run('require-test-assertions', requireTestAssertions, 
         'import { expect } from "chai";\ntest.step("pays", () => { run(); });',
         { code: 'it("shows", () => { cy.get("a").should("be.visible"); });', filename: join(root, 'cypress/a.cy.ts') },
         { code: 'test("adds", () => { expect(add(1, 2)).toBe(3); });', filename: join(root, 'jest/a.test.ts') },
+        { code: 'it("adds", () => { expect(add(1, 2)).toBe(3); });', filename: join(root, 'jasmine/a.spec.ts') },
+        {
+            code: 'describe("sum", () => { it("adds", () => { expect(sum(1, 2)).toBe(3); }); });',
+            filename: join(root, 'vitest/sum.test.ts'),
+        },
+        { code: 'it("adds", () => { expect(x).to.equal(3); });', filename: join(root, 'mocha/a.test.ts') },
     ],
     invalid: [
         {
@@ -70,6 +79,11 @@ buildRuleTester({ root }).run('require-test-assertions', requireTestAssertions, 
         {
             code: 'it("shows", () => { cy.get("a").click(); });',
             filename: join(root, 'cypress/a.cy.ts'),
+            errors: [{ messageId: 'missing' }],
+        },
+        {
+            code: 'it("saves", () => { save(); });',
+            filename: join(root, 'jasmine/a.spec.ts'),
             errors: [{ messageId: 'missing' }],
         },
     ],

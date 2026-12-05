@@ -1,8 +1,7 @@
-import { isCypressChain } from './testing.ts';
 import type { FileContext } from '../types/plugin.ts';
-import { isModuleUsed } from '../language/packages.ts';
+import { getModuleName } from '../language/modules.ts';
 import { isCallOf, getMemberRoot } from '../language/syntax.ts';
-import { getModuleName, listImportedModules } from '../language/modules.ts';
+import { isCypressChain, selectFramework, isFrameworkImported } from './testing.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 import type {
@@ -21,24 +20,22 @@ import {
     RUNNER_ASSERTION,
     PLAYWRIGHT_EXPECT,
     SCRIPT_ASSERTIONS,
-    GLOBAL_EXPECT_IMPORTS,
-    GLOBAL_EXPECT_DEPENDENCIES,
+    EVIDENCE_FRAMEWORKS,
+    GLOBAL_EXPECT_FRAMEWORKS,
 } from '../config/assertions/evidence.ts';
 import {
-    CHAI_MODULES,
     EXPECT_STYLES,
     CHAI_ASSERTION,
     NODE_ASSERTION,
+    CHAI_FRAMEWORKS,
     ASSERT_FUNCTION,
     CHAI_PREDICATES,
-    CYPRESS_MODULES,
     CHAI_COMPARISONS,
     EXPECT_PREDICATES,
     CHAI_ASSERT_CHECKS,
     CYPRESS_ASSERTIONS,
     EXPECT_COMPARISONS,
     NODE_ASSERT_CHECKS,
-    NODE_ASSERT_MODULES,
 } from '../config/assertions/styles.ts';
 
 const styleCache = new WeakMap<TSESLint.SourceCode, AssertionStyles>();
@@ -52,16 +49,13 @@ const nodeAssertChecks = new Map<string, AssertionChecks>(
 function readAssertionStyles(context: FileContext): AssertionStyles {
     const cached = styleCache.get(context.sourceCode);
     if (cached !== undefined) return cached;
-    const imported = listImportedModules(context.sourceCode);
-    const expect =
-        EXPECT_STYLES.find(({ modules }) => modules.some((module) => imported.has(module))) ??
-        EXPECT_STYLES.find(({ modules, dependencies }) => isModuleUsed(context, modules, dependencies));
+    const expect = selectFramework(context, EXPECT_STYLES.keys().toArray());
     const styles = {
-        expect: expect?.style,
-        chai: isModuleUsed(context, CHAI_MODULES),
-        nodeAssert: NODE_ASSERT_MODULES.some((module) => imported.has(module)),
-        cypress: isModuleUsed(context, CYPRESS_MODULES),
-        globalExpect: isModuleUsed(context, GLOBAL_EXPECT_IMPORTS, GLOBAL_EXPECT_DEPENDENCIES),
+        expect: expect === undefined ? undefined : EXPECT_STYLES.get(expect),
+        chai: selectFramework(context, CHAI_FRAMEWORKS) !== undefined,
+        nodeAssert: selectFramework(context, ['nodeAssert']) !== undefined,
+        cypress: selectFramework(context, ['cypress']) !== undefined,
+        globalExpect: selectFramework(context, GLOBAL_EXPECT_FRAMEWORKS) !== undefined,
     };
     styleCache.set(context.sourceCode, styles);
     return styles;
@@ -234,6 +228,15 @@ export function getExpectCall(node: TSESTree.Node): ExpectCall | undefined {
     const isNegated = node.type === AST_NODE_TYPES.MemberExpression && ASTUtils.getPropertyName(node) === 'not';
     const call = isNegated ? node.object : node;
     return isCallOf(call, 'expect') ? { call, negated: isNegated } : undefined;
+}
+
+/**
+Check whether a file can assert: it imports a module that asserts, or the `expect` of its framework is a global that
+counts as an assertion. A package.json file that lists only a library, such as Vitest with its globals or chai, does
+not count, because its global `expect` is not known to assert.
+*/
+export function hasAssertionEvidence(context: FileContext): boolean {
+    return isFrameworkImported(context, EVIDENCE_FRAMEWORKS) || readAssertionStyles(context).globalExpect;
 }
 
 export function readAssertion(

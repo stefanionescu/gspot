@@ -3,16 +3,9 @@ import type { FunctionNode } from '../../types/plugin.ts';
 import { readPackageFacts } from '../../language/packages.ts';
 import type { TestCall, SkipFramework } from '../../types/testing.ts';
 import { getLiteralValue, getOptionProperties } from '../../language/expressions.ts';
-import { getTestCall, selectFramework, isPlaywrightSuite } from '../../libraries/testing.ts';
+import { SKIP_FRAMEWORKS, EXPLANATION_LETTER, SKIPPED_TEST_CALLS } from '../../config/testing.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
-
-import {
-    SKIP_IMPORTS,
-    SKIP_FRAMEWORKS,
-    NODE_TEST_MODULES,
-    EXPLANATION_LETTER,
-    SKIPPED_TEST_CALLS,
-} from '../../config/testing.ts';
+import { getTestCall, selectFramework, isFrameworkModule, isPlaywrightSuite } from '../../libraries/testing.ts';
 
 function isSkippedCall(call: TSESTree.CallExpression, framework: SkipFramework): boolean {
     const { callee } = call;
@@ -27,8 +20,8 @@ function isSkippedCall(call: TSESTree.CallExpression, framework: SkipFramework):
 
 function getNodeTest(node: TSESTree.CallExpression, source: TSESLint.SourceCode): TestCall | undefined {
     const call = getTestCall(node, source);
-    const isCalledByName =
-        node.callee.type === AST_NODE_TYPES.Identifier && call?.name === 'test' && NODE_TEST_MODULES.has(call.module);
+    const isNodeTest = call?.module === undefined || isFrameworkModule(call.module, ['nodeTest']);
+    const isCalledByName = node.callee.type === AST_NODE_TYPES.Identifier && call?.name === 'test' && isNodeTest;
     return isCalledByName ? call : undefined;
 }
 
@@ -70,10 +63,10 @@ export const noUnexplainedTestSkips = createRule<[], 'skipped'>({
     },
     create(context) {
         const framework =
-            selectFramework(context, SKIP_IMPORTS, SKIP_FRAMEWORKS) ??
-            (readPackageFacts(context).manifests > 0 ? 'node' : undefined);
+            selectFramework(context, SKIP_FRAMEWORKS) ??
+            (readPackageFacts(context).manifests > 0 ? 'nodeTest' : undefined);
         const source = context.sourceCode;
-        if (framework === 'node')
+        if (framework === 'nodeTest')
             return {
                 'CallExpression[arguments.length=2]': function (node: TSESTree.CallExpression) {
                     const callback = getNodeTest(node, source)?.callback;

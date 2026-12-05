@@ -1,8 +1,7 @@
 import { createRule } from '../../rule.ts';
-import { isModuleUsed } from '../../language/packages.ts';
-import { getCalleeName } from '../../libraries/testing.ts';
+import { VITEST_MOCK_RECEIVERS } from '../../config/testing.ts';
 import { type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
-import { VITEST_GLOBAL_ORIGINS, VITEST_IMPORT_ORIGINS, VITEST_MOCK_RECEIVERS } from '../../config/testing.ts';
+import { getCalleeName, selectFramework, isFrameworkModule } from '../../libraries/testing.ts';
 
 export const noNestedVitestMock = createRule<[], 'scope'>({
     name: 'no-nested-vitest-mock',
@@ -24,13 +23,15 @@ export const noNestedVitestMock = createRule<[], 'scope'>({
         },
     },
     create(context) {
-        const origins = isModuleUsed(context, ['vitest']) ? VITEST_GLOBAL_ORIGINS : VITEST_IMPORT_ORIGINS;
+        if (selectFramework(context, ['vitest']) === undefined) return {};
         return {
             'CallExpression[optional=false][callee.type="MemberExpression"][callee.optional=false][callee.object.type="Identifier"][callee.property.name="mock"]':
                 function (node: TSESTree.CallExpression & { callee: TSESTree.MemberExpression }) {
                     const callee = getCalleeName(node.callee, context.sourceCode);
                     const isVitest =
-                        callee !== undefined && VITEST_MOCK_RECEIVERS.has(callee.name) && origins.has(callee.module);
+                        callee !== undefined &&
+                        VITEST_MOCK_RECEIVERS.has(callee.name) &&
+                        (callee.module === undefined || isFrameworkModule(callee.module, ['vitest']));
                     const isTopLevel =
                         node.parent.type === AST_NODE_TYPES.ExpressionStatement &&
                         node.parent.parent.type === AST_NODE_TYPES.Program;

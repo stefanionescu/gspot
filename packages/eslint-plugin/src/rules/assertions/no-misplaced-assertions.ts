@@ -1,12 +1,11 @@
 import { createRule } from '../../rule.ts';
 import type { FileContext } from '../../types/plugin.ts';
-import { isModuleUsed } from '../../language/packages.ts';
 import type { PlacementState } from '../../types/assertions.ts';
-import { readAssertionKind } from '../../libraries/assertions.ts';
 import { findEnclosingFunction } from '../../language/functions.ts';
+import { STATEMENT_LINKS } from '../../config/assertions/evidence.ts';
 import { getTestCall, getEnclosingTestCall } from '../../libraries/testing.ts';
+import { readAssertionKind, hasAssertionEvidence } from '../../libraries/assertions.ts';
 import { type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
-import { STATEMENT_LINKS, EVIDENCE_IMPORTS, EVIDENCE_DEPENDENCIES } from '../../config/assertions/evidence.ts';
 
 function isStatementLink(parent: TSESTree.Node, child: TSESTree.Node): boolean {
     const isReceiver = parent.type === AST_NODE_TYPES.MemberExpression && parent.object === child;
@@ -58,7 +57,7 @@ export const noMisplacedAssertions = createRule<[], 'misplaced'>({
     },
     create(context) {
         const source = context.sourceCode;
-        if (!isModuleUsed(context, EVIDENCE_IMPORTS, EVIDENCE_DEPENDENCIES)) return {};
+        if (!hasAssertionEvidence(context)) return {};
         const state: PlacementState = { reported: new Set(), topLevel: new Map(), hasTests: false };
         return {
             CallExpression(node) {

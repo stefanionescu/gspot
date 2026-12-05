@@ -1,7 +1,18 @@
 import { createRule } from '../../rule.ts';
 import { EXCLUSIVE_TEST_NAMES } from '../../config/testing.ts';
-import { isPlaywrightSuite } from '../../libraries/testing.ts';
 import { type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
+import { getCalleeChain, isPlaywrightSuite } from '../../libraries/testing.ts';
+
+/**
+Check whether a member such as `it.only` starts the callee of a call, also through the table call of
+`it.only.each(table)("adds", run)`.
+*/
+function isCalled(node: TSESTree.MemberExpression | TSESTree.CallExpression): boolean {
+    const { parent } = node;
+    if (parent.type === AST_NODE_TYPES.MemberExpression) return parent.object === node && isCalled(parent);
+    if (parent.type !== AST_NODE_TYPES.CallExpression || parent.callee !== node) return false;
+    return getCalleeChain(node) !== undefined || isCalled(parent);
+}
 
 export const noExclusiveTests = createRule<[], 'exclusive' | 'removeOnly'>({
     name: 'no-exclusive-tests',
@@ -25,14 +36,12 @@ export const noExclusiveTests = createRule<[], 'exclusive' | 'removeOnly'>({
     },
     create(context) {
         return {
-            'CallExpression > MemberExpression.callee[computed=false][property.name="only"]': function (
-                node: TSESTree.MemberExpression,
-            ) {
+            'MemberExpression[computed=false][property.name="only"]': function (node: TSESTree.MemberExpression) {
                 const { object } = node;
                 const isExclusive =
                     (object.type === AST_NODE_TYPES.Identifier && EXCLUSIVE_TEST_NAMES.has(object.name)) ||
                     isPlaywrightSuite(object);
-                if (!isExclusive) return;
+                if (!isExclusive || !isCalled(node)) return;
                 context.report({
                     node: node.property,
                     messageId: 'exclusive',

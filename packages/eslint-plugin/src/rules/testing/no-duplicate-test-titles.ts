@@ -1,13 +1,12 @@
 import { createRule } from '../../rule.ts';
 import { FUNCTION_NODES } from '../../config/plugin.ts';
 import { listChildren } from '../../language/syntax.ts';
-import { isModuleUsed } from '../../language/packages.ts';
 import type { FunctionNode } from '../../types/plugin.ts';
+import { TEST_CALL_FRAMEWORKS } from '../../config/testing.ts';
 import { getLocalFunction } from '../../language/functions.ts';
-import { TEST_FRAMEWORK_MODULES } from '../../config/testing.ts';
 import type { TestCall, TitleScan } from '../../types/testing.ts';
-import { getTestCall, isRunningTestCall } from '../../libraries/testing.ts';
 import { ASTUtils, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
+import { getTestCall, selectFramework, isRunningTestCall } from '../../libraries/testing.ts';
 
 function getRunningCall(call: TestCall | undefined, kind: TestCall['kind']): TestCall | undefined {
     if (call?.kind !== kind) return undefined;
@@ -71,7 +70,7 @@ export const noDuplicateTestTitles = createRule<[], 'duplicate'>({
         messages: { duplicate: 'Rename this test title to make it unique within the suite.' },
     },
     create(context) {
-        if (!isModuleUsed(context, [...TEST_FRAMEWORK_MODULES])) return {};
+        if (selectFramework(context, TEST_CALL_FRAMEWORKS) === undefined) return {};
         const scan: TitleScan = {
             source: context.sourceCode,
             path: new Set(),

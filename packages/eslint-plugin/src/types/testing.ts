@@ -1,3 +1,4 @@
+import type { TEST_FRAMEWORKS } from '../config/testing.ts';
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
 
 export type SuiteMember = {
@@ -21,13 +22,11 @@ export type TitleScan = {
     report: (node: TSESTree.Node) => void;
 };
 
-export type SkipFramework = 'jasmine' | 'jest' | 'vitest' | 'mocha' | 'playwright';
+export type TestFramework = (typeof TEST_FRAMEWORKS)[number]['framework'];
+
+export type SkipFramework = 'cypress' | 'jasmine' | 'jest' | 'vitest' | 'mocha' | 'playwright';
 
 export type EarlyReturnFramework = 'mocha' | 'vitest' | 'playwright' | 'nodeTest' | 'bun';
-
-export type FrameworkImport<Framework> = { framework: Framework; modules: readonly string[] };
-
-export type FrameworkDependency<Framework> = { framework: Framework; dependencies: readonly string[] };
 
 export type TestOrigin = { name: string; module: string | undefined };
 

@@ -1,6 +1,5 @@
 import { join, dirname } from 'node:path';
 import { getRootFolder } from './paths.ts';
-import { listImportedModules } from './modules.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import type { TSESLint } from '@typescript-eslint/utils';
 import type { FileContext, PackageFacts } from '../types/plugin.ts';
@@ -61,15 +60,4 @@ export function readPackageFacts(context: FileContext): PackageFacts {
     const facts = { dependencies, manifests: manifests.length };
     manifestCache.set(context.sourceCode, facts);
     return facts;
-}
-
-export function isModuleUsed(
-    context: FileContext,
-    modules: readonly string[],
-    dependencies: readonly string[] = modules,
-): boolean {
-    const imported = listImportedModules(context.sourceCode);
-    if (modules.some((module) => imported.has(module))) return true;
-    const listed = readPackageFacts(context).dependencies;
-    return dependencies.some((dependency) => listed.has(dependency));
 }

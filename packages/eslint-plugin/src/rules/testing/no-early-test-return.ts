@@ -1,14 +1,13 @@
 import { createRule } from '../../rule.ts';
-import { getTestCall, selectFramework } from '../../libraries/testing.ts';
 import type { TestCall, EarlyReturnFramework } from '../../types/testing.ts';
 import { type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
+import { getTestCall, selectFramework, isFrameworkModule, isFrameworkImported } from '../../libraries/testing.ts';
 
 import {
-    PLAYWRIGHT_MODULE,
     EARLY_RETURN_GUARD,
-    EARLY_RETURN_IMPORTS,
     EARLY_RETURN_MODIFIERS,
-    EARLY_RETURN_DEPENDENCIES,
+    EARLY_RETURN_FRAMEWORKS,
+    EARLY_RETURN_OFF_FRAMEWORKS,
 } from '../../config/testing.ts';
 
 function getRunningTest(
@@ -17,7 +16,8 @@ function getRunningTest(
     framework: EarlyReturnFramework,
 ): TestCall | undefined {
     const call = getTestCall(node, source);
-    if (call?.kind !== 'test' || (framework === 'playwright' && call.module !== PLAYWRIGHT_MODULE)) return undefined;
+    const isFramework = framework !== 'playwright' || isFrameworkModule(call?.module, ['playwright']);
+    if (call?.kind !== 'test' || !isFramework) return undefined;
     const isRunning = call.modifiers.every((modifier) => EARLY_RETURN_MODIFIERS[framework].has(modifier));
     return isRunning && call.callback === node.arguments.at(-1) ? call : undefined;
 }
@@ -46,7 +46,10 @@ export const noEarlyTestReturn = createRule<[], EarlyReturnFramework>({
         },
     },
     create(context) {
-        const framework = selectFramework(context, EARLY_RETURN_IMPORTS, EARLY_RETURN_DEPENDENCIES);
+        const selected =
+            EARLY_RETURN_FRAMEWORKS.find((each) => isFrameworkImported(context, [each])) ??
+            selectFramework(context, [...EARLY_RETURN_FRAMEWORKS, ...EARLY_RETURN_OFF_FRAMEWORKS]);
+        const framework = EARLY_RETURN_FRAMEWORKS.find((each) => each === selected);
         if (framework === undefined) return {};
         return {
             [EARLY_RETURN_GUARD](guard: TSESTree.IfStatement) {
