@@ -130,11 +130,12 @@ export function buildToolLockfiles(configurations: Configuration[]): Record<stri
 }
 
 /**
-Answer the lookup of each tool with a program in one test folder, and its version command with the version or minimum
-version of the tool. A program with an npm package gets an empty file there: to find the package version, gspot follows
-the program through links, which fails on a missing file.
+Answer the lookup of each shipped tool that the names give with a program in one test folder, and its version command
+with the version or minimum version of the tool. A program with an npm package gets an empty file there: to find the
+package version, gspot follows the program through links, which fails on a missing file.
 */
-export function fakeToolExecutables(tools: Tool[]): DisposableStack {
+export function fakeToolExecutables(names: readonly string[]): DisposableStack {
+    const tools = names.map((name) => getTool(readConfigurations().values(), name));
     const resources = new DisposableStack();
     const folder = join(tmpdir(), 'test-tools');
     mkdirSync(folder, { recursive: true });

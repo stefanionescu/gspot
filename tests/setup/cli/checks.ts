@@ -1,5 +1,4 @@
 import { spyOn, type Mock } from 'bun:test';
-import { getTool } from '#cli/manifests/tools.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
@@ -64,7 +63,7 @@ export async function prepareSwiftCheck(
         fakeToolExecutables(
             readConfigurations()
                 .values()
-                .flatMap((configuration) => configuration.tools)
+                .flatMap((configuration) => configuration.tools.map(({ name }) => name))
                 .toArray(),
         ),
     );
@@ -97,16 +96,6 @@ export async function runSandboxCheck(
     return result.findings;
 }
 
-export async function openFakeToolSession(
-    root: string,
-    toolNames: string[],
-    resources: Pick<DisposableStack, 'use'>,
-): Promise<Session> {
-    const session = resources.use(await openSession(root));
-    resources.use(fakeToolExecutables(toolNames.map((name) => getTool(readConfigurations().values(), name))));
-    return session;
-}
-
 /**
 Write the settings of supabase/stale-types, and its types file when the options hold its text. Answer each `docker` and
 `supabase` call by its subcommand, such as `info` or `gen`. A subcommand with no answer exits 0.
@@ -133,7 +122,8 @@ export async function prepareSupabaseStaleTypes(
     const calls = resources.use(fakeCommands('supabase', answer));
     const owned = resources.move();
     const runCheck = async () => {
-        const session = await openFakeToolSession(root, ['supabase', 'docker'], owned);
+        const session = owned.use(await openSession(root));
+        owned.use(fakeToolExecutables(['supabase', 'docker']));
         const result = await runChecks(session, buildRunOptions({ only: ['supabase/stale-types'] }));
         return result.report.checks.find((check) => check.scope === scope)!;
     };

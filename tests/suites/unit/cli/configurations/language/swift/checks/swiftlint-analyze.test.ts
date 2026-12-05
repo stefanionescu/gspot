@@ -1,8 +1,8 @@
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
-import { test, spyOn, expect } from 'bun:test';
-import * as processes from '#cli/system/processes/run.ts';
+import { test, expect } from 'bun:test';
 import { captureRejection } from '#tests/setup/matchers.ts';
+import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -17,7 +17,7 @@ test.each([...ANALYZER_EXIT_CASES])(
         await using resources = new AsyncDisposableStack();
         await using prepared = await prepareSwiftCheck(sandbox, 'swift/swiftlint-analyze');
         resources.use(
-            spyOn(processes, 'runProcess')
+            fakeCommands()
                 .mockResolvedValueOnce(buildProcessResult({ code: buildCode }))
                 .mockResolvedValue(buildProcessResult({ code: analyzerCode })),
         );
@@ -43,7 +43,7 @@ test('analyzer: swift/swiftlint-analyze removes the old compiler files, so its c
     await mkdir(plan.scratch, { recursive: true });
     await writeFile(compilerState, 'incremental');
     resources.use(
-        spyOn(processes, 'runProcess')
+        fakeCommands()
             .mockResolvedValueOnce(buildProcessResult({ stdout: 'complete compiler log' }))
             .mockResolvedValue(buildProcessResult()),
     );

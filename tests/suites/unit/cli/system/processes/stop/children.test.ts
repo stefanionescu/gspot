@@ -12,10 +12,10 @@ import { STREAM_FAILURE, STOPPED_CAPTURES } from '#tests/config/system.ts';
 import type { SpawnResult, CancelableSpawnOptions } from '#cli/types/system.ts';
 import { waitForExit, waitForFile, limitCommand, spawnCommand } from '#tests/setup/system/processes.ts';
 
-async function stopTool(root: string, script: string): Promise<Awaited<ReturnType<typeof runProcess>>> {
+async function stopTool(root: string, ...toolArguments: string[]): Promise<Awaited<ReturnType<typeof runProcess>>> {
     using children = spyOn(childProcess, 'spawn');
     const controller = new AbortController();
-    const running = runProcess(['sh', '-c', script], {
+    const running = runProcess(buildProgramCommand('processes/sigterm', ...toolArguments), {
         cwd: root,
         cancelSignal: controller.signal,
         timeoutSeconds: CHILD_TIMEOUT_SECONDS,
@@ -154,14 +154,11 @@ test('the stop after a normal exit accepts the macOS refusal to signal an exited
 
 test.skipIf(isWindows)('a stopped tool gets SIGTERM, so it can clean up before it exits', async () => {
     await using sandbox = await testdir();
-    await stopTool(
-        sandbox.path,
-        `trap 'echo cleaned > cleaned; exit 3' TERM; echo ready > ready; while :; do sleep 0.02; done`,
-    );
+    await stopTool(sandbox.path);
     expect(await readFile(join(sandbox.path, 'cleaned'), 'utf8')).toBe('cleaned\n');
 });
 
 test.skipIf(isWindows)('a tool that ignores SIGTERM stops with SIGKILL', async () => {
     await using sandbox = await testdir();
-    await stopTool(sandbox.path, `trap '' TERM; echo ready > ready; while :; do sleep 0.02; done`);
+    await stopTool(sandbox.path, 'ignore');
 });

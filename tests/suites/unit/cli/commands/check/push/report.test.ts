@@ -9,9 +9,8 @@ import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import { parseBashScript } from '#cli/parsers/code/bash/script.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { BROKEN_IF_SCRIPT } from '#tests/config/setup/languages.ts';
-import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { PUSH_CHECK_COMMAND } from '#tests/config/commands/check.ts';
-import { BASH_SYNTAX_PUSH_CHECK } from '#tests/config/setup/sandboxes.ts';
+import { buildSandboxSettings, BASH_SYNTAX_PUSH_CHECK } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox, preparePushRepository } from '#tests/setup/sandboxes/repositories.ts';
 
 async function runBrokenPushCheck(root: string, base: string, broken: string): Promise<RunReport> {

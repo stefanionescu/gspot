@@ -8,9 +8,7 @@ import { createFileTree, type TestdirResult } from 'testdirs';
 import { DEPENDENCY_REVISION_NOTE } from '#cli/config/engine.ts';
 import { normalizeFileMode } from '#cli/system/files/bounded.ts';
 import { BROKEN_IF_SCRIPT } from '#tests/config/setup/languages.ts';
-import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
-import { BASH_SYNTAX_CHECK } from '#tests/config/setup/sandboxes.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
@@ -18,6 +16,7 @@ import { rmSync, existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { stat, chmod, mkdir, unlink, readFile, writeFile } from 'node:fs/promises';
+import { BASH_SYNTAX_CHECK, buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { NOTES_MARKDOWN, UPPERCASE_NOTES_MARKDOWN } from '#tests/config/commands/check.ts';
 
 const SCRIPT_SPACES = 'script with spaces.sh';
@@ -221,10 +220,7 @@ test('staged checks use index bytes and settings on an unborn branch while prese
     expect(failedReport.checks).toMatchObject([
         {
             rerun: 'gspot check --only project/bash-syntax --staged',
-            findings: [
-                { file: SCRIPT_SPACES, line: 1 },
-                { file: SCRIPT_SPACES, line: 1 },
-            ],
+            findings: [{ file: SCRIPT_SPACES, line: 1 }],
         },
     ]);
     expect(runGitStep(sandbox.path, ['ls-files', '--stage', '-z'])).toBe(index);

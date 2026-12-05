@@ -1,10 +1,7 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
-import { createFileTree } from 'testdirs';
-import { getTool } from '#cli/manifests/tools.ts';
-import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
+import { fakeNpmTool } from '#tests/setup/cli/tools.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
@@ -25,8 +22,6 @@ async function prepareExpoApps(
         'gspot.toml': buildSandboxSettings([], {
             scopes: APP_FOLDERS.map((path) => ({ path, configurations: ['expo'] })),
         }),
-        [`${GSPOT_PATHS.nodeModules}/.bin/expo-doctor`]: '// The process boundary supplies the Doctor report.\n',
-        [`${GSPOT_PATHS.nodeModules}/.bin/expo-doctor.cmd`]: '@echo off\r\n',
         ...Object.fromEntries(
             APP_FOLDERS.flatMap((scope) => [
                 [`${scope}/package.json`, EXPO_PACKAGE_JSON],
@@ -35,10 +30,7 @@ async function prepareExpoApps(
         ),
     });
     const sandbox = resources.use(outside);
-    const version = getTool(readConfigurations().values(), 'expo-doctor').version;
-    await createFileTree(sandbox.path, {
-        [`${GSPOT_PATHS.nodeModules}/expo-doctor/package.json`]: JSON.stringify({ name: 'expo-doctor', version }),
-    });
+    await fakeNpmTool(sandbox.path, 'expo-doctor');
     const folders: string[] = [];
     resources.use(
         fakeCommands().mockImplementation((_command, options) => {

@@ -104,7 +104,9 @@ test('a second install with every tool in place runs no package manager', async 
         }
         return buildProcessResult({ stdout: '1.4.2\n' });
     });
-    using _executables = fakeToolExecutables(tools.filter((tool) => tool.installers.mise !== undefined));
+    using _executables = fakeToolExecutables(
+        tools.filter((tool) => tool.installers.mise !== undefined).map(({ name }) => name),
+    );
     const input = { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL };
     await installTools(session, input);
     expect(installs).toHaveLength(1);

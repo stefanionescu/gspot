@@ -89,6 +89,7 @@ export type ProgramName =
     | 'processes/output'
     | 'processes/descendant'
     | 'processes/process-group'
+    | 'processes/sigterm'
     | 'checks/stylelint'
     | 'processes/modules'
     | 'processes/node-version'

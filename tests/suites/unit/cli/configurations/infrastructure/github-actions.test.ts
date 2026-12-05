@@ -37,7 +37,7 @@ test('actionlint copies root actions and unchanged actions outside .github with 
         'action.yml': 'name: Root\nruns:\n  using: composite\n  steps:\n    - uses: $/actions/setup\n',
         'actions/setup/action.yml': setupAction,
     });
-    using _pins = fakeToolExecutables(ACTIONLINT_TOOLS.map((name) => getTool(readConfigurations().values(), name)));
+    using _pins = fakeToolExecutables(ACTIONLINT_TOOLS);
     using boundary = fakeCommands().mockImplementation(async (_command, options) => {
         expect(await readFile(join(options.cwd, 'action.yml'), 'utf8')).toContain('uses: ./actions/setup');
         expect(await readFile(join(options.cwd, 'actions/setup/action.yml'), 'utf8')).toBe(setupAction);
@@ -56,7 +56,7 @@ test.each([...WORKFLOW_TEXT_CASES])(
                 'on: workflow_dispatch\njobs:\n  caller:\n    uses: ./.github/actions/setup\n',
             [path]: before,
         });
-        using _pins = fakeToolExecutables(ACTIONLINT_TOOLS.map((name) => getTool(readConfigurations().values(), name)));
+        using _pins = fakeToolExecutables(ACTIONLINT_TOOLS);
         using run = fakeCommands().mockImplementation(async (_command, options) => {
             const written = await readFile(join(options.cwd, path), 'utf8');
             expect(written).toBe(expected);
@@ -94,7 +94,7 @@ test.each([...ACTIONLINT_EXITS])(
         );
         await chmod(join(sandbox.path, '.github/workflows/caller.yml'), 0o444);
         const session = await openSession(sandbox.path);
-        using _pins = fakeToolExecutables([getTool(readConfigurations().values(), 'shellcheck')]);
+        using _pins = fakeToolExecutables(['shellcheck']);
         const plans = planChecks(session, { stage: 'commit', only: ['github-actions/actionlint'] });
         const planned = plans[0]!;
         planned.tool = { ...planned.tool!, name: executable };

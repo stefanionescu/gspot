@@ -8,12 +8,13 @@ import { readBytes } from '#cli/system/files/reads.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
+import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { SCHEDULE_RELEASE_MARKDOWN } from '#tests/config/configurations/general/prose.ts';
 import { EMPTY_VALE_INI, VALE_INSTALLED_FILES } from '#tests/config/setup/configurations.ts';
-import { getBuiltInCheck, runSandboxCheck, planSandboxCheck, openFakeToolSession } from '#tests/setup/cli/checks.ts';
+import { getBuiltInCheck, runSandboxCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
 
 const VALE_ALERT = {
     Line: 1,
@@ -31,7 +32,9 @@ const VALE_SANDBOX_FILES = {
 async function openValeSandbox(resources: AsyncDisposableStack) {
     const settings = buildSandboxSettings(['prose', 'markdown'], { level: 'all' });
     const sandbox = resources.use(await createGitSandbox({ ...VALE_SANDBOX_FILES, 'gspot.toml': settings }));
-    return await openFakeToolSession(sandbox.path, ['vale'], resources);
+    const session = resources.use(await openSession(sandbox.path));
+    resources.use(fakeToolExecutables(['vale']));
+    return session;
 }
 
 test('prose/vale sends Vale each stdin file as gspot read it at the start of the run, not a later edit', async () => {
@@ -44,7 +47,8 @@ test('prose/vale sends Vale each stdin file as gspot read it at the start of the
     });
 
     using resources = new DisposableStack();
-    const session = await openFakeToolSession(sandbox.path, ['vale'], resources);
+    const session = resources.use(await openSession(sandbox.path));
+    resources.use(fakeToolExecutables(['vale']));
     const paths = ['first.mts', 'second.cts'];
     const previous = paths.map((path) => readBytes(session.cache, path).toString('utf8'));
     for (const path of paths) await writeFile(join(session.root, path), '// Changed after the run read it.\n');
@@ -92,7 +96,8 @@ test('prose/commit-message runs Vale with the config of the gspot style alone, w
     const messageFile = join(sandbox.path, '.git', 'COMMIT_EDITMSG');
     await writeFile(messageFile, 'fix(cli): keep the file\n\nRetry it.\n');
     using resources = new DisposableStack();
-    const session = await openFakeToolSession(sandbox.path, ['vale'], resources);
+    const session = resources.use(await openSession(sandbox.path));
+    resources.use(fakeToolExecutables(['vale']));
     const valeResult = buildProcessResult({ stdout: JSON.stringify({ 'stdin.md': [VALE_ALERT] }) });
     const run = resources.use(fakeCommands().mockResolvedValue(valeResult));
     const planned = planSandboxCheck(session, 'prose/commit-message');

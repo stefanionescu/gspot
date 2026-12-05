@@ -8,13 +8,12 @@ import type { TomlTable } from '#cli/types/settings.ts';
 import { parse, stringify } from '@decimalturn/toml-patch';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { rm, unlink, readFile, writeFile } from 'node:fs/promises';
-import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { BASH_SYNTAX_CHECK } from '#tests/config/setup/sandboxes.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { TERMS_SOURCE, BROKEN_IF_SCRIPT } from '#tests/config/setup/languages.ts';
+import { BASH_SYNTAX_CHECK, buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 
 test('an ignore without paths stops a command check and its fixer until unignore', async () => {
     await using sandbox = await createGitSandbox({});

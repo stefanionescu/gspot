@@ -1,14 +1,12 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
-import { getTool } from '#cli/manifests/tools.ts';
 import { chmod, readFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { EXECUTABLE_FILE } from '#cli/config/system.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -62,7 +60,7 @@ async function runFakeSqlfluff(
     commands: string[][];
 }> {
     const copies: string[] = [];
-    using _pins = fakeToolExecutables([getTool(readConfigurations().values(), 'sqlfluff')]);
+    using _pins = fakeToolExecutables(['sqlfluff']);
     using run = fakeCommands('sqlfluff', async (command, options) => {
         const file = command.at(-1) ?? '';
         if (run.mock.calls.length === 1)

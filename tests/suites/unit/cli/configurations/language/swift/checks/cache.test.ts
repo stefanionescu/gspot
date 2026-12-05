@@ -69,7 +69,7 @@ test('Swift skips without swift.xcode_project or Package.swift, then builds the 
     using _executables = fakeToolExecutables(
         readConfigurations()
             .values()
-            .flatMap((configuration) => configuration.tools)
+            .flatMap((configuration) => configuration.tools.map(({ name }) => name))
             .toArray(),
     );
     const run = await runChecks(session, buildRunOptions({ only: ['swift/build'] }));

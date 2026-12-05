@@ -2,8 +2,8 @@ import { join } from 'node:path';
 import { readFile, writeFile } from 'node:fs/promises';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
-import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { testdir, createFileTree, type DirectoryJSON, type TestdirResult } from 'testdirs';
+import { buildSandboxSettings, BASH_SYNTAX_PUSH_CHECK } from '#tests/setup/cli/settings.ts';
 
 import {
     PUSH_CONTENT,
@@ -14,7 +14,6 @@ import {
     NESTED_SCOPE_FILES,
     TEAMS_MIGRATION_PATH,
     MEMBERS_MIGRATION_PATH,
-    BASH_SYNTAX_PUSH_CHECK,
 } from '#tests/config/setup/sandboxes.ts';
 
 export async function readPushWorkingTree(root: string): Promise<{ head: string; settings: string; changed: string }> {

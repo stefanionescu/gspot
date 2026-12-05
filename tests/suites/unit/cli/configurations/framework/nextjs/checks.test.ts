@@ -1,11 +1,9 @@
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
-import { getTool } from '#cli/manifests/tools.ts';
 import { testdir, createFileTree } from 'testdirs';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
@@ -51,7 +49,7 @@ function fakeNextjsCommands(
 ) {
     using resources = new DisposableStack();
     const run = resources.use(fakeCommands().mockImplementation(spawn));
-    resources.use(fakeToolExecutables(['tsc', 'next'].map((name) => getTool(readConfigurations().values(), name))));
+    resources.use(fakeToolExecutables(['tsc', 'next']));
     return Object.assign(resources.move(), { run });
 }
 

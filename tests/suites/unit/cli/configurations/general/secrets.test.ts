@@ -7,6 +7,8 @@ import { runChecks } from '#cli/engine/run/checks.ts';
 import type { RunSelection } from '#cli/types/engine.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
+import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
+import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
@@ -14,7 +16,6 @@ import { commitAll, stageQuotedPath } from '#tests/setup/system/git.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { IGNORE_FILE_FINDING } from '#tests/config/setup/configurations.ts';
 import { GITLEAKS_IGNORE_FILE } from '#cli/config/configurations/secrets.ts';
-import { runSandboxCheck, openFakeToolSession } from '#tests/setup/cli/checks.ts';
 
 import {
     IGNORE_FILE_CASES,
@@ -197,7 +198,8 @@ test('gitleaks-pushed passes without a run when no commit is pushed', async () =
         'source.js': 'export const value = 1;\n',
     });
     using resources = new DisposableStack();
-    const session = await openFakeToolSession(sandbox.path, ['gitleaks'], resources);
+    const session = resources.use(await openSession(sandbox.path));
+    resources.use(fakeToolExecutables(['gitleaks']));
     const spawn = resources.use(fakeCommands());
     const result = await runChecks(
         session,
@@ -220,7 +222,8 @@ test('both Gitleaks checks read a file over repository.max_file_kilobytes', asyn
     await createFileTree(sandbox.path, LARGE_NOTES_SAMPLE.files);
     commitAll(sandbox.path, 'docs: add notes');
     using resources = new DisposableStack();
-    const session = await openFakeToolSession(sandbox.path, ['gitleaks'], resources);
+    const session = resources.use(await openSession(sandbox.path));
+    resources.use(fakeToolExecutables(['gitleaks']));
     const stdout = JSON.stringify(LARGE_NOTES_SAMPLE.report);
     resources.use(fakeCommands('gitleaks', () => Promise.resolve(buildProcessResult({ code: 1, stdout }))));
     const runs = [
@@ -243,7 +246,8 @@ test('gitleaks-staged runs Gitleaks on a staged file whose name is not UTF-8', a
     commitAll(sandbox.path);
     stageQuotedPath(sandbox.path, 'gspot.toml', String.raw`"notes-\377.md"`);
     using resources = new DisposableStack();
-    const session = await openFakeToolSession(sandbox.path, ['gitleaks'], resources);
+    const session = resources.use(await openSession(sandbox.path));
+    resources.use(fakeToolExecutables(['gitleaks']));
     const spawn = resources.use(fakeCommands('gitleaks', () => Promise.resolve(buildProcessResult({ stdout: '[]' }))));
     const result = await runChecks(
         session,
@@ -264,7 +268,8 @@ test('gitleaks-pushed reports a .gitleaksignore at the root as a failure of the 
     });
     await applyGeneratedFiles(sandbox.path);
     using resources = new DisposableStack();
-    const session = await openFakeToolSession(sandbox.path, ['gitleaks'], resources);
+    const session = resources.use(await openSession(sandbox.path));
+    resources.use(fakeToolExecutables(['gitleaks']));
     resources.use(fakeCommands('gitleaks', () => Promise.resolve(buildProcessResult({ stdout: '[]' }))));
     const pushed: RunSelection = { content: 'commit', commits: ['selected'], range: ['selected'] };
     const result = await runChecks(
@@ -279,7 +284,8 @@ test.each(IGNORE_FILE_CASES)('gitleaks-staged reads a .gitleaksignore that is $n
     for (const [path, target] of Object.entries(kind.links)) await symlink(target, join(sandbox.path, path));
     await applyGeneratedFiles(sandbox.path);
     using resources = new DisposableStack();
-    const session = await openFakeToolSession(sandbox.path, ['gitleaks'], resources);
+    const session = resources.use(await openSession(sandbox.path));
+    resources.use(fakeToolExecutables(['gitleaks']));
     resources.use(fakeCommands('gitleaks', () => Promise.resolve(buildProcessResult({ stdout: '[]' }))));
     const result = await runChecks(session, buildRunOptions({ stage: 'commit', only: ['secrets/gitleaks-staged'] }));
     expect(result.report.checks).toMatchObject([{ status: kind.status, findings: [...kind.findings] }]);
@@ -294,7 +300,8 @@ test('gitleaks-staged reports a .gitleaksignore under a path-only ignore and a g
     await applyGeneratedFiles(sandbox.path);
     commitAll(sandbox.path);
     using resources = new DisposableStack();
-    const session = await openFakeToolSession(sandbox.path, ['gitleaks'], resources);
+    const session = resources.use(await openSession(sandbox.path));
+    resources.use(fakeToolExecutables(['gitleaks']));
     resources.use(fakeCommands('gitleaks', () => Promise.resolve(buildProcessResult({ stdout: '[]' }))));
     const runs = [
         buildRunOptions({

@@ -5,11 +5,12 @@ import { runChecks } from '#cli/engine/run/checks.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
+import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { getBuiltInCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { mkdir, symlink, readFile, realpath, writeFile } from 'node:fs/promises';
-import { getBuiltInCheck, planSandboxCheck, openFakeToolSession } from '#tests/setup/cli/checks.ts';
 
 import {
     GPL_PACKAGE,
@@ -36,7 +37,8 @@ async function runLicenseCheck(
             },
         ],
     });
-    const session = await openFakeToolSession(root, ['osv-scanner'], resources);
+    const session = resources.use(await openSession(root));
+    resources.use(fakeToolExecutables(['osv-scanner']));
     const spawn = resources.use(fakeCommands().mockResolvedValue(buildProcessResult({ code: 1, stdout })));
     const findings = await getBuiltInCheck('licenses/allowed')(session, planSandboxCheck(session, 'licenses/allowed'));
     return { findings, command: spawn.mock.calls[0]?.[0] ?? [] };
@@ -140,7 +142,8 @@ test('licenses/allowed stops on no locked package', async () => {
         'gspot.toml': buildSandboxSettings(['licenses'], { tables: LICENSE_TABLES }),
         'package-lock.json': '{}\n',
     });
-    const session = await openFakeToolSession(sandbox.path, ['osv-scanner'], resources);
+    const session = resources.use(await openSession(sandbox.path));
+    resources.use(fakeToolExecutables(['osv-scanner']));
     resources.use(fakeCommands().mockResolvedValue(buildProcessResult({ code: 0, stdout: '{"results":[]}' })));
     const { report } = await runChecks(session, buildRunOptions({ only: ['licenses/allowed'], stage: 'push' }));
     expect(report.checks).toMatchObject([{ check: 'licenses/allowed', status: 'missing' }]);

@@ -1,45 +1,26 @@
-import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test, expect } from 'bun:test';
-import { join, dirname } from 'node:path';
 import { createFileTree } from 'testdirs';
 import { readFile } from 'node:fs/promises';
 import { parse } from '@decimalturn/toml-patch';
-import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
+import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { VALE_STYLES_PATH } from '#cli/config/tools/vale.ts';
-import { buildMiseInstall } from '#cli/tools/project-files.ts';
 import { getShippedCheck } from '#tests/setup/cli/manifests.ts';
+import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { EMPTY_VALE_INI, VALE_INSTALLED_FILES } from '#tests/config/setup/configurations.ts';
 
-async function fakeSwiftlint(
-    root: string,
-    answer: (command: readonly string[]) => Partial<SpawnResult>,
-): Promise<DisposableStack> {
-    const executable = join(root, 'tools/swiftlint');
-    using session = await openSession(root);
-    await createFileTree(root, {
-        '.gspot/mise.toml': buildMiseInstall(session.toolConfigurations).content,
-        'tools/swiftlint': '',
-    });
-    const fakes = new DisposableStack();
-    fakes.use(
-        fakeExecutableLookup((name) => {
-            if (name === 'swiftlint') return null;
-            return name === 'mise' ? join(tmpdir(), 'mise') : undefined;
-        }),
-    );
-    fakes.use(fakeCommands('mise', () => Promise.resolve(buildProcessResult({ stdout: dirname(executable) }))));
-    fakes.use(
-        fakeCommands(executable).mockImplementation((command) => Promise.resolve(buildProcessResult(answer(command)))),
-    );
-    return fakes;
+function fakeSwiftlint(answer: (command: readonly string[]) => Partial<SpawnResult>): DisposableStack {
+    using resources = new DisposableStack();
+    resources.use(fakeToolExecutables(['swiftlint']));
+    resources.use(fakeCommands('swiftlint', (command) => Promise.resolve(buildProcessResult(answer(command)))));
+    return resources.move();
 }
 
 test('Markdownlint validates a rule against its installed catalog without evaluating package code', async () => {
@@ -73,7 +54,7 @@ test('Markdownlint validates a rule against its installed catalog without evalua
 
 test('a SwiftLint rule explains from the installed tool, and a name it does not know is refused', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['swift']) });
-    using _fakes = await fakeSwiftlint(sandbox.path, (command) =>
+    using _fakes = fakeSwiftlint((command) =>
         command.at(-1) === 'force_cast'
             ? { stdout: 'Force Cast (force_cast): Force casts should be avoided\n' }
             : { code: 1, stderr: 'Error: No rule with identifier: force_castt' },
@@ -96,7 +77,7 @@ test.each([
     { failure: 'exit code 127', result: { code: 127, stderr: 'error while loading shared libraries' } },
 ] as const)('after $failure from SwiftLint, explain prints the check help and ignore goes on', async ({ result }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['swift']) });
-    using _fakes = await fakeSwiftlint(sandbox.path, () => result);
+    using _fakes = fakeSwiftlint(() => result);
     const explained = await runGspot(sandbox.path, ['explain', 'swift/swiftlint', 'force_cast', '--json']);
     expect(explained.code, explained.stdout + explained.stderr).toBe(0);
     expect(JSON.parse(explained.stdout)).toMatchObject({

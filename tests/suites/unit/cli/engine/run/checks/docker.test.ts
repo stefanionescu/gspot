@@ -6,8 +6,8 @@ import { runChecks } from '#cli/engine/run/checks.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { DOCKER_DAEMON_NOTE } from '#cli/config/engine.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
+import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { TOOL_ENVIRONMENT } from '#cli/config/tools/programs.ts';
-import { openFakeToolSession } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -19,7 +19,8 @@ test('Docker checks run docker info with the tool environment and report an unav
         'nginx.conf': 'events {}',
     });
     using resources = new DisposableStack();
-    const session = await openFakeToolSession(sandbox.path, ['docker'], resources);
+    const session = resources.use(await openSession(sandbox.path));
+    resources.use(fakeToolExecutables(['docker']));
     using run = fakeCommands('docker', () =>
         Promise.resolve(buildProcessResult({ code: 1, stderr: 'Cannot connect to Docker.' })),
     );
@@ -63,7 +64,8 @@ test('a canceled docker info cancels the check', async () => {
         'nginx.conf': 'events {}',
     });
     using resources = new DisposableStack();
-    const session = await openFakeToolSession(sandbox.path, ['docker'], resources);
+    const session = resources.use(await openSession(sandbox.path));
+    resources.use(fakeToolExecutables(['docker']));
     const controller = new AbortController();
     session.cancelSignal = controller.signal;
     using _run = fakeCommands('docker', () => {

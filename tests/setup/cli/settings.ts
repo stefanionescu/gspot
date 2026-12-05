@@ -1,9 +1,28 @@
 import { GspotError } from '#cli/system/errors.ts';
 import { stringify } from '@decimalturn/toml-patch';
+import type { Check } from '#cli/types/manifests.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
 import type { Level, WrittenSettings } from '#cli/types/settings.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
+
+/**
+Build the check that stands in for `bash -n`: it reports each line of a shell script that holds `if then`, the text of
+the broken script samples, so a unit test checks shell syntax without starting Bash.
+*/
+function buildBashSyntaxCheck(stage: Check['stage']): string {
+    const check = {
+        id: 'project/bash-syntax',
+        command: buildProgramCommand('checks/search', '--text', 'if then', '--report', 'line', '{file}'),
+        paths: ['**/*.sh'],
+        stage,
+        output: { format: 'regex', pattern: String.raw`^.*:(?<line>\d+):(?<message>.*)$` },
+    };
+    return stringify({ command_check: [check] });
+}
+
+export const BASH_SYNTAX_CHECK = buildBashSyntaxCheck('commit');
+export const BASH_SYNTAX_PUSH_CHECK = buildBashSyntaxCheck('push');
 
 export function buildSandboxSettings(
     configurations: readonly string[],

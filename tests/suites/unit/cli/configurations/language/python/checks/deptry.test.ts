@@ -1,22 +1,22 @@
 import { join } from 'node:path';
-import { test, spyOn, expect } from 'bun:test';
+import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import * as processes from '#cli/system/processes/run.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
-import { openFakeToolSession } from '#tests/setup/cli/checks.ts';
-import { buildPythonToolFiles } from '#tests/setup/cli/tools.ts';
+import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { DEPTRY_SCOPE_PATHS } from '#tests/config/configurations/language/python.ts';
+import { fakeToolExecutables, buildPythonToolFiles } from '#tests/setup/cli/tools.ts';
 
 async function runFakeDeptry(root: string) {
     using resources = new DisposableStack();
-    const session = await openFakeToolSession(root, ['uv', 'deptry'], resources);
-    const spawn = resources.use(spyOn(processes, 'runProcess').mockResolvedValue(buildProcessResult({ stdout: '[]' })));
+    const session = resources.use(await openSession(root));
+    resources.use(fakeToolExecutables(['uv', 'deptry']));
+    const spawn = resources.use(fakeCommands().mockResolvedValue(buildProcessResult({ stdout: '[]' })));
     const checked = await runChecks(session, buildRunOptions({ only: ['python/deptry'] }));
     expect(checked.report.failed).toStrictEqual([]);
     return { checked, commands: spawn.mock.calls.map(([command]) => command) };

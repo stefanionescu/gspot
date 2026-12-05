@@ -5,9 +5,10 @@ import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
+import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { getBuiltInCheck, planSandboxCheck, openFakeToolSession } from '#tests/setup/cli/checks.ts';
+import { getBuiltInCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
 
 async function checkMessage(
     message: string,
@@ -119,7 +120,8 @@ test.each([
 test('commitlint-pushed stops with an error when Git cannot read a pushed commit', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['commits'], { level: 'all' }) });
     using resources = new DisposableStack();
-    const session = await openFakeToolSession(sandbox.path, ['commitlint'], resources);
+    const session = resources.use(await openSession(sandbox.path));
+    resources.use(fakeToolExecutables(['commitlint']));
     const { report } = await runChecks(
         session,
         buildRunOptions({

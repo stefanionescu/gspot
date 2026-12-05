@@ -16,6 +16,10 @@ import { runGspot, spawnGspot, runGspotStep } from '#tests/setup/cli/commands.ts
 import type { Sandbox, SandboxPlan, ProcessOutput, InstalledSandboxPlan } from '#tests/types/setup.ts';
 import { SANDBOX_GITIGNORE, SANDBOX_PACKAGE_JSON, SANDBOX_REMOVAL_REASON } from '#tests/config/setup/sandboxes.ts';
 
+/**
+Pin the npm that runs the install, in place of the fixed pin of the sandbox, because an install refuses a pin of another
+npm major.
+*/
 async function pinSandboxNpm(root: string): Promise<void> {
     const npm = await runCommand(['npm', '--version'], { cwd: root });
     const path = join(root, 'package.json');
@@ -41,7 +45,6 @@ async function writeSandbox(root: string, plan: SandboxPlan): Promise<void> {
         ...json,
         ...plan.files,
     });
-    if (plan.dependencies !== undefined) await pinSandboxNpm(root);
 }
 
 async function writeUninstalledSandbox(root: string, plan: InstalledSandboxPlan): Promise<void> {
@@ -59,7 +62,10 @@ async function writeUninstalledSandbox(root: string, plan: InstalledSandboxPlan)
 
 async function prepareInstalledSandbox(root: string, plan: InstalledSandboxPlan): Promise<void> {
     await writeSandbox(root, plan);
-    if (plan.dependencies !== undefined) await linkPackages(join(root, 'node_modules'), Object.keys(plan.dependencies));
+    if (plan.dependencies !== undefined) {
+        await pinSandboxNpm(root);
+        await linkPackages(join(root, 'node_modules'), Object.keys(plan.dependencies));
+    }
     const commands = plan.commands ?? [];
     for (const command of commands) {
         const result = await runCommand([...command], { cwd: root });

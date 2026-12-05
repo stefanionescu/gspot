@@ -1,18 +1,18 @@
 import { join } from 'node:path';
-import { test, spyOn, expect } from 'bun:test';
+import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
-import * as processes from '#cli/system/processes/run.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
-import { openFakeToolSession } from '#tests/setup/cli/checks.ts';
+import { fakeCommands } from '#tests/setup/system/fakes.ts';
+import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { CHILD_SCOPE_SETTINGS } from '#tests/config/engine/run.ts';
-import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { runChecks, buildCheckSession } from '#cli/engine/run/checks.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { BROKEN_IF_SCRIPT, SWIFT_VALUE_SOURCE } from '#tests/config/setup/languages.ts';
+import { buildSandboxSettings, BASH_SYNTAX_PUSH_CHECK } from '#tests/setup/cli/settings.ts';
 
 test('a command in a scope runs in the scope folder with paths relative to it', async () => {
     const scope = 'apps/café [web]';
@@ -22,9 +22,10 @@ test('a command in a scope runs in the scope folder with paths relative to it', 
         [`${scope}/--config=x.swift`]: 'let value = 2\n',
     });
     using resources = new DisposableStack();
-    const session = await openFakeToolSession(sandbox.path, ['swiftlint'], resources);
+    const session = resources.use(await openSession(sandbox.path));
+    resources.use(fakeToolExecutables(['swiftlint']));
     const calls: Array<{ cwd: string; files: string[] }> = [];
-    using _spawn = spyOn(processes, 'runProcess').mockImplementation((command, options) => {
+    using _spawn = fakeCommands().mockImplementation((command, options) => {
         calls.push({ cwd: options.cwd, files: command.filter((argument) => argument.endsWith('.swift')) });
         return Promise.resolve(buildProcessResult({ stdout: '[]' }));
     });
@@ -44,19 +45,19 @@ test('a command in a scope runs in the scope folder with paths relative to it', 
 
 test('a command check at the root checks a changed file of a child scope once', async () => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings([], CHILD_SCOPE_SETTINGS),
+        'gspot.toml': buildSandboxSettings([], { ...CHILD_SCOPE_SETTINGS, tables: BASH_SYNTAX_PUSH_CHECK }),
         'api/source.sh': BROKEN_IF_SCRIPT,
         'web/source.sh': 'echo sibling\n',
     });
 
     const options = buildRunOptions({
         stage: 'push',
-        only: ['project/syntax'],
+        only: ['project/bash-syntax'],
         selection: { content: 'working-tree', paths: ['api/source.sh'] },
     });
     const failed = await runChecks(await openSession(sandbox.path), options);
     expect(failed.report.exitCode).toBe(1);
     expect(failed.report.checks).toMatchObject([
-        { check: 'project/syntax', scope: '', fileCount: 1, status: 'failed' },
+        { check: 'project/bash-syntax', scope: '', fileCount: 1, status: 'failed' },
     ]);
 });

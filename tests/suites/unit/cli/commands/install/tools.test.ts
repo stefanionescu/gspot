@@ -7,7 +7,6 @@ import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { readTree } from '#tests/setup/system/files.ts';
-import * as processes from '#cli/system/processes/run.ts';
 import { installOutputSchema } from '#tests/schemas/setup.ts';
 import * as installers from '#cli/tools/installers/install.ts';
 import { GSPOT_FOLDER, MISSING_CODE } from '#cli/config/system.ts';
@@ -55,12 +54,11 @@ test('writing the generated files starts no npm, and install reports the missing
 test('an unexpected error during install prints the internal error once, its stack with --verbose, and changes nothing', async () => {
     await using sandbox = await createMarkdownSandbox();
     const before = await readTree(sandbox.path);
-    const run = processes.runProcess;
-    using _spawn = spyOn(processes, 'runProcess').mockImplementation(async (command, options) => {
-        if (command[0] === 'git') return await run(command, options);
-        if (command[0] === 'npm') throw new Error('Unexpected process failure.');
-        return buildProcessResult();
-    });
+    using _commands = fakeCommands(undefined, (command) =>
+        command[0] === 'npm'
+            ? Promise.reject(new Error('Unexpected process failure.'))
+            : Promise.resolve(buildProcessResult()),
+    );
     const failed = await runGspot(sandbox.path, ['install', '--json']);
     expect(failed.code).toBe(2);
     expect(JSON.parse(failed.stdout)).toMatchObject({ error: 'unexpected' });
@@ -125,12 +123,10 @@ test('one install of npm and Python tools looks for mise on PATH once', async ()
 test('install stopped by SIGINT reports cancellation once and exits 130', async () => {
     await using sandbox = await createMarkdownSandbox();
     const before = await readTree(sandbox.path);
-    const run = processes.runProcess;
-    using _spawn = spyOn(processes, 'runProcess').mockImplementation(async (command, options) => {
-        if (command[0] === 'git') return await run(command, options);
+    using _commands = fakeCommands(undefined, (_command, options) => {
         process.emit('SIGINT');
         expect(options.cancelSignal?.aborted).toBe(true);
-        throw new Error('Installation canceled.');
+        return Promise.reject(new Error('Installation canceled.'));
     });
     const result = await runGspot(sandbox.path, ['install', '--json']);
     expect(result.code).toBe(130);
@@ -171,11 +167,8 @@ test('a refused pinned package manager keeps project files and gives no install 
     });
     await applyGeneratedFiles(sandbox.path);
     const previous = await readFile(join(sandbox.path, GSPOT_PATHS.npmProject), 'utf8');
-    const run = processes.runProcess;
-    using _boundary = spyOn(processes, 'runProcess').mockImplementation((command, options) =>
-        command[0] === 'mise'
-            ? Promise.resolve(buildProcessResult({ code: 1, stderr: 'The requested version is not available.' }))
-            : run(command, options),
+    using _mise = fakeCommands('mise', () =>
+        Promise.resolve(buildProcessResult({ code: 1, stderr: 'The requested version is not available.' })),
     );
     const failure = await runGspot(sandbox.path, ['install', '--json']);
     expect(failure.code).toBe(2);

@@ -1,13 +1,11 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { symlink } from 'node:fs/promises';
-import { getTool } from '#cli/manifests/tools.ts';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { isActive, planChecks } from '#cli/engine/plan/checks.ts';
@@ -114,7 +112,7 @@ test('a root vitest that runs the tests of a nested scope counts the files of th
         'vitest.config.mjs': 'export default {};\n',
         'packages/a/a.test.js': 'test("a", () => {});\n',
     });
-    using _pins = fakeToolExecutables([getTool(readConfigurations().values(), 'vitest')]);
+    using _pins = fakeToolExecutables(['vitest']);
     using _run = fakeCommands().mockResolvedValue(buildProcessResult());
     const session = await openSession(sandbox.path);
     // With no --only, a JavaScript check plans the root scope first, and it leaves out the nested scope.

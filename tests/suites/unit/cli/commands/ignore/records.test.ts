@@ -4,10 +4,9 @@ import { readFile } from 'node:fs/promises';
 import type { TomlTable } from '#cli/types/settings.ts';
 import { parse, stringify } from '@decimalturn/toml-patch';
 import { REFUSAL_FILES } from '#tests/config/commands/edits.ts';
-import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { BASH_SYNTAX_CHECK } from '#tests/config/setup/sandboxes.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { BASH_SYNTAX_CHECK, buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { runGspot, parseCheckReport, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
 
 test('ignore of an unknown check exits 2, names the close check, and leaves gspot.toml byte for byte', async () => {

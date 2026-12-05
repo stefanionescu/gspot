@@ -1,8 +1,6 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
-import { getTool } from '#cli/manifests/tools.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
@@ -22,7 +20,7 @@ test('osv-scanner reads each lockfile of the repository at any size, apart from 
     });
     await writeFile(join(sandbox.path, '.git/info/exclude'), '.claude/worktrees/\n');
     await applyGeneratedFiles(sandbox.path);
-    using _pins = fakeToolExecutables([getTool(readConfigurations().values(), 'osv-scanner')]);
+    using _pins = fakeToolExecutables(['osv-scanner']);
     using _spawn = fakeCommands('osv-scanner', (command, options) => {
         const results = command
             .filter((argument) => argument.startsWith('--lockfile=:'))

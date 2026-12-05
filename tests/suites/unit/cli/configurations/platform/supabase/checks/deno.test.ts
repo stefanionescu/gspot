@@ -2,18 +2,21 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { pathToFileURL } from 'node:url';
 import { writeFile } from 'node:fs/promises';
+import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
+import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
+import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { runSandboxCheck, openFakeToolSession } from '#tests/setup/cli/checks.ts';
 
 async function prepareDenoSession(root: string) {
     using resources = new DisposableStack();
-    const session = await openFakeToolSession(root, ['deno'], resources);
+    const session = resources.use(await openSession(root));
+    resources.use(fakeToolExecutables(['deno']));
     const run = resources.use(
         fakeCommands().mockResolvedValue(buildProcessResult({ stdout: '{"diagnostics":[],"errors":[]}' })),
     );
@@ -49,14 +52,9 @@ test("supabase/deno-lint fails with Deno's error text when Deno exits without a 
         'supabase/functions/greet/deno.json': '{',
     });
 
-    using resources = new DisposableStack();
-    const session = await openFakeToolSession(sandbox.path, ['deno'], resources);
-    resources.use(
-        fakeCommands().mockResolvedValue(
-            buildProcessResult({ code: 1, stderr: 'The project configuration is invalid.' }),
-        ),
-    );
-    const error = await captureRejection(runSandboxCheck(session.root, 'supabase/deno-lint'));
+    using deno = await prepareDenoSession(sandbox.path);
+    deno.run.mockResolvedValue(buildProcessResult({ code: 1, stderr: 'The project configuration is invalid.' }));
+    const error = await captureRejection(runSandboxCheck(sandbox.path, 'supabase/deno-lint'));
     expect(error.message).toBe('deno lint failed (exit 1): The project configuration is invalid.');
 });
 
@@ -87,7 +85,8 @@ test('Deno checks skip a scope with no edge functions', async () => {
         'supabase/config.toml': '',
     });
     using resources = new DisposableStack();
-    const session = await openFakeToolSession(sandbox.path, ['deno'], resources);
+    const session = resources.use(await openSession(sandbox.path));
+    resources.use(fakeToolExecutables(['deno']));
     const lint = await runChecks(session, buildRunOptions({ only: ['supabase/deno-lint'] }));
     expect(lint.report.checks).toStrictEqual([]);
     const typeCheck = await runChecks(session, buildRunOptions({ only: ['supabase/deno-check'] }));
@@ -105,7 +104,7 @@ test('Deno type errors use their location or the entrypoint', async () => {
         'supabase/functions/plain/index.ts': 'export {};\n',
     });
     using resources = new DisposableStack();
-    await openFakeToolSession(sandbox.path, ['deno'], resources);
+    resources.use(fakeToolExecutables(['deno']));
     const location = pathToFileURL(join(sandbox.path, 'supabase/functions/greet/util.ts')).href;
     const entrypoint = join('greet', 'index.ts');
     resources.use(

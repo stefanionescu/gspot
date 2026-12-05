@@ -8,14 +8,13 @@ import { MILLISECONDS_PER_SECOND } from '#cli/config/system.ts';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { buildSpawnEnvironment } from '#cli/system/environment.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
-import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import type { PausedGit, ProcessOutput } from '#tests/types/setup.ts';
 import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { SIGNAL_EXITS, AUTHORED_SCRIPT } from '#tests/config/commands/check.ts';
 import { buildProgramCommand, writeProgramCommand } from '#tests/setup/system/programs.ts';
-import { BASH_SYNTAX_CHECK, BASH_SYNTAX_PUSH_CHECK } from '#tests/config/setup/sandboxes.ts';
 import { SIGNAL_MARKER_OPTION, CHILD_TIMEOUT_SECONDS } from '#tests/config/setup/programs.ts';
 import { waitForExit, waitForFile, captureChild, limitCommand } from '#tests/setup/system/processes.ts';
+import { BASH_SYNTAX_CHECK, buildSandboxSettings, BASH_SYNTAX_PUSH_CHECK } from '#tests/setup/cli/settings.ts';
 
 async function prepareStagedCancellation(root: string): Promise<{ indexed: string; scratch: string }> {
     await createFileTree(root, {

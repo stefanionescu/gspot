@@ -1,17 +1,16 @@
 import { join } from 'node:path';
-import { test, spyOn, expect } from 'bun:test';
+import { test, expect } from 'bun:test';
 import { getTool } from '#cli/manifests/tools.ts';
 import { testdir, createFileTree } from 'testdirs';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import * as processes from '#cli/system/processes/run.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { buildToolSearch } from '#tests/setup/cli/tools.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
 import { inspectTool } from '#cli/tools/programs/inspect.ts';
 import { unlink, symlink, writeFile } from 'node:fs/promises';
-import { fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { SYSTEM_PLUGIN_REPORTS } from '#tests/config/tools/programs.ts';
+import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 
 test('a system library is read from the requested project, not from the tool project', async () => {
     await using sandbox = await testdir({
@@ -40,7 +39,7 @@ test.each([...SYSTEM_PLUGIN_REPORTS])('a system plugin query classifies the $nam
     await using sandbox = await testdir();
     const tool = getTool(readConfigurations().values(), 'pytest-cov');
     using _which = fakeExecutableLookup('/native/pytest');
-    using versionRun = spyOn(processes, 'runProcess').mockResolvedValue(
+    using versionRun = fakeCommands().mockResolvedValue(
         buildProcessResult({ code: report.code, stdout: report.stdout }),
     );
     const inspected = await inspectTool(buildToolSearch(sandbox.path, { cwd: join(sandbox.path, 'app') }), tool);

@@ -60,7 +60,7 @@ test.each(['ok', 'newer', 'outdated'] as const)(
             ),
         );
         using resources = new DisposableStack();
-        resources.use(fakeToolExecutables(tools));
+        resources.use(fakeToolExecutables(tools.map(({ name }) => name)));
         const result = await runGspot(sandbox.path, ['doctor', '--json']);
         const report = doctorOutputSchema.parse(JSON.parse(result.stdout));
         expect(report.tools.find((tool) => tool.name === pin.name)).toMatchObject({ state, found: version });
@@ -76,7 +76,7 @@ test.each([
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
     const session = await openSession(sandbox.path);
     using resources = new DisposableStack();
-    resources.use(fakeToolExecutables(listDistinctTools(session.toolConfigurations)));
+    resources.use(fakeToolExecutables(listDistinctTools(session.toolConfigurations).map(({ name }) => name)));
     using _taplo = fakeCommands('taplo', () => Promise.resolve(buildProcessResult(result)));
     const report = await runGspot(sandbox.path, ['doctor', '--json']);
     const tools = doctorOutputSchema.parse(JSON.parse(report.stdout)).tools;

@@ -2,9 +2,7 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { pathToFileURL } from 'node:url';
 import { writeFile } from 'node:fs/promises';
-import { getTool } from '#cli/manifests/tools.ts';
 import { escapeRegExp } from '#cli/system/patterns.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
@@ -29,7 +27,7 @@ test('a sitemap index supplies the base path for encoded and CDATA page URLs and
             '<urlset><url><loc><![CDATA[https://example.com/docs/]]></loc></url><url><loc>https://example.com/docs/guide/?a=1&amp;b=2</loc></url></urlset>\n',
     });
     expect(await runSandboxCheck(sandbox.path, 'site/sitemap')).toStrictEqual([]);
-    using _pins = fakeToolExecutables([getTool(readConfigurations().values(), 'lychee')]);
+    using _pins = fakeToolExecutables(['lychee']);
     const remaps: string[][] = [];
     using _spawn = fakeCommands('lychee', (command, options) => {
         const mappings = command.filter((_, index) => command[index - 1] === '--remap');

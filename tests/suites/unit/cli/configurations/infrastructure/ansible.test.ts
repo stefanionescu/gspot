@@ -1,13 +1,14 @@
+import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
-import { test, spyOn, expect } from 'bun:test';
+import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import * as processes from '#cli/system/processes/run.ts';
+import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { getConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { buildPythonToolFiles, buildVenvExecutablePath } from '#tests/setup/cli/tools.ts';
-import { getBuiltInCheck, planSandboxCheck, openFakeToolSession } from '#tests/setup/cli/checks.ts';
+import { getBuiltInCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
+import { fakeToolExecutables, buildPythonToolFiles, buildVenvExecutablePath } from '#tests/setup/cli/tools.ts';
 
 test('each Ansible project lints its own files and not those of a nested project', async () => {
     await using sandbox = await createGitSandbox({
@@ -18,7 +19,8 @@ test('each Ansible project lints its own files and not those of a nested project
         'infra/edge/site.yml': '',
     });
     using resources = new DisposableStack();
-    const session = await openFakeToolSession(sandbox.path, ['ansible-lint'], resources);
+    const session = resources.use(await openSession(sandbox.path));
+    resources.use(fakeToolExecutables(['ansible-lint']));
     await createFileTree(sandbox.path, {
         [buildVenvExecutablePath(GSPOT_PATHS.pythonEnvironment, 'ansible-lint')]: 'stub',
         [getConfigPath(session, 'ansible-lint')]: '',
@@ -26,7 +28,7 @@ test('each Ansible project lints its own files and not those of a nested project
     });
     const input = planSandboxCheck(session, 'ansible/ansible-lint');
     resources.use(
-        spyOn(processes, 'runProcess').mockImplementation(() =>
+        fakeCommands().mockImplementation(() =>
             Promise.resolve(
                 buildProcessResult({
                     code: 2,

@@ -1,17 +1,16 @@
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
-import { getTool } from '#cli/manifests/tools.ts';
+import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
+import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { runSandboxCheck, openFakeToolSession } from '#tests/setup/cli/checks.ts';
 
 import {
     NGINX_MOUNT_CASES,
@@ -26,10 +25,7 @@ test.each([...NGINX_MOUNT_CASES])(
             'gspot.toml': buildSandboxSettings(['nginx']),
             'nginx.conf': source,
         });
-        using _pins = fakeToolExecutables([
-            getTool(readConfigurations().values(), 'openssl'),
-            getTool(readConfigurations().values(), 'docker'),
-        ]);
+        using _pins = fakeToolExecutables(['openssl', 'docker']);
         const containers: Array<{
             hosts: string[];
             targets: string[];
@@ -75,7 +71,8 @@ test('a failed certificate step reports its error text, removes the scratch file
     });
 
     using resources = new DisposableStack();
-    const session = await openFakeToolSession(sandbox.path, ['openssl', 'docker'], resources);
+    const session = resources.use(await openSession(sandbox.path));
+    resources.use(fakeToolExecutables(['openssl', 'docker']));
     const folders: string[] = [];
     const message = 'The temporary key could not be written.';
     using _spawn = fakeCommands().mockImplementation((_command, options) => {
@@ -99,7 +96,8 @@ test.each(NGINX_FAILURE_CASES)('nginx/syntax reports $name', async ({ stderr, st
         'conf.d/site.conf': 'server {}\n',
     });
     using resources = new DisposableStack();
-    const session = await openFakeToolSession(sandbox.path, ['openssl', 'docker'], resources);
+    const session = resources.use(await openSession(sandbox.path));
+    resources.use(fakeToolExecutables(['openssl', 'docker']));
     using _spawn = fakeCommands().mockImplementation((command) =>
         Promise.resolve(buildProcessResult(command.includes('--rm') ? { code: 1, stderr } : {})),
     );
@@ -118,7 +116,8 @@ test('nginx that reads no nginx.conf stops with an error that names nginx.image'
         'nginx.conf': 'events {}\n',
     });
     using resources = new DisposableStack();
-    const session = await openFakeToolSession(sandbox.path, ['openssl', 'docker'], resources);
+    const session = resources.use(await openSession(sandbox.path));
+    resources.use(fakeToolExecutables(['openssl', 'docker']));
     using _spawn = fakeCommands().mockResolvedValue(buildProcessResult());
     const { report } = await runChecks(session, buildRunOptions({ only: ['nginx/syntax'] }));
     expect(report.checks).toMatchObject([

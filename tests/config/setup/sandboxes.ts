@@ -1,16 +1,3 @@
-// bash syntax check
-const BASH_SYNTAX_COMMAND = `[[command_check]]
-id = "project/bash-syntax"
-command = ["bash", "-n", "{file}"]
-paths = ["**/*.sh"]
-`;
-const BASH_SYNTAX_OUTPUT = String.raw`output = { format = "regex", pattern = "^.*: line (?<line>\\d+): (?<message>.*)$" }
-`;
-export const BASH_SYNTAX_CHECK = `${BASH_SYNTAX_COMMAND}stage = "commit"
-${BASH_SYNTAX_OUTPUT}`;
-export const BASH_SYNTAX_PUSH_CHECK = `${BASH_SYNTAX_COMMAND}stage = "push"
-${BASH_SYNTAX_OUTPUT}`;
-
 // node modules
 export const IGNORE_ALL_PATTERN = '*\n';
 
@@ -94,6 +81,7 @@ export const SANDBOX_PACKAGE_JSON = {
     private: true,
     description: 'A sandbox.',
     type: 'module',
+    packageManager: 'npm@11.10.1',
 } as const;
 export const SANDBOX_REMOVAL_REASON = 'The sandbox exercises selected checks without this configuration.';
 

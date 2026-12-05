@@ -1,6 +1,4 @@
 import { test, expect } from 'bun:test';
-import { getTool } from '#cli/manifests/tools.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
@@ -15,7 +13,7 @@ async function runShellcheck(files: Record<string, string>): Promise<string[][]>
         '.gspot/configurations/bash/shellcheckrc': '',
         ...files,
     });
-    using _pins = fakeToolExecutables([getTool(readConfigurations().values(), 'shellcheck')]);
+    using _pins = fakeToolExecutables(['shellcheck']);
     using run = fakeCommands('shellcheck').mockResolvedValue(buildProcessResult());
     await runSandboxCheck(sandbox.path, 'bash/shellcheck');
     return run.mock.calls.map(([command]) => [...command]);

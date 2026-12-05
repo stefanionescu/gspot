@@ -227,14 +227,6 @@ export const CHILD_SCOPE_SETTINGS = {
         { path: 'api', configurations: [] },
         { path: 'web', configurations: [] },
     ],
-    tables: `
-[[command_check]]
-id = "project/syntax"
-command = ["bash", "-n", "{files}"]
-output.format = "none"
-paths = ["**/*.sh"]
-stage = "push"
-`,
 } as const;
 
 // tool patterns

@@ -1,13 +1,11 @@
 import { tmpdir } from 'node:os';
 import { test, expect } from 'bun:test';
 import { join, delimiter } from 'node:path';
-import { getTool } from '#cli/manifests/tools.ts';
 import { setImmediate } from 'node:timers/promises';
 import { runFixers } from '#cli/engine/run/fixes.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { buildCheckSession } from '#cli/engine/run/checks.ts';
 import { planSandboxCheck } from '#tests/setup/cli/checks.ts';
@@ -29,7 +27,7 @@ test('a fixer finds the secondary tool of its check on PATH', async () => {
         ...planned.check,
         fix: buildProgramCommand('fakes/tool', '--environment', 'PATH', '--record', trace),
     };
-    using _tools = fakeToolExecutables([getTool(readConfigurations().values(), 'node')]);
+    using _tools = fakeToolExecutables(['node']);
     const fixed = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], new Map());
     expect(fixed.results).toMatchObject([{ check: 'javascript/eslint', status: 'unchanged' }]);
     const [call] = await readCallRecords(trace);

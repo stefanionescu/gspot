@@ -2,11 +2,9 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { chmod } from 'node:fs/promises';
 import { createFileTree } from 'testdirs';
-import { getTool } from '#cli/manifests/tools.ts';
 import type { Level } from '#cli/types/settings.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { EXECUTABLE_FILE } from '#cli/config/system.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { PYPROJECT } from '#tests/config/setup/languages.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
@@ -37,7 +35,7 @@ async function writePydoclintProject(
 }
 
 async function readPydoclintCommands(root: string): Promise<string[][]> {
-    using _pins = fakeToolExecutables([getTool(readConfigurations().values(), 'pydoclint')]);
+    using _pins = fakeToolExecutables(['pydoclint']);
     using run = fakeCommands().mockResolvedValue(buildProcessResult());
     await runSandboxCheck(root, 'python/pydoclint');
     return run.mock.calls.map(([command]) => [...command]);
@@ -104,7 +102,7 @@ test.each([
 test('pydoclint says what to write under Raises for DOC503 and leaves other rules to the help of the check', async () => {
     await using sandbox = await createGitSandbox({});
     await writePydoclintProject(sandbox.path, { 'pyproject.toml': PYPROJECT, 'source.py': 'value = 1\n' });
-    using _pins = fakeToolExecutables([getTool(readConfigurations().values(), 'pydoclint')]);
+    using _pins = fakeToolExecutables(['pydoclint']);
     using _command = fakeCommands().mockResolvedValue(
         buildProcessResult({
             code: 1,

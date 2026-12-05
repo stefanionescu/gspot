@@ -1,9 +1,7 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
-import { getTool } from '#cli/manifests/tools.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
@@ -33,7 +31,7 @@ test('an OpenNext scope checks cloudflare-env.d.ts against CloudflareEnv, and re
     commitAll(sandbox.path);
     await writeFile(join(sandbox.path, 'workers/api/cloudflare-env.d.ts'), CLOUDFLARE_ENV_SOURCE);
     using run = fakeWranglerTypes(CLOUDFLARE_ENV_SOURCE);
-    using _pins = fakeToolExecutables([getTool(readConfigurations().values(), 'wrangler')]);
+    using _pins = fakeToolExecutables(['wrangler']);
     const untracked = await runSandboxCheck(sandbox.path, 'cloudflare/stale-types', { scope: 'workers/api' });
     expect(untracked.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([
         { file: 'workers/api/cloudflare-env.d.ts', rule: 'untracked' },
