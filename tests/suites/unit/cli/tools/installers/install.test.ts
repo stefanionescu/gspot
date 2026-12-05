@@ -92,6 +92,7 @@ test('a failed mise install stops the install after the npm tool project, which 
 
 test('a second install with every tool in place runs no package manager', async () => {
     await using sandbox = await createGitSandbox(BUN_SANDBOX);
+    await applyGeneratedFiles(sandbox.path);
     const session = await openSession(sandbox.path);
     await createFileTree(sandbox.path, buildToolLockfiles(session.toolConfigurations));
     const tools = listDistinctTools(session.toolConfigurations);
@@ -110,7 +111,7 @@ test('a second install with every tool in place runs no package manager', async 
     const input = { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL };
     await installTools(session, input);
     expect(installs).toHaveLength(1);
-    const second = await installTools(session, input);
+    const second = await installTools(await openSession(sandbox.path), input);
     expect(installs).toHaveLength(1);
     expect(second.missing).toStrictEqual([]);
 });

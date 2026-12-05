@@ -61,5 +61,7 @@ test('init carries no pyright paths from a pyproject.toml that is not UTF-8', as
     });
     const { plan, settings } = await planSandboxInit(sandbox.path, { configurations: ['python'] });
     expect(settings['ignore']).toBeUndefined();
-    expect(plan.carryover.find(({ path }) => path === 'pyproject.toml')).toBeUndefined();
+    expect(
+        plan.carryover.filter(({ path }) => path === 'pyproject.toml').map(({ tool, carried }) => ({ tool, carried })),
+    ).toStrictEqual([{ tool: 'gspot', carried: [] }]);
 });

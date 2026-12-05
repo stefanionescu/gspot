@@ -4,11 +4,12 @@ import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
+import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test('parsed source copies remain usable after the session releases its resources', async () => {
-    await using sandbox = await createGitSandbox({});
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
     const source = 'const counter: number = 1;';
     using copies = new DisposableStack();
     using session = await openSession(sandbox.path);

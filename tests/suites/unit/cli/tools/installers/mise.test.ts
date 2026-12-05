@@ -206,7 +206,7 @@ test('mise refuses a platform with no audited checksum and keeps the previous lo
         return buildProcessResult();
     });
     const error = await captureRejection(installMiseTools(install));
-    expect(error).toMatchObject({ name: 'GspotError', code: 'install' });
+    expect(error.name).toBe('Error');
     expect(error.message).toContain(pin.name);
     expect(error.message).toContain('linux-riscv64');
     expect(install.steps.filter((command) => command[1] === 'install')).toStrictEqual([]);

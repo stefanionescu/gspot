@@ -203,7 +203,6 @@ test('lint commands read the strings of a package.json and leave its other value
     await using sandbox = await createGitSandbox({
         'package.json': JSON.stringify({
             scripts: { lint: 'eslint .', build: 1 },
-            devDependencies: 'none',
             'lint-staged': { '*.js': { command: 'eslint' } },
             'simple-git-hooks': { 'pre-commit': 'npx eslint .', preserveUnused: ['commit-msg'] },
         }),

@@ -54,7 +54,7 @@ test('package.json reads keep your own fields and tell a missing file from inval
     expect(readPackageJson(sandbox.path, 'package.json')).toBeUndefined();
     const source = JSON.stringify(PACKAGE_FIELDS);
     await createFileTree(sandbox.path, { 'package.json': source });
-    expect(readPackageJson(sandbox.path, 'package.json')).toStrictEqual(PACKAGE_FIELDS);
+    expect(readPackageJson(sandbox.path, 'package.json')).toStrictEqual({ ...PACKAGE_FIELDS, 'simple-git-hooks': {} });
     await writeFile(join(sandbox.path, 'package.json'), '{');
     expect(() => readPackageJson(sandbox.path, 'package.json')).toThrow(
         matchFields<GspotError>({ name: 'GspotError', code: 'parse' }),

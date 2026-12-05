@@ -6,7 +6,6 @@ import { openSession } from '#cli/engine/session.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import { fakeNpmTool } from '#tests/setup/cli/tools.ts';
 import { PYVENV_HOME } from '#tests/config/engine/run.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
@@ -41,7 +40,7 @@ test('a Python check that runs in a copy uses the environment that the working t
         return Promise.resolve(buildProcessResult({ stdout: '{"generalDiagnostics":[]}' }));
     });
     for (const session of [copy, await openSession(working.path)]) {
-        const planned = planChecks(session, buildRunOptions({ only: ['python/basedpyright'] })).find(
+        const planned = planChecks(session, { stage: 'all', only: ['python/basedpyright'] }).find(
             ({ check }) => check.id === 'python/basedpyright',
         )!;
         expect(await runCommandCheck(buildCheckSession(session, CHECK_GENERATION), planned)).toMatchObject({

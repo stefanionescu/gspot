@@ -1,5 +1,6 @@
 import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
+import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import type { Identifier } from '#cli/types/configurations/naming.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { parseIdentifiers } from '#cli/configurations/general/naming/checks/source-names.ts';
@@ -13,7 +14,7 @@ import {
 } from '#tests/config/configurations/general/naming/source-names.ts';
 
 async function listIdentifiers(file: string, source: string, language: string): Promise<Identifier[]> {
-    await using sandbox = await createGitSandbox({});
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
     using session = await openSession(sandbox.path);
     const { identifiers } = await parseIdentifiers({ path: file, tags: [] }, source, language, session);
     return identifiers;

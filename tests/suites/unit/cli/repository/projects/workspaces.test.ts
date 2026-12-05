@@ -38,9 +38,9 @@ const OUTSIDE_WORKSPACE_FILES = [
         'tools',
     ],
     [
-        'tools/package.json',
-        '{"workspaces":["../packages/*"]}',
-        `Workspace package ${join('../packages/linked')} in tools/package.json `,
+        'tools/rush.json',
+        '{"projects":[{"packageName":"outside","projectFolder":"../packages/linked"}]}',
+        `Workspace package ${join('../packages/linked')} in tools/rush.json `,
         'tools',
     ],
 ] as const;

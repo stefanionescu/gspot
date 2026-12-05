@@ -47,7 +47,7 @@ test('a zero line limit at level all leaves pytest-cov out of the install plan',
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['python', 'pytest'], {
             level: 'all',
-            tables: '[coverage]\nmin_line_percent = 0\n',
+            tables: '[coverage]\nmin_line_percent = { value = 0, reason = "The tests run without coverage." }\n',
         }),
         'test_math.py': '',
     });

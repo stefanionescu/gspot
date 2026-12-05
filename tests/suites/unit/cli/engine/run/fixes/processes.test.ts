@@ -9,10 +9,10 @@ import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { buildCheckSession } from '#cli/engine/run/checks.ts';
 import { planSandboxCheck } from '#tests/setup/cli/checks.ts';
-import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { fakeNpmTool, fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { readCallRecords, buildProgramCommand } from '#tests/setup/system/programs.ts';
 
 test('a fixer finds the secondary tool of its check on PATH', async () => {
@@ -27,6 +27,7 @@ test('a fixer finds the secondary tool of its check on PATH', async () => {
         ...planned.check,
         fix: buildProgramCommand('fakes/tool', '--environment', 'PATH', '--record', trace),
     };
+    for (const tool of planned.secondaryTools) if (tool !== 'node') await fakeNpmTool(sandbox.path, tool);
     using _tools = fakeToolExecutables(['node']);
     const fixed = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], new Map());
     expect(fixed.results).toMatchObject([{ check: 'javascript/eslint', status: 'unchanged' }]);
