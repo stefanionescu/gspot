@@ -33,6 +33,10 @@ new rds.DatabaseInstance(this, 'Db', config.db);`,
             ],
         },
         {
+            code: "import * as rds from 'aws-cdk-lib/aws-rds';\nnew rds.DatabaseInstance(this, 'Db', ready ? { engine, storageEncrypted: true } : props());",
+            errors: [{ messageId: 'omitted', line: 2, column: 5 }],
+        },
+        {
             code: "import * as rds from 'aws-cdk-lib/aws-rds';\nnew rds.DatabaseInstance(this, 'Db', props());",
             errors: [{ messageId: 'omitted', line: 2, column: 5 }],
         },

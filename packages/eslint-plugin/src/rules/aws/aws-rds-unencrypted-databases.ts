@@ -23,24 +23,37 @@ function findUnencryptedStorage(
 }
 
 /**
+Tell whether the rule cannot read props: they give no object literal in the file and are not a bare name that leads to
+no value in the file, such as a parameter.
+*/
+function isUnreadable(source: Readonly<TSESLint.SourceCode>, value: TSESTree.Node): boolean {
+    const props = getCdkResult(source, value);
+    const isBareName = props.status === 'found' && ASTUtils.isIdentifier(props.node);
+    return !isBareName && listCdkLiterals(source, { value, report: value }).length === 0;
+}
+
+/**
 List the storage issues of an RDS construction. Props that are left out, set to `undefined`, or give no object literal
-in the file, such as `props()`, report as omitted at the construction. A bare name that leads to no value in the file,
-such as a parameter, reports nothing.
+in the file, such as `props()`, report as omitted at the construction, and so does a conditional with such a branch. A
+bare name that leads to no value in the file, such as a parameter, reports nothing.
 */
 function listStorageIssues(source: Readonly<TSESLint.SourceCode>, node: TSESTree.NewExpression): StorageIssue[] {
     const name = getCdkName(source, node.callee);
     if (!RDS_STORAGES.has(name)) return [];
     const argument = node.arguments[CDK_PROPS_POSITION];
     if (argument === undefined) return [{ node: node.callee, messageId: 'omitted' }];
-    const props = getCdkResult(source, argument);
-    const literals = listCdkLiterals(source, { value: argument, report: argument });
-    const isBareName = props.status === 'found' && ASTUtils.isIdentifier(props.node);
-    if (literals.length === 0 && !isBareName) return [{ node: node.callee, messageId: 'omitted' }];
-    return literals.flatMap((literal) => {
+    const { node: value } = getCdkResult(source, argument);
+    const branches =
+        value.type === AST_NODE_TYPES.ConditionalExpression ? [value.consequent, value.alternate] : [argument];
+    const omitted: StorageIssue[] = branches.some((branch) => isUnreadable(source, branch))
+        ? [{ node: node.callee, messageId: 'omitted' }]
+        : [];
+    const issues = listCdkLiterals(source, { value: argument, report: argument }).flatMap((literal) => {
         const isKeyEncrypted = RDS_KEYED_STORAGES.has(name) && hasKmsKey(source, literal);
         const issue = isKeyEncrypted ? undefined : findUnencryptedStorage(source, literal);
         return issue === undefined ? [] : [issue];
     });
+    return [...omitted, ...issues];
 }
 
 export const awsRdsUnencryptedDatabases = createRule<[], 'omitted' | 'unencrypted'>({
