@@ -78,7 +78,7 @@ test.each([...REFUSED_PACKAGE_MANAGER_PINS])(
     },
 );
 
-test('a tracked lockfile beside a later nested package selects its manager', async () => {
+test('a tracked lockfile beside a nested package selects its manager when the root names none', async () => {
     await using sandbox = await testdir({
         'apps/admin/package.json': '{"private":true}',
         'web/package.json': '{"private":true}',
