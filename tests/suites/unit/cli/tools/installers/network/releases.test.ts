@@ -63,6 +63,7 @@ test.each([
 test.each([
     { name: 'a proxy page that is not JSON', respond: () => new Response('<html>') },
     { name: 'a registry body without a time field', respond: () => Response.json({}) },
+    { name: 'an answer without a body', respond: () => new Response(null) },
 ])('a release lookup that gets $name adds no explanation', async ({ respond }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
     const install = await buildSandboxToolInstall(await openSession(sandbox.path));
