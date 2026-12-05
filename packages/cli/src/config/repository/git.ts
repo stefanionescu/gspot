@@ -1,16 +1,11 @@
 import { GIT_PROGRAM } from '#cli/config/system.ts';
 
 // git output
-export const ATTRIBUTE_ASSIGNMENT_SIDES = 2;
-export const ATTRIBUTE_FIELDS = 3;
-export const ATTRIBUTE_LINE = /^("(?:[^"\\]|\\.)*"|\S+)(?:\s+|$)/u;
 const HASH_SOURCE = '(?:[a-f0-9]{40}|[a-f0-9]{64})';
 export const BLOB_HEADER = new RegExp(String.raw`^(${HASH_SOURCE}) blob (\d+)$`, 'u');
 export const FIRST_NON_PRINTABLE_BYTE = 127;
 export const FIRST_PRINTABLE_BYTE = 32;
 export const HASH_PATTERN = new RegExp(`^${HASH_SOURCE}$`, 'iu');
-export const IGNORED_ATTRIBUTE_LINE = /^(?:#|\[attr\])/u;
-export const IGNORED_ATTRIBUTE_PATTERN = /^!|\/$/u;
 export const INDEX_LINE = new RegExp(
     String.raw`^(?<mode>\d{6}) (?<hash>${HASH_SOURCE}) (?<stage>[0-3])\t(?<path>[\s\S]+)$`,
     'u',
@@ -30,7 +25,6 @@ export const PATH_ESCAPES: Readonly<Record<string, string>> = {
     '\\': '\\',
     '"': '"',
 };
-export const QUOTED_ATTRIBUTE_PATTERN = /^"(?:[^"\\]|\\.)*"$/u;
 export const QUOTED_PATH_CHUNKS = /\\(?:[0-3][0-7]{2}|[\s\S])|[^\\]+/gu;
 export const SIZE_GROUP = 2;
 export const TREE_LINE = new RegExp(

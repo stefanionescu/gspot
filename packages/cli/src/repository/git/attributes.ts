@@ -7,25 +7,21 @@ import { convertToGlob } from '#cli/repository/files/gitignore.ts';
 import { GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
 import { OCTAL_RADIX, WHITESPACE_RUN } from '#cli/config/system.ts';
 import { stripBlock, findBlockBody } from '#cli/parsers/formats/managed-blocks.ts';
+import { PATH_ESCAPES, OCTAL_PATH_BYTE, QUOTED_PATH_CHUNKS } from '#cli/config/repository/git.ts';
 
 import {
     SET_STATE,
     SET_VALUES,
     UNSET_STATE,
+    ATTRIBUTE_LINE,
+    ATTRIBUTE_FIELDS,
     VENDORED_ATTRIBUTE,
     GENERATED_ATTRIBUTE,
-} from '#cli/config/repository/files.ts';
-import {
-    PATH_ESCAPES,
-    ATTRIBUTE_LINE,
-    OCTAL_PATH_BYTE,
-    ATTRIBUTE_FIELDS,
-    QUOTED_PATH_CHUNKS,
     IGNORED_ATTRIBUTE_LINE,
     QUOTED_ATTRIBUTE_PATTERN,
     IGNORED_ATTRIBUTE_PATTERN,
     ATTRIBUTE_ASSIGNMENT_SIDES,
-} from '#cli/config/repository/git.ts';
+} from '#cli/config/repository/files.ts';
 
 function decodeQuotedPattern(pattern: string): string | undefined {
     if (!QUOTED_ATTRIBUTE_PATTERN.test(pattern)) return undefined;

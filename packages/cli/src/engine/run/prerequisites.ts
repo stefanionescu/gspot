@@ -47,7 +47,7 @@ export function findMissingDependencies(
     if (planned.check.needs?.includes('dependencies') !== true) return undefined;
     const scopePath = planned.scope.path;
     const names = listProjectDependencyNames(session.repository.dependencyFiles, scopePath);
-    if (names.every((name) => (GSPOT_PACKAGES as readonly string[]).includes(name))) return undefined;
+    if (names.every((name) => GSPOT_PACKAGES.includes(name))) return undefined;
     const files = openFiles(session.toolsRoot);
     const isInstalled = listEnclosingFolders(scopePath).some((folder) => {
         const modules = files.findStats(joinScope(folder, NODE_MODULES));

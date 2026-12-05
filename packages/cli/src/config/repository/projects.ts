@@ -1,4 +1,6 @@
+import { NODE_MODULES } from '#cli/config/system.ts';
 import type { LOCKFILES } from '#cli/config/parsers/projects.ts';
+import { ANY_FOLDER_PREFIX } from '#cli/config/repository/files.ts';
 
 // dependencies
 export const HOOK_PACKAGES: ReadonlySet<string> = new Set(['husky', 'lefthook', 'lint-staged']);
@@ -7,7 +9,7 @@ export const REQUIREMENTS_FILE = /(?:^|\/)requirements[^/]*\.txt$/u;
 // gspot pin
 export const GSPOT_MISE_OPTIONS = { allow_low_downloads: 'true' } as const;
 export const GSPOT_MISE_TOOL = 'npm:@gspothq/cli';
-export const GSPOT_PACKAGES = ['@gspothq/cli', '@gspothq/eslint-plugin'] as const;
+export const GSPOT_PACKAGES: readonly string[] = ['@gspothq/cli', '@gspothq/eslint-plugin'];
 export const SETUP_NODE_VERSION = '24';
 
 // package manager runners
@@ -62,6 +64,8 @@ export const YARN_BERRY_MAJOR = 2;
 export const YARN_BERRY_VERSION = `${String(YARN_BERRY_MAJOR)}.0.0`;
 
 // workspaces
+export const LERNA_DEFAULT_PACKAGES = ['packages/*'] as const;
 export const LERNA_FILE = 'lerna.json';
 export const PNPM_WORKSPACE_FILE = 'pnpm-workspace.yaml';
 export const RUSH_FILE = 'rush.json';
+export const WORKSPACE_IGNORED_GLOBS = [`${ANY_FOLDER_PREFIX}${NODE_MODULES}`] as const;

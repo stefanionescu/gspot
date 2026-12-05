@@ -19,8 +19,15 @@ import { PnpmTool, RushTool, LernaTool, InvalidMonorepoError } from '@manypkg/to
 import { listMatchingPaths, assertInsideFolder } from '#cli/system/files/folders.ts';
 import { listSourceFiles, readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
 import { readPackageJson, listAllDependencies } from '#cli/parsers/projects/dependencies.ts';
-import { RUSH_FILE, LERNA_FILE, PNPM_WORKSPACE_FILE } from '#cli/config/repository/projects.ts';
 import { isInFolder, convertToPosixPath, extractParentFolder, listEnclosingFolders } from '#cli/system/paths.ts';
+
+import {
+    RUSH_FILE,
+    LERNA_FILE,
+    PNPM_WORKSPACE_FILE,
+    LERNA_DEFAULT_PACKAGES,
+    WORKSPACE_IGNORED_GLOBS,
+} from '#cli/config/repository/projects.ts';
 
 /**
 List the folders that workspace globs match and that hold a package.json, as the workspace tools do. `workspaceFolder`
@@ -29,14 +36,19 @@ before the walk, so gspot reads no folder outside the repository. The guard read
 exclusion without its `!`, because the walk also starts in a parent folder that an exclusion names. gspot reads each
 package.json itself later, so a byte order mark, which Node accepts, does not stop the listing.
 */
-function expandWorkspaceGlobs(root: string, workspaceFolder: string, globs: string[]): string[] {
+function expandWorkspaceGlobs(root: string, workspaceFolder: string, globs: readonly string[]): string[] {
     for (const glob of globs) {
         const bare = stripGlobExclusion(glob);
         assertInsideFolder(
             posix.isAbsolute(bare) || DRIVE_LETTER.test(bare) ? bare : posix.join(workspaceFolder, bare),
         );
     }
-    return globSync(globs, { cwd: root, onlyDirectories: true, ignore: ['**/node_modules'], expandDirectories: false })
+    return globSync(globs, {
+        cwd: root,
+        onlyDirectories: true,
+        ignore: WORKSPACE_IGNORED_GLOBS,
+        expandDirectories: false,
+    })
         .map((folder) => resolve(root, folder))
         .toSorted(compareText)
         .filter((folder) => existsSync(join(folder, PACKAGE_JSON)))
@@ -87,7 +99,7 @@ function listWorkspacePackages(
             list: () => {
                 const text = findReadableText(root, LERNA_FILE);
                 if (text === undefined) return [];
-                const globs = parseJsonFile(LERNA_FILE, text, workspaceGlobsSchema).packages ?? ['packages/*'];
+                const globs = parseJsonFile(LERNA_FILE, text, workspaceGlobsSchema).packages ?? LERNA_DEFAULT_PACKAGES;
                 return expandWorkspaceGlobs(root, workspaceFolder, globs);
             },
         },

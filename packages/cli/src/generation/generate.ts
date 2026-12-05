@@ -21,19 +21,22 @@ import { buildPointerFieldEdits } from '#cli/generation/configs/pointers.ts';
 import { AGENTS_FILE, GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
 import { hasTopHeading, buildAgentsBlock } from '#cli/generation/builders/agents.ts';
 import { buildBunScannerEdits } from '#cli/configurations/general/dependencies/bunfig.ts';
-import { LFS_FILTER, FILTER_ATTRIBUTE, MISE_SHARED_FILES } from '#cli/config/repository/files.ts';
 
-import {
-    GIT_ATTRIBUTES_BLOCK,
-    ATTRIBUTE_GLOB_CHARACTERS,
-    ATTRIBUTE_QUOTED_CHARACTERS,
-} from '#cli/config/generation/files.ts';
 import {
     listTestChecks,
     buildGithubWorkflow,
     buildGitlabWorkflow,
     listProjectInstallLines,
 } from '#cli/generation/builders/ci.ts';
+import {
+    LFS_FILTER,
+    FILTER_ATTRIBUTE,
+    MISE_SHARED_FILES,
+    GENERATED_ATTRIBUTE,
+    GIT_ATTRIBUTES_BLOCK,
+    ATTRIBUTE_GLOB_CHARACTERS,
+    ATTRIBUTE_QUOTED_CHARACTERS,
+} from '#cli/config/repository/files.ts';
 
 function addWorkflow(session: Session, generated: Generation): void {
     const { settings, scopes } = session;
@@ -67,7 +70,7 @@ function formatAttributePath(path: string): string {
 function addManagedBlocks(session: Session, rules: RuleFile[], generated: Generation, configs: ConfigTargets): void {
     const { settings, cache } = session;
     const generatedLines = listWrittenPaths(session, configs).map(
-        (path) => `${formatAttributePath(path)} linguist-generated`,
+        (path) => `${formatAttributePath(path)} ${GENERATED_ATTRIBUTE}`,
     );
     generated.blocks.push({ path: GITATTRIBUTES_FILE, body: [GIT_ATTRIBUTES_BLOCK, ...generatedLines].join('\n') });
     if (!settings.rule_files.enabled) return;

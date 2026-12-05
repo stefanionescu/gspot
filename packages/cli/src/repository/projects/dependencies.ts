@@ -71,10 +71,7 @@ export function listToolOnlyPackages(dependencyFiles: DependencyFile[]): Set<str
                 return (
                     names.length > 0 &&
                     names.every(
-                        (name) =>
-                            npmNames.has(name) ||
-                            HOOK_PACKAGES.has(name) ||
-                            (GSPOT_PACKAGES as readonly string[]).includes(name),
+                        (name) => npmNames.has(name) || HOOK_PACKAGES.has(name) || GSPOT_PACKAGES.includes(name),
                     )
                 );
             })

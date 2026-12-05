@@ -10,9 +10,9 @@ import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import type { Scope, IgnoreRecord } from '#cli/types/settings.ts';
 import type { ScopeCheck, SessionBase } from '#cli/types/tools.ts';
 import { isRepositoryRun, isRootOnlyCheck } from '#cli/manifests/checks.ts';
-import { SYMLINK_MODE, SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { selectScope, isOutsideChildScopes } from '#cli/repository/scopes.ts';
 import { FILES_PLACEHOLDER, IGNORED_PATHS_MESSAGE } from '#cli/config/engine.ts';
+import { TEXT_TAG, SYMLINK_TAG, SYMLINK_MODE, SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import type { PlannedCheck, PlannedScope, RunSelection, PlanInventory } from '#cli/types/engine/plan.ts';
 import { listCoveredFiles, buildFileFromPath, buildCoveredFileMatcher } from '#cli/repository/files/selection.ts';
 
@@ -119,7 +119,7 @@ function listToolFiles(
     if (check.runs === 'files') selected = listNarrowedFiles(planned, scopeCheck, files);
     else if (hasFileList) selected = listProjectMatches(planned.scope, scopeCheck, { scopeFiles: files, scopePath });
     const readable = selected.filter((file) => isReadableFile(planned.session, check, file));
-    return check.command === undefined ? readable : readable.filter((file) => !file.tags.includes('symlink'));
+    return check.command === undefined ? readable : readable.filter((file) => !file.tags.includes(SYMLINK_TAG));
 }
 
 function addNarrowedLinks(
@@ -149,7 +149,7 @@ export function isReadableFile(
 ): boolean {
     if (check.binary_files === true) return true;
     if (check.large_files !== true && file.size > getMaxFileBytes(session.scopes, file.path)) return false;
-    return !file.tags.includes('text') || file.tags.includes('symlink') || isUtf8File(session.cache, file.path);
+    return !file.tags.includes(TEXT_TAG) || file.tags.includes(SYMLINK_TAG) || isUtf8File(session.cache, file.path);
 }
 
 /**

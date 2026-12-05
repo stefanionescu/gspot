@@ -1,5 +1,4 @@
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
-import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { COPIES_FOLDER } from '#cli/config/repository/git.ts';
 
 // config targets
@@ -11,13 +10,6 @@ export const TS_EXTENSION = '.ts';
 
 // file writes
 export const LEADING_PATH_SEGMENTS = 2;
-
-// gitattributes
-export const ATTRIBUTE_GLOB_CHARACTERS = /[\\*?[]/gu;
-export const ATTRIBUTE_QUOTED_CHARACTERS = /[\s"]/u;
-export const GIT_ATTRIBUTES_BLOCK = `* text=auto eol=lf
-${GSPOT_FOLDER}/** linguist-generated
-${GSPOT_PATHS.hooks}/** linguist-generated=false`;
 
 // ignored paths
 export const BUILD_OUTPUT_FOLDERS: ReadonlySet<string> = new Set(['.build', 'DerivedData']);

@@ -9,6 +9,7 @@ import {
     TEXT_TAG,
     BINARY_TAG,
     SCRIPT_TAG,
+    SYMLINK_TAG,
     RUNTIME_TAG,
     SHEBANG_TAGS,
     DOCKERIGNORE,
@@ -89,7 +90,7 @@ export function listPathTags(path: string): string[] {
 export function tagFile(file: RepositoryListing['files'][number]): FileTags {
     const tags = new Set<string>([
         ...listPathTags(file.path),
-        ...(file.isSymlink ? ['symlink'] : []),
+        ...(file.isSymlink ? [SYMLINK_TAG] : []),
         ...(file.executable ? ['executable'] : []),
     ]);
     if (BINARY_EXTENSIONS.has(extractExtension(file.path)) || file.prefix.includes(0))

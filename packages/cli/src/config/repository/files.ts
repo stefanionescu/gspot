@@ -1,5 +1,13 @@
+import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
-import { NODE_MODULES, EXECUTABLE_FILE, PERMISSION_BITS, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
+
+import {
+    GSPOT_FOLDER,
+    NODE_MODULES,
+    PERMISSION_BITS,
+    EXECUTABLE_FILE,
+    OWNER_WRITABLE_FILE,
+} from '#cli/config/system.ts';
 
 // configuration detection
 export const CONFIGURATION_ORIGINS = ['named', 'template', 'detected', 'suggested', 'required', 'always'] as const;
@@ -13,18 +21,12 @@ export const CONFLICT_START = /^<{7}(?: |$)/u;
 // file selection
 export const SETTING_PLACEHOLDER = /\{setting:(?<name>[a-z\d_.-]+)\}/gu;
 
-// listing
+// gitignore
 export const ANY_FOLDER_PREFIX = '**/';
-export const FILE_PREFIX_BYTES = 4096;
 export const GITIGNORE_FILE = '.gitignore';
 export const GIT_CHECK_IGNORE_ARGUMENTS = ['check-ignore', '--no-index', '-z', '--stdin'] as const;
-export const GIT_INDEX_FILES_ARGUMENTS = ['ls-files', '--stage', '-z'] as const;
-export const GIT_UNTRACKED_FILES_ARGUMENTS = ['ls-files', '--others', '--exclude-standard', '-z'] as const;
 export const IGNORE_COMMENT_START = '#';
 export const IGNORE_NEGATION_START = '!';
-export const NEEDS_GIT_MESSAGE = 'gspot needs a Git repository. Run git init, then gspot init.';
-export const ROOT_SCOPE = { path: '', origin: 'root' } as const;
-export const SETTINGS_FILE = 'gspot.toml';
 
 // file tags and kinds
 export const BANNER_BYTES = 1024;
@@ -212,6 +214,7 @@ export const SHEBANG_TAGS: Readonly<Record<string, readonly string[]>> = {
     node: ['javascript', 'node', 'executable', 'text'],
 };
 export const SOURCE_KIND = { kind: 'source', origin: KIND_ORIGINS.default } as const;
+export const SYMLINK_TAG = 'symlink';
 export const TEXT_TAG = 'text';
 export const TRAILING_VERSION = /(?<![\d.])[\d.]+$/u;
 export const VENDORED_FOLDERS: ReadonlySet<string> = new Set([
@@ -230,9 +233,17 @@ export const TOML_BARE_KEY = /^[\w-]+$/u;
 export const TRAILING_BLANK_LINE = /(\r?\n)\r?\n$/u;
 
 // git attributes
+export const ATTRIBUTE_ASSIGNMENT_SIDES = 2;
+export const ATTRIBUTE_FIELDS = 3;
+export const ATTRIBUTE_GLOB_CHARACTERS = /[\\*?[]/gu;
+export const ATTRIBUTE_LINE = /^("(?:[^"\\]|\\.)*"|\S+)(?:\s+|$)/u;
+export const ATTRIBUTE_QUOTED_CHARACTERS = /[\s"]/u;
 export const DIFF_ATTRIBUTE = 'diff';
 export const FILTER_ATTRIBUTE = 'filter';
 export const GENERATED_ATTRIBUTE = 'linguist-generated';
+export const GIT_ATTRIBUTES_BLOCK = `* text=auto eol=lf
+${GSPOT_FOLDER}/** ${GENERATED_ATTRIBUTE}
+${GSPOT_PATHS.hooks}/** ${GENERATED_ATTRIBUTE}=false`;
 export const TEXT_ATTRIBUTE = 'text';
 export const VENDORED_ATTRIBUTE = 'linguist-vendored';
 export const GIT_CHECK_ATTRIBUTES_ARGUMENTS = [
@@ -245,7 +256,10 @@ export const GIT_CHECK_ATTRIBUTES_ARGUMENTS = [
     DIFF_ATTRIBUTE,
     FILTER_ATTRIBUTE,
 ] as const;
+export const IGNORED_ATTRIBUTE_LINE = /^(?:#|\[attr\])/u;
+export const IGNORED_ATTRIBUTE_PATTERN = /^!|\/$/u;
 export const LFS_FILTER = 'lfs';
+export const QUOTED_ATTRIBUTE_PATTERN = /^"(?:[^"\\]|\\.)*"$/u;
 export const SET_STATE = 'set';
 export const SET_VALUES: ReadonlySet<string> = new Set([SET_STATE, 'true']);
 export const UNSET_STATE = 'unset';
@@ -262,6 +276,14 @@ export const GIT_MODES = [
     ...(Object.keys(GIT_FILE_MODES) as Array<keyof typeof GIT_FILE_MODES>),
     GITLINK_MODE,
 ] as const;
+
+// listing
+export const FILE_PREFIX_BYTES = 4096;
+export const GIT_INDEX_FILES_ARGUMENTS = ['ls-files', '--stage', '-z'] as const;
+export const GIT_UNTRACKED_FILES_ARGUMENTS = ['ls-files', '--others', '--exclude-standard', '-z'] as const;
+export const NEEDS_GIT_MESSAGE = 'gspot needs a Git repository. Run git init, then gspot init.';
+export const ROOT_SCOPE = { path: '', origin: 'root' } as const;
+export const SETTINGS_FILE = 'gspot.toml';
 
 // mise config files
 export const MISE_CONFIG_GLOB = '.mise/conf.d/*.toml';

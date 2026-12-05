@@ -6,11 +6,11 @@ import { selectScopePath } from '#cli/repository/scopes.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { findText, readText } from '#cli/system/files/reads.ts';
 import { listCoveredFiles } from '#cli/repository/files/selection.ts';
 import { isReasonAccepted } from '#cli/settings/validation/reasons.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
+import { TEXT_TAG, SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { MESSAGE_REFERENCES } from '#cli/config/configurations/general.ts';
 import { parseComments, stripCommentEnd } from '#cli/parsers/code/comments.ts';
 import type { FindingPlace, SuppressionSyntax } from '#cli/types/configurations/general.ts';
@@ -120,7 +120,7 @@ function validateSuppressionComment(
 
 async function checkSuppressions(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const filesByScope = Map.groupBy(
-        planned.files.filter((file) => file.tags.includes('text')),
+        planned.files.filter((file) => file.tags.includes(TEXT_TAG)),
         (file) => selectScopePath(file.path, session.scopes),
     );
     const found: CheckFinding[] = [];

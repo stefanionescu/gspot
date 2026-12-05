@@ -12,7 +12,7 @@ import { listConflictMarkerLines } from '#cli/repository/files/conflicts.ts';
 import { join, posix, dirname, resolve, relative, isAbsolute } from 'node:path';
 import { BYTES_PER_KILOBYTE, FILE_ENCODING_MESSAGE } from '#cli/config/system.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
-import { LFS_FILTER, SYMLINK_MODE, FILTER_ATTRIBUTE } from '#cli/config/repository/files.ts';
+import { TEXT_TAG, LFS_FILTER, SYMLINK_TAG, SYMLINK_MODE, FILTER_ATTRIBUTE } from '#cli/config/repository/files.ts';
 
 import {
     REPOSITORY_RULES,
@@ -133,8 +133,8 @@ function checkEncoding(session: Session, planned: PlannedCheck): CheckFinding[] 
         ...planned.files
             .filter(
                 (file) =>
-                    file.tags.includes('text') &&
-                    !file.tags.includes('symlink') &&
+                    file.tags.includes(TEXT_TAG) &&
+                    !file.tags.includes(SYMLINK_TAG) &&
                     file.size <= getMaxFileBytes(session.scopes, file.path) &&
                     !isUtf8File(session.cache, file.path),
             )
@@ -149,7 +149,7 @@ function checkEncoding(session: Session, planned: PlannedCheck): CheckFinding[] 
 
 function checkConflictMarkers(session: Session, planned: PlannedCheck): CheckFinding[] {
     return planned.files
-        .filter((file) => file.tags.includes('text') && !file.tags.includes('symlink'))
+        .filter((file) => file.tags.includes(TEXT_TAG) && !file.tags.includes(SYMLINK_TAG))
         .flatMap((file) =>
             listConflictMarkerLines(readBytes(session.cache, file.path).toString('utf8')).map((line) => ({
                 file: file.path,
