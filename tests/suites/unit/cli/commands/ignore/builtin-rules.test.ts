@@ -3,20 +3,47 @@ import { readFileSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { parse } from '@decimalturn/toml-patch';
 import type { TomlTable } from '#cli/types/settings.ts';
+import { fakeCommands } from '#tests/setup/system/fakes.ts';
+import { isWindows } from '#tests/setup/system/platform.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { executableLayout } from '#cli/system/processes/programs.ts';
+import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { TWO_BUCKETS } from '#tests/config/configurations/platform/supabase.ts';
 import { ORDER_KEYS } from '#tests/config/configurations/database/postgres/migrations.ts';
 import { runGspot, parseCheckReport, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
 
-test('gspot ignore takes a Ruff rule prefix, which Ruff has no page for', async () => {
+test('gspot ignore takes a Ruff rule prefix that a rule of the installed Ruff starts with', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['python']),
         'main.py': 'VALUE = 1\n',
+        [`.gspot/.venv/${executableLayout.environmentFolder}/ruff${isWindows ? '.exe' : ''}`]: '',
     });
+    using _ruff = fakeCommands('ruff').mockResolvedValue(
+        buildProcessResult({ stdout: JSON.stringify([{ code: 'D100' }, { code: 'F401' }]) }),
+    );
     const ignored = await runGspot(sandbox.path, ['ignore', 'python/ruff', '--rule', 'D', '--reason', 'Legacy docs.']);
     expect(ignored.code, ignored.stdout + ignored.stderr).toBe(0);
     expect(readFileSync(join(sandbox.path, 'gspot.toml'), 'utf8')).toContain('rule = "D"');
+});
+
+test('gspot ignore refuses a Ruff rule prefix that no rule of the installed Ruff starts with', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['python']),
+        'main.py': 'VALUE = 1\n',
+        [`.gspot/.venv/${executableLayout.environmentFolder}/ruff${isWindows ? '.exe' : ''}`]: '',
+    });
+    using ruff = fakeCommands('ruff').mockResolvedValue(
+        buildProcessResult({ stdout: JSON.stringify([{ code: 'D100' }, { code: 'F401' }]) }),
+    );
+    await assertRefusalWithoutWrites(
+        sandbox.path,
+        ['ignore', 'python/ruff', '--rule', 'TYPO', '--reason', 'Legacy docs.'],
+        'arguments',
+    );
+    expect(ruff.mock.calls.map(([command]) => command.slice(1).join(' '))).toStrictEqual([
+        'rule --all --output-format json',
+    ]);
 });
 
 test('gspot ignore takes a documented rule of a built-in check that reports several rules', async () => {

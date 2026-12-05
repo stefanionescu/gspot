@@ -48,6 +48,8 @@ export const ruffRuleSchema = z.object({
     explanation: z.string(),
 });
 
+export const ruffRuleListSchema = z.array(z.object({ code: z.string() }));
+
 const installedRuleSchema = z.object({ description: z.string().optional() });
 
 export const installedRulesSchema = z.object({

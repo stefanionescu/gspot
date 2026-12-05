@@ -1,5 +1,5 @@
+import { canIgnoreRule } from '#cli/engine/rules.ts';
 import { OPERATING_SYSTEMS } from '#cli/config/system.ts';
-import { canIgnoreRule } from '#cli/engine/outputs/rules.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { WEAKENINGS_CHECK } from '#cli/config/settings/file.ts';
 import { findToolName, findCommandTool } from '#cli/manifests/tools.ts';

@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test';
+import { formatExplainCommand } from '#cli/engine/rules.ts';
 import { getShippedCheck } from '#tests/setup/cli/manifests.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
-import { formatExplainCommand } from '#cli/engine/outputs/rules.ts';
 
 test.each([
     ['bash/shellcheck', 'SC2086', 'gspot explain bash/shellcheck SC2086'],

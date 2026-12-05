@@ -6,15 +6,16 @@ import { GspotError } from '#cli/system/errors.ts';
 import { createRunCache } from '#cli/system/cache.ts';
 import { findText } from '#cli/system/files/reads.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import type { SpawnResult } from '#cli/types/system.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { parseYamlFile } from '#cli/parsers/formats/yaml.ts';
 import { hasValePackages } from '#cli/tools/installers/vale.ts';
 import { rootSettingSchemas } from '#cli/schemas/settings/file.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
-import { ruffRuleSchema, valeRuleSchema } from '#cli/schemas/tools.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { findRulePage, isUnlistedRule } from '#cli/tools/rules/pages.ts';
 import { readPackageRule, readMarkdownlintRule } from '#cli/tools/rules/packages.ts';
+import { ruffRuleSchema, valeRuleSchema, ruffRuleListSchema } from '#cli/schemas/tools.ts';
 import { listExecutablePaths, listRepositoryExecutablePaths } from '#cli/tools/programs/locate.ts';
 import type { RuleToolSearch, RuleExplanation, RuleExplanationOptions } from '#cli/types/tools.ts';
 import { VALE_TOOL, VALE_STYLES_PATH, VALE_RULE_IDENTIFIER, VALE_PACKAGES_MESSAGE } from '#cli/config/tools/vale.ts';
@@ -93,14 +94,18 @@ function readValeRule(root: string, identifier: string): RuleExplanation | undef
     return undefined;
 }
 
+async function runRuffRule(root: string, selection: string, timeoutSeconds: number): Promise<SpawnResult> {
+    const [path] = listRepositoryExecutablePaths(root, 'ruff', { folders: [], toolFolderKind: 'python' });
+    if (path === undefined) throw new GspotError('tool', 'Ruff is not installed in .gspot/.venv. Run gspot install.');
+    return await runTool([path, 'rule', selection, '--output-format', 'json'], { cwd: root, timeoutSeconds });
+}
+
 async function readRuffRule(
     root: string,
     identifier: string,
     { timeoutSeconds, help }: RuleToolSearch,
 ): Promise<RuleExplanation | undefined> {
-    const [path] = listRepositoryExecutablePaths(root, 'ruff', { folders: [], toolFolderKind: 'python' });
-    if (path === undefined) throw new GspotError('tool', 'Ruff is not installed in .gspot/.venv. Run gspot install.');
-    const result = await runTool([path, 'rule', identifier, '--output-format', 'json'], { cwd: root, timeoutSeconds });
+    const result = await runRuffRule(root, identifier, timeoutSeconds);
     if (result.end !== 'exited') return { fix: help };
     if (result.code !== 0) return undefined;
     const rule = parseToolOutput('Ruff', result.stdout, ruffRuleSchema);
@@ -113,6 +118,15 @@ async function readRuffRule(
         explanation: rule.explanation,
         ...(url !== undefined && { url }),
     };
+}
+
+/**
+Read the codes of every rule that the installed Ruff knows. A rule prefix selects Ruff rules only when one of these codes
+starts with it.
+*/
+export async function readRuffRuleCodes(root: string, timeoutSeconds: number): Promise<string[]> {
+    const result = await runRuffRule(root, '--all', timeoutSeconds);
+    return parseToolOutput('Ruff', result.stdout, ruffRuleListSchema).map(({ code }) => code);
 }
 
 const RULE_READERS = new Map<

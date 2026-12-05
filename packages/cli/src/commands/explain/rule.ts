@@ -1,4 +1,7 @@
+import { GspotError } from '#cli/system/errors.ts';
+import { findCheck } from '#cli/manifests/checks.ts';
 import type { Check } from '#cli/types/manifests.ts';
+import type { CheckCode } from '#cli/types/engine.ts';
 import { PATH_PLACEHOLDER } from '#cli/config/engine.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
 import { RULE_TABLES } from '#cli/config/settings/tables.ts';
@@ -8,12 +11,18 @@ import { selectCheckCode } from '#cli/configurations/registry.ts';
 import type { Session, RuleExplanation } from '#cli/types/tools.ts';
 import type { Explanation, LintRuleExplanation } from '#cli/types/commands.ts';
 import { listRuleSettings, formatRuleSettingCommands } from '#cli/settings/rules.ts';
-import { findRuleCheck, readListedRuleExplanation } from '#cli/configurations/lint-rules.ts';
-import { findRuleTool, hasRuleExplanations, buildUnknownRuleError } from '#cli/engine/outputs/rules.ts';
 import { LINT_RULE_LABELS, IGNORE_PATHS_LABEL, IGNORE_REASON_LINE } from '#cli/config/commands/lookup.ts';
 
-function formatRuleOptions(check: Check, identifier: string): string | undefined {
-    if (!hasRuleExplanations(check, selectCheckCode(check), identifier)) return undefined;
+import {
+    findRuleTool,
+    canIgnoreRule,
+    hasRuleExplanations,
+    buildUnknownRuleError,
+    readListedRuleExplanation,
+} from '#cli/engine/rules.ts';
+
+function formatRuleOptions(check: Check, code: CheckCode | undefined, identifier: string): string | undefined {
+    if (!hasRuleExplanations(check, code, identifier)) return undefined;
     const owners = listRuleSettings(check.id, identifier);
     if (owners.length > 0) return formatRuleSettingCommands(owners);
     const ruleTable = Object.entries(RULE_TABLES).find(([, table]) => table.check === check.id);
@@ -73,14 +82,18 @@ export async function explainLintRule(
     identifier: string,
     { verbose, session }: { verbose?: boolean; session?: Session },
 ): Promise<Explanation> {
-    const found = findRuleCheck(
-        checkId,
-        session?.settings.commandChecks,
-        `gspot cannot explain one lint rule of ${checkId}. Leave out the rule to explain the whole check.`,
-    );
+    const found = findCheck(checkId, session?.settings.commandChecks);
     if (found === undefined) throw buildUnknownRuleError(identifier, checkId);
+    const code = selectCheckCode(found.check);
+    if (!canIgnoreRule(found.check, code))
+        throw new GspotError(
+            'arguments',
+            `gspot cannot explain one lint rule of ${checkId}. Leave out the rule to explain the whole check.`,
+        );
     const tool = findRuleTool(found.check);
-    const docs = (await readListedRuleExplanation(root, found.check, identifier, session)) ?? { fix: found.check.help };
+    const docs = (await readListedRuleExplanation(root, { check: found.check, code }, identifier, session)) ?? {
+        fix: found.check.help,
+    };
     const facts: LintRuleExplanation = {
         tool: tool ?? null,
         rule: identifier,
@@ -97,7 +110,7 @@ export async function explainLintRule(
                           paths: [PATH_PLACEHOLDER],
                       }),
         },
-        changeOptions: formatRuleOptions(found.check, identifier) ?? null,
+        changeOptions: formatRuleOptions(found.check, code, identifier) ?? null,
     };
     return {
         kind: 'lint-rule',

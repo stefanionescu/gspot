@@ -12,10 +12,11 @@ import { readShippedChecks } from '#cli/manifests/checks.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { WEAKENINGS_CHECK } from '#cli/config/settings/file.ts';
+import { readListedRuleExplanation } from '#cli/engine/rules.ts';
 import { joinSettingPaths } from '#cli/settings/values/paths.ts';
 import { isSettingEmpty } from '#cli/settings/values/written.ts';
+import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { isWeakening } from '#cli/settings/validation/reasons.ts';
-import { readListedRuleExplanation } from '#cli/configurations/lint-rules.ts';
 import type { Setting, TomlTable, InheritedSetting, ParsedSettingValue } from '#cli/types/settings.ts';
 import { writeSettingsEdit, selectSettingToEdit, readSettingsEditContext } from '#cli/commands/edits.ts';
 import { getSettingValue, findSettingDefault, formatSettingSource } from '#cli/settings/values/inherit.ts';
@@ -124,8 +125,9 @@ async function assertLintRules(edit: SettingsEditContext, key: string, change: P
     const check = findRulesCheck(edit, key, change);
     if (check === undefined) return;
     const { session } = edit;
+    const code = selectCheckCode(check);
     for (const rule of Object.keys(change.value as TomlTable))
-        await readListedRuleExplanation(session.root, check, rule, session);
+        await readListedRuleExplanation(session.root, { check, code }, rule, session);
 }
 
 async function runSetCommand(options: SetOptions): Promise<CommandResult> {

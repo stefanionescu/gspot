@@ -1,7 +1,7 @@
+import { canIgnoreRule } from '#cli/engine/rules.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { formatCount } from '#cli/system/text/messages.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
-import { canIgnoreRule } from '#cli/engine/outputs/rules.ts';
 import { readShippedChecks } from '#cli/manifests/checks.ts';
 import { readMisePin } from '#cli/repository/projects/pin.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';

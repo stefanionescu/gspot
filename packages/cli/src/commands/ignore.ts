@@ -7,20 +7,20 @@ import type { CommandResult } from '#cli/types/system.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
 import { ignoreSchema } from '#cli/schemas/settings/file.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
-import { hasFingerprints } from '#cli/engine/outputs/rules.ts';
 import { EVERY_CHECK } from '#cli/config/configurations/gspot.ts';
 import { RUFF_RULE_PREFIX } from '#cli/config/settings/tables.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildArgumentPaths } from '#cli/settings/values/paths.ts';
 import { IGNORE_CHECK_MESSAGE } from '#cli/config/commands/edits.ts';
 import { validateReason } from '#cli/settings/validation/reasons.ts';
-import { listCheckIds, assertCheckExists } from '#cli/manifests/checks.ts';
+import { readRuffRuleCodes } from '#cli/tools/rules/explanations.ts';
 import { buildPathMatcher, stripGlobExclusion } from '#cli/system/patterns.ts';
 import { assertCheckSelected, listWrittenSelections } from '#cli/settings/scopes.ts';
-import { findRuleCheck, readListedRuleExplanation } from '#cli/configurations/lint-rules.ts';
+import { findCheck, listCheckIds, assertCheckExists } from '#cli/manifests/checks.ts';
 import { readEditContext, writeSettingsEdit, formatIgnoreSubject } from '#cli/commands/edits.ts';
 import { RULE_OPTION, PATHS_OPTION, REASON_OPTION, CHECK_ARGUMENT } from '#cli/config/commands/help.ts';
 import type { EditContext, IgnoreFlags, IgnoreOptions, CommandDefinition } from '#cli/types/commands.ts';
+import { canIgnoreRule, hasFingerprints, buildUnknownRuleError, readListedRuleExplanation } from '#cli/engine/rules.ts';
 
 function formatIgnoreSummary(options: IgnoreOptions, paths: string[] | undefined): string {
     const target = formatIgnoreSubject(options.check ?? EVERY_CHECK, options.rule);
@@ -33,12 +33,18 @@ async function assertDocumentedRule(
     { checkId, rule }: { checkId: string; rule: string },
 ): Promise<void> {
     const refusal = `gspot cannot ignore one lint rule of ${checkId}. Leave out --rule, and give --paths to ignore the check for those files.`;
-    const check = findRuleCheck(checkId, session.settings.commandChecks, refusal)?.check;
+    const check = findCheck(checkId, session.settings.commandChecks)?.check;
     if (check === undefined) throw new GspotError('arguments', refusal);
-    if (findToolName(check) === 'ruff' && RUFF_RULE_PREFIX.test(rule)) return;
+    const code = selectCheckCode(check);
+    if (!canIgnoreRule(check, code)) throw new GspotError('arguments', refusal);
+    if (findToolName(check) === 'ruff' && RUFF_RULE_PREFIX.test(rule)) {
+        const codes = await readRuffRuleCodes(session.root, session.settings.tool_timeout_seconds);
+        if (codes.some((each) => each.startsWith(rule))) return;
+        throw buildUnknownRuleError(rule, check.id);
+    }
     // A value that names no rule of a check with fingerprints is the fingerprint of one finding.
-    if (hasFingerprints(check, selectCheckCode(check))) return;
-    await readListedRuleExplanation(session.root, check, rule, session);
+    if (hasFingerprints(check, code)) return;
+    await readListedRuleExplanation(session.root, { check, code }, rule, session);
 }
 
 function assertNoCheckPaths(context: EditContext, paths: string[]): void {
