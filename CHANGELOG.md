@@ -331,8 +331,9 @@ Checks that newly fail at level `all`:
   broken `gspot.toml` no longer hides these refusals. (452eb21, 44cb603)
     - The `--reason` refusals of the three commands name `--reason`. `gspot unignore --rule` without a check gives the
       refusal that `gspot ignore` gives.
-- An edit of a CRLF TOML file, such as `gspot set` on `gspot.toml`, keeps CRLF in the lines that it adds and in the
-  comments that it moves. (e14c9e2)
+- An edit of a CRLF TOML file that changes a value in place, such as `gspot add` or `gspot set level` on
+  `gspot.toml`, keeps its CRLF line ends, also in the comments that it moves. An edit that adds a table, a record such
+  as the `[[ignore]]` record of `gspot ignore`, or a wrapped list still writes LF lines, as before. (e14c9e2)
 
 #### Install, init, and scan
 
