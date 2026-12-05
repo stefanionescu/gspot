@@ -1,6 +1,8 @@
 import type { z } from 'zod';
 import { isDeepStrictEqual } from 'node:util';
+import { getRequired } from '#cli/system/maps.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
+import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { compareScopeDepth } from '#cli/repository/scopes.ts';
 import { settingsSchema } from '#cli/schemas/settings/file.ts';
 import { buildSettingsFromTable } from '#cli/settings/parse.ts';
@@ -8,7 +10,6 @@ import { DETECTED_SETTINGS } from '#cli/config/generation/setup.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
 import { selectConfigurationsForScope } from '#cli/settings/scopes.ts';
 import { isInFolder, stripTrailingSlashes } from '#cli/system/paths.ts';
-import { isTable, findValueAt, getRequired } from '#cli/system/tables.ts';
 import type { WrittenTable, WrittenTables } from '#cli/types/generation.ts';
 import { findSetting, getSettingValue } from '#cli/settings/values/inherit.ts';
 

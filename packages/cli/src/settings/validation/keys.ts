@@ -1,4 +1,4 @@
-import { getRequired } from '#cli/system/tables.ts';
+import { getRequired } from '#cli/system/maps.ts';
 import { RECORD_FIELDS } from '#cli/settings/lookup.ts';
 import { joinSettingPaths } from '#cli/settings/values/paths.ts';
 import { isWeakening } from '#cli/settings/validation/reasons.ts';

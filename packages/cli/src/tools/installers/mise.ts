@@ -1,12 +1,13 @@
 import { join, dirname } from 'node:path';
 import { patch } from '@decimalturn/toml-patch';
+import { isTable } from '#cli/system/tables.ts';
+import { getRequired } from '#cli/system/maps.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { readHost } from '#cli/system/environment.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { formatExit } from '#cli/system/processes/run.ts';
 import { formatCount } from '#cli/system/text/messages.ts';
-import { isTable, getRequired } from '#cli/system/tables.ts';
 import { findMissingBuild } from '#cli/tools/host-builds.ts';
 import { findProgram } from '#cli/system/processes/programs.ts';
 import { NETWORK_ADVICE } from '#cli/config/tools/installers.ts';

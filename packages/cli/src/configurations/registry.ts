@@ -1,6 +1,6 @@
-import { joinTables } from '#cli/system/tables.ts';
 import type { Check } from '#cli/types/manifests.ts';
 import type { CheckCode } from '#cli/types/engine/run.ts';
+import { joinTables } from '#cli/configurations/tables.ts';
 import { TSC_CHECKS } from '#cli/configurations/tsc/check.ts';
 import { SQL_CHECKS } from '#cli/configurations/language/sql/checks.ts';
 import { JEST_CHECKS } from '#cli/configurations/testing/jest/checks.ts';

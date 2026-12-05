@@ -1,7 +1,7 @@
 import semver from 'semver';
+import { getRequired } from '#cli/system/maps.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { NPM_PROGRAM } from '#cli/config/system.ts';
-import { getRequired } from '#cli/system/tables.ts';
 import type { PackageJson } from '#cli/types/parsers.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { extractParentFolder } from '#cli/system/paths.ts';

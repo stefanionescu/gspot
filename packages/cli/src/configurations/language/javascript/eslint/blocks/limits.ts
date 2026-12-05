@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { getRequired } from '#cli/system/tables.ts';
+import { getRequired } from '#cli/system/maps.ts';
 import type { ScopeSettings } from '#cli/types/settings.ts';
 import { getLimit, getTable } from '#cli/settings/tables.ts';
 import { LIMIT_RULES_BY_CHECK } from '#cli/manifests/limits.ts';

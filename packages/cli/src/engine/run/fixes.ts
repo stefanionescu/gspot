@@ -1,5 +1,5 @@
+import { getRequired } from '#cli/system/maps.ts';
 import { GspotError } from '#cli/system/errors.ts';
-import { getRequired } from '#cli/system/tables.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { isActive } from '#cli/engine/plan/checks.ts';
 import { openFiles } from '#cli/system/files/open.ts';

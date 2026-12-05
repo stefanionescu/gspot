@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import semver from 'semver';
+import { isTable } from '#cli/system/tables.ts';
+import { getRequired } from '#cli/system/maps.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
-import { isTable, getRequired } from '#cli/system/tables.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { nonemptyStringSchema } from '#cli/schemas/manifests/fields.ts';
 import { listRuleSettings, formatRuleSettingRefusal } from '#cli/settings/rules.ts';

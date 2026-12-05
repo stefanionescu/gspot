@@ -1,6 +1,6 @@
 import { getUvPin } from '#cli/tools/pins.ts';
+import { getRequired } from '#cli/system/maps.ts';
 import { GspotError } from '#cli/system/errors.ts';
-import { getRequired } from '#cli/system/tables.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
 import { findEnclosingFolder } from '#cli/system/paths.ts';
 import cliPackage from '#cli-package' with { type: 'json' };

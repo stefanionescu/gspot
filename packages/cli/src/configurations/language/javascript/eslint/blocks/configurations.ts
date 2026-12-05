@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
-import { joinTables } from '#cli/system/tables.ts';
 import type { Scope } from '#cli/types/settings.ts';
 import { findParentScope } from '#cli/settings/scopes.ts';
+import { joinTables } from '#cli/configurations/tables.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { VUE_BLOCK_BUILDERS } from '#cli/configurations/framework/vue/generate.ts';
 import { PLUGIN_RULE_BLOCKS } from '#cli/config/configurations/javascript/blocks.ts';

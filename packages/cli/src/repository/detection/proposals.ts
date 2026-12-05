@@ -1,5 +1,5 @@
+import { getRequired } from '#cli/system/maps.ts';
 import { isInFolder } from '#cli/system/paths.ts';
-import { getRequired } from '#cli/system/tables.ts';
 import { listOwnFiles } from '#cli/repository/scopes.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { Configuration } from '#cli/types/manifests.ts';

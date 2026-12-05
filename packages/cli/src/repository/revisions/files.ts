@@ -1,6 +1,6 @@
 import { join } from 'node:path';
+import { getRequired } from '#cli/system/maps.ts';
 import { existsSync, copyFileSync } from 'node:fs';
-import { getRequired } from '#cli/system/tables.ts';
 import { decodeUtf8File } from '#cli/system/files/reads.ts';
 import type { GitFile, Revision } from '#cli/types/repository.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';

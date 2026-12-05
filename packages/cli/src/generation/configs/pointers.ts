@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { getRequired } from '#cli/system/tables.ts';
+import { getRequired } from '#cli/system/maps.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';

@@ -1,8 +1,9 @@
+import { isTable } from '#cli/system/tables.ts';
+import { getRequired } from '#cli/system/maps.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
 import { overlayTable } from '#cli/settings/toml/edit.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { SCOPE_OPTION } from '#cli/config/commands/help.ts';
-import { isTable, getRequired } from '#cli/system/tables.ts';
 import { formatNameState } from '#cli/system/text/messages.ts';
 import { selectConfigurations } from '#cli/manifests/select.ts';
 import { buildDetectedTables } from '#cli/configurations/detected.ts';

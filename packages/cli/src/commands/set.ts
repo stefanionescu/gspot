@@ -1,3 +1,5 @@
+import { isTable } from '#cli/system/tables.ts';
+import { getRequired } from '#cli/system/maps.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import type { Check } from '#cli/types/manifests.ts';
 import { setSetting } from '#cli/settings/toml/edit.ts';
@@ -7,7 +9,6 @@ import { parseSettingValue } from '#cli/settings/parse.ts';
 import { isSettingUnread } from '#cli/engine/plan/skips.ts';
 import { RULE_TABLES } from '#cli/config/settings/tables.ts';
 import { readShippedChecks } from '#cli/manifests/checks.ts';
-import { isTable, getRequired } from '#cli/system/tables.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { WEAKENINGS_CHECK } from '#cli/config/settings/file.ts';
