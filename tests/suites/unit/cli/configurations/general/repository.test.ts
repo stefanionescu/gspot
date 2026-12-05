@@ -2,10 +2,12 @@ import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { join, relative } from 'node:path';
 import { openSession } from '#cli/engine/session.ts';
+import { runChecks } from '#cli/engine/run/checks.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import type { RunSelection } from '#cli/types/engine.ts';
+import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { BYTES_PER_KILOBYTE } from '#cli/config/system.ts';
 import { unlink, symlink, writeFile } from 'node:fs/promises';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -132,6 +134,27 @@ vendor/** linguist-vendored
 
     runGitStep(sandbox.path, ['add', '-f', 'app/big.bin', 'big.bin']);
     expect(await runSandboxCheck(sandbox.path, 'repository/large-files')).toStrictEqual([]);
+});
+
+test('a commit of one large generated file skips large-files', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([], { tables: '[repository]\nmax_file_kilobytes = 1\n' }),
+        '.gitattributes': 'data/** linguist-generated\n',
+        'data/big.bin': Buffer.alloc(BYTES_PER_KILOBYTE + 1),
+    });
+    runGitStep(sandbox.path, ['add', '-f', '.']);
+    const { report } = await runChecks(
+        await openSession(sandbox.path),
+        buildRunOptions({
+            stage: 'commit',
+            only: ['repository/large-files'],
+            verbose: true,
+            selection: { content: 'index', paths: ['data/big.bin'] },
+        }),
+    );
+    expect(report.checks.map(({ status, cause }) => ({ status, cause }))).toStrictEqual([
+        { status: 'skipped', cause: 'no-files' },
+    ]);
 });
 
 test('a staged outward link plans local-files, and a run that stages another file leaves the link alone', async () => {

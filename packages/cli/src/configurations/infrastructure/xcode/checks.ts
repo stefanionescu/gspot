@@ -6,6 +6,7 @@ import { readText } from '#cli/system/files/reads.ts';
 import { escapeRegExp } from '#cli/system/patterns.ts';
 import { extractParentFolder } from '#cli/system/paths.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
+import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { SWIFT_EXTENSION } from '#cli/config/parsers/code.ts';
 import { parseCheckedFile } from '#cli/configurations/syntax.ts';
@@ -22,15 +23,11 @@ import {
     NAMED_SETS,
     LINT_SCRIPT,
     XCODE_RULES,
-    PLIST_SUFFIX,
     ASSET_CONTENTS,
     WORD_SEPARATOR,
-    XCASSETS_FOLDER,
-    XCSTRINGS_SUFFIX,
     ASSET_KIND_SUFFIX,
     EMPTY_SET_MESSAGE,
     ASSET_EXPLANATIONS,
-    ENTITLEMENTS_SUFFIX,
     XCSTRINGS_EXPLANATIONS,
     ASSET_REFERENCE_ENDINGS,
     DEFAULT_SOURCE_LANGUAGE,
@@ -47,13 +44,14 @@ function extractAssetSetName(path: string): string {
 }
 
 function checkFilesWithoutTarget(session: Session, planned: PlannedCheck): CheckFinding[] {
-    const projects = listSourcePaths(planned.files, [PBXPROJ_SUFFIX]).map((path) =>
+    const files = listCheckedFiles(planned);
+    const projects = listSourcePaths(files, [PBXPROJ_SUFFIX]).map((path) =>
         parseProjectSources(path, readText(session.cache, path), session.cache),
     );
     if (projects.length === 0) return [];
     const referenced = new Set(projects.flatMap((project) => [...project.sources]));
     const folders = projects.flatMap((project) => project.folders);
-    const swiftFiles = listSourcePaths(planned.files, [SWIFT_EXTENSION]).filter(
+    const swiftFiles = listSourcePaths(files, [SWIFT_EXTENSION]).filter(
         (file) => posix.basename(file) !== PACKAGE_SWIFT,
     );
     return swiftFiles
@@ -68,41 +66,38 @@ function checkFilesWithoutTarget(session: Session, planned: PlannedCheck): Check
 
 function checkAssets(session: Session, planned: PlannedCheck): CheckFinding[] {
     const repositoryPaths = new Set(session.repository.files.map(({ path }) => path));
-    return listSourcePaths(planned.files, [ASSET_CONTENTS])
-        .filter((path) => path.includes(XCASSETS_FOLDER))
-        .flatMap((path) => {
-            const text = readText(session.cache, path);
-            const at = { file: path, line: 1 };
-            const parsed = parseCheckedFile(path, () => parseJsonFile(path, text, assetContentsSchema));
-            if ('error' in parsed) return [parsed.error];
-            if (!path.endsWith(IMAGE_SET)) return [];
-            const names = (parsed.value.images ?? []).flatMap((image) =>
-                image.filename === undefined ? [] : [image.filename],
-            );
-            if (names.length === 0)
-                return [
-                    {
-                        ...at,
-                        rule: XCODE_RULES.emptySet,
-                        message: EMPTY_SET_MESSAGE,
-                    },
-                ];
-            const folder = extractParentFolder(path);
-            return names
-                .filter((name) => !repositoryPaths.has(posix.join(folder, name)))
-                .map((name) => ({
+    return listSourcePaths(listCheckedFiles(planned), [ASSET_CONTENTS]).flatMap((path) => {
+        const text = readText(session.cache, path);
+        const at = { file: path, line: 1 };
+        const parsed = parseCheckedFile(path, () => parseJsonFile(path, text, assetContentsSchema));
+        if ('error' in parsed) return [parsed.error];
+        if (!path.endsWith(IMAGE_SET)) return [];
+        const names = (parsed.value.images ?? []).flatMap((image) =>
+            image.filename === undefined ? [] : [image.filename],
+        );
+        if (names.length === 0)
+            return [
+                {
                     ...at,
-                    rule: XCODE_RULES.missingImage,
-                    message: `The image ${name} is not in the set.`,
-                }));
-        });
+                    rule: XCODE_RULES.emptySet,
+                    message: EMPTY_SET_MESSAGE,
+                },
+            ];
+        const folder = extractParentFolder(path);
+        return names
+            .filter((name) => !repositoryPaths.has(posix.join(folder, name)))
+            .map((name) => ({
+                ...at,
+                rule: XCODE_RULES.missingImage,
+                message: `The image ${name} is not in the set.`,
+            }));
+    });
 }
 
 function checkXcodeUnusedAssets(session: Session, planned: PlannedCheck): CheckFinding[] {
-    const sourceTexts = listSourcePaths(planned.files, ASSET_REFERENCE_ENDINGS).map((path) =>
-        readText(session.cache, path),
-    );
-    return listSourcePaths(planned.files, [ASSET_CONTENTS])
+    const files = listCheckedFiles(planned);
+    const sourceTexts = listSourcePaths(files, ASSET_REFERENCE_ENDINGS).map((path) => readText(session.cache, path));
+    return listSourcePaths(files, [ASSET_CONTENTS])
         .filter((path) => NAMED_SETS.some((ending) => path.endsWith(ending)))
         .filter((path) => {
             const name = extractAssetSetName(path);
@@ -126,7 +121,7 @@ function checkXcodeUnusedAssets(session: Session, planned: PlannedCheck): CheckF
 }
 
 function checkXcstrings(session: Session, planned: PlannedCheck): CheckFinding[] {
-    return listSourcePaths(planned.files, [XCSTRINGS_SUFFIX]).flatMap((path) => {
+    return listCheckedFiles(planned).flatMap(({ path }) => {
         const text = readText(session.cache, path);
         const at = { file: path, line: 1 };
         const parsed = parseCheckedFile(path, () => parseJsonFile(path, text, stringsFileSchema));
@@ -156,7 +151,7 @@ function checkXcstrings(session: Session, planned: PlannedCheck): CheckFinding[]
 
 function checkEntitlements(session: Session, planned: PlannedCheck): CheckFinding[] {
     const allowed = new Set(getTable(planned.scope.settings, 'xcode').allowed_entitlements);
-    return listSourcePaths(planned.files, [ENTITLEMENTS_SUFFIX]).flatMap((path) => {
+    return listCheckedFiles(planned).flatMap(({ path }) => {
         const text = readText(session.cache, path);
         return text
             .matchAll(PLIST_KEY)
@@ -175,7 +170,7 @@ function checkEntitlements(session: Session, planned: PlannedCheck): CheckFindin
 }
 
 function checkAppTransportSecurity(session: Session, planned: PlannedCheck): CheckFinding[] {
-    return listSourcePaths(planned.files, [PLIST_SUFFIX]).flatMap((path): CheckFinding[] => {
+    return listCheckedFiles(planned).flatMap(({ path }): CheckFinding[] => {
         const text = readText(session.cache, path);
         const found = INSECURE_TRANSPORT_SETTING.exec(text);
         if (found === null) return [];
@@ -192,7 +187,7 @@ function checkAppTransportSecurity(session: Session, planned: PlannedCheck): Che
 }
 
 function checkBuildSettings(session: Session, planned: PlannedCheck): CheckFinding[] {
-    return listSourcePaths(planned.files, [PBXPROJ_SUFFIX]).flatMap((path) => {
+    return listCheckedFiles(planned).flatMap(({ path }) => {
         const parsed = parseCheckedFile(path, () =>
             parseBuildTargets(path, readText(session.cache, path), session.cache),
         );

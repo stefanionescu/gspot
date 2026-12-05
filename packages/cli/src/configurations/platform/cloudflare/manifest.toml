@@ -34,7 +34,6 @@ files = { filenames = ["_headers"] }
 help = "Write each block as a path, then indented lines of a name, a colon, and a value. Add each missing security header to the block for `/*`."
 name = "headers"
 rules = ["CLOUDFLARE.md"]
-runs = "scope"
 stage = "commit"
 summary = "Checks that `_headers` holds only blocks of a path followed by indented name-value lines, and that the `/*` block sets X-Content-Type-Options, Referrer-Policy, and X-Frame-Options or a CSP frame-ancestors."
 why = "Cloudflare skips a line it cannot read, and a static site has no server code to set these protections, so a typo or a missing line silently drops a security header."
@@ -44,7 +43,6 @@ example = "The `_redirects` line `/old /new 999` reports an unsupported redirect
 files = { filenames = ["_redirects"] }
 help = "Write the rule as source, destination, and status."
 name = "redirects"
-runs = "scope"
 stage = "commit"
 summary = "Checks each redirect source, destination, and optional status: 200, 301, 302, 303, 307, or 308, without a force suffix."
 why = "Cloudflare drops a redirect it cannot parse, and the old address starts to answer 404."

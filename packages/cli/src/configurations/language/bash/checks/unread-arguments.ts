@@ -1,3 +1,4 @@
+import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import type { ScriptFile } from '#cli/types/configurations/language.ts';
 import { BASH_SOURCE_COMMANDS } from '#cli/config/configurations/shared.ts';
 import { formatCount, formatNameState } from '#cli/system/text/messages.ts';
@@ -27,7 +28,7 @@ function isChanged(
 }
 
 async function checkUnreadArguments(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const scripts = await readScripts(session, planned);
+    const scripts = await readScripts(session, { ...planned, files: listCheckedFiles(planned) });
     const narrowed = session.selection?.paths;
     // A zsh function can read its arguments through $argv, which this check does not count. The calls in zsh files
     // still count.

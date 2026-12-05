@@ -1,4 +1,5 @@
 import type { Session } from '#cli/types/tools.ts';
+import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { readScripts } from '#cli/configurations/language/bash/checks/scripts.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 
@@ -16,7 +17,7 @@ a main script sources its helpers together, and bats loads them. Exclude main, t
 files, because zsh calls hook functions such as precmd itself. The calls in zsh files still count.
 */
 async function checkUnusedFunctions(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const scripts = await readScripts(session, planned);
+    const scripts = await readScripts(session, { ...planned, files: listCheckedFiles(planned) });
     const called = new Set(scripts.flatMap((file) => file.calls.map((call) => call.name)));
     const bats = new Set(planned.files.filter((file) => file.tags.includes(BATS_TAG)).map((file) => file.path));
     const zsh = new Set(planned.files.filter((file) => file.tags.includes(ZSH_TAG)).map((file) => file.path));

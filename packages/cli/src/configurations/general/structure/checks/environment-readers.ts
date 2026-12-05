@@ -2,6 +2,7 @@ import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { VARIABLE_NAME } from '#cli/config/parsers/code.ts';
+import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import type { EnvironmentRead } from '#cli/types/parsers.ts';
 import { findFunctionNode } from '#cli/parsers/code/bash/functions.ts';
 import { listEnvironmentReads } from '#cli/parsers/code/environment.ts';
@@ -31,10 +32,11 @@ async function checkEnvironmentReaders(session: Session, planned: PlannedCheck):
     const environmentFunctions = planned.scope.settings.configurations.includes('secrets')
         ? getTable(planned.scope.settings, 'secrets').environment_functions
         : [];
-    const readers = planned.files.filter((file) => isReader(file.path));
+    const files = listCheckedFiles(planned);
+    const readers = files.filter((file) => isReader(file.path));
     const readerVariables = await listReaderVariables(session, { ...planned, files: readers });
     const findings: CheckFinding[] = [];
-    const others = planned.files.filter((file) => !isReader(file.path));
+    const others = files.filter((file) => !isReader(file.path));
     await visitQueriedSources(session, { ...planned, files: others }, (source) => {
         const reads = listEnvironmentReads(source.language, source.rootNode, { environmentFunctions, readerVariables });
         const lines = new Map<number, EnvironmentRead>();

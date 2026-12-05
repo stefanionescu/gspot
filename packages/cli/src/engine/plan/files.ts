@@ -220,7 +220,7 @@ scopes that its plan leaves out, and the files table of the check, or else of it
 A check with no files table, or with an empty one, reads every file.
 */
 export function buildCheckedFileMatcher(
-    planned: PlannedCheck,
+    planned: Pick<PlannedCheck, 'check' | 'configuration' | 'scope' | 'children'>,
 ): (file: Pick<TrackedFile, 'path' | 'tags' | 'kind'>) => boolean {
     const table = planned.check.files ?? planned.configuration?.files;
     const children = planned.check.runs === 'scope' ? planned.children : [];
@@ -233,7 +233,9 @@ export function buildCheckedFileMatcher(
     return (file) => isOutsideChildScopes(file.path, children) && (isCovered === undefined || isCovered(file));
 }
 
-export function listCheckedFiles(planned: PlannedCheck): TrackedFile[] {
+export function listCheckedFiles(
+    planned: Pick<PlannedCheck, 'check' | 'configuration' | 'scope' | 'children' | 'files'>,
+): TrackedFile[] {
     const isChecked = buildCheckedFileMatcher(planned);
     return planned.files.filter((file) => isChecked(file));
 }

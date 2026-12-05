@@ -122,7 +122,7 @@ async function checkVale(session: CheckSession, planned: PlannedCheck): Promise<
     if (!hasValePackages(session.toolsRoot)) throw new CheckStop('missing', VALE_PACKAGES_MESSAGE);
     const command = [VALE_TOOL, CONFIG_FLAG, join(session.root, GSPOT_PATHS.valeConfig), ...VALE_ARGUMENTS];
     const folder = dirname(join(session.root, GSPOT_PATHS.valeConfig));
-    const groups = listRouteBatches(planned.files.filter((file) => file.kind === 'source'));
+    const groups = listRouteBatches(planned.files);
     const results = await Promise.all(
         groups.map((group) =>
             group[0].mode === 'path'
@@ -160,8 +160,7 @@ async function checkCommitMessage(session: CheckSession, planned: PlannedCheck):
 }
 
 async function checkDates(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const files = planned.files.filter((file) => file.kind === 'source');
-    const findings = await Promise.all(files.map((file) => listFileDates(session, file)));
+    const findings = await Promise.all(planned.files.map((file) => listFileDates(session, file)));
     return findings.flat();
 }
 

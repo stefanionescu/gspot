@@ -4,18 +4,9 @@ import { SYNTAX_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
 
 export const ASSET_CONTENTS = 'Contents.json';
 export const ASSET_KIND_SUFFIX = /(?:Color|Image)$/u;
-export const PLIST_SUFFIX = '.plist';
-export const ASSET_REFERENCE_ENDINGS = [
-    '.swift',
-    '.storyboard',
-    '.xib',
-    PLIST_SUFFIX,
-    PBXPROJ_FILE,
-    '.xcconfig',
-] as const;
+export const ASSET_REFERENCE_ENDINGS = ['.swift', '.storyboard', '.xib', '.plist', PBXPROJ_FILE, '.xcconfig'] as const;
 export const DEFAULT_SOURCE_LANGUAGE = 'en';
 export const EMPTY_SET_MESSAGE = 'This image set names no image file.';
-export const ENTITLEMENTS_SUFFIX = '.entitlements';
 export const IMAGE_SET = `.imageset/${ASSET_CONTENTS}`;
 export const INSECURE_TRANSPORT_MESSAGE = 'NSAllowsArbitraryLoads is true, so every host may be reached without TLS.';
 export const INSECURE_TRANSPORT_SETTING = /<key>NSAllowsArbitraryLoads<\/key>\s*<true\s*\/>/u;
@@ -24,7 +15,6 @@ export const NAMED_SETS = [IMAGE_SET, `.colorset/${ASSET_CONTENTS}`] as const;
 export const PLIST_KEY = /<key>(?<name>[^<]+)<\/key>/gu;
 export const UNTARGETED_FILE_MESSAGE = 'This Swift file is in no target of the project.';
 export const WORD_SEPARATOR = /[^A-Za-z\d]/u;
-export const XCASSETS_FOLDER = '.xcassets/';
 export const XCODE_RULES = {
     unusedAsset: 'unused-asset',
     missingTranslation: 'missing-translation',
@@ -83,4 +73,3 @@ export const XCSTRINGS_EXPLANATIONS = {
     },
     ...SYNTAX_EXPLANATIONS,
 } as const satisfies RuleExplanations;
-export const XCSTRINGS_SUFFIX = '.xcstrings';

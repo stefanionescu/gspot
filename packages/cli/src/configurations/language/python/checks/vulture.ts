@@ -1,23 +1,20 @@
-import { sep } from 'node:path';
-import { listOwnFiles } from '#cli/repository/scopes.ts';
-import { PYTHON_EXTENSION } from '#cli/config/parsers/code.ts';
+import { convertToPosixPath } from '#cli/system/paths.ts';
+import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
-import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
 import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 
 import {
     PYTHON_RULES,
     VULTURE_COMMAND,
     VULTURE_FINDING,
-    VULTURE_DEAD_CODE,
     VULTURE_EXPLANATIONS,
 } from '#cli/config/configurations/python.ts';
 
 function parseVultureFinding(line: string, selected: ReadonlySet<string>): CheckFinding[] {
     const groups = VULTURE_FINDING.exec(line)?.groups;
     if (groups === undefined) return [];
-    const file = (groups['file'] ?? '').replaceAll(sep, '/');
+    const file = convertToPosixPath(groups['file'] ?? '');
     if (!selected.has(file)) return [];
     const at = { file, line: Number(groups['line']) };
     const { kind, name, statement } = groups;
@@ -39,14 +36,14 @@ Runs vulture over every Python file of the scope, so that a use in any file coun
 files of this run.
 */
 async function checkVulture(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const sources = listOwnFiles(session.repository.files, session.scopes, planned.scope.path)
-        .filter((file) => file.kind === 'source' && file.path.endsWith(PYTHON_EXTENSION))
-        .map((file) => file.path);
+    const sources = listCheckedFiles({ ...planned, files: session.repository.files }).map((file) => file.path);
     if (sources.length === 0) return [];
-    const result = await runCheckTool(session, planned, [...VULTURE_COMMAND, ...sources], { cwd: session.root });
+    const result = await runCheckTool(session, planned, [...VULTURE_COMMAND, ...sources], {
+        cwd: session.root,
+        exitCodes: planned.check.exit_codes ?? [],
+    });
     const selected = new Set(planned.files.map((file) => file.path));
-    const findings = result.stdout.split('\n').flatMap((line) => parseVultureFinding(line, selected));
-    return result.code === VULTURE_DEAD_CODE ? findings : assertToolFindings(result, findings, 'vulture');
+    return result.stdout.split('\n').flatMap((line) => parseVultureFinding(line, selected));
 }
 
 export const PYTHON_VULTURE_CHECKS: Readonly<Record<string, CheckCode>> = {

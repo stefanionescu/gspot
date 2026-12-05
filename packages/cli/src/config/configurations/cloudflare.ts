@@ -2,7 +2,6 @@ import type { RuleExplanations } from '#cli/types/tools.ts';
 import { SYNTAX_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
 
 export const FRAME_ANCESTORS = /frame-ancestors/iu;
-export const HEADERS_FILE = '_headers';
 export const MISSING_HEADER_RULE = 'missing-header';
 export const HEADER_EXPLANATIONS = {
     [MISSING_HEADER_RULE]: {
@@ -14,7 +13,6 @@ export const HEADER_EXPLANATIONS = {
     },
     ...SYNTAX_EXPLANATIONS,
 } as const satisfies RuleExplanations;
-export const REDIRECTS_FILE = '_redirects';
 export const REDIRECT_DESTINATION_MESSAGE = 'Start the destination with /, http:// or https://.';
 export const REDIRECT_DESTINATION_PREFIXES = ['/', 'http://', 'https://'] as const;
 export const REDIRECT_FIELDS = { minimum: 2, maximum: 3 } as const;

@@ -19,7 +19,6 @@ export async function visitQueriedSources(
 ): Promise<void> {
     const { configurations } = planned.scope.settings;
     const files = planned.files
-        .filter((file) => file.kind === 'source')
         .map((file) => ({ path: file.path, grammar: detectGrammar(file) }))
         .filter(
             (file): file is { path: string; grammar: ParsedLanguage } =>

@@ -82,7 +82,7 @@ why = "Secret and service role keys bypass row-level security, so a client bundl
 
 [[check]]
 example = "An Edge Function declaring `var greeting = \"hello\";` reports `no-var`. Use `const greeting = \"hello\";` instead."
-files = { extensions = [".ts"] }
+files = { paths = ["{setting:supabase.functions_folder}/**"] }
 help = "Change the code the way the rule says; `deno lint --rules` explains each one."
 name = "deno-lint"
 runs = "scope"

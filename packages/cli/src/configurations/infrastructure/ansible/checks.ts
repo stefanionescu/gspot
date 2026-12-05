@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { RAN_STATUSES } from '#cli/config/engine.ts';
+import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { listSourcePaths } from '#cli/repository/files/selection.ts';
 import { isInFolder, isInInstalledFolder } from '#cli/system/paths.ts';
@@ -35,7 +36,7 @@ async function lintProject(
 }
 
 async function checkAnsibleLint(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const folders = listSourcePaths(planned.files, [ANSIBLE_CONFIG_FILE])
+    const folders = listSourcePaths(listCheckedFiles(planned), [ANSIBLE_CONFIG_FILE])
         .map((path) => findProjectFolder(path, ANSIBLE_CONFIG_FILE))
         .filter((folder) => folder !== undefined);
     const projects = folders.length > 0 ? folders : [planned.scope.path];

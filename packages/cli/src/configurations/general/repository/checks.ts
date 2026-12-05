@@ -3,10 +3,10 @@ import type { Session } from '#cli/types/tools.ts';
 import { hasErrorCode } from '#cli/system/errors.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { getMaxFileBytes } from '#cli/engine/plan/files.ts';
+import { selectScopePath } from '#cli/repository/scopes.ts';
 import { lstatSync, readlinkSync, realpathSync } from 'node:fs';
 import { readBytes, isUtf8File } from '#cli/system/files/reads.ts';
 import { isInside, extractParentFolder } from '#cli/system/paths.ts';
-import { selectScope, selectScopePath } from '#cli/repository/scopes.ts';
 import { listConflictMarkerLines } from '#cli/repository/files/conflicts.ts';
 import { join, posix, dirname, resolve, relative, isAbsolute } from 'node:path';
 import { BYTES_PER_KILOBYTE, FILE_ENCODING_MESSAGE } from '#cli/config/system.ts';
@@ -62,21 +62,15 @@ function listInvalidLinks(session: Session, narrowedLinks: string[] | undefined)
 
 function checkLargeFiles(session: Session, planned: PlannedCheck): CheckFinding[] {
     return planned.files.flatMap((file) => {
-        const scope = selectScope(file.path, session.scopes);
-        const limitKilobytes = getTable(scope.settings, 'repository').max_file_kilobytes;
-        if (
-            file.kind === 'generated' ||
-            file.kind === 'vendored' ||
-            file.size <= limitKilobytes * BYTES_PER_KILOBYTE ||
-            session.repository.attributes.get(file.path)?.[FILTER_ATTRIBUTE] === LFS_FILTER
-        )
+        const maxBytes = getMaxFileBytes(session.scopes, file.path);
+        if (file.size <= maxBytes || session.repository.attributes.get(file.path)?.[FILTER_ATTRIBUTE] === LFS_FILTER)
             return [];
         return [
             {
                 file: file.path,
                 line: 1,
                 rule: REPOSITORY_RULES.size,
-                message: `${String(Math.round(file.size / BYTES_PER_KILOBYTE))} kB is over the ${String(limitKilobytes)} kB limit; mark it as generated or vendored in .gitattributes, move it to LFS, or ignore this finding with a reason.`,
+                message: `${String(Math.round(file.size / BYTES_PER_KILOBYTE))} kB is over the ${String(maxBytes / BYTES_PER_KILOBYTE)} kB limit; mark it as generated or vendored in .gitattributes, move it to LFS, or ignore this finding with a reason.`,
             },
         ];
     });

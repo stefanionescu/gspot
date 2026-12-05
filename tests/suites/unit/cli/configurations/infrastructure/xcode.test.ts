@@ -87,6 +87,26 @@ test('xcode/assets reports an ignored image that is on disk but not in the repos
     expect(await runSandboxCheck(sandbox.path, 'xcode/assets')).toStrictEqual([]);
 });
 
+test('a commit of a Swift file alone skips xcode/assets', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['xcode']),
+        ...LOGO_IMAGE_SET.files,
+    });
+    commitAll(sandbox.path);
+    const { report } = await runChecks(
+        await openSession(sandbox.path),
+        buildRunOptions({
+            stage: 'commit',
+            only: ['xcode/assets'],
+            verbose: true,
+            selection: { content: 'index', paths: ['App/Home.swift'] },
+        }),
+    );
+    expect(report.checks.map(({ status, cause }) => ({ status, cause }))).toStrictEqual([
+        { status: 'skipped', cause: 'no-files' },
+    ]);
+});
+
 test.each(['Logo Mark', 'Logo MarkImage', 'logo-markColor'])(
     'Xcode asset %s accepts its camel-case symbol and reports an unrelated symbol',
     async (name) => {

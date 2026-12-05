@@ -175,7 +175,6 @@ export const VULTURE_COMMAND = [
     '--ignore-decorators',
     '@*.get,@*.post,@*.put,@*.patch,@*.delete,@*.head,@*.options,@*.api_route,@*.route,@*.websocket',
 ] as const;
-export const VULTURE_DEAD_CODE = 3;
 export const VULTURE_EXPLANATIONS = {
     [PYTHON_RULES.unreachableCode]: {
         description: 'No code follows a `return`, `raise`, `break`, or `continue` in the same block.',

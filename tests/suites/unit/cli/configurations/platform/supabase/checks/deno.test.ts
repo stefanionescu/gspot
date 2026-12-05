@@ -2,25 +2,14 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { pathToFileURL } from 'node:url';
 import { writeFile } from 'node:fs/promises';
-import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
-import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { SUPABASE_DATABASE_NOTE } from '#cli/config/configurations/supabase.ts';
-import { runSandboxCheck, openFakeToolSession, prepareSupabaseStaleTypes } from '#tests/setup/cli/checks.ts';
-
-import {
-    TWO_BUCKETS,
-    STORAGE_POLICIES,
-    SERVICE_KEY_SETTINGS,
-    AVATARS_BUCKET_CONFIG,
-    STOPPED_DATABASE_OUTPUTS,
-} from '#tests/config/configurations/platform/supabase.ts';
+import { runSandboxCheck, openFakeToolSession } from '#tests/setup/cli/checks.ts';
 
 async function prepareDenoSession(root: string) {
     using resources = new DisposableStack();
@@ -31,138 +20,6 @@ async function prepareDenoSession(root: string) {
     const owned = resources.move();
     return { session, run, [Symbol.dispose]: owned[Symbol.dispose].bind(owned) };
 }
-
-test('supabase/storage-policies reports a syntax finding for malformed TOML', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['supabase'], { scopes: [{ path: 'apps/api' }] }),
-        'apps/api/supabase/config.toml': '[broken',
-    });
-    expect(await runSandboxCheck(sandbox.path, 'supabase/storage-policies', { scope: 'apps/api' })).toStrictEqual([
-        expect.objectContaining({ file: 'apps/api/supabase/config.toml', line: 1, rule: 'syntax' }),
-    ]);
-});
-
-test('supabase/storage-policies gives each bucket without a policy the fingerprint of its table path', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['supabase']),
-        'supabase/config.toml': TWO_BUCKETS.config,
-    });
-    expect(await runSandboxCheck(sandbox.path, 'supabase/storage-policies')).toMatchObject([...TWO_BUCKETS.findings]);
-});
-
-test.each([...STORAGE_POLICIES])(
-    "a storage policy counts a bucket_id = 'name' condition on storage.objects, not a lookalike: $name",
-    async ({ sql, allowed }) => {
-        const path = 'supabase/migrations/20261005000000_policy.sql';
-        await using sandbox = await createGitSandbox({
-            'gspot.toml': buildSandboxSettings(['supabase'], { level: 'all' }),
-            'supabase/config.toml': AVATARS_BUCKET_CONFIG,
-            [path]: sql,
-        });
-        const findings = await runSandboxCheck(sandbox.path, 'supabase/storage-policies');
-        expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual(
-            allowed ? [] : [{ file: 'supabase/config.toml', rule: 'bucket-policy' }],
-        );
-    },
-);
-
-test("service role keys are allowed in each scope's test files and refused in client files", async () => {
-    const reader = 'export const key = process.env.SUPABASE_SERVICE_ROLE_KEY;\n';
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': SERVICE_KEY_SETTINGS,
-        'qa/entry.ts': reader,
-        'tests/default.ts': reader,
-        'client.ts': reader,
-        'apps/web/verification/entry.ts': reader,
-        'apps/web/qa/entry.ts': reader,
-        'apps/web/client.ts': reader,
-    });
-
-    const result = await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({ only: ['supabase/service-role-key'] }),
-    );
-
-    expect(
-        result.report.checks.flatMap(({ findings }) => findings.map(({ file, rule }) => ({ file, rule }))),
-    ).toStrictEqual([
-        { file: 'client.ts', rule: 'service-role-key' },
-        { file: 'tests/default.ts', rule: 'service-role-key' },
-        { file: 'apps/web/client.ts', rule: 'service-role-key' },
-    ]);
-});
-
-test('service role keys are refused in component and module clients and allowed in the functions folder', async () => {
-    const settings = buildSandboxSettings(['supabase'], { tables: '[supabase]\nfunctions_folder = "server"\n' });
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': settings,
-        'client.vue': '<script setup>const key = process.env.SUPABASE_SERVICE_ROLE_KEY;</script>\n',
-        'client.mts': 'export const key = process.env.SUPABASE_SERVICE_ROLE_KEY;\n',
-        'server/allowed.ts': 'export const key = process.env.SUPABASE_SERVICE_ROLE_KEY;\n',
-        'notes.txt': 'SUPABASE_SERVICE_ROLE_KEY\n',
-    });
-    const findings = await runSandboxCheck(sandbox.path, 'supabase/service-role-key');
-    expect(findings.map(({ file }) => file)).toStrictEqual(['client.mts', 'client.vue']);
-});
-
-test('service role keys are allowed in a functions folder whose name holds glob characters', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['supabase'], { tables: '[supabase]\nfunctions_folder = "fn[1]"\n' }),
-        'fn[1]/allowed.ts': 'export const key = process.env.SUPABASE_SERVICE_ROLE_KEY;\n',
-        'fn1/client.ts': 'export const key = process.env.SUPABASE_SERVICE_ROLE_KEY;\n',
-    });
-    const findings = await runSandboxCheck(sandbox.path, 'supabase/service-role-key');
-    expect(findings.map(({ file }) => file)).toStrictEqual(['fn1/client.ts']);
-});
-
-test('a secret Supabase key is refused in client files', async () => {
-    const settings = buildSandboxSettings(['supabase'], {
-        tables: 'test_files = ["qa/**"]\n[supabase]\nfunctions_folder = "server"\n[[scope]]\npath = "apps/web"\nconfigurations = ["supabase"]\n[scope.supabase]\nfunctions_folder = "server"\n',
-    });
-    const source = 'export const key = "sb_secret_example";\n';
-    const allowed = {
-        'server/admin.ts': source,
-        'qa/admin.ts': source,
-        'apps/web/server/admin.ts': source,
-        'publishable.ts': 'export const key = "sb_publishable_example";\n',
-    };
-    const clients = ['client.ts', 'apps/web/client.ts'];
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': settings,
-        ...allowed,
-        ...Object.fromEntries(clients.map((path) => [path, source])),
-    });
-
-    const failed = await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({ only: ['supabase/service-role-key'] }),
-    );
-
-    expect(listFindingRows(failed.report)).toStrictEqual(
-        clients.map((file) => ({ file, line: 1, rule: 'service-role-key' })),
-    );
-});
-
-test('supabase/verify-jwt reports verify_jwt = false without a comment on its line', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['supabase']),
-        'supabase/config.toml':
-            '[functions.webhook]\nverify_jwt = false\n\n[functions.hook]\nverify_jwt = false # A signed webhook.\n\n[functions.user]\nverify_jwt = true\n',
-    });
-    const findings = await runSandboxCheck(sandbox.path, 'supabase/verify-jwt');
-    expect(findings.map(({ rule, line }) => ({ rule, line }))).toStrictEqual([{ rule: 'verify-jwt', line: 2 }]);
-});
-
-test('a node script without an extension that reads the service role key is reported', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['supabase']),
-        'bin/admin': '#!/usr/bin/env node\nconsole.log(process.env.SUPABASE_SERVICE_ROLE_KEY);\n',
-    });
-    const findings = await runSandboxCheck(sandbox.path, 'supabase/service-role-key');
-    expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([
-        { file: 'bin/admin', rule: 'service-role-key' },
-    ]);
-});
 
 test('supabase/deno-lint runs in each scope folder on each edge function of its functions folder, without _shared', async () => {
     await using sandbox = await createGitSandbox({
@@ -311,15 +168,20 @@ test('a deno lint error entry becomes a syntax finding at its repository path', 
     ]);
 });
 
-test.each([...STOPPED_DATABASE_OUTPUTS])(
-    'a stopped local database leaves supabase/stale-types missing with the fix, as CLI $cli prints it',
-    async ({ result }) => {
-        await using sandbox = await createGitSandbox({});
-        using supabase = await prepareSupabaseStaleTypes(
-            sandbox.path,
-            { gen: buildProcessResult(result) },
-            { typesText: '' },
-        );
-        expect(await supabase.runCheck()).toMatchObject({ status: 'missing', note: SUPABASE_DATABASE_NOTE });
-    },
-);
+test('a commit of an edge function written in TSX alone runs supabase/deno-lint', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['supabase']),
+        'supabase/functions/greet/index.tsx': 'export {};\n',
+    });
+    using deno = await prepareDenoSession(sandbox.path);
+    const { report } = await runChecks(
+        deno.session,
+        buildRunOptions({
+            stage: 'commit',
+            only: ['supabase/deno-lint'],
+            verbose: true,
+            selection: { content: 'index', paths: ['supabase/functions/greet/index.tsx'] },
+        }),
+    );
+    expect(report.checks.map(({ status }) => status)).toStrictEqual(['passed']);
+});

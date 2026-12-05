@@ -6,10 +6,10 @@ import type { Session } from '#cli/types/tools.ts';
 import { DOCKER_TOOL } from '#cli/config/engine.ts';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { readBytes } from '#cli/system/files/reads.ts';
+import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
 import { parseNginxDirectives } from '#cli/parsers/formats/nginx.ts';
-import { listSourcePaths } from '#cli/repository/files/selection.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
 import type { Mount, NginxMounts } from '#cli/types/configurations/infrastructure.ts';
@@ -26,7 +26,6 @@ import {
     OPENSSL_PROGRAM,
     LOOPBACK_ADDRESS,
     OPENSSL_KEY_FLAG,
-    NGINX_CONFIG_FILE,
     NGINX_COPY_PREFIX,
     NGINX_MAIN_TARGET,
     NGINX_TEST_COMMAND,
@@ -176,7 +175,7 @@ function buildNginxTestArguments(text: string, mounts: NginxMounts, image: strin
 }
 
 async function checkSyntax(session: CheckSession, planned: PlannedCheck): Promise<BuiltInCheckResult> {
-    const paths = listSourcePaths(planned.files, [NGINX_CONFIG_FILE]);
+    const paths = listCheckedFiles(planned).map(({ path }) => path);
     if (paths.length === 0) return { findings: [], files: [] };
     using workFolder = createTemporaryFolder();
     await runCheckTool(

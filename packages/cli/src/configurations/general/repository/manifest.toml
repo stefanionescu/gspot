@@ -8,7 +8,7 @@ title = "Repository"
 [[check]]
 binary_files = true
 example = "A tracked `notes/big.txt` over `repository.max_file_kilobytes` reports `size`. Delete the file, or store it through Git LFS."
-files = { paths = ["**"], kinds = ["source", "generated", "vendored", "binary"] }
+files = { paths = ["**"], kinds = ["source", "binary"] }
 help = "Track the file with Git LFS, classify it as generated or vendored in .gitattributes, or raise repository.max_file_kilobytes with a reason."
 name = "large-files"
 stage = "commit"

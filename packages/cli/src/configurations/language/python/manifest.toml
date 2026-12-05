@@ -409,6 +409,7 @@ why = "An import that works through somebody else's dependency breaks the day th
 
 [[check]]
 example = "A function that no Python file of the scope calls reports `unused-function`. Delete it. A file of hooks that a framework calls by name gets an ignore for its path."
+exit_codes = [3]
 files = { extensions = [".py"] }
 help = "Delete the unused definition or the unreachable code."
 level = "all"

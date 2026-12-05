@@ -53,7 +53,7 @@ why = "A string with no translation shows its source language in the middle of a
 
 [[check]]
 example = "A `Contents.json` that names a missing `icon.png` reports a finding. Add the image beside it, or remove the reference."
-files = { paths = ["**/*.xcassets/**"], extensions = [".swift"] }
+files = { paths = ["**/*.xcassets/**"] }
 help = "Add the image or delete the asset."
 name = "assets"
 runs = "scope"

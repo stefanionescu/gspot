@@ -2,14 +2,11 @@ import type { Session } from '#cli/types/tools.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
-import { listSourcePaths } from '#cli/repository/files/selection.ts';
 import type { HeaderBlock, NumberedLine } from '#cli/types/parsers.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { parseHeadersFile, splitContentLines } from '#cli/parsers/formats/cloudflare.ts';
 
 import {
-    HEADERS_FILE,
-    REDIRECTS_FILE,
     FRAME_ANCESTORS,
     REDIRECT_FIELDS,
     REQUIRED_HEADERS,
@@ -57,7 +54,7 @@ function validateRedirects(text: string): NumberedLine[] {
 }
 
 function checkRedirects(session: Session, planned: PlannedCheck): CheckFinding[] {
-    return listSourcePaths(planned.files, [REDIRECTS_FILE]).flatMap((path) =>
+    return planned.files.flatMap(({ path }) =>
         validateRedirects(readText(session.cache, path)).map((invalidLine) =>
             buildSyntaxFinding(path, { line: invalidLine.number, text: invalidLine.text }),
         ),
@@ -65,7 +62,7 @@ function checkRedirects(session: Session, planned: PlannedCheck): CheckFinding[]
 }
 
 function checkHeaders(session: Session, planned: PlannedCheck): CheckFinding[] {
-    return listSourcePaths(planned.files, [HEADERS_FILE]).flatMap((path) => {
+    return planned.files.flatMap(({ path }) => {
         const { blocks, errors } = parseHeadersFile(readText(session.cache, path));
         return [
             ...errors.map((error) => buildSyntaxFinding(path, { line: error.number, text: error.text })),
