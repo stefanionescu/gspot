@@ -113,8 +113,8 @@ branch. It installs mise and the tools that `mise.toml` pins, so pin Node.js and
 </Tabs>
 
 On GitHub, gspot also checks the workflow you write. In the commit that adds it, run `gspot add github-actions` and
-`gspot install`, and commit the files they write. Until then, `gspot/detected-configurations` reports
-`No check reads github-actions` and names the same command.
+`gspot install`, and commit the files they write. Until then, `gspot/detected-configurations` reports <code>{CLI_REFERENCE.configurations.find(({ name }) => name === 'github-actions')?.detection}</code>
+and names the same command.
 
 On GitLab, add this job to your `.gitlab-ci.yml`. It runs in merge request pipelines and in pipelines of the default
 branch, in an image that holds mise. It installs the tools that `mise.toml` pins, so pin Node.js and your package manager

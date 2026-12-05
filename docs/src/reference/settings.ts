@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { ReferencePage } from '#docs/types/pages.ts';
-import { DOCS_PATHS, CLI_REFERENCE } from '@gspothq/cli/reference';
+import { DOCS_PATHS, CLI_REFERENCE, SETTING_NAME_PLACEHOLDER } from '@gspothq/cli/reference';
 import type { SettingVariant, SettingReference, AcceptedSettingValues } from '#docs/types/reference.ts';
 import { formatText, formatTable, formatSection, buildReferencePage } from '#docs/reference/markdown.ts';
 
@@ -8,7 +8,6 @@ import {
     SENTENCE_END,
     ANGLE_BRACKETS,
     REFERENCE_PATH,
-    NAME_PLACEHOLDER,
     TOP_LEVEL_ANCHOR,
     REFERENCE_FOLDERS,
     TOP_LEVEL_HEADING,
@@ -187,7 +186,8 @@ function getSettingHeading(key: string): { key: string; kind: SettingReference['
     let heading;
     for (const segment of key.split('.')) {
         const child =
-            children.find(({ name }) => name === segment) ?? children.find(({ name }) => name === NAME_PLACEHOLDER);
+            children.find(({ name }) => name === segment) ??
+            children.find(({ name }) => name === SETTING_NAME_PLACEHOLDER);
         if (child === undefined) throw new Error(`The gspot.toml schema has no setting ${key}.`);
         if (child.variantOf !== undefined) return { key: `${child.variantOf}.${LANGUAGE_PLACEHOLDER}`, kind: 'table' };
         heading = child;

@@ -63,8 +63,8 @@ Leave `.gspot/mise.lock` as it is, because gspot accepts only the checksums that
 ## A check runs slowly
 
 Run `gspot check --verbose`, and each passed check shows its number of files, its time, and the command that it ran. To
-time one check alone, run `gspot check --only <check>`. A tool command that runs longer than `tool_timeout_seconds`, 600
-seconds by default, stops with an error.
+time one check alone, run `gspot check --only <check>`. A tool command that runs longer than
+[`tool_timeout_seconds`](/reference/gspot-toml/#tool_timeout_seconds) stops with an error.
 
 ## Your package manager cannot find gspot
 

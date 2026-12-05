@@ -4,7 +4,7 @@ title: Quickstart
 
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
-import { AGENT_PROMPT, EVALUATION_PROMPT } from '#docs/config/reference.ts';
+import { AGENT_PROMPT, LANGUAGE_LIST, EVALUATION_PROMPT } from '#docs/config/reference.ts';
 
 {import.meta.env.PUBLIC_GSPOT_README_OPENING}
 
@@ -12,9 +12,9 @@ gspot picks linters and formatters for the languages and frameworks in your repo
 installs. Git hooks run the tools before each commit and push, and a problem stops the commit or push. gspot also writes
 `AGENTS.md` and rule files that tell coding agents how to write code that passes the checks.
 
-gspot supports JavaScript, TypeScript, Python, Swift, shell scripts, CSS, HTML, SQL, and Markdown. Files in other
-languages, such as Go, Rust, or Java, get only the checks that run in every repository, such as the secret scan. The
-[configuration reference](/reference/configurations/) lists every language, framework, and tool.
+gspot supports these languages: {LANGUAGE_LIST}. Files in other languages, such as Go, Rust, or Java, get only the
+checks that run in every repository, such as the secret scan. The [configuration reference](/reference/configurations/)
+lists every language, framework, and tool.
 
 You need Git, {`Node.js ${CLI_REFERENCE.runtimeMinimums.node} or newer`},
 {`npm ${CLI_REFERENCE.packageManagerMinimums.npm}, pnpm ${CLI_REFERENCE.packageManagerMinimums.pnpm}, or Bun ${CLI_REFERENCE.packageManagerMinimums.bun} or newer`},

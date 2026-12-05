@@ -55,9 +55,8 @@ ignores, and its command checks stay in `gspot.toml`.
 | `gspot unset <setting>`           | Removes your value and its reason, so the default applies again. |
 | `gspot unset <setting> <item...>` | Removes items from a list, or keys from a table.                 |
 
-`gspot set` replaces a whole list, so give every value that the list must hold. For example,
-`dependencies.allowed_registries` holds `registry.npmjs.org` and `registry.yarnpkg.com` by default, so a mirror takes
-all three hosts:
+`gspot set` replaces a whole list, so give every value that the list must hold. For example, to add a mirror to
+[`dependencies.allowed_registries`](/reference/gspot-toml/#dependencies.allowed_registries), give its default hosts too:
 
 ```shell
 gspot set dependencies.allowed_registries registry.npmjs.org registry.yarnpkg.com npm.example.com --reason "The company mirror of npm."
@@ -161,7 +160,9 @@ to validate the file as you type.
 
 At level `all`, the naming checks reject vague words in names. The `roles` list rejects job labels, such as `helper` and
 `manager`. The `defensive` list rejects qualifiers, such as `ensure` and `maybe`, and the `marketing` list rejects
-claims, such as `advanced` and `enhanced`. To ban more words in your project, add them to `naming.banned_words`.
+claims, such as `advanced` and `enhanced`. To ban more words in your project, add them to
+[`naming.banned_words`](/reference/gspot-toml/#naming.banned_words), and to replace a word with another, add both to
+[`naming.terms`](/reference/gspot-toml/#naming.terms).
 
 For `export const helperCommand = 1;`, `naming/identifiers` reports:
 

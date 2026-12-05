@@ -3,7 +3,7 @@ title: Install
 ---
 
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
-import { CLI_REFERENCE } from '@gspothq/cli/reference';
+import { CLI_REFERENCE, MISE_RELEASE_HOSTS } from '@gspothq/cli/reference';
 import { RELEASE_AGE_EXCLUSIONS } from '#docs/config/reference.ts';
 
 ## What you need
@@ -32,7 +32,8 @@ Each kind of tool needs its own programs:
 `gspot install` downloads from these hosts, which a firewall must allow:
 
 - the npm registry, or the registry that `.npmrc` names, for the npm tools
-- `github.com` and `api.github.com`, for the mise tools, the tree-sitter grammars, and the Vale packages
+- {new Intl.ListFormat('en').formatToParts([...MISE_RELEASE_HOSTS]).map(({ type, value }) => (type === 'element' ? <code>{value}</code> : value))}, for the mise tools
+- `github.com`, for the tree-sitter grammars and the Vale packages
 - `pypi.org` and `files.pythonhosted.org`, for the Python tools
 
 `gspot install` stops when a pinned tool came out less than `dependencies.min_release_age_days` days ago, as

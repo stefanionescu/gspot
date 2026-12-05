@@ -5,6 +5,7 @@ import { TOPICS } from '#eslint-plugin/registry/topics.ts';
 import { PLUGIN_PREFIX } from '#eslint-plugin/config/plugin.ts';
 import { compareText, formatNameList } from '@gspothq/cli/reference';
 import pluginPackage from '#eslint-plugin-package' with { type: 'json' };
+import { noMagicNumbers } from '#eslint-plugin/rules/variables/no-magic-numbers.ts';
 import { formatText, formatTable, formatSection, buildReferencePage } from '#docs/reference/markdown.ts';
 
 import {
@@ -132,7 +133,10 @@ export function buildPluginPages(): Map<string, ReferencePage> {
         rules: TOPICS[topic].toSorted((left, right) => compareText(left.name, right.name)),
     }));
     const readme = readFileSync(new URL('../../../packages/eslint-plugin/README.md', import.meta.url), 'utf8');
-    const requirements = `Requires Node.js \`${pluginPackage.engines.node}\` and ESLint \`${pluginPackage.peerDependencies.eslint}\`. The optional magic-numbers rule needs \`@typescript-eslint/eslint-plugin\` \`${pluginPackage.peerDependencies['@typescript-eslint/eslint-plugin']}\`.`;
+    const magicNumbers = topics.find(({ rules }) => rules.includes(noMagicNumbers));
+    if (magicNumbers === undefined) throw new Error(`No topic holds the plugin rule ${noMagicNumbers.name}.`);
+    const magicNumbersLink = `[\`${PLUGIN_PREFIX}/${noMagicNumbers.name}\`](${PLUGIN_PATH}${magicNumbers.topic}/#${noMagicNumbers.name})`;
+    const requirements = `Requires Node.js \`${pluginPackage.engines.node}\` and ESLint \`${pluginPackage.peerDependencies.eslint}\`. The optional rule ${magicNumbersLink} needs \`@typescript-eslint/eslint-plugin\` \`${pluginPackage.peerDependencies['@typescript-eslint/eslint-plugin']}\`.`;
     for (const heading of ['## Install\n', '## Use\n', '## Rule reference'])
         if (!readme.includes(heading)) throw new Error(`The plugin README lost its heading ${heading.trim()}.`);
     const introduction = readme

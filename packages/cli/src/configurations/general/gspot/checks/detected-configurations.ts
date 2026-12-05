@@ -7,11 +7,6 @@ import { GSPOT_RULES } from '#cli/config/configurations/gspot.ts';
 import { listDetectedAdditions } from '#cli/repository/detection/proposals.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 
-function formatDetection({ name, checks }: Configuration): string {
-    if (checks.length > 0) return `No check reads ${name}`;
-    return `${name} changes the lint rules for this code`;
-}
-
 /**
 Report the configurations that the files suggest. A file that an ignore with paths and no rule covers is no evidence,
 because no check reads it.
@@ -28,6 +23,11 @@ function checkDetectedConfigurations(session: Session, planned: PlannedCheck): C
             message: `${formatDetection(configuration)} (${found}). Run gspot add ${configuration.name}${scopeArgument}, or gspot remove ${configuration.name}${scopeArgument} --reason "<why>".`,
         }));
     });
+}
+
+export function formatDetection({ name, checks }: Configuration): string {
+    if (checks.length > 0) return `No check reads ${name}`;
+    return `${name} changes the lint rules for this code`;
 }
 
 export const DETECTED_CONFIGURATIONS_CHECKS: Readonly<Record<string, CheckCode>> = {

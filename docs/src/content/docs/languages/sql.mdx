@@ -13,8 +13,8 @@ configuration adds checks of your migrations and of the tables, policies, and fu
 
 ## Dialect
 
-SQLFluff parses the dialect that `sql.dialect` names, `ansi` by default, so set it to your database, such as `postgres`,
-`mysql`, or `sqlite`:
+SQLFluff parses the dialect that [`sql.dialect`](/reference/gspot-toml/#sql.dialect) names, so set it to your
+database, such as `postgres`, `mysql`, or `sqlite`:
 
 ```shell
 gspot set sql.dialect postgres
@@ -59,7 +59,7 @@ sql.dialect = "sqlite"
 ```
 
 `naming/identifiers` reads SQL names with a Postgres parser. Under a dialect other than `postgres`, which includes
-the default `ansi`, it checks the files that this parser can read, and reports no `syntax` finding for the others.
+the default dialect, it checks the files that this parser can read, and reports no `syntax` finding for the others.
 
 ## Style
 

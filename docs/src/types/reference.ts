@@ -6,6 +6,8 @@ export type AcceptedSettingValues = SettingReference['accepted'];
 
 export type Suppression = CliReference['suppressions'][number]['form'];
 
+export type CheckNeed = CliReference['checks'][number]['needs'][number];
+
 export type JsonField = CliReference['jsonFields'][string][number];
 export type JsonTable = {
     label: string;

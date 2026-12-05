@@ -35,6 +35,7 @@ export type ConfigurationReference = Configuration & {
     ruleFiles: RuleFileReference[];
     installedTools: Array<{ name: string; version: string | undefined; source: string }>;
     settings: Setting[];
+    detection: string;
 };
 
 type CheckReference = ConfigurationCheck & CheckDescription & { explanations: RuleExplanations | undefined };

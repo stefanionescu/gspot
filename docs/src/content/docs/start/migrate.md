@@ -62,7 +62,9 @@ such as `quoteProps`, and cannot hold some values, such as the Ruff quote style 
 In a repository that has code, gspot fills in each width or quote style that no config sets, with the Prettier defaults:
 2 spaces, 80 columns, and double quotes. Python files get the Ruff defaults through a `[[format.override]]` record: 4
 spaces, 88 columns, and double quotes. Swift and SQL files keep the defaults of their formatters in the same way. Only a
-repository without code gets the gspot defaults: 4 spaces, 120 columns, and single quotes.
+repository without code gets the defaults of [`format.indent_width`](/reference/gspot-toml/#format.indent_width),
+[`format.print_width`](/reference/gspot-toml/#format.print_width), and
+[`format.quotes`](/reference/gspot-toml/#format.quotes).
 
 The scan report says how many files differ, under `Formatting`. If most of your files differ, set `format.indent_width`,
 `format.print_width`, and `format.quotes` to match them, so that the format check accepts each file that you touch.

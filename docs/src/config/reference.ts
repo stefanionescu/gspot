@@ -1,4 +1,5 @@
 import { SITE_TITLE } from '#docs/config/site.ts';
+import type { CheckNeed } from '#docs/types/reference.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { DOCS_PATHS, CLI_REFERENCE, formatNameList } from '@gspothq/cli/reference';
 
@@ -13,7 +14,7 @@ export const CHECK_NEEDS_LABELS = {
     docker: 'a running Docker daemon',
     network: 'network access',
     'python-environment': 'the Python environment of the project',
-} as const;
+} as const satisfies Record<Exclude<CheckNeed, 'project-code'>, string>;
 export const CHECK_RUN_LABELS = {
     once: 'once for the repository',
     scope: 'once per scope',
@@ -45,10 +46,22 @@ export const CI_BASE_ROWS = [
 export const COMMANDS_OPENING = `gspot reads the \`gspot.toml\` at the top of the Git repository, so you can run it from any folder. Start each command the way [your repository installs gspot](/start/install/#add-gspot), such as \`bun x --no-install gspot\` or \`mise exec -- gspot\`.\n\n`;
 export const DEFINITION_HEADING = 'What it is';
 export const ENVIRONMENT_VARIABLES: ReadonlyArray<[name: string, meaning: string]> = [
-    ['`NO_COLOR`', 'Any nonempty value turns color off.'],
+    [
+        '`NO_COLOR`',
+        'Any nonempty value turns color off, and replaces the progress line of a check run with a line for each check that runs long.',
+    ],
+    ['`TERM`', 'When `dumb`, replaces the progress line of a check run with a line for each check that runs long.'],
     [
         '`XDG_CACHE_HOME`, `LOCALAPPDATA`',
         'The cache folder, as an absolute path. gspot ignores any other `XDG_CACHE_HOME`.',
+    ],
+    [
+        '`GIT_DIR`, `GIT_WORK_TREE`',
+        'The Git repository and its work tree, as Git reads them. gspot resolves a relative path from the folder where it starts, and runs Git in a check copy without them.',
+    ],
+    [
+        '`VIRTUAL_ENV`',
+        'An activated Python environment, such as one from Poetry or conda. The checks that need the Python environment of the project use it before the `.venv` folder of the project.',
     ],
     [
         '`GITHUB_TOKEN`',
@@ -185,7 +198,6 @@ export const CATEGORY_PLACEHOLDER = '<category>';
 export const LANGUAGE_PLACEHOLDER = '<language>';
 export const LISTED_VALUES_LIMIT = 12;
 export const MONOREPOS_SCOPE_MESSAGE = 'See [Monorepos](/configure/monorepos/) for how a scope inherits settings.\n\n';
-export const NAME_PLACEHOLDER = '<name>';
 export const REASONED_VALUE_LABEL = '`{ value = …, reason = "…" }`';
 export const TOP_LEVEL_ANCHOR = 'top-level-settings';
 export const TOP_LEVEL_HEADING = 'Top-level settings';
@@ -225,6 +237,7 @@ copy of the user's repository and changes no file in it.
    Then recommend ${LEVEL_SUGGESTION}.`;
 export const EVALUATION_PROMPT = `Show me what gspot would find in my repository. Run \`${LLMS_COMMAND}\`, follow "${EVALUATION_HEADING}", and change nothing until I answer.`;
 const LANGUAGE_CONFIGURATIONS = CLI_REFERENCE.configurations.filter(({ group }) => group === 'language');
+export const LANGUAGE_LIST = formatNameList(LANGUAGE_CONFIGURATIONS.map(({ title }) => title));
 const LANGUAGE_PROGRAMS = LANGUAGE_CONFIGURATIONS.map(({ title, tools }) => ({
     title,
     programs: tools.filter(({ kind }) => kind === 'program').map(({ name }) => name),
@@ -289,7 +302,7 @@ ${CLI_REFERENCE.setup.flatMap(({ label, prerequisites }) => prerequisites.map((c
 6. Commit the setup files with the hooks on, then fix each file as you touch it. The setup commit passes once you delete
    what \`gspot/conflicting-configs\` reports and fix or ignore the findings of the files that it stages, such as
    \`package.json\`. Fix what the hook reports, and commit again.
-7. Run \`gspot check\`, and show the user the line that starts with \`Failed:\` or \`Passed:\`. Each old finding fails the
+7. Run \`gspot check\`, and show the user the summary line, which holds \`Passed:\`. Each old finding fails the
    commit that touches its file, and the first push fails until the checks that read the whole project pass, which
    \`gspot check --only push\` shows. For each of these, ask the user whether to fix it or ignore it with
    \`gspot ignore <check> --rule <rule> --paths "<path>" --reason "<why>"\`. An ignore also hides new findings of that
@@ -297,7 +310,7 @@ ${CLI_REFERENCE.setup.flatMap(({ label, prerequisites }) => prerequisites.map((c
 8. Tell the user what gspot added, which level is set, which checks run, which findings are left, and what you ignored.`;
 const SUPPORT = `## Supported languages and frameworks
 
-- Languages: ${formatNameList(LANGUAGE_CONFIGURATIONS.map(({ title }) => title))}. Files in other
+- Languages: ${LANGUAGE_LIST}. Files in other
   languages, such as Go, Rust, or Java, get only the checks that run on every repository, such as the secret scan and
   the spell check.
 - Frameworks and tools: ${formatNameList(

@@ -54,7 +54,8 @@ reason:
 gspot ignore python/vulture --paths nodes.py --reason "ComfyUI calls the execute method of each node."
 ```
 
-At level `all`, `python/function-size` allows each function 60 lines. To change the limit, set
+At level `all`, `python/function-size` limits the lines of each function to
+[`limits.max_function_lines`](/reference/gspot-toml/#limits.max_function_lines). To change the limit for Python, set
 `limits.python.max_function_lines` with a reason.
 
 ## Docstring style

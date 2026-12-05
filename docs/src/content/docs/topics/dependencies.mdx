@@ -32,8 +32,9 @@ with this step, which reads every lockfile:
 
 ## Registry hosts
 
-By default, lockfile downloads may come from `registry.npmjs.org` and `registry.yarnpkg.com`. To allow another host, list
-every host, because `gspot set` replaces the whole list:
+Lockfile downloads may come from the hosts that
+[`dependencies.allowed_registries`](/reference/gspot-toml/#dependencies.allowed_registries) lists. To allow another host,
+list every host, because `gspot set` replaces the whole list:
 
 ```shell
 gspot set dependencies.allowed_registries registry.npmjs.org registry.yarnpkg.com npm.example.com --reason "<why>"

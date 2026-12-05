@@ -5,8 +5,8 @@ configurations: [spelling]
 
 In every repository, gspot checks the spelling of code, comments, and docs.
 
-The typos spell checker accepts the spellings of every English dialect, because `spelling.locale` is `en` by default. To
-require one dialect, choose `en-us`, `en-gb`, `en-ca`, or `en-au`:
+By default, the typos spell checker accepts the spellings of every English dialect. To require one dialect, set
+[`spelling.locale`](/reference/gspot-toml/#spelling.locale) to `en-us`, `en-gb`, `en-ca`, or `en-au`:
 
 ```shell
 gspot set spelling.locale en-gb

@@ -48,8 +48,9 @@ your `.sh` and `.bash` files use another indent, `gspot init` writes a `[[format
 change the indent in that record. shfmt also indents the branches of a `case` statement and simplifies code, such as
 removing `$` inside `$(( ))`.
 
-At level `all`, `bash/function-size` allows each shell function 40 lines, 8 branches, 3 levels of nesting, and 8
-assignments. The `limits.bash` settings change these limits, and raising one needs a reason:
+At level `all`, `bash/function-size` limits the lines, branches, levels of nesting, and assignments of each shell
+function, as the keys of [`limits`](/reference/gspot-toml/#limits) set them. The `limits.bash` settings change these
+limits for shell scripts, and raising one needs a reason:
 
 ```shell
 gspot set limits.bash.max_function_lines 60 --reason "The deploy script keeps its steps in one function."

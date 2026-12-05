@@ -136,7 +136,7 @@ function buildConfigurationPage(
         [RULE_FILES_HEADING, formatRuleFiles(configuration)],
         ...listInstalledSections(configuration),
     ];
-    const required = configuration.requires.map((name) => formatConfigurationLink(name)).join(', ');
+    const required = formatNameList(configuration.requires.map((name) => formatConfigurationLink(name)));
     const opening = [
         formatText(configuration.description),
         required === '' ? '' : `It requires ${required}.`,
