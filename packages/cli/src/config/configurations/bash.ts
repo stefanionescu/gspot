@@ -1,14 +1,6 @@
 import type { BashForm } from '#cli/types/parsers.ts';
 import type { BashCommandForm } from '#cli/types/configurations/language.ts';
 
-// function-size check
-export const COUNT_LIMITS = [
-    { limit: 'max_function_lines', rule: 'function-lines', noun: 'code lines' },
-    { limit: 'max_function_branches', rule: 'function-branches', noun: 'branches' },
-    { limit: 'max_block_nesting', rule: 'block-nesting', noun: 'levels of nesting' },
-    { limit: 'max_function_assignments', rule: 'function-assignments', noun: 'assignments' },
-] as const;
-
 // generated config
 export const SHELLCHECK_ALL_LEVEL_ON = [
     'add-default-case',

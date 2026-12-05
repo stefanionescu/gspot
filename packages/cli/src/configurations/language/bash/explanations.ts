@@ -1,12 +1,7 @@
 import type { BashForm } from '#cli/types/parsers.ts';
 import type { RuleExplanation, RuleExplanations } from '#cli/types/tools.ts';
-
-import {
-    SAFETY_RULES,
-    type COUNT_LIMITS,
-    BASH_FORM_MESSAGES,
-    SCRIPT_LAYOUT_RULES,
-} from '#cli/config/configurations/bash.ts';
+import type { FUNCTION_SIZE_LIMITS } from '#cli/config/configurations/shared.ts';
+import { SAFETY_RULES, BASH_FORM_MESSAGES, SCRIPT_LAYOUT_RULES } from '#cli/config/configurations/bash.ts';
 
 export const FUNCTION_SIZE_EXPLANATIONS = {
     'function-lines': {
@@ -33,7 +28,15 @@ export const FUNCTION_SIZE_EXPLANATIONS = {
         fix: 'Split the function by the steps it performs, and pass values between them.',
         example: 'A function with 20 assignments with a limit of 15 reports `function-assignments`.',
     },
-} as const satisfies Readonly<Record<(typeof COUNT_LIMITS)[number]['rule'], RuleExplanation>>;
+} as const satisfies Readonly<
+    Record<
+        Extract<
+            (typeof FUNCTION_SIZE_LIMITS)[number],
+            { limit: 'max_function_lines' | 'max_function_branches' | 'max_block_nesting' | 'max_function_assignments' }
+        >['rule'],
+        RuleExplanation
+    >
+>;
 
 export const SAFETY_EXPLANATIONS = {
     [SAFETY_RULES.broadKill]: {

@@ -167,6 +167,14 @@ export const LIMIT_SUPPRESSION_CASES = [
     },
     {
         configuration: 'swift',
+        name: 'closure_body_length',
+        file: 'Source.swift',
+        directive: '// swiftlint:disable:next closure_body_length - reason: a b',
+        code: 'let value = 1',
+        rule: 'swiftlint-limit',
+    },
+    {
+        configuration: 'swift',
         name: 'all',
         file: 'Source.swift',
         directive: '// swiftlint:disable all // reason: The external interface fixes this statement.',

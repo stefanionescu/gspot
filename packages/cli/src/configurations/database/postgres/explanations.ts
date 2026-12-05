@@ -1,8 +1,15 @@
 import { SYNTAX_EXPLANATIONS } from '#cli/configurations/syntax.ts';
 import type { RuleExplanation, RuleExplanations } from '#cli/types/tools.ts';
+import type { FUNCTION_SIZE_LIMITS } from '#cli/config/configurations/shared.ts';
 import { FOREIGN_KEY_INDEX_RULE } from '#cli/config/configurations/postgres/schema.ts';
 import { FROZEN_RULE, MIGRATION_RULES, DRIFT_GUARD_RULE } from '#cli/config/configurations/postgres/migrations.ts';
 
+import {
+    DYNAMIC_SQL_RULE,
+    FUNCTION_SHAPE_RULES,
+    TRIVIAL_FUNCTION_RULE,
+    FUNCTION_DECLARATION_RULES,
+} from '#cli/config/configurations/postgres/functions.ts';
 import {
     POLICY_RULES,
     GRANT_ALL_RULE,
@@ -11,13 +18,6 @@ import {
     ROW_SECURITY_RULE,
     TRIGGER_GRANT_RULE,
 } from '#cli/config/configurations/postgres/access.ts';
-import {
-    DYNAMIC_SQL_RULE,
-    FUNCTION_SHAPE_RULES,
-    TRIVIAL_FUNCTION_RULE,
-    type FUNCTION_SIZE_LIMITS,
-    FUNCTION_DECLARATION_RULES,
-} from '#cli/config/configurations/postgres/functions.ts';
 
 export const DYNAMIC_SQL_EXPLANATIONS = {
     [DYNAMIC_SQL_RULE]: {
@@ -149,7 +149,18 @@ export const FUNCTION_SIZE_EXPLANATIONS = {
         fix: 'Pass a composite type or a `jsonb` document, or split the function.',
         example: 'A function of 9 parameters with a limit of 7 reports `function-parameters`.',
     },
-} as const satisfies Readonly<Record<(typeof FUNCTION_SIZE_LIMITS)[number]['rule'], RuleExplanation>>;
+} as const satisfies Readonly<
+    Record<
+        Extract<
+            (typeof FUNCTION_SIZE_LIMITS)[number],
+            {
+                limit:
+                    'max_function_lines' | 'max_function_statements' | 'max_block_nesting' | 'max_function_parameters';
+            }
+        >['rule'],
+        RuleExplanation
+    >
+>;
 
 export const GRANT_EXPLANATIONS = {
     [GRANT_ALL_RULE]: {

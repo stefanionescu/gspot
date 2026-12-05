@@ -22,6 +22,16 @@ export const ASTRO_FILES = ['**/*.astro'] as const;
 export const ASTRO_SCRIPT_FILES = ['**/*.astro/*.ts', '**/*.astro/*.js'] as const;
 export const REACT_FILES = ['**/*.{js,jsx,ts,tsx}'] as const;
 
+// function size
+export const FUNCTION_SIZE_LIMITS = [
+    { limit: 'max_function_lines', rule: 'function-lines', noun: 'code lines' },
+    { limit: 'max_function_branches', rule: 'function-branches', noun: 'branches' },
+    { limit: 'max_function_statements', rule: 'function-statements', noun: 'statements' },
+    { limit: 'max_block_nesting', rule: 'block-nesting', noun: 'levels of nesting' },
+    { limit: 'max_function_assignments', rule: 'function-assignments', noun: 'assignments' },
+    { limit: 'max_function_parameters', rule: 'function-parameters', noun: 'parameters' },
+] as const;
+
 // generator outputs
 export const GENERATOR_IGNORED_FOLDERS = [NODE_MODULES, PYTHON_ENVIRONMENT_FOLDER] as const;
 export const GENERATOR_OUTPUT_RULES = { stale: 'stale', missing: 'missing', untracked: 'untracked' } as const;

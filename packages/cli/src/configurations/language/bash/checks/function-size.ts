@@ -1,8 +1,7 @@
-import { getLimit } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { countCodeLines } from '#cli/parsers/code/comments.ts';
-import { COUNT_LIMITS } from '#cli/config/configurations/bash.ts';
+import { listLimitFindings } from '#cli/configurations/limits.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { readScripts } from '#cli/configurations/language/bash/checks/scripts.ts';
 import { FUNCTION_SIZE_EXPLANATIONS } from '#cli/configurations/language/bash/explanations.ts';
@@ -19,20 +18,11 @@ async function checkBashFunctionSize(session: Session, planned: PlannedCheck): P
                 max_block_nesting: scriptFunction.nesting,
                 max_function_assignments: scriptFunction.assignments,
             };
-            return COUNT_LIMITS.flatMap(({ limit, rule, noun }) => {
-                const maximum = getLimit(planned.scope.settings, limit, 'bash');
-                const count = counts[limit];
-                return count <= maximum
-                    ? []
-                    : [
-                          {
-                              file: file.path,
-                              line: scriptFunction.start,
-                              rule,
-                              message: `${scriptFunction.name} has ${String(count)} ${noun}, over the limit of ${String(maximum)}.`,
-                          },
-                      ];
-            });
+            return listLimitFindings(planned, 'bash', { name: scriptFunction.name, counts }).map((finding) => ({
+                file: file.path,
+                line: scriptFunction.start,
+                ...finding,
+            }));
         }),
     );
     return findings.flat();

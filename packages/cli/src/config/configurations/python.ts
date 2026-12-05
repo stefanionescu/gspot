@@ -146,7 +146,6 @@ export const RAISES_MISMATCH_RULE = 'DOC503';
 
 // python rules
 export const PYTHON_RULES = {
-    functionLines: 'function-lines',
     requirementsFile: 'requirements-file',
     pipInstall: 'pip-install',
     placeholderDocstring: 'placeholder-docstring',

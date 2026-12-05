@@ -60,12 +60,6 @@ export const STRING_LITERAL_START = /^E?'/iu;
 export const UNUSED_PARAMETER_PREFIX = '_';
 
 // function-size check
-export const FUNCTION_SIZE_LIMITS = [
-    { limit: 'max_function_lines', rule: 'function-lines', noun: 'code lines' },
-    { limit: 'max_function_statements', rule: 'function-statements', noun: 'statements' },
-    { limit: 'max_block_nesting', rule: 'block-nesting', noun: 'levels of nesting' },
-    { limit: 'max_function_parameters', rule: 'function-parameters', noun: 'parameters' },
-] as const;
 export const NESTING_STATEMENTS: ReadonlySet<string> = new Set([
     'block',
     'if',

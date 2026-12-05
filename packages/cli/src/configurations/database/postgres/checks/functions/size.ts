@@ -1,15 +1,15 @@
-import { getLimit } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { parseSqlFile } from '#cli/parsers/code/sql.ts';
 import { walkStatements } from '#cli/parsers/code/plpgsql.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { PlpgsqlStatement } from '#cli/types/parsers.ts';
+import { listLimitFindings } from '#cli/configurations/limits.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import type { FunctionBody } from '#cli/types/configurations/database.ts';
+import { NESTING_STATEMENTS } from '#cli/config/configurations/postgres/functions.ts';
 import { buildStatementFinding } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { FUNCTION_SIZE_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 import { readFunctionBodies } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
-import { NESTING_STATEMENTS, FUNCTION_SIZE_LIMITS } from '#cli/config/configurations/postgres/functions.ts';
 
 /**
 Measure how deep blocks nest. Each IF, CASE, loop, and nested BEGIN block adds a level, and the statements that catch
@@ -45,13 +45,9 @@ async function checkFunctionSize(session: Session, planned: PlannedCheck): Promi
                 max_block_nesting: measureNesting(entry.plpgsql?.body ?? []),
                 max_function_parameters: entry.inputs.length,
             };
-            return FUNCTION_SIZE_LIMITS.flatMap(({ limit, rule, noun }) => {
-                const maximum = getLimit(planned.scope.settings, limit, 'sql');
-                const count = counts[limit];
-                if (count <= maximum) return [];
-                const message = `${entry.name} has ${String(count)} ${noun}, over the limit of ${String(maximum)}.`;
-                return [buildStatementFinding(entry.migration, entry.statement, rule, message)];
-            });
+            return listLimitFindings(planned, 'sql', { name: entry.name, counts }).map(({ rule, message }) =>
+                buildStatementFinding(entry.migration, entry.statement, rule, message),
+            );
         }),
     );
     return findings.flat();
