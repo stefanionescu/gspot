@@ -3,6 +3,7 @@ import { join, basename } from 'node:path';
 import { test, spyOn, expect } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { openSession } from '#cli/engine/session.ts';
+import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { planInit } from '#cli/generation/setup/planner.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
 import { installGrammars } from '#cli/tools/installers/grammars.ts';
@@ -21,7 +22,7 @@ function serveGrammar(request: Parameters<typeof fetch>[0]): Promise<Response> {
 
 test.each([
     { command: 'gspot check', read: (path: string) => openSession(path) },
-    { command: 'gspot init', read: (path: string) => planInit(path, {}) },
+    { command: 'gspot init', read: (path: string) => planInit(path, {}, GSPOT_INSTALL) },
 ])('$command downloads the Swift grammar before it reads a Swift file', async ({ read }) => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([]),

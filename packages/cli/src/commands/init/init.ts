@@ -57,7 +57,7 @@ async function runInitCommand({
     configurations,
 }: InitOptions & CommandLocation): Promise<CommandResult<InitJson | CanceledCommandJson>> {
     if (findText(root, SETTINGS_FILE) !== undefined) throw new GspotError('arguments', SETTINGS_EXIST_MESSAGE);
-    const initPlan = await planInit(root, { level, template, configurations });
+    const initPlan = await planInit(root, { level, template, configurations }, GSPOT_INSTALL);
     await assertFilesCommitted(root, initPlan.replaced);
     print(formatDetection(initPlan.detection));
     print(formatInitPlan(initPlan.plan, initPlan.settingsText));

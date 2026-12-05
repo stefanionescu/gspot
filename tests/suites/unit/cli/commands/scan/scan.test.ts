@@ -1,5 +1,6 @@
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { testdir } from 'testdirs';
 import { test, spyOn, expect } from 'bun:test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { MISE_PROGRAM } from '#cli/config/system.ts';
@@ -54,6 +55,22 @@ test('after a checksum mismatch, scan advises gspot scan, because gspot install 
     const { error, message } = JSON.parse(result.stdout) as { error: string; message: string };
     expect(error).toBe('install');
     expect(message).toEndWith(formatRerunMessage(CHECKSUM_MISMATCH_MESSAGE, GSPOT_SCAN));
+    expect(message).not.toContain(GSPOT_INSTALL);
+});
+
+test('after the Swift grammar fails verification, scan advises gspot scan, because gspot install fails without a gspot.toml', async () => {
+    await using sandbox = await createGitSandbox({ 'App.swift': 'import Foo\n' });
+    commitAll(sandbox.path);
+    await using cache = await testdir();
+    using _request = spyOn(globalThis, 'fetch').mockImplementation(
+        Object.assign(() => Promise.resolve(new Response('other bytes')), { preconnect: fetch.preconnect }),
+    );
+    const result = await runGspot(sandbox.path, ['scan', '--json'], { XDG_CACHE_HOME: cache.path });
+    expect(result.code, result.stdout + result.stderr).toBe(2);
+    const { error, message } = JSON.parse(result.stdout) as { error: string; message: string };
+    expect(error).toBe('install');
+    expect(message).toContain('swift grammar');
+    expect(message).toContain(`Run ${GSPOT_SCAN} again`);
     expect(message).not.toContain(GSPOT_INSTALL);
 });
 

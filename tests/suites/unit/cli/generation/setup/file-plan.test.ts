@@ -3,6 +3,7 @@ import { test, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
 import { symlink, readFile } from 'node:fs/promises';
 import { parseSettings } from '#cli/settings/parse.ts';
+import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { planInit } from '#cli/generation/setup/planner.ts';
 import { INIT_PIN_CASES } from '#tests/config/generation/setup.ts';
@@ -63,7 +64,7 @@ test('the init plan lists each submodule once and reads none of it', async () =>
     runGitStep(sandbox.path, ['update-index', '--add', '--cacheinfo', `160000,${commitId},external project`]);
     await symlink(outside.path, join(sandbox.path, 'external project'), 'dir');
     // planSandboxInit commits every file, and that commit replaces the submodule entry of the index with the link.
-    const { plan } = await planInit(sandbox.path, { configurations: ['gspot'] });
+    const { plan } = await planInit(sandbox.path, { configurations: ['gspot'] }, GSPOT_INSTALL);
     expect(plan.keep).toStrictEqual([{ path: 'external project', note: UNREAD_SUBMODULE_MESSAGE }]);
     expect(await readFile(join(outside.path, 'package.json'), 'utf8')).toBe('{');
 });

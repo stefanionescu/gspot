@@ -58,7 +58,7 @@ async function readSessionRepository({
     unreadablePaths: string[] | undefined;
     cancelSignal: AbortSignal | undefined;
 }): Promise<Repository> {
-    const listed = listing ?? (await listSessionFiles(cache, { untracked, settings, cancelSignal }));
+    const listed = listing ?? (await listSessionFiles(cache, { untracked, settings, cancelSignal }, GSPOT_INSTALL));
     const selected = new Map(
         listWrittenSelections(settings).map(({ scopePath, configurations }) => [scopePath, configurations]),
     );
@@ -88,15 +88,16 @@ function selectPackageManagers(
 
 /**
 List the files of the repository. A read of the repository parses each Swift file, so a listing with a Swift file
-downloads the Swift grammar.
+downloads the Swift grammar. A failed verification of that grammar names `rerun`, the command that downloads it again.
 */
 export async function listSessionFiles(
     cache: RunCache,
     { untracked, ...session }: Pick<SessionOptions, 'untracked'> & DownloadSession,
+    rerun: string,
 ): Promise<RepositoryListing> {
     const listing = await listRepositoryFiles(cache, untracked);
     if (listing.files.some(({ path }) => path.endsWith(SWIFT_EXTENSION)))
-        await downloadGrammar('swift', session, GSPOT_INSTALL);
+        await downloadGrammar('swift', session, rerun);
     return listing;
 }
 

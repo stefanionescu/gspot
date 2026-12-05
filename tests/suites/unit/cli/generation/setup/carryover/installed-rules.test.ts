@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
-import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { planInit } from '#cli/generation/setup/planner.ts';
+import { GSPOT_SCAN, GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { convertRule } from '#cli/generation/setup/carryover/rules.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -123,7 +123,7 @@ test('scan names each other config of a tool, which the tool does not read besid
         'package.json': '{"private":true,"type":"module"}\n',
         'src/a.js': 'export const a = 1;\n',
     });
-    const reads = await readUserRules(await planInit(sandbox.path, {}));
+    const reads = await readUserRules(await planInit(sandbox.path, {}, GSPOT_SCAN));
     expect(reads).toMatchObject([
         { path: 'eslint.config.mjs', others: ['.eslintrc.yml', '.eslintrc.json'], user: undefined },
     ]);

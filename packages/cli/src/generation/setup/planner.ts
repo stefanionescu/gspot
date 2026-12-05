@@ -88,12 +88,13 @@ async function planSettings(plan: SettingsPlan): Promise<PlannedSettings & Pick<
 }
 
 /**
-Read the repository and work out what init writes, replaces, and leaves. It changes no file.
+Read the repository and work out what init writes, replaces, and leaves. It changes no file. A failed verification of
+the Swift grammar names `rerun`, the command of the caller that downloads it again.
 */
-export async function planInit(root: string, options: InitOptions): Promise<InitPlanning> {
+export async function planInit(root: string, options: InitOptions, rerun: string): Promise<InitPlanning> {
     const cache = createRunCache(root);
     const defaults = { tool_timeout_seconds: rootSettingSchemas.tool_timeout_seconds.parse(undefined) };
-    const listing = await listSessionFiles(cache, { settings: defaults });
+    const listing = await listSessionFiles(cache, { settings: defaults }, rerun);
     const repository = await readRepository(cache, listing, { generatedPaths: [], scopes: [] });
     const proposed = selectProposedConfigurations({ repository, options });
     const repositorySetup = await readRepositorySetup(cache, repository);

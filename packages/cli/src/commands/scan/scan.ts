@@ -60,7 +60,7 @@ async function runScanCommand(root: string, cancelSignal: AbortSignal): Promise<
     if (findText(root, SETTINGS_FILE) !== undefined) throw new GspotError('arguments', SCAN_SETTINGS_MESSAGE);
     using copy = await copyRevision(root, { kind: 'index' }, cancelSignal);
     await prepareScanCopy(root, copy.path, cancelSignal);
-    const planning = await planInit(copy.path, {});
+    const planning = await planInit(copy.path, {}, GSPOT_SCAN);
     if (planning.detection.files.length === 0) throw new GspotError('arguments', SCAN_NO_FILES_MESSAGE);
     const userRules = await readUserRules(planning);
     await writeInitFiles(copy.path, { ...planning, pinPath: undefined });

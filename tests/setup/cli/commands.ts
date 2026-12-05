@@ -7,6 +7,7 @@ import { runProgram } from '#cli/main.ts';
 import { parse } from '@decimalturn/toml-patch';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { readTree } from '#tests/setup/system/files.ts';
+import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import type { RunReport } from '#cli/types/engine/run.ts';
 import { runCommand } from '#tests/setup/system/processes.ts';
@@ -67,7 +68,7 @@ export async function planSandboxInit(
     commandArguments: readonly string[] = [],
 ): Promise<Pick<InitPlanning, 'plan' | 'settingsText'> & { settings: TomlTable }> {
     commitAll(root);
-    const { plan, settingsText } = await planInit(root, parseInitArguments(commandArguments));
+    const { plan, settingsText } = await planInit(root, parseInitArguments(commandArguments), GSPOT_INSTALL);
     return { plan, settingsText, settings: parse(settingsText) as TomlTable };
 }
 
@@ -76,7 +77,7 @@ export async function applySandboxInit(
     commandArguments: readonly string[] = [],
 ): Promise<Pick<InitPlanning, 'plan'> & { report: ApplyReport }> {
     commitAll(root);
-    const initPlan = await planInit(root, parseInitArguments(commandArguments));
+    const initPlan = await planInit(root, parseInitArguments(commandArguments), GSPOT_INSTALL);
     const report = await writeInitFiles(root, initPlan);
     return { plan: initPlan.plan, report };
 }
