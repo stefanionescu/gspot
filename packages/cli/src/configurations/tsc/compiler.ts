@@ -72,7 +72,7 @@ export async function runTsc(
     if (project !== undefined && (project.config.projectReferences ?? []).length > 0) {
         command.push(...TSC_BUILD_COMMAND, project.path);
     } else {
-        command.push(...TSC_PROJECT_COMMAND, writeScopeTsconfig(session, planned.scope, tsbuildinfoFolder));
+        command.push(...TSC_PROJECT_COMMAND, writeScopeTsconfig(session, planned.scope, tsbuildinfoFolder, project));
         addTsbuildinfoFlag(command, project?.config.options, tsbuildinfoFolder, TSCONFIG_TSBUILDINFO);
     }
     command.push(...TSC_UNFORMATTED_OUTPUT);

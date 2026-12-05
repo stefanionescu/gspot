@@ -10,7 +10,6 @@ import type { TypeScriptProject } from '#cli/types/parsers.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { requireTypescript } from '#cli/system/package/typescript.ts';
 import { NESTJS_CONFIGURATION } from '#cli/config/settings/detected.ts';
-import { readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
 import { extractExtension, convertToPosixPath } from '#cli/system/paths.ts';
 
 import {
@@ -23,20 +22,14 @@ import {
     TYPESCRIPT_TSCONFIG_CHECK,
 } from '#cli/config/configurations/shared.ts';
 
-function buildTsconfig(session: Session, scope: Scope, file: string): Record<string, unknown> {
+function buildTsconfig(
+    session: Session,
+    scope: Scope,
+    file: string,
+    authored: TypeScriptProject | undefined,
+): Record<string, unknown> {
     const ts = requireTypescript();
-    const { root, toolsRoot, cache } = session;
-    const ownFiles = listOwnFiles(session.repository.files, session.repository.scopeFolders, scope.path);
-    const scopeFiles = ownFiles.filter(
-        (ownFile) =>
-            ownFile.tags.includes(TYPESCRIPT_TAG) || DECLARATION_EXTENSIONS.includes(extractExtension(ownFile.path)),
-    );
-    const authored = readTsconfigProject(
-        root,
-        scope.path,
-        scopeFiles.map((scopeFile) => scopeFile.path),
-        cache,
-    );
+    const { root, toolsRoot } = session;
     const projectRoots =
         ts.getEffectiveTypeRoots(
             {},
@@ -58,6 +51,11 @@ function buildTsconfig(session: Session, scope: Scope, file: string): Record<str
             },
         };
     }
+    const ownFiles = listOwnFiles(session.repository.files, session.repository.scopeFolders, scope.path);
+    const scopeFiles = ownFiles.filter(
+        (ownFile) =>
+            ownFile.tags.includes(TYPESCRIPT_TAG) || DECLARATION_EXTENSIONS.includes(extractExtension(ownFile.path)),
+    );
     const sources = scopeFiles.filter((scopeFile) => scopeFile.kind === 'source');
     const components = ownFiles.filter((ownFile) => ownFile.kind === 'source' && ownFile.tags.includes('svelte'));
     return {
@@ -115,9 +113,14 @@ Write the tsconfig of a scope below `folder`.
 
 @returns the path of the written file.
 */
-export function writeScopeTsconfig(session: Session, scope: Scope, folder: string): string {
+export function writeScopeTsconfig(
+    session: Session,
+    scope: Scope,
+    folder: string,
+    project: TypeScriptProject | undefined,
+): string {
     const path = join(folder, TSCONFIG_COPY_FOLDER, scope.path, TSCONFIG_FILE);
     mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, JSON.stringify(buildTsconfig(session, scope, path)));
+    writeFileSync(path, JSON.stringify(buildTsconfig(session, scope, path, project)));
     return path;
 }
