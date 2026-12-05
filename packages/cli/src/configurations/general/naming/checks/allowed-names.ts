@@ -27,7 +27,7 @@ async function readSourceNames(session: Session, planned: PlannedCheck): Promise
             const stem = buildFileIdentifier(file.path, language, containers);
             const folders = buildFolderIdentifiers(file.path, language, containers);
             const { identifiers, error } = await parseIdentifiers(
-                file.path,
+                file,
                 readText(session.cache, file.path),
                 language,
                 session,

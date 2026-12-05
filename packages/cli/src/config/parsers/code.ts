@@ -156,6 +156,7 @@ export const SWIFT_WASM_FLAGS = ['--no-wasm-tier-up', '--no-wasm-dynamic-tiering
 export const TAG_GRAMMARS: Readonly<Record<string, (typeof GRAMMAR_NAMES)[number]>> = {
     shell: 'bash',
     python: 'python',
+    node: 'javascript',
 };
 
 // javascript

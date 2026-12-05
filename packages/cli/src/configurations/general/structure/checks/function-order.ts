@@ -128,7 +128,7 @@ file the first top-level `test`, `it`, or `describe` call counts as the first pu
 async function checkFunctionOrder(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const isTestFile = buildPathMatcher(planned.scope.settings.test_files);
     const files = planned.files.flatMap((file) => {
-        const grammars = planned.scope.settings.configurations.map((language) => selectGrammar(file.path, language));
+        const grammars = planned.scope.settings.configurations.map((language) => selectGrammar(file, language));
         const grammar = grammars.find((found) => found !== undefined);
         return grammar === undefined ? [] : [{ path: file.path, grammar }];
     });

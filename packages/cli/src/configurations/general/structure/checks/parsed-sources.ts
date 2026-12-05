@@ -1,11 +1,10 @@
 import type { Session } from '#cli/types/tools.ts';
 import { Query, type Node } from 'web-tree-sitter';
 import type { ParsedLanguage } from '#cli/types/parsers.ts';
-import { SCRIPT_TAG } from '#cli/config/repository/files.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { SOURCE_QUERIES } from '#cli/config/configurations/structure.ts';
 import type { ParsedSource } from '#cli/types/configurations/structure.ts';
-import { visitParsedSources, findGrammarByExtension } from '#cli/parsers/code/grammars.ts';
+import { detectGrammar, visitParsedSources } from '#cli/parsers/code/grammars.ts';
 
 /**
 Parse the source files that a Python, Swift, or Bash configuration of the scope reads, capture the nodes that the
@@ -21,10 +20,7 @@ export async function visitQueriedSources(
     const { configurations } = planned.scope.settings;
     const files = planned.files
         .filter((file) => file.kind === 'source')
-        .map((file) => ({
-            path: file.path,
-            grammar: findGrammarByExtension(file.path) ?? (file.tags.includes(SCRIPT_TAG) ? 'bash' : undefined),
-        }))
+        .map((file) => ({ path: file.path, grammar: detectGrammar(file) }))
         .filter(
             (file): file is { path: string; grammar: ParsedLanguage } =>
                 file.grammar !== undefined &&

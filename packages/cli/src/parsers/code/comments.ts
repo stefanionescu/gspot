@@ -8,7 +8,7 @@ import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { parseSqlFile, listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { parseComponentSources } from '#cli/parsers/code/components.ts';
-import { parseSource, findGrammarByExtension } from '#cli/parsers/code/grammars.ts';
+import { parseSource, detectGrammar } from '#cli/parsers/code/grammars.ts';
 import { getTomlRange, parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
 import { findFunctionBody, readFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 import { blankText, getPosition, replaceRanges } from '#cli/system/text/positions.ts';
@@ -23,7 +23,6 @@ import type {
 } from '#cli/types/parsers.ts';
 import {
     MDX_ESM,
-    TAG_GRAMMARS,
     COMMENT_NODES,
     ASTRO_EXTENSION,
     HTML_COMMENT_END,
@@ -256,11 +255,9 @@ export async function parseComments(
     tags: readonly string[],
     cache?: ParseCache,
 ): Promise<SourceComment[]> {
-    const lowerPath = path.toLowerCase();
-    if (DECLARATION_EXTENSIONS.includes(extractExtension(lowerPath)))
+    if (DECLARATION_EXTENSIONS.includes(extractExtension(path.toLowerCase())))
         return parseGrammarComments('typescript', text, { cache });
-    const grammar =
-        findGrammarByExtension(lowerPath) ?? Object.entries(TAG_GRAMMARS).find(([tag]) => tags.includes(tag))?.[1];
+    const grammar = detectGrammar({ path, tags });
     if (grammar !== undefined) return parseGrammarComments(grammar, text, { cache });
     const parser = COMMENT_PARSERS.get(extractExtension(path));
     return parser === undefined ? [] : dropOverlappingComments(await parser(text, path, cache));

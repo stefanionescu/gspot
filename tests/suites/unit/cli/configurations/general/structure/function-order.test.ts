@@ -4,6 +4,7 @@ import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { createSandbox } from '#tests/setup/sandboxes/create.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { UPPERCASE_PYTHON_FILE } from '#tests/config/configurations/general/structure/code.ts';
 
 test.each([
     {
@@ -135,6 +136,17 @@ def __getattr__(name):
             rule: 'private-below-public',
             message: expect.stringMatching(/\b_parse_row\b.+\bload_rows\b/u) as string,
         },
+    ]);
+});
+
+test('a private Python function below a public one is reported in a file with an upper-case extension', async () => {
+    await using sandbox = await createGitSandbox({
+        ...UPPERCASE_PYTHON_FILE.files,
+        'gspot.toml': buildSandboxSettings(['python'], { level: 'all' }),
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'structure/function-order');
+    expect(findings.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual([
+        ...UPPERCASE_PYTHON_FILE.findings,
     ]);
 });
 

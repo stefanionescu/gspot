@@ -22,6 +22,20 @@ export const SWIFT_BLOCKS_FIXED = `func report(_ value: Int) {
 print(1)
 `;
 
+// function order
+export const UPPERCASE_PYTHON_FILE = {
+    files: {
+        'MAIN.PY': `def load_rows(text):
+    return [_split_row(line) for line in text.splitlines()]
+
+
+def _split_row(line):
+    return line.split(",")
+`,
+    },
+    findings: [{ file: 'MAIN.PY', line: 5, rule: 'private-below-public' }],
+} as const;
+
 // trivial functions
 export const ACCESSOR_DECLARATIONS = `class A {
     init() {}

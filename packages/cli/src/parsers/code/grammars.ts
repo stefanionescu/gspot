@@ -1,5 +1,5 @@
+import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
-import { join, posix } from 'node:path';
 import { setFlagsFromString } from 'node:v8';
 import { remember } from '#cli/system/cache.ts';
 import { setImmediate } from 'node:timers/promises';
@@ -8,12 +8,12 @@ import { extractExtension } from '#cli/system/paths.ts';
 import { blankText } from '#cli/system/text/positions.ts';
 import { readCacheFolder } from '#cli/system/environment.ts';
 import { Parser, Language, type Tree } from 'web-tree-sitter';
-import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
 import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
 import type { ParseCache, SourceTree, GrammarName, ParserGrammars, GrammarSourceFiles } from '#cli/types/parsers.ts';
 
 import {
     HTML_COMMENT,
+    TAG_GRAMMARS,
     GRAMMARS_FOLDER,
     SWIFT_WASM_FLAGS,
     GRAMMAR_EXTENSIONS,
@@ -78,12 +78,15 @@ export function buildGrammarPath(grammar: GrammarName): string {
     return join(readCacheFolder(), GRAMMARS_FOLDER, `${grammar}${GRAMMAR_FILE_EXTENSION}`);
 }
 
-export function findGrammarByExtension(path: string): GrammarName | undefined {
-    if (DECLARATION_EXTENSIONS.includes(extractExtension(path))) return undefined;
-    const extension = posix.extname(path);
-    if (extension === '') return undefined;
-    return Object.entries(GRAMMAR_EXTENSIONS).find(([, extensions]) => extensions.includes(extension))?.[0] as
-        GrammarName | undefined;
+/**
+Detect the grammar of a file from its extension, in any letter case, and else from its tags, so that a script without an
+extension takes the grammar of its shebang. The extension of a declaration file, such as `.d.ts`, names no grammar.
+*/
+export function detectGrammar(file: { path: string; tags: readonly string[] }): GrammarName | undefined {
+    const extension = extractExtension(file.path);
+    const grammar = Object.entries(GRAMMAR_EXTENSIONS).find(([, extensions]) => extensions.includes(extension))?.[0];
+    if (grammar !== undefined) return grammar as GrammarName;
+    return Object.entries(TAG_GRAMMARS).find(([tag]) => file.tags.includes(tag))?.[1];
 }
 
 /**

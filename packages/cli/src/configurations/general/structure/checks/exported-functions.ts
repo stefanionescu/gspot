@@ -68,7 +68,7 @@ function listScriptFiles(
     planned: PlannedCheck,
 ): Array<{ path: string; grammar: GrammarName }> {
     return files.flatMap((file) => {
-        const grammars = planned.scope.settings.configurations.map((language) => selectGrammar(file.path, language));
+        const grammars = planned.scope.settings.configurations.map((language) => selectGrammar(file, language));
         const grammar = grammars.find((found) => found !== undefined && SCRIPT_GRAMMARS.has(found));
         return grammar === undefined ? [] : [{ path: file.path, grammar }];
     });

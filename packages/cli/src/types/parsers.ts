@@ -140,7 +140,9 @@ export type LocatedImport = { module: string; path: string; node: Node };
 
 export type PythonSearch = { files: ReadonlySet<string>; roots: string[]; externals: ReadonlySet<string> };
 
-export type SourceFiles = Required<ParseCache> & { files: Array<{ path: string; kind: string }> };
+export type SourceFiles = Required<ParseCache> & {
+    files: Array<{ path: string; kind: string; tags: readonly string[] }>;
+};
 
 export type SqlToken = {
     start: number;

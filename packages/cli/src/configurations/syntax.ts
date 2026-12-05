@@ -1,9 +1,9 @@
-import { posix } from 'node:path';
 import { GspotError } from '#cli/system/errors.ts';
+import type { TrackedFile } from '#cli/types/repository.ts';
 import type { RuleExplanations } from '#cli/types/tools.ts';
 import type { CheckFinding } from '#cli/types/engine/run.ts';
+import { detectGrammar } from '#cli/parsers/code/grammars.ts';
 import type { Parsed, GrammarName } from '#cli/types/parsers.ts';
-import { findGrammarByExtension } from '#cli/parsers/code/grammars.ts';
 import { SYNTAX_RULE, GRAMMAR_CONFIGURATIONS } from '#cli/config/configurations/shared.ts';
 
 export function buildSyntaxFinding(
@@ -30,10 +30,9 @@ export function parseCheckedFile<Value>(path: string, parse: () => Value): Parse
     }
 }
 
-export function selectGrammar(path: string, language: string): GrammarName | undefined {
+export function selectGrammar(file: Pick<TrackedFile, 'path' | 'tags'>, language: string): GrammarName | undefined {
     if (!GRAMMAR_CONFIGURATIONS.has(language)) return undefined;
-    if (language === 'bash' && posix.extname(path) === '') return 'bash';
-    const found = findGrammarByExtension(path);
+    const found = detectGrammar(file);
     return found === language || (language === 'typescript' && found === 'tsx') ? found : undefined;
 }
 

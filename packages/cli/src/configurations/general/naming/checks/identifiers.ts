@@ -16,7 +16,7 @@ async function checkIdentifiers(session: Session, planned: PlannedCheck): Promis
     const findings: CheckFinding[] = [];
     for (const { file, language } of listNamedFiles(planned)) {
         const text = readText(session.cache, file.path);
-        const { identifiers, error } = await parseIdentifiers(file.path, text, language, session);
+        const { identifiers, error } = await parseIdentifiers(file, text, language, session);
         if (error !== undefined) {
             const isSql = language === 'sql';
             if (!isSql || POSTGRES_PARSER_DIALECTS.has(getTable(planned.scope.settings, 'sql').dialect))

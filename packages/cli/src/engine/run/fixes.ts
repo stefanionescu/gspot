@@ -9,15 +9,16 @@ import { createCopy } from '#cli/engine/copies/files.ts';
 import { findCommandTool } from '#cli/manifests/tools.ts';
 import { readContents } from '#cli/system/files/reads.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
+import type { TrackedFile } from '#cli/types/repository.ts';
 import { findToolPath } from '#cli/tools/programs/inspect.ts';
 import { runToolProcess } from '#cli/engine/run/tool-runs/tool.ts';
 import { listCopyFiles } from '#cli/engine/run/tool-runs/configs.ts';
 import { isReportedCrash } from '#cli/engine/run/tool-runs/failures.ts';
 import { FIX_ROUNDS, FIX_CANCELED_MESSAGE } from '#cli/config/engine.ts';
 import { listConflictedPaths } from '#cli/repository/files/conflicts.ts';
+import { parseSource, detectGrammar } from '#cli/parsers/code/grammars.ts';
 import type { PlannedCheck, FixerPlannedCheck } from '#cli/types/engine/plan.ts';
 import type { PathBytes, SpawnResult, FileContents } from '#cli/types/system.ts';
-import { parseSource, findGrammarByExtension } from '#cli/parsers/code/grammars.ts';
 import { buildCommandLaunch, selectCommandFolder } from '#cli/engine/run/tool-runs/check.ts';
 
 import type {
@@ -189,11 +190,11 @@ async function runFixerRounds(session: CheckSession, checks: FixerPlannedCheck[]
     return { results: results.values().toArray(), before: firstBefore ?? after, after };
 }
 
-async function isBrokenByFix(path: string, before: PathBytes, after: PathBytes): Promise<boolean> {
-    const grammar = findGrammarByExtension(path);
+async function isBrokenByFix(file: TrackedFile, before: PathBytes, after: PathBytes): Promise<boolean> {
+    const grammar = detectGrammar(file);
     if (grammar === undefined) return false;
-    const previous = before.get(path);
-    const fixed = after.get(path);
+    const previous = before.get(file.path);
+    const fixed = after.get(file.path);
     if (previous === undefined || fixed === undefined) return false;
     using previousTree = await parseSource(grammar, previous.toString('utf8'));
     if (previousTree.rootNode.hasError) return false;
@@ -201,9 +202,9 @@ async function isBrokenByFix(path: string, before: PathBytes, after: PathBytes):
     return fixedTree.rootNode.hasError;
 }
 
-async function listBrokenFiles(changed: string[], before: PathBytes, after: PathBytes): Promise<string[]> {
-    const broken = await Promise.all(changed.map((path) => isBrokenByFix(path, before, after)));
-    return changed.filter((_, index) => broken[index] === true);
+async function listBrokenFiles(changed: TrackedFile[], before: PathBytes, after: PathBytes): Promise<string[]> {
+    const broken = await Promise.all(changed.map((file) => isBrokenByFix(file, before, after)));
+    return changed.filter((_, index) => broken[index] === true).map(({ path }) => path);
 }
 
 function restoreBrokenFiles(root: string, broken: string[], rounds: FixRounds): void {
@@ -250,7 +251,9 @@ export async function runFixers(
     const rounds = await runFixerRounds(session, checks, paths);
     const { before, after, results } = rounds;
     const changed = listChangedPaths(before, after);
-    const broken = await listBrokenFiles(changed, before, after);
+    const tracked = new Map(session.repository.files.map((file) => [file.path, file]));
+    const changedFiles = changed.flatMap((path) => tracked.get(path) ?? []);
+    const broken = await listBrokenFiles(changedFiles, before, after);
     restoreBrokenFiles(session.root, broken, rounds);
     return {
         results: [...written, ...results],

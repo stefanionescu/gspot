@@ -13,6 +13,7 @@ import {
     PYTHON_TYPE_SOURCE,
     TEST_FILE_FINDINGS,
     REACT_COMPONENT_SOURCE,
+    NODE_SCRIPT_IDENTIFIERS,
 } from '#tests/config/configurations/general/naming/source-names.ts';
 
 async function listIdentifierFindings(root: string) {
@@ -99,6 +100,19 @@ test('the naming.typescript settings cover JavaScript files', async () => {
 
     expect(failed.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual([
         { file: 'source.js', line: 1, rule: 'words' },
+    ]);
+});
+
+test('a banned word in an extensionless Node script is reported', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['javascript', 'naming'], { level: 'all' }),
+        ...NODE_SCRIPT_IDENTIFIERS.files,
+    });
+
+    const failed = await runSandboxCheck(sandbox.path, 'naming/identifiers');
+
+    expect(failed.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual([
+        ...NODE_SCRIPT_IDENTIFIERS.findings,
     ]);
 });
 

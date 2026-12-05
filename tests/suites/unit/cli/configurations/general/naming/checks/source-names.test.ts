@@ -14,7 +14,7 @@ import {
 
 async function listIdentifiers(file: string, source: string, language: string): Promise<Identifier[]> {
     using resources = createRunResources();
-    const { identifiers } = await parseIdentifiers(file, source, language, {
+    const { identifiers } = await parseIdentifiers({ path: file, tags: [] }, source, language, {
         cache: createRunCache(process.cwd()),
         resources,
     });

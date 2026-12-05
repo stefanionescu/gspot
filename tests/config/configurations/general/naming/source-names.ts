@@ -1,4 +1,8 @@
 // naming identifiers
+export const NODE_SCRIPT_IDENTIFIERS = {
+    files: { 'bin/report': '#!/usr/bin/env node\nconst userHelper = 1;\n' },
+    findings: [{ file: 'bin/report', line: 2, rule: 'banned-word' }],
+} as const;
 export const PYTHON_TYPE_SOURCE = [
     'from typing import Literal, Optional, TypeAlias',
     'Mode = Literal["read", "write"]',

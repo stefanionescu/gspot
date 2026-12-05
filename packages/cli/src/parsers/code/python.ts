@@ -2,7 +2,7 @@ import { posix } from 'node:path';
 import type { Node } from 'web-tree-sitter';
 import { remember } from '#cli/system/cache.ts';
 import { readText } from '#cli/system/files/reads.ts';
-import { parseSource } from '#cli/parsers/code/grammars.ts';
+import { parseSource, detectGrammar } from '#cli/parsers/code/grammars.ts';
 
 import type {
     ParseCache,
@@ -15,7 +15,6 @@ import type {
 } from '#cli/types/parsers.ts';
 import {
     RELATIVE_IMPORT,
-    PYTHON_EXTENSION,
     DOCSTRING_PREFIXES,
     PYTHON_FROM_STATEMENT,
     PYTHON_FUNCTION_NODES,
@@ -120,7 +119,7 @@ export function readPythonFiles(sources: SourceFiles): Promise<PythonFiles> {
     return remember(sources.cache, PYTHON_FILES, JSON.stringify(sources.files.map((file) => file.path)), async () => {
         const modules: PythonModule[] = [];
         for (const file of sources.files) {
-            if (file.kind !== 'source' || !file.path.endsWith(PYTHON_EXTENSION)) continue;
+            if (file.kind !== 'source' || detectGrammar(file) !== 'python') continue;
             const module = await parsePythonModule(file.path, readText(sources.cache, file.path), sources);
             sources.resources.push(module.tree);
             modules.push(module);

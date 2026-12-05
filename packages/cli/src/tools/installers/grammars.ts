@@ -8,8 +8,8 @@ import { replaceBoundedFile } from '#cli/system/files/bounded.ts';
 import { listSelectedConfigurations } from '#cli/settings/scopes.ts';
 import type { ToolInstall, DownloadSession } from '#cli/types/tools.ts';
 import { downloadArchive } from '#cli/tools/installers/network/downloads.ts';
-import { buildGrammarPath, findGrammarByExtension } from '#cli/parsers/code/grammars.ts';
-import { TAG_GRAMMARS, GRAMMAR_NAMES, COMPONENT_GRAMMARS, COMPONENT_EXTENSION } from '#cli/config/parsers/code.ts';
+import { detectGrammar, buildGrammarPath } from '#cli/parsers/code/grammars.ts';
+import { GRAMMAR_NAMES, COMPONENT_GRAMMARS, COMPONENT_EXTENSION } from '#cli/config/parsers/code.ts';
 
 import {
     GRAMMAR_RELEASES,
@@ -23,8 +23,7 @@ function listRepositoryGrammars(install: ToolInstall): GrammarName[] {
     const names = new Set<string | undefined>([
         ...listSelectedConfigurations(scopes).flatMap(({ name }) => CONFIGURATION_GRAMMARS[name] ?? []),
         ...repository.files.flatMap((file) => [
-            findGrammarByExtension(file.path),
-            ...file.tags.map((tag) => TAG_GRAMMARS[tag]),
+            detectGrammar(file),
             ...(COMPONENT_EXTENSION.test(file.path) ? Object.values(COMPONENT_GRAMMARS) : []),
         ]),
     ]);
