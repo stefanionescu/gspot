@@ -39,12 +39,6 @@ import {
 } from '../config/assertions/styles.ts';
 
 const styleCache = new WeakMap<TSESLint.SourceCode, AssertionStyles>();
-const chaiAssertChecks = new Map<string, AssertionChecks>(
-    CHAI_ASSERT_CHECKS.map(([name, checks]) => [name, { style: 'chai-assert', ...checks }]),
-);
-const nodeAssertChecks = new Map<string, AssertionChecks>(
-    NODE_ASSERT_CHECKS.map(([name, checks]) => [name, { style: 'node-assert', ...checks }]),
-);
 
 function readAssertionStyles(context: FileContext): AssertionStyles {
     const cached = styleCache.get(context.sourceCode);
@@ -153,8 +147,8 @@ function getCheckedCall(
 
 function getAssertChecks(name: string, styles: AssertionStyles): AssertionChecks | undefined {
     const method = ASSERT_FUNCTION.test(name) ? 'assert' : name.slice(name.lastIndexOf('.') + 1);
-    const chai = styles.chai && CHAI_ASSERTION.test(name) ? chaiAssertChecks.get(method) : undefined;
-    const nodeAssert = styles.nodeAssert && NODE_ASSERTION.test(name) ? nodeAssertChecks.get(method) : undefined;
+    const chai = styles.chai && CHAI_ASSERTION.test(name) ? CHAI_ASSERT_CHECKS.get(method) : undefined;
+    const nodeAssert = styles.nodeAssert && NODE_ASSERTION.test(name) ? NODE_ASSERT_CHECKS.get(method) : undefined;
     return chai ?? nodeAssert;
 }
 

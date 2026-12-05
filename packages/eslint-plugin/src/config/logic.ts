@@ -1,7 +1,6 @@
 // comparison operators
 export const EQUALITY_OPERATORS = new Set(['==', '===', '!=', '!==']);
 export const COMPARISON_OPERATORS = new Set([...EQUALITY_OPERATORS, '<', '<=', '>', '>=']);
-export const INEQUALITY_OPERATORS = new Set(['!=', '!==']);
 
 // no-bitwise-in-condition rule
 export const BITWISE_JOINS = new Set(['&', '|']);

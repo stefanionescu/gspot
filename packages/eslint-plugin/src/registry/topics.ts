@@ -1,4 +1,4 @@
-import { LANGUAGE_TOPICS } from './language.ts';
+import { LANGUAGE_TOPICS } from './language-topics.ts';
 import { weakSsl } from '../rules/networks/weak-ssl.ts';
 import { noVueMixins } from '../rules/vue/no-vue-mixins.ts';
 import { noCodeEval } from '../rules/security/no-code-eval.ts';
@@ -109,7 +109,7 @@ import { noMismatchedAssertionTypes } from '../rules/assertions/no-mismatched-as
 
 /**
 Every rule topic. Each key names the folder of `rules/` that holds its rules. The language topics sit in
-`language.ts`, because one file with every import passes the file length limit.
+`language-topics.ts`, because one file with every import passes the file length limit.
 */
 export const TOPICS = {
     ...LANGUAGE_TOPICS,

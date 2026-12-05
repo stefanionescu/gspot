@@ -1,6 +1,7 @@
 import { createRule } from '../../rule.ts';
+import { EQUALITY_OPERATORS } from '../../config/logic.ts';
+import { INEQUALITY_OPERATORS } from '../../config/plugin.ts';
 import { listCounterUpdates } from '../../language/syntax.ts';
-import { EQUALITY_OPERATORS, INEQUALITY_OPERATORS } from '../../config/logic.ts';
 import { STEP_OPERATORS, INCREMENT_OPERATORS } from '../../config/control-flow.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 

@@ -250,6 +250,7 @@ export const NATIVE_REPLACEMENTS = new Map([
     ],
     ['values', { alternative: 'Object.values()', year: 2017, reason: 'the library treats nullish values differently' }],
 ]);
+export const METHOD_NAMES = new Map(NATIVE_REPLACEMENTS.keys().map((method) => [method.toLowerCase(), method]));
 export const PATTERN_TEXT = /^(?:\/|(?:new\s+)?RegExp\()/u;
 export const SEARCH_METHODS = new Set(['contains', 'includes']);
 export const SHORTHAND_ITERATEES = new Set<string>([

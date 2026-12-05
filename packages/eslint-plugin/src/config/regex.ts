@@ -26,6 +26,7 @@ export const ENDING_PAIR = 2;
 // no-stateful-regex rule
 export const DISTINCT_SUBJECTS = 2;
 export const EMPTY_STRING_TEXTS: ReadonlySet<string> = new Set(["''", '""']);
+export const LOOP_STATEMENTS: ReadonlySet<string> = new Set(['WhileStatement', 'DoWhileStatement']);
 export const STATEFUL_REGEX_METHODS: ReadonlySet<string | null> = new Set(['exec', 'test']);
 
 // no-string-regex-pattern rule

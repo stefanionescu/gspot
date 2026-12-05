@@ -1,3 +1,4 @@
+import type { REEXPORT_MODES } from '../config/structure.ts';
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
 
 export type ImportBoundariesOptions = [
@@ -16,7 +17,7 @@ export type RestrictedSyntaxOptions = ReadonlyArray<{
 }>;
 
 export type TrivialFilesOptions = [
-    { reexports: 'none' | 'index-only'; indexExports: number; forwardingFiles: readonly string[] },
+    { reexports: (typeof REEXPORT_MODES)[number]; indexExports: number; forwardingFiles: readonly string[] },
 ];
 
 export type TrivialFilesContext = Readonly<

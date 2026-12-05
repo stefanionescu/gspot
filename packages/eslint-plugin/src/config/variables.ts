@@ -1,3 +1,4 @@
+import { LOOP_STATEMENTS } from './regex.ts';
 import type { JSONSchema4 } from '@typescript-eslint/utils/json-schema';
 
 // no-globals-shadowing rule
@@ -108,6 +109,14 @@ export const MAGIC_NUMBER_OPTIONS_SCHEMA = {
 } satisfies JSONSchema4;
 export const TABLE_CONSTRUCTORS: ReadonlySet<string> = new Set(['Map', 'Set']);
 export const UPSTREAM_RULE = 'no-magic-numbers';
+
+// no-redundant-assignment rule
+export const LOOP_BODY_PARENTS: ReadonlySet<string> = new Set([
+    ...LOOP_STATEMENTS,
+    'ForStatement',
+    'ForInStatement',
+    'ForOfStatement',
+]);
 
 // no-transposed-assignment rule
 export const TRANSPOSED_UNARY_OPERATORS = new Set(['+', '-', '!']);

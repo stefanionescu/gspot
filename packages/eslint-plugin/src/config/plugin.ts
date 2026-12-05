@@ -1,9 +1,16 @@
+// booleans
+export const BOOLEAN_TEXTS: ReadonlySet<string> = new Set(['true', 'false']);
+
+// comparison operators
+export const INEQUALITY_OPERATORS = new Set(['!=', '!==']);
+
 // file paths
 export const DRIVE_LETTER = /^[a-z]:/u;
 export const TRAILING_SLASH = /\/$/u;
 
 // global names
 export const UNDEFINED_NAME = 'undefined';
+export const VOLATILE_CALLS = new Set(['Date.now', 'Math.random', 'performance.now']);
 
 // module specifiers
 export const MODULE_SEPARATOR = '.';
@@ -28,13 +35,6 @@ export const FUNCTION_NODES = new Set(['FunctionDeclaration', 'FunctionExpressio
 export const IMPORT_EQUALS_SELECTOR = 'TSExternalModuleReference';
 export const IMPORT_SELECTOR =
     'ImportDeclaration, ExportAllDeclaration, ExportNamedDeclaration, ImportExpression, TSImportType';
-export const LOOP_STATEMENTS: ReadonlySet<string> = new Set(['WhileStatement', 'DoWhileStatement']);
-export const LOOP_BODY_PARENTS: ReadonlySet<string> = new Set([
-    ...LOOP_STATEMENTS,
-    'ForStatement',
-    'ForInStatement',
-    'ForOfStatement',
-]);
 export const MODULE_DECLARATION_NODES = [
     'ImportDeclaration',
     'ExportAllDeclaration',
@@ -56,6 +56,9 @@ export const TYPE_ASSERTION_NODES = [
     'TSInstantiationExpression',
 ] as const;
 export const UNWRAPPABLE_NODES = ['ChainExpression', ...TYPE_ASSERTION_NODES] as const;
+
+// type names
+export const UNTYPED_TYPES: ReadonlySet<string> = new Set(['any', 'unknown']);
 
 // version ranges
 export const UNBOUNDED_VERSIONS = new Set(['', '*', 'x', 'X', 'latest']);

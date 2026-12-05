@@ -13,9 +13,6 @@ export const TIMER_WORDS: ReadonlyMap<string | undefined, Record<string, string>
     ['throttle', { kind: 'throttled', purpose: 'throttling' }],
 ]);
 
-// no-generated-keys rule
-export const GENERATED_KEY_CALLS = new Set(['Math.random', 'Date.now']);
-
 // no-leaked-jsx-number rule
 export const LEAKING_TYPES = new Set(['number']);
 export const NATIVE_LEAKING_TYPES = new Set(['number', 'string']);

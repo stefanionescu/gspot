@@ -1,11 +1,12 @@
 import { createRule } from '../../rule.ts';
+import { UNTYPED_TYPES } from '../../config/plugin.ts';
 import type { TypeReader } from '../../types/plugin.ts';
 import { getModuleName } from '../../language/modules.ts';
 import type { ThrowAssertion } from '../../types/assertions.ts';
 import { getTypes, isThenable } from '../../language/checker.ts';
 import { getEnclosingTestCall } from '../../libraries/testing.ts';
+import { THROW_EXPECTS } from '../../config/assertions/matchers.ts';
 import { findEnclosingFunction } from '../../language/functions.ts';
-import { THROW_EXPECTS, UNCERTAIN_TYPES } from '../../config/assertions/matchers.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 function getThrowExpect(
@@ -45,7 +46,7 @@ function isNonCallable(types: TypeReader, node: TSESTree.Node): boolean {
         (member) =>
             member.getCallSignatures().length === 0 &&
             types.checker.getBaseConstraintOfType(member) === undefined &&
-            !UNCERTAIN_TYPES.has(types.checker.typeToString(member)) &&
+            !UNTYPED_TYPES.has(types.checker.typeToString(member)) &&
             !member.isTypeParameter(),
     );
 }

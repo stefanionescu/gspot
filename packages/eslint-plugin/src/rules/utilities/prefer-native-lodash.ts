@@ -9,6 +9,7 @@ import type { LibraryCall, NativeMessageId, NativeReplacement } from '../../type
 
 import {
     PATTERN_TEXT,
+    METHOD_NAMES,
     LIBRARY_NAMES,
     SEARCH_METHODS,
     STRING_INCLUDES,
@@ -16,8 +17,6 @@ import {
     NATIVE_REPLACEMENTS,
     SHORTHAND_ITERATEES,
 } from '../../config/utilities.ts';
-
-const methodNames = new Map(NATIVE_REPLACEMENTS.keys().map((method) => [method.toLowerCase(), method]));
 
 function isDirectMember(callee: TSESTree.Node): boolean {
     const member = callee.type === AST_NODE_TYPES.MemberExpression ? callee : undefined;
@@ -29,7 +28,7 @@ function getLibraryCall(node: TSESTree.CallExpression, source: TSESLint.SourceCo
     const name = getQualifiedName(node.callee, source) ?? '';
     const separator = name.indexOf('.');
     const library = LIBRARY_NAMES.get(name.slice(0, separator));
-    const method = methodNames.get(name.slice(separator + 1).toLowerCase());
+    const method = METHOD_NAMES.get(name.slice(separator + 1).toLowerCase());
     const isDirect = method !== undefined && library !== undefined && isDirectMember(node.callee);
     return isDirect ? { method, library } : undefined;
 }

@@ -71,7 +71,6 @@ export const ON_MESSAGE_SELECTOR =
 export const ORIGIN_MEMBER = 'origin';
 export const POST_MESSAGE_SELECTOR =
     'CallExpression:matches([callee.name="postMessage"], [callee.property.name="postMessage"]):matches([arguments.length=2], [arguments.length=3])';
-export const UNTYPED_TYPES: ReadonlySet<string> = new Set(['any', 'unknown']);
 export const WINDOW_MEMBERS = ['postMessage', 'frames'] as const;
 export const WINDOW_RECEIVERS: ReadonlySet<string> = new Set(['window', 'globalThis']);
 export const WINDOW_TOKEN = /window/iu;

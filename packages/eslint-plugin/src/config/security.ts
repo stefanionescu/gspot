@@ -1,14 +1,13 @@
 // disabled-auto-escaping rule
-export const ESCAPING_CALLS: Readonly<Record<string, { argument: number; property: string; value: boolean }>> = {
+export const ESCAPING_CALLS = {
     'handlebars.compile': { argument: 1, property: 'noEscape', value: true },
     'marked.setOptions': { argument: 0, property: 'sanitize', value: false },
     'markdown-it': { argument: 0, property: 'html', value: true },
     'swig.setDefaults': { argument: 0, property: 'autoescape', value: false },
-};
-export const ESCAPING_CONSTRUCTIONS: Readonly<Record<string, { argument: number; property: string; value: boolean }>> =
-    {
-        'kramed.Renderer': { argument: 0, property: 'sanitize', value: false },
-    };
+} as const;
+export const ESCAPING_CONSTRUCTIONS = {
+    'kramed.Renderer': { argument: 0, property: 'sanitize', value: false },
+} as const;
 export const MUSTACHE_ESCAPE = 'mustache.escape';
 export const MUSTACHE_GLOBAL = 'Mustache';
 

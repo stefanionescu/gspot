@@ -26,7 +26,6 @@ export const GUARD_TESTS = new Map([
     ['ConditionalExpression', 'test'],
     ['LogicalExpression', 'left'],
 ]);
-export const VOLATILE_CALLS = new Set(['Date.now', 'Math.random', 'performance.now']);
 export const VUE_DEFINE_COMPONENT = 'vue.defineComponent';
 export const VUE_ON_UPDATED = 'vue.onUpdated';
 export const VUE_OPTION_PROPERTIES =

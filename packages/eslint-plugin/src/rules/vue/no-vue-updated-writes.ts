@@ -1,8 +1,8 @@
 import { createRule } from '../../rule.ts';
 import { listBodyNodes } from '../../language/syntax.ts';
 import { getModuleName } from '../../language/modules.ts';
-import { TERMINATING_STATEMENTS } from '../../config/plugin.ts';
 import { getExpressionValue } from '../../language/expressions.ts';
+import { VOLATILE_CALLS, TERMINATING_STATEMENTS } from '../../config/plugin.ts';
 import { findFunction, listFunctionAncestors } from '../../language/functions.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
@@ -10,7 +10,6 @@ import {
     VUE_REF,
     GUARD_TESTS,
     VUE_REACTIVE,
-    VOLATILE_CALLS,
     VUE_ON_UPDATED,
     VUE_DEFINE_COMPONENT,
     VUE_OPTION_PROPERTIES,

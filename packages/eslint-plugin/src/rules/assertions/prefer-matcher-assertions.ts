@@ -5,14 +5,13 @@ import { requiresVersion } from '../../language/versions.ts';
 import { readPackageFacts } from '../../language/packages.ts';
 import { readAssertion } from '../../libraries/assertions.ts';
 import { getExpressionValue } from '../../language/expressions.ts';
-import { NUMERIC_SIGNS, NUMERIC_VALUE_TYPES } from '../../config/plugin.ts';
 import type { MatcherSuggestion, ComparisonAssertion } from '../../types/assertions.ts';
+import { BOOLEAN_TEXTS, NUMERIC_SIGNS, NUMERIC_VALUE_TYPES } from '../../config/plugin.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 import {
     VALUE_KINDS,
     NUMERIC_NAME,
-    BOOLEAN_KINDS,
     NULLISH_KINDS,
     OPERAND_KINDS,
     TEXT_RECEIVER,
@@ -99,7 +98,7 @@ function getSuggestion(assertion: ComparisonAssertion, source: TSESLint.SourceCo
     if (VALUE_KINDS.has(kind)) return { kind, received, negated };
     if (received.type === AST_NODE_TYPES.MemberExpression && getOperand(received, source) === 'length')
         return { kind: 'length', received: received.object, expected, negated };
-    if (!BOOLEAN_KINDS.has(kind)) return undefined;
+    if (!BOOLEAN_TEXTS.has(kind)) return undefined;
     const isPositive = (kind === 'true') !== negated;
     return received.type === AST_NODE_TYPES.BinaryExpression
         ? getBinarySuggestion(received, { isPositive, source })
@@ -183,7 +182,7 @@ function getLocatorMatcher(
 ): string | undefined {
     const operand = getOperand(assertion.expected, source);
     const isFalsy = (operand === 'true') === assertion.negated;
-    const state = BOOLEAN_KINDS.has(operand) ? LOCATOR_STATES.get(name)?.[Number(isFalsy)] : undefined;
+    const state = BOOLEAN_TEXTS.has(operand) ? LOCATOR_STATES.get(name)?.[Number(isFalsy)] : undefined;
     if (state !== undefined) return `${state}()`;
     const value = LOCATOR_VALUES.get(name);
     const negation = assertion.negated ? 'not.' : '';

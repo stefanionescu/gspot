@@ -1,8 +1,9 @@
 import { createRule } from '../../rule.ts';
 import { getTypes } from '../../language/checker.ts';
 import { EMPTY_TYPE_NAMES } from '../../config/types.ts';
+import type { CheckedSignature } from '../../types/functions.ts';
+import type { TypeReader, CheckedType, FunctionNode } from '../../types/plugin.ts';
 import { type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
-import type { TypeReader, CheckedType, FunctionNode, CheckedSignature } from '../../types/plugin.ts';
 
 import {
     ANY_TYPE,

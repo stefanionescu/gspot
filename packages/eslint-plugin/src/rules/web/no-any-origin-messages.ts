@@ -1,5 +1,6 @@
 import { createRule } from '../../rule.ts';
 import { getTypes } from '../../language/checker.ts';
+import { UNTYPED_TYPES } from '../../config/plugin.ts';
 import { findFunction } from '../../language/functions.ts';
 import { getExpressionValue } from '../../language/expressions.ts';
 import { findAssignedVariable } from '../../language/variables.ts';
@@ -10,7 +11,6 @@ import {
     WINDOW_TOKEN,
     MESSAGE_EVENT,
     ORIGIN_MEMBER,
-    UNTYPED_TYPES,
     WINDOW_MEMBERS,
     DOM_LIBRARY_FILE,
     WINDOW_RECEIVERS,

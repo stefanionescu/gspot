@@ -6,5 +6,6 @@ buildRuleTester().run('no-generated-keys', noGeneratedKeys, {
     invalid: [
         { code: '<Row key={Math.random()} />', errors: [{ messageId: 'generated', column: 11 }] },
         { code: '<Row key={`row-${Date.now()}`} />', errors: [{ messageId: 'generated' }] },
+        { code: '<Row key={performance.now()} />', errors: [{ messageId: 'generated', column: 11 }] },
     ],
 });

@@ -1,5 +1,5 @@
 import { createRule } from '../../rule.ts';
-import { LOOP_BODY_PARENTS } from '../../config/plugin.ts';
+import { LOOP_BODY_PARENTS } from '../../config/variables.ts';
 import { listFunctionAncestors } from '../../language/functions.ts';
 import { ASTUtils, TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 import type { PathFrame, ValueState, SegmentFlow, AssignedValues, AssignmentFrame } from '../../types/variables.ts';

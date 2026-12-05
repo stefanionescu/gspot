@@ -1,26 +1,26 @@
 // assertion libraries
 export const ASSERT_FUNCTION = /^(?:chai\.|node:)?assert(?:\/strict)?$/u;
 export const CHAI_ASSERTION = /^(?:chai\.)?assert(?:\.|$)/u;
-export const CHAI_ASSERT_CHECKS = [
-    ['assert', { predicate: 'truthy', negated: false }],
-    ['ok', { predicate: 'truthy', negated: false }],
-    ['isOk', { predicate: 'truthy', negated: false }],
-    ['isNotOk', { predicate: 'truthy', negated: true }],
-    ['isTrue', { predicate: 'true', negated: false }],
-    ['isFalse', { predicate: 'false', negated: false }],
-    ['isNull', { predicate: 'null', negated: false }],
-    ['isNotNull', { predicate: 'null', negated: true }],
-    ['isUndefined', { predicate: 'undefined', negated: false }],
-    ['isDefined', { predicate: 'defined', negated: false }],
-    ['exists', { predicate: 'exists', negated: false }],
-    ['notExists', { predicate: 'exists', negated: true }],
-    ['equal', { comparison: 'loose', negated: false }],
-    ['notEqual', { comparison: 'loose', negated: true }],
-    ['strictEqual', { comparison: 'strict', negated: false }],
-    ['notStrictEqual', { comparison: 'strict', negated: true }],
-    ['deepEqual', { comparison: 'deep', negated: false }],
-    ['notDeepEqual', { comparison: 'deep', negated: true }],
-] as const;
+export const CHAI_ASSERT_CHECKS = new Map([
+    ['assert', { style: 'chai-assert', predicate: 'truthy', negated: false } as const],
+    ['ok', { style: 'chai-assert', predicate: 'truthy', negated: false } as const],
+    ['isOk', { style: 'chai-assert', predicate: 'truthy', negated: false } as const],
+    ['isNotOk', { style: 'chai-assert', predicate: 'truthy', negated: true } as const],
+    ['isTrue', { style: 'chai-assert', predicate: 'true', negated: false } as const],
+    ['isFalse', { style: 'chai-assert', predicate: 'false', negated: false } as const],
+    ['isNull', { style: 'chai-assert', predicate: 'null', negated: false } as const],
+    ['isNotNull', { style: 'chai-assert', predicate: 'null', negated: true } as const],
+    ['isUndefined', { style: 'chai-assert', predicate: 'undefined', negated: false } as const],
+    ['isDefined', { style: 'chai-assert', predicate: 'defined', negated: false } as const],
+    ['exists', { style: 'chai-assert', predicate: 'exists', negated: false } as const],
+    ['notExists', { style: 'chai-assert', predicate: 'exists', negated: true } as const],
+    ['equal', { style: 'chai-assert', comparison: 'loose', negated: false } as const],
+    ['notEqual', { style: 'chai-assert', comparison: 'loose', negated: true } as const],
+    ['strictEqual', { style: 'chai-assert', comparison: 'strict', negated: false } as const],
+    ['notStrictEqual', { style: 'chai-assert', comparison: 'strict', negated: true } as const],
+    ['deepEqual', { style: 'chai-assert', comparison: 'deep', negated: false } as const],
+    ['notDeepEqual', { style: 'chai-assert', comparison: 'deep', negated: true } as const],
+]);
 export const CHAI_COMPARISONS: ReadonlyMap<string | null | undefined, 'deep' | 'strict'> = new Map([
     ['equal', 'strict'],
     ['equals', 'strict'],
@@ -63,16 +63,16 @@ export const EXPECT_STYLES = new Map([
     ['vitest', 'jest-like'],
 ] as const);
 export const NODE_ASSERTION = /^(?:node:)?assert(?:\/strict)?(?:\.|$)/u;
-export const NODE_ASSERT_CHECKS = [
-    ['assert', { predicate: 'truthy', negated: false }],
-    ['ok', { predicate: 'truthy', negated: false }],
-    ['strictEqual', { comparison: 'strict', negated: false }],
-    ['notStrictEqual', { comparison: 'strict', negated: true }],
-    ['deepStrictEqual', { comparison: 'deep', negated: false }],
-    ['notDeepStrictEqual', { comparison: 'deep', negated: true }],
-    ['deepEqual', { comparison: 'loose', negated: false }],
-    ['notDeepEqual', { comparison: 'loose', negated: true }],
-] as const;
+export const NODE_ASSERT_CHECKS = new Map([
+    ['assert', { style: 'node-assert', predicate: 'truthy', negated: false } as const],
+    ['ok', { style: 'node-assert', predicate: 'truthy', negated: false } as const],
+    ['strictEqual', { style: 'node-assert', comparison: 'strict', negated: false } as const],
+    ['notStrictEqual', { style: 'node-assert', comparison: 'strict', negated: true } as const],
+    ['deepStrictEqual', { style: 'node-assert', comparison: 'deep', negated: false } as const],
+    ['notDeepStrictEqual', { style: 'node-assert', comparison: 'deep', negated: true } as const],
+    ['deepEqual', { style: 'node-assert', comparison: 'loose', negated: false } as const],
+    ['notDeepEqual', { style: 'node-assert', comparison: 'loose', negated: true } as const],
+]);
 
 // no-incomplete-assertions rule
 export const ASSERTION_METHODS: ReadonlySet<string | null> = new Set([

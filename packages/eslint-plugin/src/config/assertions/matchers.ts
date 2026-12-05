@@ -41,7 +41,6 @@ export const TYPE_CATEGORIES = new Map([
 // prefer-matcher-assertions rule
 export const ASSERT_MESSAGE_INDEX = 2;
 export const BARE_RECEIVERS = new Set(['Identifier', 'MemberExpression', 'CallExpression', 'ThisExpression']);
-export const BOOLEAN_KINDS = new Set(['true', 'false']);
 export const INVERTED_OPERATORS = new Map([
     ['>', '<='],
     ['>=', '<'],
@@ -191,4 +190,3 @@ export const THROW_EXPECTS: ReadonlySet<string | undefined> = new Set([
     'vitest.expect',
     'bun:test.expect',
 ]);
-export const UNCERTAIN_TYPES = new Set(['any', 'unknown']);

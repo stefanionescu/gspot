@@ -103,15 +103,7 @@ const REGEXP_RULES = {
 } as const;
 const SECURITY_RULES = {
     'security/detect-disable-mustache-escape': 'error',
-    'security/detect-eval-with-expression': 'off',
-    'security/detect-new-buffer': 'off',
-    'security/detect-non-literal-regexp': 'off',
-    'security/detect-non-literal-require': 'off',
-    'security/detect-pseudoRandomBytes': 'off',
     'import-x/no-dynamic-require': 'error',
-    'security/detect-unsafe-regex': 'off',
-    'security/detect-object-injection': 'off',
-    'security/detect-non-literal-fs-filename': 'off',
     'security/detect-child-process': 'error',
     'security/detect-possible-timing-attacks': 'error',
 } as const;

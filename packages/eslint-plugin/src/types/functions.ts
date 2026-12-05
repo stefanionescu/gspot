@@ -1,3 +1,4 @@
+import type { TypeReader } from './plugin.ts';
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
 
 export type TrivialFunctionsOptions = [{ trivialFunctionStatements: number }];
@@ -11,6 +12,8 @@ export type ReturnScope = {
 };
 
 export type ParameterNames = ReadonlyArray<string | undefined>;
+
+export type CheckedSignature = NonNullable<ReturnType<TypeReader['checker']['getSignatureFromDeclaration']>>;
 
 export type SwappedPair = readonly [string, string];
 

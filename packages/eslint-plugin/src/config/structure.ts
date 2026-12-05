@@ -74,6 +74,7 @@ export const BARREL_DECLARATIONS = new Set<string>([
 export const DECLARING_DEFAULT_EXPORTS = new Set<string>(['FunctionDeclaration', 'CallExpression']);
 export const INDEX_EXPORTS = 20;
 export const PUBLISHED_PATH_FIELDS = ['exports', 'main', 'bin'] as const;
+export const REEXPORT_MODES = ['none', 'index-only'] as const;
 export const TRIVIAL_FILE_OPTIONS_SCHEMA = {
     type: 'object',
     properties: {
@@ -81,7 +82,7 @@ export const TRIVIAL_FILE_OPTIONS_SCHEMA = {
             description:
                 'Where `export … from` may go: `none` reports each one, and `index-only` allows them in files named index.',
             type: 'string',
-            enum: ['none', 'index-only'],
+            enum: [...REEXPORT_MODES],
         },
         indexExports: {
             description:

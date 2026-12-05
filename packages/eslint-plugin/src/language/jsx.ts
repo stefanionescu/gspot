@@ -1,4 +1,4 @@
-import { BOOLEAN_TEXTS } from '../config/accessibility.ts';
+import { BOOLEAN_TEXTS } from '../config/plugin.ts';
 import type { JsxAttributeValue } from '../types/accessibility.ts';
 import { type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
