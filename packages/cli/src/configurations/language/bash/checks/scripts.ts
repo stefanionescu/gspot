@@ -1,4 +1,5 @@
 import { remember } from '#cli/system/cache.ts';
+import { LINE_BREAK } from '#cli/config/system.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
@@ -15,7 +16,7 @@ async function readScript(session: Session, file: TrackedFile): Promise<ScriptFi
     return {
         ...syntax,
         path: file.path,
-        lines: text.split('\n'),
+        lines: text.split(LINE_BREAK),
         executable: file.executable,
     };
 }

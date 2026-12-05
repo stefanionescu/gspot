@@ -1,8 +1,10 @@
 import { writeFileSync } from 'node:fs';
+import { LINE_BREAK } from '#cli/config/system.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import { CONFIG_FLAG } from '#cli/config/tools/programs.ts';
+import { getPosition } from '#cli/system/text/positions.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { CheckStop, hasErrorCode } from '#cli/system/errors.ts';
@@ -39,14 +41,14 @@ function countImportLines(source: string, clone: { start: number; lines: number 
     const imported = new Set(
         matches.flatMap(({ 0: text, index }) => {
             const opening = index + text.length - text.trimStart().length;
-            const first = source.slice(0, opening).split('\n').length - 1;
+            const first = getPosition(source, opening).line - 1;
             return text
                 .trim()
-                .split('\n')
+                .split(LINE_BREAK)
                 .map((_line, offset) => first + offset);
         }),
     );
-    const lines = source.split('\n');
+    const lines = source.split(LINE_BREAK);
     const written = lines.flatMap((text, index) => (text.trim() === '' ? [] : [index]));
     return lines.slice(clone.start - 1, clone.start - 1 + clone.lines).filter((text, offset) => {
         const index = clone.start - 1 + offset;

@@ -1,10 +1,12 @@
 import { join, dirname } from 'node:path';
 import { CheckStop } from '#cli/system/errors.ts';
+import { LINE_BREAK } from '#cli/config/system.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { extractExtension } from '#cli/system/paths.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { CONFIG_FLAG } from '#cli/config/tools/programs.ts';
+import { getPosition } from '#cli/system/text/positions.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { SCRIPT_TAG } from '#cli/config/repository/files.ts';
 import { parseOutput } from '#cli/engine/outputs/formats.ts';
@@ -105,7 +107,7 @@ async function listFileDates(session: CheckSession, file: TrackedFile): Promise<
             .matchAll(AMBIGUOUS_DATE)
             .map((match) => ({
                 file: file.path,
-                line: line + text.slice(0, match.index).split('\n').length - 1,
+                line: line + getPosition(text, match.index).line - 1,
                 rule: DATE_RULE,
                 message: `Ambiguous date ${match[0]}. Write an ISO date, such as 2026-09-17, or the month name.`,
             }))
@@ -136,7 +138,7 @@ async function checkCommitMessage(session: CheckSession, planned: PlannedCheck):
     const messageFile = session.selection?.messageFile;
     if (messageFile === undefined) return [];
     const { text, prefix } = await readCommitMessage(session, messageFile);
-    const lines = text.split('\n').map((line) => (line.startsWith(prefix) ? '' : line));
+    const lines = text.split(LINE_BREAK).map((line) => (line.startsWith(prefix) ? '' : line));
     const folder = dirname(join(session.root, GSPOT_PATHS.valeMessageConfig));
     const findings = await runVale(
         session,

@@ -8,6 +8,13 @@ export function getPosition(text: string, offset: number): TextPosition {
 }
 
 /**
+Detect the line end of a text: CRLF when every line break of the text is CRLF, and LF otherwise.
+*/
+export function detectLineEnd(text: string): '\r\n' | '\n' {
+    return text.includes('\r\n') && !text.replaceAll('\r\n', '').includes('\n') ? '\r\n' : '\n';
+}
+
+/**
 Replace every character with a space and keep the line breaks, so offsets and lines stay where the text has them.
 */
 export function blankText(text: string): string {

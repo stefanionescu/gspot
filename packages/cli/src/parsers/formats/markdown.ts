@@ -1,4 +1,5 @@
 import { visit } from 'unist-util-visit';
+import { LINE_BREAK } from '#cli/config/system.ts';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import type { CodeFence, ProseLine, SourceComment } from '#cli/types/parsers.ts';
 
@@ -40,7 +41,7 @@ export function extractProseLines(
         { isFenced }: { isFenced: boolean },
     ): void => {
         const first = (position?.start.line ?? 1) + (isFenced ? 1 : 0);
-        for (const [index, line] of value.split('\n').entries())
+        for (const [index, line] of value.split(LINE_BREAK).entries())
             lines.push({ number: first + index, text: line, command: isFenced });
     };
     visit(fromMarkdown(text), (node) => {

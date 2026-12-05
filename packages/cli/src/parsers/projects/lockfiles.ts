@@ -1,6 +1,7 @@
 import { posix } from 'node:path';
 import { parseSyml } from '@yarnpkg/parsers';
 import { isTable } from '#cli/system/tables.ts';
+import { LINE_BREAK } from '#cli/config/system.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { findText } from '#cli/system/files/reads.ts';
@@ -221,7 +222,7 @@ export function findLockedPackageLine(text: string, name: string, version: strin
     const escaped = escapeRegExp(name);
     const named = new RegExp(String.raw`(?<![\w.-])(?<!@[\w.-]*/)${escaped}(?![\w./-])`, 'iu');
     const entry = new RegExp(String.raw`^\s*(?:name\s*=\s*"${escaped}"|"(?:.*/)?node_modules/${escaped}":)`, 'iu');
-    const lines = text.split('\n');
+    const lines = text.split(LINE_BREAK);
     const found = [
         (line: string) => entry.test(line),
         (line: string) => named.test(line) && line.includes(version),

@@ -1,5 +1,6 @@
 import { patch } from '@decimalturn/toml-patch';
 import { GspotError } from '#cli/system/errors.ts';
+import { detectLineEnd } from '#cli/system/text/positions.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { isTable, findValueAt, normalizeTables } from '#cli/system/tables.ts';
 import { PATCH_FORMAT, TABLE_PROPERTY_FLAGS } from '#cli/config/parsers/formats.ts';
@@ -62,7 +63,7 @@ function findCommentAnchor(syntax: TomlSyntax, comment: TomlCommentNode): TomlPa
     return next?.node.loc.start.line === end + 1 ? next : undefined;
 }
 
-function insertTomlComments(comments: TomlComments, kind: string, keys: KeyPath): string {
+function insertTomlComments(comments: TomlComments, kind: string, keys: KeyPath, lineEnd: string): string {
     const id = JSON.stringify([kind, ...keys]);
     const block = comments.get(id);
     if (block === undefined) return '';
@@ -70,7 +71,7 @@ function insertTomlComments(comments: TomlComments, kind: string, keys: KeyPath)
     return block
         .toSorted((left, right) => left.start - right.start)
         .map(({ raw }) => raw)
-        .join('\n');
+        .join(lineEnd);
 }
 
 function listAnchoredComments(syntax: TomlSyntax): TomlAnchoredComment[] {
@@ -118,6 +119,8 @@ export function buildPatchedToml(
     format: Parameters<typeof patch>[2],
 ): string {
     const patched = patch(previous.document.toTomlString, values, format);
+    // toml-patch writes one line end throughout, the one of the text it edits, so the lines added here take it too.
+    const lineEnd = detectLineEnd(patched);
     const reparsed = parseTomlSyntax(patched, values);
     const kept = new Set(reparsed.pathNodes.map(({ kind, path }) => JSON.stringify([kind, ...path])));
     const comments: TomlComments = new Map();
@@ -130,13 +133,13 @@ export function buildPatchedToml(
         ]);
         if (found === undefined) return [];
         const [start, end] = getTomlRange(found.comment);
-        return [{ start, end: end + Number(patched[end] === '\n'), text: '' }];
+        return [{ start, end: patched.startsWith(lineEnd, end) ? end + lineEnd.length : end, text: '' }];
     });
     for (const pathNode of reparsed.pathNodes) {
-        const text = insertTomlComments(comments, pathNode.kind, pathNode.path);
+        const text = insertTomlComments(comments, pathNode.kind, pathNode.path, lineEnd);
         if (text === '') continue;
         const start = getTomlRange(pathNode.node)[0];
-        chunks.push({ start, end: start, text: `${text}\n` });
+        chunks.push({ start, end: start, text: `${text}${lineEnd}` });
     }
     let position = 0;
     return `${(
@@ -148,7 +151,7 @@ export function buildPatchedToml(
                 return piece;
             })
             .join('') + patched.slice(position)
-    ).trimEnd()}\n`;
+    ).trimEnd()}${lineEnd}`;
 }
 
 export function openTomlFile(path: string, text: string): EditableFile {

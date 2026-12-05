@@ -92,6 +92,15 @@ test('conflict-markers reports each marker line of a text file at level basic, a
     ]);
 });
 
+test('conflict-markers reports the separator of a conflict in a file with CRLF line ends', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([], { level: 'basic' }),
+        'notes.txt': '<<<<<<< HEAD\r\nours\r\n=======\r\ntheirs\r\n>>>>>>> branch\r\n',
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'repository/conflict-markers');
+    expect(findings.map(({ line }) => line)).toStrictEqual([1, 3, 5]);
+});
+
 test('large files are reported in every scope except LFS, generated and vendored files, and pass once shrunk', async () => {
     const settings = buildSandboxSettings(['javascript'], {
         level: 'all',

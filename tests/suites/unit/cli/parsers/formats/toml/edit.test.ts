@@ -25,6 +25,17 @@ test("deleting a root key keeps separate comments and the next table's comments"
     );
 });
 
+test('an edit of a file with CRLF line ends writes CRLF, also where a comment moves back to its table', () => {
+    const document = openTomlFile(
+        'tool.toml',
+        '[install]\r\nexact = true\r\n\r\n# Tools note.\r\n[tools]\r\na = 1\r\n',
+    );
+    document.set(['install', 'cache'], false);
+    expect(document.getText()).toBe(
+        '[install]\r\nexact = true\r\n\r\ncache = false\r\n# Tools note.\r\n[tools]\r\na = 1\r\n',
+    );
+});
+
 test('a TOML syntax error is a GspotError that names the file and keeps the parser error as its cause', () => {
     expect(() => openTomlFile('apps/api/bunfig.toml', '[install\n')).toThrow(
         matchFields<GspotError>({

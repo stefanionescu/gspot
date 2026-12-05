@@ -42,6 +42,14 @@ test('library declarations span array and heredoc lines without creating flow fi
     expect(found.map(({ rule, line }) => ({ rule, line }))).toStrictEqual([{ rule: 'library-flow', line: 4 }]);
 });
 
+test('a Bash shebang passes in a script with CRLF line ends', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['bash'], { level: 'all' }),
+        'library.sh': '#!/usr/bin/env bash\r\nVALUE=1\r\n',
+    });
+    expect(await runSandboxCheck(sandbox.path, 'bash/script-layout')).toStrictEqual([]);
+});
+
 test('Bash layout skips Bats tests, Zsh files and Korn shell shebangs', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash']),

@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 import { GspotError } from '#cli/system/errors.ts';
-import { OCTAL_RADIX } from '#cli/config/system.ts';
 import { formatNameState } from '#cli/system/text/messages.ts';
+import { LINE_BREAK, OCTAL_RADIX } from '#cli/config/system.ts';
 import { decodeUtf8, readContents } from '#cli/system/files/reads.ts';
 import type { GitFile, GitStream, GitIndexFile } from '#cli/types/repository.ts';
 
@@ -143,7 +143,7 @@ List the merge-conflict marker lines of a text. A `=======` line counts only bet
 export function listConflictMarkerLines(text: string): number[] {
     const markers: number[] = [];
     let separators: number[] | undefined;
-    for (const [index, line] of text.split('\n').entries()) {
+    for (const [index, line] of text.split(LINE_BREAK).entries()) {
         if (CONFLICT_START.test(line)) {
             markers.push(index + 1);
             separators = [];

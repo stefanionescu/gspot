@@ -1,4 +1,5 @@
 import type { Node } from 'web-tree-sitter';
+import { LINE_BREAK } from '#cli/config/system.ts';
 import type { Session } from '#cli/types/tools.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { visitParsedSources } from '#cli/parsers/code/grammars.ts';
@@ -54,7 +55,7 @@ async function checkSkipReasons(session: Session, planned: PlannedCheck): Promis
     const files = planned.files.map((file) => ({ path: file.path, grammar: 'swift' as const }));
     const findings: CheckFinding[] = [];
     await visitParsedSources({ cache: session.cache, resources: session.resources, files }, (source) => {
-        const skipped = listUnexplainedSkips(source.rootNode, source.text.split('\n'));
+        const skipped = listUnexplainedSkips(source.rootNode, source.text.split(LINE_BREAK));
         for (const node of skipped)
             findings.push({
                 file: source.path,

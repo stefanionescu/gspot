@@ -1,6 +1,7 @@
 import { posix } from 'node:path';
 import { GspotError } from '#cli/system/errors.ts';
 import type { TextRange } from '#cli/types/system.ts';
+import { detectLineEnd } from '#cli/system/text/positions.ts';
 import { MARKERS, BLOCK_STYLES, LEADING_NEWLINE, GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
 
 function addBlock(text: string, body: string, placement: { isFirst: boolean; newline: string }): string {
@@ -46,7 +47,7 @@ export function replaceBlock(text: string, block: string, path: string): string 
     const { start, end, gap } = selectMarkers(path);
     const span = findBlockSpan(text, path);
     const authored = span === undefined ? text : text.slice(0, span.start) + text.slice(span.end);
-    const newline = authored.includes('\r\n') && !authored.replaceAll('\r\n', '').includes('\n') ? '\r\n' : '\n';
+    const newline = detectLineEnd(authored);
     const body = `${start}${gap}${block.trim()}${gap}${end}\n`.replaceAll('\r\n', '\n').replaceAll('\n', () => newline);
     if (span !== undefined) return text.slice(0, span.start) + body + text.slice(span.end);
     return addBlock(text, body, { isFirst: posix.basename(path) === GITATTRIBUTES_FILE, newline });
