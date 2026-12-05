@@ -20,7 +20,6 @@ export type CopyPaths = { paths: string[]; dependencies: string[] };
 export type DeclarationDependencies = { copies: string[]; mismatched: boolean };
 
 export type RevisionCopy = TemporaryFolder & {
-    root: string;
     tree: string;
     unreadablePaths: string[];
     dependencyNote?: string;

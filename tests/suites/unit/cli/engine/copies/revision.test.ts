@@ -21,10 +21,10 @@ test('a revision copy of the top level holds a nested folder and the repository 
     const { project, commitId } = await prepareNestedRepository(sandbox.path);
     for (const source of [{ kind: 'index' } as const, { kind: 'commit', hash: commitId } as const]) {
         using copy = await copyRevision(sandbox.path, source);
-        expect(await readFile(join(copy.root, 'nested settings/source.txt'), 'utf8')).toBe(
+        expect(await readFile(join(copy.path, 'nested settings/source.txt'), 'utf8')).toBe(
             source.kind === 'index' ? 'indexed' : 'pushed',
         );
-        expect(await readFile(join(copy.root, 'outside.txt'), 'utf8')).toBe(CHANGED_CONTEXT);
+        expect(await readFile(join(copy.path, 'outside.txt'), 'utf8')).toBe(CHANGED_CONTEXT);
     }
     expect(await readFile(join(project, 'source.txt'), 'utf8')).toBe('working');
 });
@@ -50,8 +50,8 @@ test.each(['index', 'commit'] as const)('a %s copy keeps gitlinks without readin
     const source = kind === 'index' ? { kind } : { kind, hash: runGitStep(sandbox.path, ['rev-parse', 'HEAD']) };
     using copy = await copyRevision(sandbox.path, source);
     expect(copy.tree).toBe(expected);
-    expect(await readdir(join(copy.root, path))).toStrictEqual([]);
-    expect(await readFile(join(copy.root, 'source.txt'), 'utf8')).toBe(SELECTED_SOURCE);
+    expect(await readdir(join(copy.path, path))).toStrictEqual([]);
+    expect(await readFile(join(copy.path, 'source.txt'), 'utf8')).toBe(SELECTED_SOURCE);
 });
 
 test('a Git hook in a linked worktree copies the index and the commit, and keeps its own index, HEAD, Git settings, and cancellation', async () => {
@@ -97,7 +97,7 @@ test.skipIf(isWindows)('an index copy keeps unusual filename bytes and contents'
     await createFileTree(sandbox.path, { [path]: LOWERCASE_SELECT_SQL });
     commitAll(sandbox.path);
     using copy = await copyRevision(sandbox.path, { kind: 'index' });
-    expect(await readFile(join(copy.root, path), 'utf8')).toBe(LOWERCASE_SELECT_SQL);
+    expect(await readFile(join(copy.path, path), 'utf8')).toBe(LOWERCASE_SELECT_SQL);
 });
 
 test('a shallow index copy reads newly staged blobs and preserves its shallow history', async () => {
@@ -110,8 +110,8 @@ test('a shallow index copy reads newly staged blobs and preserves its shallow hi
     await writeFile(join(checkout, 'new.txt'), 'new staged blob\n');
     runGitStep(checkout, ['add', 'new.txt']);
     using copy = await copyRevision(checkout, { kind: 'index' });
-    expect(await readFile(join(copy.root, 'new.txt'), 'utf8')).toBe('new staged blob\n');
-    expect(runGitStep(copy.root, ['rev-list', '--count', 'HEAD'])).toBe('1');
+    expect(await readFile(join(copy.path, 'new.txt'), 'utf8')).toBe('new staged blob\n');
+    expect(runGitStep(copy.path, ['rev-list', '--count', 'HEAD'])).toBe('1');
 });
 
 test.skipIf(isWindows)('a revision copy links the packages of a node_modules that is a link', async () => {
@@ -125,7 +125,7 @@ test.skipIf(isWindows)('a revision copy links the packages of a node_modules tha
     await symlink(join(sandbox.path, 'installed'), join(project, 'node_modules'), 'dir');
     commitAll(project);
     using copy = await copyRevision(project, { kind: 'index' });
-    expect(await readFile(join(copy.root, 'node_modules/example/index.js'), 'utf8')).toBe(SELECTED_SOURCE);
+    expect(await readFile(join(copy.path, 'node_modules/example/index.js'), 'utf8')).toBe(SELECTED_SOURCE);
 });
 
 test.skipIf(isWindows)('a revision copy keeps a committed link', async () => {
@@ -133,7 +133,7 @@ test.skipIf(isWindows)('a revision copy keeps a committed link', async () => {
     await symlink('target.txt', join(sandbox.path, 'linked.txt'));
     commitAll(sandbox.path);
     using copy = await copyRevision(sandbox.path, { kind: 'index' });
-    expect(await readlink(join(copy.root, 'linked.txt'))).toBe('target.txt');
+    expect(await readlink(join(copy.path, 'linked.txt'))).toBe('target.txt');
 });
 
 test('a copy runs no global Git filter or line conversion, and its checks read the attributes of the revision', async () => {
@@ -146,9 +146,9 @@ test('a copy runs no global Git filter or line conversion, and its checks read t
     commitAll(sandbox.path);
     using _environment = overrideEnvironment({ GIT_CONFIG_GLOBAL: join(sandbox.path, 'settings/global') });
     using copy = await copyRevision(sandbox.path, { kind: 'index' });
-    expect(await readFile(join(copy.root, 'large.bin'), 'utf8')).toBe('pointer\n');
-    expect(await readFile(join(copy.root, 'notes.txt'), 'utf8')).toBe('one\ntwo\n');
-    expect(runGitStep(copy.root, ['check-attr', 'filter', 'large.bin'])).toContain('lfs');
+    expect(await readFile(join(copy.path, 'large.bin'), 'utf8')).toBe('pointer\n');
+    expect(await readFile(join(copy.path, 'notes.txt'), 'utf8')).toBe('one\ntwo\n');
+    expect(runGitStep(copy.path, ['check-attr', 'filter', 'large.bin'])).toContain('lfs');
 });
 
 test.skipIf(isWindows)(

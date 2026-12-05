@@ -103,7 +103,7 @@ export async function checkOutRevision(
 /**
 List the paths among `files` whose working-tree file holds the blob that the revision records.
 */
-export async function listUnchangedFiles(
+export async function listUnchangedDependencies(
     root: string,
     installed: Files,
     files: GitFile[],

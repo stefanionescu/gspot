@@ -107,5 +107,8 @@ export const GIT_SYMBOLIC_HEAD_ARGUMENTS = ['symbolic-ref', '--quiet', 'HEAD'] a
 export const GIT_WRITE_TREE_ARGUMENTS = ['write-tree'] as const;
 export const PRIVATE_INDEX_FILE = 'index';
 export const SETUP_PATHS = [SETTINGS_FILE, `${GSPOT_FOLDER}/`] as const;
+export const UNREADABLE_BLOBS_MESSAGE = 'Git could not read the objects of this revision.';
+export const UNREADABLE_ENTRIES_MESSAGE =
+    'Git could not read the entries of this revision. Resolve Git errors before checking again.';
 export const UNREADABLE_HISTORY_MESSAGE =
     'Cannot read committed Git history. Run git status, then commit or stash the change.';

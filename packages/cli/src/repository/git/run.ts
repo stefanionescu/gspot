@@ -12,6 +12,7 @@ import {
     HOOKS_PATH_SETTING,
     GIT_SETTING_ARGUMENTS,
     SET_HOOKS_PATH_ARGUMENTS,
+    HOOKS_PATH_FAILURE_MESSAGE,
     UNSET_HOOKS_PATH_ARGUMENTS,
 } from '#cli/config/repository/git.ts';
 
@@ -67,7 +68,7 @@ export async function writeHooksPath(
 ): Promise<readonly string[]> {
     const commandArguments = path === undefined ? UNSET_HOOKS_PATH_ARGUMENTS : [...SET_HOOKS_PATH_ARGUMENTS, path];
     const result = await runGit(root, commandArguments, { cancelSignal });
-    if (result.code !== 0) throw buildGitError(commandArguments, result);
+    if (result.code !== 0) throw new GspotError('install', `${HOOKS_PATH_FAILURE_MESSAGE} ${result.stderr.trim()}`);
     return [GIT_PROGRAM, ...commandArguments];
 }
 
@@ -126,8 +127,8 @@ export async function readGitPaths(
 }
 
 /**
-Build the error of a failed Git command. Its last line holds Git's reason, and the advice, when the caller gives one,
-stands on the line before it.
+Build the error of a failed Git command. When the caller gives advice, the advice comes first, and Git's reason starts
+on the next line.
 */
 export function buildGitError(
     commandArguments: readonly string[],

@@ -18,8 +18,10 @@ import {
     GIT_LS_TREE_ARGUMENTS,
     GIT_SHALLOW_ARGUMENTS,
     GIT_WRITE_TREE_ARGUMENTS,
+    UNREADABLE_BLOBS_MESSAGE,
     GIT_SETUP_FILES_ARGUMENTS,
     GIT_LINE_ENDINGS_ARGUMENTS,
+    UNREADABLE_ENTRIES_MESSAGE,
     UNREADABLE_HISTORY_MESSAGE,
     GIT_CHANGED_PATHS_ARGUMENTS,
     GIT_SYMBOLIC_HEAD_ARGUMENTS,
@@ -37,12 +39,7 @@ export async function listRevisionFiles(
         return stripIndexStages(listed.map((line) => parseListingLine(INDEX_LINE.exec(line), gitIndexFileSchema)));
     }
     const read = await runGitBytes(root, [...GIT_LS_TREE_ARGUMENTS, source.hash], { cancelSignal });
-    if (read.code !== 0)
-        throw buildGitError(
-            GIT_LS_TREE_ARGUMENTS,
-            read,
-            'Git could not read the entries of this revision. Resolve Git errors before checking again.',
-        );
+    if (read.code !== 0) throw buildGitError(GIT_LS_TREE_ARGUMENTS, read, UNREADABLE_ENTRIES_MESSAGE);
     return decodeGitPaths(read.stdout, unreadablePaths).map((line) =>
         parseListingLine(TREE_LINE.exec(line), gitFileSchema),
     );
@@ -80,8 +77,7 @@ export async function readCommittedTexts(
             for await (const [hash, bytes] of parseGitBlobs(chunks, hashes)) blobs.set(hash, bytes);
         },
     );
-    if (result.code !== 0)
-        throw buildGitError(GIT_BLOBS_ARGUMENTS, result, 'Git could not read the objects of this revision.');
+    if (result.code !== 0) throw buildGitError(GIT_BLOBS_ARGUMENTS, result, UNREADABLE_BLOBS_MESSAGE);
     return new Map(files.map((file) => [file.path, getRequired(blobs, file.hash, 'blob').toString('utf8')]));
 }
 

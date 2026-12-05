@@ -29,7 +29,7 @@ const reports = [];
 
 for (const source of [{ kind: 'index' as const }, { kind: 'commit' as const, hash }]) {
     using copy = await copyRevision(root, source);
-    const copied = join(copy.root, 'nested');
+    const copied = join(copy.path, 'nested');
     const folderOutput = await readGitText(copied, ['rev-parse', '--absolute-git-dir'], {});
     const folder = folderOutput.trim();
     const treeOutput = await readGitText(copied, ['write-tree'], {});

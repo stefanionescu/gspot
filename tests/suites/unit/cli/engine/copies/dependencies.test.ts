@@ -29,14 +29,14 @@ test('an index copy links installed packages and redirects workspace links into 
     runGitStep(sandbox.path, ['init']);
     runGitStep(sandbox.path, ['add', '.']);
     using copy = await copyRevision(sandbox.path, { kind: 'index' });
-    expect(await realpath(join(copy.root, 'node_modules/owned'))).toBe(
+    expect(await realpath(join(copy.path, 'node_modules/owned'))).toBe(
         await realpath(join(sandbox.path, 'packages/two/node_modules/owned')),
     );
 
     await unlink(join(sandbox.path, 'node_modules/owned'));
     await symlink(sandbox.path, join(sandbox.path, 'node_modules/owned'), 'dir');
     using workspace = await copyRevision(sandbox.path, { kind: 'index' });
-    expect(await realpath(join(workspace.root, 'node_modules/owned'))).toBe(await realpath(workspace.root));
+    expect(await realpath(join(workspace.path, 'node_modules/owned'))).toBe(await realpath(workspace.path));
 });
 
 test('a workspace bin into untracked build output is left out of the copy', async () => {
@@ -54,8 +54,8 @@ test('a workspace bin into untracked build output is left out of the copy', asyn
     runGitStep(sandbox.path, ['init']);
     runGitStep(sandbox.path, ['add', '.']);
     using copy = await copyRevision(sandbox.path, { kind: 'index' });
-    const bin = await captureRejection(lstat(join(copy.root, 'node_modules/.bin/cli')));
-    const copied = { package: existsSync(join(copy.root, 'node_modules/cli/package.json')), bin };
+    const bin = await captureRejection(lstat(join(copy.path, 'node_modules/.bin/cli')));
+    const copied = { package: existsSync(join(copy.path, 'node_modules/cli/package.json')), bin };
     expect(copied).toMatchObject({ package: true, bin: { code: 'ENOENT' } });
 });
 
@@ -73,8 +73,8 @@ test('a dot folder of node_modules reaches the copy only when it holds an instal
     runGitStep(sandbox.path, ['add', '.']);
     using copy = await copyRevision(sandbox.path, { kind: 'index' });
 
-    expect(existsSync(join(copy.root, 'node_modules/.cache'))).toBe(false);
-    expect(await realpath(join(copy.root, 'node_modules/.tools/node_modules/tool'))).toBe(
+    expect(existsSync(join(copy.path, 'node_modules/.cache'))).toBe(false);
+    expect(await realpath(join(copy.path, 'node_modules/.tools/node_modules/tool'))).toBe(
         await realpath(join(sandbox.path, 'node_modules/.tools/node_modules/tool')),
     );
 });
@@ -116,7 +116,7 @@ test('a revision copy links each package of a nested .gspot/node_modules', async
     runGitStep(sandbox.path, ['init']);
     runGitStep(sandbox.path, ['add', '.']);
     using copy = await copyRevision(sandbox.path, { kind: 'index' });
-    const project = join(copy.root, 'project');
+    const project = join(copy.path, 'project');
     const tools = await lstat(join(project, GSPOT_PATHS.nodeModules, 'example'));
     const copied = {
         linked: tools.isSymbolicLink(),
@@ -137,7 +137,7 @@ test('revision copies link the installed Vale packages', async () => {
     runGitStep(sandbox.path, ['init']);
     runGitStep(sandbox.path, ['add', '.']);
     using copy = await copyRevision(sandbox.path, { kind: 'index' });
-    expect(await realpath(join(copy.root, GSPOT_PATHS.valePackages))).toBe(
+    expect(await realpath(join(copy.path, GSPOT_PATHS.valePackages))).toBe(
         await realpath(join(sandbox.path, GSPOT_PATHS.valePackages)),
     );
 });
@@ -157,8 +157,8 @@ test('a copy leaves the virtual environment in the working tree and still checks
     runGitStep(root, ['add', '.']);
     using copy = await copyRevision(root, { kind: 'index' });
     const copied = {
-        environment: existsSync(join(copy.root, '.venv')),
-        source: await readFile(join(copy.root, 'source.py'), 'utf8'),
+        environment: existsSync(join(copy.path, '.venv')),
+        source: await readFile(join(copy.path, 'source.py'), 'utf8'),
     };
     expect(copied).toStrictEqual({ environment: false, source: 'selected = True\n' });
     await writeFile(join(root, 'uv.lock'), 'version = 2\n');
@@ -207,13 +207,13 @@ test('a package.json checked out with CRLF matches its LF blob in the index copy
     runGitStep(sandbox.path, ['add', '.']);
     await writeFile(join(sandbox.path, 'package.json'), '{\r\n    "name": "crlf"\r\n}\r\n');
     using copy = await copyRevision(sandbox.path, { kind: 'index' });
-    const source = await readFile(join(copy.root, 'node_modules/example/index.js'), 'utf8');
+    const source = await readFile(join(copy.path, 'node_modules/example/index.js'), 'utf8');
     expect(source).toBe(VALUE_ONE_LINE);
     expect(copy.dependencyNote).toBeUndefined();
     await writeFile(join(sandbox.path, 'package.json'), '{\r\n    "name": "changed"\r\n}\r\n');
     using changed = await copyRevision(sandbox.path, { kind: 'index' });
     expect(changed.dependencyNote).toBe(DEPENDENCY_REVISION_NOTE);
-    expect(await readFile(join(changed.root, 'node_modules/example/index.js'), 'utf8')).toBe(VALUE_ONE_LINE);
+    expect(await readFile(join(changed.path, 'node_modules/example/index.js'), 'utf8')).toBe(VALUE_ONE_LINE);
 });
 
 test('changed compiler settings omit declaration copies and leave a dependency note', async () => {
@@ -226,12 +226,12 @@ test('changed compiler settings omit declaration copies and leave a dependency n
     runGitStep(sandbox.path, ['add', '.']);
     await writeFile(join(sandbox.path, 'tsconfig.json'), '{broken');
     using broken = await copyRevision(sandbox.path, { kind: 'index' });
-    expect(existsSync(join(broken.root, 'types/generated.d.ts'))).toBe(false);
+    expect(existsSync(join(broken.path, 'types/generated.d.ts'))).toBe(false);
     expect(broken.dependencyNote).toBe(DEPENDENCY_REVISION_NOTE);
     runGitStep(sandbox.path, ['checkout', '--', 'tsconfig.json']);
     await writeFile(join(sandbox.path, 'compiler.json'), '{"compilerOptions":{"strict":false}}');
     using changed = await copyRevision(sandbox.path, { kind: 'index' });
-    expect(existsSync(join(changed.root, 'types/generated.d.ts'))).toBe(false);
+    expect(existsSync(join(changed.path, 'types/generated.d.ts'))).toBe(false);
     expect(changed.dependencyNote).toBe(DEPENDENCY_REVISION_NOTE);
 });
 
@@ -249,8 +249,8 @@ test('an index copy clones an ignored declaration file that a tsconfig includes,
     runGitStep(root, ['init']);
     runGitStep(root, ['add', '.']);
     using copy = await copyRevision(root, { kind: 'index' });
-    expect(await readFile(join(copy.root, 'types/generated.d.ts'), 'utf8')).toBe(files['project/types/generated.d.ts']);
-    expect(existsSync(join(copy.root, 'outside.d.ts'))).toBe(false);
+    expect(await readFile(join(copy.path, 'types/generated.d.ts'), 'utf8')).toBe(files['project/types/generated.d.ts']);
+    expect(existsSync(join(copy.path, 'outside.d.ts'))).toBe(false);
 });
 
 test('an index copy clones the ignored build output that a package.json names in files', async () => {
@@ -261,11 +261,11 @@ test('an index copy clones the ignored build output that a package.json names in
     });
     runGitStep(sandbox.path, ['add', '.']);
     using copy = await copyRevision(sandbox.path, { kind: 'index' });
-    expect(await readFile(join(copy.root, 'dist/index.js'), 'utf8')).toBe('export const built = 1;\n');
+    expect(await readFile(join(copy.path, 'dist/index.js'), 'utf8')).toBe('export const built = 1;\n');
     await writeFile(join(sandbox.path, 'package.json'), '{"name":"lib"}');
     runGitStep(sandbox.path, ['add', 'package.json']);
     using withoutFiles = await copyRevision(sandbox.path, { kind: 'index' });
-    expect(existsSync(join(withoutFiles.root, 'dist/index.js'))).toBe(false);
+    expect(existsSync(join(withoutFiles.path, 'dist/index.js'))).toBe(false);
 });
 
 test('a copy keeps tracked dependencies as the revision holds them', async () => {
@@ -278,7 +278,7 @@ test('a copy keeps tracked dependencies as the revision holds them', async () =>
     });
     runGitStep(sandbox.path, ['add', '.']);
     using copy = await copyRevision(sandbox.path, { kind: 'index' });
-    const tracked = await lstat(join(copy.root, 'node_modules/tracked/index.js'));
+    const tracked = await lstat(join(copy.path, 'node_modules/tracked/index.js'));
     expect(tracked.isSymbolicLink()).toBe(false);
 });
 
@@ -294,8 +294,8 @@ test('a copy with checked paths clones the ignored declarations of only the tsco
     });
     commitAll(sandbox.path);
     using checked = await copyRevision(sandbox.path, { kind: 'index', paths: ['site/src/page.ts'] });
-    expect(existsSync(join(checked.root, 'site/types.gen.d.ts'))).toBe(true);
-    expect(existsSync(join(checked.root, 'tools/types.gen.d.ts'))).toBe(false);
+    expect(existsSync(join(checked.path, 'site/types.gen.d.ts'))).toBe(true);
+    expect(existsSync(join(checked.path, 'tools/types.gen.d.ts'))).toBe(false);
     using every = await copyRevision(sandbox.path, { kind: 'index' });
-    expect(existsSync(join(every.root, 'tools/types.gen.d.ts'))).toBe(true);
+    expect(existsSync(join(every.path, 'tools/types.gen.d.ts'))).toBe(true);
 });

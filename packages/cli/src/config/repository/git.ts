@@ -67,6 +67,7 @@ export const GIT_PATH_VARIABLES = [
 export const GIT_SETTING_ARGUMENTS = ['config', '--null', '--get'] as const;
 export const GIT_TOP_LEVEL_ARGUMENTS = ['rev-parse', '--show-toplevel'] as const;
 export const GIT_VARIABLE_PREFIX = 'GIT_';
+export const HOOKS_PATH_FAILURE_MESSAGE = 'Cannot set core.hooksPath:';
 export const HOOKS_PATH_SETTING = 'core.hooksPath';
 export const NOT_REPOSITORY_CODE = 128;
 export const NOT_REPOSITORY_MESSAGE = 'fatal: not a git repository (or any ';

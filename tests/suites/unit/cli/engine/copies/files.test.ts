@@ -189,7 +189,7 @@ test('workspace dependency copies of a revision keep exactly the sources the che
     runGitStep(sandbox.path, ['add', '.']);
     await writeFile(join(sandbox.path, 'packages/core/value.js'), 'export const value = "unstaged";');
     using revision = await copyRevision(sandbox.path, { kind: 'index' });
-    const session = await openSession(revision.root);
+    const session = await openSession(revision.path);
     const input = planSandboxCheck(session, 'javascript/eslint', {
         scope: 'apps/web',
         paths: ['apps/web/main.js'],

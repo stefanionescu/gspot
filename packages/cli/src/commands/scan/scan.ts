@@ -59,15 +59,15 @@ async function runEveryCheck(session: Session, skip: string[]): Promise<RunResul
 async function runScanCommand(root: string, cancelSignal: AbortSignal): Promise<CommandResult<ScanReport>> {
     if (findText(root, SETTINGS_FILE) !== undefined) throw new GspotError('arguments', SCAN_SETTINGS_MESSAGE);
     using copy = await copyRevision(root, { kind: 'index' }, cancelSignal);
-    await prepareScanCopy(root, copy.root, cancelSignal);
-    const planning = await planInit(copy.root, {});
+    await prepareScanCopy(root, copy.path, cancelSignal);
+    const planning = await planInit(copy.path, {});
     if (planning.detection.files.length === 0) throw new GspotError('arguments', SCAN_NO_FILES_MESSAGE);
     const userRules = await readUserRules(planning);
-    await writeInitFiles(copy.root, { ...planning, pinPath: undefined });
-    const session = await openSession(copy.root, { cancelSignal, startRunner: planning.session.startRunner });
+    await writeInitFiles(copy.path, { ...planning, pinPath: undefined });
+    const session = await openSession(copy.path, { cancelSignal, startRunner: planning.session.startRunner });
     linkEnvironments(
         root,
-        copy.root,
+        copy.path,
         session.scopes.map(({ path }) => path),
     );
     await installTools(session, {
@@ -77,8 +77,8 @@ async function runScanCommand(root: string, cancelSignal: AbortSignal): Promise<
     });
     const leftOut = listCodeRunners(session);
     const { report } = await runEveryCheck(session, leftOut);
-    const toolBytes = measureFolder(join(copy.root, GSPOT_FOLDER));
-    const ruleRows = await compareInstalledRules(copy.root, userRules);
+    const toolBytes = measureFolder(join(copy.path, GSPOT_FOLDER));
+    const ruleRows = await compareInstalledRules(copy.path, userRules);
     const scan = buildScanReport({ planning, session, report, toolBytes, ruleRows, leftOut });
     return { text: formatScanText(scan), json: scan, exitCode: 0 };
 }

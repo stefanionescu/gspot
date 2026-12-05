@@ -12,8 +12,8 @@ import { listRevisionFiles } from '#cli/repository/revisions/files.ts';
 import { statSync, lstatSync, symlinkSync, realpathSync } from 'node:fs';
 import { listPackageFiles } from '#cli/repository/projects/workspaces.ts';
 import { findProjectEnvironment } from '#cli/tools/python-environment.ts';
-import { checkOutRevision, listUnchangedFiles } from '#cli/repository/revisions/copy.ts';
 import type { RevisionCopy, RevisionDependencies } from '#cli/types/engine/tool-runs.ts';
+import { checkOutRevision, listUnchangedDependencies } from '#cli/repository/revisions/copy.ts';
 import { LOCKFILES, PACKAGE_JSON, PACKAGE_SWIFT, PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { DEPENDENCY_FILES, DEPENDENCY_REVISION_NOTE, DECLARATION_CONFIG_EXTENSIONS } from '#cli/config/engine.ts';
 
@@ -51,7 +51,7 @@ async function selectRevisionDependencies(
             (path) => basename(path) === PYPROJECT_TOML && findProjectEnvironment(root, dirname(path)) !== undefined,
         )
         .map((path) => dirname(path));
-    const unchangedPaths = await listUnchangedFiles(
+    const unchangedPaths = await listUnchangedDependencies(
         root,
         installed,
         indexFiles.filter(
@@ -123,7 +123,6 @@ export async function copyRevision(root: string, source: Revision, cancelSignal?
         return {
             ...copy,
             unreadablePaths,
-            root: copy.path,
             tree,
             ...(selected.dependencyNote !== undefined && { dependencyNote: selected.dependencyNote }),
         };

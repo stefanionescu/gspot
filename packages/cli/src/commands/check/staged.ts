@@ -45,7 +45,7 @@ export async function runStagedCheck(
     using copy = await copyRevision(root, { kind: 'index', paths: stagedPaths }, cancelSignal);
     // The tools on disk follow the tool files on disk, and the copy asks for the tools of the staged settings.
     const toolFiles = TOOL_PROJECT_FILES.filter((path) => unstagedPaths.has(path));
-    return await runTreeCheck(copy.root, options, cancelSignal, {
+    return await runTreeCheck(copy.path, options, cancelSignal, {
         session: { toolsRoot: root, unreadablePaths: copy.unreadablePaths },
         started,
         selection: { ...selection, reference: copy.tree },

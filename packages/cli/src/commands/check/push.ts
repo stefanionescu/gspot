@@ -35,7 +35,7 @@ async function checkRevisionTree(
             selection,
         });
     using copy = await copyRevision(root, { kind: 'commit', hash: commit, paths }, cancelSignal);
-    return await runTreeCheck(copy.root, options, cancelSignal, {
+    return await runTreeCheck(copy.path, options, cancelSignal, {
         session: { toolsRoot: root, unreadablePaths: copy.unreadablePaths },
         selection,
         ...(copy.dependencyNote !== undefined && { dependencyNote: copy.dependencyNote }),
