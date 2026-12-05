@@ -6,7 +6,6 @@ import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { Settings } from '#cli/types/settings.ts';
 import { formatScope } from '#cli/repository/scopes.ts';
 import { formatCount } from '#cli/system/text/messages.ts';
-import cliPackage from '#cli-package' with { type: 'json' };
 import type { Configuration } from '#cli/types/manifests.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
@@ -19,16 +18,22 @@ import {
     CI_FILE_NOTE,
     NPM_PIN_NOUN,
     CI_FILE_NOTES,
+    SETTINGS_NOTE,
     TOOL_PIN_NOUN,
+    GSPOT_PIN_NOTE,
     ATTRIBUTES_ROW,
     ADDS_BLOCK_NOTE,
     PYTHON_PIN_NOUN,
+    RENORMALIZE_NOTE,
     FOREIGN_HOOK_NOTE,
     GSPOT_FOLDER_NOTE,
     GENERATED_FILE_NOUN,
     LINT_FOLDER_MESSAGE,
+    REPLACING_FILE_NOTE,
     PRETTIER_SCRIPT_NOTE,
+    REPLACED_CONFIG_NOTE,
     INSTALL_LOCKFILE_NOTE,
+    TEMPLATE_SETTINGS_NOTE,
     UNREAD_SUBMODULE_MESSAGE,
     DROPPED_LINE_SETTINGS_NOTE,
 } from '#cli/config/generation/setup.ts';
@@ -83,7 +88,7 @@ function buildGeneratedRow(path: string, conflicts: ConflictingConfigs): InitFil
         return {
             path,
             note: [
-                `replaces your file; read the old one with git show HEAD:${path}`,
+                REPLACING_FILE_NOTE.replace('{path}', () => path),
                 ...(replaced.unreadablePrettier ? [PRETTIER_SCRIPT_NOTE] : []),
                 ...(replaced.dropsLineEndings ? [DROPPED_LINE_SETTINGS_NOTE] : []),
             ].join('; '),
@@ -101,7 +106,7 @@ function buildAttributesRow(crlfPaths: string[]): InitFileRow {
     const files = formatCount(crlfPaths.length, 'file');
     return {
         ...ATTRIBUTES_ROW,
-        note: `${ATTRIBUTES_ROW.note}; then run git add --renormalize . for the ${files} that the index holds with CRLF`,
+        note: `${ATTRIBUTES_ROW.note}; ${RENORMALIZE_NOTE.replace('{files}', () => files)}`,
     };
 }
 
@@ -115,16 +120,17 @@ export function planInitFiles(
     scan: InitScan,
     { settings, requirements, generated }: { settings: Settings; requirements: Configuration[]; generated: Generation },
 ): InitPlan {
-    const { repository, repositorySetup, conflicts } = scan;
+    const { repository, repositorySetup, conflicts, template } = scan;
     const tracked = new Set(repository.files.map((file) => file.path));
     const hasAttributes = tracked.has(ATTRIBUTES_ROW.path);
     const attributesRow = buildAttributesRow(scan.crlfPaths);
     const blockRows = generated.blocks
         .filter(({ path }) => tracked.has(path) && path !== ATTRIBUTES_ROW.path)
         .map(({ path }) => ({ path, note: ADDS_BLOCK_NOTE }));
-    const settingsSource = scan.template === undefined ? '' : `, from ${scan.template.file}`;
+    const settingsNote =
+        template === undefined ? SETTINGS_NOTE : TEMPLATE_SETTINGS_NOTE.replace('{file}', () => template.file);
     const write: InitPlan['write'] = [
-        { path: SETTINGS_FILE, note: `your settings${settingsSource}` },
+        { path: SETTINGS_FILE, note: settingsNote },
         { path: `${GSPOT_FOLDER}/`, note: GSPOT_FOLDER_NOTE },
         ...buildToolProjectRows(requirements),
         ...(hasAttributes ? [] : [attributesRow]),
@@ -132,8 +138,8 @@ export function planInitFiles(
     ];
     return {
         level: settings.level,
-        ...(scan.template !== undefined && {
-            from: { file: scan.template.file, leftOutSettings: scan.template.leftOut },
+        ...(template !== undefined && {
+            from: { file: template.file, leftOutSettings: template.leftOut },
         }),
         configurations: buildConfigurationRows(scan, settings),
         write,
@@ -142,7 +148,7 @@ export function planInitFiles(
             .map(({ path, tool, unreadablePrettier }) => ({
                 path,
                 note: [
-                    `replaced by the generated file for ${tool}`,
+                    REPLACED_CONFIG_NOTE.replace('{tool}', () => tool),
                     ...(unreadablePrettier ? [PRETTIER_SCRIPT_NOTE] : []),
                 ].join('; '),
             })),
@@ -154,7 +160,7 @@ export function planInitFiles(
         ],
         change: [
             ...(hasAttributes ? [attributesRow] : []),
-            ...(scan.pinPath === undefined ? [] : [{ path: scan.pinPath, note: `pins gspot ${cliPackage.version}` }]),
+            ...(scan.pinPath === undefined ? [] : [{ path: scan.pinPath, note: GSPOT_PIN_NOTE }]),
             ...blockRows,
             ...conflicts.changed,
         ],

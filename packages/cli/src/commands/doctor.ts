@@ -12,6 +12,7 @@ import { lookUpTool } from '#cli/tools/programs/inspect.ts';
 import { findMissingBuild } from '#cli/tools/host-builds.ts';
 import { CI_FILES } from '#cli/config/generation/builders.ts';
 import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
+import { INSTALL_REMINDER } from '#cli/config/commands/check.ts';
 import { detectCiProvider } from '#cli/repository/setup/read.ts';
 import { selectRuleFiles } from '#cli/generation/builders/rules.ts';
 import { readHookRunnerStatus } from '#cli/tools/installers/hooks.ts';
@@ -162,7 +163,7 @@ function formatDoctorReport(report: DoctorReport, states: DoctorStates): string 
         ...formatTools([...programs, ...aheadOfPin]),
         ...listInstallLines(programs, states),
         ...systemTools.flatMap((tool) => tool.help ?? []),
-        ...(packages === 0 ? [] : [`missing npm packages: ${String(packages)} (run gspot install)`]),
+        ...(packages === 0 ? [] : [`missing npm packages: ${String(packages)}${INSTALL_REMINDER}`]),
         `tools: ${String(ready)} ready`,
         ...report.environments.map(
             (path) =>

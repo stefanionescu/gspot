@@ -1,7 +1,9 @@
 import { styleText } from 'node:util';
+import { dim } from '#cli/system/terminal.ts';
 import { LINE_BREAK } from '#cli/config/system.ts';
 import { CHECK_STATUSES } from '#cli/config/engine.ts';
 import { CODE_MARK } from '#cli/config/commands/help.ts';
+import { formatNoteLine } from '#cli/generation/report.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
 import type { ReportOptions } from '#cli/types/commands.ts';
 import { formatCheckStatus } from '#cli/engine/plan/checks.ts';
@@ -78,7 +80,7 @@ function formatHelpLines(
                 ? command
                 : `gspot explain ${quoteArgument(result.check)} <rule>`;
         const text = `${help} Details: ${explain}`.trim();
-        return `  ${styleText('dim', HELP_LABEL, { stream: process.stdout })} ${text}`;
+        return `  ${dim(HELP_LABEL)} ${text}`;
     });
 }
 
@@ -96,10 +98,10 @@ function formatFindings(result: CheckResult, { verbose }: ReportOptions): string
     const hidden = findings.length - shown.length;
     if (hidden > 0) {
         const message = `and ${String(hidden)} more (--verbose prints every finding)`;
-        lines.push(`  ${styleText('dim', message, { stream: process.stdout })}`);
+        lines.push(`  ${dim(message)}`);
     }
     if (result.note !== undefined && !NOTE_STATUSES.has(result.status))
-        lines.push(`  ${styleText('dim', NOTE_LABEL, { stream: process.stdout })} ${result.note}`);
+        lines.push(`  ${dim(NOTE_LABEL)} ${result.note}`);
     return [...lines, ...formatHelpLines(shown, result)];
 }
 
@@ -112,7 +114,7 @@ function formatReportLine(result: CheckResult, tail: string): string {
 function formatVerboseLines({ command, stack }: CheckResult): string[] {
     const lines = stack?.split('\n').map((line) => `  ${line}`) ?? [];
     if (!command) return lines;
-    const shown = styleText('dim', `$ ${command.join(' ')}`, { stream: process.stdout });
+    const shown = dim(`$ ${command.join(' ')}`);
     return [`  ${shown}`, ...lines];
 }
 
@@ -120,10 +122,8 @@ function formatCheck(result: CheckResult, { verbose }: ReportOptions): string[] 
     const lines = [formatReportLine(result, formatCheckTail(result))];
     if (verbose) lines.push(...formatVerboseLines(result));
     if (['failed', 'error', 'canceled'].includes(result.status)) lines.push(...formatFindings(result, { verbose }));
-    if (result.fixCommand !== undefined)
-        lines.push(`  ${styleText('dim', FIX_LABEL, { stream: process.stdout })} ${result.fixCommand}`);
-    if (result.rerun !== undefined)
-        lines.push(`  ${styleText('dim', RERUN_LABEL, { stream: process.stdout })} ${result.rerun}`);
+    if (result.fixCommand !== undefined) lines.push(`  ${dim(FIX_LABEL)} ${result.fixCommand}`);
+    if (result.rerun !== undefined) lines.push(`  ${dim(RERUN_LABEL)} ${result.rerun}`);
     return lines;
 }
 
@@ -133,7 +133,7 @@ function formatIgnores(report: RunReport, { verbose }: ReportOptions): string[] 
     return report.ignores.map((ignore) => {
         const rule = ignore.rule === undefined ? '' : ` ${ignore.rule}`;
         const paths = ignore.paths === undefined ? '' : ` ${ignore.paths.join(' ')}`;
-        return `ignore     ${ignore.check ?? EVERY_CHECK}${rule}${paths}  ${styleText('dim', ignore.reason, { stream: process.stdout })}`;
+        return `ignore     ${ignore.check ?? EVERY_CHECK}${rule}${paths}  ${dim(ignore.reason)}`;
     });
 }
 
@@ -220,10 +220,10 @@ export function formatRunReport(
     const ending = canceled ? CANCELED_RUN_MESSAGE : `Exit code ${String(report.exitCode)}.`;
     lines.push(
         ...formatMissingChecks(checks),
-        ...report.notes.map((note) => `note     ${note}`),
+        ...report.notes.map((note) => formatNoteLine(note)),
         ...(report.exitCode === 0 || startCommand === undefined
             ? []
-            : [`note     To run the lines above, write ${startCommand} in place of gspot.`]),
+            : [formatNoteLine(`To run the lines above, write ${startCommand} in place of gspot.`)]),
         ...formatIgnores(report, { verbose }),
         ...formatUnstagedChanges(report),
         formatSummary(report),

@@ -151,6 +151,17 @@ test('an install that leaves a tool missing says so in its summary', async () =>
     expect(JSON.parse(result.stdout)).toMatchObject({ summary: TOOLS_MISSING_MESSAGE });
 });
 
+test('install prints a note of the tool install under the note label', async () => {
+    await using sandbox = await createMarkdownSandbox();
+    using _install = spyOn(installers, 'installTools').mockResolvedValue({
+        ...EMPTY_TOOL_INSTALL,
+        notes: ['hooks already run from .husky/pre-commit'],
+    });
+    const result = await runGspot(sandbox.path, ['install']);
+    expect(result.code, result.stdout + result.stderr).toBe(0);
+    expect(result.stdout).toContain('\nnote     hooks already run from .husky/pre-commit\n');
+});
+
 test('a refused pinned package manager keeps project files and gives no install loop', async () => {
     const files = { 'package.json': '{"packageManager":"bun@0.0.0"}\n' };
     await using sandbox = await createGitSandbox({

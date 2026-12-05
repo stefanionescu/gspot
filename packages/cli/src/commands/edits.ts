@@ -21,11 +21,11 @@ import { REMOVED_CONFIGURATIONS } from '#cli/config/settings/validation.ts';
 import type { Session, Generation, ToolFolders } from '#cli/types/tools.ts';
 import { writeSettings, readSettingsFile } from '#cli/settings/toml/file.ts';
 import { formatNameList, formatNameState } from '#cli/system/text/messages.ts';
-import { listInstallNotes, formatApplyReport } from '#cli/generation/report.ts';
 import { addScopeTable, buildEditedSettings } from '#cli/settings/toml/edit.ts';
 import { hasReleasedScanner } from '#cli/configurations/general/dependencies/bunfig.ts';
 import { RECORD_FIELDS, findSettingSchema, isRootOnlySetting } from '#cli/settings/lookup.ts';
 import type { Scope, Settings, SettingMatch, AvailableSettings } from '#cli/types/settings.ts';
+import { formatNoteLine, listInstallNotes, formatApplyReport } from '#cli/generation/report.ts';
 import { assertConfigurationsExist, assertConfigurationsEditable } from '#cli/manifests/select.ts';
 
 import type {
@@ -206,7 +206,7 @@ export function selectSettingToEdit(
 }
 
 export function buildUnchangedResult(summary: string, notes: string[] = []): CommandResult<SettingsEditReport> {
-    const noteLines = notes.map((note) => `note     ${note}\n`);
+    const noteLines = notes.map((note) => `${formatNoteLine(note)}\n`);
     return {
         text: `${summary}\n${noteLines.join('')}`,
         json: { written: [], unchanged: [], deleted: [], updated: [], changed: false, summary, notes },

@@ -8,10 +8,10 @@ import { readSettingsText } from '#cli/settings/toml/file.ts';
 import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { installTools } from '#cli/tools/installers/install.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
-import { listGeneratedChangeLines } from '#cli/generation/report.ts';
 import { openSession, listVerifiedFiles } from '#cli/engine/session.ts';
 import { runCancelableCommand } from '#cli/system/processes/signals.ts';
 import type { CommandDefinition, InstallCommandJson } from '#cli/types/commands.ts';
+import { formatNoteLine, listGeneratedChangeLines } from '#cli/generation/report.ts';
 
 import {
     FILES_CHANGED_MESSAGE,
@@ -38,8 +38,9 @@ async function runInstallCommand(root: string, cancelSignal: AbortSignal): Promi
     else if (installed.length > 0) summary = TOOLS_CHANGED_MESSAGE;
     else if (changes.length > 0) summary = FILES_CHANGED_MESSAGE;
     const allNotes = [...report.notes, ...notes];
+    const noteLines = allNotes.map((note) => formatNoteLine(note));
     return {
-        text: `${[...changes, ...(installed.length === 0 ? [summary] : installed), ...allNotes, ...missing].join('\n')}\n`,
+        text: `${[...changes, ...(installed.length === 0 ? [summary] : installed), ...noteLines, ...missing].join('\n')}\n`,
         json: { ...report, summary, installed, steps, notes: allNotes, missing },
         exitCode: missing.length === 0 ? 0 : EXIT_FINDINGS,
     };

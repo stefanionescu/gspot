@@ -97,6 +97,13 @@ export function print(text: string): void {
 }
 
 /**
+Dim text for a line that goes to stdout.
+*/
+export function dim(text: string): string {
+    return styleText('dim', text, { stream: process.stdout });
+}
+
+/**
 Drop what this process writes to stdout and stderr, so that code gspot does not own prints nothing.
 */
 export function muteOutput(): Disposable {

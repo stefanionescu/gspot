@@ -32,10 +32,17 @@ export function listGeneratedChangeLines(report: ApplyReport): string[] {
     return lines;
 }
 
+/**
+Label a note as the change lines are labeled, so that it lines up with them.
+*/
+export function formatNoteLine(note: string): string {
+    return `${'note'.padEnd(CHANGE_LABEL_WIDTH)}${note}`;
+}
+
 export function formatApplyReport(report: ApplyReport): string {
     const lines = listGeneratedChangeLines(report);
     if (lines.length === 0) lines.push('Generated files: none changed.');
-    lines.push(...report.notes.map((note) => `note     ${note}`));
+    lines.push(...report.notes.map((note) => formatNoteLine(note)));
     return `${lines.join('\n')}\n`;
 }
 

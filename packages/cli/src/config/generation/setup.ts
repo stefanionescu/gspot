@@ -1,4 +1,5 @@
 import { DOCS_PATHS } from '#cli/config/manifests.ts';
+import cliPackage from '#cli-package' with { type: 'json' };
 import { SQL_FILES } from '#cli/config/configurations/sql.ts';
 import { GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
 import { SWIFT_FILES } from '#cli/config/configurations/swift/linters.ts';
@@ -205,6 +206,7 @@ export const DROPPED_LINE_SETTINGS_NOTE =
 export const FOREIGN_HOOK_NOTE = 'keeps running your hooks; add the lines of gspot install to call .gspot/hooks';
 export const GENERATED_FILE_NOUN = 'generated file';
 export const GSPOT_FOLDER_NOTE = 'generated files';
+export const GSPOT_PIN_NOTE = `pins gspot ${cliPackage.version}`;
 export const INSTALL_LOCKFILE_NOTE = 'lockfile written by gspot install';
 export const LINT_COMMANDS_HEADING =
     'lint commands; gspot edits none of them, and gspot/conflicting-configs reports each until it goes';
@@ -215,6 +217,11 @@ export const ORIGIN_WIDTH = 12;
 export const PRETTIER_SCRIPT_NOTE =
     'gspot could not load this Prettier config, so set format.indent_width and format.print_width by hand';
 export const PYTHON_PIN_NOUN = 'pinned Python tool';
+export const RENORMALIZE_NOTE = 'then run git add --renormalize . for the {files} that the index holds with CRLF';
+export const REPLACED_CONFIG_NOTE = 'replaced by the generated file for {tool}';
+export const REPLACING_FILE_NOTE = 'replaces your file; read the old one with git show HEAD:{path}';
+export const SETTINGS_NOTE = 'your settings';
+export const TEMPLATE_SETTINGS_NOTE = 'your settings, from {file}';
 export const TOOL_PIN_NOUN = 'tool pin';
 export const UNREAD_SUBMODULE_MESSAGE = 'submodule; init does not read it';
 

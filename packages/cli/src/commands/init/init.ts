@@ -4,6 +4,7 @@ import { openSession } from '#cli/engine/session.ts';
 import { EXIT_FINDINGS } from '#cli/config/system.ts';
 import { findText } from '#cli/system/files/reads.ts';
 import type { ToolFolders } from '#cli/types/tools.ts';
+import { formatNoteLine } from '#cli/generation/report.ts';
 import { formatDetection } from '#cli/commands/init/report.ts';
 import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
@@ -40,7 +41,13 @@ async function installInitTools(
     const installation = await installTools(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     const { installed, missing, steps } = installation;
     const notes = [...applied.notes, ...installation.notes];
-    const lines = [WROTE_PLAN_MESSAGE, ...applied.notes, ...installed, ...installation.notes, ...missing];
+    const lines = [
+        WROTE_PLAN_MESSAGE,
+        ...applied.notes.map((note) => formatNoteLine(note)),
+        ...installed,
+        ...installation.notes.map((note) => formatNoteLine(note)),
+        ...missing,
+    ];
     const next =
         pinPath === undefined
             ? NEXT_STEPS_MESSAGE

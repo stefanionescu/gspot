@@ -1,4 +1,4 @@
-import { styleText } from 'node:util';
+import { dim } from '#cli/system/terminal.ts';
 import { formatCount } from '#cli/system/text/messages.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import type { InitPlan, InitFileRow, CarryoverRow } from '#cli/types/generation.ts';
@@ -68,10 +68,7 @@ export function formatInitPlan(plan: InitPlan, settingsText: string): string {
                   plan.from.leftOutSettings.map(({ key, note }) => ({ path: key, note })),
               )),
         ...formatFileSection('write', plan.write),
-        ...formatFileSection(
-            `delete ${styleText('dim', DELETED_RULES_NOTE, { stream: process.stdout })}`,
-            plan.deleted,
-        ),
+        ...formatFileSection(`delete ${dim(DELETED_RULES_NOTE)}`, plan.deleted),
         ...formatFileSection('keep', plan.keep),
         ...formatFileSection('change', plan.change),
         ...formatFileSection(LINT_FOLDERS_HEADING, plan.lintFolders),
