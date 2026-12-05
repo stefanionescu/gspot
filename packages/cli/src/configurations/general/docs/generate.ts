@@ -1,4 +1,5 @@
 import { getTable } from '#cli/settings/tables.ts';
+import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { CONFIG_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
 import { stringify as stringifyToml } from '@decimalturn/toml-patch';
 import { SITE_CONFIGURATION } from '#cli/config/settings/detected.ts';
@@ -14,10 +15,8 @@ import {
 } from '#cli/config/configurations/docs.ts';
 
 function buildLycheeFile(planned: PlannedConfig): string {
-    const { configurations, settings } = planned.scope;
-
-    const exclude = [...getTable(settings, 'docs').allowed_urls, LYCHEE_MDX_EXPRESSION];
-    const isSite = configurations.some((configuration) => configuration.name === SITE_CONFIGURATION);
+    const exclude = [...getTable(planned.scope.settings, 'docs').allowed_urls, LYCHEE_MDX_EXPRESSION];
+    const isSite = isConfigurationSelected([planned.scope], SITE_CONFIGURATION);
     const document = isSite
         ? { exclude: [...exclude, LYCHEE_ROOT_LINKS] }
         : { exclude, remap: [`${LYCHEE_ROOT_LINKS} ${LYCHEE_REPOSITORY_LINKS}`] };

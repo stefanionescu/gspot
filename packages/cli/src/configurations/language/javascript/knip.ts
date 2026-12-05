@@ -8,6 +8,7 @@ import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { listDistinctTools } from '#cli/manifests/tools.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import type { Scope, Settings } from '#cli/types/settings.ts';
+import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
 import { splitIdentity } from '#cli/parsers/projects/lockfiles.ts';
 import { listApplicableTables } from '#cli/settings/values/written.ts';
@@ -46,13 +47,12 @@ function selectEntryFiles(settings: Settings, scopes: Scope[], scopePath: string
     );
     const nearest = scopes
         .filter((each) => each.path === selectScopePath(scopePath, scopes))
-        .flatMap(({ configurations, settings: scopeSettings }) => [
-            ...(configurations.some((configuration) => configuration.name === JAVASCRIPT_CONFIGURATION)
-                ? KNIP_JAVASCRIPT_ENTRY_FILES
-                : []
-            ).map((pattern) => joinScopeSelector(pattern, scopePath)),
-            ...listCodePatterns(scopeSettings.test_files),
-            ...(scopeSettings.tables.javascript?.script_files ?? []),
+        .flatMap((scope) => [
+            ...(isConfigurationSelected([scope], JAVASCRIPT_CONFIGURATION) ? KNIP_JAVASCRIPT_ENTRY_FILES : []).map(
+                (pattern) => joinScopeSelector(pattern, scopePath),
+            ),
+            ...listCodePatterns(scope.settings.test_files),
+            ...(scope.settings.tables.javascript?.script_files ?? []),
             ...(scopePath === '' ? [KNIP_ESLINT_CONFIG] : []),
         ]);
     const entries = new Set([...authored, ...nearest]);

@@ -51,7 +51,7 @@ function buildTsconfig(
             },
         };
     }
-    const ownFiles = listOwnFiles(session.repository.files, session.repository.scopeFolders, scope.path);
+    const ownFiles = listOwnFiles(session.repository.files, session.scopes, scope.path);
     const scopeFiles = ownFiles.filter(
         (ownFile) =>
             ownFile.tags.includes(TYPESCRIPT_TAG) || DECLARATION_EXTENSIONS.includes(extractExtension(ownFile.path)),

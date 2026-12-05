@@ -5,7 +5,6 @@ import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
 import { readBytes } from '#cli/system/files/reads.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { readCacheFolder } from '#cli/system/environment.ts';
@@ -17,6 +16,7 @@ import { isProcessRunning } from '#cli/system/processes/stop.ts';
 import { CheckStop, GspotError, hasErrorCode } from '#cli/system/errors.ts';
 import type { SwiftBuildPlan, SwiftBuildSetup } from '#cli/types/configurations/language.ts';
 import { rmSync, statSync, lstatSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { convertToPosixPath, extractParentFolder, listEnclosingFolders } from '#cli/system/paths.ts';
 import { MODE_BITS, PRIVATE_FILE, PRIVATE_FOLDER, MISSING_TRACKED_FILE_MESSAGE } from '#cli/config/system.ts';
 
 import {
@@ -70,10 +70,7 @@ function readBuildSources(root: string, paths: string[]): Map<string, FileConten
 
 function deleteStaleSources(folder: string, files: Files, wantedFiles: Map<string, FileContents>): void {
     const wantedFolders = new Set(
-        wantedFiles.keys().flatMap((path) => {
-            const segments = path.split('/');
-            return segments.slice(0, -1).map((_segment, index) => segments.slice(0, index + 1).join('/'));
-        }),
+        wantedFiles.keys().flatMap((path) => listEnclosingFolders(extractParentFolder(path))),
     );
     const empty: string[] = [];
     walkFiles(files, BUILD_SOURCE_FOLDER, (path) => {

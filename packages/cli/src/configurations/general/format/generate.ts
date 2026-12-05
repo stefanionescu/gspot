@@ -7,14 +7,20 @@ import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { compareScopeDepth } from '#cli/repository/scopes.ts';
 import { listPrettierPlugins } from '#cli/engine/plan/tools.ts';
 import type { PrettierPlugin } from '#cli/types/engine/plan.ts';
+import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
 import { listSettingsTables } from '#cli/settings/values/written.ts';
 import { DEFAULT_QUOTES } from '#cli/config/configurations/shared.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import type { ScopeFormat, WrittenFormat, FormatOverride } from '#cli/types/configurations/general.ts';
 import { escapeGlob, isGlobExclusion, stripGlobExclusion, includeFolderContents } from '#cli/system/patterns.ts';
-import { keepFirstPatterns, commentSectionTitle, listPlannedIgnoreSections } from '#cli/configurations/ignores.ts';
 
+import {
+    keepFirstPatterns,
+    commentSectionTitle,
+    orderIgnorePatterns,
+    listPlannedIgnoreSections,
+} from '#cli/configurations/ignores.ts';
 import {
     PRETTIER_CHECK,
     SHFMT_CONFIGURATION,
@@ -99,9 +105,7 @@ function buildPluginsOption(plugins: PrettierPlugin[]): { plugins?: string[] } {
 function buildEditorconfigFile(planned: PlannedConfig): string {
     const { format } = planned.scope.settings.tables;
     const settings = planned.session.settings;
-    const hasBash = planned.session.scopes.some(({ configurations }) =>
-        configurations.some(({ name }) => name === SHFMT_CONFIGURATION),
-    );
+    const hasBash = isConfigurationSelected(planned.session.scopes, SHFMT_CONFIGURATION);
     const sections = [
         {
             path: '*',
@@ -163,10 +167,7 @@ function buildPrettierignoreFile(planned: PlannedConfig): string {
     const ordered = listPlannedIgnoreSections(planned, PRETTIER_CHECK).map((section) => ({
         ...section,
         // Prettier reads every leading ! of .prettierignore as a negation, !( included.
-        patterns: [
-            ...section.patterns.filter((pattern) => !pattern.startsWith('!')).toSorted(compareText),
-            ...section.patterns.filter((pattern) => pattern.startsWith('!')).toSorted(compareText),
-        ],
+        patterns: orderIgnorePatterns(section.patterns.toSorted(compareText), (pattern) => pattern.startsWith('!')),
     }));
     const lines = keepFirstPatterns(ordered).flatMap(({ title, patterns }) =>
         patterns.length === 0 ? [] : ['', ...commentSectionTitle(title, ''), ...patterns],

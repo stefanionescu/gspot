@@ -1,5 +1,6 @@
 import { joinScopeGlob } from '#cli/repository/scopes.ts';
 import { includeFolderContents } from '#cli/system/patterns.ts';
+import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { TRPC_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { IMPORT_RULE_CATEGORY } from '#cli/config/configurations/shared.ts';
 import { listAllowedRules, formatRefusedImport } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
@@ -117,9 +118,7 @@ export function buildBoundaryBlocks(planned: Pick<PlannedEslintFile, 'session' |
     const importRules = settings.import_rule;
     const javascriptScopes = listJavascriptScopes(scopes);
     const isEnforceTests = settings.level === 'all' && javascriptScopes.length > 0;
-    const trpcScopes = scopes.filter(({ configurations }) =>
-        configurations.some((configuration) => configuration.name === TRPC_CONFIGURATION),
-    );
+    const trpcScopes = scopes.filter((scope) => isConfigurationSelected([scope], TRPC_CONFIGURATION));
     const serverFiles = includeFolderContents([
         ...new Set(trpcScopes.flatMap(({ settings: scopeSettings }) => scopeSettings.tables.trpc?.server_files ?? [])),
     ]);

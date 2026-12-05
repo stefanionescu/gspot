@@ -14,8 +14,8 @@ async function checkUnusedFunctions(session: Session, planned: PlannedCheck): Pr
     const called = new Set(scripts.flatMap((file) => file.calls.map((call) => call.name)));
     const bats = new Set(planned.files.filter((file) => file.tags.includes(BATS_TAG)).map((file) => file.path));
     const zsh = new Set(planned.files.filter((file) => file.tags.includes(ZSH_TAG)).map((file) => file.path));
-    return scripts.flatMap((file) => {
-        return file.functions
+    return scripts.flatMap((file) =>
+        file.functions
             .filter(
                 (scriptFunction) =>
                     scriptFunction.name !== MAIN_FUNCTION &&
@@ -28,8 +28,8 @@ async function checkUnusedFunctions(session: Session, planned: PlannedCheck): Pr
                 line: scriptFunction.start,
                 rule: NEVER_CALLED_RULE,
                 message: `No script in this scope calls ${scriptFunction.name}. Delete it, or call it.`,
-            }));
-    });
+            })),
+    );
 }
 
 export const BASH_UNUSED_FUNCTIONS_CHECKS: Readonly<Record<string, CheckCode>> = {

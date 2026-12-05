@@ -3,6 +3,7 @@ import { readText } from '#cli/system/files/reads.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { readNamingDefaults } from '#cli/manifests/read.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
+import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { findSettingLine } from '#cli/settings/toml/text.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
@@ -19,9 +20,7 @@ function isCategoryCovered(exception: Pick<NamingException, 'categories'>, categ
 async function readSourceNames(session: Session, planned: PlannedCheck): Promise<FileNames[]> {
     const files: FileNames[] = [];
     const containers = readNamingDefaults().path_containers;
-    const filesByScope = Map.groupBy(planned.files, (file) =>
-        selectScopePath(file.path, session.repository.scopeFolders),
-    );
+    const filesByScope = Map.groupBy(planned.files, (file) => selectScopePath(file.path, session.scopes));
     for (const scope of session.scopes) {
         const named = listNamedFiles({ ...planned, scope, files: filesByScope.get(scope.path) ?? [] });
         for (const { file, language } of named) {
@@ -74,13 +73,9 @@ async function checkAllowedNames(session: Session, planned: PlannedCheck): Promi
     const matchers = session.settings.naming.exception
         .filter((exception) => (exception.allowed_names ?? []).length > 0)
         .map((exception) => buildPathMatcher(exception.paths));
-    const covered = session.repository.files.filter((file) => {
-        const segments = file.path.split('/');
-        return segments.some((_, index) => {
-            const path = segments.slice(0, index + 1).join('/');
-            return matchers.some((isMatched) => isMatched(path));
-        });
-    });
+    const covered = session.repository.files.filter((file) =>
+        listEnclosingFolders(file.path).some((path) => matchers.some((isMatched) => isMatched(path))),
+    );
     const files = await readSourceNames(session, { ...planned, files: covered });
     const folders = files.flatMap((file) => file.folders).filter((identifier) => identifier.category === 'folders');
     const text = readText(session.cache, SETTINGS_FILE);

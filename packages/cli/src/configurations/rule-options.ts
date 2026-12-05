@@ -29,8 +29,8 @@ export function splitDisabledRules(
     const { config, configuration, scope, level } = planned;
     const tools = config.tool.map((name) => getShippedTool(name));
     const checks = configuration.checks.filter((check) => {
-        const names = new Set([findToolName(check) ?? []].flat());
-        return config.tool.some((name) => names.has(name));
+        const tool = findToolName(check);
+        return tool !== undefined && config.tool.includes(tool);
     });
     return {
         ignored: checks.flatMap((check) => listIgnoredRules(scope, check.id)),

@@ -10,7 +10,6 @@ import { deptrySchema } from '#cli/schemas/configurations.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { UV_PROGRAM, GSPOT_FOLDER } from '#cli/config/system.ts';
-import type { VersionedInstaller } from '#cli/types/manifests.ts';
 import { readPyproject } from '#cli/parsers/projects/pyproject.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { joinScope, listNestedScopes } from '#cli/repository/scopes.ts';
@@ -54,8 +53,8 @@ Build the command that runs a pinned Python check with the installed project dep
 @returns the uv command, which syncs neither the project nor its lockfile.
 */
 function buildUvRunCommand(scope: Scope, scopeRoot: string, command: [string, ...string[]]): string[] {
-    const tool = getTool(scope.configurations, command[0]);
-    const packagePin = tool.installers.pypi as VersionedInstaller;
+    const packagePin = getTool(scope.configurations, command[0]).installers.pypi;
+    if (packagePin === undefined) throw new Error(`The tool ${command[0]} has no PyPI pin.`);
     return [
         UV_PROGRAM,
         ...UV_RUN_ARGUMENTS,

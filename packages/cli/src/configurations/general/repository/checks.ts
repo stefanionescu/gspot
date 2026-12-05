@@ -82,7 +82,6 @@ Reports indexed files that the scope configurations mark as untracked, and the l
 commit or a push reports only its staged or pushed links.
 */
 function checkLocalFiles(session: CheckSession, planned: PlannedCheck): CheckFinding[] {
-    const scopes = session.repository.scopeFolders;
     const matchers = new Map(
         session.scopes.map(({ path: scopePath, configurations, settings }): [string, (path: string) => boolean] => {
             const isIgnored = buildPathMatcher(configurations.flatMap((configuration) => configuration.ignored_paths));
@@ -103,7 +102,7 @@ function checkLocalFiles(session: CheckSession, planned: PlannedCheck): CheckFin
     const tracked = [...new Set(session.repository.index.map(({ path }) => path))]
         .filter((path) => {
             if (narrowed?.includes(path) === false) return false;
-            const scopePath = selectScopePath(path, scopes);
+            const scopePath = selectScopePath(path, session.scopes);
             return matchers.get(scopePath)?.(posix.relative(scopePath, path)) === true;
         })
         .map((path) => ({

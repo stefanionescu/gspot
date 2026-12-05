@@ -136,7 +136,7 @@ function listPackageBinaries(session: Session, folders: string[]): string[] {
 
 function readTaskNames(session: Session, scopePath: string): TaskNames {
     const ancestors = listEnclosingFolders(scopePath).flatMap((folder) =>
-        session.repository.scopeFolders.filter((scopeFolder) => scopeFolder.path === folder),
+        session.scopes.filter((scope) => scope.path === folder),
     );
     const files = [
         ...new Set(
@@ -235,7 +235,7 @@ function checkMissingPaths(session: CheckSession, planned: PlannedCheck): CheckF
         session.cache,
         session.repository.files.map((file) => file.path),
     );
-    const projects = Map.groupBy(files, (file) => selectScopePath(file.path, session.repository.scopeFolders));
+    const projects = Map.groupBy(files, (file) => selectScopePath(file.path, session.scopes));
     const findings = [...projects].flatMap(([scopePath, sources]) => {
         const index: PathIndex = { paths: repositoryPaths, isIgnored, tasks: readTaskNames(session, scopePath) };
         return sources.flatMap((file) => {

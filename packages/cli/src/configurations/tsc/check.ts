@@ -2,13 +2,13 @@ import type { Session } from '#cli/types/tools.ts';
 import { join, dirname, relative } from 'node:path';
 import { createRunCache } from '#cli/system/cache.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
-import { selectScopePath } from '#cli/repository/scopes.ts';
 import { runTsc } from '#cli/configurations/tsc/compiler.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { restoreCommandPaths } from '#cli/engine/results.ts';
 import { createCheckCopy } from '#cli/engine/copies/files.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
+import { joinScope, selectScopePath } from '#cli/repository/scopes.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
@@ -23,7 +23,7 @@ function addUnbuiltPackageNote(session: CheckSession, result: CheckResult): Chec
     );
     if (missing.length === 0) return result;
     const packages = listWorkspaceMembers(session.cache).flatMap(
-        (folder) => readPackageJson(session.root, join(folder, PACKAGE_JSON))?.name ?? [],
+        (folder) => readPackageJson(session.cache, joinScope(folder, PACKAGE_JSON))?.name ?? [],
     );
     const name = packages.find((each) => missing.some((module) => module === each || module.startsWith(`${each}/`)));
     return name === undefined
@@ -40,7 +40,7 @@ function removeChildScopeFindings(session: Session, planned: PlannedCheck, resul
     );
     const own = planned.scope.path;
     const findings = result.findings.filter(({ file }) => {
-        const owner = file === '' ? own : selectScopePath(file, session.repository.scopeFolders);
+        const owner = file === '' ? own : selectScopePath(file, session.scopes);
         return owner === own || !checked.has(owner);
     });
     if (findings.length === result.findings.length) return result;

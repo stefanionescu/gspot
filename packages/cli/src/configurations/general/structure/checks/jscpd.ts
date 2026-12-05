@@ -1,4 +1,5 @@
 import { writeFileSync } from 'node:fs';
+import { CheckStop } from '#cli/system/errors.ts';
 import { LINE_BREAK } from '#cli/config/system.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import { openFiles } from '#cli/system/files/open.ts';
@@ -7,9 +8,8 @@ import { CONFIG_FLAG } from '#cli/config/tools/programs.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import { CheckStop, hasErrorCode } from '#cli/system/errors.ts';
+import { findText, readText } from '#cli/system/files/reads.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
-import { readText, readBytes } from '#cli/system/files/reads.ts';
 import { jscpdOutputSchema } from '#cli/schemas/configurations.ts';
 import { listSourceConfigurations } from '#cli/manifests/select.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
@@ -77,17 +77,10 @@ async function checkJscpd(session: CheckSession, planned: PlannedCheck): Promise
     writeFileSync(config, JSON.stringify({ ...shipped, path: [...owned].map((path) => join(session.root, path)) }));
     const commandArguments = [JSCPD_TOOL, CONFIG_FLAG, config, ...JSCPD_ARGUMENTS, OUTPUT_FLAG, workFolder.path];
     const result = await runCheckTool(session, planned, commandArguments, { cwd: session.root, exitCodes: [] });
-    let bytes: Buffer;
-    try {
-        bytes = readBytes(workFolder.path, JSCPD_REPORT_FILE);
-    } catch (error) {
-        if (!hasErrorCode(error, 'ENOENT')) throw error;
-        throw new CheckStop('error', `The jscpd command wrote no report: ${formatToolOutput(result)}`, {
-            cause: error,
-        });
-    }
-    const report = parseToolOutput(JSCPD_TOOL, bytes.toString('utf8'), jscpdOutputSchema);
-
+    const output = findText(workFolder.path, JSCPD_REPORT_FILE);
+    if (output === undefined)
+        throw new CheckStop('error', `The jscpd command wrote no report: ${formatToolOutput(result)}`);
+    const report = parseToolOutput(JSCPD_TOOL, output, jscpdOutputSchema);
     const minimum = getTable(planned.scope.settings, 'structure').min_duplicate_lines;
     return report.duplicates.flatMap((clone): CheckFinding[] => {
         const [file, first] = [clone.secondFile.name, clone.firstFile.name].map((name) =>

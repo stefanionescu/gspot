@@ -99,12 +99,7 @@ function validateScriptFile(file: ScriptFile): CheckFinding[] {
                 rule: SCRIPT_LAYOUT_RULES.mktempTrap,
                 message: `The temporary path ${temporary.name} needs a trap that removes it.`,
             });
-    return issues.map(({ line, rule, message: text }) => ({
-        file: file.path,
-        line,
-        rule,
-        message: text,
-    }));
+    return issues.map((issue) => ({ file: file.path, ...issue }));
 }
 
 async function checkScriptLayout(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {

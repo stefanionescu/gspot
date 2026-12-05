@@ -31,12 +31,10 @@ function buildScopeCompilerProject(
     config: ParsedTsconfig,
 ): Pick<ParsedTsconfig, 'fileNames' | 'options'> {
     const ts = requireTypescript();
-    const { root, repository } = session;
+    const { root, repository, scopes } = session;
     const sources = repository.files.filter((file) => file.kind === 'source');
     const files = new Set(
-        listOwnFiles(sources, repository.scopeFolders, scopePath).map((file) =>
-            convertToPosixPath(join(root, file.path)),
-        ),
+        listOwnFiles(sources, scopes, scopePath).map((file) => convertToPosixPath(join(root, file.path))),
     );
     return {
         fileNames: config.fileNames.filter(

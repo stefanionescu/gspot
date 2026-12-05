@@ -45,11 +45,19 @@ export function keepFirstPatterns(sections: IgnoreSection[]): IgnoreSection[] {
     }));
 }
 
+/**
+List the patterns that ignore files before the negations that put files back, so that a negation can undo any pattern
+above it. `isNegation` tells which patterns the reader of the list takes as negations.
+*/
+export function orderIgnorePatterns(patterns: readonly string[], isNegation: (pattern: string) => boolean): string[] {
+    return [
+        ...patterns.filter((pattern) => !isNegation(pattern)),
+        ...patterns.filter((pattern) => isNegation(pattern)),
+    ];
+}
+
 export function convertToGlobs(sections: IgnoreSection[]): string[] {
-    const patterns = sections.flatMap((section) => [
-        ...section.patterns.filter((pattern) => !isGlobExclusion(pattern)),
-        ...section.patterns.filter((pattern) => isGlobExclusion(pattern)),
-    ]);
+    const patterns = sections.flatMap((section) => orderIgnorePatterns(section.patterns, isGlobExclusion));
     return [...new Set(patterns.map((pattern) => convertToGlob(pattern, '')))];
 }
 
