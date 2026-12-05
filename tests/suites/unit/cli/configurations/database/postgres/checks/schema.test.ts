@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
-import type { Schema } from '#cli/types/configurations/database.ts';
+import type { Schema } from '#cli/types/configurations/postgres.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { runSandboxCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { DATABASE_SCHEMA_CASES } from '#tests/config/configurations/database/postgres/schema.ts';

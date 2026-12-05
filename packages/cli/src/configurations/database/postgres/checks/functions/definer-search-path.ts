@@ -1,7 +1,7 @@
 import type { Session } from '#cli/types/tools.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
-import type { DatabaseFunction } from '#cli/types/configurations/database.ts';
+import type { DatabaseFunction } from '#cli/types/configurations/postgres.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 
 import {

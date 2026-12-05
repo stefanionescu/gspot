@@ -35,7 +35,7 @@ import type {
     SchemaState,
     StatementApplier,
     SchemaAlterations,
-} from '#cli/types/configurations/database.ts';
+} from '#cli/types/configurations/postgres.ts';
 import {
     moveFunctions,
     applyDropFunction,

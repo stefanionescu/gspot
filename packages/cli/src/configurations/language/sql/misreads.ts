@@ -3,7 +3,7 @@ import { escapeRegExp } from '#cli/system/patterns.ts';
 import type { Finding } from '#cli/types/engine/run.ts';
 import type { PlacedQuery } from '#cli/types/parsers.ts';
 import { maskSqlTokens, findClosingBracket } from '#cli/parsers/code/sql.ts';
-import type { CopiedBodies, RowsFromClause, SqlfluffSource } from '#cli/types/configurations/language.ts';
+import type { CopiedBodies, FindingPlace, RowsFromClause, SqlfluffSource } from '#cli/types/configurations/language.ts';
 
 import {
     JOIN_LEAD,
@@ -32,8 +32,6 @@ import {
     SQLFLUFF_SUBQUERY_RULE,
     SQLFLUFF_REFERENCE_RULE,
 } from '#cli/config/configurations/sql.ts';
-
-type FindingPlace = { rule: string; line: string; column: number; offset: number; source: SqlfluffSource };
 
 /**
 Tell whether a LATERAL subquery reads a table, subquery, or function that its statement names before it: the subquery

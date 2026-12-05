@@ -4,7 +4,7 @@ import type { SqlNodeFields } from '#cli/types/parsers.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { parseSqlFile, walkSqlNodes } from '#cli/parsers/code/sql.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
-import type { DatabaseFunction, FunctionDefinition } from '#cli/types/configurations/database.ts';
+import type { DatabaseFunction, FunctionDefinition } from '#cli/types/configurations/postgres.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 import { FUNCTION_DECLARATION_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 import { parsePlpgsql, walkStatements, findFunctionBody, readFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';

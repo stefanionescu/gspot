@@ -7,7 +7,7 @@ import type {
     DatabasePolicy,
     StatementApplier,
     MigrationStatement,
-} from '#cli/types/configurations/database.ts';
+} from '#cli/types/configurations/postgres.ts';
 
 function setPolicyClause<Clause extends keyof DatabasePolicy['sources']>(
     policy: DatabasePolicy,

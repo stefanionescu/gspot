@@ -7,7 +7,6 @@ import { createCopy } from '#cli/engine/copies/files.ts';
 import { blankText } from '#cli/system/text/positions.ts';
 import { mergeCheckResults } from '#cli/engine/results.ts';
 import type { BodyStatement } from '#cli/types/parsers.ts';
-import type { TrackedFile } from '#cli/types/repository.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { findText, readText } from '#cli/system/files/reads.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
@@ -18,7 +17,7 @@ import { listPlacedQueries } from '#cli/parsers/code/placed-queries.ts';
 import { POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
 import { assertCommandCheck, assertShippedCheck } from '#cli/engine/plan/checks.ts';
 import type { CheckCode, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
-import type { CopiedBodies, SqlfluffSource } from '#cli/types/configurations/language.ts';
+import type { BodyCopy, SqlfluffSource } from '#cli/types/configurations/language.ts';
 
 import {
     SQLFLUFF_EXCLUDE_FLAG,
@@ -31,8 +30,6 @@ import {
     readSqlfluffSource,
     keepsSqlfluffFinding,
 } from '#cli/configurations/language/sql/misreads.ts';
-
-type BodyCopy = { file: TrackedFile; copy: string; bodies: CopiedBodies };
 
 /**
 Build a copy of a SQL file that holds only the SQL statements of its function bodies, each at its line and column in

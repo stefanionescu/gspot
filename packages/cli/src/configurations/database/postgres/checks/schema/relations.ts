@@ -12,7 +12,7 @@ import type {
     SchemaState,
     StatementApplier,
     MigrationStatement,
-} from '#cli/types/configurations/database.ts';
+} from '#cli/types/configurations/postgres.ts';
 
 /**
 Drop the tables that a test selects, with what the replay keeps for them. A migration may index, secure, or add a key to

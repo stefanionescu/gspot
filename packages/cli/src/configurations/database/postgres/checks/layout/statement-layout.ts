@@ -3,8 +3,8 @@ import type { CheckCode } from '#cli/types/engine/run.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { canLayOut } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 import { listValuesEdits } from '#cli/configurations/database/postgres/checks/layout/value-rows.ts';
-import type { Migration, LayoutFormat, LayoutFinding } from '#cli/types/configurations/database.ts';
 import { listCheckEdits } from '#cli/configurations/database/postgres/checks/layout/check-constraints.ts';
+import type { Migration, LayoutFormat, PostgresLayoutFinding } from '#cli/types/configurations/postgres.ts';
 import { STATEMENT_LAYOUT_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 
 import {
@@ -49,7 +49,7 @@ function listLayoutEdits(migration: Migration, format: LayoutFormat): LayoutEdit
 Report each comment inside a trigger, a policy, or a grant, which keeps the statement out of the layout fix. A
 statement with a string that spans lines stays out of the fix without its comments too, so it draws no finding.
 */
-function listCommentFindings(migration: Migration): LayoutFinding[] {
+function listCommentFindings(migration: Migration): PostgresLayoutFinding[] {
     return migration.statements.flatMap((statement) => {
         if (STATEMENT_CLAUSES[statement.kind] === undefined && statement.kind !== 'GrantStmt') return [];
         const source = migration.text.slice(statement.start, statement.end);

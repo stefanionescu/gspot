@@ -6,7 +6,7 @@ import type { CheckCode } from '#cli/types/engine/run.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
-import type { Migration, Paragraph, SourceLine, CommentLine } from '#cli/types/configurations/database.ts';
+import type { Migration, Paragraph, SourceLine, CommentLine } from '#cli/types/configurations/postgres.ts';
 import { COMMENT_LAYOUT_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 
 import {
@@ -17,10 +17,10 @@ import {
 import {
     COMMENT_GAP,
     LIST_MARKER,
-    COMMENT_LINE,
     COMMENT_LABEL,
     COMMENT_RULER,
     COMMENT_LAYOUT_RULES,
+    POSTGRES_COMMENT_LINE,
     COMMENT_LAYOUT_MESSAGES,
 } from '#cli/config/configurations/postgres/layout.ts';
 
@@ -71,7 +71,7 @@ function parseCommentLines(
     const starts = listCommentStarts(migration, tokens);
     return lines.map((line) => {
         const isBody = starts.get(line.start + line.text.length - line.text.trimStart().length);
-        const matched = COMMENT_LINE.exec(line.text);
+        const matched = POSTGRES_COMMENT_LINE.exec(line.text);
         if (isBody === undefined || matched === null || COMMENT_RULER.test(line.text.trim())) return undefined;
         const [, indent = '', after = ''] = matched;
         const [gap = ''] = COMMENT_GAP.exec(after) ?? [];

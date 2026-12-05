@@ -1,6 +1,6 @@
 import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { Constraint, AlterTableCmd } from '@pgsql/types';
-import type { Location, SchemaState } from '#cli/types/configurations/database.ts';
+import type { Location, SchemaState } from '#cli/types/configurations/postgres.ts';
 import { CONSTRAINT_SUFFIXES } from '#cli/config/configurations/postgres/schema.ts';
 import { moveEntry } from '#cli/configurations/database/postgres/checks/schema/state.ts';
 import { buildConstraintName } from '#cli/configurations/database/postgres/checks/schema/names.ts';

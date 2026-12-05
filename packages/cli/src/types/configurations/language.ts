@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import type { CST } from 'yaml';
 import type { Node } from 'web-tree-sitter';
+import type { TrackedFile } from '#cli/types/repository.ts';
 import type { CheckFinding } from '#cli/types/engine/run.ts';
 import type { Files, TextRange } from '#cli/types/system.ts';
 import type { FENCE_GRAMMARS } from '#cli/config/parsers/code.ts';
@@ -84,3 +85,7 @@ export type RowsFromClause = { start: number; close: number; alias: string; stat
 // the placed queries leave blank, such as an INTO target, the select lists that fill variables, outside brackets, and
 // the expressions that the copy writes behind a SELECT of its own.
 export type CopiedBodies = { starts: number[]; gaps: TextRange[]; selects: TextRange[]; expressions: TextRange[] };
+
+export type BodyCopy = { file: TrackedFile; copy: string; bodies: CopiedBodies };
+
+export type FindingPlace = { rule: string; line: string; column: number; offset: number; source: SqlfluffSource };

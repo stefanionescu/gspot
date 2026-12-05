@@ -1,6 +1,6 @@
 import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
-import type { SchemaState } from '#cli/types/configurations/database.ts';
+import type { SchemaState } from '#cli/types/configurations/postgres.ts';
 import { splitName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { dropFunctions } from '#cli/configurations/database/postgres/checks/schema/functions.ts';
 import { dropView, dropTables } from '#cli/configurations/database/postgres/checks/schema/relations.ts';

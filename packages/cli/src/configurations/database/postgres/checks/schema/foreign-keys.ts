@@ -1,5 +1,5 @@
 import type { Constraint } from '@pgsql/types';
-import type { Location, ForeignKey, SchemaState } from '#cli/types/configurations/database.ts';
+import type { Location, ForeignKey, SchemaState } from '#cli/types/configurations/postgres.ts';
 import { qualifyRelation, buildConstraintName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
 export function addForeignKey(state: SchemaState, location: Location, node: Constraint, columns: string[]): void {

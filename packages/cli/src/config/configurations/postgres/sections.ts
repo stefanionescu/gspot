@@ -55,8 +55,6 @@ export const KIND_SECTIONS = {
     OBJECT_POLICY: ['Row Level Security'],
     OBJECT_PUBLICATION: ['Realtime'],
 } as const satisfies Readonly<Record<string, ReadonlyArray<(typeof MIGRATION_SECTIONS)[number]>>>;
-// Comment lines with only a line break and indentation between them form one block.
-export const LINE_BREAK_GAP = /^[ \t\r]*\n[ \t]*$/u;
 export const NO_SECTIONS_MESSAGE = 'Put the statements of this migration under section banners.';
 // The sections of the statements that their fields place, such as an INSERT into storage.buckets.
 export const PLACED_SECTIONS = {
@@ -70,6 +68,8 @@ export const PLACED_SECTIONS = {
     triggerFunctions: ['Trigger functions'],
     views: ['Views'],
 } as const satisfies Readonly<Record<string, ReadonlyArray<(typeof MIGRATION_SECTIONS)[number]>>>;
+// Comment lines with only a line break and indentation between them form one block.
+export const POSTGRES_LINE_BREAK_GAP = /^[ \t\r]*\n[ \t]*$/u;
 export const PREAMBLE_MESSAGE =
     'Put this statement under the banner of its section. Only SET statements come before the first banner.';
 export const PREAMBLE_STATEMENTS: ReadonlySet<string> = new Set(['VariableSetStmt']);

@@ -1,6 +1,6 @@
 import type { Node, Constraint } from '@pgsql/types';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
-import type { SchemaState, StatementApplier, UnwrappedExpression } from '#cli/types/configurations/database.ts';
+import type { SchemaState, StatementApplier, UnwrappedExpression } from '#cli/types/configurations/postgres.ts';
 
 import {
     INDEX_SUFFIX,

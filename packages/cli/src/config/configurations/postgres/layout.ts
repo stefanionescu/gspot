@@ -16,11 +16,11 @@ export const COMMENT_LAYOUT_RULES = {
     spacing: 'comment-spacing',
     width: 'comment-width',
 } as const;
-export const COMMENT_LINE = /^([ \t]*)--(.*)$/u;
 // A banner line of `=` signs, and a line that draws a rule with another repeated sign, such as `----------`, are no
 // text: they keep their form.
 export const COMMENT_RULER = /^--[ \t]*(?:=+|[-*~#]{3,})[ \t]*$/u;
 export const LIST_MARKER = /^(?:[-*]|\d+\.) /u;
+export const POSTGRES_COMMENT_LINE = /^([ \t]*)--(.*)$/u;
 
 // grant-order check
 // The groups of the Grants section, in their order.

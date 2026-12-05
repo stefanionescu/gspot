@@ -8,14 +8,14 @@ import type {
     MigrationBanner,
     MigrationLayout,
     MigrationSection,
-} from '#cli/types/configurations/database.ts';
+} from '#cli/types/configurations/postgres.ts';
 import {
     COMMENT_PREFIX,
-    LINE_BREAK_GAP,
     FILE_HEADER_TITLE,
     MIGRATION_SECTIONS,
     SECTION_BANNER_LINE,
     SECTION_BANNER_PATTERN,
+    POSTGRES_LINE_BREAK_GAP,
     SECTION_TOPIC_SEPARATOR,
 } from '#cli/config/configurations/postgres/sections.ts';
 
@@ -41,7 +41,11 @@ function groupOuterComments(text: string, lines: readonly OuterComment[]): Outer
     for (const [index, line] of lines.entries()) {
         const previous = lines[index - 1];
         const group = groups.at(-1);
-        if (previous !== undefined && group !== undefined && LINE_BREAK_GAP.test(text.slice(previous.end, line.start)))
+        if (
+            previous !== undefined &&
+            group !== undefined &&
+            POSTGRES_LINE_BREAK_GAP.test(text.slice(previous.end, line.start))
+        )
             group.push(line);
         else groups.push([line]);
     }

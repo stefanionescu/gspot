@@ -14,8 +14,13 @@ import type { CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import type { SqlFile, SqlStatement, SqlNodeFields } from '#cli/types/parsers.ts';
 import { POSITION_KEYS, LONE_LINE_FEED } from '#cli/config/configurations/postgres/layout.ts';
 import { parseSqlFile, listSqlTokens, findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
-import type { Migration, LayoutFormat, LayoutFinding, RewriteCompare } from '#cli/types/configurations/database.ts';
 
+import type {
+    Migration,
+    LayoutFormat,
+    RewriteCompare,
+    PostgresLayoutFinding,
+} from '#cli/types/configurations/postgres.ts';
 import {
     extractForwardText,
     readParsedMigrations,
@@ -132,7 +137,7 @@ fixable finding, and a finding without a form has no fix.
 export async function reportLayoutEdits(
     session: Session,
     planned: PlannedCheck,
-    listFindings: (migration: Migration) => LayoutFinding[],
+    listFindings: (migration: Migration) => PostgresLayoutFinding[],
 ): Promise<CheckFinding[]> {
     const migrations = listUnfrozenMigrations(await readParsedMigrations(session, planned), planned);
     const findings = await Promise.all(

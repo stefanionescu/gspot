@@ -1,5 +1,5 @@
-import type { RangeVar } from '@pgsql/types';
 import type { Session } from '#cli/types/tools.ts';
+import type { RangeVar, ObjectType } from '@pgsql/types';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
@@ -11,7 +11,7 @@ import { TRIGGER_RETURN_TYPES } from '#cli/config/configurations/postgres/schema
 import { fixLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import { buildMigrationLayout } from '#cli/configurations/database/postgres/checks/layout/banners.ts';
 import { SECTION_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
-import type { Sections, Migration, MigrationLayout, MigrationSection } from '#cli/types/configurations/database.ts';
+import type { Sections, Migration, MigrationLayout, MigrationSection } from '#cli/types/configurations/postgres.ts';
 
 import {
     splitName,
@@ -49,7 +49,7 @@ function selectRowSections(relation: RangeVar | undefined): Sections {
     return qualifyRelation(relation) === BUCKETS_TABLE ? PLACED_SECTIONS.buckets : PLACED_SECTIONS.rows;
 }
 
-function getKindSections(kind = ''): Sections {
+function getKindSections(kind: ObjectType | undefined): Sections {
     return KIND_SECTIONS[kind as keyof typeof KIND_SECTIONS];
 }
 

@@ -18,7 +18,7 @@ import type {
     SecurityOrder,
     CheckFunction,
     MigrationLayout,
-} from '#cli/types/configurations/database.ts';
+} from '#cli/types/configurations/postgres.ts';
 import {
     splitName,
     getRoleName,

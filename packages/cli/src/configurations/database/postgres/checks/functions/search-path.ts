@@ -1,5 +1,5 @@
 import { SEARCH_PATH_SETTING } from '#cli/config/configurations/postgres/schema.ts';
-import type { SearchPathKind, DatabaseFunction } from '#cli/types/configurations/database.ts';
+import type { SearchPathKind, DatabaseFunction } from '#cli/types/configurations/postgres.ts';
 import { SAFE_SCHEMAS, EXPOSED_SCHEMAS, COPIED_SEARCH_PATH } from '#cli/config/configurations/postgres/functions.ts';
 
 /**

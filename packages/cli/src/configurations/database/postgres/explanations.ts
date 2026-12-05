@@ -124,7 +124,7 @@ export const FUNCTION_SHAPE_EXPLANATIONS = {
     },
 } as const satisfies RuleExplanations;
 
-export const FUNCTION_SIZE_EXPLANATIONS = {
+export const POSTGRES_FUNCTION_SIZE_EXPLANATIONS = {
     'function-lines': {
         description: 'A function has at most `limits.sql.max_function_lines` code lines.',
         why: 'A long function does several jobs, and none of them can be read or tested alone.',

@@ -15,7 +15,7 @@ import type {
     FunctionMove,
     DatabaseFunction,
     StatementApplier,
-} from '#cli/types/configurations/database.ts';
+} from '#cli/types/configurations/postgres.ts';
 import {
     PUBLIC_ROLE,
     CALL_PRIVILEGE,

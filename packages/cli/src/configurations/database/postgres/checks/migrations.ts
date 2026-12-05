@@ -16,7 +16,7 @@ import { FROZEN_ALL, FROZEN_NONE } from '#cli/config/settings/tables.ts';
 import type { CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { readHead, readCommittedTexts } from '#cli/repository/revisions/files.ts';
 import { listCheckedFiles, buildCheckedFileMatcher } from '#cli/engine/plan/files.ts';
-import type { Migration, MigrationRead } from '#cli/types/configurations/database.ts';
+import type { Migration, MigrationRead } from '#cli/types/configurations/postgres.ts';
 
 import {
     MIGRATION_DOWN,
