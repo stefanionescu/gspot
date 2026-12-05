@@ -82,6 +82,13 @@ export function findSettingSchema(key: string, root?: z.ZodType): z.ZodType | un
     return findSchemaAt(key.split('.'), root);
 }
 
+/**
+Tell whether a setting is written at the root alone, because the table of a [[scope]] record has no such key.
+*/
+export function isRootOnlySetting(key: string): boolean {
+    return findSettingSchema(key, scopeSchema) === undefined;
+}
+
 export function findNamingParent(key: string): string | undefined {
     if (!key.startsWith('naming.') || findSettingSchema(key) !== undefined) return undefined;
     const [table = '', language = '', category = '', field = ''] = key.split('.', NAMING_KEY_LENGTH);

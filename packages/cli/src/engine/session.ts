@@ -5,8 +5,7 @@ import type { RunCache } from '#cli/types/system.ts';
 import { createRunCache } from '#cli/system/cache.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
 import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
-import { scopeSchema } from '#cli/schemas/settings/file.ts';
-import { findSettingSchema } from '#cli/settings/lookup.ts';
+import { isRootOnlySetting } from '#cli/settings/lookup.ts';
 import { buildScopeSettings } from '#cli/settings/tables.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { readSettingsText } from '#cli/settings/toml/file.ts';
@@ -40,7 +39,7 @@ offers it.
 function addRootOnlySettings(available: AvailableSettings, everySelected: Configuration[], level: Level): void {
     const offered = buildAvailableSettings(everySelected, level);
     for (const [name, setting] of offered.settings) {
-        if (findSettingSchema(name, scopeSchema) !== undefined) continue;
+        if (!isRootOnlySetting(name)) continue;
         available.settings.set(name, setting);
         const shipped = offered.defaults.get(name);
         if (shipped !== undefined) available.defaults.set(name, shipped);

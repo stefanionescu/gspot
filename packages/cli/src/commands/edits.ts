@@ -6,7 +6,6 @@ import { openFiles } from '#cli/system/files/open.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
 import { selectScope } from '#cli/repository/scopes.ts';
 import { buildArgumentPath } from '#cli/system/paths.ts';
-import { scopeSchema } from '#cli/schemas/settings/file.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
 import type { ApplyReport } from '#cli/types/generation.ts';
 import { findEmptySetting } from '#cli/engine/plan/skips.ts';
@@ -19,13 +18,13 @@ import type { Files, CommandResult } from '#cli/types/system.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { SETTINGS_PAGE_SENTENCE } from '#cli/config/settings/file.ts';
 import { formatUnknownSetting } from '#cli/settings/validation/keys.ts';
-import { RECORD_FIELDS, findSettingSchema } from '#cli/settings/lookup.ts';
 import { REMOVED_CONFIGURATIONS } from '#cli/config/settings/validation.ts';
 import { writeSettings, readSettingsFile } from '#cli/settings/toml/file.ts';
 import { formatNameList, formatNameState } from '#cli/system/text/messages.ts';
 import { listInstallNotes, formatApplyReport } from '#cli/generation/report.ts';
 import { addScopeTable, buildEditedSettings } from '#cli/settings/toml/edit.ts';
 import { hasReleasedScanner } from '#cli/configurations/general/dependencies/bunfig.ts';
+import { RECORD_FIELDS, findSettingSchema, isRootOnlySetting } from '#cli/settings/lookup.ts';
 import type { Scope, Settings, SettingMatch, AvailableSettings } from '#cli/types/settings.ts';
 import { assertConfigurationsExist, assertConfigurationsEditable } from '#cli/manifests/select.ts';
 
@@ -55,7 +54,7 @@ function assertSettingEditable(key: string, scopePath: string): void {
                 : `Write [[${key}]] by hand in gspot.toml. Record lists have their own fields.`,
         );
     if (['configurations', REMOVED_CONFIGURATIONS].includes(key)) throw new GspotError('arguments', ADD_REMOVE_MESSAGE);
-    if (scopePath !== '' && findSettingSchema(key) !== undefined && findSettingSchema(key, scopeSchema) === undefined)
+    if (scopePath !== '' && findSettingSchema(key) !== undefined && isRootOnlySetting(key))
         throw new GspotError('arguments', `${key} applies to the whole repository. Leave out --scope.`);
 }
 

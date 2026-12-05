@@ -3,7 +3,6 @@ import type { Setting } from '#cli/types/settings.ts';
 import { formatScope } from '#cli/repository/scopes.ts';
 import { CODE_MARK } from '#cli/config/commands/help.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { scopeSchema } from '#cli/schemas/settings/file.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
 import { buildSettingsFromTable } from '#cli/settings/parse.ts';
@@ -12,7 +11,7 @@ import { buildAvailableSettings } from '#cli/settings/available.ts';
 import { isSettingUnread, listSettingReaders } from '#cli/engine/plan/skips.ts';
 import { NOT_SET, REASON_HELP, REASON_OPTION_TEXT } from '#cli/config/commands/lookup.ts';
 import type { Explanation, SettingScope, ExplainedSetting } from '#cli/types/commands.ts';
-import { RECORD_FIELDS, findNamingParent, findSettingSchema } from '#cli/settings/lookup.ts';
+import { RECORD_FIELDS, findNamingParent, findSettingSchema, isRootOnlySetting } from '#cli/settings/lookup.ts';
 import { findSetting, getSettingValue, findSettingDefault, formatSettingSource } from '#cli/settings/values/inherit.ts';
 
 function formatSettingScope(key: string, setting: Setting, scopeSetting: SettingScope): string[] {
@@ -85,10 +84,10 @@ function readShippedSetting(key: string): ExplainedSetting | undefined {
 
 function findSessionSetting(session: Session, key: string): ExplainedSetting | undefined {
     const { settings } = session;
-    const isScopeKey = findSettingSchema(key, scopeSchema) !== undefined;
+    const isRootOnly = isRootOnlySetting(key);
     const scopes = session.scopes.flatMap((scope) => {
         const match = findSetting(scope.availableSettings, key);
-        if (match === undefined || (!isScopeKey && scope.path !== '')) return [];
+        if (match === undefined || (isRootOnly && scope.path !== '')) return [];
         return [
             {
                 scopePath: scope.path,
