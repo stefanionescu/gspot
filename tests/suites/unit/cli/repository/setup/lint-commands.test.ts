@@ -2,8 +2,8 @@ import { test, spyOn, expect } from 'bun:test';
 import type { LintCommand } from '#cli/types/repository.ts';
 import { readTestRepository } from '#tests/setup/cli/repository.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { ESLINT_CONFIG_RUNS, ESLINT_SCRIPT_RUNS } from '#tests/config/repository.ts';
 import { listLintCommands, listOtherFormatScripts } from '#cli/repository/setup/lint-commands.ts';
+import { DEFAULT_TASK_RUNS, ESLINT_CONFIG_RUNS, ESLINT_SCRIPT_RUNS } from '#tests/config/repository.ts';
 
 async function listRows(root: string): Promise<LintCommand[]> {
     const { files } = await readTestRepository(root);
@@ -247,6 +247,14 @@ test('lint commands: a file task in .mise-tasks counts, and so does a script tha
         ['package.json', 3, 'script', 'mise run lint:js', 'eslint'],
         ['.mise-tasks/lint/js', 2, 'mise-task', 'eslint .', 'eslint'],
     ]);
+});
+
+test('lint commands: a hook that runs mise run build follows it into .mise/tasks/build/_default', async () => {
+    await using sandbox = await createGitSandbox(DEFAULT_TASK_RUNS.files);
+    const rows = await listRows(sandbox.path);
+    expect(rows.map(({ file, line, source, command, tool }) => [file, line, source, command, tool])).toStrictEqual(
+        DEFAULT_TASK_RUNS.rows,
+    );
 });
 
 test('lint commands: a format script that runs a mise task of a known tool is no other formatter', async () => {

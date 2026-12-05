@@ -7,6 +7,7 @@ import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { LINE_BREAK, MISE_PROGRAM } from '#cli/config/system.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
+import { listFileTaskNames } from '#cli/repository/setup/mise-tasks.ts';
 import { listCommandWords } from '#cli/repository/setup/command-words.ts';
 import { parseYamlFile, parseYamlDocuments } from '#cli/parsers/formats/yaml.ts';
 import { hasToolSection, parseSharedFile } from '#cli/repository/setup/conflicts.ts';
@@ -36,7 +37,6 @@ import {
     HOOK_ID_SEPARATOR,
     OVERLAPPING_TOOLS,
     LINT_COMMAND_FIXES,
-    TASK_NAME_SEPARATOR,
     SIMPLE_GIT_HOOKS_KEY,
     OTHER_FORMATTER_MESSAGE,
 } from '#cli/config/repository/setup.ts';
@@ -134,8 +134,8 @@ function listMiseRunCommands(place: LintCommandPlace): Array<[name: string, comm
 }
 
 /**
-List the mise tasks by the name that `mise run` takes, each with the commands it runs. A file task takes its name from
-its path below the tasks folder, without the extension, and a task in mise.toml from its table.
+List the mise tasks by each name that `mise run` takes, each with the commands it runs. A file task takes its names from
+its path below the tasks folder, and a task in a mise config file from its table.
 */
 function readMiseTasks(places: LintCommandPlace[]): Map<string, string> {
     return new Map(
@@ -144,8 +144,7 @@ function readMiseTasks(places: LintCommandPlace[]): Map<string, string> {
             .flatMap((place): Array<[string, string]> => {
                 if (!MISE_TASK_FOLDER.test(place.file))
                     return listMiseRunCommands(place).map(([name, commands]) => [name, commands.join('\n')]);
-                const { dir, name } = posix.parse(place.file.replace(MISE_TASK_FOLDER, ''));
-                return [[posix.join(dir, name).replaceAll('/', () => TASK_NAME_SEPARATOR), place.text]];
+                return listFileTaskNames(place.file.replace(MISE_TASK_FOLDER, '')).map((name) => [name, place.text]);
             }),
     );
 }

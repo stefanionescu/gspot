@@ -18,6 +18,7 @@ import { TRAILING_SLASH, WHITESPACE_RUN } from '#cli/config/system.ts';
 import { listGeneratedPaths } from '#cli/repository/files/classify.ts';
 import { escapeGlob, buildPathMatcher } from '#cli/system/patterns.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
+import { listFileTaskNames } from '#cli/repository/setup/mise-tasks.ts';
 import { listExecutableNames } from '#cli/system/processes/programs.ts';
 import { buildGitignoreMatcher } from '#cli/repository/files/gitignore.ts';
 import { getScalarSetting } from '#cli/engine/run/tool-runs/placeholders.ts';
@@ -176,12 +177,7 @@ function readTaskNames(session: Session, scopePath: string): TaskNames {
                     return session.repository.files
                         .map(({ path }) => path)
                         .filter(buildPathMatcher([`${escapeGlob(folder)}/**`]))
-                        .map((file) => {
-                            const relative = posix.relative(folder, file);
-                            return (
-                                posix.basename(relative) === '_default' ? posix.dirname(relative) : relative
-                            ).replaceAll('/', ':');
-                        });
+                        .flatMap((file) => listFileTaskNames(posix.relative(folder, file)));
                 }),
             ),
         ]),

@@ -153,6 +153,9 @@ export const PYGREP_LANGUAGE = 'pygrep';
 export const RUNNER_NAMES: readonly string[] = [...PACKAGE_MANAGERS, MISE_PROGRAM];
 export const RUN_WORD = 'run';
 export const TASK_AFTER_RUN = 2;
+
+// mise tasks
+export const DEFAULT_TASK_SUFFIX = /\/_default$/u;
 export const TASK_NAME_SEPARATOR = ':';
 
 // scopes

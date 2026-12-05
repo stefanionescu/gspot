@@ -181,6 +181,16 @@ trailing`,
 ] as const;
 
 // lint commands
+export const DEFAULT_TASK_RUNS = {
+    files: {
+        '.mise/tasks/build/_default': '#!/usr/bin/env bash\neslint .\n',
+        '.husky/pre-commit': 'mise run build\n',
+    },
+    rows: [
+        ['.husky/pre-commit', 1, 'hook', 'mise run build', 'eslint'],
+        ['.mise/tasks/build/_default', 2, 'mise-task', 'eslint .', 'eslint'],
+    ],
+};
 export const ESLINT_CONFIG_RUNS = {
     files: {
         'lefthook.jsonc': `{
