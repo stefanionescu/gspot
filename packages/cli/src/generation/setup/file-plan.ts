@@ -8,6 +8,7 @@ import cliPackage from '#cli-package' with { type: 'json' };
 import type { Configuration } from '#cli/types/manifests.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
+import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { isInScope, formatScope } from '#cli/repository/scopes.ts';
 import { listMisePins, listPackagePins } from '#cli/tools/pins.ts';
 import { listSubmodulePaths } from '#cli/repository/files/tracked.ts';
@@ -53,9 +54,7 @@ function buildToolProjectRows(configurations: Configuration[]): InitPlan['change
 }
 
 function listOutermostScopes(name: string, scopes: InitScan['scopes']): string[] {
-    const selecting = scopes
-        .filter((scope) => scope.configurations.some((configuration) => configuration.name === name))
-        .map((scope) => scope.path);
+    const selecting = scopes.filter((scope) => isConfigurationSelected([scope], name)).map((scope) => scope.path);
     return selecting
         .filter((path) => selecting.every((other) => other === path || !isInScope(path, other)))
         .map((path) => formatScope(path));

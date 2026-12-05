@@ -4,6 +4,7 @@ import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { CONFIG_BOUND_RUNNERS } from '#cli/config/engine.ts';
 import { listNestedScopes } from '#cli/repository/scopes.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
+import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import type { ShippedPlannedCheck } from '#cli/types/engine/plan.ts';
 
 function holdsTestConfig(session: Session, scopePath: string, configuration: Configuration): boolean {
@@ -15,10 +16,7 @@ function holdsTestConfig(session: Session, scopePath: string, configuration: Con
 }
 
 function runsTestsItself(session: Session, scope: Scope, configuration: Configuration): boolean {
-    return (
-        scope.configurations.some(({ name }) => name === configuration.name) &&
-        holdsTestConfig(session, scope.path, configuration)
-    );
+    return isConfigurationSelected([scope], configuration.name) && holdsTestConfig(session, scope.path, configuration);
 }
 
 /**
