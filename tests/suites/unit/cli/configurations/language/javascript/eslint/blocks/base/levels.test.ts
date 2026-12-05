@@ -7,7 +7,11 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { ESLINT_RULE_DUPLICATES } from '#cli/config/configurations/javascript/eslint.ts';
 import { buildEslint, readEslintRules, listLintFindings } from '#tests/setup/eslint/lint.ts';
-import { ESLINT_RULE_SETTING_CASES } from '#tests/config/configurations/language/javascript/blocks.ts';
+
+import {
+    ESLINT_RULE_SETTING_CASES,
+    DUPLICATE_RULE_OPTIONS_CASE,
+} from '#tests/config/configurations/language/javascript/blocks.ts';
 
 test.each([...LEVELS])(
     '%s runs each gspot rule of its level in JavaScript and TypeScript files, except a duplicate of an ESLint rule it runs',
@@ -59,6 +63,18 @@ test.each([...ESLINT_RULE_SETTING_CASES])(
         );
     },
 );
+
+test('level all keeps a duplicate gspot rule on when the settings give it options', async () => {
+    const { kept, tables } = DUPLICATE_RULE_OPTIONS_CASE;
+    await using sandbox = await testdir({
+        'gspot.toml': buildSandboxSettings(['javascript'], { level: 'all', tables }),
+        'package.json': '{"private":true,"type":"module"}\n',
+        'source.js': '',
+    });
+    const eslint = await buildEslint(sandbox.path);
+    const { 'source.js': table } = await readEslintRules(eslint, ['source.js']);
+    expect(table?.[kept]?.[0]).toBe(2);
+});
 
 test('level all keeps every rule that level basic turns on for a React file', async () => {
     const rules: Record<string, EslintConfiguration['rules']> = {};

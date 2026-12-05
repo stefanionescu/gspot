@@ -113,6 +113,8 @@ function buildRootBlock(
             rules: {
                 ...rules.code,
                 ...Object.fromEntries(listDuplicateRules(planned).map((name) => [name, 'off'])),
+                // listDuplicateRules turns off a gspot rule even when the settings give it options. These entries turn
+                // it back on, because setRuleOptions refuses options for a rule that no block turns on.
                 ...pluginOptions,
                 [IMPORT_BOUNDARIES_RULE]: buildImportBoundariesRule(
                     session.scopes,

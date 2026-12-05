@@ -49,6 +49,10 @@ configurations = ["typescript"]
 `;
 
 // levels
+export const DUPLICATE_RULE_OPTIONS_CASE = {
+    kept: 'gspot/no-unthrown-error',
+    tables: '[tools.eslint.rules]\n"gspot/no-unthrown-error" = []\n',
+} as const;
 export const ESLINT_RULE_SETTING_CASES = [
     {
         kept: 'gspot/no-unthrown-error',
