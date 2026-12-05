@@ -226,7 +226,7 @@ export type EditableFile = {
 
 export type SwiftModule = { name: string; files: string[] };
 
-export type SwiftMemberCall = { member: string; strings: ReadonlyMap<string, string> };
+export type SwiftMemberCall = { member: string; strings: ReadonlyMap<string, string | undefined> };
 
 export type EditorconfigSection = { files: string; fields: Record<string, string> };
 

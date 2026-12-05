@@ -79,8 +79,9 @@ export function listSwiftCallArguments(call: Node): Node[] {
 
 /**
 List the calls of a member after a dot in a Swift text, such as `.target(name: "App")`, with their string arguments by
-label. A string that interpolates a value or escapes a character is left out, because its text is not its value. The
-run cache keeps the calls of each text, so the readers of one `Package.swift` parse it once.
+label. An argument that is not a plain string, such as a string that interpolates a value or escapes a character, keeps
+its label with no value. The text of such a string is not its value, and the label tells the argument from an absent
+one. The run cache keeps the calls of each text, so the readers of one `Package.swift` parse it once.
 */
 export function listSwiftMemberCalls(cache: RunCache, text: string): Promise<SwiftMemberCall[]> {
     return remember(cache, SWIFT_MEMBER_CALLS, text, async (): Promise<SwiftMemberCall[]> => {
@@ -92,7 +93,7 @@ export function listSwiftMemberCalls(cache: RunCache, text: string): Promise<Swi
             const strings = listSwiftCallArguments(call).flatMap((argument) => {
                 const label = argument.childForFieldName('name')?.text;
                 const value = readStringLiteral(argument.childForFieldName('value'));
-                return label === undefined || value === undefined ? [] : [[label, value] as const];
+                return label === undefined ? [] : [[label, value] as const];
             });
             return [{ member, strings: new Map(strings) }];
         });

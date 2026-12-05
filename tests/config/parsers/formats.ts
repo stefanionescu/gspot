@@ -166,9 +166,11 @@ let example = """
 `;
 
 // swift packages
-export const INTERPOLATED_TARGET_PACKAGE = {
-    path: 'Package.swift',
-    text: String.raw`// swift-tools-version:5.9
+export const INTERPOLATED_TARGET_PACKAGES = [
+    {
+        argument: 'name',
+        path: 'Package.swift',
+        text: String.raw`// swift-tools-version:5.9
 import PackageDescription
 let suffix = "Pro"
 let package = Package(
@@ -179,9 +181,27 @@ let package = Package(
     ]
 )
 `,
-    files: ['Sources/App/View.swift', 'Sources/Core/Model.swift'],
-    names: ['Core'],
-} as const;
+        files: ['Sources/App/View.swift', 'Sources/Core/Model.swift'],
+        names: ['Core'],
+    },
+    {
+        argument: 'path',
+        path: 'Package.swift',
+        text: String.raw`// swift-tools-version:5.9
+import PackageDescription
+let group = "Shared"
+let package = Package(
+    name: "App",
+    targets: [
+        .target(name: "Core", path: "Sources/\(group)/Core"),
+        .target(name: "Model"),
+    ]
+)
+`,
+        files: ['Sources/Core/Core.swift', 'Sources/Model/Model.swift'],
+        names: ['Model'],
+    },
+] as const;
 
 // xcode projects
 export const FIRST_GROUP_SWIFT_PATH = '/repo/First Group/Shared.swift';
