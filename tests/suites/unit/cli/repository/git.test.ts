@@ -11,6 +11,7 @@ import { parseGitBlobs } from '#cli/repository/git/output.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { matchFields, captureRejection } from '#tests/setup/matchers.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
+import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { readGitText, readGitLines, buildGitError } from '#cli/repository/git/run.ts';
 
 import {
@@ -80,8 +81,11 @@ test('Git attributes apply unset and unspecified changes in order', () => {
 });
 
 test('in a hook, Git reads the hook index in its repository, a check copy and a repository outside read their own, and init makes a new one', async () => {
-    await using sandbox = await testdir({ '.gitignore': '.gspot-copies/\ncreated/\n', 'source.txt': 'committed\n' });
-    await using outside = await testdir({ 'outer.txt': 'outer\n' });
+    await using sandbox = await createGitSandbox({
+        '.gitignore': '.gspot-copies/\ncreated/\n',
+        'source.txt': 'committed\n',
+    });
+    await using outside = await createGitSandbox({ 'outer.txt': 'outer\n' });
     await writeFile(join(sandbox.path, 'nested.txt'), 'outside the check copy\n');
     const copy = join(sandbox.path, '.gspot-copies', 'copy');
     commitAll(sandbox.path);

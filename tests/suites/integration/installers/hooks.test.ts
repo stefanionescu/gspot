@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
-import { testdir, createFileTree } from 'testdirs';
+import { createFileTree } from 'testdirs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { parse, stringify } from '@decimalturn/toml-patch';
 import { MISE_TRUST } from '#tests/config/setup/runner.ts';
@@ -74,7 +74,7 @@ async function writeRuntimePins(root: string): Promise<void> {
 }
 
 test('a fresh clone checks before its install, keeps its tracked files through two installs, and its hook fails a ShellCheck finding and passes after the fix', async () => {
-    await using sandbox = await testdir({
+    await using sandbox = await createGitSandbox({
         '.editorconfig': '[*]\nindent_style = space\nindent_size = 4\n',
         'scripts/a.sh': CLEAN_BASH_SCRIPT,
     });
@@ -122,6 +122,7 @@ test('a commit in a linked worktree runs staged checks and blocks a finding', as
     };
     await createFileTree(main, files);
     await writeRuntimePins(main);
+    runGitStep(main, ['init', '--quiet']);
     commitAll(main);
     const environment = { NO_COLOR: '1' };
     await runGspotStep({ root: main, run: spawnGspot }, ['install']);

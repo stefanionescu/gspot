@@ -59,22 +59,24 @@ export async function prepareNestedRepository(
 }
 
 export async function createLfsRepository(): Promise<TestdirResult> {
-    const sandbox = await testdir({
-        'gspot.toml': buildSandboxSettings([], { tables: HOOKS_SETTINGS }),
-        '.gitattributes': LFS_ATTRIBUTES,
-        'asset.bin': 'binary',
-    });
-    commitAll(sandbox.path);
-    return sandbox;
+    return await createGitSandbox(
+        {
+            'gspot.toml': buildSandboxSettings([], { tables: HOOKS_SETTINGS }),
+            '.gitattributes': LFS_ATTRIBUTES,
+            'asset.bin': 'binary',
+        },
+        { commit: true },
+    );
 }
 
 export async function createMigrationHistory(): Promise<AsyncDisposable & { path: string }> {
-    const sandbox = await testdir({
-        'gspot.toml': buildSandboxSettings(['postgres'], { tables: '[postgres]\nfrozen_through = "all"\n' }),
-        [TEAMS_MIGRATION_PATH]: TEAMS_TABLE_SQL,
-    });
-    commitAll(sandbox.path);
-    return sandbox;
+    return await createGitSandbox(
+        {
+            'gspot.toml': buildSandboxSettings(['postgres'], { tables: '[postgres]\nfrozen_through = "all"\n' }),
+            [TEAMS_MIGRATION_PATH]: TEAMS_TABLE_SQL,
+        },
+        { commit: true },
+    );
 }
 
 /**
@@ -85,9 +87,13 @@ export async function commitMembersMigration(root: string): Promise<string> {
     return commitAll(root, 'members');
 }
 
-export async function createGitSandbox(files: DirectoryJSON): Promise<TestdirResult> {
+export async function createGitSandbox(
+    files: DirectoryJSON,
+    options: { commit?: boolean } = {},
+): Promise<TestdirResult> {
     const sandbox = await testdir(files);
     runGitStep(sandbox.path, ['init', '--quiet']);
+    if (options.commit === true) commitAll(sandbox.path);
     return sandbox;
 }
 

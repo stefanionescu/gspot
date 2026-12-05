@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
-import { testdir, createFileTree } from 'testdirs';
+import { createFileTree } from 'testdirs';
 import { symlink, readFile } from 'node:fs/promises';
 import { parseSettings } from '#cli/settings/parse.ts';
 import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
@@ -32,7 +32,7 @@ test.each([
         'package.json': '{"name":"example","private":true,"type":"module","devDependencies":{"typescript":"^5.0.0"}}\n',
         ...files,
     });
-    const { plan } = await planSandboxInit(sandbox.path, ['--configurations', 'typescript']);
+    const { plan } = await planSandboxInit(sandbox.path, { configurations: ['typescript'] });
     const pin = { path: 'package.json', note: expect.stringContaining(cliPackage.version) as string };
     expect(plan.change).toStrictEqual(attributes === 'change' ? [ATTRIBUTES_ROW, pin] : [pin]);
     expect(plan.write.filter(({ path }) => path === ATTRIBUTES_ROW.path)).toStrictEqual(
@@ -51,12 +51,12 @@ test('the init plan asks for git add --renormalize when the index holds CRLF fil
 
 test('init leaves an unsupported CI pipeline in place and names it in the plan', async () => {
     await using sandbox = await createGitSandbox({ 'bitbucket-pipelines.yml': '{}\n' });
-    const { plan } = await planSandboxInit(sandbox.path, ['--configurations', 'gspot']);
+    const { plan } = await planSandboxInit(sandbox.path, { configurations: ['gspot'] });
     expect(plan.keep.map((file) => file.path)).toStrictEqual(['bitbucket-pipelines.yml']);
 });
 
 test('the init plan lists each submodule once and reads none of it', async () => {
-    await using sandbox = await testdir();
+    await using sandbox = await createGitSandbox({});
     await using outside = await createGitSandbox({});
     await createFileTree(sandbox.path, { 'README.md': 'Repository\n' });
     await createFileTree(outside.path, { 'package.json': '{' });
@@ -70,8 +70,8 @@ test('the init plan lists each submodule once and reads none of it', async () =>
 });
 
 test('init plans no scope for an old lint folder, and --level all replaces the config files of that level', async () => {
-    await using sandbox = await testdir(QUALITY_PACKAGE_FILES);
-    const { plan, settingsText } = await planSandboxInit(sandbox.path, ['--level', 'all']);
+    await using sandbox = await createGitSandbox(QUALITY_PACKAGE_FILES);
+    const { plan, settingsText } = await planSandboxInit(sandbox.path, { level: 'all' });
     expect(plan.level).toBe('all');
     expect(parseSettings(settingsText, sandbox.path)).toMatchObject({ level: 'all', scopes: {} });
     expect(plan.lintFolders.map(({ path }) => path)).toStrictEqual(['quality/']);
@@ -89,14 +89,14 @@ test('the init plan lists the lint commands and the format scripts of other form
 
 test('init names the crlf setting of your .editorconfig as dropped', async () => {
     await using sandbox = await createGitSandbox({ '.editorconfig': 'root = true\n\n[*]\nend_of_line = crlf\n' });
-    const { plan } = await planSandboxInit(sandbox.path, ['--configurations', 'format']);
+    const { plan } = await planSandboxInit(sandbox.path, { configurations: ['format'] });
     expect(plan.write.find(({ path }) => path === '.editorconfig')?.note).toContain(DROPPED_LINE_SETTINGS_NOTE);
 });
 
 test('init lists your .editorconfig under write and not under delete when the generated one replaces it', async () => {
     const authored = 'root = true\n[*]\nindent_style = space\nindent_size = 2\n';
     await using sandbox = await createGitSandbox({ '.editorconfig': authored });
-    const { plan } = await applySandboxInit(sandbox.path, ['--configurations', 'format']);
+    const { plan } = await applySandboxInit(sandbox.path, { configurations: ['format'] });
     expect(plan.deleted.map(({ path }) => path)).not.toContain('.editorconfig');
     expect(plan.write.filter(({ path }) => path === '.editorconfig')).toStrictEqual([
         { path: '.editorconfig', note: expect.stringContaining('git show HEAD:.editorconfig') as string },
@@ -105,7 +105,7 @@ test('init lists your .editorconfig under write and not under delete when the ge
 });
 
 test.each([...INIT_PIN_CASES])('init pins gspot in $pinPath for $name', async ({ files, pinPath }) => {
-    await using sandbox = await testdir(files);
+    await using sandbox = await createGitSandbox(files);
     const { plan } = await planSandboxInit(sandbox.path);
     const pins = plan.change.filter(({ note }) => note.includes(cliPackage.version));
     expect(pins.map(({ path }) => path)).toStrictEqual([pinPath]);
@@ -116,7 +116,7 @@ test('init distinguishes named, required and always selected configurations', as
         'source.ts': 'export {};\n',
         'tsconfig.json': '{}\n',
     });
-    const { plan } = await planSandboxInit(sandbox.path, ['--configurations', 'typescript']);
+    const { plan } = await planSandboxInit(sandbox.path, { configurations: ['typescript'] });
     expect(plan.configurations.find(({ configuration }) => configuration === 'typescript')?.origin).toBe('named');
     expect(plan.configurations.find(({ configuration }) => configuration === 'javascript')?.origin).toBe('required');
     expect(plan.configurations.find(({ configuration }) => configuration === 'format')?.origin).toBe('always');

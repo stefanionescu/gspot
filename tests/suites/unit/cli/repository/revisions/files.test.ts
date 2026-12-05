@@ -31,8 +31,7 @@ test('unborn history is empty, and a broken HEAD refuses committed history', asy
 });
 
 test('the tree of the index is written while the user holds the index lock, and the lock and index stay as they were', async () => {
-    await using sandbox = await createGitSandbox({ 'source.ts': 'export {};\n' });
-    commitAll(sandbox.path);
+    await using sandbox = await createGitSandbox({ 'source.ts': 'export {};\n' }, { commit: true });
     await writeFile(join(sandbox.path, 'staged.ts'), 'export const staged = 1;\n');
     runGitStep(sandbox.path, ['add', 'staged.ts']);
     const index = await readFile(join(sandbox.path, '.git', 'index'));
@@ -97,7 +96,7 @@ test('an unmerged index refuses the index revision and names the path', async ()
 });
 
 test('a nested root lists only its own files for the index and a commit', async () => {
-    await using sandbox = await testdir();
+    await using sandbox = await createGitSandbox({});
     const { project } = await prepareNestedRepository(sandbox.path);
     const head = await readHead(project);
     const headFiles = await listRevisionFiles(project, { kind: 'commit', hash: head! });

@@ -65,7 +65,7 @@ test('install removes a stray link to a folder without following it', async () =
 
 test('a fresh Git clone keeps the committed generated files byte for byte and mode for mode', async () => {
     using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
-    await using original = await testdir();
+    await using original = await createGitSandbox({});
     await using clone = await testdir();
     await createFileTree(original.path, { 'entry.sh': 'echo example\n' });
     commitAll(original.path);
@@ -104,6 +104,7 @@ test('removing rules from a fresh clone removes the managed AGENTS.md block', as
     const checkout = join(sandbox.path, 'checkout');
     const authored = '# Your instructions\n';
     await createFileTree(source, { 'gspot.toml': buildSandboxSettings([], { rules: true }), 'AGENTS.md': authored });
+    runGitStep(source, ['init', '--quiet']);
     commitAll(source);
     expect(await runGspot(source, ['install'])).toHaveProperty('code', 0);
     commitAll(source);

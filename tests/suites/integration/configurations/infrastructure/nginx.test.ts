@@ -1,5 +1,4 @@
 import { join } from 'node:path';
-import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { commitAll } from '#tests/setup/system/git.ts';
@@ -9,6 +8,7 @@ import { initSandbox } from '#tests/setup/sandboxes/create.ts';
 import { runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { hasLinuxDocker } from '#tests/setup/system/platform.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 const NGINX_SERVER = `server {
@@ -39,7 +39,7 @@ const NGINX_INCLUDE_FILES = {
 test.skipIf(!hasLinuxDocker())(
     'nginx/syntax follows include globs to the source line and tells invalid configuration from an unavailable image',
     async () => {
-        await using sandbox = await testdir({
+        await using sandbox = await createGitSandbox({
             'gspot.toml': buildSandboxSettings(['nginx'], { tables: NGINX_SCOPE_TABLES, level: 'all' }),
             ...NGINX_INCLUDE_FILES,
             'proxy/conf.d/server.conf': NGINX_SERVER.replace('listen 443 ssl;', 'invalid_directive on;'),
@@ -95,7 +95,7 @@ test.skipIf(!hasLinuxDocker())(
 test.skipIf(!hasToolBuild('gixy'))(
     'gixy reports a proxy_pass that a request can redirect (ssrf), and passes after the fix',
     async () => {
-        await using sandbox = await testdir({
+        await using sandbox = await createGitSandbox({
             'proxy/nginx.conf': `events {}
 http {
     server_tokens off;

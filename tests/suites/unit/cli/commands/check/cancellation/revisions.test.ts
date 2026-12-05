@@ -10,6 +10,7 @@ import { buildSpawnEnvironment } from '#cli/system/environment.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import type { PausedGit, ProcessOutput } from '#tests/types/setup.ts';
 import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
+import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { SIGNAL_EXITS, AUTHORED_SCRIPT } from '#tests/config/commands/check.ts';
 import { buildProgramCommand, writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { SIGNAL_MARKER_OPTION, CHILD_TIMEOUT_SECONDS } from '#tests/config/setup/programs.ts';
@@ -103,7 +104,7 @@ test.skipIf(isWindows).each([...SIGNAL_EXITS])(
 test.skipIf(isWindows)(
     'canceling a pre-push check keeps the finished reports and names the refs it did not check',
     async () => {
-        await using sandbox = await testdir({
+        await using sandbox = await createGitSandbox({
             'gspot.toml': buildSandboxSettings(['bash'], { tables: BASH_SYNTAX_PUSH_CHECK }),
             'source.sh': 'echo first\n',
         });
@@ -137,7 +138,7 @@ test.skipIf(isWindows)(
 );
 
 test.skipIf(isWindows)('canceling a pre-push check while its stdin is open exits with the signal code', async () => {
-    await using sandbox = await testdir();
+    await using sandbox = await createGitSandbox({});
     const root = sandbox.path;
     await createFileTree(root, {
         'gspot.toml': buildSandboxSettings(['bash'], { tables: BASH_SYNTAX_PUSH_CHECK }),

@@ -1,6 +1,5 @@
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
-import { commitAll } from '#tests/setup/system/git.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
 import { TRACKED_SOURCE } from '#tests/config/repository/files.ts';
 import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
@@ -90,8 +89,7 @@ test('a tracked lockfile beside a nested package selects its manager when the ro
 });
 
 test('a tracked lockfile selects its manager, and an ignored lockfile beside it does not', async () => {
-    await using sandbox = await createGitSandbox(IGNORED_LOCKFILE.files);
-    commitAll(sandbox.path);
+    await using sandbox = await createGitSandbox(IGNORED_LOCKFILE.files, { commit: true });
     const repository = await readTestRepository(sandbox.path);
     expect(detectPackageManager(sandbox.path, listTrackedPaths(repository), repository.files)).toStrictEqual(
         IGNORED_LOCKFILE.packageManager,

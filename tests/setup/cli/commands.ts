@@ -1,17 +1,16 @@
 import type { z } from 'zod';
 import { join } from 'node:path';
 import { expect } from 'bun:test';
-import { parseArgs } from 'node:util';
 import { Readable } from 'node:stream';
 import { runProgram } from '#cli/main.ts';
 import { parse } from '@decimalturn/toml-patch';
 import type { RunReport } from '#cli/types/engine.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
+import type { TomlTable } from '#cli/types/settings.ts';
 import { readTree } from '#tests/setup/system/files.ts';
 import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { runCommand } from '#tests/setup/system/processes.ts';
-import type { Level, TomlTable } from '#cli/types/settings.ts';
 import { captureTerminal } from '#tests/setup/system/terminal.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
@@ -22,14 +21,6 @@ import type { Sandbox, FindingRow, StdinOptions, ProcessOutput } from '#tests/ty
 import type { ErrorCode, CommandFailureJson, CancelableSpawnOptions } from '#cli/types/system.ts';
 
 export const CLI_BIN = join(REPOSITORY_ROOT, 'packages/cli/src/bin.ts');
-
-function parseInitArguments(commandArguments: readonly string[]): InitOptions {
-    const { values } = parseArgs({
-        args: [...commandArguments],
-        options: { configurations: { type: 'string', multiple: true }, level: { type: 'string' } },
-    });
-    return { configurations: values.configurations, level: values.level as Level | undefined };
-}
 
 export function listFindingRows(report: RunReport): FindingRow[] {
     return report.checks.flatMap(({ findings }) => findings.map(({ file, line, rule }) => ({ file, line, rule })));
@@ -65,19 +56,19 @@ export async function runGspot(
 
 export async function planSandboxInit(
     root: string,
-    commandArguments: readonly string[] = [],
+    options: InitOptions = {},
 ): Promise<Pick<InitPlanning, 'plan' | 'settingsText'> & { settings: TomlTable }> {
     commitAll(root);
-    const { plan, settingsText } = await planInit(root, parseInitArguments(commandArguments), GSPOT_INSTALL);
+    const { plan, settingsText } = await planInit(root, options, GSPOT_INSTALL);
     return { plan, settingsText, settings: parse(settingsText) as TomlTable };
 }
 
 export async function applySandboxInit(
     root: string,
-    commandArguments: readonly string[] = [],
+    options: InitOptions = {},
 ): Promise<Pick<InitPlanning, 'plan'> & { report: ApplyReport }> {
     commitAll(root);
-    const initPlan = await planInit(root, parseInitArguments(commandArguments), GSPOT_INSTALL);
+    const initPlan = await planInit(root, options, GSPOT_INSTALL);
     const report = await writeInitFiles(root, initPlan);
     return { plan: initPlan.plan, report };
 }

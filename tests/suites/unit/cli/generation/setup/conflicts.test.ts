@@ -1,10 +1,9 @@
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { join, posix } from 'node:path';
-import { testdir, createFileTree } from 'testdirs';
+import { createFileTree } from 'testdirs';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { commitAll } from '#tests/setup/system/git.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
 import { runCommand } from '#tests/setup/system/processes.ts';
 import { normalizeFileMode } from '#cli/system/files/bounded.ts';
@@ -32,7 +31,7 @@ async function assertFileKept(root: string, path: string, previous: string): Pro
 }
 
 test('init deletes the config files that the selected configurations replace', async () => {
-    await using sandbox = await testdir({
+    await using sandbox = await createGitSandbox({
         'typos.toml': `[default.extend-words]
 # The device identifier API name.
 udid = "udid"
@@ -46,17 +45,14 @@ udid = "udid"
         'README.md': '# test\n',
         'quality/lint.sh': CLEAN_BASH_SCRIPT,
     });
-    const names = ['bash', 'javascript', 'spelling', 'markdown'];
-    const { plan } = await applySandboxInit(
-        sandbox.path,
-        names.flatMap((name) => ['--configurations', name]),
-    );
+    const configurations = ['bash', 'javascript', 'spelling', 'markdown'];
+    const { plan } = await applySandboxInit(sandbox.path, { configurations });
     expect(plan.deleted.map(({ path }) => path)).toStrictEqual(REPLACED_CONFIG_DELETIONS.map(({ path }) => path));
     for (const { path } of REPLACED_CONFIG_DELETIONS) expect(existsSync(join(sandbox.path, path))).toBe(false);
 });
 
 test('init deletes the ignore file of a replaced tool in a nested package and carries no ignore from it', async () => {
-    await using sandbox = await testdir({
+    await using sandbox = await createGitSandbox({
         'README.md': '# test\n',
         'db/accounts.sql': 'SELECT 1;\n',
         'db/package.json': '{"private":true}',
@@ -73,7 +69,7 @@ test('init keeps a linked shared file and the bytes and mode of the file it link
     const target = join(sandbox.path, 'settings/shared.cfg');
     await chmod(target, 0o640);
     await symlink('settings/shared.cfg', join(sandbox.path, 'setup.cfg'));
-    const { plan } = await applySandboxInit(sandbox.path, ['--configurations', 'sql']);
+    const { plan } = await applySandboxInit(sandbox.path, { configurations: ['sql'] });
     expect(plan.keep).toStrictEqual([{ path: 'setup.cfg', note: expect.stringContaining('sqlfluff') as string }]);
     expect(plan.deleted.map(({ path }) => path)).not.toContain('setup.cfg');
     expect(await readlink(join(sandbox.path, 'setup.cfg'))).toBe(join('settings', 'shared.cfg'));
@@ -95,7 +91,7 @@ test.each([...REPLACED_PYPROJECT_TABLES])(
             [source.file]: source.text,
         });
         await chmod(join(sandbox.path, path), 0o640);
-        const { plan } = await applySandboxInit(sandbox.path, ['--configurations', configuration]);
+        const { plan } = await applySandboxInit(sandbox.path, { configurations: [configuration] });
         expect(plan.keep).toStrictEqual([{ path, note: expect.stringContaining(table) as string }]);
         await assertFileKept(sandbox.path, path, previous);
         expect(existsSync(join(sandbox.path, generated))).toBe(true);
@@ -103,7 +99,7 @@ test.each([...REPLACED_PYPROJECT_TABLES])(
 );
 
 test('at level basic, init keeps the config files of checks that are off', async () => {
-    await using sandbox = await testdir({
+    await using sandbox = await createGitSandbox({
         '.commitlintrc.json': '{"rules":{}}\n',
         '.commitlintrc.mts': 'export default { rules: {} };\n',
         '.syncpackrc.json': '{"versionGroups":[]}\n',
@@ -111,7 +107,7 @@ test('at level basic, init keeps the config files of checks that are off', async
         'package.json':
             '{"name":"native-project","private":true,"commitlint":{"rules":{"type-enum":[2,"always",["special"]]}},"kept":[0,false,""]}\n',
     });
-    const { plan } = await planSandboxInit(sandbox.path, ['--configurations', 'gspot', '--level', 'basic']);
+    const { plan } = await planSandboxInit(sandbox.path, { configurations: ['gspot'], level: 'basic' });
     expect(plan.deleted).toStrictEqual([]);
     expect(plan.change.map(({ path }) => path)).toStrictEqual(['package.json']);
     expect(plan.write.map(({ path }) => path).filter((path) => /commitlint|syncpack/u.test(path))).toStrictEqual([]);
@@ -119,11 +115,11 @@ test('at level basic, init keeps the config files of checks that are off', async
 
 test.each([...STYLELINT_REPLACEMENT_CASES])(
     'init replaces your .stylelintrc.mjs so that Stylelint still finds its settings: $name',
-    async ({ scope, packageText, initArguments, changed, unchangedFiles }) => {
+    async ({ scope, packageText, configurations, changed, unchangedFiles }) => {
         const packagePath = posix.join(scope, 'package.json');
         const stylesheet = posix.join(scope, 'source.css');
         const authoredConfiguration = posix.join(scope, '.stylelintrc.mjs');
-        await using sandbox = await testdir({
+        await using sandbox = await createGitSandbox({
             '.gitignore': `${GSPOT_FOLDER}/\n`,
             [packagePath]: packageText,
             [stylesheet]: INVALID_CSS,
@@ -133,7 +129,7 @@ test.each([...STYLELINT_REPLACEMENT_CASES])(
         const command = buildProgramCommand('checks/stylelint', stylesheet);
         const before = await runCommand(command, { cwd: sandbox.path });
         expect(before, before.stderr).toMatchObject({ code: 0, stdout: '[]' });
-        const { plan } = await applySandboxInit(sandbox.path, initArguments);
+        const { plan } = await applySandboxInit(sandbox.path, { configurations: [...configurations] });
         expect(plan.deleted).toContainEqual({
             path: authoredConfiguration,
             note: expect.stringContaining('stylelint') as string,
@@ -167,8 +163,7 @@ test('init keeps an authored CLAUDE.md byte for byte', async () => {
 });
 
 test('init refuses to replace a config file when Git cannot read the committed history', async () => {
-    await using sandbox = await createGitSandbox({ '.prettierrc.json': '{}\n' });
-    commitAll(sandbox.path);
+    await using sandbox = await createGitSandbox({ '.prettierrc.json': '{}\n' }, { commit: true });
     await writeFile(join(sandbox.path, '.git', 'HEAD'), 'broken');
     const historyError = await captureRejection(assertFilesCommitted(sandbox.path, ['.prettierrc.json']));
     expect(historyError).toMatchObject({ name: 'GspotError', code: 'git' });

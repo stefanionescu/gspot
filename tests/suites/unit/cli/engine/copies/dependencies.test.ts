@@ -283,7 +283,7 @@ test('a copy keeps tracked dependencies as the revision holds them', async () =>
 });
 
 test('a copy with checked paths clones the ignored declarations of only the tsconfig files whose folder holds one', async () => {
-    await using sandbox = await testdir({
+    await using sandbox = await createGitSandbox({
         '.gitignore': '*.gen.d.ts\n',
         'site/tsconfig.json': '{"include":["src/**/*.ts","types.gen.d.ts"]}',
         'site/types.gen.d.ts': 'declare const site: string;\n',

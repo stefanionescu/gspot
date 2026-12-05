@@ -21,8 +21,7 @@ test('inside Git, gspot takes the worktree root from a nested folder', async () 
 });
 
 test('a Git ownership refusal while finding the root stays a Git error', async () => {
-    await using sandbox = await testdir({ 'source.txt': 'source\n' });
-    commitAll(sandbox.path);
+    await using sandbox = await createGitSandbox({ 'source.txt': 'source\n' }, { commit: true });
     using _environment = overrideEnvironment(DUBIOUS_GIT_ENVIRONMENT);
     const refused = runBlockingCommand(['git', 'rev-parse', '--show-toplevel'], {
         cwd: sandbox.path,
@@ -106,7 +105,7 @@ test('a bare repository is refused with a Git error', async () => {
 });
 
 test('a gitlink is a submodule path and not a tracked file', async () => {
-    await using sandbox = await testdir({ 'source.txt': 'source\n' });
+    await using sandbox = await createGitSandbox({ 'source.txt': 'source\n' });
     await using outside = await testdir({ 'source.txt': 'outside source\n' });
     const commitId = commitAll(sandbox.path);
     const path = 'vendor/external project';

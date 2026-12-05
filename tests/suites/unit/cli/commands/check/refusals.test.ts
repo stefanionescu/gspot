@@ -26,7 +26,7 @@ async function createFixableSandbox(): Promise<Awaited<ReturnType<typeof testdir
         paths: ['source.txt'],
         stage: 'commit',
     };
-    const sandbox = await testdir({
+    const sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], { tables: stringify({ command_check: [check] }) }),
         'source.txt': 'original\n',
     });
@@ -36,8 +36,7 @@ async function createFixableSandbox(): Promise<Awaited<ReturnType<typeof testdir
 }
 
 test('check refuses the commitlint check outside the commit-msg hook and names the hook command', async () => {
-    await using sandbox = await testdir({ 'gspot.toml': buildSandboxSettings(['commits']) });
-    commitAll(sandbox.path);
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['commits']) }, { commit: true });
     const refused = await runGspot(sandbox.path, ['check', '--only', 'commits/commitlint']);
     expect(refused.code, refused.stdout + refused.stderr).toBe(2);
     expect(refused.stderr).toContain('gspot check --hook commit-msg');

@@ -8,12 +8,7 @@ const SIMULATOR_DESTINATION = 'generic/platform=iOS Simulator';
 test('init finds the Xcode project of the scope and picks the destination from its SDKROOT', async () => {
     const source = BUILD_SETTINGS_PBXPROJ.replace('SDKROOT=macosx', 'SDKROOT=iphoneos');
     await using sandbox = await createGitSandbox({ 'App.xcodeproj/project.pbxproj': source });
-    const { settings } = await planSandboxInit(sandbox.path, [
-        '--configurations',
-        'swift',
-        '--configurations',
-        'xcode',
-    ]);
+    const { settings } = await planSandboxInit(sandbox.path, { configurations: ['swift', 'xcode'] });
     expect(settings).toMatchObject({
         swift: { xcode_project: 'App.xcodeproj', xcode_destination: SIMULATOR_DESTINATION },
     });

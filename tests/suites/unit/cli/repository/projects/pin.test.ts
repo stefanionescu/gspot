@@ -4,7 +4,6 @@ import { parse } from '@decimalturn/toml-patch';
 import { GspotError } from '#cli/system/errors.ts';
 import { NODE_PROGRAM } from '#cli/config/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
-import { commitAll } from '#tests/setup/system/git.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { captureRejection } from '#tests/setup/matchers.ts';
@@ -136,8 +135,7 @@ test('a package.json pin and a mise.toml pin that differ are both named, with th
 });
 
 test('the refusal of a pin that differs names the package manager of the lockfile that Git tracks at the root', async () => {
-    await using sandbox = await createGitSandbox(TRACKED_LOCKFILE_PIN.files);
-    commitAll(sandbox.path);
+    await using sandbox = await createGitSandbox(TRACKED_LOCKFILE_PIN.files, { commit: true });
     const error = await captureRejection(assertGspotPin(sandbox.path));
     expect(error).toMatchObject({ name: 'GspotError', code: 'arguments' });
     expect(error.message).toContain(TRACKED_LOCKFILE_PIN.install);

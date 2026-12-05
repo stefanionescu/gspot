@@ -16,7 +16,7 @@ import {
 test.each(['origin', undefined, 'file:///unused'] as const)(
     'the pre-push remote %p picks the remote-tracking branch that a new branch compares with',
     async (remote) => {
-        await using sandbox = await testdir();
+        await using sandbox = await createGitSandbox({});
         const { base, reviewed, zero } = await preparePushRepository(sandbox.path);
         runGitStep(sandbox.path, ['remote', 'add', 'origin', 'unused']);
         for (const [name, commit] of [
@@ -34,6 +34,7 @@ test.each(['origin', undefined, 'file:///unused'] as const)(
 test('a shallow clone reports incomplete history and skips commits the remote already has', async () => {
     await using sandbox = await testdir();
     const source = join(sandbox.path, 'source');
+    runGitStep(sandbox.path, ['init', '--quiet', source]);
     const { base, reviewed } = await preparePushRepository(source);
     runGitStep(sandbox.path, [
         'clone',
@@ -58,7 +59,7 @@ test('a shallow clone reports incomplete history and skips commits the remote al
 });
 
 test('a gspot.toml below the Git root keeps paths relative to its folder for updated and new branches', async () => {
-    await using sandbox = await testdir();
+    await using sandbox = await createGitSandbox({});
     const { project, base, commitId } = await prepareNestedRepository(sandbox.path);
     const protocol = `refs/heads/main ${commitId} refs/heads/main ${base}\n`;
     const updated = await readPushedRevisions(project, protocol);
@@ -71,7 +72,7 @@ test('a gspot.toml below the Git root keeps paths relative to its folder for upd
 });
 
 test('an unfetched remote tip selects the same outgoing commits and files as a new ref', async () => {
-    await using sandbox = await testdir();
+    await using sandbox = await createGitSandbox({});
     const { base, reviewed, zero } = await preparePushRepository(sandbox.path);
     runGitStep(sandbox.path, ['remote', 'add', 'origin', 'unused']);
     runGitStep(sandbox.path, ['update-ref', 'refs/remotes/origin/main', base]);
@@ -91,7 +92,7 @@ test('an unfetched remote tip selects the same outgoing commits and files as a n
 });
 
 test('a new branch pushed while another branch is checked out compares with its own merge base', async () => {
-    await using sandbox = await testdir({ 'source.ts': 'export {};\n' });
+    await using sandbox = await createGitSandbox({ 'source.ts': 'export {};\n' });
     const base = commitAll(sandbox.path);
     runGitStep(sandbox.path, ['remote', 'add', 'origin', 'unused']);
     runGitStep(sandbox.path, ['checkout', '-qb', 'side']);
@@ -106,8 +107,7 @@ test('a new branch pushed while another branch is checked out compares with its 
 });
 
 test('a new orphan branch that is checked out compares with its own root commit', async () => {
-    await using sandbox = await testdir({ 'source.ts': 'export {};\n' });
-    commitAll(sandbox.path);
+    await using sandbox = await createGitSandbox({ 'source.ts': 'export {};\n' }, { commit: true });
     runGitStep(sandbox.path, ['remote', 'add', 'origin', 'unused']);
     runGitStep(sandbox.path, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
     runGitStep(sandbox.path, ['checkout', '-q', '--orphan', 'pages']);
@@ -119,8 +119,7 @@ test('a new orphan branch that is checked out compares with its own root commit'
 });
 
 test('a push refuses to rewrite the default branch, and needs its remote tip in the clone', async () => {
-    await using sandbox = await testdir({ 'source.ts': 'export {};\n' });
-    commitAll(sandbox.path);
+    await using sandbox = await createGitSandbox({ 'source.ts': 'export {};\n' }, { commit: true });
     const first = runGitStep(sandbox.path, ['rev-parse', 'HEAD']).trim();
     await writeFile(join(sandbox.path, 'source.ts'), 'export const remote = true;\n');
     commitAll(sandbox.path);
@@ -154,7 +153,7 @@ test('a push refuses to rewrite the default branch, and needs its remote tip in 
 });
 
 test('push comparison tells a missing upstream from an upstream whose commit is gone', async () => {
-    await using sandbox = await testdir({ 'source.ts': 'export {};\n' });
+    await using sandbox = await createGitSandbox({ 'source.ts': 'export {};\n' });
 
     commitAll(sandbox.path);
     expect(await readSelectedCommits(sandbox.path, undefined)).toStrictEqual([]);
@@ -177,7 +176,7 @@ test('push comparison of an unborn HEAD has no commits', async () => {
 });
 
 test('a branch without an upstream pushes the commits that the remote default branch lacks', async () => {
-    await using sandbox = await testdir({ 'source.ts': 'export {};\n' });
+    await using sandbox = await createGitSandbox({ 'source.ts': 'export {};\n' });
 
     commitAll(sandbox.path);
     runGitStep(sandbox.path, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);

@@ -33,6 +33,7 @@ async function runQuickstart(tutorial: typeof PYTHON_TUTORIAL | typeof SWIFT_TUT
     for (const command of [
         ['mise', 'use', `node@${runtimePins.node}`, `uv@${uvPin}`, `npm:@gspothq/cli@${cliPackage.version}`],
         ...tutorial.projectCommands,
+        ['git', 'init', '--quiet'],
     ]) {
         const created = await runCommand([...command], { cwd: root, env: environment });
         expect(created.code, created.stdout + created.stderr).toBe(0);

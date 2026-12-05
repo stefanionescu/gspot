@@ -41,7 +41,7 @@ test('the pre-push report prints a command that reproduces the same findings', a
 });
 
 test('a pushed commit that changes gspot.toml checks every file of that commit', async () => {
-    await using sandbox = await testdir({
+    await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash'], { tables: BASH_SYNTAX_PUSH_CHECK }),
         'changed.sh': 'echo base\n',
         'legacy.sh': BROKEN_IF_SCRIPT,

@@ -40,8 +40,7 @@ test('scan refuses a repository that already has a gspot.toml', async () => {
 });
 
 test('after a checksum mismatch, scan advises gspot scan, because gspot install fails without a gspot.toml', async () => {
-    await using sandbox = await createGitSandbox({ 'entry.sh': 'echo example\n' });
-    commitAll(sandbox.path);
+    await using sandbox = await createGitSandbox({ 'entry.sh': 'echo example\n' }, { commit: true });
     const lockfile = buildToolLockfiles(readConfigurations().values().toArray())[GSPOT_PATHS.miseLockfile]!;
     const mise = join(tmpdir(), 'test-tools', MISE_PROGRAM);
     using _lookup = fakeExecutableLookup((name) => (name === MISE_PROGRAM ? mise : undefined));
@@ -59,8 +58,7 @@ test('after a checksum mismatch, scan advises gspot scan, because gspot install 
 });
 
 test('after the Swift grammar fails verification, scan advises gspot scan, because gspot install fails without a gspot.toml', async () => {
-    await using sandbox = await createGitSandbox({ 'App.swift': 'import Foo\n' });
-    commitAll(sandbox.path);
+    await using sandbox = await createGitSandbox({ 'App.swift': 'import Foo\n' }, { commit: true });
     await using cache = await testdir();
     using _request = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.resolve(new Response('other bytes')), { preconnect: fetch.preconnect }),
@@ -163,8 +161,7 @@ test('scan reads the hooks of the repository, and not the hooks of its copy', as
 });
 
 test('scan reads the staged files, so a file that Git does not track stays out of the report', async () => {
-    await using sandbox = await createGitSandbox({ 'README.md': '# Example\n' });
-    commitAll(sandbox.path);
+    await using sandbox = await createGitSandbox({ 'README.md': '# Example\n' }, { commit: true });
     await writeFile(join(sandbox.path, 'NOTES.md'), '# Notes\n');
     const { totals } = await runScan(sandbox.path);
     expect(totals.files).toBe(1);

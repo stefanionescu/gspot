@@ -1,5 +1,4 @@
 import { join } from 'node:path';
-import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { findValueAt } from '#cli/system/tables.ts';
@@ -10,10 +9,11 @@ import type { GspotError } from '#cli/system/errors.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
+import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test('commitlint refuses inactive scope-case options and keeps them when no scopes are named', async () => {
     const tables = '[tools.commitlint.rules]\nscope-case = ["always", "upper-case"]\n';
-    await using sandbox = await testdir({
+    await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['markdown'], { level: 'all', tables, scopes: [{ path: 'web' }] }),
         'web/README.md': '# Web\n',
     });

@@ -24,8 +24,7 @@ async function prepareUncommittedFormat(
     scenario: (typeof UNCOMMITTED_FORMAT_CASES)[number],
 ): Promise<void> {
     const { state, path, original, changed } = scenario;
-    if (state === 'unborn Git') runGitStep(root, ['init', '-q']);
-    else if (state === 'untracked') commitAll(root);
+    if (state === 'untracked') commitAll(root);
     await writeFile(join(root, path), original);
     if (!(state === 'staged changes' || state === 'unstaged changes')) {
         return;
@@ -45,7 +44,7 @@ test('init refuses an unreadable package.json before writing', async () => {
 
 test('init in a repository that already has gspot.toml exits 2 and changes nothing', async () => {
     using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
-    await using sandbox = await testdir({
+    await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash'], { rules: true }),
         'scripts/a.sh': CLEAN_BASH_SCRIPT,
     });
@@ -71,7 +70,7 @@ test('a linked .gspot folder stops init, and nothing outside changes', async () 
 test.each(UNCOMMITTED_FORMAT_CASES)('init refuses to replace $path absent from HEAD: $state', async (variant) => {
     using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
     const { path } = variant;
-    await using sandbox = await testdir({ 'source.js': 'export const count = 1;\n' });
+    await using sandbox = await createGitSandbox({ 'source.js': 'export const count = 1;\n' });
     await prepareUncommittedFormat(sandbox.path, variant);
     const before = await readTree(sandbox.path);
     const result = await runGspot(sandbox.path, ['init', '--configurations', 'javascript', '--json']);

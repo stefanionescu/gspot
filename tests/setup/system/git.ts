@@ -27,7 +27,6 @@ export function runGitStep(
 }
 
 export function commitAll(cwd: string, message = 'init'): string {
-    runGitStep(cwd, ['init', '-q']);
     runGitStep(cwd, ['add', '-A']);
     runGitStep(cwd, ['commit', '-qm', message]);
     return runGitStep(cwd, ['rev-parse', 'HEAD']);

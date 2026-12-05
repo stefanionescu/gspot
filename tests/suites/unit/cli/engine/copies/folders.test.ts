@@ -7,11 +7,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
 import { matchFields } from '#tests/setup/matchers.ts';
+import { runGitStep } from '#tests/setup/system/git.ts';
 import { COPY_FOLDER_TRIES } from '#cli/config/engine.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { createCopyFolder } from '#cli/engine/copies/folders.ts';
-import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
@@ -56,8 +56,7 @@ test('a run with no check copy writes nothing to the repository', async () => {
 });
 
 test('copies stay ignored until the last copy removes their shared folder', async () => {
-    await using sandbox = await testdir({ 'source.txt': 'authored\n' });
-    commitAll(sandbox.path);
+    await using sandbox = await createGitSandbox({ 'source.txt': 'authored\n' }, { commit: true });
     const first = createCopyFolder(sandbox.path);
     const second = createCopyFolder(sandbox.path);
     const folder = join(sandbox.path, '.gspot-copies');

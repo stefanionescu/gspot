@@ -41,6 +41,7 @@ async function prepareExample(installation: GspotProject): Promise<string> {
     };
     for (const [path, contents] of Object.entries(projectFiles))
         writeFileSync(join(root, path), await format(JSON.stringify(contents), { filepath: path, tabWidth: 4 }));
+    runGitStep(root, ['init', '--quiet']);
     commitAll(root);
     await initSandbox(
         { root, run: installation.online.run },

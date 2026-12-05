@@ -36,8 +36,7 @@ test.skipIf(isWindows || isMacos)('an untracked name that is not UTF-8 is listed
 });
 
 test('a status read leaves the index of a stat-dirty tree unwritten', async () => {
-    await using sandbox = await createGitSandbox({ 'source.ts': 'export {};\n' });
-    commitAll(sandbox.path);
+    await using sandbox = await createGitSandbox({ 'source.ts': 'export {};\n' }, { commit: true });
     const index = join(sandbox.path, '.git', 'index');
     const written = await readFile(index);
     await utimes(join(sandbox.path, 'source.ts'), new Date(0), new Date(0));
@@ -47,7 +46,7 @@ test('a status read leaves the index of a stat-dirty tree unwritten', async () =
 });
 
 test('staged and branch comparisons keep both paths of a rename across folders', async () => {
-    await using sandbox = await testdir({ 'api/source.ts': 'export {};\n', 'web/kept.ts': 'export {};\n' });
+    await using sandbox = await createGitSandbox({ 'api/source.ts': 'export {};\n', 'web/kept.ts': 'export {};\n' });
 
     commitAll(sandbox.path);
     runGitStep(sandbox.path, ['mv', 'api/source.ts', 'web/source.ts']);
@@ -64,7 +63,7 @@ test('a status read in a folder without Git is a Git error instead of an empty s
 });
 
 test('a branch comparison refuses invalid references without reading them as options', async () => {
-    await using sandbox = await testdir({ 'source.ts': 'export {};\n' });
+    await using sandbox = await createGitSandbox({ 'source.ts': 'export {};\n' });
 
     commitAll(sandbox.path);
     const changed = await readChangedPaths(sandbox.path, 'HEAD');
@@ -84,7 +83,7 @@ test('a branch comparison refuses invalid references without reading them as opt
 });
 
 test('a new branch compares with the remote default without losing unpushed commits', async () => {
-    await using sandbox = await testdir({ 'source.ts': 'export {};\n' });
+    await using sandbox = await createGitSandbox({ 'source.ts': 'export {};\n' });
 
     commitAll(sandbox.path);
     runGitStep(sandbox.path, ['commit', '--allow-empty', '-qm', 'Published']);
@@ -100,7 +99,7 @@ test('a new branch compares with the remote default without losing unpushed comm
 });
 
 test('a branch comparison includes untracked files but excludes ignored files', async () => {
-    await using sandbox = await testdir({ '.gitignore': 'ignored.ts\n', 'source.ts': 'export {};\n' });
+    await using sandbox = await createGitSandbox({ '.gitignore': 'ignored.ts\n', 'source.ts': 'export {};\n' });
     commitAll(sandbox.path);
     await writeFile(join(sandbox.path, 'new.ts'), 'export const added = 1;\n');
     await writeFile(join(sandbox.path, 'ignored.ts'), 'export const ignored = 1;\n');
@@ -109,8 +108,7 @@ test('a branch comparison includes untracked files but excludes ignored files', 
 });
 
 test('without an upstream or origin/HEAD, the default branch is origin/main, then origin/master', async () => {
-    await using sandbox = await testdir({ 'source.ts': 'export {};\n' });
-    commitAll(sandbox.path);
+    await using sandbox = await createGitSandbox({ 'source.ts': 'export {};\n' }, { commit: true });
     runGitStep(sandbox.path, ['checkout', '--detach', '--quiet']);
     expect(await readDefaultRef(sandbox.path, 'HEAD')).toBe('');
     runGitStep(sandbox.path, ['update-ref', 'refs/remotes/origin/master', 'HEAD']);

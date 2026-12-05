@@ -1,7 +1,7 @@
 import { join } from 'node:path';
-import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
+import type { TestdirResult } from 'testdirs';
 import { stringify } from '@decimalturn/toml-patch';
 import { stripVTControlCharacters } from 'node:util';
 import type { RunReport } from '#cli/types/engine.ts';
@@ -14,6 +14,7 @@ import { FAILED_CHECK_REPORT } from '#tests/config/commands/check.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
+import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 const VERBOSITY_ARGUMENTS = ['check', '--only', 'example/findings,example/passing', '--base', 'HEAD'] as const;
 
@@ -25,11 +26,8 @@ const FINDINGS_TOOL_ARGUMENTS = [
     '1',
 ];
 
-async function createVerbositySandbox(
-    findingsCommand: string[],
-    passingCommand: string[],
-): Promise<Awaited<ReturnType<typeof testdir>>> {
-    const sandbox = await testdir({
+async function createVerbositySandbox(findingsCommand: string[], passingCommand: string[]): Promise<TestdirResult> {
+    const sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], {
             rules: true,
             tables: stringify({
@@ -153,7 +151,7 @@ test('the summary counts a check once under its worst result, and names the scop
 });
 
 test('a staged report with unstaged changes names their count once', async () => {
-    await using sandbox = await testdir({
+    await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['markdown']),
         'README.md': '# Readme\n\nText.\n',
     });

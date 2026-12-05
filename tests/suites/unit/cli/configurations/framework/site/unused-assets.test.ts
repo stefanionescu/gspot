@@ -1,5 +1,4 @@
 import { join } from 'node:path';
-import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { unlink } from 'node:fs/promises';
 import { commitAll } from '#tests/setup/system/git.ts';
@@ -11,7 +10,7 @@ import { GLOB_ASSET_CASES } from '#tests/config/configurations/framework/site.ts
 
 async function prepareAssetRepository(resources: AsyncDisposableStack, files: Record<string, string>): Promise<string> {
     const sandbox = resources.use(
-        await testdir({
+        await createGitSandbox({
             'gspot.toml': buildSandboxSettings([], {
                 level: 'all',
                 scopes: [{ path: 'docs', configurations: ['site'] }],

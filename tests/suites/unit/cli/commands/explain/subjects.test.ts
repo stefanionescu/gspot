@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
+import { createFileTree } from 'testdirs';
 import { getTool } from '#cli/manifests/tools.ts';
-import { testdir, createFileTree } from 'testdirs';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runGspot } from '#tests/setup/cli/commands.ts';
@@ -122,7 +122,10 @@ test.each(['run.sh', './run.sh'])('explain resolves %s from its calling folder',
 test.each([...UNKNOWN_SUBJECT_CASES])(
     'explain of %s fails with an arguments error that names the subject',
     async (subject, named) => {
-        await using sandbox = await testdir({ 'gspot.toml': EXPLAIN_SETTINGS, 'api/build.sh': CLEAN_BASH_SCRIPT });
+        await using sandbox = await createGitSandbox({
+            'gspot.toml': EXPLAIN_SETTINGS,
+            'api/build.sh': CLEAN_BASH_SCRIPT,
+        });
 
         commitAll(sandbox.path);
         const result = await runGspot(sandbox.path, ['explain', subject, '--json']);

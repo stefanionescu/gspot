@@ -12,12 +12,12 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { runBlockingCommand } from '#tests/setup/system/processes.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
-import { prepareNestedRepository } from '#tests/setup/sandboxes/repositories.ts';
+import { createGitSandbox, prepareNestedRepository } from '#tests/setup/sandboxes/repositories.ts';
 import { mkdir, readdir, symlink, copyFile, readFile, readlink, writeFile } from 'node:fs/promises';
 import { GIT_HOOK_REPORT, SELECTED_SOURCE, LOWERCASE_SELECT_SQL } from '#tests/config/engine/run.ts';
 
 test('a revision copy of the top level holds a nested folder and the repository around it', async () => {
-    await using sandbox = await testdir();
+    await using sandbox = await createGitSandbox({});
     const { project, commitId } = await prepareNestedRepository(sandbox.path);
     for (const source of [{ kind: 'index' } as const, { kind: 'commit', hash: commitId } as const]) {
         using copy = await copyRevision(sandbox.path, source);
@@ -58,6 +58,7 @@ test('a Git hook in a linked worktree copies the index and the commit, and keeps
     await using sandbox = await testdir({ 'repository/nested/source.txt': 'committed\n' });
 
     const root = join(sandbox.path, 'repository');
+    runGitStep(root, ['init', '--quiet']);
     commitAll(root);
     const worktree = join(sandbox.path, 'linked');
     runGitStep(root, ['worktree', 'add', '-qb', 'hook-probe', worktree]);
@@ -92,7 +93,7 @@ test('a Git hook in a linked worktree copies the index and the commit, and keeps
 });
 
 test.skipIf(isWindows)('an index copy keeps unusual filename bytes and contents', async () => {
-    await using sandbox = await testdir();
+    await using sandbox = await createGitSandbox({});
     const path = 'a\n"é.sql';
     await createFileTree(sandbox.path, { [path]: LOWERCASE_SELECT_SQL });
     commitAll(sandbox.path);
@@ -104,6 +105,7 @@ test('a shallow index copy reads newly staged blobs and preserves its shallow hi
     await using sandbox = await testdir({ 'origin/source.txt': 'committed\n' });
     const origin = join(sandbox.path, 'origin');
     const checkout = join(sandbox.path, 'shallow');
+    runGitStep(origin, ['init', '--quiet']);
     commitAll(origin);
     runGitStep(origin, ['commit', '--allow-empty', '-qm', 'Second']);
     runGitStep(sandbox.path, ['clone', '--quiet', '--depth', '1', pathToFileURL(origin).href, checkout]);
@@ -123,13 +125,14 @@ test.skipIf(isWindows)('a revision copy links the packages of a node_modules tha
     });
     const project = join(sandbox.path, 'project');
     await symlink(join(sandbox.path, 'installed'), join(project, 'node_modules'), 'dir');
+    runGitStep(project, ['init', '--quiet']);
     commitAll(project);
     using copy = await copyRevision(project, { kind: 'index' });
     expect(await readFile(join(copy.path, 'node_modules/example/index.js'), 'utf8')).toBe(SELECTED_SOURCE);
 });
 
 test.skipIf(isWindows)('a revision copy keeps a committed link', async () => {
-    await using sandbox = await testdir({ 'target.txt': SELECTED_SOURCE });
+    await using sandbox = await createGitSandbox({ 'target.txt': SELECTED_SOURCE });
     await symlink('target.txt', join(sandbox.path, 'linked.txt'));
     commitAll(sandbox.path);
     using copy = await copyRevision(sandbox.path, { kind: 'index' });
@@ -137,7 +140,7 @@ test.skipIf(isWindows)('a revision copy keeps a committed link', async () => {
 });
 
 test('a copy runs no global Git filter or line conversion, and its checks read the attributes of the revision', async () => {
-    await using sandbox = await testdir({
+    await using sandbox = await createGitSandbox({
         '.gitattributes': 'large.bin filter=lfs\n',
         'large.bin': 'pointer\n',
         'notes.txt': 'one\ntwo\n',
@@ -157,6 +160,7 @@ test.skipIf(isWindows)(
         await using sandbox = await testdir({ 'work/source.txt': SELECTED_SOURCE, 'outside/vale/styles/.keep': '' });
         const work = join(sandbox.path, 'work');
         await symlink(join(sandbox.path, 'outside'), join(work, '.gspot'), 'dir');
+        runGitStep(work, ['init', '--quiet']);
         commitAll(work);
         const error = await captureRejection(copyRevision(work, { kind: 'index' }));
         expect(error).toMatchObject({ name: 'GspotError', code: 'filesystem' });

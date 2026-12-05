@@ -1,10 +1,10 @@
 import * as fs from 'node:fs';
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
+import { createFileTree } from 'testdirs';
 import { readFile } from 'node:fs/promises';
 import { test, spyOn, expect } from 'bun:test';
 import { GspotError } from '#cli/system/errors.ts';
-import { testdir, createFileTree } from 'testdirs';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
@@ -19,7 +19,7 @@ const GENERATED_WRITE_MESSAGE = 'Generated write denied';
 
 test('init keeps the old config file when the generated one cannot be written', async () => {
     using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
-    await using sandbox = await testdir();
+    await using sandbox = await createGitSandbox({});
     const authored = '[default.extend-words]\nAuthored = "Authored"\n';
     await createFileTree(sandbox.path, { 'typos.toml': authored });
     commitAll(sandbox.path);
@@ -89,7 +89,7 @@ test('init stopped by SIGINT while it installs tools names what it wrote and the
         process.emit('SIGINT');
         return Promise.reject(new Error('Installation canceled.'));
     });
-    await using sandbox = await testdir();
+    await using sandbox = await createGitSandbox({});
     await createFileTree(sandbox.path, { 'README.md': '# Example\n' });
     commitAll(sandbox.path);
     const stopped = await runGspot(sandbox.path, ['init', '--json']);

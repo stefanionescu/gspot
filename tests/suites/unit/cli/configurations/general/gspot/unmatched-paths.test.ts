@@ -63,8 +63,7 @@ test('an unmatched ignore points at its written record', async () => {
     const text = buildSandboxSettings([], {
         tables: '\n[[ignore]]\npaths = ["missing/**"]\nreason = "This sample names an absent folder."\n',
     });
-    await using sandbox = await createGitSandbox({ 'gspot.toml': text });
-    commitAll(sandbox.path);
+    await using sandbox = await createGitSandbox({ 'gspot.toml': text }, { commit: true });
     const findings = await runSandboxCheck(sandbox.path, 'gspot/unmatched-paths');
     expect(findings).toMatchObject([{ file: 'gspot.toml', line: text.split('\n').indexOf('[[ignore]]') + 1 }]);
 });
@@ -137,8 +136,7 @@ test('a negated path that names an existing file is matched', async () => {
 
 test.each([...EMPTY_IMPORT_RULE_CASES])('$name', async ({ files, tables, findings }) => {
     const text = buildSandboxSettings([], { tables });
-    await using sandbox = await createGitSandbox({ ...files, 'gspot.toml': text });
-    commitAll(sandbox.path);
+    await using sandbox = await createGitSandbox({ ...files, 'gspot.toml': text }, { commit: true });
     const recordLine = text.split('\n').lastIndexOf('[[import_rule]]') + 1;
     const reported = await runSandboxCheck(sandbox.path, 'gspot/unmatched-paths');
     expect(reported.map(({ file, line, rule, message }) => ({ file, line, rule, message }))).toStrictEqual(
@@ -170,8 +168,7 @@ test('a full run and a commit that stages only gspot.toml report a rule that own
 test('an ignore of a check that no scope selects reports unselected-check at its record, and an ignore of a check that the root or a child scope selects, or of an own check, does not', async () => {
     const { files, tables, message } = UNSELECTED_IGNORE_SAMPLE;
     const text = buildSandboxSettings([], { tables });
-    await using sandbox = await createGitSandbox({ ...files, 'gspot.toml': text });
-    commitAll(sandbox.path);
+    await using sandbox = await createGitSandbox({ ...files, 'gspot.toml': text }, { commit: true });
     expect(await runSandboxCheck(sandbox.path, 'gspot/unmatched-paths')).toMatchObject([
         { rule: 'unselected-check', line: text.split('\n').lastIndexOf('[[ignore]]') + 1, message },
     ]);

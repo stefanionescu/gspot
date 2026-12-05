@@ -1,4 +1,3 @@
-import { testdir } from 'testdirs';
 import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { strToU8, zipSync } from 'fflate';
@@ -34,7 +33,7 @@ const UV_CONFIGURATION = 'uv.toml';
 const pythonIndex = Promise.withResolvers<{ url: string }>();
 
 beforeAll(async () => {
-    const work = resources.use(await testdir());
+    const work = resources.use(await createGitSandbox({}));
     pythonIndex.resolve(resources.use(await createPythonIndex(work.path)));
 });
 

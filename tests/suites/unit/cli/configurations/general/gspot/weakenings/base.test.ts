@@ -94,8 +94,7 @@ test('gspot/weakenings reports a skip that names the revision it compares with w
 });
 
 test('gspot/weakenings compares with the shipped defaults when gspot refuses the base gspot.toml', async () => {
-    await using sandbox = await createGitSandbox({ 'gspot.toml': 'unknown_key = true\n' });
-    commitAll(sandbox.path);
+    await using sandbox = await createGitSandbox({ 'gspot.toml': 'unknown_key = true\n' }, { commit: true });
     await writeFile(join(sandbox.path, 'gspot.toml'), buildSandboxSettings([]));
     const only = ['gspot/weakenings'];
     const { report } = await runChecks(await openSession(sandbox.path), buildRunOptions({ only }));

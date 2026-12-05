@@ -1,5 +1,4 @@
 import { join } from 'node:path';
-import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { matchFields } from '#tests/setup/matchers.ts';
@@ -96,7 +95,7 @@ test('docs/lychee checks local links, and docs/lychee-external checks web links,
 });
 
 test('docs/lychee reads a root-relative link from the repository root, and leaves a site route to the site', async () => {
-    await using sandbox = await testdir({
+    await using sandbox = await createGitSandbox({
         ...ROOT_LINK_FILES,
         'gspot.toml': buildSandboxSettings([], {
             level: 'basic',

@@ -78,7 +78,7 @@ test('init compares the printed commitlint rules for .commitlintrc.yaml, which c
         '--stdout',
         JSON.stringify(printed),
     );
-    const { plan, settings } = await planSandboxInit(sandbox.path, ['--level', 'all']);
+    const { plan, settings } = await planSandboxInit(sandbox.path, { level: 'all' });
     expect(settings['tools']).toStrictEqual({
         commitlint: { rules: { 'subject-case': ['always', 'lower-case'] } },
     });

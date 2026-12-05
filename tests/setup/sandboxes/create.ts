@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { format } from 'prettier';
+import { createFileTree } from 'testdirs';
 import { afterAll, beforeAll } from 'bun:test';
-import { testdir, createFileTree } from 'testdirs';
 import type { Level } from '#cli/types/settings.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
@@ -10,9 +10,10 @@ import { formatSchema } from '#cli/schemas/settings/fields.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { linkPackages } from '#tests/setup/sandboxes/node-modules.ts';
-import { commitAll, markExecutable } from '#tests/setup/system/git.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
+import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runGspot, spawnGspot, runGspotStep } from '#tests/setup/cli/commands.ts';
+import { commitAll, runGitStep, markExecutable } from '#tests/setup/system/git.ts';
 import type { Sandbox, SandboxPlan, ProcessOutput, InstalledSandboxPlan } from '#tests/types/setup.ts';
 import { SANDBOX_GITIGNORE, SANDBOX_PACKAGE_JSON, SANDBOX_REMOVAL_REASON } from '#tests/config/setup/sandboxes.ts';
 
@@ -92,19 +93,20 @@ async function prepareInstalledSandbox(root: string, plan: InstalledSandboxPlan)
             level: plan.level ?? 'all',
         },
     );
+    runGitStep(root, ['add', SETTINGS_FILE]);
 }
 
 export async function createSandbox(plan: SandboxPlan): Promise<Sandbox & AsyncDisposable> {
     await using resources = new AsyncDisposableStack();
-    const { path: root } = resources.use(await testdir());
+    const { path: root } = resources.use(await createGitSandbox({}));
     await writeSandbox(root, plan);
-    commitAll(root);
-    const executable = plan.executable ?? [];
-    for (const path of executable) await markExecutable(root, path);
     await writeFile(
         join(root, SETTINGS_FILE),
         buildSandboxSettings([...plan.configurations], { level: plan.level ?? 'all' }),
     );
+    commitAll(root);
+    const executable = plan.executable ?? [];
+    for (const path of executable) await markExecutable(root, path);
     const owned = resources.move();
     return {
         root,
@@ -117,7 +119,7 @@ export function shareInstalledSandbox(plan: InstalledSandboxPlan): () => Sandbox
     const resources = new AsyncDisposableStack();
     let sandbox: Sandbox;
     beforeAll(async () => {
-        const { path: root } = resources.use(await testdir());
+        const { path: root } = resources.use(await createGitSandbox({}));
         await prepareInstalledSandbox(root, plan);
         sandbox = { root, run: spawnGspot };
     });

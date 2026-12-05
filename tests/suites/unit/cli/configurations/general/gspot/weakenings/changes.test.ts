@@ -51,8 +51,7 @@ test.each([
         rules: ['setting'],
     },
 ])('gspot/weakenings reports $name', async ({ base, head, rules }) => {
-    await using sandbox = await createGitSandbox({ 'gspot.toml': base });
-    commitAll(sandbox.path);
+    await using sandbox = await createGitSandbox({ 'gspot.toml': base }, { commit: true });
     await writeFile(join(sandbox.path, 'gspot.toml'), head);
     expect(await listWeakeningRules(sandbox.path)).toStrictEqual([...rules]);
 });
@@ -194,8 +193,7 @@ test('a scope limit raised without a reason is reported with its scope', async (
     const base = buildSandboxSettings([], {
         tables: '[[scope]]\npath = "app"\n[scope.limits]\nmax_file_lines = 100\n',
     });
-    await using sandbox = await createGitSandbox({ 'gspot.toml': base, 'app/a.md': '# A\n' });
-    commitAll(sandbox.path);
+    await using sandbox = await createGitSandbox({ 'gspot.toml': base, 'app/a.md': '# A\n' }, { commit: true });
     await writeFile(join(sandbox.path, 'gspot.toml'), base.replace('= 100', '= 200'));
     const findings = await runSandboxCheck(sandbox.path, 'gspot/weakenings');
     expect(findings.map(({ rule, message }) => ({ rule, message }))).toStrictEqual([

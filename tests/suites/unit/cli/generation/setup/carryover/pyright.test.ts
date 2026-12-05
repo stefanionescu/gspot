@@ -17,7 +17,7 @@ test.each([
         'tests/test_main.py': 'VALUE = 4\n',
         'setup.py': 'VALUE = 5\n',
     });
-    const { plan, settings } = await planSandboxInit(sandbox.path, ['--configurations', 'python']);
+    const { plan, settings } = await planSandboxInit(sandbox.path, { configurations: ['python'] });
     const unchecked = ['**/*.py', '!src/app', '!src/app/**'];
     const reason = `Carried over from ${file}.`;
     expect(settings['ignore']).toContainEqual({ check: 'python/basedpyright', paths: unchecked, reason });
@@ -34,7 +34,7 @@ test('init carries a pyright include only for what the repository tracks, becaus
         'src/app/main.py': 'VALUE = 1\n',
         'stubs/app.pyi': 'VALUE: int\n',
     });
-    const { settings } = await planSandboxInit(sandbox.path, ['--configurations', 'python']);
+    const { settings } = await planSandboxInit(sandbox.path, { configurations: ['python'] });
     expect(settings['ignore']).toContainEqual({
         check: 'python/basedpyright',
         paths: ['**/*.py', '**/*.pyi', '!src/app', '!src/app/**'],
@@ -47,7 +47,7 @@ test('init lists the typeCheckingMode of a pyright config as dropped', async () 
         'pyrightconfig.json': '{"typeCheckingMode": "basic"}\n',
         'main.py': 'VALUE = 1\n',
     });
-    const { plan } = await planSandboxInit(sandbox.path, ['--configurations', 'python']);
+    const { plan } = await planSandboxInit(sandbox.path, { configurations: ['python'] });
     expect(plan.carryover.find(({ path }) => path === 'pyrightconfig.json')?.dropped).toStrictEqual([
         'typeCheckingMode',
     ]);
@@ -59,7 +59,7 @@ test('init carries no pyright paths from a pyproject.toml that is not UTF-8', as
         'src/main.py': 'VALUE = 1\n',
         'tools/build.py': 'VALUE = 2\n',
     });
-    const { plan, settings } = await planSandboxInit(sandbox.path, ['--configurations', 'python']);
+    const { plan, settings } = await planSandboxInit(sandbox.path, { configurations: ['python'] });
     expect(settings['ignore']).toBeUndefined();
     expect(plan.carryover.find(({ path }) => path === 'pyproject.toml')).toBeUndefined();
 });
