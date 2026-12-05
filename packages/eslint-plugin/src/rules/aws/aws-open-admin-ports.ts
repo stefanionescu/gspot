@@ -40,9 +40,8 @@ function findArgument(
     node: TSESTree.Node | undefined,
     position: number,
 ): TSESTree.Node | undefined {
-    const call = getExpressionValue(node, source);
-    const isCall = call?.type === AST_NODE_TYPES.CallExpression || call?.type === AST_NODE_TYPES.NewExpression;
-    return getExpressionValue(isCall ? call.arguments[position] : undefined, source);
+    const argument = node && getCdkArgument(source, getCdkResult(source, node), position);
+    return argument?.status === 'found' ? argument.node : undefined;
 }
 
 function isAdminRange(start: number, end: number): boolean {
@@ -130,8 +129,10 @@ function listOpenIngress(source: Readonly<TSESLint.SourceCode>, node: TSESTree.N
 }
 
 function listGroupIngress(source: Readonly<TSESLint.SourceCode>, node: TSESTree.NewExpression): AdminAccess[] {
-    const ingress = getOptionProperties(node.arguments[2], source).get('securityGroupIngress');
-    return ingress ? listArgumentValues([ingress.value], source).flatMap((rule) => listOpenIngress(source, rule)) : [];
+    const props = getCdkArgument(source, getCdkResult(source, node), CDK_PROPS_POSITION);
+    const ingress = getCdkProperty(source, props, 'securityGroupIngress');
+    const rules = ingress.status === 'found' ? listArgumentValues([ingress.node], source) : [];
+    return rules.flatMap((rule) => listOpenIngress(source, rule));
 }
 
 export const awsOpenAdminPorts = createRule<[], 'openRange' | 'anyAddress'>({

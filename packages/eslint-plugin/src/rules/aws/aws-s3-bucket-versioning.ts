@@ -1,6 +1,6 @@
 import { createRule } from '../../rule.ts';
 import { S3_VERSIONING_CHECKS } from '../../config/aws.ts';
-import { listCdkTableIssues } from '../../libraries/aws.ts';
+import { buildCdkTableVisitor } from '../../libraries/aws.ts';
 
 export const awsS3BucketVersioning = createRule<[], 'omitted' | 'unversioned'>({
     name: 'aws-s3-bucket-versioning',
@@ -21,15 +21,6 @@ export const awsS3BucketVersioning = createRule<[], 'omitted' | 'unversioned'>({
             unversioned: 'This S3 bucket keeps no versions. Set versioned to true.',
         },
     },
-    create(context) {
-        return {
-            NewExpression(node) {
-                for (const issue of listCdkTableIssues(context.sourceCode, node, S3_VERSIONING_CHECKS))
-                    context.report({
-                        node: issue.node,
-                        messageId: issue.kind === 'omitted' ? 'omitted' : 'unversioned',
-                    });
-            },
-        };
-    },
+    create: (context) =>
+        buildCdkTableVisitor(context, S3_VERSIONING_CHECKS, { omitted: 'omitted', invalid: 'unversioned' }),
 });

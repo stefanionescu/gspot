@@ -15,5 +15,32 @@ buildRuleTester().run('aws-rds-unencrypted-databases', awsRdsUnencryptedDatabase
                 { messageId: 'omitted', line: 6, column: 5 },
             ],
         },
+        {
+            code: "import * as rds from 'aws-cdk-lib/aws-rds';\nnew rds.DatabaseInstance(this, 'Db', { storageEncrypted: undefined });",
+            errors: [{ messageId: 'omitted', line: 2, column: 58 }],
+        },
+        {
+            code: `import * as rds from 'aws-cdk-lib/aws-rds';
+const config = { db: { engine, storageEncrypted: false } };
+new rds.DatabaseInstance(this, 'Db', config.db);`,
+            errors: [{ messageId: 'unencrypted', line: 3, column: 38 }],
+        },
+        {
+            code: "import * as rds from 'aws-cdk-lib/aws-rds';\nnew rds.DatabaseInstance(this, 'Db', ready ? { engine, storageEncrypted: false } : { engine });",
+            errors: [
+                { messageId: 'unencrypted', line: 2, column: 74 },
+                { messageId: 'omitted', line: 2, column: 84 },
+            ],
+        },
+        {
+            code: "import * as rds from 'aws-cdk-lib/aws-rds';\nnew rds.DatabaseInstance(this, 'Db', props());",
+            errors: [{ messageId: 'omitted', line: 2, column: 5 }],
+        },
+        {
+            code: `import * as rds from 'aws-cdk-lib/aws-rds';
+const props = buildProps();
+new rds.DatabaseInstance(this, 'Db', props);`,
+            errors: [{ messageId: 'omitted', line: 3, column: 5 }],
+        },
     ],
 });

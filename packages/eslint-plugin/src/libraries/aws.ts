@@ -44,13 +44,36 @@ function isEmptyValue(node: TSESTree.Node): boolean {
     return isUndefined || isEmptyList;
 }
 
-function listLiteralTargets(source: Readonly<TSESLint.SourceCode>, target: CdkTarget): CdkLiteralTarget[] {
+/**
+List the values that a value stands for: each element of an array, each branch of a conditional, and the property that a
+member reads from an object literal. An element is reported where it stands, and so is a branch that the call writes.
+*/
+function listChildTargets(source: Readonly<TSESLint.SourceCode>, value: TSESTree.Node, target: CdkTarget): CdkTarget[] {
+    if (value.type === AST_NODE_TYPES.ArrayExpression)
+        return value.elements
+            .filter((element) => element !== null)
+            .map((element) => ({ value: element, report: element }));
+    if (value.type === AST_NODE_TYPES.ConditionalExpression)
+        return [value.consequent, value.alternate].map((branch) => ({
+            value: branch,
+            report: value === target.report ? branch : target.report,
+        }));
+    if (value.type !== AST_NODE_TYPES.MemberExpression) return [];
+    const name = ASTUtils.getPropertyName(value, source.getScope(value));
+    const property = name === null ? undefined : getOptionProperties(value.object, source).get(name);
+    return property === undefined ? [] : [{ value: property.value, report: target.report }];
+}
+
+function listLiteralTargets(
+    source: Readonly<TSESLint.SourceCode>,
+    target: CdkTarget,
+    seen: ReadonlySet<TSESTree.Node> = new Set(),
+): CdkLiteralTarget[] {
     const value = getExpressionValue(target.value, source);
-    if (value?.type === AST_NODE_TYPES.ObjectExpression) return [{ literal: value, report: target.report }];
-    if (value?.type !== AST_NODE_TYPES.ArrayExpression) return [];
-    return value.elements
-        .filter((element) => element !== null)
-        .flatMap((element) => listLiteralTargets(source, { value: element, report: element }));
+    if (value === undefined || seen.has(value)) return [];
+    if (value.type === AST_NODE_TYPES.ObjectExpression) return [{ literal: value, report: target.report }];
+    const reached = new Set([...seen, value]);
+    return listChildTargets(source, value, target).flatMap((child) => listLiteralTargets(source, child, reached));
 }
 
 function getPathStep(
@@ -60,12 +83,9 @@ function getPathStep(
     check: { required: boolean; report: TSESTree.Node },
 ): CdkPathResult {
     const [key = '', ...rest] = path;
-    const property = getOptionProperties(child.literal, source).get(key);
-    if (property === undefined && check.required)
-        return { targets: [], issues: [{ node: check.report, kind: 'omitted' }] };
-    if (!property) return { targets: [], issues: [] };
-    const isInline = child.literal === child.report && child.literal.properties.includes(property);
-    const target = { value: property.value, report: isInline ? property.value : child.report };
+    const target = getCdkPropertyTarget(source, child, key);
+    if (target === undefined)
+        return { targets: [], issues: check.required ? [{ node: check.report, kind: 'omitted' }] : [] };
     return rest.length > 0 ? listPathTargets(source, target, rest, check) : { targets: [target], issues: [] };
 }
 
@@ -75,8 +95,7 @@ function listPathTargets(
     path: readonly string[],
     check: Pick<CdkPropertyCheck, 'required'>,
 ): CdkPathResult {
-    const literals = isUnresolved(source, target.value) ? [] : listLiteralTargets(source, target);
-    const results = literals.map((child) =>
+    const results = listCdkLiterals(source, target).map((child) =>
         getPathStep(source, child, path, { required: check.required, report: target.report }),
     );
     return {
@@ -164,12 +183,21 @@ export function listCdkTableIssues(
     );
 }
 
-export function findBucketOption(
-    source: Readonly<TSESLint.SourceCode>,
-    node: TSESTree.NewExpression,
-    key: string,
-): TSESTree.Property | null {
-    return getOptionProperties(node.arguments[CDK_PROPS_POSITION], source).get(key) ?? null;
+/**
+Build the visitor of a rule that checks the constructions of a table, and reports each issue with the message of its
+kind.
+*/
+export function buildCdkTableVisitor<MessageId extends string>(
+    context: Readonly<TSESLint.RuleContext<MessageId, []>>,
+    table: Readonly<Record<string, readonly CdkPropertyCheck[]>>,
+    messageIds: Readonly<Record<CdkIssue['kind'], MessageId>>,
+): TSESLint.RuleListener {
+    return {
+        NewExpression(node) {
+            for (const { node: target, kind, property } of listCdkTableIssues(context.sourceCode, node, table))
+                context.report({ node: target, messageId: messageIds[kind], data: { property } });
+        },
+    };
 }
 
 export function getCdkResult(source: Readonly<TSESLint.SourceCode>, node: TSESTree.Node): CdkResult {
@@ -192,6 +220,29 @@ export function getCdkProperty(source: Readonly<TSESLint.SourceCode>, result: Cd
     if (node.type !== AST_NODE_TYPES.ObjectExpression) return { status: 'unknown', node };
     const property = getOptionProperties(node, source).get(key);
     return property === undefined ? { status: 'missing', node } : getCdkResult(source, property.value);
+}
+
+/**
+List the object literals that a value gives, each with the node to report, as the property checks of a table read them.
+A value that nothing in the file gives, such as a parameter or the result of a call, gives none.
+*/
+export function listCdkLiterals(source: Readonly<TSESLint.SourceCode>, target: CdkTarget): CdkLiteralTarget[] {
+    return isUnresolved(source, target.value) ? [] : listLiteralTargets(source, target);
+}
+
+/**
+Read a property of an object literal, as the property checks of a table do. Its value is reported where it stands when
+the call writes the property in that literal, and otherwise where the literal is reported.
+*/
+export function getCdkPropertyTarget(
+    source: Readonly<TSESLint.SourceCode>,
+    child: CdkLiteralTarget,
+    key: string,
+): CdkTarget | undefined {
+    const property = getOptionProperties(child.literal, source).get(key);
+    if (property === undefined) return undefined;
+    const isInline = child.literal === child.report && child.literal.properties.includes(property);
+    return { value: property.value, report: isInline ? property.value : child.report };
 }
 
 export function listCdkStrings(source: Readonly<TSESLint.SourceCode>, result: CdkResult): TSESTree.StringLiteral[] {

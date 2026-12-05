@@ -1,48 +1,46 @@
 import { createRule } from '../../rule.ts';
-import { getCdkName } from '../../libraries/aws.ts';
-import type { StorageIssue } from '../../types/aws.ts';
-import { getExpressionValue, getOptionProperties } from '../../language/expressions.ts';
+import type { StorageIssue, CdkLiteralTarget } from '../../types/aws.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 import { KMS_KEYS, RDS_STORAGES, CDK_PROPS_POSITION, RDS_KEYED_STORAGES } from '../../config/aws.ts';
+import { getCdkName, getCdkResult, listCdkLiterals, getCdkPropertyTarget } from '../../libraries/aws.ts';
 
-function hasKmsKey(source: Readonly<TSESLint.SourceCode>, options: TSESTree.ObjectExpression): boolean {
-    const key = getOptionProperties(options, source).get('storageEncryptionKey');
-    const value = key ? getExpressionValue(key.value, source) : undefined;
-    return value?.type === AST_NODE_TYPES.NewExpression && KMS_KEYS.has(getCdkName(source, value.callee));
+function hasKmsKey(source: Readonly<TSESLint.SourceCode>, props: CdkLiteralTarget): boolean {
+    const key = getCdkPropertyTarget(source, props, 'storageEncryptionKey');
+    const node = key && getCdkResult(source, key.value).node;
+    return node?.type === AST_NODE_TYPES.NewExpression && KMS_KEYS.has(getCdkName(source, node.callee));
 }
 
 function findUnencryptedStorage(
     source: Readonly<TSESLint.SourceCode>,
-    options: TSESTree.ObjectExpression,
+    props: CdkLiteralTarget,
 ): StorageIssue | undefined {
-    const encrypted = getOptionProperties(options, source).get('storageEncrypted');
-    if (encrypted === undefined) return { node: options, messageId: 'omitted' };
-    const value = getExpressionValue(encrypted.value, source);
-    return value?.type === AST_NODE_TYPES.Literal && value.value === false
-        ? { node: value, messageId: 'unencrypted' }
-        : undefined;
+    const encrypted = getCdkPropertyTarget(source, props, 'storageEncrypted');
+    if (encrypted === undefined) return { node: props.report, messageId: 'omitted' };
+    const { node, status } = getCdkResult(source, encrypted.value);
+    if (status === 'missing') return { node: encrypted.report, messageId: 'omitted' };
+    const isOff = node.type === AST_NODE_TYPES.Literal && node.value === false;
+    return isOff ? { node: encrypted.report, messageId: 'unencrypted' } : undefined;
 }
 
-function getStorageOptions(
-    source: Readonly<TSESLint.SourceCode>,
-    node: TSESTree.NewExpression,
-): TSESTree.Node | undefined {
-    const argument = node.arguments[CDK_PROPS_POSITION];
-    if (argument === undefined) return undefined;
-    return getExpressionValue(argument, source) ?? argument;
-}
-
-function findStorageIssue(
-    source: Readonly<TSESLint.SourceCode>,
-    node: TSESTree.NewExpression,
-): StorageIssue | undefined {
+/**
+List the storage issues of an RDS construction. Props that are left out, set to `undefined`, or give no object literal
+in the file, such as `props()`, report as omitted at the construction. A bare name that leads to no value in the file,
+such as a parameter, reports nothing.
+*/
+function listStorageIssues(source: Readonly<TSESLint.SourceCode>, node: TSESTree.NewExpression): StorageIssue[] {
     const name = getCdkName(source, node.callee);
-    const options = getStorageOptions(source, node);
-    if (!RDS_STORAGES.has(name) || (ASTUtils.isIdentifier(options) && options.name !== 'undefined')) return undefined;
-    if (options?.type !== AST_NODE_TYPES.ObjectExpression) return { node: node.callee, messageId: 'omitted' };
-    return RDS_KEYED_STORAGES.has(name) && hasKmsKey(source, options)
-        ? undefined
-        : findUnencryptedStorage(source, options);
+    if (!RDS_STORAGES.has(name)) return [];
+    const argument = node.arguments[CDK_PROPS_POSITION];
+    if (argument === undefined) return [{ node: node.callee, messageId: 'omitted' }];
+    const props = getCdkResult(source, argument);
+    const literals = listCdkLiterals(source, { value: argument, report: argument });
+    const isBareName = props.status === 'found' && ASTUtils.isIdentifier(props.node);
+    if (literals.length === 0 && !isBareName) return [{ node: node.callee, messageId: 'omitted' }];
+    return literals.flatMap((literal) => {
+        const isKeyEncrypted = RDS_KEYED_STORAGES.has(name) && hasKmsKey(source, literal);
+        const issue = isKeyEncrypted ? undefined : findUnencryptedStorage(source, literal);
+        return issue === undefined ? [] : [issue];
+    });
 }
 
 export const awsRdsUnencryptedDatabases = createRule<[], 'omitted' | 'unencrypted'>({
@@ -70,8 +68,8 @@ export const awsRdsUnencryptedDatabases = createRule<[], 'omitted' | 'unencrypte
         return {
             NewExpression(node) {
                 const isSpread = node.arguments.some(({ type }) => type === AST_NODE_TYPES.SpreadElement);
-                const issue = isSpread ? undefined : findStorageIssue(source, node);
-                if (issue) context.report(issue);
+                const issues = isSpread ? [] : listStorageIssues(source, node);
+                for (const issue of issues) context.report(issue);
             },
         };
     },

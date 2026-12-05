@@ -1,45 +1,46 @@
 import { createRule } from '../../rule.ts';
-import type { PublicGrant } from '../../types/aws.ts';
 import { getExpressionValue } from '../../language/expressions.ts';
-import { getCdkName, findBucketOption } from '../../libraries/aws.ts';
+import type { CdkTarget, PublicGrant, CdkLiteralTarget } from '../../types/aws.ts';
 import { type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
+import { getCdkName, getCdkResult, listCdkLiterals, getCdkPropertyTarget } from '../../libraries/aws.ts';
 
 import {
     S3_BUCKET,
     S3_DEPLOYMENT,
+    CDK_PROPS_POSITION,
     GRANT_PUBLIC_ACCESS,
     ACCESS_CONTROL_PREFIX,
     PUBLIC_ACCESS_CONTROLS,
 } from '../../config/aws.ts';
 
-function getAccessLevel(source: Readonly<TSESLint.SourceCode>, option: TSESTree.Property | null): string | undefined {
-    const value = option ? getExpressionValue(option.value, source) : undefined;
-    const name = value?.type === AST_NODE_TYPES.MemberExpression ? getCdkName(source, value) : undefined;
-    const level = name?.startsWith(ACCESS_CONTROL_PREFIX) === true ? name.slice(ACCESS_CONTROL_PREFIX.length) : '';
-    return PUBLIC_ACCESS_CONTROLS.has(level) ? level : undefined;
+function getAccessLevel(source: Readonly<TSESLint.SourceCode>, control: CdkTarget): string {
+    const { node } = getCdkResult(source, control.value);
+    const access = node.type === AST_NODE_TYPES.MemberExpression ? getCdkName(source, node) : undefined;
+    return access?.startsWith(ACCESS_CONTROL_PREFIX) === true ? access.slice(ACCESS_CONTROL_PREFIX.length) : '';
 }
 
 function listAccessGrants(
     source: Readonly<TSESLint.SourceCode>,
-    node: TSESTree.NewExpression,
+    props: CdkLiteralTarget,
     name: string | undefined,
 ): PublicGrant[] {
-    const control =
-        name === S3_BUCKET || name === S3_DEPLOYMENT ? findBucketOption(source, node, 'accessControl') : null;
-    const level = getAccessLevel(source, control);
-    return control && level !== undefined ? [{ node: control, messageId: 'accessLevel', data: { level } }] : [];
+    const isControlled = name === S3_BUCKET || name === S3_DEPLOYMENT;
+    const control = isControlled ? getCdkPropertyTarget(source, props, 'accessControl') : undefined;
+    const level = control ? getAccessLevel(source, control) : '';
+    return control && PUBLIC_ACCESS_CONTROLS.has(level)
+        ? [{ node: control.report, messageId: 'accessLevel', data: { level } }]
+        : [];
 }
 
 function listReadGrants(
     source: Readonly<TSESLint.SourceCode>,
-    node: TSESTree.NewExpression,
+    props: CdkLiteralTarget,
     name: string | undefined,
 ): PublicGrant[] {
-    const read = name === S3_BUCKET ? findBucketOption(source, node, 'publicReadAccess') : null;
-    const value = read ? getExpressionValue(read.value, source) : undefined;
-    return read && value?.type === AST_NODE_TYPES.Literal && value.value === true
-        ? [{ node: read, messageId: 'unrestricted' }]
-        : [];
+    const read = name === S3_BUCKET ? getCdkPropertyTarget(source, props, 'publicReadAccess') : undefined;
+    const value = read ? getCdkResult(source, read.value).node : undefined;
+    const isPublic = value?.type === AST_NODE_TYPES.Literal && value.value === true;
+    return read && isPublic ? [{ node: read.report, messageId: 'unrestricted' }] : [];
 }
 
 export const awsPublicBucketGrants = createRule<[], 'accessLevel' | 'unrestricted'>({
@@ -67,7 +68,12 @@ export const awsPublicBucketGrants = createRule<[], 'accessLevel' | 'unrestricte
         return {
             NewExpression(node) {
                 const name = getCdkName(source, node);
-                const findings = [...listAccessGrants(source, node, name), ...listReadGrants(source, node, name)];
+                const argument = node.arguments[CDK_PROPS_POSITION];
+                const literals = argument ? listCdkLiterals(source, { value: argument, report: argument }) : [];
+                const findings = literals.flatMap((props) => [
+                    ...listAccessGrants(source, props, name),
+                    ...listReadGrants(source, props, name),
+                ]);
                 for (const finding of findings) context.report(finding);
             },
             [`CallExpression > MemberExpression.callee[computed=false][property.name="${GRANT_PUBLIC_ACCESS}"]`](

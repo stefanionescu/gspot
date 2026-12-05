@@ -1,6 +1,6 @@
 import { createRule } from '../../rule.ts';
 import { EFS_CHECKS } from '../../config/aws.ts';
-import { listCdkTableIssues } from '../../libraries/aws.ts';
+import { buildCdkTableVisitor } from '../../libraries/aws.ts';
 
 export const awsEfsUnencrypted = createRule<[], 'omitted' | 'invalid'>({
     name: 'aws-efs-unencrypted',
@@ -22,14 +22,5 @@ export const awsEfsUnencrypted = createRule<[], 'omitted' | 'invalid'>({
             invalid: 'This EFS file system is stored unencrypted. Set {{property}} to true.',
         },
     },
-    create(context) {
-        const source = context.sourceCode;
-        return {
-            NewExpression(node) {
-                const issues = listCdkTableIssues(source, node, EFS_CHECKS);
-                for (const { node: target, kind, property } of issues)
-                    context.report({ node: target, messageId: kind, data: { property } });
-            },
-        };
-    },
+    create: (context) => buildCdkTableVisitor(context, EFS_CHECKS, { omitted: 'omitted', invalid: 'invalid' }),
 });

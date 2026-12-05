@@ -1,6 +1,6 @@
 import { createRule } from '../../rule.ts';
 import { SNS_TOPIC_CHECKS } from '../../config/aws.ts';
-import { listCdkTableIssues } from '../../libraries/aws.ts';
+import { buildCdkTableVisitor } from '../../libraries/aws.ts';
 
 export const awsSnsUnencryptedTopics = createRule<[], 'omitted'>({
     name: 'aws-sns-unencrypted-topics',
@@ -21,14 +21,5 @@ export const awsSnsUnencryptedTopics = createRule<[], 'omitted'>({
             omitted: 'Leaving out {{property}} stores the messages of this SNS topic unencrypted. Set {{property}}.',
         },
     },
-    create(context) {
-        const source = context.sourceCode;
-        return {
-            NewExpression(node) {
-                const issues = listCdkTableIssues(source, node, SNS_TOPIC_CHECKS);
-                for (const { node: target, property } of issues)
-                    context.report({ node: target, messageId: 'omitted', data: { property } });
-            },
-        };
-    },
+    create: (context) => buildCdkTableVisitor(context, SNS_TOPIC_CHECKS, { omitted: 'omitted', invalid: 'omitted' }),
 });

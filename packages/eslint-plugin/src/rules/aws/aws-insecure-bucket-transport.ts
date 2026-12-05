@@ -1,6 +1,6 @@
 import { createRule } from '../../rule.ts';
 import { S3_TRANSPORT_CHECKS } from '../../config/aws.ts';
-import { listCdkTableIssues } from '../../libraries/aws.ts';
+import { buildCdkTableVisitor } from '../../libraries/aws.ts';
 
 export const awsInsecureBucketTransport = createRule<[], 'omitted' | 'authorized'>({
     name: 'aws-insecure-bucket-transport',
@@ -21,15 +21,6 @@ export const awsInsecureBucketTransport = createRule<[], 'omitted' | 'authorized
             authorized: 'This S3 bucket accepts HTTP requests. Set enforceSSL to true.',
         },
     },
-    create(context) {
-        return {
-            NewExpression(node) {
-                for (const issue of listCdkTableIssues(context.sourceCode, node, S3_TRANSPORT_CHECKS))
-                    context.report({
-                        node: issue.node,
-                        messageId: issue.kind === 'omitted' ? 'omitted' : 'authorized',
-                    });
-            },
-        };
-    },
+    create: (context) =>
+        buildCdkTableVisitor(context, S3_TRANSPORT_CHECKS, { omitted: 'omitted', invalid: 'authorized' }),
 });

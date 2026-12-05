@@ -1,6 +1,6 @@
 import { createRule } from '../../rule.ts';
 import { SQS_QUEUE_CHECKS } from '../../config/aws.ts';
-import { listCdkTableIssues } from '../../libraries/aws.ts';
+import { buildCdkTableVisitor } from '../../libraries/aws.ts';
 
 export const awsSqsUnencryptedQueue = createRule<[], 'omitted' | 'invalid'>({
     name: 'aws-sqs-unencrypted-queue',
@@ -22,14 +22,5 @@ export const awsSqsUnencryptedQueue = createRule<[], 'omitted' | 'invalid'>({
             invalid: 'This SQS queue stores its messages unencrypted. Choose an encrypted {{property}}.',
         },
     },
-    create(context) {
-        const source = context.sourceCode;
-        return {
-            NewExpression(node) {
-                const issues = listCdkTableIssues(source, node, SQS_QUEUE_CHECKS);
-                for (const { node: target, kind, property } of issues)
-                    context.report({ node: target, messageId: kind, data: { property } });
-            },
-        };
-    },
+    create: (context) => buildCdkTableVisitor(context, SQS_QUEUE_CHECKS, { omitted: 'omitted', invalid: 'invalid' }),
 });
