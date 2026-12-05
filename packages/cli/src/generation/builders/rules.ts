@@ -2,30 +2,17 @@ import { readFileSync } from 'node:fs';
 import type { Session } from '#cli/types/tools.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { listRuleFiles } from '#cli/manifests/read.ts';
-import { formatScope } from '#cli/repository/scopes.ts';
 import { fromMarkdown } from 'mdast-util-from-markdown';
-import type { Repository } from '#cli/types/repository.ts';
 import type { Level, Scope } from '#cli/types/settings.ts';
 import type { SourcePosition } from '#cli/types/parsers.ts';
 import { buildAssetPath } from '#cli/system/package/assets.ts';
 import { isRuleFileExcluded } from '#cli/settings/values/paths.ts';
 import { listSelectedConfigurations } from '#cli/settings/scopes.ts';
 import { SETTING_PLACEHOLDER } from '#cli/config/repository/files.ts';
+import { formatScope, listOwnFiles } from '#cli/repository/scopes.ts';
 import type { RuleFile, RuleSection } from '#cli/types/generation.ts';
-import type { ShippedRule, Configuration } from '#cli/types/manifests.ts';
 import { detectConditions } from '#cli/repository/detection/configurations.ts';
 import { BLANK_LINE, ALL_LEVEL_MARKER } from '#cli/config/generation/builders.ts';
-
-function listConfigurationRules(configurations: Configuration[], repository: Repository): ShippedRule[] {
-    const conditions = configurations.flatMap((configuration) => Object.values(configuration.rules));
-    const matched = detectConditions(conditions, repository.files, repository.dependencyFiles);
-    return configurations.flatMap((configuration) =>
-        listRuleFiles(configuration).filter((file) => {
-            const condition = configuration.rules[file.path];
-            return condition === undefined || matched.has(condition);
-        }),
-    );
-}
 
 function buildLevelCut(
     text: string,
@@ -73,9 +60,27 @@ function parseHeadingSections(text: string): RuleSection[] {
     }));
 }
 
-function listScopeRules(scope: Scope): Set<string> {
+/**
+List the rule files that the configurations of a scope ship and whose condition the own files of the scope meet. A file
+of a nested scope belongs to that scope alone.
+*/
+function listScopeRules(scope: Scope, session: Pick<Session, 'scopes' | 'repository'>): Set<string> {
+    const { repository, scopes } = session;
+    const conditions = scope.configurations.flatMap((configuration) => Object.values(configuration.rules));
+    const matched = detectConditions(
+        conditions,
+        listOwnFiles(repository.files, scopes, scope.path),
+        listOwnFiles(repository.dependencyFiles, scopes, scope.path),
+    );
     return new Set(
-        scope.configurations.flatMap((configuration) => listRuleFiles(configuration).map((file) => file.path)),
+        scope.configurations.flatMap((configuration) =>
+            listRuleFiles(configuration)
+                .filter((file) => {
+                    const condition = configuration.rules[file.path];
+                    return condition === undefined || matched.has(condition);
+                })
+                .map((file) => file.path),
+        ),
     );
 }
 
@@ -95,22 +100,20 @@ function fillRuleSettings(text: string, path: string, scope: Scope): string {
 }
 
 export function selectRuleFiles(session: Pick<Session, 'settings' | 'scopes' | 'repository'>): RuleFile[] {
-    const { repository } = session;
     const { rule_files: ruleFiles, level } = session.settings;
     if (!ruleFiles.enabled) return [];
-    const configurations = listSelectedConfigurations(session.scopes);
-    const scopeRules = session.scopes.map((scope) => ({ scope, rules: listScopeRules(scope) }));
+    const scopeRules = session.scopes.map((scope) => ({ scope, rules: listScopeRules(scope, session) }));
     const selected: RuleFile[] = [];
-    const shipped = listConfigurationRules(configurations, repository).filter(({ path }) =>
-        ruleFiles.exclude.every((excluded) => !isRuleFileExcluded(path, excluded)),
-    );
+    const shipped = listSelectedConfigurations(session.scopes)
+        .flatMap((configuration) => listRuleFiles(configuration))
+        .filter(({ path }) => ruleFiles.exclude.every((excluded) => !isRuleFileExcluded(path, excluded)));
     for (const { source, path } of shipped) {
+        const scopes = scopeRules.filter(({ rules }) => rules.has(path)).map(({ scope }) => scope);
+        const [owner] = scopes;
+        if (owner === undefined) continue;
         const text = readFileSync(buildAssetPath(source), 'utf8');
         const content = buildLevelRuleText(text, level);
         if (content !== text && parseHeadingSections(content).every((section) => section.depth <= 1)) continue;
-        const scopes = scopeRules.filter(({ rules }) => rules.has(path)).map(({ scope }) => scope);
-        const [owner] = scopes;
-        if (owner === undefined) throw new Error(`No scope selects the configuration that ships ${path}.`);
         selected.push({
             path,
             target: `${GSPOT_PATHS.rules}/${path}`,

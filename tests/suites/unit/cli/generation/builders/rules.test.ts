@@ -12,6 +12,7 @@ import { listRuleFiles, readConfigurations } from '#cli/manifests/read.ts';
 import {
     CI_RULE_CASES,
     RUNTIME_RULE_CASES,
+    TAILWIND_SCOPE_RULE,
     POSTGRES_RULE_LIMITS,
     PLAYWRIGHT_RULE_CASES,
     POSTGRES_RULE_SETTINGS,
@@ -126,6 +127,22 @@ test.each([
         expect(paths.filter((path) => path === 'TAILWIND.md')).toStrictEqual([...rules]);
     },
 );
+
+test('a rule file that needs a dependency names only the scopes whose own files declare it', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([], {
+            rules: true,
+            level: 'all',
+            scopes: [
+                { path: 'admin', configurations: ['css'] },
+                { path: 'web', configurations: ['css'] },
+            ],
+        }),
+        ...TAILWIND_SCOPE_RULE.files,
+    });
+    const rules = selectRuleFiles(await openSession(sandbox.path)).filter(({ path }) => path === 'TAILWIND.md');
+    expect(rules.map(({ scopes }) => scopes)).toStrictEqual([[...TAILWIND_SCOPE_RULE.scopes]]);
+});
 
 test('some shipped rule file names a setting', () => {
     expect(PLACEHOLDER_RULES.length).toBeGreaterThan(0);

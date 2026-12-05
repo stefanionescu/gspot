@@ -90,6 +90,10 @@ export const RUNTIME_RULE_CASES = [
     { name: 'a Deno script', runtime: 'deno', rules: ['DENO.md'] },
     { name: 'a Node.js script', runtime: 'node', rules: [] },
 ] as const;
+export const TAILWIND_SCOPE_RULE = {
+    files: { 'admin/package.json': '{}', 'web/package.json': '{"devDependencies":{"tailwindcss":"4.1.0"}}' },
+    scopes: ['web'],
+} as const;
 export const UNSELECTED_SETTING_RULE = {
     text: `# Guide
 
