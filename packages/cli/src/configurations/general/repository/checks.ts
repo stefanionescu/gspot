@@ -1,7 +1,6 @@
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { hasErrorCode } from '#cli/system/errors.ts';
-import { BYTES_PER_KILOBYTE } from '#cli/config/system.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { getMaxFileBytes } from '#cli/engine/plan/files.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
@@ -11,6 +10,7 @@ import { isInside, extractParentFolder } from '#cli/system/paths.ts';
 import { selectScope, selectScopePath } from '#cli/repository/scopes.ts';
 import { listConflictMarkerLines } from '#cli/repository/files/conflicts.ts';
 import { join, posix, dirname, resolve, relative, isAbsolute } from 'node:path';
+import { BYTES_PER_KILOBYTE, FILE_ENCODING_MESSAGE } from '#cli/config/system.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { LFS_FILTER, SYMLINK_MODE, FILTER_ATTRIBUTE } from '#cli/config/repository/files.ts';
 import { REPOSITORY_RULES, OUTWARD_LINK_HELP, ABSOLUTE_LINK_HELP } from '#cli/config/configurations/general.ts';
@@ -137,7 +137,7 @@ function checkEncoding(session: Session, planned: PlannedCheck): CheckFinding[] 
                 file: file.path,
                 line: 1,
                 rule: REPOSITORY_RULES.encoding,
-                message: `${file.path} is not UTF-8 text. Save it as UTF-8, then run the command again.`,
+                message: FILE_ENCODING_MESSAGE.replace('{path}', () => file.path),
             })),
     ];
 }
