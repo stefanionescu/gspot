@@ -2,7 +2,6 @@ import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { test, spyOn, expect } from 'bun:test';
 import { GspotError } from '#cli/system/errors.ts';
-import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -13,6 +12,7 @@ import { installOutputSchema } from '#tests/schemas/setup.ts';
 import { createFileTree, type TestdirResult } from 'testdirs';
 import * as installers from '#cli/tools/installers/install.ts';
 import { buildToolLockfiles } from '#tests/setup/cli/tools.ts';
+import { GSPOT_FOLDER, MISSING_CODE } from '#cli/config/system.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { TOOLS_MISSING_MESSAGE } from '#cli/config/commands/setup.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
@@ -30,15 +30,13 @@ async function createMarkdownSandbox(): Promise<TestdirResult> {
     return sandbox;
 }
 
-test('writing the generated files starts no npm, and install reports a failed npm version lookup', async () => {
+test('writing the generated files starts no npm, and install reports the missing npm', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash']),
         'entry.sh': 'echo example\n',
     });
 
-    using npm = fakeCommands('npm', () =>
-        Promise.resolve(buildProcessResult({ code: 7, stderr: 'version lookup failed' })),
-    );
+    using npm = fakeCommands('npm', () => Promise.resolve(buildProcessResult({ code: MISSING_CODE, end: 'missing' })));
     await applyGeneratedFiles(sandbox.path);
     expect(npm).not.toHaveBeenCalled();
     const before = await readTree(sandbox.path);
@@ -47,7 +45,7 @@ test('writing the generated files starts no npm, and install reports a failed np
     expect(JSON.parse(structured.stdout)).toMatchObject({
         error: 'install',
         message:
-            'Cannot determine the npm version for the tool project. Check that npm --version runs in the repository, then run the command again.',
+            'Cannot determine the npm version for the tool project: gspot cannot start npm from a PATH folder outside the repository. Install npm there, or pin an exact npm version in the packageManager field of package.json for gspot to start through mise, then run the command again.',
     });
     expect(await readTree(sandbox.path)).toStrictEqual(before);
 });

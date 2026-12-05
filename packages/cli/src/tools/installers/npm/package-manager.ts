@@ -1,14 +1,31 @@
 import semver from 'semver';
 import { runTool } from '#cli/tools/run.ts';
 import { GspotError } from '#cli/system/errors.ts';
+import type { SpawnResult } from '#cli/types/system.ts';
 import { VERSION_FLAG } from '#cli/config/tools/programs.ts';
-import { runInstallStep } from '#cli/tools/installers/steps.ts';
 import { packageManagerSchema } from '#cli/schemas/repository.ts';
 import { TRAILING_PERIOD } from '#cli/config/settings/validation.ts';
-import type { PackageManagerCommand } from '#cli/types/repository.ts';
+import { redactInstallOutput } from '#cli/tools/installers/credentials.ts';
+import { formatExit, runInstallStep } from '#cli/tools/installers/steps.ts';
 import type { Session, ToolInstall, ToolPackageManager } from '#cli/types/tools.ts';
 import { CI_NODE, RELEASE_AGE_VERSIONS, PACKAGE_MANAGER_UPGRADES } from '#cli/config/tools/installers.ts';
+import type { PackageManagerPin, PackageManagerCommand, ToolPackageManagerName } from '#cli/types/repository.ts';
 import { selectToolPackageManager, buildPackageManagerCommand } from '#cli/repository/projects/package-manager.ts';
+
+/**
+Format a failed version read of the tool package manager. Only a package manager that gspot cannot start from outside
+the repository gets the ways to provide one. A Yarn project gets no pin advice: its tool project runs npm, and an npm
+pin in its package.json replaces Yarn.
+*/
+function formatVersionFailure(result: SpawnResult, name: ToolPackageManagerName, pin: PackageManagerPin): string {
+    if (result.end !== 'missing')
+        return `Cannot determine the ${name} version for the tool project: ${name} ${VERSION_FLAG} failed (${formatExit(result)}).\n${redactInstallOutput(result, [])}`;
+    const fix =
+        name === pin.name
+            ? `Install ${name} there, or pin an exact ${name} version in the packageManager field of package.json for gspot to start through mise`
+            : `Install ${name} there`;
+    return `Cannot determine the ${name} version for the tool project: gspot cannot start ${name} from a PATH folder outside the repository. ${fix}, then run the command again.`;
+}
 
 /**
 Read the package manager of the tool project and its version. A session without npm tools has none. A pin gives the
@@ -24,11 +41,7 @@ export async function readToolPackageManager(session: Session): Promise<ToolPack
         cwd: session.toolsRoot,
         timeoutSeconds: session.settings.tool_timeout_seconds,
     });
-    if (result.code !== 0)
-        throw new GspotError(
-            'install',
-            `Cannot determine the ${name} version for the tool project. Check that ${name} --version runs in the repository, then run the command again.`,
-        );
+    if (result.code !== 0) throw new GspotError('install', formatVersionFailure(result, name, pin));
     const parsed = packageManagerSchema.safeParse({ name, version: result.stdout.trim() });
     if (!parsed.success)
         throw new GspotError(

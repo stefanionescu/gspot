@@ -1,6 +1,7 @@
 import semver from 'semver';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
+import { MISSING_CODE } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
@@ -114,13 +115,56 @@ test('the package manager version read runs npm with the tool environment', asyn
     ]);
 });
 
-test('a package manager version that does not parse is an install error', async () => {
-    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
+test.each([
+    {
+        name: 'a version that does not parse asks for a printed version',
+        files: {},
+        program: 'npm',
+        run: { stdout: 'not a version\n' },
+        message: 'Cannot read the npm version for the tool project. Check that npm --version prints a version.',
+    },
+    {
+        name: 'a Yarn project whose npm cannot start is told to install npm, not to pin it',
+        files: { 'package.json': '{"private":true,"packageManager":"yarn@1.22.22"}' },
+        program: 'npm',
+        run: { code: MISSING_CODE, end: 'missing' as const },
+        message:
+            'Cannot determine the npm version for the tool project: gspot cannot start npm from a PATH folder outside the repository. Install npm there, then run the command again.',
+    },
+    {
+        name: 'a pnpm that exits non-zero keeps the command, its exit, and its output',
+        files: { 'pnpm-lock.yaml': "lockfileVersion: '9.0'\n" },
+        program: 'pnpm',
+        run: { code: 1, stderr: 'ERROR: This version of pnpm requires at least Node.js v18.12\n' },
+        message:
+            'Cannot determine the pnpm version for the tool project: pnpm --version failed (exit 1).\nERROR: This version of pnpm requires at least Node.js v18.12',
+    },
+])('the version read fails with an install error: $name', async ({ files, program, run, message }) => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]), ...files });
     const session = await openSession(sandbox.path);
-    using _manager = fakeCommands('npm', () => Promise.resolve(buildProcessResult({ stdout: 'not a version\n' })));
+    using _manager = fakeCommands(program, () => Promise.resolve(buildProcessResult(run)));
     const error = await captureRejection(readToolPackageManager(session));
-    expect(error).toMatchObject({ name: 'GspotError', code: 'install' });
-    expect(error.message).toBe(
-        'Cannot read the npm version for the tool project. Check that npm --version prints a version.',
-    );
+    expect(error).toMatchObject({ name: 'GspotError', code: 'install', message });
+});
+
+test('a pnpm only inside the repository fails the version read, and the error names both ways out', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([]),
+        'pnpm-lock.yaml': "lockfileVersion: '9.0'\n",
+    });
+    const session = await openSession(sandbox.path);
+    const folder = await writeProgramCommand(sandbox.path, 'node_modules/.bin/pnpm', 'fakes/tool', '--line', '10.16.0');
+    using _environment = overrideEnvironment({ PATH: folder });
+    const previous = process.cwd();
+    // The program search skips the repository of the current folder, not of the session.
+    process.chdir(sandbox.path);
+    try {
+        const error = await captureRejection(readToolPackageManager(session));
+        expect(error).toMatchObject({ name: 'GspotError', code: 'install' });
+        expect(error.message).toBe(
+            'Cannot determine the pnpm version for the tool project: gspot cannot start pnpm from a PATH folder outside the repository. Install pnpm there, or pin an exact pnpm version in the packageManager field of package.json for gspot to start through mise, then run the command again.',
+        );
+    } finally {
+        process.chdir(previous);
+    }
 });
