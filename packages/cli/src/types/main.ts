@@ -39,6 +39,8 @@ export type ConfigurationReference = Configuration & {
 
 type CheckReference = ConfigurationCheck & CheckDescription & { explanations: RuleExplanations | undefined };
 
+export type JsonField = { name: string; description: string | undefined; fields: JsonField[] };
+
 export type CliReference = {
     groups: typeof GROUP_LABELS;
     commands: CommandReference[];
@@ -48,6 +50,7 @@ export type CliReference = {
     checks: CheckReference[];
     settings: SettingReference[];
     schema: z.core.JSONSchema.JSONSchema;
+    jsonFields: Record<string, JsonField[]>;
     setup: SetupReference[];
     hookProgramMissing: string;
     githubTokenMessage: string;

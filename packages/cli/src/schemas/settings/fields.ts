@@ -215,6 +215,19 @@ export const formatSchema = formatFieldsSchema.extend({
         }),
 });
 
-export const settingOriginSchema = z.strictObject({ kind: z.enum(SETTING_ORIGIN_KINDS), name: z.string() });
+export const settingOriginSchema = z.strictObject({
+    kind: z.enum(SETTING_ORIGIN_KINDS).meta({
+        description:
+            'Where the value comes from: `default` for a default of gspot, or `configuration` for a default of a configuration. It is `root` for the top level of `gspot.toml`, `scope` for a scope, and `unset` for no value.',
+    }),
+    name: z.string().meta({
+        description:
+            'The name of the source: `gspot` for a default, the name of the configuration, `gspot.toml` for the root, the path of the scope, or empty when `unset`.',
+    }),
+});
 
-export const removedConfigurationSchema = z.strictObject({ name: z.string(), scope: z.string(), reason: z.string() });
+export const removedConfigurationSchema = z.strictObject({
+    name: z.string().meta({ description: 'The name of the configuration.' }),
+    scope: z.string().meta({ description: 'The path of the scope that removes it, or empty for the root.' }),
+    reason: z.string().meta({ description: 'Why the scope removes it.' }),
+});

@@ -1,0 +1,113 @@
+---
+title: JSON output
+---
+
+import JsonFields from '#docs/components/JsonFields.astro';
+
+Add `--json` to any command to print its result as one JSON object on standard output. Progress messages still go to
+standard error. Paths are relative to the root folder of the repository unless a field says otherwise.
+
+## Fields of every object
+
+| Field      | Meaning                                                                   |
+| ---------- | ------------------------------------------------------------------------- |
+| `version`  | The gspot version that ran, as a string.                                  |
+| `exitCode` | The process exit code. See [Exit codes](/reference/commands/#exit-codes). |
+| `notes`    | Lines of text for you to read, such as the next command to run.           |
+
+## Command errors
+
+When a command fails, its object has `error` and `message` instead of the fields of the command. `message` describes the
+failure and what to do. For an unexpected failure, only `--verbose` adds `stack`, which holds the error message and its
+stack trace. `error` holds one of these codes:
+
+| Code            | What failed                                                                                                          |
+| --------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `arguments`     | Command arguments or flags, or a command that does not fit the repository, such as `init` where `gspot.toml` exists. |
+| `git`           | A Git operation.                                                                                                     |
+| `writing`       | Writing `gspot.toml` or a generated file.                                                                            |
+| `filesystem`    | A repository file is missing, unreadable, or at a path that gspot rejects.                                           |
+| `parse`         | A file has invalid syntax or structure, including malformed TOML in `gspot.toml`.                                    |
+| `settings`      | A parsed setting has an invalid name, value, or combination.                                                         |
+| `configuration` | A tsconfig or jsconfig that gspot cannot read, such as one that extends a package that is not installed.             |
+| `install`       | Installing tools.                                                                                                    |
+| `tool`          | Finding or running a tool.                                                                                           |
+| `runtime`       | The running Node.js or Bun version is older than the minimum of the package.                                         |
+| `unexpected`    | An unexpected error. The message names it.                                                                           |
+| `canceled`      | A signal stopped the command. `exitCode` holds the exit code of the signal.                                          |
+
+## `gspot scan`
+
+<JsonFields command="scan" links={{ plan: 'gspot-init', checks: 'gspot-check', examples: 'gspot-check' }} />
+
+## `gspot init`
+
+<JsonFields command="init" />
+
+## `gspot install`
+
+<JsonFields command="install" />
+
+`notes` holds what you still have to do, such as the lines to add to hooks that another tool manages.
+
+## `gspot check`
+
+<JsonFields command="check" />
+
+### `gspot check --hook pre-push`
+
+`gspot check --hook pre-push --json` checks the newest commit of each pushed ref. It returns these fields:
+
+<JsonFields command="prePush" links={{ report: 'gspot-check' }} />
+
+## Commands that change settings
+
+`add`, `remove`, `set`, `unset`, `ignore`, and `unignore` return these fields. An edit that leaves `gspot.toml` and every
+generated file unchanged prints `written`, `updated`, `deleted`, and `unchanged` as empty lists.
+
+<JsonFields command="settingsEdit" />
+
+Do not read `changed` as a sign that the generated files changed, because a command that leaves `gspot.toml` unchanged can
+still rewrite generated files that are out of date.
+
+## `gspot list`
+
+`gspot list configurations --json` returns the same fields.
+
+<JsonFields command="listConfigurations" />
+
+## `gspot list settings`
+
+<JsonFields command="listSettings" />
+
+## `gspot explain`
+
+`gspot explain <subject> [rule] --json` returns `kind`, `subject`, and the fields of that kind. To explain a lint rule, put
+its name after its check, such as `gspot explain javascript/eslint no-console --json`.
+
+### `check`
+
+<JsonFields command="explainCheck" />
+
+### `lint-rule`
+
+<JsonFields command="explainLintRule" />
+
+### `configuration`
+
+<JsonFields command="explainConfiguration" />
+
+### `setting`
+
+<JsonFields command="explainSetting" />
+
+### `path`
+
+<JsonFields command="explainPath" />
+
+## `gspot doctor`
+
+`exitCode` holds `1` when a tool, an environment, or a hook needs you to act, or when the repository pins another gspot
+version.
+
+<JsonFields command="doctor" />

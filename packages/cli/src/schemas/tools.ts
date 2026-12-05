@@ -55,19 +55,29 @@ export const installedRulesSchema = z.object({
 });
 
 export const toolInspectionSchema = z.strictObject({
-    name: z.string(),
-    state: z.enum(TOOL_STATES),
-    want: z.string().optional(),
-    found: z.string().optional(),
-    path: z.string().optional(),
-    help: z.string().optional(),
-    note: z.string().optional(),
-    minimumVersion: z.string().optional(),
+    name: z.string().meta({ description: 'The name of the tool.' }),
+    state: z.enum(TOOL_STATES).meta({
+        description:
+            'The state of the tool. It is `ok` when its version meets the pin, `newer` when it is newer than the pin, and `outdated` when it is older than the oldest version that gspot accepts. It is `missing` when gspot finds no program, `system` for a program of the system that gspot pins no version for, and `error` when gspot cannot read its version.',
+    }),
+    want: z.string().optional().meta({ description: 'The version that gspot pins.' }),
+    found: z.string().optional().meta({ description: 'The version that gspot found.' }),
+    path: z.string().optional().meta({ description: 'The absolute path of the program that gspot found.' }),
+    help: z.string().optional().meta({ description: 'How to install or fix the tool.' }),
+    note: z.string().optional().meta({ description: 'A note about the tool, such as why gspot cannot use it.' }),
+    minimumVersion: z.string().optional().meta({ description: 'The oldest version that gspot accepts.' }),
 });
 
 export const installResultSchema = z.strictObject({
-    installed: z.string().array(),
-    missing: z.string().array(),
+    installed: z.string().array().meta({
+        description: 'One line per install step that changed something, such as the npm tools.',
+    }),
+    missing: z
+        .string()
+        .array()
+        .meta({ description: 'What stays missing after the install, with what to do about it.' }),
     notes: z.string().array(),
-    steps: z.string().array().readonly().array().readonly(),
+    steps: z.string().array().readonly().array().readonly().meta({
+        description: 'The commands that the install ran, as argument lists.',
+    }),
 });

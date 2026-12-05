@@ -88,46 +88,82 @@ export const pyrightProjectSchema = z.looseObject({
 });
 
 export const generatedFilesSchema = z.strictObject({
-    written: z.string().array(),
-    unchanged: z.string().array(),
-    deleted: z.string().array(),
-    updated: z.string().array(),
+    written: z.string().array().meta({ description: 'The generated files that gspot created or replaced.' }),
+    unchanged: z.string().array().meta({ description: 'The generated files that already matched `gspot.toml`.' }),
+    deleted: z.string().array().meta({
+        description: 'The generated files that gspot deleted because no setting needs them.',
+    }),
+    updated: z.string().array().meta({ description: 'The files where gspot changed only its own block or keys.' }),
     notes: z.string().array(),
 });
 
-export const initFileRowSchema = z.strictObject({ path: z.string(), note: z.string() });
-
-export const carryoverRowSchema = z.strictObject({
-    path: z.string(),
-    tool: z.string(),
-    covered: z.int(),
-    carried: z.string().array().readonly(),
-    differing: z.string().array().readonly(),
-    reasons: z.string().array().readonly(),
-    plugins: z.string().array().readonly(),
-    commandChecks: z.string().array().readonly(),
-    dropped: z.string().array().readonly(),
+export const initFileRowSchema = z.strictObject({
+    path: z.string().meta({ description: 'The path of the file, or of a folder that ends in `/`.' }),
+    note: z.string().meta({
+        description: 'What the file holds or why init lists it, such as the tool whose generated file replaces it.',
+    }),
 });
 
-export const leftOutSettingSchema = z.strictObject({ key: z.string(), note: z.string() });
+export const carryoverRowSchema = z.strictObject({
+    path: z.string().meta({ description: 'The tool config that init replaces.' }),
+    tool: z.string().meta({ description: 'The tool that reads the config.' }),
+    covered: z.int().meta({ description: 'The number of rules that gspot already runs.' }),
+    carried: z.string().array().readonly().meta({ description: 'What init copies into `gspot.toml`.' }),
+    differing: z.string().array().readonly().meta({ description: 'The options to set after init.' }),
+    reasons: z.string().array().readonly().meta({ description: 'The weaker values that need a reason.' }),
+    plugins: z.string().array().readonly().meta({ description: 'What to keep with a plugin record.' }),
+    commandChecks: z.string().array().readonly().meta({
+        description: 'What to keep with a command check of your own.',
+    }),
+    dropped: z.string().array().readonly().meta({ description: 'What init leaves out.' }),
+});
+
+export const leftOutSettingSchema = z.strictObject({
+    key: z.string().meta({ description: 'The setting.' }),
+    note: z.string().meta({ description: 'Why init leaves it out.' }),
+});
 
 export const initPlanSchema = z.strictObject({
-    from: z.strictObject({ file: z.string(), leftOutSettings: leftOutSettingSchema.array() }).optional(),
-    level: levelSchema,
+    from: z
+        .strictObject({
+            file: z.string().meta({ description: 'The `gspot.toml` that `--from` names, as written.' }),
+            leftOutSettings: leftOutSettingSchema.array().meta({
+                description: 'The settings of that file that init leaves out.',
+            }),
+        })
+        .optional()
+        .meta({ description: 'With `--from`, the file that it names and the settings that init leaves out.' }),
+    level: levelSchema.meta({ description: 'The level that init sets.' }),
     configurations: z
         .strictObject({
-            configuration: z.string(),
-            origin: z.enum(CONFIGURATION_ORIGINS),
-            scopes: z.string().array(),
-            checks: z.int(),
-            checksOff: z.int(),
+            configuration: z.string().meta({ description: 'The name of the configuration.' }),
+            origin: z.enum(CONFIGURATION_ORIGINS).meta({
+                description:
+                    'Why init selects it: `named` by `--configurations`, `template` by the file that `--from` names, or `detected` from the files and dependencies. It is `suggested` by a detected configuration, `required` by another selected configuration, or `always` selected in every repository.',
+            }),
+            scopes: z.string().array().meta({ description: 'The outermost scopes that select it.' }),
+            checks: z.int().meta({ description: 'The number of its checks that run at the level.' }),
+            checksOff: z.int().meta({ description: 'The number of its checks that the level turns off.' }),
         })
-        .array(),
-    write: initFileRowSchema.array(),
-    deleted: initFileRowSchema.array(),
-    keep: initFileRowSchema.array(),
-    change: initFileRowSchema.array(),
-    lintFolders: initFileRowSchema.array(),
-    lintCommands: lintCommandSchema.array(),
-    carryover: carryoverRowSchema.array(),
+        .array()
+        .meta({ description: 'One row per selected configuration.' }),
+    write: initFileRowSchema.array().meta({ description: 'The files that init writes.' }),
+    deleted: initFileRowSchema.array().meta({
+        description: 'The tool configs that init deletes, and the tool that replaces each one.',
+    }),
+    keep: initFileRowSchema.array().meta({
+        description: 'The files that init leaves as they are, such as a CI file or a hook of another tool.',
+    }),
+    change: initFileRowSchema.array().meta({
+        description: 'The files that init edits in place, such as the block it adds to `AGENTS.md`.',
+    }),
+    lintFolders: initFileRowSchema.array().meta({
+        description: 'The folders of lint scripts, which you delete when nothing calls them.',
+    }),
+    lintCommands: lintCommandSchema.array().meta({
+        description: 'One row per lint command that gspot replaces, with what to do.',
+    }),
+    carryover: carryoverRowSchema.array().meta({
+        description: 'One row per replaced tool config, with what happens to its rules and options.',
+    }),
 });

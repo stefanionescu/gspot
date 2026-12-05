@@ -5,14 +5,16 @@ import {
     initReportSchema,
     pushReportSchema,
     scanReportSchema,
+    installReportSchema,
+    settingsEditReportSchema,
+} from '#cli/schemas/commands/reports.ts';
+import {
     doctorReportSchema,
     settingsListSchema,
-    installReportSchema,
     pathExplanationSchema,
     configurationsListSchema,
     settingExplanationSchema,
-    settingsEditReportSchema,
-} from '#cli/schemas/commands.ts';
+} from '#cli/schemas/commands/lookup.ts';
 
 const commandFieldsSchema = z.strictObject({
     version: z.string(),

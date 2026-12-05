@@ -5,3 +5,6 @@ export type SettingVariant = SettingReference['variants'][number];
 export type AcceptedSettingValues = SettingReference['accepted'];
 
 export type Suppression = CliReference['suppressions'][number]['form'];
+
+export type JsonField = CliReference['jsonFields'][string][number];
+export type JsonTable = { label: string; rows: Array<{ name: string; description: string; href: string | undefined }> };

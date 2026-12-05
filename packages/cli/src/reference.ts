@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { buildProgram } from '#cli/main.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
@@ -12,6 +13,7 @@ import { findMisePin, findPackagePin } from '#cli/tools/pins.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildCiReference } from '#cli/generation/builders/ci.ts';
 import { formatRerunMessage } from '#cli/tools/installers/steps.ts';
+import { commandJsonSchemas } from '#cli/schemas/commands/reports.ts';
 import { MINIMUM_NODE_VERSION } from '#cli/system/package/runtime.ts';
 import { RELEASE_AGE_VERSIONS } from '#cli/config/tools/installers.ts';
 import { SETTINGS_BY_CONFIGURATION } from '#cli/settings/available.ts';
@@ -22,7 +24,7 @@ import { buildJsonSchema, buildSettingsReference } from '#cli/settings/reference
 import { buildFrozenInstallCommand } from '#cli/repository/projects/package-manager.ts';
 import { FROZEN_INSTALLS, YARN_BERRY_VERSION } from '#cli/config/repository/projects.ts';
 import { listRuleReferences, formatDetectionConditions } from '#cli/manifests/reference.ts';
-import type { CliReference, CommandReference, ConfigurationReference } from '#cli/types/main.ts';
+import type { JsonField, CliReference, CommandReference, ConfigurationReference } from '#cli/types/main.ts';
 import { GITHUB_TOKEN_MESSAGE, MISE_MINIMUM_VERSION, CHECKSUM_MISMATCH_MESSAGE } from '#cli/config/tools/mise.ts';
 
 import {
@@ -85,6 +87,47 @@ function buildConfigurationsReference(shipped: Configuration[]): ConfigurationRe
     }));
 }
 
+function unwrapFieldSchema(schema: z.ZodType): z.ZodType {
+    let inner = schema;
+    while (inner instanceof z.ZodOptional || inner instanceof z.ZodNullable || inner instanceof z.ZodReadonly)
+        inner = inner.unwrap() as z.ZodType;
+    return inner;
+}
+
+/**
+List the fields of a JSON object from its schema, each with the fields of the object or the list of objects that it
+holds. A field of a union of objects appears once, with the description of the first object that holds it.
+*/
+function listJsonFields(schema: z.ZodType): JsonField[] {
+    const inner = unwrapFieldSchema(schema);
+    const value = inner instanceof z.ZodArray ? unwrapFieldSchema(inner.element as z.ZodType) : inner;
+    const options = value instanceof z.ZodUnion ? (value.options as z.ZodType[]) : [value];
+    const fields = options.flatMap((option) =>
+        option instanceof z.ZodObject ? Object.entries<z.ZodType>(option.shape) : [],
+    );
+    return fields
+        .filter(([name], index) => fields.findIndex(([other]) => other === name) === index)
+        .map(([name, field]) => ({
+            name,
+            description: field.description ?? unwrapFieldSchema(field).description,
+            fields: listJsonFields(field),
+        }));
+}
+
+function listToolSuppressions(configurations: ConfigurationReference[]): CliReference['suppressions'] {
+    return new Map(
+        configurations.flatMap(({ tools }) =>
+            tools.flatMap((tool) =>
+                tool.suppression === undefined
+                    ? []
+                    : [[tool.name, { name: tool.name, form: tool.suppression }] as const],
+            ),
+        ),
+    )
+        .values()
+        .toArray();
+}
+
 const YARN_BERRY_INSTALL_COMMAND = buildFrozenInstallCommand(YARN_LOCKFILE, YARN_BERRY_VERSION).join(' ');
 
 /**
@@ -116,6 +159,9 @@ function readCliReference(): CliReference {
         checks,
         settings: buildSettingsReference(configurations),
         schema: buildJsonSchema(),
+        jsonFields: Object.fromEntries(
+            Object.entries(commandJsonSchemas).map(([command, schema]) => [command, listJsonFields(schema)]),
+        ),
         setup,
         hookProgramMissing: HOOK_PROGRAM_MISSING,
         githubTokenMessage: formatRerunMessage(GITHUB_TOKEN_MESSAGE, GSPOT_INSTALL),
@@ -137,17 +183,7 @@ function readCliReference(): CliReference {
             })),
         ],
         ci: buildCiReference(setup),
-        suppressions: new Map(
-            configurations.flatMap(({ tools }) =>
-                tools.flatMap((tool) =>
-                    tool.suppression === undefined
-                        ? []
-                        : [[tool.name, { name: tool.name, form: tool.suppression }] as const],
-                ),
-            ),
-        )
-            .values()
-            .toArray(),
+        suppressions: listToolSuppressions(configurations),
     };
 }
 

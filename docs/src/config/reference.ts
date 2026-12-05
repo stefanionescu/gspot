@@ -127,6 +127,9 @@ export const MINOR_HEADING_LEVEL = 4;
 export const SUBSECTION_HEADING_LEVEL = 3;
 export const TABLE_HEADING_LEVEL = 2;
 
+// JSON output page
+export const COMMAND_JSON_FIELDS = new Set(['exitCode', 'notes', 'version']);
+
 // levels
 const LEVEL_ADVICE = {
     basic: 'Choose it for an existing codebase or a first try, where a wrong finding on correct code costs the most.',

@@ -18,14 +18,20 @@ export const levelSchema = z.enum(LEVELS);
 export const operatingSystemSchema = z.enum(OPERATING_SYSTEMS.map((system) => system.name));
 
 export const conditionSchema = z.strictObject({
-    configuration: z.string().min(1),
-    config_file: z.string().min(1),
+    configuration: z.string().min(1).meta({ description: 'A configuration that the scope selects.' }),
+    config_file: z.string().min(1).meta({
+        description: 'A tool whose local rule files a selected configuration or a setting supplies.',
+    }),
     level: levelSchema,
-    setting: z.string().min(1),
-    dependencies: z.string().min(1).array().min(1),
+    setting: z.string().min(1).meta({ description: 'A setting that is not empty.' }),
+    dependencies: z.string().min(1).array().min(1).meta({
+        description: 'Project dependencies, one of which the scope declares.',
+    }),
     absent_dependencies: z.string().min(1).array().min(1),
-    filenames: z.string().min(1).array().min(1),
-    tags: z.string().min(1).array().min(1),
+    filenames: z.string().min(1).array().min(1).meta({
+        description: 'File names, one of which a file of the scope has.',
+    }),
+    tags: z.string().min(1).array().min(1).meta({ description: 'File tags, one of which a file of the scope has.' }),
     runtimes: z.enum(JAVASCRIPT_RUNTIMES).array().min(1),
 });
 

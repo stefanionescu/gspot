@@ -1,0 +1,39 @@
+---
+import InlineText from '#docs/components/InlineText.astro';
+import { buildJsonTables } from '#docs/reference/json-output.ts';
+
+type Props = { command: string; links?: Readonly<Record<string, string>> };
+const { command, links } = Astro.props;
+const tables = buildJsonTables(command, links);
+---
+
+{tables.map(({ label, rows }) => (
+    <table>
+        <thead>
+            <tr>
+                <th>
+                    <InlineText text={label} />
+                </th>
+                <th>Meaning</th>
+            </tr>
+        </thead>
+        <tbody>
+            {rows.map(({ name, description, href }) => (
+                <tr>
+                    <td>
+                        {href === undefined ? (
+                            <code>{name}</code>
+                        ) : (
+                            <a href={href}>
+                                <code>{name}</code>
+                            </a>
+                        )}
+                    </td>
+                    <td>
+                        <InlineText text={description} />
+                    </td>
+                </tr>
+            ))}
+        </tbody>
+    </table>
+))}

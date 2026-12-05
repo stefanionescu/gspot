@@ -18,24 +18,26 @@ import type {
     ParsedSettingValue,
 } from '#cli/types/settings.ts';
 import type {
-    ciStateSchema,
-    doctorToolSchema,
     initReportSchema,
     pushReportSchema,
     scanReportSchema,
+    scanCategorySchema,
+    installReportSchema,
+    settingsEditReportSchema,
+} from '#cli/schemas/commands/reports.ts';
+import type {
+    ciStateSchema,
+    doctorToolSchema,
     checkIgnoreSchema,
     doctorReportSchema,
-    scanCategorySchema,
     settingsListSchema,
-    installReportSchema,
     pathExplanationSchema,
     checkExplanationSchema,
     configurationsListSchema,
     settingExplanationSchema,
-    settingsEditReportSchema,
     lintRuleExplanationSchema,
     configurationExplanationSchema,
-} from '#cli/schemas/commands.ts';
+} from '#cli/schemas/commands/lookup.ts';
 
 export type ArgumentDefinition = { term: string; choices?: readonly string[]; defaultValue?: string };
 
