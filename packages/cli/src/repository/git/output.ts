@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 import { GspotError } from '#cli/system/errors.ts';
 import { OCTAL_RADIX } from '#cli/config/system.ts';
-import { formatNameList } from '#cli/system/text/messages.ts';
+import { formatNameState } from '#cli/system/text/messages.ts';
 import { decodeUtf8, readContents } from '#cli/system/files/reads.ts';
 import type { GitFile, GitStream, GitIndexFile } from '#cli/types/repository.ts';
 
@@ -110,7 +110,7 @@ export function stripIndexStages(indexFiles: GitIndexFile[]): GitFile[] {
     if (conflicted.length > 0)
         throw new GspotError(
             'git',
-            `${formatNameList(conflicted)} ${conflicted.length === 1 ? 'has' : 'have'} unresolved merge conflicts. Resolve them with git add or git rm, then check again.`,
+            `${formatNameState(conflicted, 'unresolved merge conflicts', ['has', 'have'])}. Resolve them with git add or git rm, then check again.`,
         );
     return indexFiles.map(({ mode, hash, path }) => ({ mode, hash, path }));
 }

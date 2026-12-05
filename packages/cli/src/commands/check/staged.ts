@@ -2,11 +2,11 @@ import { GspotError } from '#cli/system/errors.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { runTreeCheck } from '#cli/commands/check/tree.ts';
 import { copyRevision } from '#cli/engine/copies/revision.ts';
+import { formatNameState } from '#cli/system/text/messages.ts';
 import { buildEmptyRunReport } from '#cli/engine/run/report.ts';
 import { TOOL_PROJECT_FILES } from '#cli/config/generation/files.ts';
 import { readTreeStatus } from '#cli/repository/revisions/changes.ts';
 import type { CheckOptions, CheckCommandJson } from '#cli/types/commands.ts';
-import { formatNameList, formatNameState } from '#cli/system/text/messages.ts';
 import { writeIndexTree, listUnstagedSetupPaths } from '#cli/repository/revisions/files.ts';
 import { STAGE_SETUP_MESSAGE, UNSTAGED_TOOLS_NOTE, NOTHING_STAGED_MESSAGE } from '#cli/config/commands/check.ts';
 
@@ -45,12 +45,13 @@ export async function runStagedCheck(
     using copy = await copyRevision(root, { kind: 'index', paths: stagedPaths }, cancelSignal);
     // The tools on disk follow the tool files on disk, and the copy asks for the tools of the staged settings.
     const toolFiles = TOOL_PROJECT_FILES.filter((path) => unstagedPaths.has(path));
-    const changed = `${formatNameList(toolFiles)} ${toolFiles.length === 1 ? 'has' : 'have'}`;
     return await runTreeCheck(copy.root, options, cancelSignal, {
         session: { toolsRoot: root, unreadablePaths: copy.unreadablePaths },
         started,
         selection: { ...selection, reference: copy.tree },
         ...(copy.dependencyNote !== undefined && { dependencyNote: copy.dependencyNote }),
-        ...(toolFiles.length > 0 && { missingToolsNote: UNSTAGED_TOOLS_NOTE.replace('<files>', () => changed) }),
+        ...(toolFiles.length > 0 && {
+            missingToolsNote: formatNameState(toolFiles, UNSTAGED_TOOLS_NOTE, ['has', 'have']),
+        }),
     });
 }

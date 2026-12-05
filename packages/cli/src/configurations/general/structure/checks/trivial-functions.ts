@@ -6,6 +6,7 @@ import { readText } from '#cli/system/files/reads.ts';
 import { isDocstring } from '#cli/parsers/code/python.ts';
 import { listCheckFiles } from '#cli/engine/plan/files.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
+import { formatCount } from '#cli/system/text/messages.ts';
 import type { ParsedLanguage } from '#cli/types/parsers.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
@@ -16,7 +17,6 @@ import { TRIVIAL_FUNCTION_EXPLANATIONS } from '#cli/configurations/general/struc
 import { listSingleCallExports } from '#cli/configurations/general/structure/checks/exported-functions.ts';
 
 import {
-    ONE_STATEMENT,
     FUNCTION_LABEL,
     BARE_NAME_NODES,
     FORWARDING_NODES,
@@ -134,7 +134,7 @@ function formatTrivialFunction(node: Node, count: number, limit: number): string
     const named = node.childForFieldName('name')?.text;
     const label = named ?? SWIFT_FUNCTION_LABELS[node.type] ?? FUNCTION_LABEL;
     const name = SWIFT_ACCESSOR_NODES.has(node.type) ? formatAccessorName(node, label) : label;
-    const statements = count === 1 ? ONE_STATEMENT : `${String(count)} statements`;
+    const statements = formatCount(count, 'statement');
     return named === undefined
         ? `${name} has ${statements}. Functions with ${String(limit)} or fewer are reported. Inline it into its callers, or record the API it serves with gspot ignore.`
         : `${name} has ${statements}, and one place calls it at most. Functions with ${String(limit)} or fewer statements and one caller are reported. Inline it into its caller, or record the API it serves with gspot ignore.`;

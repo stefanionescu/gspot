@@ -56,8 +56,13 @@ export function formatNameList(names: readonly string[], type: Intl.ListFormatTy
     return new Intl.ListFormat('en', { type }).format(names);
 }
 
-export function formatNameState(names: readonly string[], state: string): string {
-    return `${formatNameList(names)} ${names.length === 1 ? 'is' : 'are'} ${state}`;
+export function formatNameState(
+    names: readonly string[],
+    state: string,
+    verbs: readonly [singular: string, plural: string] = ['is', 'are'],
+): string {
+    const [singular, plural] = verbs;
+    return `${formatNameList(names)} ${names.length === 1 ? singular : plural} ${state}`;
 }
 
 export function formatCount(count: number, noun: string): string {

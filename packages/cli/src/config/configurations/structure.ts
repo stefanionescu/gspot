@@ -143,7 +143,6 @@ export const LANGUAGE_NAME_NODES: Readonly<Record<ParsedLanguage, string>> = {
     swift: 'simple_identifier',
     bash: 'word',
 };
-export const ONE_STATEMENT = '1 statement';
 export const PYTHON_EXPORT_LIST = '__all__';
 export const SCRIPT_COUNTED_DECLARATIONS: ReadonlySet<string> = new Set([
     'abstract_class_declaration',

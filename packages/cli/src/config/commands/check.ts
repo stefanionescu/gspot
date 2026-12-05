@@ -64,4 +64,4 @@ export const NO_PENDING_REFS = 'none; see canceled checks above';
 // staged check
 export const NOTHING_STAGED_MESSAGE = 'Nothing is staged.';
 export const STAGE_SETUP_MESSAGE = `Stage ${SETTINGS_FILE} and ${GSPOT_FOLDER}/.`;
-export const UNSTAGED_TOOLS_NOTE = `<files> changes that are not staged, so the installed tools are not the tools of the staged settings. ${STAGE_SETUP_MESSAGE}`;
+export const UNSTAGED_TOOLS_NOTE = `changes that are not staged, so the installed tools are not the tools of the staged settings. ${STAGE_SETUP_MESSAGE}`;
