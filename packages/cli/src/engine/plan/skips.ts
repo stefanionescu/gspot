@@ -108,6 +108,39 @@ function findReaderSkip(settings: Settings, scope: Scope, check: Check, key: str
 }
 
 /**
+List the checks that read a setting, each with what turns it off. The limit readers read a key of `limits`, and the
+checks of the configuration that names any other key read it.
+*/
+function listReaderSkips(
+    settings: Settings,
+    scope: Scope,
+    key: string,
+): Array<{ check: string; skip: Skip | undefined }> {
+    if (!key.startsWith('limits.')) {
+        const owner = scope.configurations.find((configuration) => key.startsWith(`${configuration.name}.`));
+        return (owner?.checks ?? []).map((check) => ({
+            check: check.id,
+            skip: findReaderSkip(settings, scope, check, key),
+        }));
+    }
+    const names = key.slice('limits.'.length).split('.');
+    const limit = names.at(-1) as string;
+    const language = names.length === 1 ? undefined : names[0];
+    const checks = scope.configurations.flatMap((configuration) => configuration.checks);
+    return LIMIT_READERS.filter(
+        (reader) => reader.limits.includes(limit) && (language === undefined || reader.languages.includes(language)),
+    ).flatMap((reader) => {
+        const check = checks.find((check) => check.id === reader.check);
+        if (check === undefined) return [];
+        const skip: Skip | undefined =
+            settings.level === 'all'
+                ? findReaderSkip(settings, scope, check, key)
+                : { cause: 'level', note: `Level ${settings.level} turns it off.` };
+        return [{ check: check.id, skip }];
+    });
+}
+
+/**
 List the rule files that the selected configurations of a scope ship for a tool at a level.
 */
 export function listLocalRuleConfigs(scope: Scope, level: Level, tool: string): Config[] {
@@ -172,31 +205,32 @@ export function findEmptySetting(settings: Settings, scope: Scope, check: Check)
 }
 
 /**
-Tell whether a setting changes nothing at this level: every check that reads it is skipped by the settings. The limit
-readers read a key of `limits`, and the checks of the configuration that names any other key read it, if it has any.
+Name a reader of a setting, with what turns it off when it is off.
 */
-export function isSettingUnread(settings: Settings, scope: Scope, key: string): boolean {
-    if (key.startsWith('limits.')) return listSettingReaders(settings, scope, key).every(({ enabled }) => !enabled);
-    const owner = scope.configurations.find((configuration) => key.startsWith(`${configuration.name}.`));
-    const checks = owner?.checks ?? [];
-    return checks.length > 0 && checks.every((check) => findReaderSkip(settings, scope, check, key) !== undefined);
+export function formatSettingReader({ check, note }: Pick<SettingReader, 'check' | 'note'>): string {
+    return note === undefined ? check : `${check} (${note})`;
+}
+
+/**
+Say that a setting changes nothing, when every check that reads it is off. The note names the level only when the level
+turns each reader off, and else names what turns each one off. A key outside `limits` whose configuration has no check
+gets no note.
+*/
+export function formatUnreadNote(settings: Settings, scope: Scope, key: string): string | undefined {
+    const readers = listReaderSkips(settings, scope, key);
+    const skips = readers.flatMap(({ check, skip }) => (skip === undefined ? [] : [{ check, ...skip }]));
+    if (skips.length < readers.length) return undefined;
+    if (skips.length === 0) return key.startsWith('limits.') ? `No selected check reads ${key}.` : undefined;
+    if (skips.every(({ cause }) => cause === 'level'))
+        return `No selected check reads ${key} at level ${settings.level}.`;
+    return `Every check that reads ${key} is off: ${skips.map((skip) => formatSettingReader(skip)).join(', ')}`;
 }
 
 export function listSettingReaders(settings: Settings, scope: Scope, key: string): SettingReader[] {
     if (!key.startsWith('limits.')) return [];
-    const names = key.slice('limits.'.length).split('.');
-    const limit = names.at(-1) as string;
-    const language = names.length === 1 ? undefined : names[0];
-    const checks = scope.configurations.flatMap((configuration) => configuration.checks);
-    return LIMIT_READERS.filter(
-        (reader) => reader.limits.includes(limit) && (language === undefined || reader.languages.includes(language)),
-    ).flatMap((reader) => {
-        const check = checks.find((check) => check.id === reader.check);
-        if (check === undefined) return [];
-        const note =
-            settings.level === 'all'
-                ? findReaderSkip(settings, scope, check, key)?.note
-                : `Level ${settings.level} turns it off.`;
-        return [{ check: check.id, enabled: note === undefined, ...(note !== undefined && { note }) }];
-    });
+    return listReaderSkips(settings, scope, key).map(({ check, skip }) => ({
+        check,
+        enabled: skip === undefined,
+        ...(skip !== undefined && { note: skip.note }),
+    }));
 }

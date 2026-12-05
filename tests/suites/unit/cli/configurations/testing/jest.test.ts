@@ -2,7 +2,10 @@ import { join } from 'node:path';
 import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
+import { openSession } from '#cli/engine/session.ts';
+import { runChecks } from '#cli/engine/run/checks.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
+import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { COPIES_FOLDER } from '#cli/config/repository/git.ts';
@@ -43,4 +46,22 @@ test('the jest pattern of the root scope leaves out the check copies, and a copy
     expect(rootPattern.test(`${realpathSync(sandbox.path)}/${COPIES_FOLDER}/1-x/a.test.js`)).toBe(false);
     expect(rootPattern.test(`${COPIES_FOLDER}/1-x/a.test.js`)).toBe(false);
     expect(copyPattern.test(`${realpathSync(copy)}/src/a.test.js`)).toBe(true);
+});
+
+test('a nested scope with a jest config that does not select Jest leaves its tests and their count to the root', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['jest'], {
+            tables: '[[scope]]\npath = "packages/a"\nremoved_configurations = { jest = "The package runs no tests." }\n',
+        }),
+        'jest.config.js': '',
+        'packages/a/jest.config.js': '',
+        'packages/a/a.test.js': '',
+    });
+    using _pins = fakeToolExecutables(['jest']);
+    using run = fakeCommands().mockResolvedValue(buildProcessResult());
+    using session = await openSession(sandbox.path);
+    const { report } = await runChecks(session, buildRunOptions({ only: ['jest/tests'] }));
+    expect(report.checks).toMatchObject([{ scope: '', fileCount: session.repository.files.length }]);
+    const pattern = new RegExp(run.mock.calls.at(-1)?.[0].at(-1) ?? '', 'u');
+    expect(pattern.test('packages/a/a.test.js')).toBe(true);
 });

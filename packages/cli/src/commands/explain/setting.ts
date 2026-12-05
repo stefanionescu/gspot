@@ -8,8 +8,8 @@ import { formatNameList } from '#cli/system/text/messages.ts';
 import { buildSettingsFromTable } from '#cli/settings/parse.ts';
 import { isWeakening } from '#cli/settings/validation/reasons.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
-import { isSettingUnread, listSettingReaders } from '#cli/engine/plan/skips.ts';
 import type { Explanation, SettingScope, ExplainedSetting } from '#cli/types/commands.ts';
+import { formatUnreadNote, listSettingReaders, formatSettingReader } from '#cli/engine/plan/skips.ts';
 import { RECORD_FIELDS, findNamingParent, findSettingSchema, isRootOnlySetting } from '#cli/settings/lookup.ts';
 import { findSetting, getSettingValue, findSettingDefault, formatSettingSource } from '#cli/settings/values/inherit.ts';
 
@@ -99,9 +99,7 @@ function findSessionSetting(session: Session, key: string): ExplainedSetting | u
             {
                 scopePath: scope.path,
                 setting: match.setting,
-                readBy: listSettingReaders(settings, scope, key).map((reader) =>
-                    reader.note === undefined ? reader.check : `${reader.check} (${reader.note})`,
-                ),
+                readBy: listSettingReaders(settings, scope, key).map((reader) => formatSettingReader(reader)),
                 inherited: getSettingValue(scope.availableSettings, settings, key, scope.path),
                 shipped: findSettingDefault(scope.availableSettings, settings, match, scope.path)?.value,
             },
@@ -109,13 +107,13 @@ function findSessionSetting(session: Session, key: string): ExplainedSetting | u
     });
     const first = scopes[0];
     if (first === undefined) return undefined;
+    const firstScope = session.scopes.find((scope) => scope.path === first.scopePath);
+    const unread = firstScope === undefined ? undefined : formatUnreadNote(settings, firstScope, key);
     const lines = [
         key,
         '',
         first.setting.description.replaceAll(CODE_MARK, ''),
-        ...(session.scopes.some((scope) => scope.path === first.scopePath && isSettingUnread(settings, scope, key))
-            ? [`No selected check reads ${key} at level ${settings.level}.`]
-            : []),
+        ...(unread === undefined ? [] : [unread]),
         ...(first.setting.reason_for === undefined ? [] : ['', `Reason: needed for ${first.setting.reason_for}`]),
         ...scopes.flatMap((each) => formatSettingScope(key, first.setting, each)),
     ];

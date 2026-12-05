@@ -2,9 +2,7 @@ import { remember } from '#cli/system/cache.ts';
 import type { Scope } from '#cli/types/settings.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { CONFIG_BOUND_RUNNERS } from '#cli/config/engine.ts';
-import { listNestedScopes } from '#cli/repository/scopes.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
-import type { ShippedPlannedCheck } from '#cli/types/engine.ts';
 import type { Session, SessionBase } from '#cli/types/tools.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { isInFolder, extractParentFolder } from '#cli/system/paths.ts';
@@ -12,8 +10,8 @@ import { isInFolder, extractParentFolder } from '#cli/system/paths.ts';
 const TEST_CONFIG_FOLDERS = Symbol('test config folders');
 
 /**
-List the folders that hold a config of a test runner. The plan asks for each check and each nested scope, and the
-runners ask again when they run, so a session lists them once.
+List the folders that hold a config of a test runner. The plan asks for each check and each nested scope, so a session
+lists them once.
 */
 function listTestConfigFolders(session: SessionBase, configuration: Configuration): ReadonlySet<string> {
     return remember(session.cache, TEST_CONFIG_FOLDERS, configuration.name, () => {
@@ -47,11 +45,12 @@ export function isRunElsewhere(session: Session, scopePath: string, configuratio
     );
 }
 
-export function listOwnTestScopes(session: Session, planned: ShippedPlannedCheck): string[] {
-    return listNestedScopes(
-        session.scopes
-            .filter((scope) => runsTestsItself(session, scope, planned.configuration))
-            .map(({ path }) => path),
-        planned.scope.path,
-    );
+/**
+Tell whether a check that runs per scope leaves out the files of a nested scope. Vitest and Jest leave out only a nested
+scope that runs its tests itself, because their run covers the tests of every other nested scope.
+*/
+export function isChildLeftOut(session: Session, scopePath: string, configuration: Configuration | undefined): boolean {
+    if (configuration === undefined || !CONFIG_BOUND_RUNNERS.has(configuration.name)) return true;
+    const scope = session.scopes.find(({ path }) => path === scopePath);
+    return scope !== undefined && runsTestsItself(session, scope, configuration);
 }

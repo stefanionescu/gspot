@@ -4,7 +4,6 @@ import { convertToPosixPath } from '#cli/system/paths.ts';
 import { COPIES_FOLDER } from '#cli/config/repository/git.ts';
 import { selectCheckCommand } from '#cli/engine/plan/coverage.ts';
 import { EXCLUDE_FLAG } from '#cli/config/configurations/shared.ts';
-import { listOwnTestScopes } from '#cli/engine/plan/test-scopes.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import type { CheckCode, CheckResult, CheckSession, CheckRunOptions, ShippedPlannedCheck } from '#cli/types/engine.ts';
 
@@ -18,7 +17,7 @@ async function runVitest(
     planned: ShippedPlannedCheck,
     options: CheckRunOptions,
 ): Promise<CheckResult> {
-    const nested = listOwnTestScopes(session, planned);
+    const nested = planned.children;
     const root = realpathSync(session.root);
     const excludes = nested.flatMap((path) => [
         EXCLUDE_FLAG,

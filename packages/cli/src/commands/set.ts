@@ -6,8 +6,8 @@ import { setSetting } from '#cli/settings/toml/edit.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { findNamingParent } from '#cli/settings/lookup.ts';
 import { parseSettingValue } from '#cli/settings/parse.ts';
-import { isSettingUnread } from '#cli/engine/plan/skips.ts';
 import { RULE_TABLES } from '#cli/config/settings/tables.ts';
+import { formatUnreadNote } from '#cli/engine/plan/skips.ts';
 import { readShippedChecks } from '#cli/manifests/checks.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
@@ -105,9 +105,8 @@ function buildSettingChange(
     const shippedDefault = findSettingDefault(availableSettings, settings, match, edit.scopePath)?.value;
     const joined = joinSettingPaths(options.key, change.value, edit.scopePath);
     assertReason({ options, setting, change, joined, previous, shippedDefault });
-    const notes = isSettingUnread(settings, scope, options.key)
-        ? [`No selected check reads ${options.key} at level ${settings.level}.`]
-        : [];
+    const unread = formatUnreadNote(settings, scope, options.key);
+    const notes = unread === undefined ? [] : [unread];
     const summary = formatSettingChange(change, { setting, options, scopePath: edit.scopePath, previous });
     return { setting, change, summary, notes };
 }

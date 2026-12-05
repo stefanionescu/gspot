@@ -4,7 +4,6 @@ import { escapeRegExp } from '#cli/system/patterns.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import { COPIES_FOLDER } from '#cli/config/repository/git.ts';
 import { selectCheckCommand } from '#cli/engine/plan/coverage.ts';
-import { listOwnTestScopes } from '#cli/engine/plan/test-scopes.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import type { CheckCode, CheckResult, CheckSession, CheckRunOptions, ShippedPlannedCheck } from '#cli/types/engine.ts';
 
@@ -20,7 +19,7 @@ async function runJest(
     planned: ShippedPlannedCheck,
     options: CheckRunOptions,
 ): Promise<CheckResult> {
-    const nested = listOwnTestScopes(session, planned);
+    const nested = planned.children;
     const isRoot = planned.scope.path === '';
     if (nested.length === 0 && !isRoot) return runCommandCheck(session, planned, options);
     const paths = nested.map((path) => escapeRegExp(posix.relative(planned.scope.path, path)));

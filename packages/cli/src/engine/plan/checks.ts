@@ -7,13 +7,13 @@ import { listNestedScopes } from '#cli/repository/scopes.ts';
 import type { Scope, Settings } from '#cli/types/settings.ts';
 import { listSecondaryTools } from '#cli/engine/plan/tools.ts';
 import type { Session, ScopeCheck } from '#cli/types/tools.ts';
-import { isRunElsewhere } from '#cli/engine/plan/test-scopes.ts';
 import { selectCheckCommand } from '#cli/engine/plan/coverage.ts';
 import { findToolName, findCommandTool } from '#cli/manifests/tools.ts';
 import { SHALLOW_CLONE_HELP } from '#cli/config/repository/revisions.ts';
 import { findFirstSkip, findSettingsSkip } from '#cli/engine/plan/skips.ts';
 import { isRepositoryRun, isRootOnlyCheck } from '#cli/manifests/checks.ts';
 import { selectCheckFiles, buildPlanInventory } from '#cli/engine/plan/files.ts';
+import { isRunElsewhere, isChildLeftOut } from '#cli/engine/plan/test-scopes.ts';
 
 import type {
     CheckState,
@@ -139,8 +139,8 @@ function planScopes(session: Session, options: PlanOptions): PlannedCheck[][] {
             planCheck(
                 {
                     ...context,
-                    children: context.children.filter(
-                        (child) => !isRunElsewhere(session, child, configured.configuration),
+                    children: context.children.filter((child) =>
+                        isChildLeftOut(session, child, configured.configuration),
                     ),
                 },
                 configured,

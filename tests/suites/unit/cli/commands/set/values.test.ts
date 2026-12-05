@@ -286,6 +286,19 @@ test('a setting that turns its own check on is not reported as unread', async ()
     expect(result.stdout).not.toContain('No selected check reads');
 });
 
+test('a setting whose only check an ignore turns off names the ignore, not the level', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['licenses'], {
+            ignore: { checks: ['licenses/allowed'], reason: SETTING_REASON },
+        }),
+    });
+    const result = await runGspot(sandbox.path, ['set', 'licenses.allowed', 'MIT']);
+    expect(result.code, result.stdout + result.stderr).toBe(0);
+    expect(result.stdout.split('\n')).toContain(
+        `note     Every check that reads licenses.allowed is off: licenses/allowed (An ignore in gspot.toml turns it off: ${SETTING_REASON})`,
+    );
+});
+
 test('an unchanged settings edit that writes generated files does not say No change', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': `level = "basic"\n${buildSandboxSettings([])}` });
     const result = await runGspot(sandbox.path, ['set', 'level', 'basic']);
