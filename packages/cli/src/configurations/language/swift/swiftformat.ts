@@ -1,8 +1,8 @@
 import { join } from 'node:path/posix';
 import type { RunCache } from '#cli/types/system.ts';
-import { findText } from '#cli/system/files/reads.ts';
 import { getTable, selectFormat } from '#cli/settings/tables.ts';
 import { listDisabledRules } from '#cli/configurations/rule-options.ts';
+import { findText, findReadableText } from '#cli/system/files/reads.ts';
 import { parseBuildSettings } from '#cli/parsers/projects/xcode/targets.ts';
 import { PBXPROJ_FILE, PACKAGE_SWIFT } from '#cli/config/parsers/projects.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
@@ -17,7 +17,7 @@ import {
 } from '#cli/config/configurations/swift.ts';
 
 function readSwiftVersion(cache: RunCache, scopePath: string, projectPath: string): string | undefined {
-    const packageText = findText(cache, join(scopePath, PACKAGE_SWIFT));
+    const packageText = findReadableText(cache, join(scopePath, PACKAGE_SWIFT));
     if (packageText !== undefined) return SWIFT_TOOLS_VERSION.exec(packageText)?.[1];
     const projectText = projectPath === '' ? undefined : findText(cache, join(projectPath, PBXPROJ_FILE));
     return projectText === undefined

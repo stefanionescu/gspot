@@ -1,9 +1,9 @@
-import { findText } from '#cli/system/files/reads.ts';
 import { TRAILING_SLASH } from '#cli/config/system.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
+import { findText, findReadableText } from '#cli/system/files/reads.ts';
 import { PYRIGHT_CONFIG_FILE } from '#cli/config/generation/builders.ts';
 import { BASEDPYRIGHT_CHECK } from '#cli/config/configurations/python.ts';
 import { buildPathMatcher, stripGlobExclusion } from '#cli/system/patterns.ts';
@@ -25,7 +25,7 @@ function readPyrightOptions(
         const options = tryParseFile(() => parseJsonFile(PYRIGHT_CONFIG_FILE, config, pyrightScopeSchema));
         return options === undefined ? undefined : { path: PYRIGHT_CONFIG_FILE, ...options };
     }
-    const project = findText(root, PYPROJECT_TOML);
+    const project = findReadableText(root, PYPROJECT_TOML);
     if (project === undefined) return undefined;
     const tables = tryParseFile(() => parseTomlFile(PYPROJECT_TOML, project, pyrightProjectSchema))?.tool;
     const options = PYRIGHT_TABLES.map((table) => tables?.[table]).find((table) => table !== undefined);

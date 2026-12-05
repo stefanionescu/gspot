@@ -1,4 +1,3 @@
-import { findText } from '#cli/system/files/reads.ts';
 import { extractExtension } from '#cli/system/paths.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
@@ -9,6 +8,7 @@ import type { RuffOptions } from '#cli/types/generation.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { readPyproject } from '#cli/parsers/projects/pyproject.ts';
+import { findText, findReadableText } from '#cli/system/files/reads.ts';
 import { readEditorconfig } from '#cli/generation/setup/format/editorconfig.ts';
 import { ruffOptionsSchema, ruffProjectSchema } from '#cli/schemas/generation.ts';
 
@@ -74,12 +74,12 @@ function detectScriptIndent(repository: Repository): TomlTable {
 /**
 Read the Ruff options of one settings file.
 
-@returns null when the file is missing or holds no Ruff options, because `tryParseFile` returns undefined for a file
-that does not parse.
+@returns null when the file is missing, is not UTF-8, or holds no Ruff options, because `tryParseFile` returns
+undefined for a file that does not parse.
 */
 function readRuffFile(root: string, path: string): RuffOptions | null {
     if (path === PYPROJECT_TOML) return readPyproject(root, path, ruffProjectSchema)?.tool?.ruff ?? null;
-    const text = findText(root, path);
+    const text = findReadableText(root, path);
     return text === undefined ? null : parseTomlFile(path, text, ruffOptionsSchema);
 }
 

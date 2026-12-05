@@ -52,3 +52,14 @@ test('init lists the typeCheckingMode of a pyright config as dropped', async () 
         'typeCheckingMode',
     ]);
 });
+
+test('init carries no pyright paths from a pyproject.toml that is not UTF-8', async () => {
+    await using sandbox = await createGitSandbox({
+        'pyproject.toml': Buffer.from('[tool.pyright]\ninclude = ["src"] # \u{E9}\n', 'latin1'),
+        'src/main.py': 'VALUE = 1\n',
+        'tools/build.py': 'VALUE = 2\n',
+    });
+    const { plan, settings } = await planSandboxInit(sandbox.path, ['--configurations', 'python']);
+    expect(settings['ignore']).toBeUndefined();
+    expect(plan.carryover.find(({ path }) => path === 'pyproject.toml')).toBeUndefined();
+});

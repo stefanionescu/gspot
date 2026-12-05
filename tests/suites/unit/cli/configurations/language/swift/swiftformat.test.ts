@@ -55,3 +55,16 @@ xcode_project = "Chosen.xcodeproj"
         '--swiftversion 5.5\n',
     );
 });
+
+test('SwiftFormat names no Swift version for a Package.swift that is not UTF-8', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['swift']),
+        'Package.swift': Buffer.from('// swift-tools-version:5.9\nlet name = "\u{E9}"\n', 'latin1'),
+    });
+    const session = await openSession(sandbox.path);
+    const swiftformat = buildGeneratedFiles(session).files.find(
+        (file) => file.path === getConfigPath(session, 'swiftformat'),
+    );
+    expect(swiftformat).toBeDefined();
+    expect(swiftformat?.content).not.toContain('--swiftversion');
+});

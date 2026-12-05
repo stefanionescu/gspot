@@ -73,6 +73,15 @@ test('init carries the Ruff line length, indent, and quotes into the Python over
     ]);
 });
 
+test('init carries no Ruff format from a pyproject.toml that is not UTF-8', async () => {
+    await using sandbox = await createGitSandbox({
+        'pyproject.toml': Buffer.from('[tool.ruff]\nline-length = 100 # \u{E9}\n', 'latin1'),
+        'main.py': 'value = 1\n',
+    });
+    const { settings } = await planSandboxInit(sandbox.path, ['--configurations', 'format']);
+    expect(settings).toHaveProperty('format.override', [{ paths: ['**/*.py'], indent_width: 4, print_width: 88 }]);
+});
+
 test('init gives the code of each formatter without a style config its own override', async () => {
     await using sandbox = await testdir({
         'main.py': 'value = 1\n',
