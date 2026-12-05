@@ -74,7 +74,7 @@ test.each([...SCOPE_SETTING_WRITES])(
     },
 );
 
-test('an invalid edit reports the setting without inventing a saved line', async () => {
+test('an invalid edit reports the setting at its line in the edited gspot.toml', async () => {
     await using sandbox = await testdir();
     await writeFile(
         join(sandbox.path, 'gspot.toml'),
@@ -86,7 +86,7 @@ test('an invalid edit reports the setting without inventing a saved line', async
         matchFields<GspotError>({
             name: 'GspotError',
             code: 'arguments',
-            message: expect.stringMatching(/^limits\.max_function_lines: /u) as string,
+            message: expect.stringMatching(/^gspot\.toml:5: limits\.max_function_lines: /u) as string,
         }),
     );
 });

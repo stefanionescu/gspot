@@ -7,10 +7,12 @@ import { isTable, findValueAt } from '#cli/system/tables.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { findSetting } from '#cli/settings/values/inherit.ts';
 import { buildSettingsText } from '#cli/settings/toml/text.ts';
+import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { listUnselectedIgnores } from '#cli/settings/scopes.ts';
 import { findTomlTable } from '#cli/parsers/formats/toml/edit.ts';
+import { formatSettingsErrors } from '#cli/settings/validation/messages.ts';
 import { isReasonedValue, listWrittenKeys } from '#cli/settings/values/written.ts';
-import { SETTINGS_PREFACE, SETTINGS_PAGE_SENTENCE, ESCAPED_GLOB_CHARACTERS } from '#cli/config/settings/file.ts';
+import { SETTINGS_PREFACE, ESCAPED_GLOB_CHARACTERS } from '#cli/config/settings/file.ts';
 
 import type {
     Setting,
@@ -61,13 +63,7 @@ export function buildEditedSettings(root: string, edit: SettingsFile): EditedSet
     const next = opening + buildSettingsText(body, table);
     const settings = safeParseSettings(next, root);
     if ('errors' in settings)
-        throw new GspotError(
-            'arguments',
-            [
-                ...settings.errors.map((error) => `${error.path.join('.')}: ${error.message}`),
-                SETTINGS_PAGE_SENTENCE,
-            ].join('\n'),
-        );
+        throw new GspotError('arguments', formatSettingsErrors(settings.errors, settings.syntax, SETTINGS_FILE));
     return { text: next, settings, changed: next !== text };
 }
 

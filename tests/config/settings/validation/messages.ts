@@ -51,6 +51,11 @@ indent_width = "wide"
         text: '[limits]\nmax_file_lines = { value = "large", reason = "The generated source has more lines." }\n',
         start: 'gspot.toml:2: limits.max_file_lines.value:',
     },
+    {
+        name: 'a negative percentage, with the range a percentage takes',
+        text: '[coverage]\nmin_line_percent = -5\n',
+        start: 'gspot.toml:2: coverage.min_line_percent: The value -5 is not valid for coverage.min_line_percent. Use a number from 0 to 100.',
+    },
 ] as const;
 export const KEY_PATH_CASES = [
     {

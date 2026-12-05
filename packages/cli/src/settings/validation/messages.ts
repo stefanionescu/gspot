@@ -2,11 +2,21 @@ import { z } from 'zod';
 import { findValueAt } from '#cli/system/tables.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
 import type { KeyPath, TomlSyntax } from '#cli/types/parsers.ts';
-import { TRAILING_PERIOD } from '#cli/config/settings/validation.ts';
 import type { Setting, SettingsError } from '#cli/types/settings.ts';
 import { formatUnknownSetting } from '#cli/settings/validation/keys.ts';
+import { TRAILING_PERIOD, MISSING_REASON_MESSAGE } from '#cli/config/settings/validation.ts';
 import { findSchemaAt, RECORD_FIELDS, unwrapSetting, getSettingType } from '#cli/settings/lookup.ts';
 import { RECORD_PATHS_MESSAGE, NO_CHECK_PATHS_MESSAGE, SETTINGS_PAGE_SENTENCE } from '#cli/config/settings/file.ts';
+
+function formatNumberAdvice(schema: z.ZodNumber): string {
+    // Zod gives an integer schema the safeint format.
+    const kind = schema.format === 'safeint' ? 'a whole number' : 'a number';
+    const minimum = String(schema.minValue);
+    // An integer without a maximum gets the largest safe integer as its maximum, and a number without one infinity.
+    return schema.maxValue === null || schema.maxValue >= Number.MAX_SAFE_INTEGER
+        ? `${kind} of ${minimum} or more`
+        : `${kind} from ${minimum} to ${String(schema.maxValue)}`;
+}
 
 function formatValueAdvice(
     schema: z.ZodType | undefined,
@@ -16,7 +26,7 @@ function formatValueAdvice(
     const issue = error.issues.find((issue) => issue.code === 'invalid_value');
     if (issue !== undefined) return formatNameList(issue.values.map(String), 'disjunction');
     const inner = schema === undefined ? undefined : unwrapSetting(schema);
-    if (inner instanceof z.ZodNumber) return `a whole number of ${String(inner.minValue ?? 0)} or more`;
+    if (inner instanceof z.ZodNumber) return formatNumberAdvice(inner);
     if (inner instanceof z.ZodBoolean) return 'true or false';
     const description = setting.description.replace(TRAILING_PERIOD, '');
     const detail = description === '' ? '' : `: ${description}`;
@@ -58,7 +68,7 @@ function formatUnknownKey(segments: KeyPath, key: string): string {
 }
 
 function formatFileValueError(schema: z.ZodType | undefined, issue: z.core.$ZodIssue, value: unknown): string {
-    if (schema === undefined || issue.message.startsWith('needs ')) return issue.message;
+    if (schema === undefined || issue.message === MISSING_REASON_MESSAGE) return issue.message;
     const validation = schema.safeParse(value);
     if (validation.success) return issue.message;
     const inner = unwrapSetting(schema);

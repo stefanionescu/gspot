@@ -1,4 +1,16 @@
 // edit refusals
+export const ABSENT_RULE_FILE_SAMPLE = {
+    files: {
+        'gspot.toml': `configurations = ["security"]
+[security]
+semgrep_rules = []
+[rule_files]
+enabled = false
+`,
+    },
+    message:
+        'gspot.toml:3: security.semgrep_rules.0: missing.yml names no file. Point semgrep_rules at a file, relative to its table.',
+} as const;
 const COMMAND_VALUE_SETTINGS = `configurations = ["site"]
 [rule_files]
 enabled = false

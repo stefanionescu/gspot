@@ -5,8 +5,8 @@ import { isWeakening } from '#cli/settings/validation/reasons.ts';
 import { listConfigurationsOffering } from '#cli/settings/available.ts';
 import { formatUnselectedConfiguration } from '#cli/manifests/select.ts';
 import { findSetting, findSettingDefault } from '#cli/settings/values/inherit.ts';
-import { formatCodeList, formatNameList, selectSimilarNames } from '#cli/system/text/messages.ts';
 import { UNDER_TABLE, AT_TOP_LEVEL, TABLE_KEY_SEGMENTS } from '#cli/config/settings/validation.ts';
+import { formatCodeList, formatNameList, formatSimilarNames, selectSimilarNames } from '#cli/system/text/messages.ts';
 
 import {
     listWrittenKeys,
@@ -24,7 +24,12 @@ import type {
     AvailableSettings,
 } from '#cli/types/settings.ts';
 
-function formatWeakeningError(key: string, written: WrittenSetting, shipped: unknown): string {
+function formatWeakeningError(
+    key: string,
+    written: WrittenSetting,
+    { setting, shipped }: { setting: Setting; shipped: unknown },
+): string {
+    if (setting.type === 'list') return `${key} needs a reason. Write ${key} = { value = [...], reason = "<why>" }.`;
     const shown = shipped === undefined ? 'default' : `default ${JSON.stringify(shipped)}`;
     const value = JSON.stringify(written.value);
     return `${value} is weaker than the shipped ${shown}, so it needs a reason. Write ${key} = { value = ${value}, reason = "<why>" }.`;
@@ -33,20 +38,14 @@ function formatWeakeningError(key: string, written: WrittenSetting, shipped: unk
 function validateWrittenReason(
     key: string,
     written: WrittenSetting,
-    { setting, scopePath, shipped }: { setting: Setting; scopePath: string; shipped: unknown },
+    weakening: { setting: Setting; scopePath: string; shipped: unknown },
 ): SettingsError[] {
+    const { setting, scopePath, shipped } = weakening;
     const joined = joinSettingPaths(key, written.value, scopePath);
     if (written.reason !== undefined || !isWeakening(setting, joined, shipped)) return [];
-    if (setting.type !== 'list')
-        return [{ path: key.split('.'), message: formatWeakeningError(key, written, shipped) }];
-    return Array.isArray(written.value)
-        ? [
-              {
-                  path: [...key.split('.'), 'reason'],
-                  message: `${key} needs a reason. Write ${key} = { value = [...], reason = "<why>" }.`,
-              },
-          ]
-        : [];
+    if (setting.type === 'list' && !Array.isArray(written.value)) return [];
+    const path = setting.type === 'list' ? [...key.split('.'), 'reason'] : key.split('.');
+    return [{ path, message: formatWeakeningError(key, written, weakening) }];
 }
 
 function validateWrittenKey(
@@ -93,10 +92,10 @@ function listUnsettledConflicts(
 
 function formatUnknownLimitSetting(key: string, settings: string[]): string {
     const limits = settings.filter((name) => name.startsWith('limits.'));
-    const near = selectSimilarNames(key, limits);
-    return near.length === 0
+    const correction = formatSimilarNames(key, limits);
+    return correction === ''
         ? `There is no setting called ${key}. The limits that exist are ${formatCodeList(limits.map((name) => name.slice('limits.'.length)))}.`
-        : `There is no setting called ${key}. Did you mean ${formatCodeList(near)}?`;
+        : `There is no setting called ${key}.${correction}`;
 }
 
 function formatUnknownTable(key: string, availableKeys: string[]): string | undefined {
@@ -108,8 +107,7 @@ function formatUnknownTable(key: string, availableKeys: string[]): string | unde
             .map((name) => name.split('.', TABLE_KEY_SEGMENTS)[1] as string),
     );
     if (tables.size === 0 || tables.has(table)) return undefined;
-    const near = selectSimilarNames(table, [...tables]);
-    const correction = near.length === 0 ? '' : ` Did you mean ${formatCodeList(near)}?`;
+    const correction = formatSimilarNames(table, [...tables]);
     return `There is no ${parent}.${table} table.${correction} The ${parent} tables are ${formatCodeList([...tables])}.`;
 }
 

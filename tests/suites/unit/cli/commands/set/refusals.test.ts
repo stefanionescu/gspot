@@ -1,8 +1,8 @@
 import { test, expect } from 'bun:test';
-import { REFUSAL_FILES } from '#tests/config/commands/edits.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runGspot, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
+import { REFUSAL_FILES, ABSENT_RULE_FILE_SAMPLE } from '#tests/config/commands/edits.ts';
 
 test.each([
     { key: 'ignore', value: 'bash/shellcheck', named: 'gspot ignore' },
@@ -111,6 +111,16 @@ test.each([
     await using sandbox = await createGitSandbox(REFUSAL_FILES);
     const failure = await assertRefusalWithoutWrites(sandbox.path, commandArguments, 'arguments');
     expect(failure.message).toBe(message);
+});
+
+test('set refuses a value that gspot.toml cannot hold and names its line in the edited file', async () => {
+    await using sandbox = await createGitSandbox(ABSENT_RULE_FILE_SAMPLE.files);
+    const failure = await assertRefusalWithoutWrites(
+        sandbox.path,
+        ['set', 'security.semgrep_rules', 'missing.yml'],
+        'arguments',
+    );
+    expect(failure.message).toStartWith(ABSENT_RULE_FILE_SAMPLE.message);
 });
 
 test.each([

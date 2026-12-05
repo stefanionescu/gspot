@@ -58,13 +58,12 @@ async function readLockedPackages(session: CheckSession, planned: PlannedCheck):
 Report each ignore that names this check and whose paths cover neither a lockfile nor gspot.toml. The check reports
 at no other file, so such an ignore hides nothing.
 */
-function listUnmatchedIgnores(session: CheckSession, planned: ShippedPlannedCheck): CheckFinding[] {
+function listUnmatchedIgnores(session: CheckSession, planned: ShippedPlannedCheck, text: string): CheckFinding[] {
     const isLockfile = buildFilenameMatcher(planned.configuration.files.filenames);
     const reported = [
         SETTINGS_FILE,
         ...session.repository.files.map(({ path }) => path).filter((path) => isLockfile(path)),
     ];
-    const text = findText(session.cache, SETTINGS_FILE) ?? '';
     return session.settings.ignore.flatMap((ignore, index) => {
         if (ignore.check !== planned.check.id || ignore.paths === undefined) return [];
         const isIgnored = buildPathMatcher(ignore.paths);
@@ -105,15 +104,20 @@ async function checkAllowed(session: CheckSession, planned: PlannedCheck): Promi
             rule: LICENSE_RULES.disallowedLicense,
             message: `${name}@${version} uses ${licenses.join(' or ')}, which is not allowed.`,
         }));
-    const unused = records
-        .filter((record) => packages.every((locked) => !isPackageAllowed(record, locked)))
-        .map((record) => ({
-            file: SETTINGS_FILE,
-            line: 1,
-            rule: LICENSE_RULES.unusedRecord,
-            message: `${record.name}@${record.version} matches no locked project dependency. Remove the \`[[licenses.allowed_package]]\` record or correct its name or version.`,
-        }));
-    return [...disallowed, ...unused, ...listUnmatchedIgnores(session, planned)];
+    const text = findText(session.cache, SETTINGS_FILE) ?? '';
+    const unused = records.flatMap((record, index) =>
+        packages.some((locked) => isPackageAllowed(record, locked))
+            ? []
+            : [
+                  {
+                      file: SETTINGS_FILE,
+                      line: findSettingLine(text, session.settings.written, ['licenses', 'allowed_package', index]),
+                      rule: LICENSE_RULES.unusedRecord,
+                      message: `${record.name}@${record.version} matches no locked project dependency. Remove the \`[[licenses.allowed_package]]\` record or correct its name or version.`,
+                  },
+              ],
+    );
+    return [...disallowed, ...unused, ...listUnmatchedIgnores(session, planned, text)];
 }
 
 export const LICENSES_CHECKS: Readonly<Record<string, CheckCode>> = {

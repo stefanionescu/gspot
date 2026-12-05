@@ -6,6 +6,7 @@ import { toolsSchema } from '#cli/schemas/settings/tools.ts';
 import { levelSchema } from '#cli/schemas/manifests/fields.ts';
 import { hooksSchema } from '#cli/schemas/settings/general.ts';
 import { limitsSchema } from '#cli/schemas/settings/limits.ts';
+import { MISSING_REASON_MESSAGE } from '#cli/config/settings/validation.ts';
 import { configurationTableSchemas } from '#cli/schemas/settings/configurations.ts';
 import { checkFieldsSchema, commandCheckFields } from '#cli/schemas/manifests/checks.ts';
 import { ciSchema, namingSchema, ruleFilesSchema, importRulesSchema } from '#cli/schemas/settings/tables.ts';
@@ -60,7 +61,7 @@ export const ignoreSchema = z
             description:
                 'Where the ignore applies. A path that starts with `!` puts files back. A tool whose config cannot state that, such as Ruff, then reads every path of the ignore. gspot drops its findings in the ignored files, but an editor still shows them, and `gspot check --fix` may apply its fixes there. ESLint puts files back only when the path before the `!` ends in `/**/*`, such as `src/**/*`.',
         }),
-        reason: z.string({ error: 'needs a reason. Add reason = "..." to this record.' }).meta({
+        reason: z.string({ error: MISSING_REASON_MESSAGE }).meta({
             description: 'Why you ignore the findings.',
         }),
     })

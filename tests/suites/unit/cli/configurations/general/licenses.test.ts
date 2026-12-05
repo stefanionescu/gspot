@@ -117,16 +117,20 @@ test('licenses/allowed sends the allowed list and each lockfile of its scope at 
 test.each([...ALLOWED_PACKAGE_CASES])(
     'an allowed_package record $name',
     async ({ record, lockedName, ecosystem, findings }) => {
-        await using sandbox = await createGitSandbox({
-            'gspot.toml': buildSandboxSettings(['licenses'], {
-                tables: `${LICENSE_TABLES}[[licenses.allowed_package]]\n${record}reason = "Reviewed by legal."\n`,
-            }),
-            'package-lock.json': '{}\n',
+        const settings = buildSandboxSettings(['licenses'], {
+            tables: `${LICENSE_TABLES}[[licenses.allowed_package]]\n${record}reason = "Reviewed by legal."\n`,
         });
+        await using sandbox = await createGitSandbox({ 'gspot.toml': settings, 'package-lock.json': '{}\n' });
         const { findings: reported } = await runLicenseCheck(sandbox.path, [
             { ...GPL_PACKAGE, name: lockedName, ecosystem },
         ]);
-        expect(reported.map(({ rule }) => rule)).toStrictEqual([...findings]);
+        const lines = {
+            'disallowed-license': 1,
+            'unused-record': settings.split('\n').indexOf('[[licenses.allowed_package]]') + 1,
+        };
+        expect(reported.map(({ rule, line }) => ({ rule, line }))).toStrictEqual(
+            findings.map((rule) => ({ rule, line: lines[rule] })),
+        );
     },
 );
 

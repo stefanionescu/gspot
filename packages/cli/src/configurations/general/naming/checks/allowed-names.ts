@@ -3,6 +3,7 @@ import { readText } from '#cli/system/files/reads.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { readNamingDefaults } from '#cli/manifests/read.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
+import { findSettingLine } from '#cli/settings/toml/text.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
@@ -82,12 +83,14 @@ async function checkAllowedNames(session: Session, planned: PlannedCheck): Promi
     });
     const files = await readSourceNames(session, { ...planned, files: covered });
     const folders = files.flatMap((file) => file.folders).filter((identifier) => identifier.category === 'folders');
+    const text = readText(session.cache, SETTINGS_FILE);
     return session.settings.naming.exception.flatMap((exception, index) => {
         const sourceNames = listExceptionNames(exception, files, folders);
         return (exception.allowed_names ?? [])
             .filter((name) => !sourceNames.has(name))
             .map((name) => ({
                 file: SETTINGS_FILE,
+                line: findSettingLine(text, session.settings.written, ['naming', 'exception', index]),
                 rule: UNUSED_RECORD_RULE,
                 message: `[[naming.exception]] record ${String(index + 1)} allowed_names includes "${name}", which no identifier under its paths uses.`,
             }));

@@ -21,7 +21,7 @@ export const ALLOWED_PACKAGE_CASES = [
         findings: [],
     },
     {
-        name: 'for another version covers nothing and is unused',
+        name: 'for another version covers nothing and is reported unused at its line',
         record: 'name = "strict"\nversion = "2.0.0"\n',
         lockedName: 'strict',
         ecosystem: 'npm',

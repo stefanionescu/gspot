@@ -9,6 +9,7 @@ export const UNDER_TABLE = 'under that table';
 export const ADD_REASON_MESSAGE = 'Add reason = "..." to this record.';
 export const COVERAGE_LINES_SETTING = 'coverage.min_line_percent';
 export const EMPTY_REASON = 'an empty reason';
+export const MISSING_REASON_MESSAGE = `needs a reason. ${ADD_REASON_MESSAGE}`;
 export const REASON_WORDS_MIN = 2;
 export const REMOVAL_REASON_SUGGESTION = 'Run gspot remove <configuration> --reason "<why>".';
 export const REMOVED_CONFIGURATIONS = 'removed_configurations';
