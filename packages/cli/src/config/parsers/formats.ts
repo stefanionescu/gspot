@@ -25,7 +25,9 @@ export const EDITORCONFIG_COMMENT = /^\s*[#;]/u;
 export const EDITORCONFIG_SECTION = /^\s*\[(.+)\]\s*$/u;
 
 // json
+export const DEFAULT_JSON_INDENT = '  ';
 export const JSONC_OPTIONS = { allowTrailingComma: true } as const;
+export const JSON_INDENT_PATTERN = /^[\t ]+(?=")/mu;
 
 // managed blocks
 export const AGENTS_FILE = 'AGENTS.md';

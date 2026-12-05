@@ -92,6 +92,22 @@ export const DOCKERFILE_TAG_CASES = [
     { path: 'src/DockerfileBuilder.ts', isTagged: false },
 ] as const;
 
+// managed keys
+export const TWO_SPACE_JSON_KEY = {
+    path: 'tool.json',
+    text: `{
+  "name": "example"
+}
+`,
+    written: `{
+  "name": "example",
+  "stylelint": {
+    "extends": "./.stylelintrc.yml"
+  }
+}
+`,
+} as const;
+
 // tracked source
 export const TRACKED_SOURCE = {
     kind: 'source' as const,

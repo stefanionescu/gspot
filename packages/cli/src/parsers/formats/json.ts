@@ -1,12 +1,13 @@
 import type { z } from 'zod';
 import { isDeepStrictEqual } from 'node:util';
 import { GspotError } from '#cli/system/errors.ts';
+import { compareText } from '#cli/system/text/order.ts';
 import type { TextPosition } from '#cli/types/system.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { parseFileFields } from '#cli/parsers/validation.ts';
-import { JSONC_OPTIONS } from '#cli/config/parsers/formats.ts';
 import type { KeyPath, EditableFile } from '#cli/types/parsers.ts';
 import { isTable, findValueAt, normalizeTables } from '#cli/system/tables.ts';
+import { JSONC_OPTIONS, DEFAULT_JSON_INDENT, JSON_INDENT_PATTERN } from '#cli/config/parsers/formats.ts';
 
 import {
     parse,
@@ -17,6 +18,13 @@ import {
     findNodeAtLocation,
     printParseErrorCode,
 } from 'jsonc-parser/lib/esm/main.js';
+
+function findInsertionIndex(properties: string[], name: string): number {
+    const isSorted = properties.every(
+        (property, index) => index === 0 || compareText(properties[index - 1] as string, property) <= 0,
+    );
+    return isSorted ? properties.filter((property) => compareText(property, name) < 0).length : properties.length;
+}
 
 export function parseJsonFile(path: string, text: string): Record<string, unknown>;
 
@@ -51,7 +59,14 @@ export function parseJsonPositions(text: string): (keys: KeyPath) => TextPositio
         getPosition(text, tree === undefined ? 0 : (findNodeAtLocation(tree, [...keys])?.parent?.offset ?? 0));
 }
 
+/**
+Open a JSON text for edits that keep its form. An edit takes the indent of the text and puts each new key on its own
+line. A new key goes in order among the keys of its object when they are sorted, and last when they are not. An object
+that an edit creates goes last in its parent.
+*/
 export function openJsonFile(path: string, text: string): EditableFile {
+    const indent = JSON_INDENT_PATTERN.exec(text)?.[0] ?? DEFAULT_JSON_INDENT;
+    const formattingOptions = { insertSpaces: !indent.startsWith('\t'), tabSize: indent.length };
     let editedText = text;
     let document = parseJsonFile(path, editedText);
     return {
@@ -60,7 +75,16 @@ export function openJsonFile(path: string, text: string): EditableFile {
             if (isDeepStrictEqual(normalizeTables(findValueAt(document, keys)), normalizeTables(value))) return;
             const offset = editedText.startsWith('\u{FEFF}') ? 1 : 0;
             const source = editedText.slice(offset);
-            const next = editedText.slice(0, offset) + applyEdits(source, modify(source, [...keys], value, {}));
+            const name = keys.at(-1);
+            const hasParent = isTable(findValueAt(document, keys.slice(0, -1)));
+            const edits = modify(source, [...keys], value, {
+                formattingOptions,
+                ...(hasParent &&
+                    typeof name === 'string' && {
+                        getInsertionIndex: (properties: string[]) => findInsertionIndex(properties, name),
+                    }),
+            });
+            const next = editedText.slice(0, offset) + applyEdits(source, edits);
             document = parseJsonFile(path, next);
             editedText = next;
         },

@@ -26,6 +26,14 @@ test('the pin keeps the indentation of package.json', async () => {
     );
 });
 
+test('the pin keeps the tab indentation of package.json', async () => {
+    await using sandbox = await createGitSandbox({ 'package.json': '{\n\t"name": "example"\n}\n' });
+    writePackagePin(openFiles(sandbox.path));
+    expect(await readFile(join(sandbox.path, 'package.json'), 'utf8')).toBe(
+        `{\n\t"name": "example",\n\t"devDependencies": {\n\t\t"${cliPackage.name}": "${cliPackage.version}"\n\t}\n}\n`,
+    );
+});
+
 test('a mise.toml whose tools field is not a table refuses the pin and its comparison, and names the file', async () => {
     await using sandbox = await createGitSandbox({ 'mise.toml': 'tools = "node"\n' });
     const error = await captureRejection(

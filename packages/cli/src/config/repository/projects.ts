@@ -5,11 +5,9 @@ export const HOOK_PACKAGES: ReadonlySet<string> = new Set(['husky', 'lefthook', 
 export const REQUIREMENTS_FILE = /(?:^|\/)requirements[^/]*\.txt$/u;
 
 // gspot pin
-export const DEFAULT_JSON_INDENT = '  ';
 export const GSPOT_MISE_OPTIONS = { allow_low_downloads: 'true' } as const;
 export const GSPOT_MISE_TOOL = 'npm:@gspothq/cli';
 export const GSPOT_PACKAGES = ['@gspothq/cli', '@gspothq/eslint-plugin'] as const;
-export const JSON_INDENT_PATTERN = /^[\t ]+(?=")/mu;
 export const SETUP_NODE_VERSION = '24';
 
 // package manager runners

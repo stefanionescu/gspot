@@ -8,6 +8,7 @@ import { matchFields } from '#tests/setup/matchers.ts';
 import type { GspotError } from '#cli/system/errors.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { parse as parseToml } from '@decimalturn/toml-patch';
+import { TWO_SPACE_JSON_KEY } from '#tests/config/repository/files.ts';
 import { stat, chmod, unlink, readFile, writeFile } from 'node:fs/promises';
 import { STYLELINT_PACKAGE_JSON } from '#tests/config/setup/configurations.ts';
 
@@ -37,7 +38,7 @@ test('managed JSON keys survive reopening and updates and keep other bytes and t
     expect(planManagedKeys(firstWriter, path, changes).status).toBe('unchanged');
     const installed = firstWriter.read(path)!.bytes.toString('utf8');
     expect(installed).toBe(
-        previous.replace('{"rules":{"property-no-unknown":null}}', '{"extends":"./.stylelintrc.yml"}'),
+        previous.replace('{"rules":{"property-no-unknown":null}}', '{\r\n    "extends": "./.stylelintrc.yml"\r\n  }'),
     );
     await writeFile(join(sandbox.path, path), installed.replace('native-project', 'edited-project'));
     const writer = openFiles(sandbox.path);
@@ -46,7 +47,7 @@ test('managed JSON keys survive reopening and updates and keep other bytes and t
     expect(await readFile(join(sandbox.path, path), 'utf8')).toBe(
         previous
             .replace('native-project', 'edited-project')
-            .replace('{"rules":{"property-no-unknown":null}}', '{"extends":"./next.json"}'),
+            .replace('{"rules":{"property-no-unknown":null}}', '{\r\n    "extends": "./next.json"\r\n  }'),
     );
     const metadata = await stat(join(sandbox.path, path));
     expect(metadata.mode & 0o777).toBe(isWindows ? 0o666 : 0o640);
@@ -64,8 +65,34 @@ test('tool.jsonc key edits keep comments, containers and array order', async () 
     ];
     writePlans(writer, [planManagedKeys(writer, path, fields)]);
     expect(planManagedKeys(writer, path, fields).status).toBe('unchanged');
-    const written =
-        '// Keep this comment.\n{ "kept": {"owned": false}, "entries": [0, false, ""],"created": {"nested":{"owned":0}}, }\n';
+    const written = `// Keep this comment.
+{
+  "kept": {
+    "owned": false
+  },
+  "entries": [
+    0,
+    false,
+    ""
+  ],
+  "created": {
+    "nested": {
+      "owned": 0
+    }
+  },
+}
+`;
+    expect(writer.read(path)!.bytes.toString('utf8')).toBe(written);
+});
+
+test('a managed key that a two-space JSON file lacks goes on its own line at that indent', async () => {
+    await using sandbox = await testdir();
+    const { path, text, written } = TWO_SPACE_JSON_KEY;
+    await createFileTree(sandbox.path, { [path]: text });
+    const writer = openFiles(sandbox.path);
+    writePlans(writer, [
+        planManagedKeys(writer, path, [{ key: ['stylelint'], value: { extends: './.stylelintrc.yml' } }]),
+    ]);
     expect(writer.read(path)!.bytes.toString('utf8')).toBe(written);
 });
 
