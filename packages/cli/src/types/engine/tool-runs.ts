@@ -1,10 +1,10 @@
 import type { z } from 'zod';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import type { SpawnResult, TemporaryFolder } from '#cli/types/system.ts';
 import type { GeneratedFile, ProcessFailure } from '#cli/types/tools.ts';
 import type { Check, CheckOutput, ConfigTargets } from '#cli/types/manifests.ts';
 import type { osvPackageSchema, reportedTypoSchema } from '#cli/schemas/engine.ts';
+import type { SpawnResult, SpawnOptions, TemporaryFolder } from '#cli/types/system.ts';
 import type { Finding, CommandLaunch, CheckRunOptions } from '#cli/types/engine/run.ts';
 
 export type CopyPlan = {
@@ -51,7 +51,8 @@ export type OsvPackage = z.infer<typeof osvPackageSchema> & { file: string; line
 export type ToolProcessResult = { result: SpawnResult; failure: ProcessFailure | undefined };
 
 export type CheckToolOptions = Pick<CommandLaunch, 'cwd'> &
-    Partial<Pick<CommandLaunch, 'env'>> & { exitCodes?: readonly number[] };
+    Partial<Pick<CommandLaunch, 'env'>> &
+    Pick<SpawnOptions, 'stdin'> & { exitCodes?: readonly number[] };
 
 export type CommandCheckOptions = Pick<CheckRunOptions, 'verbose' | 'command'> & {
     root?: string | undefined;

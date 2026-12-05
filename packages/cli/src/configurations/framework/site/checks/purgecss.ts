@@ -1,4 +1,3 @@
-import { CheckStop } from '#cli/system/errors.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { getSessionTool } from '#cli/manifests/read.ts';
@@ -8,6 +7,7 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { join, extname, relative, isAbsolute } from 'node:path';
 import { COMPONENT_EXTENSION } from '#cli/config/parsers/code.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
+import { buildFailureStop } from '#cli/engine/run/tool-runs/check.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { purgecssOutputSchema } from '#cli/schemas/configurations.ts';
 import { parseComponentSources } from '#cli/parsers/code/components.ts';
@@ -50,14 +50,14 @@ async function checkPurgecss(session: CheckSession, planned: PlannedCheck): Prom
     const config = join(session.root, getConfigPath(session, planned, PURGECSS_TOOL));
     const program = join(import.meta.dirname, PURGECSS_PROCESS + extname(import.meta.filename));
     const purgecss = await findToolPath(session, getSessionTool(session, PURGECSS_TOOL), build.folder);
-    if ('status' in purgecss) throw new CheckStop(purgecss.status === 'missing' ? 'missing' : 'error', purgecss.note);
+    if ('status' in purgecss) throw buildFailureStop(purgecss);
     const { result, failure } = await runPooledToolProcess(session, [process.execPath, program, purgecss.path], {
         cwd: build.folder,
         stdin: JSON.stringify({ config, css: sheets, content: PURGECSS_CONTENT }),
         name: PURGECSS_TOOL,
         exitCodes: [],
     });
-    if (failure !== undefined) throw new CheckStop(failure.status === 'missing' ? 'missing' : 'error', failure.note);
+    if (failure !== undefined) throw buildFailureStop(failure);
     const report = parseToolOutput('PurgeCSS', result.stdout, purgecssOutputSchema);
     const styles = await readScopeStyles(session, planned);
     return report.flatMap((sheet) =>
