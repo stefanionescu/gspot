@@ -2,15 +2,15 @@ import { runTool } from '#cli/tools/run.ts';
 import { CheckStop } from '#cli/system/errors.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { dirname, basename, delimiter } from 'node:path';
+import { findCommandTool } from '#cli/manifests/tools.ts';
 import { PROCESS_KILLED_LINE } from '#cli/config/engine.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
 import type { CheckSession } from '#cli/types/engine/run.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { listSecondaryTools } from '#cli/engine/plan/tools.ts';
-import { getTool, findCommandTool } from '#cli/manifests/tools.ts';
 import { readToolCommandPrefix } from '#cli/tools/programs/packages.ts';
 import { lookUpTool, findToolPath } from '#cli/tools/programs/inspect.ts';
 import type { ProcessFailure, ToolRunOptions } from '#cli/types/tools.ts';
+import { getSessionTool, readConfigurations } from '#cli/manifests/read.ts';
 import { findPathKey, readEnvironmentVariable } from '#cli/system/environment.ts';
 import { CANCELED_CHECK_NOTE, RAISE_TIMEOUT_MESSAGE } from '#cli/config/tools/programs.ts';
 import { formatToolOutput, formatCommandFailure } from '#cli/engine/run/tool-runs/failures.ts';
@@ -77,7 +77,7 @@ export async function buildSecondaryToolEnvironment(
     names: string[],
     environment: Record<string, string>,
 ): Promise<Record<string, string>> {
-    const tools = names.map((name) => getTool(readConfigurations().values(), name));
+    const tools = names.map((name) => getSessionTool(session, name));
     const inspections = await Promise.all(tools.map((tool) => lookUpTool(session, tool, session.root)));
     const folders = inspections
         .map((inspection) => inspection.path)

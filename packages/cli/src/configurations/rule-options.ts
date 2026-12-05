@@ -1,7 +1,7 @@
 import { GspotError } from '#cli/system/errors.ts';
+import { findToolName } from '#cli/manifests/tools.ts';
+import { getShippedTool } from '#cli/manifests/read.ts';
 import { listIgnoredRules } from '#cli/settings/tables.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
-import { getTool, findToolName } from '#cli/manifests/tools.ts';
 import type { SourcedConfig, PlannedConfig, RuleOptionsRun } from '#cli/types/configurations/shared.ts';
 
 export function assertRunningRuleOptions({ configured, running, allLevelRules, level }: RuleOptionsRun): void {
@@ -27,7 +27,7 @@ export function splitDisabledRules(
     planned: Pick<PlannedConfig, 'configuration' | 'scope' | 'level'> & { config: Pick<SourcedConfig, 'tool'> },
 ): { ignored: string[]; always: string[]; levelOff: string[] } {
     const { config, configuration, scope, level } = planned;
-    const tools = config.tool.map((name) => getTool(readConfigurations().values(), name));
+    const tools = config.tool.map((name) => getShippedTool(name));
     const checks = configuration.checks.filter((check) => {
         const names = new Set([findToolName(check) ?? []].flat());
         return config.tool.some((name) => names.has(name));

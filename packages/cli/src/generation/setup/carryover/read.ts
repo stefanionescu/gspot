@@ -1,7 +1,6 @@
 import { posix } from 'node:path';
-import { getTool } from '#cli/manifests/tools.ts';
 import { findText } from '#cli/system/files/reads.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
+import { getSessionTool } from '#cli/manifests/read.ts';
 import { readRuffCarryover } from '#cli/generation/setup/carryover/ruff.ts';
 import { listUnparsedCiFiles } from '#cli/repository/setup/lint-commands.ts';
 import { readIgnoreFiles } from '#cli/generation/setup/carryover/ignore-files.ts';
@@ -67,7 +66,7 @@ function useEditorconfigWords(row: CarryoverRow): CarryoverRow {
 function listPrettierRows(input: CarryoverInput): CarryoverRow[] {
     const { repository, session, prettierScripts, trackedPaths, tools } = input;
     if (!tools.has('prettier')) return [];
-    const prettierFiles = getTool(readConfigurations().values(), 'prettier').replace as string[];
+    const prettierFiles = getSessionTool(session, 'prettier').replace as string[];
     return session.scopes.flatMap(({ path: scopePath }) => {
         const sources = readPrettierOptions(repository.root, scopePath, prettierScripts, prettierFiles);
         const readPath = sources[0]?.path;

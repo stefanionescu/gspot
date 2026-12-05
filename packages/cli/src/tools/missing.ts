@@ -1,10 +1,9 @@
 import { runTool } from '#cli/tools/run.ts';
 import { remember } from '#cli/system/cache.ts';
-import { getTool } from '#cli/manifests/tools.ts';
 import { NODE_MODULES } from '#cli/config/system.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
 import { openFiles } from '#cli/system/files/open.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
+import { getSessionTool } from '#cli/manifests/read.ts';
 import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { findToolPath } from '#cli/tools/programs/inspect.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
@@ -67,7 +66,7 @@ export async function findMissingDocker(
     planned: Pick<ScopeCheck, 'check'>,
 ): Promise<ProcessFailure | undefined> {
     if (planned.check.needs?.includes('docker') !== true) return undefined;
-    const docker = await findToolPath(session, getTool(readConfigurations().values(), DOCKER_TOOL), session.root);
+    const docker = await findToolPath(session, getSessionTool(session, DOCKER_TOOL), session.root);
     if ('status' in docker) return { status: 'missing', note: DOCKER_MISSING_MESSAGE };
     const result = await remember(session.cache, DOCKER_AVAILABILITY, session.root, () =>
         runTool([docker.path, 'info'], {

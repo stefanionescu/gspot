@@ -1,8 +1,8 @@
 import type { Tool } from '#cli/types/manifests.ts';
 import { VALE_TOOL } from '#cli/config/tools/vale.ts';
 import { RULE_PLACEHOLDER } from '#cli/config/manifests.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
-import { getTool, listDistinctTools } from '#cli/manifests/tools.ts';
+import { listDistinctTools } from '#cli/manifests/tools.ts';
+import { getShippedTool, readConfigurations } from '#cli/manifests/read.ts';
 import { ESLINT_MANIFEST_TOOL, STYLELINT_MANIFEST_TOOL } from '#cli/config/tools/rules.ts';
 
 export function extractRulePrefix(rule: string): string | undefined {
@@ -27,7 +27,7 @@ export function findRulePlugin(prefix: string): Tool | undefined {
 export function findRulePage(tool: string, rule: string): string | undefined {
     const prefix = extractRulePrefix(rule);
     if (prefix === undefined) {
-        const pin = getTool(readConfigurations().values(), tool);
+        const pin = getShippedTool(tool);
         return pin.rule_url?.replace(RULE_PLACEHOLDER, () => rule);
     }
     const plugin = findRulePlugin(prefix);

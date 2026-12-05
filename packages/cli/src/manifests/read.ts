@@ -1,13 +1,13 @@
 import { posix } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { isTable } from '#cli/system/tables.ts';
-import { findToolName } from '#cli/manifests/tools.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { formatZodIssue } from '#cli/parsers/validation.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { manifestSchema } from '#cli/schemas/manifests/manifest.ts';
+import { getTool, findTool, findToolName } from '#cli/manifests/tools.ts';
 import { listAssets, buildAssetPath } from '#cli/system/package/assets.ts';
-import type { ShippedRule, Configuration, ManifestSource, ParsedManifest } from '#cli/types/manifests.ts';
+import type { Tool, ShippedRule, Configuration, ManifestSource, ParsedManifest } from '#cli/types/manifests.ts';
 import { RULES_FOLDER, MANIFEST_FILE, CONFIGURATIONS_FOLDER, DEFAULT_OUTPUT_FORMAT } from '#cli/config/manifests.ts';
 
 const shipped: { configurations?: Map<string, Configuration> } = {};
@@ -99,4 +99,23 @@ export function readNamingDefaults(): NonNullable<Configuration['naming']> {
     const naming = readConfigurations().get('naming')?.naming;
     if (naming === undefined) throw new Error('The naming manifest has no naming table.');
     return naming;
+}
+
+/**
+Get a tool that gspot ships by its name.
+
+@throws Error when no configuration declares it.
+*/
+export function getShippedTool(name: string): Tool {
+    return getTool(readConfigurations().values(), name);
+}
+
+/**
+Get a tool by its name from the tool configurations of a session, which hold the pins that the tool project installs,
+or else from the tools that gspot ships.
+
+@throws Error when no configuration declares it.
+*/
+export function getSessionTool(session: { toolConfigurations: readonly Configuration[] }, name: string): Tool {
+    return findTool(session.toolConfigurations, name) ?? getShippedTool(name);
 }

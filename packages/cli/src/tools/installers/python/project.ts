@@ -1,14 +1,13 @@
 import { join } from 'node:path';
-import { getTool } from '#cli/manifests/tools.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { listPackagePins } from '#cli/tools/pins.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import { getSessionTool } from '#cli/manifests/read.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { formatExit } from '#cli/system/processes/run.ts';
 import { formatCount } from '#cli/system/text/messages.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
 import { ROOT_FOLDER_NAME } from '#cli/config/tools/programs.ts';
 import { buildPythonProjectTable } from '#cli/tools/projects.ts';
 import type { ReplacementRequest } from '#cli/types/repository.ts';
@@ -58,7 +57,7 @@ async function runUv(
         step: `running uv ${commandArguments.join(' ')} for ${GSPOT_PATHS.pythonProject}`,
     });
     if (result.end === 'missing') {
-        const uv = getTool(readConfigurations().values(), UV_PROGRAM);
+        const uv = getSessionTool(install.session, UV_PROGRAM);
         throw new GspotError(
             'install',
             formatUnavailableNote(uv, { name: UV_PROGRAM, state: 'missing' }, install.session.toolCache),

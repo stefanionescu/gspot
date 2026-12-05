@@ -1,14 +1,13 @@
 import { join, relative } from 'node:path';
-import { getTool } from '#cli/manifests/tools.ts';
 import { CheckStop } from '#cli/system/errors.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { findText } from '#cli/system/files/reads.ts';
+import { getSessionTool } from '#cli/manifests/read.ts';
 import { createCopy } from '#cli/engine/copies/files.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import type { ProcessFailure } from '#cli/types/tools.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { listSecondaryTools } from '#cli/engine/plan/tools.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
@@ -134,7 +133,7 @@ async function findMissingSecondaryTool(
     cwd: string,
 ): Promise<ProcessFailure | undefined> {
     for (const name of listSecondaryTools(planned.scope, planned.check, command)) {
-        const required = getTool(readConfigurations().values(), name);
+        const required = getSessionTool(session, name);
         const availability = await findToolPath(session, required, cwd);
         if ('status' in availability) return availability;
     }
@@ -256,7 +255,7 @@ export async function lookUpCommandTools(
             if (planned.tool === undefined || codes.get(planned)?.check !== undefined) return [];
             const cwd = selectCommandFolder(session.cache, session.root, planned);
             const names = listSecondaryTools(planned.scope, planned.check, selectCheckCommand(planned, {}));
-            const tools = [planned.tool, ...names.map((name) => getTool(readConfigurations().values(), name))];
+            const tools = [planned.tool, ...names.map((name) => getSessionTool(session, name))];
             return tools.map((tool) => lookUpTool(session, tool, cwd));
         }),
     );
