@@ -82,7 +82,7 @@ function selectPackageManagers(
     if (Object.keys(listPackagePins(toolConfigurations).npm).length === 0)
         return { packageManager: undefined, toolPackageManager: undefined };
     const packageManager = detectPackageManager(base.root, listTrackedPaths(base.repository), base.repository.files);
-    // Yarn cannot hold back new releases, so the tools of a Yarn repository install with npm.
+    // gspot holds back new releases only through npm, pnpm, and Bun, so a Yarn repository installs its tools with npm.
     return { packageManager, toolPackageManager: packageManager.name === 'yarn' ? NPM_PROGRAM : packageManager.name };
 }
 
