@@ -86,7 +86,7 @@ export const UNSET_HOOKS_NOTE = 'disabled hooks: unset core.hooksPath';
 // npm project
 export const CI_NODE = 'node@24.20.0';
 export const DELETED_LOCKFILE_MESSAGE =
-    'npm wrote registry credentials into the lockfile of the tool project, so gspot deleted that lockfile. Remove the credentials from the registry URL, then run gspot install again.';
+    'npm wrote registry credentials into the lockfile of the tool project, so gspot deleted that lockfile. Remove the credentials from the registry URL, then run <command> again.';
 export const INSTALL_FAILURE = 'installation failed';
 export const INTEGRITY = /^sha(?:256|384|512)-[A-Za-z0-9+/]+={0,2}$/u;
 export const LOCKFILE_CREDENTIAL_MESSAGE =

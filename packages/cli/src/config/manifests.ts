@@ -42,6 +42,7 @@ export const GSPOT_CHECK = 'gspot check';
 export const GSPOT_IGNORE = 'gspot ignore';
 export const GSPOT_INSTALL = 'gspot install';
 export const GSPOT_REMOVE = 'gspot remove';
+export const GSPOT_SCAN = 'gspot scan';
 
 // gspot paths
 export const MISE_CONFIG_FILE = 'mise.toml';

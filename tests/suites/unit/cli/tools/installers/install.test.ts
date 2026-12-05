@@ -4,12 +4,12 @@ import { test, expect } from 'bun:test';
 import { join, parse } from 'node:path';
 import { createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
-import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
 import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { installTools } from '#cli/tools/installers/install.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { getTool, listDistinctTools } from '#cli/manifests/tools.ts';
+import { GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
@@ -27,7 +27,7 @@ async function runBunInstall(root: string, installPackages: () => Promise<void>,
         if (installs > 1) await installPackages();
         return buildProcessResult();
     });
-    const result = await installTools(session, { checkTools: listHostCheckTools(session) });
+    const result = await installTools(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     return { result, installs };
 }
 
@@ -80,7 +80,8 @@ test('a failed mise install stops the install after the npm tool project, which 
         if (command.includes('install')) installs.push([...command]);
         return Promise.resolve(buildProcessResult({ stdout: '1.4.2\n' }));
     });
-    const error = await captureRejection(installTools(session, { checkTools: listHostCheckTools(session) }));
+    const input = { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL };
+    const error = await captureRejection(installTools(session, input));
     expect(error.message).toContain('mise failed');
     expect(
         installs.map((command) => command.slice(command.indexOf('--') + 1, command.indexOf('--') + 3)),
@@ -99,7 +100,7 @@ test('a second install with every tool in place runs no package manager', async 
         return Promise.resolve(buildProcessResult({ stdout: '1.4.2\n' }));
     });
     using _executables = fakeToolExecutables(tools.filter((tool) => tool.installers.mise !== undefined));
-    const input = { checkTools: listHostCheckTools(session) };
+    const input = { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL };
     await installTools(session, input);
     expect(installs).toHaveLength(1);
     const second = await installTools(session, input);

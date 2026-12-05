@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { listPackagePins } from '#cli/tools/pins.ts';
+import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { GRAMMAR_NAMES } from '#cli/config/parsers/code.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
@@ -24,4 +25,4 @@ writeFileSync(
 copyFileSync(join(import.meta.dir, 'test-tools.lock'), join(folder, BUN_LOCKFILE));
 
 const session = { settings: { tool_timeout_seconds: rootSettingSchemas.tool_timeout_seconds.parse(undefined) } };
-for (const grammar of GRAMMAR_NAMES) await downloadGrammar(grammar, session);
+for (const grammar of GRAMMAR_NAMES) await downloadGrammar(grammar, session, GSPOT_INSTALL);

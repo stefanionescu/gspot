@@ -2,11 +2,11 @@ import semver from 'semver';
 import { runTool } from '#cli/tools/run.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
-import { VERSION_FLAG } from '#cli/config/tools/programs.ts';
 import { packageManagerSchema } from '#cli/schemas/repository.ts';
 import { TRAILING_PERIOD } from '#cli/config/settings/validation.ts';
 import { redactInstallOutput } from '#cli/tools/installers/credentials.ts';
 import { formatExit, runInstallStep } from '#cli/tools/installers/steps.ts';
+import { VERSION_FLAG, MISE_INSTALL_URL } from '#cli/config/tools/programs.ts';
 import type { Session, ToolInstall, ToolPackageManager } from '#cli/types/tools.ts';
 import { CI_NODE, RELEASE_AGE_VERSIONS, PACKAGE_MANAGER_UPGRADES } from '#cli/config/tools/installers.ts';
 import type { PackageManagerPin, PackageManagerCommand, ToolPackageManagerName } from '#cli/types/repository.ts';
@@ -76,12 +76,16 @@ export async function assertPackageManagerVersion(install: ToolInstall): Promise
         }
         return;
     }
+    const required = `The tool project requires ${packageManager.name}@${requirement}`;
+    // A missing program here is mise: it starts a pinned package manager, and the version read found an unpinned one.
+    if (version.end === 'missing')
+        throw new GspotError(
+            'tool',
+            `${required}, which gspot starts through mise, and mise is not on PATH. Install mise (${MISE_INSTALL_URL}) first.`,
+        );
     const result =
         version.code === 0
             ? `found ${found}`
             : `\`${packageManager.name} ${VERSION_FLAG}\` exited with ${String(version.code)}: ${version.stderr.trim().replace(TRAILING_PERIOD, '')}`;
-    throw new GspotError(
-        'tool',
-        `The tool project requires ${packageManager.name}@${requirement}, and ${result}. Install that package manager version first.`,
-    );
+    throw new GspotError('tool', `${required}, and ${result}. Install that package manager version first.`);
 }

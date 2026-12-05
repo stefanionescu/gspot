@@ -1,16 +1,26 @@
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, spyOn, expect } from 'bun:test';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { MISE_PROGRAM } from '#cli/config/system.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { readTree } from '#tests/setup/system/files.ts';
 import type { ScanReport } from '#cli/types/commands.ts';
 import { scanOutputSchema } from '#tests/schemas/setup.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
+import { readConfigurations } from '#cli/manifests/read.ts';
 import * as installers from '#cli/tools/installers/install.ts';
+import { buildToolLockfiles } from '#tests/setup/cli/tools.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
+import { formatRerunMessage } from '#cli/tools/installers/steps.ts';
 import { SCAN_SETTINGS_MESSAGE } from '#cli/config/commands/setup.ts';
+import { CHECKSUM_MISMATCH_MESSAGE } from '#cli/config/tools/mise.ts';
 import { EMPTY_TOOL_INSTALL } from '#tests/config/setup/sandboxes.ts';
+import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { CHECKSUM_MISMATCH_OUTPUT } from '#tests/config/tools/installers.ts';
+import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
+import { GSPOT_SCAN, GSPOT_PATHS, GSPOT_INSTALL, MISE_LOCKFILE } from '#cli/config/manifests.ts';
 
 async function runScan(root: string): Promise<ScanReport> {
     using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
@@ -26,6 +36,25 @@ test('scan refuses a repository that already has a gspot.toml', async () => {
     const result = await runGspot(sandbox.path, ['scan', '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(2);
     expect(JSON.parse(result.stdout)).toMatchObject({ error: 'arguments', message: SCAN_SETTINGS_MESSAGE });
+});
+
+test('after a checksum mismatch, scan advises gspot scan, because gspot install fails without a gspot.toml', async () => {
+    await using sandbox = await createGitSandbox({ 'entry.sh': 'echo example\n' });
+    commitAll(sandbox.path);
+    const lockfile = buildToolLockfiles(readConfigurations().values().toArray())[GSPOT_PATHS.miseLockfile]!;
+    const mise = join(tmpdir(), 'test-tools', MISE_PROGRAM);
+    using _lookup = fakeExecutableLookup((name) => (name === MISE_PROGRAM ? mise : undefined));
+    using _commands = fakeCommands(undefined, async (command, options) => {
+        if (command[0] !== MISE_PROGRAM) return buildProcessResult({ stdout: '11.19.0\n' });
+        if (command[1] === 'lock') await writeFile(join(options.cwd, MISE_LOCKFILE), lockfile);
+        return buildProcessResult(command[1] === 'install' ? { code: 1, stderr: CHECKSUM_MISMATCH_OUTPUT } : {});
+    });
+    const result = await runGspot(sandbox.path, ['scan', '--json']);
+    expect(result.code, result.stdout + result.stderr).toBe(2);
+    const { error, message } = JSON.parse(result.stdout) as { error: string; message: string };
+    expect(error).toBe('install');
+    expect(message).toEndWith(formatRerunMessage(CHECKSUM_MISMATCH_MESSAGE, GSPOT_SCAN));
+    expect(message).not.toContain(GSPOT_INSTALL);
 });
 
 test('scan refuses a repository that tracks no file, because the copy it checks holds only tracked files', async () => {

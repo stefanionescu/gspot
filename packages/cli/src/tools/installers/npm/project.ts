@@ -8,10 +8,10 @@ import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { findProgram } from '#cli/system/processes/programs.ts';
 import type { ReplacementRequest } from '#cli/types/repository.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
-import { formatExit, runInstallStep } from '#cli/tools/installers/steps.ts';
 import { GSPOT_FOLDER, NODE_PROGRAM, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 import { buildPackageManagerCommand } from '#cli/repository/projects/package-manager.ts';
 import { writeNpmrc, extractRegistryCredentials } from '#cli/tools/installers/npm/registry.ts';
+import { formatExit, runInstallStep, formatRerunMessage } from '#cli/tools/installers/steps.ts';
 import { prepareReleaseAge, writeBunReleaseAge } from '#cli/tools/installers/npm/release-age.ts';
 import { listNpmReleases, explainReleaseAgeHold } from '#cli/tools/installers/network/releases.ts';
 import { redactInstallOutput, assertCredentialFreeLockfile } from '#cli/tools/installers/credentials.ts';
@@ -107,7 +107,7 @@ function assertSettingsFree(install: ToolInstall): void {
     if (paths.length > 0)
         throw new GspotError(
             'install',
-            `gspot runs the package manager in ${GSPOT_FOLDER} only when no package manager settings file sits there. Delete ${paths.join(', ')}, then run gspot install.`,
+            `gspot runs the package manager in ${GSPOT_FOLDER} only when no package manager settings file sits there. Delete ${paths.join(', ')}, then run ${install.rerun}.`,
         );
 }
 
@@ -154,8 +154,9 @@ export async function installUnlockedNpmTools(install: NpmToolInstall): Promise<
         commandArguments: prepareReleaseAge(lockArguments, packageManager, install.releaseAgeDays),
         failure: INSTALL_FAILURE,
     });
+    const refusal = formatRerunMessage(DELETED_LOCKFILE_MESSAGE, install.rerun);
     try {
-        assertCredentialFreeLockfile(readFileSync(join(root, path), 'utf8'), run.credentials, DELETED_LOCKFILE_MESSAGE);
+        assertCredentialFreeLockfile(readFileSync(join(root, path), 'utf8'), run.credentials, refusal);
     } catch (error) {
         writer.deleteFile(path);
         throw error;

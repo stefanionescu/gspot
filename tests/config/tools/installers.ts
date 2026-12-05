@@ -58,12 +58,13 @@ git lfs pre-push "$@"
 // mise install
 // Recorded from a locked mise install whose lockfile names a wrong checksum for the download. The data folder of mise in
 // the download path is replaced with /mise-data.
+export const CHECKSUM_MISMATCH_LINES = `mise ERROR Failed to install github:example/teller@1.0.0: lockfile entry for github:example/teller@1.0.0 on macos-arm64 locks http://127.0.0.1:57695/teller.tar.gz: Checksum mismatch for file /mise-data/downloads/github-example-teller/1.0.0/teller.tar.gz:
+Expected: sha256:0000000000000000000000000000000000000000000000000000000000000000
+Actual:   sha256:62efeb5e8bf8aae19ced1700c2b6965d7971cd84d1c0f69f47615cd87809097f`;
 export const CHECKSUM_MISMATCH_OUTPUT = `mise by @jdx – installing 1 tool
 mise ✗ github:example/teller@1.0.0  41ms · failed: lockfile entry for github:example/teller@1.0.0 on macos-arm64 locks http://127.0.0.1:57695/teller.tar.gz
 mise ████████████████ 1/1 · installed 0 tools · 1 failed in 45ms
-mise ERROR Failed to install github:example/teller@1.0.0: lockfile entry for github:example/teller@1.0.0 on macos-arm64 locks http://127.0.0.1:57695/teller.tar.gz: Checksum mismatch for file /mise-data/downloads/github-example-teller/1.0.0/teller.tar.gz:
-Expected: sha256:0000000000000000000000000000000000000000000000000000000000000000
-Actual:   sha256:62efeb5e8bf8aae19ced1700c2b6965d7971cd84d1c0f69f47615cd87809097f
+${CHECKSUM_MISMATCH_LINES}
 mise ERROR Version: 2026.12.0 macos-arm64 (2026-12-01)
 mise ERROR Run with --verbose or MISE_VERBOSE=1 for more information
 `;

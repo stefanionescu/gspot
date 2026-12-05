@@ -41,7 +41,9 @@ export const PACKAGE_MANAGER_RUNNERS = {
     mise: {
         execArguments: ['exec', '--'],
         hasBinFolder: false,
-        installCommand: 'mise use --pin --tool-option allow_low_downloads=true npm:<package>@<version>',
+        installCommand: `mise use --pin ${Object.entries(GSPOT_MISE_OPTIONS)
+            .map(([name, value]) => `--tool-option ${name}=${value}`)
+            .join(' ')} npm:<package>@<version>`,
     },
 } as const;
 export const PNPM_WORKSPACE_INSTALL = 'pnpm add --workspace-root --save-dev --save-exact <package>@<version>';

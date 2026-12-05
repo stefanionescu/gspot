@@ -14,6 +14,14 @@ export function formatExit(result: Pick<SpawnResult, 'code' | 'signal'>): string
     return result.signal === undefined ? `exit ${String(result.code)}` : `stopped by ${result.signal}`;
 }
 
+/**
+Name the command that repeats the install in a message. Scan installs without a gspot.toml, and gspot install fails
+there.
+*/
+export function formatRerunMessage(message: string, rerun: string): string {
+    return message.replace('<command>', () => rerun);
+}
+
 export async function runInstallStep(
     install: ToolInstall,
     command: readonly string[],

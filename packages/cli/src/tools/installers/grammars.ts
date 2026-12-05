@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { dirname, basename } from 'node:path';
+import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import type { GrammarName } from '#cli/types/parsers.ts';
 import { formatCount } from '#cli/system/text/messages.ts';
 import { OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
@@ -41,8 +42,9 @@ function listRepositoryGrammars(install: ToolInstall): GrammarName[] {
 /**
 Download a grammar into the shared folder and check it against its SHA-256 value, unless that folder holds it. The
 grammar moves into place from a staged file, because checks in other repositories read the shared folder at any time.
+A failed verification names `rerun`, the command that downloads the grammar again.
 */
-export async function downloadGrammar(grammar: GrammarName, session: DownloadSession): Promise<boolean> {
+export async function downloadGrammar(grammar: GrammarName, session: DownloadSession, rerun: string): Promise<boolean> {
     const { url, sha256 } = GRAMMAR_RELEASES[grammar];
     const path = buildGrammarPath(grammar);
     if (existsSync(path) && createHash('sha256').update(readFileSync(path)).digest('hex') === sha256) return false;
@@ -51,7 +53,7 @@ export async function downloadGrammar(grammar: GrammarName, session: DownloadSes
         name: grammar,
         limit: GRAMMAR_ARCHIVE_LIMIT,
         sha256,
-        refusal: `The ${grammar} grammar failed SHA-256 verification, so gspot kept no copy. Run gspot install again, and check that no proxy rewrites the download.`,
+        refusal: `The ${grammar} grammar failed SHA-256 verification, so gspot kept no copy. Run ${rerun} again, and check that no proxy rewrites the download.`,
     });
     mkdirSync(dirname(path), { recursive: true });
     replaceBoundedFile(dirname(path), basename(path), { bytes, mode: OWNER_WRITABLE_FILE });
@@ -62,12 +64,13 @@ export async function downloadGrammar(grammar: GrammarName, session: DownloadSes
 Download the Swift grammar when the listing holds a Swift file, because a read of the repository parses each one.
 */
 export async function downloadSwiftGrammar(listing: RepositoryListing, session: DownloadSession): Promise<void> {
-    if (listing.files.some(({ path }) => path.endsWith(SWIFT_EXTENSION))) await downloadGrammar('swift', session);
+    if (listing.files.some(({ path }) => path.endsWith(SWIFT_EXTENSION)))
+        await downloadGrammar('swift', session, GSPOT_INSTALL);
 }
 
 export async function installGrammars(install: ToolInstall): Promise<string> {
     const downloads = await Promise.all(
-        listRepositoryGrammars(install).map((grammar) => downloadGrammar(grammar, install.session)),
+        listRepositoryGrammars(install).map((grammar) => downloadGrammar(grammar, install.session, install.rerun)),
     );
     const downloaded = downloads.filter(Boolean).length;
     return downloaded === 0 ? '' : `installed ${formatCount(downloaded, GRAMMAR_TOOL_NOUN)}`;

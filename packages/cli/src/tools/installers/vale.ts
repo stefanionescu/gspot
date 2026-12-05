@@ -37,7 +37,7 @@ async function downloadValePackages(install: ToolInstall, folder: string): Promi
             name: VALE_DOWNLOAD_NAME,
             limit: VALE_ARCHIVE_LIMIT,
             sha256: release.sha256,
-            refusal: `The Vale package ${name} failed SHA-256 verification. gspot kept the installed packages. Run gspot install again, and check that no proxy rewrites the download.`,
+            refusal: `The Vale package ${name} failed SHA-256 verification. gspot kept the installed packages. Run ${install.rerun} again, and check that no proxy rewrites the download.`,
         });
         const path = join(folder, `${name}.zip`);
         writeFileSync(path, bytes);

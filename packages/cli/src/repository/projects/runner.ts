@@ -27,7 +27,8 @@ export function readCliSpecifier(root: string): string | undefined {
 }
 
 /**
-Select the command that adds a package. pnpm refuses a plain add in the folder that holds its workspace file.
+Select the template of the command that adds a package. pnpm refuses a plain add in the folder that holds its workspace
+file.
 */
 export function selectInstallCommand(name: StartRunner['name'], folder: string): string {
     return name === 'pnpm' && existsSync(join(folder, PNPM_WORKSPACE_FILE))
@@ -35,8 +36,16 @@ export function selectInstallCommand(name: StartRunner['name'], folder: string):
         : PACKAGE_MANAGER_RUNNERS[name].installCommand;
 }
 
+/**
+Fill the template of an add command with a package, at an exact version when one is given.
+*/
+export function buildInstallCommand(template: string, name: string, version?: string): string {
+    const specifier = version === undefined ? name : `${name}@${version}`;
+    return template.replace('<package>@<version>', () => specifier);
+}
+
 export function buildStartRunner(name: StartRunner['name'], root: string): StartRunner {
-    const installCommand = selectInstallCommand(name, root).replace('<package>', () => cliPackage.name);
+    const installCommand = selectInstallCommand(name, root);
     const command = buildStartCommand(name).join(' ');
     return { name, command, hasBinFolder: PACKAGE_MANAGER_RUNNERS[name].hasBinFolder, installCommand };
 }
@@ -53,7 +62,7 @@ export function buildSetupReference(): SetupReference[] {
         const start = buildStartCommand(name).join(' ');
         const lockfile = LOCKFILES.find((file) => file.packageManager === name && 'copied' in file)?.file;
         const prerequisites = name === 'mise' ? [MISE_NODE_PIN_COMMAND] : [];
-        const add = runner.installCommand.replace('<package>@<version>', () => cliPackage.name);
+        const add = buildInstallCommand(runner.installCommand, cliPackage.name);
         const frozen =
             lockfile === undefined
                 ? []

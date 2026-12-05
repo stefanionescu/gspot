@@ -5,6 +5,7 @@ import { quoteArgument } from '#cli/system/text/quoting.ts';
 import { readShippedChecks } from '#cli/manifests/checks.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
 import type { Finding, RunReport } from '#cli/types/engine/run.ts';
+import { buildInstallCommand } from '#cli/repository/projects/runner.ts';
 import { RAN_STATUSES, INCOMPLETE_STATUSES } from '#cli/config/engine.ts';
 import { findToolName, listDistinctTools } from '#cli/manifests/tools.ts';
 import { MISE_NODE_PIN_COMMAND } from '#cli/config/repository/projects.ts';
@@ -96,7 +97,7 @@ function listChecksNotRun({ checks }: RunReport): string[] {
 
 function listNextSteps({ pinPath, session }: ScanInput['planning']): string[] {
     const { name, command, installCommand } = session.startRunner;
-    const add = installCommand.replace('<version>', () => cliPackage.version);
+    const add = buildInstallCommand(installCommand, cliPackage.name, cliPackage.version);
     // Without a Node.js pin, mise starts gspot with the Node.js of the system, which can be too old to run it.
     const isNeedsNodePin = pinPath !== undefined && name === 'mise' && !hasNodePin(readMiseTools(session.root));
     const pin = pinPath === undefined ? [] : [...(isNeedsNodePin ? [MISE_NODE_PIN_COMMAND] : []), add];

@@ -7,7 +7,6 @@ import { stringify } from '@decimalturn/toml-patch';
 import * as mise from '#cli/tools/programs/mise.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { readHost } from '#cli/system/environment.ts';
-import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { findMissingBuild } from '#cli/tools/host-builds.ts';
 import type { ToolProjectFiles } from '#tests/types/setup.ts';
@@ -18,6 +17,7 @@ import { listMisePins, listPackagePins } from '#cli/tools/pins.ts';
 import type { Tool, Configuration } from '#cli/types/manifests.ts';
 import { buildToolInstall } from '#cli/tools/installers/install.ts';
 import { open, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { UNPINNED_NPM_MESSAGE } from '#tests/config/setup/programs.ts';
@@ -44,7 +44,11 @@ export async function readToolProjectFiles(
 }
 
 export async function buildSandboxToolInstall(session: Session): Promise<ToolInstall> {
-    return await buildToolInstall(session, { checkTools: listHostCheckTools(session), misePath: undefined });
+    return await buildToolInstall(session, {
+        checkTools: listHostCheckTools(session),
+        misePath: undefined,
+        rerun: GSPOT_INSTALL,
+    });
 }
 
 export async function buildNpmToolInstall(session: Session): Promise<NpmToolInstall> {

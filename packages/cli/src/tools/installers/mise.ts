@@ -18,8 +18,8 @@ import { writePlans, planReplacements } from '#cli/repository/files/writes.ts';
 import { findMisePin, listMisePins, listPackagePins } from '#cli/tools/pins.ts';
 import { UV_PROGRAM, GSPOT_FOLDER, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 import { GSPOT_PATHS, MISE_LOCKFILE, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
-import { runInstallStep, runRequiredInstallStep } from '#cli/tools/installers/steps.ts';
 import { buildMiseTrust, readMiseBinPaths, readToolBinPaths } from '#cli/tools/programs/mise.ts';
+import { runInstallStep, formatRerunMessage, runRequiredInstallStep } from '#cli/tools/installers/steps.ts';
 import type { MiseInstall, MiseToolPin, ToolInstall, MiseLockfile, GeneratedFile } from '#cli/types/tools.ts';
 
 import {
@@ -64,14 +64,15 @@ function isGithubLimit(result: Pick<SpawnResult, 'stdout' | 'stderr'>): boolean 
 }
 
 /**
-Pick the advice that follows the output of a failed mise install. The output names the address and both checksums of a
-mismatch, so the advice only says what to do next.
+Pick the advice that follows the output of a failed mise install. The shown output keeps only its end, which can leave
+out the lines of a mismatch, so the advice repeats the lines that name the address and both checksums.
 */
-function selectInstallAdvice(result: Pick<SpawnResult, 'stdout' | 'stderr'>): string {
-    if (isGithubLimit(result)) return GITHUB_TOKEN_MESSAGE;
-    return MISE_CHECKSUM_MISMATCH.test(`${result.stdout}\n${result.stderr}`)
-        ? CHECKSUM_MISMATCH_MESSAGE
-        : NETWORK_ADVICE;
+function selectInstallAdvice(result: Pick<SpawnResult, 'stdout' | 'stderr'>, rerun: string): string {
+    if (isGithubLimit(result)) return formatRerunMessage(GITHUB_TOKEN_MESSAGE, rerun);
+    const mismatch = MISE_CHECKSUM_MISMATCH.exec(`${result.stdout}\n${result.stderr}`)?.[0];
+    return mismatch === undefined
+        ? NETWORK_ADVICE
+        : `${mismatch}\n${formatRerunMessage(CHECKSUM_MISMATCH_MESSAGE, rerun)}`;
 }
 
 function getMiseProject(install: ToolInstall): GeneratedFile {
@@ -89,7 +90,7 @@ async function runMiseInstall(install: ToolInstall, command: string[]): Promise<
         env: { ...MISE_LOCKED_ENVIRONMENT, ...trust.variables },
         step: `installing mise tools from ${GSPOT_PATHS.miseProject}`,
         name: `The command ${command.join(' ')}`,
-        readAdvice: selectInstallAdvice,
+        readAdvice: (result) => selectInstallAdvice(result, install.rerun),
     });
 }
 
@@ -114,10 +115,10 @@ function isLockedRelease(pin: MiseToolPin, locked: object): boolean {
     });
 }
 
-function writeChecksums(lockfile: string, pins: MiseToolPin[]): string {
+function writeChecksums(lockfile: string, pins: MiseToolPin[], rerun: string): string {
     const document = parseMiseLockfile(lockfile);
     if (document === undefined)
-        throw new GspotError('install', 'mise lock produced no tool records. Run gspot install again.');
+        throw new GspotError('install', `mise lock produced no tool records. Run ${rerun} again.`);
     for (const pin of pins) {
         const versions = document.tools[pin.name] ?? [];
         for (const version of versions) if (version.version === pin.version) fillVersionChecksums(version, pin);
@@ -148,13 +149,13 @@ async function writeMiseLockfile(install: ToolInstall, project: GeneratedFile): 
         },
     });
     const output = redactInstallOutput(result, []);
-    const tokenAdvice = isGithubLimit(result) ? `\n${GITHUB_TOKEN_MESSAGE}` : '';
+    const tokenAdvice = isGithubLimit(result) ? `\n${formatRerunMessage(GITHUB_TOKEN_MESSAGE, install.rerun)}` : '';
     if (result.code !== 0)
         throw new GspotError(
             'install',
             `The command ${MISE_LOCK_ARGUMENTS.join(' ')} failed (exit ${String(result.code)}):\n${output}${tokenAdvice}`,
         );
-    const content = writeChecksums(readFileSync(join(scratch.path, MISE_LOCKFILE), 'utf8'), pins);
+    const content = writeChecksums(readFileSync(join(scratch.path, MISE_LOCKFILE), 'utf8'), pins, install.rerun);
     const missing = pins.filter((pin) => !isMiseLockfileFresh([pin], content));
     const names = missing.map((pin) => `${pin.name} ${pin.version}`).join(', ');
     if (missing.length > 0)

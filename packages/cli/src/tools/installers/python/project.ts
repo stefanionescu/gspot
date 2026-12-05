@@ -165,7 +165,7 @@ export async function installPythonProjects(install: ToolInstall, executable: st
             name: `uv sync in ${place}`,
             readAdvice: (result) =>
                 UV_STALE_LOCKFILE.test(result.stderr)
-                    ? `Run uv lock in ${place} to update ${UV_LOCKFILE}, then run gspot install again.`
+                    ? `Run uv lock in ${place} to update ${UV_LOCKFILE}, then run ${install.rerun} again.`
                     : NETWORK_ADVICE,
         });
     }

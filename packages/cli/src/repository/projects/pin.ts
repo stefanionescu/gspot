@@ -16,7 +16,7 @@ import { modify, applyEdits } from 'jsonc-parser/lib/esm/main.js';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { readLockedVersions } from '#cli/parsers/projects/lockfiles.ts';
 import { NODE_PROGRAM, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
-import { readCliSpecifier, selectStartRunner } from '#cli/repository/projects/runner.ts';
+import { readCliSpecifier, selectStartRunner, buildInstallCommand } from '#cli/repository/projects/runner.ts';
 
 import {
     GSPOT_MISE_TOOL,
@@ -103,7 +103,7 @@ export function findGspotPinMismatch(root: string): string | undefined {
     if (pin !== undefined && misePin !== undefined && pin !== misePin)
         return `${PACKAGE_JSON} pins gspot ${pin} and ${MISE_CONFIG_FILE} pins gspot ${misePin}. Keep one pin, set it to ${cliPackage.version}, then run gspot install.`;
     if (pin === undefined || pin === cliPackage.version) return undefined;
-    const install = selectStartRunner(root).installCommand.replace('<version>', () => pin);
+    const install = buildInstallCommand(selectStartRunner(root).installCommand, cliPackage.name, pin);
     return `This repository pins gspot ${pin}; this is gspot ${cliPackage.version}. Run ${install}.`;
 }
 

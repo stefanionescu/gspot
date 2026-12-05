@@ -1,5 +1,6 @@
 import { buildProgram } from '#cli/main.ts';
 import { compareText } from '#cli/system/text/order.ts';
+import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { describeCheck } from '#cli/engine/reference.ts';
 import { listChecksById } from '#cli/manifests/checks.ts';
 import { COMMAND_HELP } from '#cli/config/commands/help.ts';
@@ -10,6 +11,7 @@ import type { FrozenLockfile } from '#cli/types/generation.ts';
 import { findMisePin, findPackagePin } from '#cli/tools/pins.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildCiReference } from '#cli/generation/builders/ci.ts';
+import { formatRerunMessage } from '#cli/tools/installers/steps.ts';
 import { MINIMUM_NODE_VERSION } from '#cli/system/package/runtime.ts';
 import { RELEASE_AGE_VERSIONS } from '#cli/config/tools/installers.ts';
 import { SETTINGS_BY_CONFIGURATION } from '#cli/settings/available.ts';
@@ -109,8 +111,8 @@ function readCliReference(): CliReference {
         schema: buildJsonSchema(),
         setup,
         hookProgramMissing: HOOK_PROGRAM_MISSING,
-        githubTokenMessage: GITHUB_TOKEN_MESSAGE,
-        checksumMismatchMessage: CHECKSUM_MISMATCH_MESSAGE,
+        githubTokenMessage: formatRerunMessage(GITHUB_TOKEN_MESSAGE, GSPOT_INSTALL),
+        checksumMismatchMessage: formatRerunMessage(CHECKSUM_MISMATCH_MESSAGE, GSPOT_INSTALL),
         runtimeMinimums: { node: MINIMUM_NODE_VERSION },
         packageManagerMinimums: RELEASE_AGE_VERSIONS,
         installerMinimums: { mise: MISE_MINIMUM_VERSION },

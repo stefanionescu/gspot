@@ -9,10 +9,10 @@ import { readToolBinPaths } from '#cli/tools/programs/mise.ts';
 import { findProgram } from '#cli/system/processes/programs.ts';
 import { findMisePin, findPackagePin } from '#cli/tools/pins.ts';
 import { GSPOT_FOLDER, MISE_PROGRAM } from '#cli/config/system.ts';
-import { selectInstallCommand } from '#cli/repository/projects/runner.ts';
 import { listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
 import { readToolVersion, classifyToolVersion } from '#cli/tools/programs/versions.ts';
+import { buildInstallCommand, selectInstallCommand } from '#cli/repository/projects/runner.ts';
 import { listExecutablePaths, listRepositoryExecutablePaths } from '#cli/tools/programs/locate.ts';
 import { readPackageJsonAt, readToolProjectPackage, findInstalledDependency } from '#cli/tools/programs/packages.ts';
 
@@ -49,7 +49,7 @@ function buildProjectInstallHelp(folders: ToolFolders, name: string): string {
         );
     }
     const installCommand = selectInstallCommand(detectPackageManager(root, []).name, cwd);
-    return `Run ${installCommand.replace('<package>@<version>', () => name)}.`;
+    return `Run ${buildInstallCommand(installCommand, name)}.`;
 }
 
 /**
@@ -78,7 +78,7 @@ function buildInstallHelp(tool: Tool, inspection: ToolInspection, folders?: Tool
     if (toolProjectPackage === undefined && tool.system === true)
         return buildSystemInstallHelp(tool, inspection, folders);
     return toolProjectPackage === undefined && findProgram(MISE_PROGRAM) === undefined
-        ? `Install mise (${MISE_INSTALL_URL}), or install ${tool.name} ${tool.version ?? ''} yourself.`
+        ? `Install mise (${MISE_INSTALL_URL}), or install ${formatToolName(tool)} yourself.`
         : INSTALL_HELP;
 }
 
@@ -190,11 +190,9 @@ async function inspectExecutable(inspected: InspectedTool): Promise<ToolInspecti
 }
 
 function formatMissingProgram(tool: Tool, inspection: ToolInspection): string {
-    const version = tool.version === undefined ? '' : ` ${tool.version}`;
     const isMiseTool = findMisePin(tool) !== undefined;
-    return isMiseTool && inspection.state === 'missing' && findProgram(MISE_PROGRAM) === undefined
-        ? 'mise is not on PATH.'
-        : `${tool.name}${version} is not installed.`;
+    const isMiseMissing = isMiseTool && inspection.state === 'missing' && findProgram(MISE_PROGRAM) === undefined;
+    return isMiseMissing ? 'mise is not on PATH.' : `${formatToolName(tool)} is not installed.`;
 }
 
 function buildInspectedTool(search: ToolSearch, tool: Tool): InspectedTool {
@@ -216,6 +214,13 @@ function buildInspectedTool(search: ToolSearch, tool: Tool): InspectedTool {
         miseBinPaths: search.miseBinPaths,
         runsVersionCommand: search.runsVersionCommand,
     };
+}
+
+/**
+Name a tool with its version, when it has one.
+*/
+export function formatToolName(tool: Tool): string {
+    return tool.version === undefined ? tool.name : `${tool.name} ${tool.version}`;
 }
 
 export function formatUnavailableNote(tool: Tool, inspection: ToolInspection): string {

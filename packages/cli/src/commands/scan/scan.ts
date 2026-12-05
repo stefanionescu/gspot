@@ -4,6 +4,7 @@ import { GspotError } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
+import { GSPOT_SCAN } from '#cli/config/manifests.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
 import { findText } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
@@ -88,6 +89,7 @@ async function runScanCommand(root: string, cancelSignal: AbortSignal): Promise<
     await installTools(session, {
         checkTools: listHostCheckTools(session),
         runsProjectInstall: false,
+        rerun: GSPOT_SCAN,
     });
     const leftOut = listCodeRunners(session);
     const { report } = await runEveryCheck(session, leftOut);

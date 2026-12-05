@@ -2,6 +2,7 @@ import type { Session } from '#cli/types/tools.ts';
 import { GSPOT_ADD } from '#cli/config/manifests.ts';
 import { CODE_MARK } from '#cli/config/commands/help.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
+import { formatToolName } from '#cli/tools/programs/inspect.ts';
 import { selectRuleFiles } from '#cli/generation/builders/rules.ts';
 import { checkStageSchema } from '#cli/schemas/manifests/checks.ts';
 import { listRemovedConfigurations } from '#cli/settings/scopes.ts';
@@ -45,9 +46,7 @@ export function explainConfiguration(session: Session | undefined, name: string)
         title: configuration.title,
         description: configuration.description,
         requires: configuration.requires,
-        tools: configuration.tools.map((tool) =>
-            tool.version === undefined ? tool.name : `${tool.name} ${tool.version}`,
-        ),
+        tools: configuration.tools.map((tool) => formatToolName(tool)),
         checks: configuration.checks.map((check) => ({ check: check.id, stage: check.stage })),
         settingNames: (SETTINGS_BY_CONFIGURATION.get(configuration.name) ?? []).map((setting) => setting.name),
         ruleFiles: (session === undefined ? [] : selectRuleFiles(session))

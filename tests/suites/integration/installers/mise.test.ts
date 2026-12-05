@@ -7,7 +7,7 @@ import { runCommand } from '#tests/setup/system/processes.ts';
 import { MISE_CHECKSUM_MISMATCH } from '#cli/config/tools/mise.ts';
 import { buildMiseFolderEnvironment } from '#tests/setup/system/environment.ts';
 
-test('a locked mise install of a download with another checksum prints the mismatch that gspot advises on', async () => {
+test('a locked mise install of a download with another checksum prints the mismatch lines that gspot repeats', async () => {
     using server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response('teller archive') });
     const { platform, arch } = readHost();
     const locked = {
@@ -34,5 +34,7 @@ test('a locked mise install of a download with another checksum prints the misma
         },
     });
     expect(result.code, result.stdout + result.stderr).toBe(1);
-    expect(`${result.stdout}\n${result.stderr}`).toMatch(MISE_CHECKSUM_MISMATCH);
+    const mismatch = MISE_CHECKSUM_MISMATCH.exec(`${result.stdout}\n${result.stderr}`)?.[0];
+    expect(mismatch).toContain(locked.url);
+    expect(mismatch).toContain(`\nExpected: ${locked.checksum}\nActual:`);
 });

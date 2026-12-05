@@ -1,6 +1,7 @@
 import { openSession } from '#cli/engine/session.ts';
 import { EXIT_FINDINGS } from '#cli/config/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
+import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { installTools } from '#cli/tools/installers/install.ts';
@@ -23,6 +24,7 @@ async function runInstallCommand(root: string, cancelSignal: AbortSignal): Promi
     const report = await writeEveryGeneratedFile(session, writer);
     const { installed, missing, notes, steps } = await installTools(session, {
         checkTools: listHostCheckTools(session),
+        rerun: GSPOT_INSTALL,
     });
     const changes = listGeneratedChangeLines(report);
     let summary = TOOLS_INSTALLED_MESSAGE;

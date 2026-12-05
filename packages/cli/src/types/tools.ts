@@ -160,6 +160,7 @@ export type ToolInstall = {
     checkTools: Set<string>;
     misePath: string | undefined;
     runsProjectInstall?: boolean;
+    rerun: string;
     steps: Array<readonly string[]>;
 };
 

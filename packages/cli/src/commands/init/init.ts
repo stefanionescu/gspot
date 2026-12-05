@@ -1,5 +1,4 @@
 import { print } from '#cli/system/terminal.ts';
-import { LEVELS } from '#cli/config/manifests.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { EXIT_FINDINGS } from '#cli/config/system.ts';
@@ -8,6 +7,7 @@ import { formatDetection } from '#cli/commands/init/report.ts';
 import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { installTools } from '#cli/tools/installers/install.ts';
+import { LEVELS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { formatInitPlan } from '#cli/generation/setup/report.ts';
 import { readTemplate } from '#cli/generation/setup/template.ts';
 import { runCancelableCommand } from '#cli/system/processes/signals.ts';
@@ -34,7 +34,8 @@ async function installInitTools(
 ): Promise<CommandResult<InitJson>> {
     const { plan, settingsText, pinPath } = initPlan;
     const session = await openSession(root, { cancelSignal, startRunner: initPlan.session.startRunner });
-    const installation = await installTools(session, { checkTools: listHostCheckTools(session) });
+    // Init has written gspot.toml, so gspot install repeats what failed.
+    const installation = await installTools(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     const { installed, missing, steps } = installation;
     const notes = [...applied.notes, ...installation.notes];
     const lines = [WROTE_PLAN_MESSAGE, ...applied.notes, ...installed, ...installation.notes, ...missing];

@@ -17,7 +17,7 @@ import { installHooks, readHookStatus } from '#cli/tools/installers/hooks.ts';
 import { writePlans, planReplacements } from '#cli/repository/files/writes.ts';
 import { installMiseTools, reinstallMiseTools } from '#cli/tools/installers/mise.ts';
 import type { Session, BrokenTool, ToolInstall, InstallResult } from '#cli/types/tools.ts';
-import { lookUpTool, inspectTool, buildToolAvailability } from '#cli/tools/programs/inspect.ts';
+import { lookUpTool, inspectTool, formatToolName, buildToolAvailability } from '#cli/tools/programs/inspect.ts';
 import { readToolPackageManager, assertPackageManagerVersion } from '#cli/tools/installers/npm/package-manager.ts';
 
 import {
@@ -66,7 +66,7 @@ async function repairTools(install: ToolInstall, tools: Tool[], miseBinPaths: st
     const failed = await listBrokenTools(install, tools, miseBinPaths);
     return failed.map(({ tool, inspection }) => {
         const reason = inspection.note ?? `gspot found ${inspection.found ?? 'no program'}`;
-        return `${tool.name} ${tool.version ?? ''} still fails after a forced install. ${reason}`;
+        return `${formatToolName(tool)} still fails after a forced install. ${reason}`;
     });
 }
 
@@ -96,7 +96,7 @@ async function isEveryToolInstalled(install: ToolInstall): Promise<boolean> {
 
 export async function buildToolInstall(
     session: Session,
-    input: Pick<ToolInstall, 'checkTools' | 'misePath' | 'runsProjectInstall'>,
+    input: Pick<ToolInstall, 'checkTools' | 'misePath' | 'runsProjectInstall' | 'rerun'>,
 ): Promise<ToolInstall> {
     const configurations = session.toolConfigurations;
     const steps: Array<readonly string[]> = [];
@@ -116,11 +116,12 @@ export async function buildToolInstall(
 
 /**
 Install the tools in their tool projects, inspect each one, reinstall the ones that fail, and set the hooks of this
-clone. When every tool already passes, install only adds the Vale packages and grammars that are missing.
+clone. When every tool already passes, install only adds the Vale packages and grammars that are missing. A message that
+asks for another run names `rerun`, the command that repeats the install.
 */
 export async function installTools(
     session: Session,
-    input: Pick<ToolInstall, 'checkTools' | 'runsProjectInstall'>,
+    input: Pick<ToolInstall, 'checkTools' | 'runsProjectInstall' | 'rerun'>,
 ): Promise<InstallResult> {
     const context = await buildToolInstall(session, { ...input, misePath: findProgram(MISE_PROGRAM) });
     const { steps } = context;

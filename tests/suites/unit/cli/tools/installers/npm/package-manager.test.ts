@@ -5,7 +5,6 @@ import { MISSING_CODE } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
-import { TOOL_ENVIRONMENT } from '#cli/config/tools/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildSandboxToolInstall } from '#tests/setup/cli/tools.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
@@ -13,6 +12,7 @@ import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { RELEASE_AGE_VERSIONS } from '#cli/config/tools/installers.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { TOOL_ENVIRONMENT, MISE_INSTALL_URL } from '#cli/config/tools/programs.ts';
 import { readToolPackageManager, assertPackageManagerVersion } from '#cli/tools/installers/npm/package-manager.ts';
 
 const PNPM_MINIMUM = RELEASE_AGE_VERSIONS.pnpm;
@@ -75,6 +75,23 @@ test('a pinned pnpm that runs another major names both versions', async () => {
     expect(error).toMatchObject({ name: 'GspotError', code: 'tool' });
     expect(error.message).toContain('pnpm@10.x');
     expect(error.message).toContain('found 9.15.0');
+});
+
+test('a pinned pnpm without mise names mise, which starts the pin, as missing', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([]),
+        'package.json': '{"private":true,"packageManager":"pnpm@10.16.0"}',
+    });
+    using _mise = fakeCommands('mise', () =>
+        Promise.resolve(buildProcessResult({ code: MISSING_CODE, end: 'missing' })),
+    );
+    const install = await buildSandboxToolInstall(await openSession(sandbox.path));
+    const error = await captureRejection(assertPackageManagerVersion(install));
+    expect(error).toMatchObject({
+        name: 'GspotError',
+        code: 'tool',
+        message: `The tool project requires pnpm@10.x, which gspot starts through mise, and mise is not on PATH. Install mise (${MISE_INSTALL_URL}) first.`,
+    });
 });
 
 test('without a packageManager field, the tool project uses npm at the version it prints', async () => {
