@@ -201,13 +201,21 @@ test.each([...KEYWORD_CASES])('sql/keywords reports and fixes $name', async ({ s
     expect(await runSandboxCheck(sandbox.path, 'sql/keywords')).toStrictEqual([]);
 });
 
-test.each([
-    ...KEYWORD_PASSES.map((sample) => ({ ...sample, dialect: 'postgres' })),
-    { name: 'a dialect that the Postgres parser does not read', sql: KEYWORD_CASES[1].sql, dialect: 'ansi' },
-])('sql/keywords passes $name', async ({ sql, dialect }) => {
+test.each([...KEYWORD_PASSES])('sql/keywords passes $name', async ({ sql }) => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['sql'], { tables: `[sql]\ndialect = "${dialect}"\n` }),
+        'gspot.toml': buildSandboxSettings(['sql'], { tables: '[sql]\ndialect = "postgres"\n' }),
         [MIGRATION]: sql,
     });
     expect(await runSandboxCheck(sandbox.path, 'sql/keywords')).toStrictEqual([]);
+});
+
+test('sql/keywords skips a scope without the postgres dialect, with a note that names sql.dialect', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['sql']),
+        [MIGRATION]: KEYWORD_CASES[1].sql,
+    });
+    const { report } = await runChecks(await openSession(sandbox.path), buildRunOptions({ only: ['sql/keywords'] }));
+    expect(report.checks).toMatchObject([
+        { check: 'sql/keywords', status: 'skipped', note: expect.stringContaining('sql.dialect') as string },
+    ]);
 });

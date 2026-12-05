@@ -91,6 +91,7 @@ export const BUILT_IN_TYPES: ReadonlySet<string> = new Set([
     'zone',
 ]);
 export const KEYWORD_CALL = new RegExp(String.raw`(?<![\w$.])(${SQLFLUFF_KEYWORD_CALLS.join('|')})(\s*)\(`, 'giu');
+export const KEYWORD_DIALECT_NOTE = 'This check reads only Postgres SQL, and sql.dialect names another dialect.';
 export const KEYWORD_MESSAGES = {
     bracket: 'Write one space between this keyword and its bracket, and none after ARRAY.',
     case: 'Write this keyword in upper case.',

@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { remember } from '#cli/system/cache.ts';
+import { CheckStop } from '#cli/system/errors.ts';
 import { PRIVATE_FILE } from '#cli/config/system.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { formatCount } from '#cli/system/text/messages.ts';
@@ -33,12 +34,7 @@ async function checkCommitlintPushed(session: CheckSession, planned: PlannedChec
             cancelSignal: session.cancelSignal,
         }),
     );
-    if (read.code !== 0)
-        return {
-            ...buildBaseResult(planned, session),
-            status: 'error',
-            note: `Cannot read the pushed commit messages: ${read.stderr.trim()}`,
-        };
+    if (read.code !== 0) throw new CheckStop('error', `Cannot read the pushed commit messages: ${read.stderr.trim()}`);
     const records = read.stdout.split(COMMIT_RECORD_END).slice(0, commits.length);
     const results = await Promise.all(
         records.map(async (record, index): Promise<CheckResult> => {

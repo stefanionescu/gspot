@@ -1,10 +1,10 @@
 import { join } from 'node:path';
 import type ts from 'typescript';
 import { remember } from '#cli/system/cache.ts';
+import { CheckStop } from '#cli/system/errors.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { buildBaseResult } from '#cli/engine/results.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { TypeScriptProject } from '#cli/types/parsers.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
@@ -67,12 +67,7 @@ export async function runTsc(
             required,
         })
     )
-        return {
-            ...buildBaseResult(planned, session),
-            status: 'skipped',
-            cause: 'replaced',
-            note: PARENT_TSCONFIG_SKIP,
-        };
+        throw new CheckStop('skipped', PARENT_TSCONFIG_SKIP, { skipCause: 'replaced' });
     const command: string[] = [];
     if (project !== undefined && (project.config.projectReferences ?? []).length > 0) {
         command.push(...TSC_BUILD_COMMAND, project.path);

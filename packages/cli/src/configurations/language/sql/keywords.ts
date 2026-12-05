@@ -1,3 +1,4 @@
+import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
@@ -23,6 +24,7 @@ import {
     BUILT_IN_TYPES,
     KEYWORD_MESSAGES,
     PLPGSQL_KEYWORDS,
+    KEYWORD_DIALECT_NOTE,
 } from '#cli/config/configurations/sql.ts';
 
 function buildEdit(rule: keyof typeof KEYWORD_RULES, start: number, written: string, form: string): LayoutEdit[] {
@@ -98,7 +100,8 @@ async function listFileEdits(text: string, cache: RunCache): Promise<LayoutEdit[
 
 async function checkKeywords(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
     // The check reads the Postgres dialects, whose parser it uses.
-    if (!POSTGRES_PARSER_DIALECTS.has(getTable(planned.scope.settings, 'sql').dialect)) return [];
+    if (!POSTGRES_PARSER_DIALECTS.has(getTable(planned.scope.settings, 'sql').dialect))
+        throw new CheckStop('skipped', KEYWORD_DIALECT_NOTE);
     const findings = await Promise.all(
         planned.files.map(async ({ path }) => {
             const text = readText(session.cache, path);
@@ -121,6 +124,7 @@ have written it. An edit changes the case of a keyword or a name, or the space b
 Postgres reads.
 */
 async function fixKeywords(session: CheckSession, planned: PlannedCheck): Promise<string[]> {
+    // runBuiltInFix rethrows a CheckStop and ends gspot check --fix, so the fix returns no file in another dialect.
     if (!POSTGRES_PARSER_DIALECTS.has(getTable(planned.scope.settings, 'sql').dialect)) return [];
     const files = openFiles(session.root);
     const changed = await Promise.all(
