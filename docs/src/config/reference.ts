@@ -1,11 +1,11 @@
 import { SITE_TITLE } from '#docs/config/site.ts';
 import type { CheckNeed } from '#docs/types/reference.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
-import { DOCS_PATHS, CLI_REFERENCE, formatNameList } from '@gspothq/cli/reference';
+import { DOCS_PATHS, DOCS_ROUTES, CLI_REFERENCE, formatNameList } from '@gspothq/cli/reference';
 
 // check pages
-export const CHECKS_OPENING = `The [stage](${DOCS_PATHS.stage}) says when a check runs, and the [level](${
-    DOCS_PATHS.levels
+export const CHECKS_OPENING = `The [stage](${DOCS_ROUTES.stage}) says when a check runs, and the [level](${
+    DOCS_ROUTES.levels
 }) says which setting of \`level\` turns it on. \`gspot explain <check>\` shows its state in your repository.\n`;
 export const CHECK_FIX_MESSAGE = '`gspot check --fix` fixes what it can.';
 export const CHECK_NEEDS_LABELS = {
@@ -43,7 +43,7 @@ export const CI_BASE_ROWS = [
 ];
 
 // command pages
-export const COMMANDS_OPENING = `gspot reads the \`gspot.toml\` at the top of the Git repository, so you can run it from any folder. Start each command the way [your repository installs gspot](/start/install/#add-gspot), such as \`bun x --no-install gspot\` or \`mise exec -- gspot\`.\n\n`;
+export const COMMANDS_OPENING = `gspot reads the \`gspot.toml\` at the top of the Git repository, so you can run it from any folder. Start each command the way [your repository installs gspot](${DOCS_ROUTES.install}#add-gspot), such as \`bun x --no-install gspot\` or \`mise exec -- gspot\`.\n\n`;
 export const DEFINITION_HEADING = 'What it is';
 export const ENVIRONMENT_VARIABLES: ReadonlyArray<[name: string, meaning: string]> = [
     [
@@ -168,14 +168,12 @@ export const OPTION_FLAG = /(?<![\w-])--(?:[a-z][a-z-]*)?(?![\w-])/gu;
 export const SECTION_HEADING = /^## /mu;
 
 // reference paths
-export const REFERENCE_PATH = new URL(DOCS_PATHS.reference).pathname;
 export const REFERENCE_FOLDERS = Object.fromEntries(
-    ['commands', 'settings', 'configurations', 'checks', 'eslintPlugin'].map((name) => [
+    (['commands', 'settings', 'configurations', 'checks', 'eslintPlugin'] as const).map((name) => [
         name,
-        new URL(DOCS_PATHS[name as keyof typeof DOCS_PATHS]).pathname.slice(REFERENCE_PATH.length, -1),
+        DOCS_ROUTES[name].slice(DOCS_ROUTES.reference.length, -1),
     ]),
 ) as Record<'commands' | 'settings' | 'configurations' | 'checks' | 'eslintPlugin', string>;
-export const PLUGIN_PATH = `${REFERENCE_PATH}${REFERENCE_FOLDERS.eslintPlugin}/`;
 
 // schema text
 export const SCHEMA_TYPE_LABELS: Readonly<Record<string, string>> = {
@@ -192,28 +190,26 @@ export const SENTENCE_END = /[.\n]$/u;
 
 // settings pages
 export const ANGLE_BRACKETS = /[<>]/gu;
-export const BANNED_NAME_MESSAGE =
-    'See [Accept a banned name](/configure/gspot-toml/#accept-a-banned-name) for an exact-name exception.\n\n';
+export const BANNED_NAME_MESSAGE = `See [Accept a banned name](${DOCS_ROUTES.changeSettings}#accept-a-banned-name) for an exact-name exception.\n\n`;
 export const CATEGORY_PLACEHOLDER = '<category>';
 export const LANGUAGE_PLACEHOLDER = '<language>';
 export const LISTED_VALUES_LIMIT = 12;
-export const MONOREPOS_SCOPE_MESSAGE = 'See [Monorepos](/configure/monorepos/) for how a scope inherits settings.\n\n';
+export const MONOREPOS_SCOPE_MESSAGE = `See [Monorepos](${DOCS_ROUTES.monorepos}) for how a scope inherits settings.\n\n`;
 export const REASONED_VALUE_LABEL = '`{ value = …, reason = "…" }`';
 export const TOP_LEVEL_ANCHOR = 'top-level-settings';
 export const TOP_LEVEL_HEADING = 'Top-level settings';
 
 // setup text
 export const CURL_COMMAND = 'curl -fsSL';
-export const LLMS_URL = `${cliPackage.homepage}/llms.txt`;
-export const LLMS_COMMAND = `${CURL_COMMAND} ${LLMS_URL}`;
+export const LLMS_COMMAND = `${CURL_COMMAND} ${DOCS_PATHS.llms}`;
 export const AGENT_PROMPT = `Set up gspot in my repository. Run ${LLMS_COMMAND} and follow its steps.`;
 const DOCUMENTATION = `## Documentation
 
-- [Troubleshooting](${cliPackage.homepage}/use/troubleshooting/)
+- [Troubleshooting](${DOCS_PATHS.troubleshooting})
 - [Commands](${DOCS_PATHS.commands})
 - [gspot.toml settings](${DOCS_PATHS.settings})
 - [JSON output](${DOCS_PATHS.jsonOutput})
-- [Uninstall](${cliPackage.homepage}/start/install/#uninstall)`;
+- [Uninstall](${DOCS_PATHS.install}#uninstall)`;
 const EVALUATION_HEADING = 'Try gspot';
 const SCAN_COMMAND = `npx --yes ${cliPackage.name}@${cliPackage.version} scan`;
 const EVALUATION = `## ${EVALUATION_HEADING}

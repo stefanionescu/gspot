@@ -110,8 +110,7 @@ export const BACKGROUND_COLOR = '#0b1020';
 export const SITE_TITLE = 'gspot';
 
 // site links
-export const DOCS_PATH = '/start/quickstart/';
-export const REPOSITORY_URL = 'https://github.com/stefanionescu/gspot';
+export const REPOSITORY_URL = cliPackage.repository.url.replace(/^git\+/u, '').replace(/\.git$/u, '');
 export const EDIT_URL = `${REPOSITORY_URL}/edit/main/docs/`;
 export const NPM_URL = `https://www.npmjs.com/package/${cliPackage.name}`;
 export const RELEASES_URL = `${REPOSITORY_URL}/releases`;

@@ -1,8 +1,8 @@
 ---
 import hero from '#docs/assets/hero.avif';
-import { DOCS_PATH } from '#docs/config/site.ts';
 import { HOME_TITLE } from '#docs/config/home.ts';
 import heroSmall from '#docs/assets/hero-384.avif';
+import { DOCS_ROUTES } from '@gspothq/cli/reference';
 import cliPackage from '#cli-package' with { type: 'json' };
 import Setup from '#docs/components/home/setup/Setup.astro';
 ---
@@ -12,7 +12,7 @@ import Setup from '#docs/components/home/setup/Setup.astro';
         <h1 id="_top">{HOME_TITLE}</h1>
         <p class="lead">{cliPackage.description}</p>
         <Setup />
-        <a class="hero-docs" href={DOCS_PATH}>
+        <a class="hero-docs" href={DOCS_ROUTES.quickstart}>
             Read the docs
         </a>
     </div>

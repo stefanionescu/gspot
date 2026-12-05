@@ -4,10 +4,10 @@ title: Upgrade
 
 import { Tabs, TabItem, Code } from '@astrojs/starlight/components';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
+import { RELEASES_URL } from '#docs/config/site.ts';
 
-Commit your work first, so that you can go back. Read the notes of each release on the
-[releases page](https://github.com/stefanionescu/gspot/releases), then take a version from it and put it in place of
-`<version>`:
+Commit your work first, so that you can go back. Read the notes of each release on
+the <a href={RELEASES_URL}>releases page</a>, then take a version from it and put it in place of `<version>`:
 
 <Tabs syncKey="package-manager">
     {CLI_REFERENCE.setup.map(({ label, start, add }) => (

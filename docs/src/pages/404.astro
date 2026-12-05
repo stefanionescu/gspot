@@ -1,7 +1,7 @@
 ---
 import hero from '#docs/assets/hero.avif';
-import { DOCS_PATH } from '#docs/config/site.ts';
 import heroSmall from '#docs/assets/hero-384.avif';
+import { DOCS_ROUTES } from '@gspothq/cli/reference';
 import cliPackage from '#cli-package' with { type: 'json' };
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 
@@ -39,7 +39,7 @@ const url = `${cliPackage.homepage}/404`;
                 <span>4</span>
             </p>
             <h1 id="_top">Page not found</h1>
-            <a class="not-found-action" href={DOCS_PATH}>Go to the docs</a>
+            <a class="not-found-action" href={DOCS_ROUTES.quickstart}>Go to the docs</a>
         </div>
     </section>
 </StarlightPage>

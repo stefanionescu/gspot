@@ -6,6 +6,7 @@ import { matchFields } from '#tests/setup/matchers.ts';
 import type { GspotError } from '#cli/system/errors.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { MISE_PLATFORMS } from '#cli/config/tools/mise.ts';
+import cliPackage from '#cli-package' with { type: 'json' };
 import { listDistinctTools } from '#cli/manifests/tools.ts';
 import type { KeyPath, TomlBlock } from '#cli/types/parsers.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
@@ -13,10 +14,16 @@ import { buildConfiguration } from '#tests/setup/cli/manifests.ts';
 import { manifestSchema } from '#cli/schemas/manifests/manifest.ts';
 import type { Tool, ManifestSource } from '#cli/types/manifests.ts';
 import { listAssets, readAssetText } from '#cli/system/package/assets.ts';
-import { MANIFEST_FILE, CONFIGURATIONS_FOLDER } from '#cli/config/manifests.ts';
 import { readConfigurations, parseConfigurations } from '#cli/manifests/read.ts';
 import { isTomlKind, parseTomlDocument } from '#cli/parsers/formats/toml/syntax.ts';
-import { CONFIGURATION_TABLE, EXAMPLE_MANIFEST_FOLDER, MANIFEST_INVARIANT_CASES } from '#tests/config/manifests.ts';
+import { DOCS_ROUTES, MANIFEST_FILE, CONFIGURATIONS_FOLDER } from '#cli/config/manifests.ts';
+
+import {
+    ABSOLUTE_URL,
+    CONFIGURATION_TABLE,
+    EXAMPLE_MANIFEST_FOLDER,
+    MANIFEST_INVARIANT_CASES,
+} from '#tests/config/manifests.ts';
 
 function listShippedManifests(): ManifestSource[] {
     return listAssets(`${CONFIGURATIONS_FOLDER}/`)
@@ -161,6 +168,17 @@ test('no field of a shipped manifest holds the value that the reader falls back 
             .map(({ path }) => `${manifest.folder} ${path.join('.')}`);
     });
     expect(repeatedDefaults).toStrictEqual([]);
+});
+
+test('each docs site URL in a shipped manifest names a route of the docs route table', () => {
+    const routes: ReadonlySet<string> = new Set(Object.values(DOCS_ROUTES));
+    const siteRoutes = listShippedManifests().flatMap(({ text }) =>
+        (text.match(ABSOLUTE_URL) ?? [])
+            .filter((url) => url.startsWith(`${cliPackage.homepage}/`))
+            .map((url) => url.slice(cliPackage.homepage.length)),
+    );
+    expect(siteRoutes).not.toStrictEqual([]);
+    expect(siteRoutes.filter((route) => !routes.has(route))).toStrictEqual([]);
 });
 
 test('each mise pin has a checksum for every platform of the systems that its tool builds on', () => {

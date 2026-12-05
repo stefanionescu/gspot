@@ -1,7 +1,8 @@
 ---
 import mark from '#docs/assets/mark.webp';
+import { RELEASES_URL } from '#docs/config/site.ts';
+import { DOCS_ROUTES } from '@gspothq/cli/reference';
 import cliPackage from '#cli-package' with { type: 'json' };
-import { DOCS_PATH, RELEASES_URL } from '#docs/config/site.ts';
 ---
 
 <div class="brand-navigation">
@@ -13,7 +14,7 @@ import { DOCS_PATH, RELEASES_URL } from '#docs/config/site.ts';
         v{cliPackage.version}
     </a>
     {Astro.url.pathname !== '/' && (
-        <a href={DOCS_PATH} aria-current="location">
+        <a href={DOCS_ROUTES.quickstart} aria-current="location">
             Docs
         </a>
     )}

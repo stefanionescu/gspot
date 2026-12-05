@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
 import type { ReferencePage } from '#docs/types/pages.ts';
 import type { Suppression } from '#docs/types/reference.ts';
-import { DOCS_PATHS, CLI_REFERENCE, formatNameList, type CliReference } from '@gspothq/cli/reference';
+import { DOCS_ROUTES, CLI_REFERENCE, formatNameList, type CliReference } from '@gspothq/cli/reference';
 
 import {
     formatText,
@@ -42,8 +42,8 @@ function formatCheckRun(reference: CliReference['checks'][number]): string {
     const run = [
         check.stage === 'manual'
             ? `Runs only when \`gspot check --only ${check.id}\` names it`
-            : `Runs at the \`${check.stage}\` [stage](${DOCS_PATHS.stage})`,
-        check.level === 'basic' ? '' : `only at the \`${check.level}\` [level](${DOCS_PATHS.levels})`,
+            : `Runs at the \`${check.stage}\` [stage](${DOCS_ROUTES.stage})`,
+        check.level === 'basic' ? '' : `only at the \`${check.level}\` [level](${DOCS_ROUTES.levels})`,
         CHECK_RUN_LABELS[check.runs],
         program === undefined || check.id.includes(program) ? '' : `with ${program}`,
         systems === undefined ? '' : `on ${formatNameList(systems)}`,

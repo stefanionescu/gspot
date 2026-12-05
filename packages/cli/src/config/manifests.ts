@@ -20,21 +20,29 @@ export const DETECTION_LABELS = {
 } as const;
 
 // docs links
-const REFERENCE_URL = `${cliPackage.homepage}/reference/`;
-const SCHEMA_FILE = 'gspot.schema.json';
-export const DOCS_PATHS = {
-    reference: REFERENCE_URL,
-    commands: `${REFERENCE_URL}commands/`,
-    settings: `${REFERENCE_URL}gspot-toml/`,
-    jsonOutput: `${REFERENCE_URL}json-output/`,
-    configurations: `${REFERENCE_URL}configurations/`,
-    checks: `${REFERENCE_URL}checks/`,
-    eslintPlugin: `${REFERENCE_URL}eslint-plugin/`,
-    stage: `${cliPackage.homepage}/start/concepts/#stages`,
-    levels: `${cliPackage.homepage}/start/concepts/#levels`,
-    ci: `${cliPackage.homepage}/use/ci/`,
-    schema: `${cliPackage.homepage}/${SCHEMA_FILE}`,
+export const DOCS_ROUTES = {
+    quickstart: '/start/quickstart/',
+    install: '/start/install/',
+    stage: '/start/concepts/#stages',
+    levels: '/start/concepts/#levels',
+    ci: '/use/ci/',
+    editors: '/use/editors/',
+    troubleshooting: '/use/troubleshooting/',
+    changeSettings: '/configure/gspot-toml/',
+    monorepos: '/configure/monorepos/',
+    reference: '/reference/',
+    commands: '/reference/commands/',
+    settings: '/reference/gspot-toml/',
+    jsonOutput: '/reference/json-output/',
+    configurations: '/reference/configurations/',
+    checks: '/reference/checks/',
+    eslintPlugin: '/reference/eslint-plugin/',
+    schema: '/gspot.schema.json',
+    llms: '/llms.txt',
 } as const;
+export const DOCS_PATHS = Object.fromEntries(
+    Object.entries(DOCS_ROUTES).map(([name, route]) => [name, `${cliPackage.homepage}${route}`]),
+) as Readonly<Record<keyof typeof DOCS_ROUTES, string>>;
 
 // gspot command lines
 export const GSPOT_ADD = 'gspot add';

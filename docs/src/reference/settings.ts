@@ -1,15 +1,13 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { ReferencePage } from '#docs/types/pages.ts';
-import { DOCS_PATHS, CLI_REFERENCE, SETTING_NAME_PLACEHOLDER } from '@gspothq/cli/reference';
+import { DOCS_ROUTES, CLI_REFERENCE, SETTING_NAME_PLACEHOLDER } from '@gspothq/cli/reference';
 import type { SettingVariant, SettingReference, AcceptedSettingValues } from '#docs/types/reference.ts';
 import { formatText, formatTable, formatSection, buildReferencePage } from '#docs/reference/markdown.ts';
 
 import {
     SENTENCE_END,
     ANGLE_BRACKETS,
-    REFERENCE_PATH,
     TOP_LEVEL_ANCHOR,
-    REFERENCE_FOLDERS,
     TOP_LEVEL_HEADING,
     SCHEMA_TYPE_LABELS,
     BANNED_NAME_MESSAGE,
@@ -200,7 +198,7 @@ function getSettingHeading(key: string): { key: string; kind: SettingReference['
 export function formatSettingLink(key: string): string {
     const heading = getSettingHeading(key);
     const anchor = buildSettingAnchor(heading.key, heading.kind);
-    return `[\`${key}\`](${REFERENCE_PATH}${REFERENCE_FOLDERS.settings}/#${anchor})`;
+    return `[\`${key}\`](${DOCS_ROUTES.settings}#${anchor})`;
 }
 
 export function buildSettingsPage(): ReferencePage {
@@ -214,7 +212,7 @@ export function buildSettingsPage(): ReferencePage {
     const page = buildReferencePage(
         'gspot.toml settings',
         undefined,
-        `[gspot.toml](/configure/gspot-toml/) says how to change these settings, and the [JSON Schema](${DOCS_PATHS.schema}) gives your editor the same keys.\n${formatSection(
+        `[gspot.toml](${DOCS_ROUTES.changeSettings}) says how to change these settings, and the [JSON Schema](${DOCS_ROUTES.schema}) gives your editor the same keys.\n${formatSection(
             TOP_LEVEL_HEADING,
             formatSettingKeys(topLevelKeys, TABLE_HEADING_LEVEL + 1),
             TABLE_HEADING_LEVEL,

@@ -1,23 +1,16 @@
 import { z } from 'astro/zod';
 import { defineCollection } from 'astro:content';
 import { docsSchema } from '@astrojs/starlight/schema';
-import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import { docsLoader } from '@astrojs/starlight/loaders';
 import type { Loader, LoaderContext } from 'astro/loaders';
 import { buildCommandPage } from '#docs/reference/commands.ts';
 import { buildSettingsPage } from '#docs/reference/settings.ts';
+import { DOCS_ROUTES, CLI_REFERENCE } from '@gspothq/cli/reference';
 import { buildPluginPages } from '#docs/reference/eslint-plugin.ts';
 import { buildConfigurationPages } from '#docs/reference/configurations.ts';
 import { buildCheckIndex, formatCheckTable } from '#docs/reference/checks.ts';
 import type { ReferencePage, ConfigurationGuide } from '#docs/types/pages.ts';
-
-import {
-    PAGES_FOLDER,
-    REFERENCE_PATH,
-    DOCS_SOURCE_NAME,
-    REFERENCE_FOLDERS,
-    REFERENCE_IDS_KEY,
-} from '#docs/config/reference.ts';
+import { PAGES_FOLDER, DOCS_SOURCE_NAME, REFERENCE_FOLDERS, REFERENCE_IDS_KEY } from '#docs/config/reference.ts';
 
 const configurationNameSchema = z.enum(CLI_REFERENCE.configurations.map(({ name }) => name));
 
@@ -58,7 +51,7 @@ function buildDocsSource(): Loader {
                 [`${REFERENCE_FOLDERS.checks}/index`, buildCheckIndex()],
             ]);
             for (const [path, page] of pages) {
-                const id = `${REFERENCE_PATH.slice(1)}${path}`;
+                const id = `${DOCS_ROUTES.reference.slice(1)}${path}`;
                 const { body } = page;
                 const metadata = await context.parseData({
                     id,

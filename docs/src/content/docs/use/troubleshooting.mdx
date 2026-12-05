@@ -4,11 +4,12 @@ title: Troubleshooting
 
 import { Code } from '@astrojs/starlight/components';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
+import cliPackage from '#cli-package';
 
 Start with `gspot doctor`, which lists missing tools, problems with the Git hooks, and a gspot version other than the
 one that your repository pins. `gspot check --only gspot/generated-files --verbose` lists each generated file that does
-not match `gspot.toml`, with its diff. When you [report a problem](https://github.com/stefanionescu/gspot/issues),
-include the output, the check ID, and a command that shows the problem, and leave out credentials.
+not match `gspot.toml`, with its diff. When you <a href={cliPackage.bugs.url}>report a problem</a>, include the
+output, the check ID, and a command that shows the problem, and leave out credentials.
 
 ## A command reports an error in `gspot.toml`
 

@@ -68,7 +68,6 @@ it.
 
 ## Validate `gspot.toml`
 
-SchemaStore lists the [JSON Schema of `gspot.toml`](https://generativespotting.com/gspot.schema.json) for the newest
-gspot version, so an editor that reads SchemaStore checks `gspot.toml` as you type. That schema can be one release ahead
-of or behind the gspot version that you pin, and on every run, gspot itself checks `gspot.toml` against the version that
-your repository pins.
+SchemaStore lists the [JSON Schema of `gspot.toml`](/gspot.schema.json) for the newest gspot version, so an editor that
+reads SchemaStore checks `gspot.toml` as you type. That schema can be one release ahead of or behind the gspot version
+that you pin, and on every run, gspot itself checks `gspot.toml` against the version that your repository pins.

@@ -1,3 +1,4 @@
+export const ABSOLUTE_URL = /https?:\/\/[^\s"'<>)\]]+/gu;
 export const CONFIGURATION_TABLE = `
 [configuration]
 title = "Local"
