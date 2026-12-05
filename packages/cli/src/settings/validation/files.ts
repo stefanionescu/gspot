@@ -6,9 +6,9 @@ import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { stripTrailingSlashes } from '#cli/system/paths.ts';
 import { FIRST_READ } from '#cli/config/settings/validation.ts';
 import { listSettingsTables } from '#cli/settings/values/written.ts';
-import type { Settings, SettingsError } from '#cli/types/settings.ts';
 import { listRuleFiles, readConfigurations } from '#cli/manifests/read.ts';
 import { formatCodeList, formatSimilarNames } from '#cli/system/text/messages.ts';
+import type { Settings, SettingsError, SettingsTable } from '#cli/types/settings.ts';
 import { joinScopeSelector, isRuleFileExcluded } from '#cli/settings/values/paths.ts';
 
 function readPathStats(files: Files, path: string): ReturnType<Files['findStats']> | Error {
@@ -19,6 +19,15 @@ function readPathStats(files: Files, path: string): ReturnType<Files['findStats'
         if (!(error instanceof Error)) throw error;
         return error;
     }
+}
+
+function listPluginRecords(table: SettingsTable, path: KeyPath) {
+    return (['eslint', 'stylelint'] as const).flatMap((tool) =>
+        (table.tools?.[tool]?.plugins ?? []).map((plugin, index) => ({
+            plugin,
+            location: [...path, 'tools', tool, 'plugins', index],
+        })),
+    );
 }
 
 export function validateScopePaths(root: string, settings: Settings): SettingsError[] {
@@ -46,12 +55,8 @@ export function validateRuleFilePaths(root: string, settings: Settings): Setting
     return listSettingsTables(settings).flatMap(({ table, scopePath, path }) => {
         const ruleFiles = table.security?.semgrep_rules;
         const paths = [
-            ...(['eslint', 'stylelint'] as const).flatMap((tool) =>
-                (table.tools?.[tool]?.plugins ?? []).flatMap(({ path: value }, index) =>
-                    value === undefined
-                        ? []
-                        : [{ value, key: 'path', path: [...path, 'tools', tool, 'plugins', index, 'path'] }],
-                ),
+            ...listPluginRecords(table, path).flatMap(({ plugin: { path: value }, location }) =>
+                value === undefined ? [] : [{ value, key: 'path', path: [...location, 'path'] }],
             ),
             ...(ruleFiles ?? []).map((value, index) => ({
                 value,
@@ -85,12 +90,8 @@ The tool project installs one version of each package.
 */
 export function validatePluginVersions(settings: Settings): SettingsError[] {
     const records = listSettingsTables(settings).flatMap(({ table, path }) =>
-        (['eslint', 'stylelint'] as const).flatMap((tool) =>
-            (table.tools?.[tool]?.plugins ?? []).flatMap(({ package: name, version }, index) =>
-                name === undefined
-                    ? []
-                    : [{ name, version, path: [...path, 'tools', tool, 'plugins', index, 'version'] }],
-            ),
+        listPluginRecords(table, path).flatMap(({ plugin: { package: name, version }, location }) =>
+            name === undefined ? [] : [{ name, version, path: [...location, 'version'] }],
         ),
     );
     const firstVersions = new Map(records.toReversed().map(({ name, version }) => [name, version]));

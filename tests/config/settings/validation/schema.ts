@@ -1,5 +1,18 @@
 import { SCOPE_PATH_MESSAGES } from '#cli/config/settings/file.ts';
 
+// plugin version validation
+export const PLUGIN_VERSION_ERROR =
+    'gspot.toml:8: scope.0.tools.stylelint.plugins.0.version: The plugin records name stylelint-acme at two versions. Use one version.';
+export const PLUGIN_VERSION_SETTINGS = `configurations = ["css"]
+
+[tools]
+stylelint = { plugins = [{ package = "stylelint-acme", rules = {}, version = "1.0.0" }] }
+
+[[scope]]
+path = "app"
+tools = { stylelint = { plugins = [{ package = "stylelint-acme", rules = {}, version = "2.0.0" }] } }
+`;
+
 // rule file validation
 export const RULE_FILE_ERRORS = [
     'gspot.toml:4: tools.eslint.plugins.0.path: missing-root.mjs',

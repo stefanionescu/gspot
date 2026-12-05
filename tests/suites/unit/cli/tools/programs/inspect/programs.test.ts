@@ -194,6 +194,7 @@ test('a missing managed program names mise being absent from PATH instead of cla
     await using sandbox = await testdir();
     using _lookup = fakeExecutableLookup(null);
     const tool = buildProgramPin('scanner', '0.0.0-test');
+    tool.installers.mise = { name: 'scanner', version: '0.0.0-test', checksums: {} };
     const search = buildToolSearch(sandbox.path);
     const inspection = await inspectTool(search, tool);
     expect(inspection.state).toBe('missing');

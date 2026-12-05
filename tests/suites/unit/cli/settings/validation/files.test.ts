@@ -11,16 +11,13 @@ import { FIRST_READ } from '#cli/config/settings/validation.ts';
 import { getRuleFilePath } from '#tests/setup/cli/generated-files.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { buildSandboxSettings, validateSettingsText } from '#tests/setup/cli/settings.ts';
-import { RULE_FILE_ERRORS, RULE_FILE_SETTINGS } from '#tests/config/settings/validation/schema.ts';
 
-function buildPluginSettings(scopeVersion: string): string {
-    const plugin = { package: 'stylelint-acme', rules: {} };
-    return stringify({
-        configurations: ['css'],
-        tools: { stylelint: { plugins: [{ ...plugin, version: '1.0.0' }] } },
-        scope: [{ path: 'app', tools: { stylelint: { plugins: [{ ...plugin, version: scopeVersion }] } } }],
-    });
-}
+import {
+    RULE_FILE_ERRORS,
+    RULE_FILE_SETTINGS,
+    PLUGIN_VERSION_ERROR,
+    PLUGIN_VERSION_SETTINGS,
+} from '#tests/config/settings/validation/schema.ts';
 
 test('rule_files.exclude accepts a rule file path', () => {
     const exclude = [getRuleFilePath('agents', 'ACCESSIBILITY.md')];
@@ -122,8 +119,6 @@ test('a rule file path that names a folder is refused', async () => {
 });
 
 test('a plugin package at two versions is refused at its later record, and at one version passes', () => {
-    expect(validateSettingsText(buildPluginSettings('2.0.0'))).toStrictEqual([
-        'gspot.toml:8: scope.0.tools.stylelint.plugins.0.version: The plugin records name stylelint-acme at two versions. Use one version.',
-    ]);
-    expect(validateSettingsText(buildPluginSettings('1.0.0'))).toStrictEqual([]);
+    expect(validateSettingsText(PLUGIN_VERSION_SETTINGS)).toStrictEqual([PLUGIN_VERSION_ERROR]);
+    expect(validateSettingsText(PLUGIN_VERSION_SETTINGS.replace('2.0.0', '1.0.0'))).toStrictEqual([]);
 });
