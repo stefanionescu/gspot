@@ -42,5 +42,6 @@ export const TABLE_PROPERTY_FLAGS = { enumerable: true, writable: true, configur
 export const TOOL_PROJECT_TOML_FORMAT = { inlineTableStart: 1, bracketSpacing: false } as const;
 
 // yaml
+export const YAML_FORMAT = { lineWidth: 0 } as const;
 export const YAML_OPTIONS = { merge: true, logLevel: 'error' } as const;
 export const YAML_POSITION_OPTIONS = { keepSourceTokens: true, prettyErrors: false } as const;

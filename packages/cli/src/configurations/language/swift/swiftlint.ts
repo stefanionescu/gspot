@@ -1,3 +1,4 @@
+import { YAML_FORMAT } from '#cli/config/parsers/formats.ts';
 import { getLimit, getTable, selectFormat } from '#cli/settings/tables.ts';
 import { Document, type Node, type Scalar, type YAMLMap, type YAMLSeq } from 'yaml';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
@@ -67,7 +68,7 @@ function buildSwiftlintFile(planned: PlannedConfig): string {
     }
     const firstLevelOff = (document.get('disabled_rules') as YAMLSeq<Node>).items[always.length];
     if (firstLevelOff !== undefined) firstLevelOff.commentBefore = SWIFTLINT_LEVEL_NOTE;
-    return document.toString({ lineWidth: 0 }).trimEnd();
+    return document.toString(YAML_FORMAT).trimEnd();
 }
 
 export const SWIFTLINT_CONFIG_BUILDERS: Readonly<Record<string, ConfigBuilder>> = {

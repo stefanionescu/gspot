@@ -6,6 +6,7 @@ import { joinScope } from '#cli/repository/scopes.ts';
 import { CI_NODE } from '#cli/config/tools/installers.ts';
 import { findEnclosingFolder } from '#cli/system/paths.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
+import { YAML_FORMAT } from '#cli/config/parsers/formats.ts';
 import { readMisePin } from '#cli/repository/projects/pin.ts';
 import { STRICT_MODE } from '#cli/config/configurations/bash.ts';
 import { formatHeader } from '#cli/generation/builders/header.ts';
@@ -158,7 +159,7 @@ function formatGithubWorkflow(jobs: Record<string, unknown>): string {
         { aliasDuplicateObjects: false },
     );
     spaceWorkflowGroups(workflow);
-    return workflow.toString({ lineWidth: 0 });
+    return workflow.toString(YAML_FORMAT);
 }
 
 /**
@@ -186,7 +187,7 @@ function formatGitlabJob({ tools, install, checks, stage, cache }: GitlabJob): s
         rules: GITLAB_RULES,
         script,
     };
-    return stringify({ gspot: job }, { lineWidth: 0 });
+    return stringify({ gspot: job }, YAML_FORMAT);
 }
 
 function readProjectPackageManager(
