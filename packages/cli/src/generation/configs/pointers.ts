@@ -2,7 +2,6 @@ import { posix } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { getRequired } from '#cli/system/tables.ts';
 import { openFiles } from '#cli/system/files/open.ts';
-import type { Config } from '#cli/types/manifests.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { listCheckTools } from '#cli/engine/plan/tools.ts';
@@ -12,17 +11,16 @@ import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { formatHeader } from '#cli/generation/builders/header.ts';
 import type { Session, GeneratedFile } from '#cli/types/tools.ts';
-import type { ConfigTargets } from '#cli/types/engine/tool-runs.ts';
 import { selectScopeChecks } from '#cli/generation/configs/owned.ts';
+import type { Config, ConfigTargets } from '#cli/types/manifests.ts';
 import { listCoveredFiles } from '#cli/repository/files/selection.ts';
-import { getConfigTarget } from '#cli/engine/run/tool-runs/configs.ts';
 import { escapeGlob, buildPathMatcher } from '#cli/system/patterns.ts';
 import type { ConfigOwner } from '#cli/types/configurations/shared.ts';
-import { listPointerPatterns } from '#cli/repository/files/classify.ts';
 import type { OwnedConfig, PlannedPointerField } from '#cli/types/generation.ts';
+import { getPointerPath, getConfigTarget, listPointerPatterns } from '#cli/manifests/configs.ts';
 import { extractParentFolder, buildModuleSpecifier, listEnclosingFolders } from '#cli/system/paths.ts';
+import { isInScope, listOwnFiles, listNestedScopes, isOutsideChildScopes } from '#cli/repository/scopes.ts';
 import { TARGET_PLACEHOLDER, OVERRIDES_PLACEHOLDER, TARGET_MODULE_PLACEHOLDER } from '#cli/config/generation/files.ts';
-import { isInScope, joinScope, listOwnFiles, listNestedScopes, isOutsideChildScopes } from '#cli/repository/scopes.ts';
 
 function fillTarget(body: string, pointerPath: string, targetPath: string): string {
     const target = buildModuleSpecifier(pointerPath, targetPath);
@@ -48,9 +46,9 @@ function buildPointerLocation(
     const pointerScopePath = file.per_scope ? scopePath : '';
     const children = file.per_scope ? listNestedScopes(scopePaths, pointerScopePath) : [];
     const pointerPath =
-        file.pointer === undefined || (pointerScopePath !== '' && file.pointer.overrides === true)
+        pointerScopePath !== '' && file.pointer?.overrides === true
             ? target
-            : joinScope(pointerScopePath, file.pointer.path);
+            : (getPointerPath(file, scopePath, '') ?? target);
     return { scopePath: pointerScopePath, children, target: pointerPath };
 }
 

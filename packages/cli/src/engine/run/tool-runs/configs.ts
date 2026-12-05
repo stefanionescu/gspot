@@ -3,11 +3,10 @@ import { joinScope } from '#cli/repository/scopes.ts';
 import type { Config } from '#cli/types/manifests.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { extractConfigName } from '#cli/manifests/checks.ts';
 import type { CheckSession } from '#cli/types/engine/run.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import type { ConfigTargets } from '#cli/types/engine/tool-runs.ts';
 import { listGeneratedPaths } from '#cli/repository/files/classify.ts';
+import { getConfigTarget, extractConfigName } from '#cli/manifests/configs.ts';
 import { CONFIG_PLACEHOLDER, POINTER_PLACEHOLDER } from '#cli/config/engine.ts';
 
 function listConfigs(planned: PlannedCheck): Config[] {
@@ -25,12 +24,6 @@ export function selectPointerPath(session: CheckSession, scopePath: string, name
     const path = joinScope(scopePath, name);
     const generated = listGeneratedPaths(session.repository.files);
     return !generated.has(path) && generated.has(name) ? name : path;
-}
-
-export function getConfigTarget(scopePath: string, config: Config, configs: ConfigTargets): string {
-    const failure = configs.failures.get(scopePath)?.get(config.target);
-    if (failure !== undefined) throw failure;
-    return config.per_scope ? (configs.targets.get(scopePath)?.get(config.target) ?? config.target) : config.target;
 }
 
 export function getConfigPath(session: CheckSession, planned: PlannedCheck, name: string): string {

@@ -5,8 +5,9 @@ import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { tagFile } from '#cli/repository/files/tags.ts';
 import { extractExtension } from '#cli/system/paths.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
+import type { Configuration } from '#cli/types/manifests.ts';
+import { listPointerPatterns } from '#cli/manifests/configs.ts';
 import { stripBlock } from '#cli/parsers/formats/managed-blocks.ts';
-import type { Config, Configuration } from '#cli/types/manifests.ts';
 import { MARKERS, GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
 import { isGspotPath, hasGeneratedHeader } from '#cli/repository/files/ownership.ts';
 
@@ -105,18 +106,6 @@ function classifyKind(
     )
         return { kind: 'vendored', origin: KIND_ORIGINS.vendoredFolder };
     return classifyManagedDocument(root, listed, prefix);
-}
-
-/**
-List where a config file puts its pointer for the files of a scope. A pointer with overrides serves every scope from
-the root. A pointer with folders gives one pattern for each folder pattern, because files get their kind before gspot
-can list the folders that hold them.
-*/
-export function listPointerPatterns(config: Config, scopePath: string): string[] {
-    const { pointer } = config;
-    if (pointer === undefined) return [];
-    const folder = config.per_scope && pointer.overrides !== true ? scopePath : '';
-    return (pointer.folders ?? ['']).map((pattern) => posix.join(folder, pattern, pointer.path));
 }
 
 export function classifyFile(

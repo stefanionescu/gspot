@@ -1,9 +1,9 @@
 import type { z } from 'zod';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import type { Tool, Check, CheckOutput } from '#cli/types/manifests.ts';
 import type { GeneratedFile, ProcessFailure } from '#cli/types/tools.ts';
 import type { osvPackageSchema, reportedTypoSchema } from '#cli/schemas/engine.ts';
+import type { Tool, Check, CheckOutput, ConfigTargets } from '#cli/types/manifests.ts';
 import type { SpawnResult, SpawnOptions, TemporaryFolder } from '#cli/types/system.ts';
 import type { Finding, CheckResult, CheckSession, CommandLaunch, CheckRunOptions } from '#cli/types/engine/run.ts';
 
@@ -96,10 +96,4 @@ export type OutputCheck = Pick<PlannedCheck, 'check' | 'tool'>;
 
 export type CommandBatch = { files: TrackedFile[]; command: string[] };
 
-export type ConfigGeneration = {
-    files: GeneratedFile[];
-    targets: ReadonlyMap<string, ReadonlyMap<string, string>>;
-    failures: ReadonlyMap<string, ReadonlyMap<string, Error>>;
-};
-
-export type ConfigTargets = Pick<ConfigGeneration, 'targets' | 'failures'>;
+export type ConfigGeneration = ConfigTargets & { files: GeneratedFile[] };

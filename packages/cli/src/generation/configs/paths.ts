@@ -1,20 +1,18 @@
 import type { Session } from '#cli/types/tools.ts';
-import { joinScope } from '#cli/repository/scopes.ts';
-import type { Config } from '#cli/types/manifests.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { listOwnedConfigs } from '#cli/generation/configs/owned.ts';
-import type { ConfigTargets } from '#cli/types/engine/tool-runs.ts';
+import type { Config, ConfigTargets } from '#cli/types/manifests.ts';
 import { GITHUB_WORKFLOW, GITLAB_WORKFLOW } from '#cli/config/generation/builders.ts';
 import { listPointerPaths, isPointerInherited } from '#cli/generation/configs/pointers.ts';
 
 /**
 List the place where gspot writes a config from a source, when that place is outside the gspot folder.
 */
-function listOutsideTargets(scopePath: string, config: Config): string[] {
+function listOutsideTargets(config: Config): string[] {
     if (config.source === undefined || isGspotPath(config.target)) return [];
-    return [config.per_scope ? joinScope(scopePath, config.target) : config.target];
+    return [config.target];
 }
 
 export function listOwnablePaths(session: Session): Set<string> {
@@ -30,7 +28,7 @@ export function listOwnablePaths(session: Session): Set<string> {
             .toArray(),
     );
     const paths = configs.flatMap(({ owner, config }) => [
-        ...listOutsideTargets(owner.scope.path, config),
+        ...listOutsideTargets(config),
         ...listPointerPaths(owner, config),
     ]);
     return new Set([GITHUB_WORKFLOW, GITLAB_WORKFLOW, ...paths]);
@@ -43,7 +41,7 @@ export function listWrittenPaths(session: Session, generated: Pick<ConfigTargets
     const paths = listOwnedConfigs(session).flatMap((owned) => {
         const { config, owner } = owned;
         return [
-            ...listOutsideTargets(owner.scope.path, config),
+            ...listOutsideTargets(config),
             ...(isPointerInherited(owned, generated) ? [] : listPointerPaths(owner, config)),
         ];
     });

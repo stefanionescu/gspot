@@ -27,4 +27,13 @@ help = "Run \`gspot ignore example/sample\`."
 `,
         field: 'check.0.help',
     },
+    {
+        name: 'a root config file written per scope',
+        tables: `[[config_file]]
+per_scope = true
+root = true
+target = "probe.json"
+`,
+        field: 'config_file.0.per_scope',
+    },
 ] as const;

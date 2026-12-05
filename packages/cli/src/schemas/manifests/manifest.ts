@@ -95,6 +95,10 @@ const configSchema = z
         per_scope: z.boolean().default(false),
         references: stringsSchema,
     })
+    .refine((config) => !(config.root && config.per_scope), {
+        error: 'A config_file record sets root or per_scope, not both.',
+        path: ['per_scope'],
+    })
     .transform((config) => {
         if (config.pointer?.folders !== undefined)
             return {

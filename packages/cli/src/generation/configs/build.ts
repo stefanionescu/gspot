@@ -5,12 +5,12 @@ import { GspotError } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import type { Config } from '#cli/types/manifests.ts';
 import { buildRelativePath } from '#cli/system/paths.ts';
+import { getConfigTarget } from '#cli/manifests/configs.ts';
 import { buildAssetPath } from '#cli/system/package/assets.ts';
 import { CONFIG_BUILDERS } from '#cli/configurations/registry.ts';
 import { formatHeader } from '#cli/generation/builders/header.ts';
 import { listOwnedConfigs } from '#cli/generation/configs/owned.ts';
 import { requireTypescript } from '#cli/system/package/typescript.ts';
-import { getConfigTarget } from '#cli/engine/run/tool-runs/configs.ts';
 import type { ConfigGeneration } from '#cli/types/engine/tool-runs.ts';
 import { buildIgnoreSections } from '#cli/generation/configs/ignores.ts';
 import { TS_EXTENSION, CONFIG_SCOPES_FOLDER } from '#cli/config/generation/files.ts';
@@ -73,7 +73,16 @@ function listToolOutputs(ownedFiles: OwnedSourceFile[], generated: ConfigBuildSt
 
 function addToolOutput(target: string, group: BuiltConfig[], index: number, generated: ConfigBuildState): void {
     const [first] = group as [BuiltConfig, ...BuiltConfig[]];
-    const written = index === 0 ? target : buildPerScopeTarget(first.config, first.owner.scope.path);
+    const { config } = first;
+    const written =
+        index === 0
+            ? target
+            : join(
+                  target.slice(0, target.length - config.file.length),
+                  CONFIG_SCOPES_FOLDER,
+                  first.owner.scope.path,
+                  config.file,
+              );
     const { file, companions } = written === target ? first : buildConfigFile(first, written, generated);
     for (const written of [file, ...companions]) generated.files.set(written.path, written);
     for (const { owner } of group) {
@@ -153,12 +162,6 @@ function buildScopeConfigs(session: Session): ConfigGeneration {
         if (state.failures.get(config.owner.scope.path)?.has(config.config.target) !== true)
             addPointerFiles(config, configs, state);
     return { files: state.files.values().toArray(), targets: state.targets, failures: state.failures };
-}
-
-function buildPerScopeTarget(config: Pick<Config, 'target' | 'file' | 'root'>, scopePath: string): string {
-    if (config.root) return join(scopePath, config.target);
-    const folder = config.target.slice(0, config.target.length - config.file.length);
-    return join(folder, CONFIG_SCOPES_FOLDER, scopePath, config.file);
 }
 
 function buildConfigFile(

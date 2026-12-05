@@ -18,6 +18,11 @@ export type ParsedManifest = z.infer<typeof manifestSchema>;
 
 export type Config = ParsedManifest['configs'][number];
 
+export type ConfigTargets = {
+    targets: ReadonlyMap<string, ReadonlyMap<string, string>>;
+    failures: ReadonlyMap<string, ReadonlyMap<string, Error>>;
+};
+
 export type Group = (typeof GROUPS)[number];
 
 export type CheckOutput = z.output<typeof outputSchema>;

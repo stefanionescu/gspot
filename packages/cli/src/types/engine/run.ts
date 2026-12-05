@@ -1,10 +1,10 @@
 import type { z } from 'zod';
 import type { LimitFunction } from 'p-limit';
-import type { Check } from '#cli/types/manifests.ts';
 import type { PathBytes } from '#cli/types/system.ts';
 import type { CHECK_STATUSES } from '#cli/config/engine.ts';
+import type { CommandLine } from '#cli/types/engine/tool-runs.ts';
+import type { Check, ConfigTargets } from '#cli/types/manifests.ts';
 import type { Session, RuleExplanations } from '#cli/types/tools.ts';
-import type { CommandLine, ConfigTargets } from '#cli/types/engine/tool-runs.ts';
 
 import type {
     PlanOptions,
