@@ -1,30 +1,21 @@
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { listDisabledRules } from '#cli/configurations/rule-options.ts';
-import { listProjectDependencyNames } from '#cli/repository/projects/dependencies.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
-
-import {
-    HTML_VALIDATE_RULES,
-    HTML_VALIDATE_EXTENDS,
-    GENERATED_MARKUP_RULES,
-    GENERATED_MARKUP_PACKAGES,
-} from '#cli/config/configurations/html.ts';
+import { HTML_VALIDATE_RULES, HTML_VALIDATE_EXTENDS } from '#cli/config/configurations/html.ts';
 
 /**
-Build html-validate.json: the HTML validation rules for source files or built site pages. A site built with Starlight
-or Expressive Code leaves out the rules that report the markup those packages write, which the user does not write.
+Build html-validate.json from the rules of a configuration. The rules that the scope ignores or its level leaves out
+are off, and so are offRules.
 */
-export function buildHtmlValidateFile(planned: PlannedConfig): string {
-    const configuration = planned.configuration.name;
-    const dependencies = listProjectDependencyNames(planned.session.repository.dependencyFiles, planned.scope.path);
-    const isGeneratedMarkup =
-        configuration === 'site' && dependencies.some((name) => GENERATED_MARKUP_PACKAGES.has(name));
-    const rules: Record<string, unknown> = { ...HTML_VALIDATE_RULES[configuration] };
-    for (const rule of [...listDisabledRules(planned), ...(isGeneratedMarkup ? GENERATED_MARKUP_RULES : [])])
-        rules[rule] = 'off';
-    return JSON.stringify({ extends: HTML_VALIDATE_EXTENDS, rules }, null, JSON_INDENT);
+export function buildHtmlValidateFile(
+    planned: PlannedConfig,
+    rules: Readonly<Record<string, unknown>>,
+    offRules: readonly string[],
+): string {
+    const off = Object.fromEntries([...listDisabledRules(planned), ...offRules].map((rule) => [rule, 'off']));
+    return JSON.stringify({ extends: HTML_VALIDATE_EXTENDS, rules: { ...rules, ...off } }, null, JSON_INDENT);
 }
 
 export const HTML_CONFIG_BUILDERS: Readonly<Record<string, ConfigBuilder>> = {
-    'html/html-validate.json': buildHtmlValidateFile,
+    'html/html-validate.json': (planned) => buildHtmlValidateFile(planned, HTML_VALIDATE_RULES, []),
 };

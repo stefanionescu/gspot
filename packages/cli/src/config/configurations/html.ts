@@ -41,34 +41,13 @@ export const SURROUNDING_QUOTES = /^["']|["']$/gu;
 export const URL_ATTRIBUTES = new Set(['href', 'xlink:href', 'src', 'action', 'formaction', 'data', 'background']);
 
 // generated config
-export const GENERATED_MARKUP_PACKAGES: ReadonlySet<string> = new Set([
-    '@astrojs/starlight',
-    'astro-expressive-code',
-    'expressive-code',
-]);
-export const GENERATED_MARKUP_RULES = [
-    'element-permitted-content',
-    'no-implicit-button-type',
-    'text-content',
-    'unique-landmark',
-] as const;
 export const HTML_VALIDATE_EXTENDS = ['html-validate:recommended'] as const;
-export const HTML_VALIDATE_RULES: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
-    html: {
-        'doctype-style': 'off',
-        'void-style': 'off',
-        'attr-quotes': 'off',
-        'attr-case': 'off',
-        'element-case': 'off',
-        'no-trailing-whitespace': 'off',
-        'require-sri': ['error', { target: 'crossorigin' }],
-    },
-    site: {
-        'no-inline-style': 'off',
-        'no-raw-characters': 'off',
-        'void-style': 'off',
-        'doctype-style': 'off',
-        'no-trailing-whitespace': 'off',
-        'valid-id': ['error', { relaxed: true }],
-    },
+export const HTML_VALIDATE_RULES: Readonly<Record<string, unknown>> = {
+    'doctype-style': 'off',
+    'void-style': 'off',
+    'attr-quotes': 'off',
+    'attr-case': 'off',
+    'element-case': 'off',
+    'no-trailing-whitespace': 'off',
+    'require-sri': ['error', { target: 'crossorigin' }],
 };

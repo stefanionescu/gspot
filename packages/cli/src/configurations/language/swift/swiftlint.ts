@@ -1,8 +1,8 @@
 import { YAML_FORMAT } from '#cli/config/parsers/formats.ts';
+import { splitDisabledRules } from '#cli/configurations/rule-options.ts';
 import { getLimit, getTable, selectFormat } from '#cli/settings/tables.ts';
 import { Document, type Node, type Scalar, type YAMLMap, type YAMLSeq } from 'yaml';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
-import { listDisabledRules, readToolDisabledRules } from '#cli/configurations/rule-options.ts';
 
 import {
     SWIFT_FILES,
@@ -50,15 +50,14 @@ function buildSwiftlintOptions(planned: PlannedConfig, offSet: Set<string>) {
 }
 
 function buildSwiftlintFile(planned: PlannedConfig): string {
-    const { always } = readToolDisabledRules(planned);
-    const off = listDisabledRules(planned);
-    const offSet = new Set(off);
-    const levelOff = off.filter(
+    const { ignored, always, levelOff } = splitDisabledRules(planned);
+    const offSet = new Set([...ignored, ...always, ...levelOff]);
+    const scopeOff = [...offSet].filter(
         (rule) => !always.includes(rule) && !SWIFTLINT_OPT_IN.has(rule) && !SWIFTLINT_ANALYZER.has(rule),
     );
     const document = new Document({
         ...buildSwiftlintOptions(planned, offSet),
-        disabled_rules: [...always, ...levelOff],
+        disabled_rules: [...always, ...scopeOff],
         opt_in_rules: [...SWIFTLINT_OPT_IN.difference(offSet)],
         analyzer_rules: [...SWIFTLINT_ANALYZER.difference(offSet)],
     });
@@ -66,8 +65,8 @@ function buildSwiftlintFile(planned: PlannedConfig): string {
         const comment = SWIFTLINT_COMMENTS[key.value as keyof typeof SWIFTLINT_COMMENTS] as string | undefined;
         if (comment !== undefined) key.commentBefore = comment;
     }
-    const firstLevelOff = (document.get('disabled_rules') as YAMLSeq<Node>).items[always.length];
-    if (firstLevelOff !== undefined) firstLevelOff.commentBefore = SWIFTLINT_LEVEL_NOTE;
+    const firstScopeOff = (document.get('disabled_rules') as YAMLSeq<Node>).items[always.length];
+    if (firstScopeOff !== undefined) firstScopeOff.commentBefore = SWIFTLINT_LEVEL_NOTE;
     return document.toString(YAML_FORMAT).trimEnd();
 }
 

@@ -4,12 +4,8 @@ import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { buildModuleSpecifier } from '#cli/system/paths.ts';
 import { listProjectDependencyNames } from '#cli/repository/projects/dependencies.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
+import { splitDisabledRules, assertRunningRuleOptions } from '#cli/configurations/rule-options.ts';
 
-import {
-    listDisabledRules,
-    readToolDisabledRules,
-    assertRunningRuleOptions,
-} from '#cli/configurations/rule-options.ts';
 import {
     TAILWIND_AT_RULES,
     CSS_MODULES_OVERRIDE,
@@ -69,14 +65,13 @@ function buildStylelintFile(planned: PlannedConfig): string {
     const { scope } = planned;
     const { dependencyFiles } = planned.session.repository;
     const options = getTable(scope.settings, 'tools.stylelint');
-    const isAll = planned.level === 'all';
     const scopeDependencies = listProjectDependencyNames(dependencyFiles, scope.path);
-    const { levelOff } = readToolDisabledRules(planned);
-    const off = listDisabledRules({ ...planned, level: 'all' });
+    const { ignored, always, levelOff } = splitDisabledRules(planned);
+    const off = [...ignored, ...always];
     const configured = Object.keys(options.rules);
     assertRunningRuleOptions({
         configured,
-        running: new Set(configured.filter((rule) => isAll || !levelOff.includes(rule))),
+        running: new Set(configured.filter((rule) => !levelOff.includes(rule))),
         allLevelRules: new Set(levelOff),
         level: planned.level,
     });
@@ -104,7 +99,7 @@ function buildStylelintFile(planned: PlannedConfig): string {
         rules: {
             ...STYLELINT_BASE_RULES,
             ...syntaxRules,
-            ...Object.fromEntries((isAll ? [] : levelOff).map((rule) => [rule, null])),
+            ...Object.fromEntries(levelOff.map((rule) => [rule, null])),
             ...picked,
             ...Object.fromEntries(options.plugins.flatMap(({ rules }) => Object.entries(rules))),
             ...Object.fromEntries(off.map((rule) => [rule, null])),

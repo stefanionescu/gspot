@@ -12,6 +12,27 @@ export const HTML_VALIDATE_FORMATTER_FLAG = '--formatter';
 export const HTML_VALIDATE_OUTPUT = 'html-validate.json';
 export const HTML_VALIDATE_TOOL = 'html-validate';
 
+// html-validate config
+export const GENERATED_MARKUP_PACKAGES: ReadonlySet<string> = new Set([
+    '@astrojs/starlight',
+    'astro-expressive-code',
+    'expressive-code',
+]);
+export const GENERATED_MARKUP_RULES = [
+    'element-permitted-content',
+    'no-implicit-button-type',
+    'text-content',
+    'unique-landmark',
+] as const;
+export const SITE_HTML_VALIDATE_RULES: Readonly<Record<string, unknown>> = {
+    'no-inline-style': 'off',
+    'no-raw-characters': 'off',
+    'void-style': 'off',
+    'doctype-style': 'off',
+    'no-trailing-whitespace': 'off',
+    'valid-id': ['error', { relaxed: true }],
+};
+
 // lychee check
 export const LYCHEE_ARGUMENTS = [
     '--offline',

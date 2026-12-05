@@ -19,31 +19,27 @@ export function assertRunningRuleOptions({ configured, running, allLevelRules, l
     );
 }
 
-export function readToolDisabledRules(planned: { config: Pick<SourcedConfig, 'tool'> }): {
-    always: string[];
-    levelOff: string[];
-} {
-    const tools = planned.config.tool.map((name) => getTool(readConfigurations().values(), name));
+/**
+Split the rules that a generated config turns off by their source: the ignores of the scope, the rules that the tool
+turns off at every level, and the rules that the tool turns off at the planned level.
+*/
+export function splitDisabledRules(
+    planned: Pick<PlannedConfig, 'configuration' | 'scope' | 'level'> & { config: Pick<SourcedConfig, 'tool'> },
+): { ignored: string[]; always: string[]; levelOff: string[] } {
+    const { config, configuration, scope, level } = planned;
+    const tools = config.tool.map((name) => getTool(readConfigurations().values(), name));
+    const checks = configuration.checks.filter((check) => {
+        const names = new Set([findToolName(check) ?? []].flat());
+        return config.tool.some((name) => names.has(name));
+    });
     return {
+        ignored: checks.flatMap((check) => listIgnoredRules(scope, check.id)),
         always: tools.flatMap(({ off }) => off?.always ?? []),
-        levelOff: tools.flatMap(({ off }) => off?.basic ?? []),
+        levelOff: level === 'all' ? [] : tools.flatMap(({ off }) => off?.basic ?? []),
     };
 }
 
-export function listDisabledRules(
-    planned: Pick<PlannedConfig, 'configuration' | 'scope' | 'level'> & { config: Pick<SourcedConfig, 'tool'> },
-): string[] {
-    const { config, configuration, scope, level } = planned;
-    const { always, levelOff } = readToolDisabledRules(planned);
-    const checks = configuration.checks.filter((check) => {
-        const tools = new Set([findToolName(check) ?? []].flat());
-        return config.tool.some((name) => tools.has(name));
-    });
-    return [
-        ...new Set([
-            ...checks.flatMap((check) => listIgnoredRules(scope, check.id)),
-            ...always,
-            ...(level === 'all' ? [] : levelOff),
-        ]),
-    ];
+export function listDisabledRules(planned: Parameters<typeof splitDisabledRules>[0]): string[] {
+    const { ignored, always, levelOff } = splitDisabledRules(planned);
+    return [...new Set([...ignored, ...always, ...levelOff])];
 }
