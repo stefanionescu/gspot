@@ -74,10 +74,13 @@ test('committed paths leave out files that changed since the commit', async () =
     expect(await listCommittedPaths(sandbox.path, ['a', 'b'], head)).toStrictEqual(new Set(['a']));
 });
 
-test('committed paths refuse a commit that Git cannot read', async () => {
+test("committed paths refuse a commit that Git cannot read, and give Git's reason after the advice", async () => {
     await using sandbox = await createGitSandbox({});
-    const error = await captureRejection(listCommittedPaths(sandbox.path, ['a'], '0'.repeat(40)));
-    expect(error).toMatchObject({ name: 'GspotError', code: 'git', message: UNREADABLE_HISTORY_MESSAGE });
+    const missing = '0'.repeat(40);
+    const error = await captureRejection(listCommittedPaths(sandbox.path, ['a'], missing));
+    expect(error).toMatchObject({ name: 'GspotError', code: 'git' });
+    expect(error.message).toStartWith(`${UNREADABLE_HISTORY_MESSAGE}\nGit diff failed (exit 128): `);
+    expect(error.message).toContain(missing);
 });
 
 test('an unmerged index refuses the index revision and names the path', async () => {

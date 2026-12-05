@@ -1,10 +1,5 @@
 import { GIT_PROGRAM } from '#cli/config/system.ts';
 
-// conflict markers
-export const CONFLICT_END = /^>{7}(?: |$)/u;
-export const CONFLICT_SEPARATOR = /^={7}(?: |$)/u;
-export const CONFLICT_START = /^<{7}(?: |$)/u;
-
 // git output
 export const ANY_FOLDER_PREFIX = '**/';
 export const ATTRIBUTE_ASSIGNMENT_SIDES = 2;
@@ -73,8 +68,11 @@ export const GIT_PATH_VARIABLES = [
 export const GIT_SETTING_ARGUMENTS = ['config', '--null', '--get'] as const;
 export const GIT_TOP_LEVEL_ARGUMENTS = ['rev-parse', '--show-toplevel'] as const;
 export const GIT_VARIABLE_PREFIX = 'GIT_';
+export const HOOKS_PATH_SETTING = 'core.hooksPath';
 export const NOT_REPOSITORY_CODE = 128;
 export const NOT_REPOSITORY_MESSAGE = 'fatal: not a git repository (or any ';
+export const SET_HOOKS_PATH_ARGUMENTS = ['config', HOOKS_PATH_SETTING] as const;
 export const SPARSE_CHECKOUT_MESSAGE = 'gspot does not support sparse checkouts. Run git sparse-checkout disable.';
 export const SPARSE_CHECKOUT_SETTING = 'core.sparseCheckout';
 export const TRAILING_NEWLINE = /\n$/u;
+export const UNSET_HOOKS_PATH_ARGUMENTS = ['config', '--unset', HOOKS_PATH_SETTING] as const;

@@ -137,7 +137,10 @@ export type ArchiveDownload = {
 
 export type HookStatus = { ready: boolean; text: string; tool?: string | undefined; lines?: string[] | undefined };
 
-export type HookPlan = { command?: readonly string[]; note: string };
+/**
+A plan of the hooks install. `write` sets core.hooksPath to its path, or unsets it when the path is undefined.
+*/
+export type HookPlan = { write?: { path: string | undefined }; note: string };
 
 export type InstallResult = z.infer<typeof installResultSchema>;
 

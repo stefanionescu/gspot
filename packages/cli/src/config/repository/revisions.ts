@@ -66,6 +66,7 @@ export const NO_CHANGES_REASON = 'no changed paths';
 export const NO_SETTINGS_REASON = 'the commit has no gspot.toml';
 export const PEEL_FAILURE_MESSAGE = 'Git did not resolve every pushed object.';
 export const PEEL_SUFFIX = '^{}';
+export const PUSH_INPUT_MESSAGE = 'Git sent pre-push input that is not UTF-8 text.';
 export const PUSH_SKIP_REASONS = [
     DELETED_REF_REASON,
     NON_COMMIT_REASON,
@@ -75,6 +76,21 @@ export const PUSH_SKIP_REASONS = [
 export const REMOTES_FLAG = '--remotes';
 export const TREE_SUFFIX = '^{tree}';
 export const UNFETCHED_PUSH_MESSAGE = 'The remote tip {hash} of {ref} is not in this clone. Fetch, then push.';
+
+// revision copies
+export const GIT_ALTERNATES_PATH = '.git/objects/info/alternates';
+export const GIT_CHECKOUT_ARGUMENTS = ['checkout-index', '--all', '--force'] as const;
+export const GIT_EMPTY_INDEX_ARGUMENTS = ['read-tree', '--empty'] as const;
+export const GIT_HASH_ARGUMENTS = ['hash-object', '--stdin-paths'] as const;
+export const GIT_HASH_FORMAT_ARGUMENTS = ['rev-parse', '--show-object-format'] as const;
+export const GIT_INIT_ARGUMENTS = ['init', '--quiet'] as const;
+export const GIT_RAW_ATTRIBUTES_PATH = '.git/info/attributes';
+export const GIT_SET_HEAD_ARGUMENTS = ['update-ref', '--no-deref', 'HEAD'] as const;
+export const GIT_SHALLOW_PATH = '.git/shallow';
+export const GIT_UNBORN_HEAD_ARGUMENTS = ['symbolic-ref', 'HEAD', 'refs/heads/main'] as const;
+export const GIT_UPDATE_INDEX_ARGUMENTS = ['update-index', '-z', '--index-info'] as const;
+// Git writes the bytes of each blob, with no line-ending conversion and no filter such as LFS.
+export const RAW_BLOB_ATTRIBUTES = '* -text -filter -ident -working-tree-encoding\n';
 
 // revision files
 export const CRLF_INDEX_LINE = /^i\/(?:crlf|mixed)\s/u;

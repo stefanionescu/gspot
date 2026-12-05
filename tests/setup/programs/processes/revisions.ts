@@ -28,25 +28,26 @@ const hash = headOutput.trim();
 const reports = [];
 
 for (const source of [{ kind: 'index' as const }, { kind: 'commit' as const, hash }]) {
-    using copy = await copyRevision(nested, source);
-    const folderOutput = await readGitText(copy.root, ['rev-parse', '--absolute-git-dir'], {});
+    using copy = await copyRevision(root, source);
+    const copied = join(copy.root, 'nested');
+    const folderOutput = await readGitText(copied, ['rev-parse', '--absolute-git-dir'], {});
     const folder = folderOutput.trim();
-    const treeOutput = await readGitText(copy.root, ['write-tree'], {});
-    const bytes = await runGitBytes(copy.root, ['ls-files', '-z'], {});
+    const treeOutput = await readGitText(copied, ['write-tree'], {});
+    const bytes = await runGitBytes(copied, ['ls-files', '-z'], {});
     const tool = await runTool(['git', 'rev-parse', '--absolute-git-dir'], {
-        cwd: copy.root,
+        cwd: copied,
         timeoutSeconds: Number(timeoutSeconds),
     });
-    const boundaryConfig = await runGit(copy.root, ['config', '--get', 'gspot.boundary'], {});
-    const explicitConfig = await runGit(copy.root, ['config', '--get', 'gspot.explicit'], {
+    const boundaryConfig = await runGit(copied, ['config', '--get', 'gspot.boundary'], {});
+    const explicitConfig = await runGit(copied, ['config', '--get', 'gspot.explicit'], {
         env: { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'gspot.explicit', GIT_CONFIG_VALUE_0: 'caller' },
     });
     const controller = new AbortController();
     controller.abort(new Error('Hook cancellation'));
-    const cancelled = await runGit(copy.root, ['rev-parse', 'HEAD'], { cancelSignal: controller.signal });
+    const cancelled = await runGit(copied, ['rev-parse', 'HEAD'], { cancelSignal: controller.signal });
     reports.push({
         kind: source.kind,
-        source: readFileSync(join(copy.root, 'source.txt'), 'utf8'),
+        source: readFileSync(join(copied, 'source.txt'), 'utf8'),
         tree: copy.tree === treeOutput.trim(),
         ownMetadata: folder !== gitFolder,
         toolMetadata: tool.stdout.trim() === folder,

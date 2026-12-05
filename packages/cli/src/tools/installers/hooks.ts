@@ -1,11 +1,10 @@
 import { join, resolve } from 'node:path';
 import { runTool } from '#cli/tools/run.ts';
 import { statSync, readFileSync } from 'node:fs';
-import { GspotError } from '#cli/system/errors.ts';
-import { runGit } from '#cli/repository/git/run.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readHooks } from '#cli/repository/setup/read.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
+import { writeHooksPath } from '#cli/repository/git/run.ts';
 import { VERSION_FLAG } from '#cli/config/tools/programs.ts';
 import { LINE_BREAK, EXECUTABLE_BITS } from '#cli/config/system.ts';
 import { buildStartCommand } from '#cli/repository/projects/runner.ts';
@@ -17,9 +16,7 @@ import {
     CHECK_HOOKS,
     HOOK_CHECKS,
     HOOK_PROGRAM,
-    SET_HOOKS_PATH,
     UNSET_HOOKS_NOTE,
-    UNSET_HOOKS_PATH,
     HOOK_FOLDER_KINDS,
     NOT_INSTALLED_STATUS,
 } from '#cli/config/tools/installers.ts';
@@ -84,11 +81,11 @@ async function planHooks(session: Session): Promise<HookPlan> {
     const { settings } = session;
     const { hooksPath, hooks } = await readHooks(repository);
     if (!settings.hooks.enabled)
-        return hooksPath === GSPOT_PATHS.hooks ? { command: UNSET_HOOKS_PATH, note: UNSET_HOOKS_NOTE } : { note: '' };
+        return hooksPath === GSPOT_PATHS.hooks ? { write: { path: undefined }, note: UNSET_HOOKS_NOTE } : { note: '' };
     if (hooksPath === GSPOT_PATHS.hooks) return { note: '' };
     if (hooks.length > 0) return { note: formatForeignHooks(hooks, session).text };
     return {
-        command: [...SET_HOOKS_PATH, GSPOT_PATHS.hooks],
+        write: { path: GSPOT_PATHS.hooks },
         note: `set core.hooksPath to ${GSPOT_PATHS.hooks}`,
     };
 }
@@ -116,11 +113,7 @@ function hasHookCommand(root: string, hook: RepositorySetup['hooks'][number], na
 
 export async function installHooks(session: Session, steps: Array<readonly string[]>): Promise<HookPlan> {
     const plan = await planHooks(session);
-    if (plan.command !== undefined) {
-        steps.push(plan.command);
-        const result = await runGit(session.repository.root, plan.command.slice(1), {});
-        if (result.code !== 0) throw new GspotError('install', `Cannot set core.hooksPath: ${result.stderr.trim()}`);
-    }
+    if (plan.write !== undefined) steps.push(await writeHooksPath(session.repository.root, plan.write.path));
     return plan;
 }
 

@@ -1,7 +1,6 @@
+import { BYTES_PER_MEGABYTE } from '#cli/config/system.ts';
 import { NPM_BIN_FOLDER } from '#cli/config/tools/programs.ts';
-import { HOOKS_PATH_SETTING } from '#cli/config/repository/setup.ts';
 import type { ToolPackageManagerName } from '#cli/types/repository.ts';
-import { GIT_PROGRAM, BYTES_PER_MEGABYTE } from '#cli/config/system.ts';
 import { FENCE_GRAMMARS, type GRAMMAR_NAMES } from '#cli/config/parsers/code.ts';
 
 // credentials
@@ -81,9 +80,7 @@ export const HOOK_CHECKS = {
 export const HOOK_FOLDER_KINDS = new Set(['hooksPath', 'githooks', 'husky']);
 export const HOOK_PROGRAM = `${NPM_BIN_FOLDER}/gspot`;
 export const NOT_INSTALLED_STATUS = 'not installed; run gspot install';
-export const SET_HOOKS_PATH = [GIT_PROGRAM, 'config', HOOKS_PATH_SETTING] as const;
 export const UNSET_HOOKS_NOTE = 'disabled hooks: unset core.hooksPath';
-export const UNSET_HOOKS_PATH = [GIT_PROGRAM, 'config', '--unset', HOOKS_PATH_SETTING] as const;
 
 // npm project
 export const CI_NODE = 'node@24.20.0';

@@ -28,7 +28,7 @@ async function checkCommitlintPushed(session: CheckSession, planned: PlannedChec
     using folder = createTemporaryFolder();
     const commits = await readSelectedCommits(session.toolsRoot, session.selection?.commits, session.cancelSignal);
     const read = await session.limitProcess(() =>
-        runGit(session.root, GIT_COMMIT_MESSAGE_ARGUMENTS, {
+        runGit(session.toolsRoot, GIT_COMMIT_MESSAGE_ARGUMENTS, {
             stdin: `${commits.join('\n')}\n`,
             cancelSignal: session.cancelSignal,
         }),
@@ -89,8 +89,8 @@ export async function readCommitMessage(session: CheckSession, messageFile: stri
     const scissors = COMMIT_SCISSORS.exec(text);
     const comment =
         scissors === null
-            ? await remember(session.cache, COMMENT_CHARACTER, session.root, () =>
-                  readGitSetting(session.root, 'core.commentChar'),
+            ? await remember(session.cache, COMMENT_CHARACTER, session.toolsRoot, () =>
+                  readGitSetting(session.toolsRoot, 'core.commentChar'),
               )
             : scissors[0].slice(0, 1);
     const prefix = comment?.length === 1 ? comment : '#';

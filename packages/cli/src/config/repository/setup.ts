@@ -23,7 +23,6 @@ export const FOREIGN_HOOK_FOLDERS = ['.githooks', HUSKY_PATH, '.git-hooks'] as c
 export const GITHUB_WORKFLOWS_FOLDER = '.github/workflows/';
 export const GITLAB_CI_FILE = '.gitlab-ci.yml';
 export const GITLAB_CI_FOLDER = '.gitlab/ci/';
-export const HOOKS_PATH_SETTING = 'core.hooksPath';
 export const HOOK_SHEBANG = '#!/bin/sh';
 export const KEPT_DOT_FILE = '.gitkeep';
 export const LEFTHOOK_EXTENSIONS = ['yml', 'yaml', 'toml', 'json', 'jsonc'] as const;

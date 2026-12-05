@@ -45,7 +45,6 @@ export const REPLACES_LABEL = 'gspot replaces';
 export const UNCHECKED_FILES_SHOWN = 5;
 
 // scan
-export const GIT_UNBORN_HEAD_ARGUMENTS = ['symbolic-ref', 'HEAD', 'refs/heads/main'] as const;
 export const SCAN_LEFT_OUT_NEEDS = new Set(['build', 'project-code']);
 export const SCAN_LOCKFILE_MESSAGE = 'Stage <lockfile>, so the scan picks the same package manager as init.';
 export const SCAN_NO_FILES_MESSAGE =

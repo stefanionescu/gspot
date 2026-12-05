@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { addAbortSignal } from 'node:stream';
 import { isDeepStrictEqual } from 'node:util';
 import { GspotError } from '#cli/system/errors.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
@@ -45,6 +46,7 @@ import {
     GIT_PEEL_ARGUMENTS,
     GIT_TREE_ARGUMENTS,
     NO_SETTINGS_REASON,
+    PUSH_INPUT_MESSAGE,
     GIT_REMOTE_ARGUMENTS,
     PEEL_FAILURE_MESSAGE,
     GIT_REV_LIST_ARGUMENTS,
@@ -202,6 +204,24 @@ async function readPushBase(root: string, { ref, hash, cancelSignal, remoteRefs 
     }
     const roots = await readGitLines(root, [...GIT_ROOT_COMMITS_ARGUMENTS, hash], { cancelSignal });
     return roots.at(-1) as string;
+}
+
+/**
+Read the ref lines that Git passes to a pre-push hook on stdin.
+*/
+export async function readPushInput(cancelSignal: AbortSignal): Promise<string> {
+    cancelSignal.throwIfAborted();
+    const decoder = new TextDecoder('utf-8', { fatal: true });
+    let input = '';
+    try {
+        for await (const chunk of addAbortSignal(cancelSignal, process.stdin) as AsyncIterable<Buffer>)
+            input += decoder.decode(chunk, { stream: true });
+        return input + decoder.decode();
+    } catch (error) {
+        cancelSignal.throwIfAborted();
+        if (error instanceof TypeError) throw new GspotError('git', PUSH_INPUT_MESSAGE, { cause: error });
+        throw error;
+    }
 }
 
 export async function readPushedRevisions(

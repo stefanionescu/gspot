@@ -5,6 +5,11 @@ import { NODE_MODULES, EXECUTABLE_FILE, PERMISSION_BITS, OWNER_WRITABLE_FILE } f
 export const CONFIGURATION_ORIGINS = ['named', 'template', 'detected', 'suggested', 'required', 'always'] as const;
 export const EVERY_REPOSITORY_EVIDENCE = 'every repository';
 
+// conflict markers
+export const CONFLICT_END = /^>{7}(?: |$)/u;
+export const CONFLICT_SEPARATOR = /^={7}(?: |$)/u;
+export const CONFLICT_START = /^<{7}(?: |$)/u;
+
 // file selection
 export const SETTING_PLACEHOLDER = /\{setting:(?<name>[a-z\d_.-]+)\}/gu;
 

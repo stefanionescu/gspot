@@ -9,9 +9,9 @@ import { LINE_BREAK, EXECUTABLE_BITS } from '#cli/config/system.ts';
 import { MARKDOWN_EXTENSION } from '#cli/config/repository/files.ts';
 import { join, dirname, resolve, basename, relative } from 'node:path';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
-import { readGitPath, readGitSetting } from '#cli/repository/git/run.ts';
 import { statSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { listConflictingConfigs } from '#cli/repository/setup/conflicts.ts';
+import { readGitPath, readHooksPath, readGitSetting } from '#cli/repository/git/run.ts';
 import type { CiProvider, Repository, RepositoryHooks, RepositorySetup } from '#cli/types/repository.ts';
 
 import {
@@ -34,7 +34,6 @@ import {
     LFS_GUARD_PREFIX,
     LEFTHOOK_PREFIXES,
     REMOTE_URL_SCHEME,
-    HOOKS_PATH_SETTING,
     ORIGIN_URL_SETTING,
     SAMPLE_HOOK_SUFFIX,
     LEFTHOOK_EXTENSIONS,
@@ -140,7 +139,7 @@ only after its own install wrote a hook for Git, so a clone that never installed
 */
 export async function readHooks(repository: Pick<Repository, 'root'>): Promise<RepositoryHooks> {
     const { root } = repository;
-    const written = await readGitSetting(root, HOOKS_PATH_SETTING);
+    const written = await readHooksPath(root);
     const hooksPath = convertToPosixPath(relative(root, resolve(root, written ?? '')));
     const isHusky = hooksPath === HUSKY_PATH || hooksPath.startsWith(`${HUSKY_PATH}/`);
     const isOwn = hooksPath === GSPOT_PATHS.hooks || isHusky;

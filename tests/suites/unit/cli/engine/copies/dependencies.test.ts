@@ -105,7 +105,7 @@ test.skipIf(!isWindows)(
     },
 );
 
-test('a nested revision copy links each package of .gspot/node_modules', async () => {
+test('a revision copy links each package of a nested .gspot/node_modules', async () => {
     await using sandbox = await testdir({
         'project/.gspot/package.json': '{}',
         'project/.gspot/bun.lock': '{}',
@@ -115,12 +115,12 @@ test('a nested revision copy links each package of .gspot/node_modules', async (
 
     runGitStep(sandbox.path, ['init']);
     runGitStep(sandbox.path, ['add', '.']);
-    const project = join(sandbox.path, 'project');
-    using copy = await copyRevision(project, { kind: 'index' });
-    const tools = await lstat(join(copy.root, GSPOT_PATHS.nodeModules, 'example'));
+    using copy = await copyRevision(sandbox.path, { kind: 'index' });
+    const project = join(copy.root, 'project');
+    const tools = await lstat(join(project, GSPOT_PATHS.nodeModules, 'example'));
     const copied = {
         linked: tools.isSymbolicLink(),
-        source: await readFile(join(copy.root, `${GSPOT_PATHS.nodeModules}/example/index.js`), 'utf8'),
+        source: await readFile(join(project, `${GSPOT_PATHS.nodeModules}/example/index.js`), 'utf8'),
     };
     expect(copied).toStrictEqual({ linked: true, source: VALUE_ONE_LINE });
 });

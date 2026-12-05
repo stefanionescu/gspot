@@ -1,5 +1,4 @@
 import { join } from 'node:path';
-import { GspotError } from '#cli/system/errors.ts';
 import { existsSync, copyFileSync } from 'node:fs';
 import { getRequired } from '#cli/system/tables.ts';
 import type { GitFile, Revision } from '#cli/types/repository.ts';
@@ -7,8 +6,8 @@ import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { gitFileSchema, gitIndexFileSchema } from '#cli/schemas/repository.ts';
 import { TREE_LINE, INDEX_LINE, TRAILING_NEWLINE } from '#cli/config/repository/git.ts';
 import { GITLINK_MODE, SYMLINK_MODE, GIT_INDEX_FILES_ARGUMENTS } from '#cli/config/repository/files.ts';
-import { runGit, readGitPath, readGitText, runGitBytes, readGitPaths } from '#cli/repository/git/run.ts';
 import { parseGitBlobs, decodeGitPaths, parseListingLine, stripIndexStages } from '#cli/repository/git/output.ts';
+import { runGit, readGitPath, readGitText, runGitBytes, readGitPaths, buildGitError } from '#cli/repository/git/run.ts';
 
 import {
     SETUP_PATHS,
@@ -39,9 +38,10 @@ export async function listRevisionFiles(
     }
     const read = await runGitBytes(root, [...GIT_LS_TREE_ARGUMENTS, source.hash], { cancelSignal });
     if (read.code !== 0)
-        throw new GspotError(
-            'git',
-            `Git could not read the entries of this revision: ${read.stderr.trim()}. Resolve Git errors before checking again.`,
+        throw buildGitError(
+            GIT_LS_TREE_ARGUMENTS,
+            read,
+            'Git could not read the entries of this revision. Resolve Git errors before checking again.',
         );
     return decodeGitPaths(read.stdout, unreadablePaths).map((line) =>
         parseListingLine(TREE_LINE.exec(line), gitFileSchema),
@@ -81,7 +81,7 @@ export async function readCommittedTexts(
         },
     );
     if (result.code !== 0)
-        throw new GspotError('git', `Git could not read the objects of this revision: ${result.stderr.trim()}`);
+        throw buildGitError(GIT_BLOBS_ARGUMENTS, result, 'Git could not read the objects of this revision.');
     return new Map(files.map((file) => [file.path, getRequired(blobs, file.hash, 'blob').toString('utf8')]));
 }
 
@@ -105,10 +105,9 @@ export async function readHead(root: string, cancelSignal?: AbortSignal): Promis
     const options = { cancelSignal };
     const head = await runGit(root, GIT_HEAD_ARGUMENTS, options);
     if (head.code === 0) return head.stdout.trim();
-    const failure = new GspotError('git', UNREADABLE_HISTORY_MESSAGE);
-    if (head.code !== 1) throw failure;
+    if (head.code !== 1) throw buildGitError(GIT_HEAD_ARGUMENTS, head, UNREADABLE_HISTORY_MESSAGE);
     const symbolic = await runGit(root, GIT_SYMBOLIC_HEAD_ARGUMENTS, options);
-    if (symbolic.code !== 0) throw failure;
+    if (symbolic.code !== 0) throw buildGitError(GIT_SYMBOLIC_HEAD_ARGUMENTS, symbolic, UNREADABLE_HISTORY_MESSAGE);
     return undefined;
 }
 
@@ -125,7 +124,8 @@ export async function listCommittedPaths(
         runGitBytes(root, [...GIT_COMMITTED_PATHS_ARGUMENTS, ...paths], { cancelSignal }),
         runGitBytes(root, [...GIT_CHANGED_PATHS_ARGUMENTS, head, '--', ...paths], { cancelSignal }),
     ]);
-    if (tracked.code !== 0 || changed.code !== 0) throw new GspotError('git', UNREADABLE_HISTORY_MESSAGE);
+    if (tracked.code !== 0) throw buildGitError(GIT_COMMITTED_PATHS_ARGUMENTS, tracked, UNREADABLE_HISTORY_MESSAGE);
+    if (changed.code !== 0) throw buildGitError(GIT_CHANGED_PATHS_ARGUMENTS, changed, UNREADABLE_HISTORY_MESSAGE);
     const modified = new Set(decodeGitPaths(changed.stdout));
     return new Set(decodeGitPaths(tracked.stdout).filter((path) => !modified.has(path)));
 }

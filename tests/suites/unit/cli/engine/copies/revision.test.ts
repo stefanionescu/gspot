@@ -16,15 +16,15 @@ import { prepareNestedRepository } from '#tests/setup/sandboxes/repositories.ts'
 import { mkdir, readdir, symlink, copyFile, readFile, readlink, writeFile } from 'node:fs/promises';
 import { GIT_HOOK_REPORT, SELECTED_SOURCE, LOWERCASE_SELECT_SQL } from '#tests/config/engine/run.ts';
 
-test('a revision copy of a nested gspot.toml keeps the repository around it', async () => {
+test('a revision copy of the top level holds a nested folder and the repository around it', async () => {
     await using sandbox = await testdir();
     const { project, commitId } = await prepareNestedRepository(sandbox.path);
     for (const source of [{ kind: 'index' } as const, { kind: 'commit', hash: commitId } as const]) {
-        using copy = await copyRevision(project, source);
-        expect(await readFile(join(copy.root, 'source.txt'), 'utf8')).toBe(
+        using copy = await copyRevision(sandbox.path, source);
+        expect(await readFile(join(copy.root, 'nested settings/source.txt'), 'utf8')).toBe(
             source.kind === 'index' ? 'indexed' : 'pushed',
         );
-        expect(await readFile(join(copy.root, '..', 'outside.txt'), 'utf8')).toBe(CHANGED_CONTEXT);
+        expect(await readFile(join(copy.root, 'outside.txt'), 'utf8')).toBe(CHANGED_CONTEXT);
     }
     expect(await readFile(join(project, 'source.txt'), 'utf8')).toBe('working');
 });

@@ -2,7 +2,6 @@ import { lstatSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { isInScope } from '#cli/repository/scopes.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { readHooks } from '#cli/repository/setup/read.ts';
 import type { Repository } from '#cli/types/repository.ts';
 import { installHooks } from '#cli/tools/installers/hooks.ts';
 import type { Session, Generation } from '#cli/types/tools.ts';
@@ -152,10 +151,9 @@ export async function writeGeneratedFiles(
     const pruned = removals.filter((plan) => plan.status === 'changed');
     report.deleted.push(...pruned.filter((plan) => plan.after === undefined).map(({ path }) => path));
     report.updated.push(...pruned.filter((plan) => plan.after !== undefined).map(({ path }) => path));
-    const { hooksPath } = await readHooks(session.repository);
-    if (!session.settings.hooks.enabled && hooksPath === GSPOT_PATHS.hooks) {
+    if (!session.settings.hooks.enabled) {
         const { note } = await installHooks(session, []);
-        report.notes.push(note);
+        if (note !== '') report.notes.push(note);
     }
     return report;
 }

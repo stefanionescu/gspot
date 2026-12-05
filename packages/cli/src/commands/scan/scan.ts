@@ -7,7 +7,6 @@ import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
 import { findText } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { readGitText } from '#cli/repository/git/run.ts';
 import { rewriteProgress } from '#cli/system/terminal.ts';
 import type { RunResult } from '#cli/types/engine/run.ts';
 import type { CommandResult } from '#cli/types/system.ts';
@@ -15,13 +14,14 @@ import { LOCKFILES } from '#cli/config/parsers/projects.ts';
 import { printProgress } from '#cli/engine/run/progress.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { measureFolder } from '#cli/system/files/folders.ts';
+import { copyRevision } from '#cli/engine/copies/revision.ts';
 import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { installTools } from '#cli/tools/installers/install.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
+import { prepareScanCopy } from '#cli/repository/revisions/copy.ts';
 import { linkEnvironments } from '#cli/engine/copies/dependencies.ts';
 import { runCancelableCommand } from '#cli/system/processes/signals.ts';
-import { copyHooks, copyRevision } from '#cli/engine/copies/revision.ts';
 import { planInit, writeInitFiles } from '#cli/generation/setup/planner.ts';
 import type { ScanReport, CommandDefinition } from '#cli/types/commands.ts';
 import { formatScanText, buildScanReport } from '#cli/commands/scan/report.ts';
@@ -34,7 +34,6 @@ import {
     SCAN_LOCKFILE_MESSAGE,
     SCAN_NO_FILES_MESSAGE,
     SCAN_SETTINGS_MESSAGE,
-    GIT_UNBORN_HEAD_ARGUMENTS,
 } from '#cli/config/commands/setup.ts';
 
 function listCodeRunners(session: Session): string[] {
@@ -75,9 +74,7 @@ async function runEveryCheck(session: Session, skip: string[]): Promise<RunResul
 async function runScanCommand(root: string, cancelSignal: AbortSignal): Promise<CommandResult<ScanReport>> {
     if (findText(root, SETTINGS_FILE) !== undefined) throw new GspotError('arguments', SCAN_SETTINGS_MESSAGE);
     using copy = await copyRevision(root, { kind: 'index' }, cancelSignal);
-    await copyHooks(root, copy.root, cancelSignal);
-    // With no commit behind the index, Git counts every tracked file as staged, so the secret scan reads every file.
-    await readGitText(copy.root, GIT_UNBORN_HEAD_ARGUMENTS, { cancelSignal });
+    await prepareScanCopy(root, copy.root, cancelSignal);
     const planning = await planInit(copy.root, {});
     if (planning.detection.files.length === 0) throw new GspotError('arguments', SCAN_NO_FILES_MESSAGE);
     const userRules = await readUserRules(planning);

@@ -146,8 +146,8 @@ export async function installTools(
     const tools = [...mise.tools, ...npmRun.value.tools, ...python.tools];
     const broken = await repairTools(context, tools, mise.binPaths);
     const hooks = await installHooks(session, steps);
-    if (hooks.command !== undefined) installed.push(hooks.note);
-    const notes = [hooks.command === undefined ? hooks.note : ''];
+    if (hooks.write !== undefined) installed.push(hooks.note);
+    const notes = [hooks.write === undefined ? hooks.note : ''];
     const missing = [mise.note, ...broken];
     return {
         installed: installed.filter(Boolean),
