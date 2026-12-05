@@ -43,7 +43,7 @@ function isIgnored(path: string, ignores: GitignoreMatcher[]): boolean {
 Tell whether an ignore pattern is anchored at the folder of its file. A pattern with a slash before its end is relative
 to that folder, and any other pattern matches at any depth below it.
 */
-export function isAnchoredPattern(pattern: string): boolean {
+function isAnchoredPattern(pattern: string): boolean {
     return pattern.slice(0, -1).includes('/');
 }
 

@@ -28,20 +28,6 @@ export const jscpdOutputSchema = z.object({
         .array(),
 });
 
-const osvPackageSchema = z.object({
-    package: z.object({ name: z.string(), version: z.string(), ecosystem: z.string() }),
-    license_violations: z.string().array().default([]),
-});
-
-const osvResultSchema = z.object({
-    source: z.object({ path: z.string() }),
-    packages: osvPackageSchema.array().default([]),
-});
-
-export const osvLicenseReportSchema = z.object({
-    results: osvResultSchema.array().default([]),
-});
-
 const vulnerabilitySchema = z.object({
     VulnerabilityID: z.string().min(1),
     PkgName: z.string().min(1),

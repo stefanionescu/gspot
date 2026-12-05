@@ -176,7 +176,7 @@ export type PlpgsqlVariable = {
 
 // The text of one expression of a statement, how the parser reads it (a query, an expression, or an assignment), and the
 // line where its part of the statement starts.
-export type PlpgsqlSource = { text: string; mode: number; line: number };
+type PlpgsqlSource = { text: string; mode: number; line: number };
 
 export type PlpgsqlCatch = { conditions: string[]; line: number; statements: PlpgsqlStatement[] };
 

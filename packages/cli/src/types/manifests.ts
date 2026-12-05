@@ -47,7 +47,7 @@ type InstallerPin = {
     checksums?: Record<string, string> | undefined;
 };
 
-export type VersionedInstaller = InstallerPin & { version: string };
+type VersionedInstaller = InstallerPin & { version: string };
 
 type MiseInstaller = VersionedInstaller & { checksums: Record<string, string> };
 

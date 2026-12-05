@@ -29,7 +29,7 @@ export const SQLITE_FUNCTIONS: ReadonlySet<string> = new Set([
     'sqlite3_prepare16_v2',
     'sqlite3_prepare16_v3',
 ]);
-export const SWIFT_SECURITY_RULES = {
+const SWIFT_SECURITY_RULES = {
     keychain: 'keychain-accessible-always',
     weakHash: 'weak-hash-algorithm',
     log: 'secret-in-log',

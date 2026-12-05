@@ -7,7 +7,7 @@ const stringRecordSchema = z.record(z.string(), z.string());
 
 export const configTableSchema = z.record(z.string(), z.unknown());
 
-export const stringValuesSchema = configTableSchema.transform((table) =>
+const stringValuesSchema = configTableSchema.transform((table) =>
     Object.fromEntries(
         Object.entries(table).filter((field): field is [string, string] => typeof field[1] === 'string'),
     ),
