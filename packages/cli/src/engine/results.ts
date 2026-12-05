@@ -1,5 +1,5 @@
+import { join } from 'node:path';
 import { realpathSync } from 'node:fs';
-import { join, relative } from 'node:path';
 import { remember } from '#cli/system/cache.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { isInScope } from '#cli/repository/scopes.ts';
@@ -10,10 +10,10 @@ import { quoteArgument } from '#cli/system/text/quoting.ts';
 import { listConflictedPaths } from '#cli/repository/git/output.ts';
 import { buildDashSafePath } from '#cli/engine/run/tool-runs/batches.ts';
 import type { PlannedCheck, RunSelection } from '#cli/types/engine/plan.ts';
-import { buildArgumentPath, convertToPosixPath } from '#cli/system/paths.ts';
 import { listCheckedFiles, isAcceptedFinding } from '#cli/engine/plan/files.ts';
-import { listRootPrefixes, stripRootPrefixes } from '#cli/engine/outputs/formats.ts';
+import { listRootPrefixes, stripRootPrefixes } from '#cli/engine/outputs/paths.ts';
 import type { Run, RunOptions, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
+import { buildArgumentPath, buildRelativePath, convertToPosixPath } from '#cli/system/paths.ts';
 
 import {
     FIX_FLAG,
@@ -74,6 +74,14 @@ function removeOutsideFindings(result: CheckResult, run: Run): CheckResult {
     };
 }
 
+/**
+Build the path of a file or folder of the repository from the folder where gspot runs, and `.` for that folder, so a
+command that the user runs there finds it.
+*/
+function buildCwdRelativePath(run: Run, path: string): string {
+    return buildRelativePath(run.options.cwd, join(run.session.toolsRoot, path)) || '.';
+}
+
 function findFixCommand(run: Run, result: CheckResult): Pick<CheckResult, 'fixCommand'> {
     const { options, session } = run;
     if (options.fix) return {};
@@ -90,10 +98,7 @@ function findFixCommand(run: Run, result: CheckResult): Pick<CheckResult, 'fixCo
     const isEveryFileChecked = options.paths === undefined && options.selection?.paths === undefined;
     if (isEveryFileChecked && result.findings.every(({ file }) => files.has(file)))
         return { fixCommand: command.join(' ') };
-    const paths = [...files].map((file) => {
-        const path = convertToPosixPath(relative(options.cwd, join(session.toolsRoot, file)));
-        return quoteArgument(buildDashSafePath(path));
-    });
+    const paths = [...files].map((file) => quoteArgument(buildDashSafePath(buildCwdRelativePath(run, file))));
     return { fixCommand: [...command, ...paths].join(' ') };
 }
 
@@ -206,10 +211,7 @@ export function finishResult(run: Run, planned: PlannedCheck, ran: CheckResult):
         removeAcceptedFindings(run, planned, removeOutsideFindings(ran, run)),
     );
     if (!FAILED_STATUSES.has(result.status) || run.session.cancelSignal?.aborted === true) return result;
-    const scopeArgument =
-        result.scope === ''
-            ? undefined
-            : convertToPosixPath(relative(run.options.cwd, join(run.session.toolsRoot, result.scope))) || '.';
+    const scopeArgument = result.scope === '' ? undefined : buildCwdRelativePath(run, result.scope);
     return {
         ...result,
         ...findFixCommand(run, result),

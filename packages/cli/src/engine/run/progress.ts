@@ -1,4 +1,3 @@
-import { formatScopePrefix } from '#cli/repository/scopes.ts';
 import { writeProgress, rewriteProgress } from '#cli/system/terminal.ts';
 import type { CheckResult, CheckProgress } from '#cli/types/engine/run.ts';
 import { formatSeconds, formatNameList } from '#cli/system/text/messages.ts';
@@ -17,6 +16,13 @@ function formatRunningChecks(running: Array<Pick<CheckResult, 'check' | 'scope'>
         .map(({ check, scope }) => `${formatScopePrefix(scope)}${check}`);
     const hidden = running.length - names.length;
     return formatNameList(hidden > 0 ? [...names, `${String(hidden)} more`] : names);
+}
+
+/**
+Format the scope that stands before a check name in a progress or report line. The root scope gets no prefix.
+*/
+export function formatScopePrefix(path: string): string {
+    return path === '' ? '' : `${path}  `;
 }
 
 export function formatCheckedContent(comparison: CheckProgress['comparison']): string {

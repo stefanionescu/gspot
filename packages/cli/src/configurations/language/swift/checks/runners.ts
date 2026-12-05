@@ -10,7 +10,7 @@ import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
 import type { CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import type { SwiftBuildPlan, SwiftBuildOutput } from '#cli/types/configurations/language.ts';
 import { prepareBuild, acquireBuildLock } from '#cli/configurations/language/swift/checks/cache.ts';
-import { listRootPrefixes, stripRootPrefixes, buildRootRelativePath } from '#cli/engine/outputs/formats.ts';
+import { listRootPrefixes, stripRootPrefixes, buildRootRelativePath } from '#cli/engine/outputs/paths.ts';
 
 import {
     RULE_SUFFIX,

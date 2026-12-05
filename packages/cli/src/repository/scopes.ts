@@ -14,13 +14,6 @@ export function formatScope(path: string): string {
     return path === '' ? ROOT_SCOPE_MARK : path;
 }
 
-/**
-Format the scope that stands before a check name in a report line. The root scope gets no prefix.
-*/
-export function formatScopePrefix(path: string): string {
-    return path === '' ? '' : `${path}  `;
-}
-
 export function listNestedScopes(paths: readonly string[], scopePath: string): string[] {
     return paths.filter((path) => path !== scopePath && isInScope(path, scopePath));
 }
