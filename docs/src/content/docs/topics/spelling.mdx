@@ -3,7 +3,11 @@ title: Spelling
 configurations: [spelling]
 ---
 
-In every repository, gspot checks the spelling of code, comments, and docs.
+import ChecksTable from '#docs/components/ChecksTable.astro';
+
+In every repository, gspot checks the spelling of code, comments, and docs:
+
+<ChecksTable />
 
 By default, the typos spell checker accepts the spellings of every English dialect. To require one dialect, set
 [`spelling.locale`](/reference/gspot-toml/#spelling.locale) to `en-us`, `en-gb`, `en-ca`, or `en-au`:

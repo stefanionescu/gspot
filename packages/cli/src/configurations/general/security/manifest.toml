@@ -2,7 +2,7 @@ allowed_words = ["Semgrep", "CSRF"]
 
 [configuration]
 always_selected = true
-description = "Semgrep rules for unsafe code, from the FastAPI configuration and your own rule files."
+description = "Unsafe code: the Semgrep rules of the selected configurations and the files in security.semgrep_rules."
 title = "Security"
 
 [files]
@@ -25,6 +25,6 @@ name = "semgrep"
 output = { format = "semgrep" }
 rules = ["SECURITY.md"]
 stage = "push"
-summary = "Runs the Semgrep rules of the FastAPI configuration and the files in security.semgrep_rules over the files of the run."
+summary = "Runs the Semgrep rules of the selected configurations and the files in security.semgrep_rules over the files of the run."
 when = { config_file = "semgrep" }
 why = "An injection or a logged secret reads like ordinary code, and a pattern rule finds it before a reviewer has to."

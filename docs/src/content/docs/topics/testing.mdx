@@ -3,8 +3,14 @@ title: Tests
 configurations: [jest, vitest, pytest]
 ---
 
-gspot runs your tests as a check before each push, and the check fails when a test fails, or when the coverage falls below
-its minimum. For a test runner that gspot has no configuration for, write a [command check](/configure/command-checks/).
+import ChecksTable from '#docs/components/ChecksTable.astro';
+
+gspot runs your tests as a check before each push:
+
+<ChecksTable />
+
+The check fails when a test fails, or when the coverage falls below its minimum. For a test runner that gspot has no
+configuration for, write a [command check](/configure/command-checks/).
 
 | Runner | Check          | Coverage minimums                      | Install in your project                                    |
 | ------ | -------------- | -------------------------------------- | ---------------------------------------------------------- |

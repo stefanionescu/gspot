@@ -206,7 +206,7 @@ export const toolConfigurationSchemas = {
                 .meta({
                     configurations: ['security'],
                     description:
-                        'Rule files or folders of the repository that Semgrep runs, along with the rules of the FastAPI configuration.',
+                        'Rule files or folders of the repository that Semgrep runs, along with the Semgrep rules of the selected configurations.',
                 }),
         })
         .optional(),
