@@ -8,7 +8,7 @@ export const COMMIT_MESSAGES = [
     { message: 'feat(Core)!: drop the parser option', rule: undefined },
     { message: 'fix(core): repair the parser', rule: 'scope-enum' },
 ] as const;
-export const UNTYPED_MESSAGE_RULES = ['type-empty', 'subject-empty', 'subject-full-stop'] as const;
+export const UNTYPED_MESSAGE_RULES = ['subject-empty', 'subject-full-stop', 'type-empty'] as const;
 
 // dependencies
 export const SYNCPACK_PACKAGE_FILES = {
