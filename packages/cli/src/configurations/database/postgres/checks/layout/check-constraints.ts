@@ -1,17 +1,17 @@
 import type { SqlStatement } from '#cli/types/parsers.ts';
-import { findClosingBracket } from '#cli/parsers/code/sql.ts';
+import { maskSqlTokens, findClosingBracket } from '#cli/parsers/code/sql.ts';
 import { getLineIndent } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import type { LayoutEdit, LayoutFormat, CheckConstraint } from '#cli/types/configurations/database.ts';
 
 import {
     canLayOut,
     joinSqlText,
-    coverSqlTokens,
-    coverNestedText,
+    maskNestedText,
 } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 import {
     CHECK_OPEN,
     CASE_DEPTHS,
+    TOKEN_COVER,
     CONDITION_WORD,
     CHECK_STATEMENTS,
     CHECK_LAYOUT_MESSAGES,
@@ -26,7 +26,7 @@ function splitConditions(condition: string): number[] {
     const starts = [0];
     let isBetween = false;
     let cases = 0;
-    for (const { index, 0: word } of coverNestedText(condition).matchAll(CONDITION_WORD)) {
+    for (const { index, 0: word } of maskNestedText(condition).matchAll(CONDITION_WORD)) {
         const upper = word.toUpperCase();
         cases += CASE_DEPTHS[upper] ?? 0;
         // The words of a CASE keep isBetween, so a CASE between BETWEEN and its AND leaves the AND to the BETWEEN.
@@ -78,7 +78,7 @@ function layOutCheck(text: string, constraint: CheckConstraint, format: LayoutFo
 
 function listCheckConstraints(text: string, statement: SqlStatement): CheckConstraint[] {
     const source = text.slice(statement.start, statement.end);
-    const covered = coverSqlTokens(source);
+    const covered = maskSqlTokens(source, TOKEN_COVER);
     return covered
         .matchAll(CHECK_OPEN)
         .flatMap(({ index, 0: matched }) => {

@@ -1,21 +1,21 @@
-import { findNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
+import { maskSqlTokens, findNodeFields } from '#cli/parsers/code/sql.ts';
 import { getLineIndent } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import type { LayoutEdit, LayoutFormat, InsertedRows } from '#cli/types/configurations/database.ts';
 
 import {
+    canLayOut,
+    splitEntries,
+    maskNestedText,
+    listTopParentheses,
+} from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
+import {
     ROW_GAP,
+    TOKEN_COVER,
     VALUES_WORD,
     VALUES_LAYOUT_MESSAGE,
     STATEMENT_LAYOUT_RULES,
 } from '#cli/config/configurations/postgres/layout.ts';
-import {
-    canLayOut,
-    splitEntries,
-    coverSqlTokens,
-    coverNestedText,
-    listTopParentheses,
-} from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 
 /**
 List the brackets of the rows after VALUES: those with only a comma and white space between neighbors.
@@ -35,8 +35,8 @@ function parseInsertedRows(source: string, statement: SqlStatement): InsertedRow
     const select =
         statement.kind === 'InsertStmt' ? findNodeFields(statement.fields.selectStmt, 'SelectStmt') : undefined;
     const count = select?.valuesLists?.length ?? 0;
-    const at = coverNestedText(source).search(VALUES_WORD);
-    const covered = coverSqlTokens(source);
+    const at = maskNestedText(source).search(VALUES_WORD);
+    const covered = maskSqlTokens(source, TOKEN_COVER);
     // An INSERT without VALUES finds no rows, and rows that the parse tree counts otherwise leave the INSERT alone.
     const rows = at === -1 ? [] : listRowBrackets(covered, at);
     const last = rows.at(-1);

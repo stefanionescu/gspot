@@ -4,7 +4,7 @@ import { openFiles } from '#cli/system/files/open.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { readText, decodeUtf8 } from '#cli/system/files/reads.ts';
-import { maskSqlText, parseSqlFile } from '#cli/parsers/code/sql.ts';
+import { parseSqlFile, maskSqlTokens } from '#cli/parsers/code/sql.ts';
 import { listPlacedQueries } from '#cli/parsers/code/placed-queries.ts';
 import type { PlacedQuery, BodyStatement } from '#cli/types/parsers.ts';
 import type { KeywordEdit } from '#cli/types/configurations/language.ts';
@@ -56,7 +56,7 @@ stand in upper case. A word beside a dot is part of a name, and a word that name
 variable.
 */
 function listBodyEdits(body: BodyStatement, placed: readonly PlacedQuery[], names: ReadonlySet<string>): KeywordEdit[] {
-    const masked = maskSqlText(body.text);
+    const masked = maskSqlTokens(body.text, ' ');
     return masked
         .matchAll(WORD)
         .flatMap(({ index, 0: word }) => {
@@ -80,12 +80,12 @@ edits of one place, as for a NOT that is a PL/pgSQL keyword and stands before a 
 */
 async function listFileEdits(text: string, cache: RunCache): Promise<KeywordEdit[]> {
     const { statements } = await parseSqlFile(text, cache);
-    const edits = listCodeEdits(maskSqlText(text), 0);
+    const edits = listCodeEdits(maskSqlTokens(text, ' '), 0);
     for (const statement of statements) {
         if (statement.kind !== 'CreateFunctionStmt' && statement.kind !== 'DoStmt') continue;
         const body = findFunctionBody(text, statement);
         if (body === undefined) continue;
-        edits.push(...listCodeEdits(maskSqlText(body.text), body.start));
+        edits.push(...listCodeEdits(maskSqlTokens(body.text, ' '), body.start));
         if (readFunctionLanguage(statement) !== 'plpgsql') continue;
         const parsed = await parsePlpgsql(text.slice(statement.start, statement.end), cache);
         if (parsed === undefined) continue;

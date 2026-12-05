@@ -1,6 +1,6 @@
 import type { CheckCode } from '#cli/types/engine/run.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
-import { maskSqlText, listSqlTokens } from '#cli/parsers/code/sql.ts';
+import { listSqlTokens, maskSqlTokens } from '#cli/parsers/code/sql.ts';
 import { LIST_LAYOUT_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 import { splitEntries, listTopParentheses } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 import type { SqlList, Migration, LayoutEdit, LayoutFormat, WrittenLists } from '#cli/types/configurations/database.ts';
@@ -26,7 +26,7 @@ function listStatementLists(text: string, statement: SqlStatement): SqlList[] {
     const choice = LIST_PARENTHESES[statement.kind];
     if (choice === undefined || (statement.kind === 'InsertStmt' && statement.fields.cols === undefined)) return [];
     const source = text.slice(statement.start, statement.end);
-    const masked = maskSqlText(source);
+    const masked = maskSqlTokens(source, ' ');
     const comments = listSqlTokens(source)
         .filter(({ kind }) => COMMENT_TOKENS.has(kind))
         .toArray();

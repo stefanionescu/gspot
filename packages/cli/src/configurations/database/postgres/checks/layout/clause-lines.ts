@@ -5,7 +5,7 @@ import type { SplitGrant, LayoutEdit, LayoutFormat, StatementClauses } from '#cl
 
 import {
     joinSqlText,
-    coverNestedText,
+    maskNestedText,
     collapseOutsideBrackets,
 } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 import {
@@ -77,7 +77,7 @@ function layOutGrant(text: string, statement: SqlStatement, format: LayoutFormat
     const lineEnd = text.indexOf('\n', statement.end);
     const rest = text.slice(statement.end, lineEnd === -1 ? text.length : lineEnd).trimEnd();
     const isJoined = statement.start - lineStart + joinSqlText(source).length + rest.length <= format.width;
-    const form = writeClauseLines(text, statement, isJoined ? [] : listGrantStarts(coverNestedText(source)));
+    const form = writeClauseLines(text, statement, isJoined ? [] : listGrantStarts(maskNestedText(source)));
     if (form === source) return [];
     const message = isJoined ? GRANT_LAYOUT_MESSAGES.joined : GRANT_LAYOUT_MESSAGES.broken;
     return [
@@ -131,7 +131,7 @@ names, and the text from TO or FROM on.
 */
 function parseSplitGrant(source: string, statement: SqlStatement): SplitGrant | undefined {
     const count = statement.kind === 'GrantStmt' ? (statement.fields.objects?.length ?? 0) : 0;
-    const top = coverNestedText(source);
+    const top = maskNestedText(source);
     const list = count > 1 ? findTargetList(top) : undefined;
     if (list === undefined) return undefined;
     const { kind, targets } = parseGrantTargets(source, top, list);
@@ -167,7 +167,7 @@ export function listClauseEdits(text: string, statement: SqlStatement, format: L
     const clauses = STATEMENT_CLAUSES[statement.kind];
     if (clauses === undefined) return [];
     const source = text.slice(statement.start, statement.end);
-    const form = writeClauseLines(text, statement, listClauseStarts(coverNestedText(source), clauses.starters));
+    const form = writeClauseLines(text, statement, listClauseStarts(maskNestedText(source), clauses.starters));
     return form === source
         ? []
         : [

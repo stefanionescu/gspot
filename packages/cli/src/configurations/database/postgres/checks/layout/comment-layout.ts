@@ -1,5 +1,6 @@
 import { getTable } from '#cli/settings/tables.ts';
 import type { SqlToken } from '#cli/types/parsers.ts';
+import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import type { CheckCode } from '#cli/types/engine/run.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
@@ -18,7 +19,6 @@ import {
     COMMENT_LINE,
     COMMENT_LABEL,
     COMMENT_RULER,
-    WHITESPACE_RUN,
     COMMENT_LAYOUT_RULES,
     COMMENT_LAYOUT_MESSAGES,
 } from '#cli/config/configurations/postgres/layout.ts';

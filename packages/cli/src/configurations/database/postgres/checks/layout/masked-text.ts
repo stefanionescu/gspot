@@ -1,11 +1,10 @@
 import type { TextRange } from '#cli/types/system.ts';
-import { listSqlTokens } from '#cli/parsers/code/sql.ts';
-import { replaceRanges } from '#cli/system/text/positions.ts';
+import { WHITESPACE_RUN } from '#cli/config/system.ts';
+import { listSqlTokens, maskSqlTokens } from '#cli/parsers/code/sql.ts';
 
 import {
     TOKEN_COVER,
     COMMENT_TOKENS,
-    WHITESPACE_RUN,
     BRACKET_SPACING,
     CLOSING_BRACKETS,
     OPENING_BRACKETS,
@@ -50,14 +49,6 @@ export function splitEntries(source: string, masked: string, open: number, close
 }
 
 /**
-Cover each token of SQL text, such as a string, a quoted name, a comment, or a cast, with a character that is not white
-space, so that the white space and the brackets left in the text belong to the statement.
-*/
-export function coverSqlTokens(source: string): string {
-    return replaceRanges(source, TOKEN_COVER.repeat(source.length), listSqlTokens(source).toArray());
-}
-
-/**
 Write each run of white space outside parentheses, square brackets, and tokens as one space. The text inside brackets
 keeps its lines.
 */
@@ -65,7 +56,7 @@ export function collapseOutsideBrackets(source: string): string {
     let depth = 0;
     let collapsed = '';
     let at = 0;
-    for (const { index, 0: matched } of coverSqlTokens(source).matchAll(BRACKET_SPACING)) {
+    for (const { index, 0: matched } of maskSqlTokens(source, TOKEN_COVER).matchAll(BRACKET_SPACING)) {
         collapsed += source.slice(at, index);
         at = index + matched.length;
         if (OPENING_BRACKETS.has(matched)) depth += 1;
@@ -76,12 +67,12 @@ export function collapseOutsideBrackets(source: string): string {
 }
 
 /**
-Cover the tokens of SQL text and the text inside its parentheses and square brackets, so that a pattern finds only what
+Mask the tokens of SQL text and the text inside its parentheses and square brackets, so that a pattern finds only what
 stands at the top of the statement. The outer brackets stay.
 */
-export function coverNestedText(source: string): string {
+export function maskNestedText(source: string): string {
     let depth = 0;
-    return coverSqlTokens(source)
+    return maskSqlTokens(source, TOKEN_COVER)
         .split('')
         .map((character) => {
             if (CLOSING_BRACKETS.has(character)) depth -= 1;
@@ -106,7 +97,7 @@ Write SQL text on one line: each run of white space outside tokens as one space,
 of a bracket.
 */
 export function joinSqlText(source: string): string {
-    const covered = coverSqlTokens(source);
+    const covered = maskSqlTokens(source, TOKEN_COVER);
     let joined = '';
     let at = 0;
     for (const { index, 0: run } of covered.matchAll(WHITESPACE_RUN)) {

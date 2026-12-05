@@ -43,7 +43,6 @@ export const PRIVILEGE_ORDER = ['select', 'insert', 'update', 'delete', 'truncat
 export const PRIVILEGE_ORDER_MESSAGE =
     'Grant the privileges of a table in the order SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER.';
 export const TABLE_GRANT_KINDS: ReadonlySet<string> = new Set(['OBJECT_TABLE', 'OBJECT_SEQUENCE']);
-export const WHITESPACE_RUN = /\s+/gu;
 
 // layout fixes
 // A line feed without a carriage return before it. A file that holds one does not end every line with CRLF.

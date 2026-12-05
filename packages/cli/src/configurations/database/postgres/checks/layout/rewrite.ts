@@ -1,6 +1,7 @@
 import type { Node } from '@pgsql/types';
 import type { Session } from '#cli/types/tools.ts';
 import { openFiles } from '#cli/system/files/open.ts';
+import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { decodeUtf8 } from '#cli/system/files/reads.ts';
 import { SQL_FILES } from '#cli/config/configurations/sql.ts';
 import { isAcceptedFinding } from '#cli/engine/plan/files.ts';
@@ -9,8 +10,8 @@ import { listIgnores, selectFormat } from '#cli/settings/tables.ts';
 import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import type { CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import type { SqlFile, SqlStatement, SqlNodeFields } from '#cli/types/parsers.ts';
+import { POSITION_KEYS, LONE_LINE_FEED } from '#cli/config/configurations/postgres/layout.ts';
 import { parseSqlFile, listSqlTokens, findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
-import { POSITION_KEYS, LONE_LINE_FEED, WHITESPACE_RUN } from '#cli/config/configurations/postgres/layout.ts';
 
 import type {
     Migration,

@@ -3,7 +3,7 @@ import { createRunCache } from '#cli/system/cache.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { TYPO } from '#tests/config/setup/configurations.ts';
 import { MASKED_SQL, MASKED_SQL_RESULT } from '#tests/config/parsers/code/plpgsql.ts';
-import { maskSqlText, parseSqlFile, findClosingBracket } from '#cli/parsers/code/sql.ts';
+import { parseSqlFile, maskSqlTokens, findClosingBracket } from '#cli/parsers/code/sql.ts';
 import { NESTED_COMMENT_SQL, QUOTED_PSQL_SOURCES } from '#tests/config/parsers/comments.ts';
 
 test('empty SQL has no statements', async () => {
@@ -87,7 +87,7 @@ test.each(["'", "E'", '"'])('an unterminated SQL %s value gives the parser error
 });
 
 test('masked SQL blanks strings, comments, and dollar bodies and keeps every offset', () => {
-    expect(maskSqlText(MASKED_SQL)).toBe(MASKED_SQL_RESULT);
+    expect(maskSqlTokens(MASKED_SQL, ' ')).toBe(MASKED_SQL_RESULT);
 });
 
 test('the closing bracket skips nested brackets, and an unclosed bracket has none', () => {

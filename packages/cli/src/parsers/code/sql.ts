@@ -2,7 +2,7 @@ import { remember } from '#cli/system/cache.ts';
 import { isTable } from '#cli/system/tables.ts';
 import type { Node, ParseResult } from '@pgsql/types';
 import type { RunCache, TextRange } from '#cli/types/system.ts';
-import { blankText, getPosition, replaceRanges } from '#cli/system/text/positions.ts';
+import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import { WORD_CHARACTER, IDENTIFIER_START, DOLLAR_TAG_BLOCKER } from '#cli/config/parsers/code.ts';
 
 import type {
@@ -189,11 +189,12 @@ export function* walkSqlNodes(value: unknown): Generator<[string, Record<string,
 }
 
 /**
-Blank the strings, quoted names, comments, and dollar bodies of SQL text, so that their brackets, commas, and words
-count for nothing. Line breaks stay, so offsets and lines match the text.
+Mask each token of SQL text, such as a string, a quoted name, a comment, or a cast, with one character repeated over
+its length. The brackets, commas, and words of the tokens then count for nothing and every offset matches the text.
+A mask that is not white space also keeps the white space of the tokens out of the statement.
 */
-export function maskSqlText(text: string): string {
-    return replaceRanges(text, blankText(text), listSqlTokens(text).toArray());
+export function maskSqlTokens(text: string, mask: string): string {
+    return replaceRanges(text, mask.repeat(text.length), listSqlTokens(text).toArray());
 }
 
 /**
