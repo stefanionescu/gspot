@@ -9,6 +9,7 @@ import type { GRAMMAR_NAMES } from '#cli/config/parsers/code.ts';
 import type { JAVASCRIPT_LOCKFILES } from '#cli/config/parsers/projects.ts';
 
 import type {
+    composeSchema,
     pbxprojSchema,
     pipfileSchema,
     tsconfigSchema,
@@ -231,6 +232,24 @@ export type PositionedYaml = {
     documents: Document.Parsed[];
     findPosition: (offset: number | undefined) => { line: number; col: number };
 };
+
+export type ComposeDeclaration = {
+    name: string;
+    path: string;
+    service: NonNullable<z.infer<typeof composeSchema>['services']>[string];
+};
+
+export type DockerInstruction = { name: string; text: string; line: number };
+
+export type DockerignorePattern = { negated: boolean; glob: string };
+
+export type HeaderBlock = { path: string; headers: Array<{ name: string; value: string }> };
+
+export type ParsedHeadersFile = { blocks: HeaderBlock[]; errors: NumberedLine[] };
+
+export type SitemapLocation = { value: string; url: URL | undefined; offset: number };
+
+export type TranslationMessage = { text: string; line: number };
 
 export type DirectiveScan = { token: string | undefined; end: number };
 

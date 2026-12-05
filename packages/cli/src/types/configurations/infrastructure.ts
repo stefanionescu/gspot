@@ -1,20 +1,11 @@
-import type { z } from 'zod';
 import type { Node, Scalar } from 'yaml';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import type { CheckFinding } from '#cli/types/engine/run.ts';
-import type { composeSchema } from '#cli/schemas/configurations.ts';
+import type { ComposeDeclaration } from '#cli/types/parsers.ts';
 import type { SERVICE_SECURITY_RULES } from '#cli/config/configurations/docker.ts';
 import type { WORKFLOW_SHAPE_RULES } from '#cli/config/configurations/github-actions.ts';
 
 export type WorkflowShapeHit = { kind: keyof typeof WORKFLOW_SHAPE_RULES; node: Scalar };
-
-export type DockerInstruction = { name: string; text: string; line: number };
-
-export type ComposeDeclaration = {
-    name: string;
-    path: string;
-    service: NonNullable<z.infer<typeof composeSchema>['services']>[string];
-};
 
 export type DockerIgnoredSource = { line: number; source: string };
 

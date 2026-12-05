@@ -3,14 +3,11 @@ import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { getPosition } from '#cli/system/text/positions.ts';
-import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import { messagesSchema } from '#cli/schemas/configurations.ts';
 import { parseCheckedFile } from '#cli/configurations/syntax.ts';
 import { MESSAGE_FILE_SUFFIX } from '#cli/config/settings/detected.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
-import { parseTree, findNodeAtLocation } from 'jsonc-parser/lib/esm/main.js';
+import { parseTranslationFile } from '#cli/parsers/formats/translations.ts';
 import type { MessageFiles, ParsedMessage } from '#cli/types/configurations/library.ts';
 import { TRANSLATION_EXPLANATIONS } from '#cli/configurations/library/translations/explanations.ts';
 
@@ -27,15 +24,6 @@ import {
     type SelectElement,
     type MessageFormatElement,
 } from '@formatjs/icu-messageformat-parser';
-
-function flattenMessages(value: unknown, prefix = ''): Map<string, string> {
-    if (value === null || typeof value !== 'object') return new Map();
-    const pairs = Object.entries(value).flatMap(([key, child]): Array<[string, string]> => {
-        const name = prefix === '' ? key : `${prefix}.${key}`;
-        return typeof child === 'string' ? [[name, child]] : flattenMessages(child, name).entries().toArray();
-    });
-    return new Map(pairs);
-}
 
 function parseMessage(text: string, line: number): ParsedMessage {
     try {
@@ -184,18 +172,18 @@ function readMessageFiles(
     for (const path of paths) {
         if (!messageFiles.paths.has(path)) continue;
         const text = readText(session.cache, path);
-        const tree = parseTree(text);
-        const messages = parseCheckedFile(path, () => flattenMessages(parseJsonFile(path, text, messagesSchema)));
+        const messages = parseCheckedFile(path, () => parseTranslationFile(path, text));
         if ('error' in messages) findings.push(messages.error);
         else
             messagesByPath.set(
                 path,
                 new Map(
-                    messages.value.entries().map(([key, message]): [string, ParsedMessage] => {
-                        const offset =
-                            tree === undefined ? 0 : (findNodeAtLocation(tree, key.split('.'))?.parent?.offset ?? 0);
-                        return [key, parseMessage(message, getPosition(text, offset).line)];
-                    }),
+                    messages.value
+                        .entries()
+                        .map(([key, message]): [string, ParsedMessage] => [
+                            key,
+                            parseMessage(message.text, message.line),
+                        ]),
                 ),
             );
     }

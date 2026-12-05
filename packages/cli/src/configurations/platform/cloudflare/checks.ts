@@ -1,69 +1,27 @@
 import type { Session } from '#cli/types/tools.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
-import type { NumberedLine } from '#cli/types/parsers.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
 import { listSourcePaths } from '#cli/repository/files/selection.ts';
+import type { HeaderBlock, NumberedLine } from '#cli/types/parsers.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
-import type { HeaderBlock, ParsedHeadersFile } from '#cli/types/configurations/platform.ts';
+import { parseHeadersFile, splitContentLines } from '#cli/parsers/formats/cloudflare.ts';
 import { HEADER_EXPLANATIONS } from '#cli/configurations/platform/cloudflare/explanations.ts';
 
 import {
     HEADERS_FILE,
-    DETACH_PREFIX,
-    INDENTED_LINE,
-    PATH_PREFIXES,
     REDIRECTS_FILE,
     FRAME_ANCESTORS,
     REDIRECT_FIELDS,
-    HTTP_HEADER_LINE,
     REQUIRED_HEADERS,
-    BLOCK_PATH_MESSAGE,
     MISSING_HEADER_RULE,
     REDIRECT_STATUS_CODES,
     REDIRECT_FIELDS_MESSAGE,
     REDIRECT_SOURCE_MESSAGE,
-    MALFORMED_HEADER_MESSAGE,
-    HEADER_WITHOUT_PATH_MESSAGE,
     REDIRECT_DESTINATION_MESSAGE,
     REDIRECT_DESTINATION_PREFIXES,
 } from '#cli/config/configurations/cloudflare.ts';
-
-function splitContentLines(text: string): NumberedLine[] {
-    return text
-        .split('\n')
-        .map((text, index) => ({ text, number: index + 1 }))
-        .filter((line) => line.text.trim() !== '' && !line.text.trimStart().startsWith('#'));
-}
-
-function addHeader(block: HeaderBlock | undefined, line: NumberedLine): NumberedLine[] {
-    if (block === undefined) return [{ number: line.number, text: HEADER_WITHOUT_PATH_MESSAGE }];
-    const header = line.text.trim();
-    if (header.startsWith(DETACH_PREFIX)) return [];
-    if (!HTTP_HEADER_LINE.test(header)) return [{ number: line.number, text: MALFORMED_HEADER_MESSAGE }];
-    const colon = header.indexOf(':');
-    block.headers.push({ name: header.slice(0, colon).toLowerCase(), value: header.slice(colon + 1).trim() });
-    return [];
-}
-
-function parseHeadersFile(text: string): ParsedHeadersFile {
-    const blocks: HeaderBlock[] = [];
-    const errors: NumberedLine[] = [];
-    for (const line of splitContentLines(text)) {
-        if (!INDENTED_LINE.test(line.text)) {
-            blocks.push({ path: line.text.trim(), headers: [] });
-            if (PATH_PREFIXES.every((prefix) => !line.text.startsWith(prefix)))
-                errors.push({
-                    number: line.number,
-                    text: BLOCK_PATH_MESSAGE,
-                });
-            continue;
-        }
-        errors.push(...addHeader(blocks.at(-1), line));
-    }
-    return { blocks, errors };
-}
 
 function listMissingHeaders(blocks: HeaderBlock[]): string[] {
     const held = new Map(

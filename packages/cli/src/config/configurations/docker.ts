@@ -14,7 +14,6 @@ export const DOCKER_RULES = {
     ignoredSource: 'ignored-source',
     secret: 'secret',
 } as const;
-export const EDGE_SLASHES = /^\/|\/$/gu;
 export const EXCLUDE_ALL_LINES: ReadonlySet<string> = new Set(['*', '**', '**/*']);
 export const IGNORE_PATTERN_FORMS = [
     ['', ''],
@@ -28,7 +27,6 @@ export const HADOLINT_FAILURE_THRESHOLD = 'style';
 export const TRIVY_SKIPPED_FOLDERS = [NODE_MODULES, GSPOT_FOLDER, GIT_METADATA_NAME] as const;
 
 // instructions check
-export const DOCKER_INSTRUCTION = /^[ \t]*(?<name>[A-Za-z]+)[ \t](?<text>(?:[^\n\\]|\\\r?\n|\\[\s\S])*)$/gmu;
 export const EXEC_FORM_START = /^\[\s*"(?<program>[^"]+)"/u;
 export const INSTRUCTION_MESSAGES = {
     lockfile: 'This install can rewrite the lockfile. Use `npm ci`, or the frozen or locked flag of the tool.',

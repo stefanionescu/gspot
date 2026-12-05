@@ -1,10 +1,10 @@
-import { decodeXML } from 'entities';
 import { getTable } from '#cli/settings/tables.ts';
 import { LEADING_SLASH } from '#cli/config/system.ts';
 import { readBytes } from '#cli/system/files/reads.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
+import { listSitemapLocations } from '#cli/parsers/formats/sitemap.ts';
 import type { SitemapUrls } from '#cli/types/configurations/framework.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { SITEMAP_EXPLANATIONS } from '#cli/configurations/framework/site/explanations.ts';
@@ -15,34 +15,19 @@ import {
     SITE_RULES,
     SITEMAP_FILE,
     HTML_EXTENSION,
-    SITEMAP_LOCATION,
     SITEMAP_EXTENSION,
     UNLISTED_PAGE_MESSAGE,
 } from '#cli/config/configurations/site.ts';
-
-function parseSitemapUrl(value: string): URL | undefined {
-    const url = URL.parse(value);
-    if (url === null) return undefined;
-    try {
-        decodeURIComponent(url.pathname);
-        return url;
-    } catch (error) {
-        if (error instanceof URIError) return undefined;
-        throw error;
-    }
-}
 
 function readSitemapLocations(folder: string, file: string, planned: PlannedCheck): SitemapUrls {
     const urls: URL[] = [];
     const findings: CheckFinding[] = [];
     const text = readBytes(folder, file).toString('utf8');
-    for (const match of text.matchAll(SITEMAP_LOCATION)) {
-        const value = decodeXML(match.groups?.['cdata'] ?? match.groups?.['url'] ?? '').trim();
-        const url = parseSitemapUrl(value);
+    for (const { value, url, offset } of listSitemapLocations(text)) {
         if (url === undefined) {
             findings.push({
                 file: convertToBuildPath(planned, file),
-                ...getPosition(text, match.index),
+                ...getPosition(text, offset),
                 rule: SITE_RULES.invalidUrl,
                 message: `The sitemap lists ${value}, which is not an absolute URL with valid escapes.`,
             });

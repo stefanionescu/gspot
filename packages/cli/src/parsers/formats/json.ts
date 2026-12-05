@@ -1,12 +1,22 @@
 import type { z } from 'zod';
 import { isDeepStrictEqual } from 'node:util';
 import { GspotError } from '#cli/system/errors.ts';
-import type { EditableFile } from '#cli/types/parsers.ts';
+import type { TextPosition } from '#cli/types/system.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { parseFileFields } from '#cli/parsers/validation.ts';
 import { JSONC_OPTIONS } from '#cli/config/parsers/formats.ts';
+import type { KeyPath, EditableFile } from '#cli/types/parsers.ts';
 import { isTable, findValueAt, normalizeTables } from '#cli/system/tables.ts';
-import { parse, modify, applyEdits, type ParseError, printParseErrorCode } from 'jsonc-parser/lib/esm/main.js';
+
+import {
+    parse,
+    modify,
+    parseTree,
+    applyEdits,
+    type ParseError,
+    findNodeAtLocation,
+    printParseErrorCode,
+} from 'jsonc-parser/lib/esm/main.js';
 
 export function parseJsonFile(path: string, text: string): Record<string, unknown>;
 
@@ -27,6 +37,18 @@ export function parseJsonFile(path: string, text: string, schema?: z.ZodType): u
     }
     if (!isTable(value)) throw new GspotError('parse', `${path} must contain a JSON object. Fix the file.`);
     return schema === undefined ? value : parseFileFields(path, value, schema);
+}
+
+/**
+Parse a JSON text into its syntax tree, to find where its keys sit.
+
+@returns a function that gives the line and column of the property at a key path, or of the start of the text when
+the path is not in the tree.
+*/
+export function parseJsonPositions(text: string): (keys: KeyPath) => TextPosition {
+    const tree = parseTree(text);
+    return (keys) =>
+        getPosition(text, tree === undefined ? 0 : (findNodeAtLocation(tree, [...keys])?.parent?.offset ?? 0));
 }
 
 export function openJsonFile(path: string, text: string): EditableFile {

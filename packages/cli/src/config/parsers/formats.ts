@@ -1,3 +1,25 @@
+// cloudflare
+export const BLOCK_PATH_MESSAGE = 'Start this block with a path beginning with / or an https:// address.';
+export const DETACH_PREFIX = '! ';
+export const HEADER_WITHOUT_PATH_MESSAGE = 'Add a path line before this header.';
+export const HTTP_HEADER_LINE = /^[A-Za-z!][\w!#$%&'*+.^`|~-]*:\s*\S/u;
+export const INDENTED_LINE = /^\s/u;
+export const MALFORMED_HEADER_MESSAGE = 'Write this header as Name: value.';
+export const PATH_PREFIXES = ['/', 'https://'] as const;
+
+// dockerfile
+export const DOCKER_INSTRUCTION = /^[ \t]*(?<name>[A-Za-z]+)[ \t](?<text>(?:[^\n\\]|\\\r?\n|\\[\s\S])*)$/gmu;
+
+// dockerignore
+export const EDGE_SLASHES = /^\/|\/$/gu;
+
+// file extensions
+export const INI_EXTENSIONS: ReadonlySet<string> = new Set(['.ini', '.cfg']);
+export const JSONC_EXTENSION = '.jsonc';
+export const JSON_EXTENSION = '.json';
+export const TOML_EXTENSION = '.toml';
+export const YAML_EXTENSIONS: readonly string[] = ['.yml', '.yaml'];
+
 // ini
 export const EDITORCONFIG_COMMENT = /^\s*[#;]/u;
 export const EDITORCONFIG_SECTION = /^\s*\[(.+)\]\s*$/u;
@@ -31,6 +53,9 @@ export const QUOTED_ARGUMENT = /^(["'])([\s\S]*)\1$/u;
 export const WHITESPACE_CHARACTER = /\s/u;
 export const WORD_START_STOPS = /[\s"'{};#\\]/u;
 export const WORD_STOPS = /[\s{};\\]/u;
+
+// sitemap
+export const SITEMAP_LOCATION = /<loc>(?:\s*<!\[CDATA\[(?<cdata>[\s\S]*?)\]\]>\s*|(?<url>[^<]*))<\/loc>/gu;
 
 // toml
 export const CONFIG_TOML_FORMAT = { inlineTableStart: Number.MAX_SAFE_INTEGER, bracketSpacing: false } as const;

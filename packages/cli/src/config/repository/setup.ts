@@ -9,13 +9,6 @@ export const COMMAND_SEPARATORS = /[\s;&|()]+/u;
 export const QUOTE_MARK = /["'`,]/gu;
 export const UNQUOTED_COMMENT = /('[^']*'|"(?:[^"\\]|\\.)*")|(?<![^\s;&|()])#.*/gu;
 
-// config conflicts
-export const INI_EXTENSIONS: ReadonlySet<string> = new Set(['.ini', '.cfg']);
-export const JSONC_EXTENSION = '.jsonc';
-export const JSON_EXTENSION = '.json';
-export const TOML_EXTENSION = '.toml';
-export const YAML_EXTENSIONS: readonly string[] = ['.yml', '.yaml'];
-
 // setup scan
 export const AGENT_FILES = ['CLAUDE.md', AGENTS_FILE, 'GEMINI.md', '.cursorrules', 'CONVENTIONS.md'] as const;
 export const CI_PROVIDERS = ['github', 'gitlab'] as const;

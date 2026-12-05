@@ -30,18 +30,18 @@ export const jscpdOutputSchema = z.object({
         .array(),
 });
 
-const buildSchema = z.object({
-    context: z.string().optional(),
-    dockerfile: z.string().optional(),
+const osvPackageSchema = z.object({
+    package: z.object({ name: z.string(), version: z.string(), ecosystem: z.string() }),
+    license_violations: z.string().array().default([]),
 });
 
-const serviceSchema = z.object({
-    image: z.string().min(1).optional(),
-    build: z.union([z.string().transform((context) => ({ context, dockerfile: undefined })), buildSchema]).optional(),
+const osvResultSchema = z.object({
+    source: z.object({ path: z.string() }),
+    packages: osvPackageSchema.array().default([]),
 });
 
-export const composeSchema = z.object({
-    services: z.record(z.string(), serviceSchema).optional(),
+export const osvLicenseReportSchema = z.object({
+    results: osvResultSchema.array().default([]),
 });
 
 const vulnerabilitySchema = z.object({
@@ -147,8 +147,6 @@ export const swiftCoverageSchema = z.object({
 export const xccovSchema = z.object({
     targets: z.object({ name: z.string().min(1), lineCoverage: z.number().min(0).max(1) }).array(),
 });
-
-export const messagesSchema = z.record(z.string(), z.unknown());
 
 const storageSchema = z.object({ buckets: z.record(z.string(), z.unknown()).optional() });
 

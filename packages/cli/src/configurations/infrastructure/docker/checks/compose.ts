@@ -4,17 +4,17 @@ import { readText } from '#cli/system/files/reads.ts';
 import { FILE_PLACEHOLDER } from '#cli/config/engine.ts';
 import { listCheckFiles } from '#cli/engine/plan/files.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
-import { parseYamlFile } from '#cli/parsers/formats/yaml.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import { composeSchema } from '#cli/schemas/configurations.ts';
 import { assertCommandCheck } from '#cli/engine/plan/checks.ts';
+import type { ComposeDeclaration } from '#cli/types/parsers.ts';
+import { YAML_EXTENSIONS } from '#cli/config/parsers/formats.ts';
 import { parseCheckedFile } from '#cli/configurations/syntax.ts';
-import { YAML_EXTENSIONS } from '#cli/config/repository/setup.ts';
+import { parseComposeFile } from '#cli/parsers/formats/compose.ts';
 import { runCommandBatches } from '#cli/engine/run/tool-runs/check.ts';
 import { DOCKERIGNORE, DOCKERFILE_NAME } from '#cli/config/repository/files.ts';
 import type { CheckCode, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
+import type { ComposeFiles, ComposeDocuments } from '#cli/types/configurations/infrastructure.ts';
 import { COMPOSE_CHECK, COMPOSE_OVERRIDE, COMPOSE_FILE_FLAG } from '#cli/config/configurations/docker.ts';
-import type { ComposeFiles, ComposeDocuments, ComposeDeclaration } from '#cli/types/configurations/infrastructure.ts';
 
 function listComposeFiles(files: TrackedFile[]): ComposeFiles[] {
     const groups = new Map<string, ComposeFiles>();
@@ -87,16 +87,12 @@ export function readComposeDocuments(session: Session, planned: PlannedCheck): C
     const groups = listComposeFiles(listCheckFiles(planned, COMPOSE_CHECK));
     for (const group of groups) {
         const declarations = [...group.before, group.last].flatMap(({ path }) => {
-            const parsed = parseCheckedFile(path, () =>
-                parseYamlFile(path, readText(session.cache, path), composeSchema),
-            );
+            const parsed = parseCheckedFile(path, () => parseComposeFile(path, readText(session.cache, path)));
             if ('error' in parsed) {
                 documents.findings.push(parsed.error);
                 return [];
             }
-            const document = parsed.value;
-            const servicePairs = document.services === undefined ? [] : Object.entries(document.services);
-            return servicePairs.map(([name, service]) => ({ name, path, service }));
+            return parsed.value;
         });
         documents.declarations.push(...declarations);
         const folder = posix.dirname(group.last.path);

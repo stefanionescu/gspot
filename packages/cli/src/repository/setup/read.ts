@@ -5,6 +5,7 @@ import { convertToPosixPath } from '#cli/system/paths.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { findContainedPath } from '#cli/system/files/reads.ts';
+import { YAML_EXTENSIONS } from '#cli/config/parsers/formats.ts';
 import { LINE_BREAK, EXECUTABLE_BITS } from '#cli/config/system.ts';
 import { MARKDOWN_EXTENSION } from '#cli/config/repository/files.ts';
 import { join, dirname, resolve, basename, relative } from 'node:path';
@@ -28,7 +29,6 @@ import {
     LFS_PUSH_CALLS,
     PRE_COMMIT_FILE,
     REMOTE_URL_USER,
-    YAML_EXTENSIONS,
     FOREIGN_CI_FILES,
     GITLAB_CI_FOLDER,
     LFS_GUARD_PREFIX,

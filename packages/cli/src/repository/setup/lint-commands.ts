@@ -4,13 +4,15 @@ import { isCiFile } from '#cli/repository/setup/read.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
+import { YAML_EXTENSIONS } from '#cli/config/parsers/formats.ts';
 import { LINE_BREAK, MISE_PROGRAM } from '#cli/config/system.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
+import { hasToolSection } from '#cli/repository/setup/conflicts.ts';
+import { parseSharedFile } from '#cli/parsers/formats/shared-files.ts';
 import { listFileTaskNames } from '#cli/repository/setup/mise-tasks.ts';
 import { findText, findReadableText } from '#cli/system/files/reads.ts';
 import { listCommandWords } from '#cli/repository/setup/command-words.ts';
 import { parseYamlFile, parseYamlDocuments } from '#cli/parsers/formats/yaml.ts';
-import { hasToolSection, parseSharedFile } from '#cli/repository/setup/conflicts.ts';
 import { preCommitConfigSchema, lintCommandPackageSchema } from '#cli/schemas/repository.ts';
 
 import type {
@@ -31,7 +33,6 @@ import {
     LINT_STAGED_KEY,
     PRE_COMMIT_TOOL,
     PYGREP_LANGUAGE,
-    YAML_EXTENSIONS,
     HOOK_FOLDER_PATH,
     MISE_TASK_FOLDER,
     HOOK_ID_SEPARATOR,

@@ -68,7 +68,6 @@ export const SITE_RULES = {
 // sitemap check
 export const SITEMAP_EXTENSION = '.xml';
 export const SITEMAP_FILE = /^sitemap.*\.xml$/u;
-export const SITEMAP_LOCATION = /<loc>(?:\s*<!\[CDATA\[(?<cdata>[\s\S]*?)\]\]>\s*|(?<url>[^<]*))<\/loc>/gu;
 export const UNLISTED_PAGE_MESSAGE = 'The build wrote this page, and the sitemap does not list it.';
 
 // unused-assets check
