@@ -152,3 +152,12 @@ limits.max_file_lines = 200
 path = "api/worker"
 configurations = ["sql"]
 `;
+
+// markdownlint catalog
+export const MARKDOWNLINT_INSTALLED_FILES = {
+    '.gspot/node_modules/markdownlint/package.json': '{"exports":"./lib/exports.mjs"}',
+    '.gspot/node_modules/markdownlint/lib/exports.mjs': 'throw new Error("Package code must not run");',
+    '.gspot/node_modules/markdownlint/schema/markdownlint-config-schema.json': JSON.stringify({
+        properties: { MD026: { description: 'MD026/no-trailing-punctuation : Punctuation : https://example.com' } },
+    }),
+} as const;

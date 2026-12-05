@@ -1,6 +1,7 @@
 import { test, expect } from 'bun:test';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { MARKDOWNLINT_INSTALLED_FILES } from '#tests/config/commands/lookup.ts';
 import { runGspot, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
 import { REFUSAL_FILES, ABSENT_RULE_FILE_SAMPLE } from '#tests/config/commands/edits.ts';
 
@@ -56,11 +57,7 @@ test('set refuses a rule that the installed catalog does not hold and writes not
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['markdown']),
         'guide.md': '# Guide\n',
-        '.gspot/node_modules/markdownlint/package.json': '{"exports":"./lib/exports.mjs"}',
-        '.gspot/node_modules/markdownlint/lib/exports.mjs': 'throw new Error("Package code must not run");',
-        '.gspot/node_modules/markdownlint/schema/markdownlint-config-schema.json': JSON.stringify({
-            properties: { MD026: { description: 'MD026/no-trailing-punctuation : Punctuation : https://example.com' } },
-        }),
+        ...MARKDOWNLINT_INSTALLED_FILES,
     });
     const failure = await assertRefusalWithoutWrites(
         sandbox.path,

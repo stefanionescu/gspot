@@ -1,12 +1,13 @@
 import type { Session } from '#cli/types/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
+import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { readShippedChecks } from '#cli/manifests/checks.ts';
 import { ROOT_LABEL } from '#tests/config/setup/programs.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
-import { runCheckCode, buildCheckSession } from '#cli/engine/run/checks.ts';
-import type { Finding, PlannedCheck, RunSelection } from '#cli/types/engine.ts';
+import { runChecks, runCheckCode, buildCheckSession } from '#cli/engine/run/checks.ts';
+import type { Finding, RunReport, PlannedCheck, RunSelection } from '#cli/types/engine.ts';
 
 export function planSandboxCheck(
     session: Session,
@@ -49,6 +50,19 @@ export async function runSandboxCheck(
     if (result.status !== 'passed' && result.status !== 'failed')
         throw new Error(`${checkId} ended with the status ${result.status}: ${result.note ?? 'no note'}`);
     return result.findings;
+}
+
+/**
+Run one check at the commit stage on the staged paths. The run is verbose, so its report keeps a check that no staged
+path matches.
+*/
+export async function runCheckAtCommit(root: string, checkId: string, paths: string[]): Promise<RunReport> {
+    using session = await openSession(root);
+    const { report } = await runChecks(
+        session,
+        buildRunOptions({ stage: 'commit', only: [checkId], verbose: true, selection: { content: 'index', paths } }),
+    );
+    return report;
 }
 
 export function getBuiltInCheck(

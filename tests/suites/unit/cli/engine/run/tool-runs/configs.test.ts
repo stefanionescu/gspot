@@ -1,4 +1,5 @@
 import { test, expect } from 'bun:test';
+import type { TestdirResult } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import type { GspotError } from '#cli/system/errors.ts';
@@ -11,11 +12,18 @@ import { runCheckCode, buildCheckSession } from '#cli/engine/run/checks.ts';
 import { matchFields, captureRejection } from '#tests/setup/cli/matchers.ts';
 import { listCopyFiles, getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 
-test('a Markdown command run in a copy keeps the config files its manifest writes', async () => {
-    await using sandbox = await createGitSandbox({
+/**
+Create a repository with one Markdown file for markdown/markdownlint to check.
+*/
+async function createMarkdownSandbox(): Promise<TestdirResult> {
+    return await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['markdown']),
         'README.md': '# Example\n',
     });
+}
+
+test('a Markdown command run in a copy keeps the config files its manifest writes', async () => {
+    await using sandbox = await createMarkdownSandbox();
 
     const session = buildCheckSession(await openSession(sandbox.path), CHECK_GENERATION);
     const planned = planChecks(session, { stage: 'commit', only: ['markdown/markdownlint'] })[0]!;
@@ -34,10 +42,7 @@ test('a Markdown command run in a copy keeps the config files its manifest write
 });
 
 test('a command check that names the config of an unselected configuration names that configuration', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['markdown']),
-        'README.md': '# Example\n',
-    });
+    await using sandbox = await createMarkdownSandbox();
     const session = buildCheckSession(await openSession(sandbox.path), CHECK_GENERATION);
     const planned = planChecks(session, { stage: 'commit', only: ['markdown/markdownlint'] })[0]!;
     const command = ['markdownlint-cli2', '{config_file:eslint}'];

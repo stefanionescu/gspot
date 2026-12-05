@@ -17,7 +17,13 @@ import { toolModules } from '#tests/setup/sandboxes/node-modules.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { buildReportingCheck, buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { RULE_PAGES, RULE_PACKAGES, UNKNOWN_RULES } from '#tests/config/commands/lookup.ts';
+
+import {
+    RULE_PAGES,
+    RULE_PACKAGES,
+    UNKNOWN_RULES,
+    MARKDOWNLINT_INSTALLED_FILES,
+} from '#tests/config/commands/lookup.ts';
 
 async function readToolRules(name: string, specifier: string): Promise<Record<string, unknown>> {
     if (name === '@gspothq/eslint-plugin') return plugin.rules;
@@ -112,11 +118,7 @@ test('explain offers the markdownlint rules table, whose entries take a table of
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['markdown']),
         'guide.md': '# Guide\n',
-        '.gspot/node_modules/markdownlint/package.json': '{"exports":"./lib/exports.mjs"}',
-        '.gspot/node_modules/markdownlint/lib/exports.mjs': 'throw new Error("Package code must not run");',
-        '.gspot/node_modules/markdownlint/schema/markdownlint-config-schema.json': JSON.stringify({
-            properties: { MD026: { description: 'MD026/no-trailing-punctuation : Punctuation : https://example.com' } },
-        }),
+        ...MARKDOWNLINT_INSTALLED_FILES,
     });
     const result = await runGspot(sandbox.path, ['explain', 'markdown/markdownlint', 'MD026', '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(0);

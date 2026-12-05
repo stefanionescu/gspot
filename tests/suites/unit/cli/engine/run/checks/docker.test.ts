@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
+import type { TestdirResult } from 'testdirs';
 import { mkdir, symlink } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
@@ -13,11 +14,18 @@ import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 
-test('Docker checks run docker info with the tool environment and report an unavailable daemon before running', async () => {
-    await using sandbox = await createGitSandbox({
+/**
+Create a repository whose nginx/syntax check runs in Docker.
+*/
+async function createNginxSandbox(): Promise<TestdirResult> {
+    return await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['nginx']),
         'nginx.conf': 'events {}',
     });
+}
+
+test('Docker checks run docker info with the tool environment and report an unavailable daemon before running', async () => {
+    await using sandbox = await createNginxSandbox();
     using resources = new DisposableStack();
     const session = resources.use(await openSession(sandbox.path));
     resources.use(fakeToolExecutables(['docker']));
@@ -34,10 +42,7 @@ test('Docker checks run docker info with the tool environment and report an unav
 });
 
 test('a Docker check without the docker program is missing before any process runs', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['nginx']),
-        'nginx.conf': 'events {}',
-    });
+    await using sandbox = await createNginxSandbox();
     using _lookup = fakeExecutableLookup((name) => (name === 'docker' ? null : undefined));
     using run = fakeCommands();
     const result = await runChecks(await openSession(sandbox.path), buildRunOptions({ only: ['nginx/syntax'] }));
@@ -59,10 +64,7 @@ test.skipIf(isWindows)('a Docker lookup that throws ends its own check as an err
 });
 
 test('a canceled docker info cancels the check', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['nginx']),
-        'nginx.conf': 'events {}',
-    });
+    await using sandbox = await createNginxSandbox();
     using resources = new DisposableStack();
     const session = resources.use(await openSession(sandbox.path));
     resources.use(fakeToolExecutables(['docker']));

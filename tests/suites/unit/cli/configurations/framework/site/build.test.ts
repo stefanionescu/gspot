@@ -1,7 +1,6 @@
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
-import { createFileTree } from 'testdirs';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { compareText } from '#cli/system/text/order.ts';
@@ -10,6 +9,7 @@ import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
+import { createFileTree, type TestdirResult } from 'testdirs';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -37,6 +37,20 @@ async function readBuiltFiles(root: string, links: Record<string, string>): Prom
         planSandboxCheck(session, 'site/build'),
     );
     return build.files;
+}
+
+/**
+Create a repository that holds one page, and whose site build runs the fake tool.
+*/
+async function createSiteSandbox(): Promise<TestdirResult> {
+    const buildCommand = buildProgramCommand('fakes/tool');
+    return await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['site'], {
+            level: 'all',
+            tables: `[site]\nbuild_command = ${JSON.stringify(buildCommand)}\n`,
+        }),
+        'page.md': '# Page\n',
+    });
 }
 
 test('build: a scope build reads the tracked files at the repository root in its copy', async () => {
@@ -106,14 +120,7 @@ test('build: a passing build runs in a copy that is removed afterwards and leave
 });
 
 test('a site build whose output folder is a link stops with an error', async () => {
-    const buildCommand = buildProgramCommand('fakes/tool');
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['site'], {
-            level: 'all',
-            tables: `[site]\nbuild_command = ${JSON.stringify(buildCommand)}\n`,
-        }),
-        'page.md': '# Page\n',
-    });
+    await using sandbox = await createSiteSandbox();
     using _build = fakeCommands().mockImplementation(async (_argv, options) => {
         await mkdir(join(options.cwd, 'output'));
         await symlink('output', join(options.cwd, 'dist'));
@@ -124,14 +131,7 @@ test('a site build whose output folder is a link stops with an error', async () 
 });
 
 test('build: a dist link that leaves the build folder is refused', async () => {
-    const buildCommand = buildProgramCommand('fakes/tool');
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['site'], {
-            level: 'all',
-            tables: `[site]\nbuild_command = ${JSON.stringify(buildCommand)}\n`,
-        }),
-        'page.md': '# Page\n',
-    });
+    await using sandbox = await createSiteSandbox();
     const outside = await captureRejection(readBuiltFiles(sandbox.path, { 'linked.txt': '../external.txt' }));
     expect(outside).toMatchObject({ name: 'CheckStop', status: 'error' });
     expect(outside.message).toContain('linked.txt');
