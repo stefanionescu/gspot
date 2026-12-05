@@ -8,13 +8,13 @@ import { readFile, writeFile } from 'node:fs/promises';
 import type { MiseProject } from '#tests/types/setup.ts';
 import { parse, stringify } from '@decimalturn/toml-patch';
 import { captureRejection } from '#tests/setup/matchers.ts';
-import { NETWORK_ADVICE } from '#cli/config/tools/installers.ts';
 import { formatRerunMessage } from '#cli/tools/installers/steps.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { REDACTED, NETWORK_ADVICE } from '#cli/config/tools/installers.ts';
 import type { Session, MiseToolPin, ToolInstall } from '#cli/types/tools.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { buildToolLockfiles, buildSandboxToolInstall } from '#tests/setup/cli/tools.ts';
@@ -244,22 +244,31 @@ test('a GitHub limit named before the output is cut names the token, and not the
     expect(message).not.toContain(NETWORK_ADVICE);
 });
 
-test('a checksum mismatch that the shown output leaves out still names the address and both checksums, then a rerun', async () => {
-    using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? '/tools/mise' : undefined));
-    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['spelling']) });
-    const { session, install } = await openMiseInstall(sandbox.path);
-    const project = install.generated.files.find(({ path }) => path === GSPOT_PATHS.miseProject)!;
-    await createFileTree(sandbox.path, {
-        [project.path]: project.content,
-        [GSPOT_PATHS.miseLockfile]: buildToolLockfiles(session.toolConfigurations)[GSPOT_PATHS.miseLockfile]!,
-    });
-    const stderr = `${CHECKSUM_MISMATCH_OUTPUT}${'progress\n'.repeat(1000)}`;
-    using _commands = fakeCommands('mise', () => Promise.resolve(buildProcessResult({ code: 1, stderr })));
-    const { message } = await captureRejection(installMiseTools(install));
-    const advice = formatRerunMessage(CHECKSUM_MISMATCH_MESSAGE, GSPOT_INSTALL);
-    expect(message).toEndWith(`progress\n${CHECKSUM_MISMATCH_LINES}\n${advice}`);
-    expect(message).not.toContain(NETWORK_ADVICE);
-});
+test.each([
+    { name: 'the address', userInfo: '', advised: '' },
+    { name: 'the address without its credentials', userInfo: 'mirror:mirror-password@', advised: `${REDACTED}@` },
+])(
+    'a checksum mismatch that the shown output leaves out still names $name and both checksums, then a rerun',
+    async ({ userInfo, advised }) => {
+        using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? '/tools/mise' : undefined));
+        await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['spelling']) });
+        const { session, install } = await openMiseInstall(sandbox.path);
+        const project = install.generated.files.find(({ path }) => path === GSPOT_PATHS.miseProject)!;
+        await createFileTree(sandbox.path, {
+            [project.path]: project.content,
+            [GSPOT_PATHS.miseLockfile]: buildToolLockfiles(session.toolConfigurations)[GSPOT_PATHS.miseLockfile]!,
+        });
+        const output = CHECKSUM_MISMATCH_OUTPUT.replaceAll('http://', () => `http://${userInfo}`);
+        const stderr = `${output}${'progress\n'.repeat(1000)}`;
+        using _commands = fakeCommands('mise', () => Promise.resolve(buildProcessResult({ code: 1, stderr })));
+        const { message } = await captureRejection(installMiseTools(install));
+        const lines = CHECKSUM_MISMATCH_LINES.replace('http://', () => `http://${advised}`);
+        const advice = formatRerunMessage(CHECKSUM_MISMATCH_MESSAGE, GSPOT_INSTALL);
+        expect(message).toEndWith(`progress\n${lines}\n${advice}`);
+        expect(message).not.toContain('mirror-password');
+        expect(message).not.toContain(NETWORK_ADVICE);
+    },
+);
 
 test('mise lock starts fresh from a broken lockfile', async () => {
     using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? '/tools/mise' : undefined));

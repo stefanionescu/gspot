@@ -64,14 +64,15 @@ function isGithubLimit(result: Pick<SpawnResult, 'stdout' | 'stderr'>): boolean 
 
 /**
 Pick the advice that follows the output of a failed mise install. The shown output keeps only its end, which can leave
-out the lines of a mismatch, so the advice repeats the lines that name the address and both checksums.
+out the lines of a mismatch, so the advice repeats the lines that name the address and both checksums. Those lines pass
+through the same redaction as the shown output, so the advice prints no credentials that the address carries.
 */
 function selectInstallAdvice(result: Pick<SpawnResult, 'stdout' | 'stderr'>, rerun: string): string {
     if (isGithubLimit(result)) return formatRerunMessage(GITHUB_TOKEN_MESSAGE, rerun);
     const mismatch = MISE_CHECKSUM_MISMATCH.exec(`${result.stdout}\n${result.stderr}`)?.[0];
-    return mismatch === undefined
-        ? NETWORK_ADVICE
-        : `${mismatch}\n${formatRerunMessage(CHECKSUM_MISMATCH_MESSAGE, rerun)}`;
+    if (mismatch === undefined) return NETWORK_ADVICE;
+    const lines = redactInstallOutput({ stdout: mismatch, stderr: '' }, []);
+    return `${lines}\n${formatRerunMessage(CHECKSUM_MISMATCH_MESSAGE, rerun)}`;
 }
 
 function getMiseProject(install: ToolInstall): GeneratedFile {
