@@ -99,6 +99,11 @@ run = "true"
         },
     },
     {
+        name: 'file tasks named without their extension',
+        tasks: ['lint'],
+        files: { '.mise/tasks/lint.sh': '#!/usr/bin/env bash\ntrue\n' },
+    },
+    {
         name: 'tasks in conf.d files',
         tasks: ['included-task'],
         files: { '.mise/conf.d/project.toml': '[tasks.included-task]\nrun = "true"\n' },
