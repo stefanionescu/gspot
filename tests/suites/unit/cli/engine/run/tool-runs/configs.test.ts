@@ -1,14 +1,15 @@
 import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
-import { matchFields } from '#tests/setup/matchers.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import type { GspotError } from '#cli/system/errors.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
-import { buildCheckSession } from '#cli/engine/run/checks.ts';
+import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { listCopyFiles } from '#cli/engine/run/tool-runs/configs.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
+import { matchFields, captureRejection } from '#tests/setup/matchers.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runCheckCode, buildCheckSession } from '#cli/engine/run/checks.ts';
+import { listCopyFiles, getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 
 test('a Markdown command run in a copy keeps the config files its manifest writes', async () => {
     await using sandbox = await createGitSandbox({
@@ -30,4 +31,31 @@ test('a Markdown command run in a copy keeps the config files its manifest write
             message: expect.stringContaining('{config_file:absent}') as string,
         }),
     );
+});
+
+test('a command check that names the config of an unselected configuration names that configuration', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['markdown']),
+        'README.md': '# Example\n',
+    });
+    const session = buildCheckSession(await openSession(sandbox.path), CHECK_GENERATION);
+    const input = planChecks(session, { stage: 'commit', only: ['markdown/markdownlint'] })[0]!;
+    const planned = { ...input, check: { ...input.check, command: ['markdownlint-cli2', '{config_file:eslint}'] } };
+    const error = await captureRejection(runCheckCode(session, planned, selectCheckCode(planned.check), {}));
+    expect(error).toMatchObject({
+        name: 'GspotError',
+        code: 'settings',
+        message:
+            '{config_file:eslint} in markdown/markdownlint belongs to javascript, which no scope selects. Run gspot add javascript.',
+    });
+});
+
+test('a config name that several configurations write comes from the configuration that a scope selects', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['flask']),
+        'app.py': 'PORT = 8080\n',
+    });
+    const session = buildCheckSession(await openSession(sandbox.path), CHECK_GENERATION);
+    const planned = planChecks(session, { stage: 'push', only: ['security/semgrep'] })[0]!;
+    expect(getConfigPath(session, planned, 'semgrep')).toBe(getManifestTarget('flask', 'semgrep.yml'));
 });

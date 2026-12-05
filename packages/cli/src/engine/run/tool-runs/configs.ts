@@ -5,19 +5,19 @@ import { compareText } from '#cli/system/text/order.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { CheckSession } from '#cli/types/engine/run.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
+import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { listGeneratedPaths } from '#cli/repository/files/classify.ts';
+import { formatUnselectedConfiguration } from '#cli/manifests/select.ts';
 import { getConfigTarget, extractConfigName } from '#cli/manifests/configs.ts';
 import { CONFIG_PLACEHOLDER, POINTER_PLACEHOLDER } from '#cli/config/engine.ts';
 
-function listConfigs(planned: PlannedCheck): Config[] {
-    const own = planned.scope.configurations
-        .filter((configuration) => configuration.checks.some((check) => check.id === planned.check.id))
-        .flatMap((configuration) => configuration.configs);
-    const every = readConfigurations()
-        .values()
-        .flatMap((configuration) => configuration.configs)
-        .toArray();
-    return [...own, ...every];
+function listConfigs(planned: PlannedCheck): Array<{ config: Config; configuration: string }> {
+    const own = planned.scope.configurations.filter((configuration) =>
+        configuration.checks.some((check) => check.id === planned.check.id),
+    );
+    return [...own, ...readConfigurations().values()].flatMap(({ name, configs }) =>
+        configs.map((config) => ({ config, configuration: name })),
+    );
 }
 
 export function selectPointerPath(session: CheckSession, scopePath: string, name: string): string {
@@ -27,13 +27,20 @@ export function selectPointerPath(session: CheckSession, scopePath: string, name
 }
 
 export function getConfigPath(session: CheckSession, planned: PlannedCheck, name: string): string {
-    const config = listConfigs(planned).find(({ file }) => extractConfigName(file) === name);
-    if (!config)
+    const matches = listConfigs(planned).filter(({ config }) => extractConfigName(config.file) === name);
+    const [first] = matches;
+    if (first === undefined)
         throw new GspotError(
             'settings',
             `Check ${planned.check.id} names {config_file:${name}} and no configuration writes it.`,
         );
-    return getConfigTarget(planned.scope.path, config, session.generation.buildConfigs(session));
+    const selected = matches.find(({ configuration }) => isConfigurationSelected(session.scopes, configuration));
+    if (selected === undefined)
+        throw new GspotError(
+            'settings',
+            formatUnselectedConfiguration(`{config_file:${name}} in ${planned.check.id}`, first.configuration),
+        );
+    return getConfigTarget(planned.scope.path, selected.config, session.generation.buildConfigs(session));
 }
 
 export function listCommandConfigs(session: CheckSession, planned: PlannedCheck, command: readonly string[]): string[] {
