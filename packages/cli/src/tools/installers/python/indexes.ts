@@ -16,7 +16,7 @@ export function writeUvSettings(folder: string, indexes: PythonIndexSettings['se
     writeFileSync(join(folder, UV_SETTINGS_FILE), settings, { mode: PRIVATE_FILE });
 }
 
-export function readPythonSettings(root: string): PythonIndexSettings {
+export function readPythonIndexSettings(root: string): PythonIndexSettings {
     const uv = readText(root, UV_SETTINGS_FILE);
     const project = readText(root, PYPROJECT_TOML);
     const table =

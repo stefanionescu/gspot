@@ -86,7 +86,7 @@ function listWrittenFiles(configuration: CliReference['configurations'][number])
     const pointers = configuration.configs.flatMap(({ pointer }) =>
         pointer === undefined ? [] : (pointer.folders ?? ['']).map((folder) => posix.join(folder, pointer.path)),
     );
-    const targets = configuration.configs.map((config) => config.target);
+    const targets = configuration.configs.map((config) => config.path);
     return [...new Set([...pointers, ...targets])].map((path) => `\`${path}\``);
 }
 

@@ -17,9 +17,9 @@ import type { Session, HookName, HookPlan, HookStatus, ScopeCheck } from '#cli/t
 import {
     CHECK_HOOKS,
     HOOK_CHECKS,
-    COMMENT_LINE,
     HOOK_PROGRAM,
     UNSET_HOOKS_NOTE,
+    HASH_COMMENT_LINE,
     HOOK_FOLDER_KINDS,
     NOT_INSTALLED_STATUS,
 } from '#cli/config/tools/installers.ts';
@@ -111,7 +111,7 @@ function hasHookCommand(root: string, hook: RepositorySetup['hooks'][number], na
         : [resolve(root, hook.path)];
     const lines = paths.flatMap((path) => readFileSync(path, 'utf8').split(LINE_BREAK));
     const command = `${GSPOT_PATHS.hooks}/${name}`;
-    return lines.some((line) => !COMMENT_LINE.test(line) && line.includes(command));
+    return lines.some((line) => !HASH_COMMENT_LINE.test(line) && line.includes(command));
 }
 
 export async function installHooks(session: Session, steps: Array<readonly string[]>): Promise<HookPlan> {

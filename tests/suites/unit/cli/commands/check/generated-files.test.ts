@@ -7,10 +7,10 @@ import { readTree } from '#tests/setup/system/files.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { INSTALL_HELP } from '#cli/config/tools/programs.ts';
 import { buildToolLockfiles } from '#tests/setup/cli/tools.ts';
-import { getConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { stat, chmod, readFile, writeFile, appendFile } from 'node:fs/promises';
 import { runGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
@@ -66,7 +66,7 @@ test('generated-files adds repeatable diffs only under verbose and never execute
         'entry.js': 'export const value = 1;\n',
     });
     await applyGeneratedFiles(sandbox.path);
-    const path = getConfigPath(await openSession(sandbox.path), 'eslint');
+    const path = getSandboxConfigPath(await openSession(sandbox.path), 'eslint');
     const authored = 'throw new Error("The check executed authored configuration.");\n';
     await chmod(join(sandbox.path, path), 0o644);
     await writeFile(join(sandbox.path, path), authored);
@@ -120,7 +120,7 @@ test('check --fix rewrites the generated files after a hand-edited import rule',
     await using sandbox = await createRuledSandbox(
         '\n[[import_rule]]\nname = "features"\npaths = ["src/features/**"]\n',
     );
-    const eslint = getConfigPath(await openSession(sandbox.path), 'eslint');
+    const eslint = getSandboxConfigPath(await openSession(sandbox.path), 'eslint');
 
     const fixed = parseCheckReport(await runGspot(sandbox.path, [...GENERATED_FILES_CHECK, '--fix']));
 
@@ -145,7 +145,7 @@ test('a plain check reports the stale generated file as fixable and leaves every
     await using sandbox = await createRuledSandbox(
         '\n[[import_rule]]\nname = "features"\npaths = ["src/features/**"]\n',
     );
-    const eslint = getConfigPath(await openSession(sandbox.path), 'eslint');
+    const eslint = getSandboxConfigPath(await openSession(sandbox.path), 'eslint');
     const before = await readTree(sandbox.path);
 
     const checked = parseCheckReport(await runGspot(sandbox.path, GENERATED_FILES_CHECK));

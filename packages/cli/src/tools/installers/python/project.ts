@@ -66,7 +66,7 @@ async function runUv(
         );
     }
     if (result.code !== 0) {
-        const output = redactInstallOutput(result, install.pythonSettings.credentials);
+        const output = redactInstallOutput(result, install.pythonIndexSettings.credentials);
         const pins = listPackagePins(install.session.toolConfigurations).python;
         const explanation = await readReleaseAgeHold(install, output, listPythonReleases(pins));
         throw new GspotError(
@@ -102,7 +102,7 @@ export async function planPythonLockfile(
     const project = buildPythonProjectTable(install.session.toolConfigurations);
     const previous = install.writer.read(GSPOT_PATHS.uvLockfile);
     const saved = previous?.bytes.toString('utf8');
-    const { settings: indexes, credentials } = install.pythonSettings;
+    const { settings: indexes, credentials } = install.pythonIndexSettings;
     const document = saved === undefined ? undefined : parseUvLockfile(GSPOT_PATHS.uvLockfile, saved);
     if (
         saved !== undefined &&
@@ -140,7 +140,7 @@ export async function installPythonTools(
     const runFolder = join(root, GSPOT_FOLDER);
 
     using settings = createTemporaryFolder();
-    writeUvSettings(settings.path, install.pythonSettings.settings, install.releaseAgeDays);
+    writeUvSettings(settings.path, install.pythonIndexSettings.settings, install.releaseAgeDays);
     await runUv(install, {
         runFolder,
         commandArguments: [...UV_INSTALL_ARGUMENTS, ...flags],

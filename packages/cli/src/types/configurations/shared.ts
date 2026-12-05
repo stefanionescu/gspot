@@ -15,7 +15,7 @@ export type PlannedConfig = ConfigOwner & {
     config: SourcedConfig;
 };
 
-export type ConfigOutput = { content: string; companions: GeneratedFile[] };
+export type ConfigText = { content: string; companions: GeneratedFile[] };
 
 export type GeneratorRun = {
     substitutions: Substitutions;
@@ -41,7 +41,7 @@ export type RuleOptionsRun = {
     level: Level;
 };
 
-export type ConfigBuilder = (planned: PlannedConfig) => string | ConfigOutput;
+export type ConfigBuilder = (planned: PlannedConfig) => string | ConfigText;
 
 export type DetectedTableBuilder = (
     selection: ScopeConfigurations,

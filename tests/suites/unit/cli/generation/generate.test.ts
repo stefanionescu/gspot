@@ -145,9 +145,7 @@ test.each([...LEVELS])(
             path.normalize('NFC').toLowerCase(),
         );
         const sourced = configurations.flatMap(({ configs }) =>
-            configs
-                .filter(({ source }) => source !== undefined)
-                .map(({ target }) => target.normalize('NFC').toLowerCase()),
+            configs.filter(({ source }) => source !== undefined).map(({ path }) => path.normalize('NFC').toLowerCase()),
         );
         // Below level all, the config of a check that is off is not written.
         expect(level === 'all' ? sourced.filter((target) => !paths.includes(target)) : []).toStrictEqual([]);

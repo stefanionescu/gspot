@@ -190,7 +190,7 @@ function parseSwiftCoverage(text: string, packageText: string, folder: string): 
 }
 
 async function checkSwiftTests(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const settings = getTable(planned.scope.settings, COVERAGE_RULE);
+    const settings = getTable(planned.scope.settings, 'coverage');
     const report = await measureCoverage(session, planned);
     if (report.failures.length > 0) return report.failures;
     return listCoverageShortfalls(report, settings).map((text) => ({

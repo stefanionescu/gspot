@@ -12,7 +12,7 @@ export type PathIndex = {
 };
 
 export type SuppressionSyntax = {
-    covered: ReadonlySet<string>;
+    selectedPaths: ReadonlySet<string>;
     tool: string;
     marker: RegExp;
     inlineMarker: RegExp;

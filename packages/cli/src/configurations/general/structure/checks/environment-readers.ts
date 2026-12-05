@@ -3,9 +3,9 @@ import type { Session } from '#cli/types/tools.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { VARIABLE_NAME } from '#cli/config/parsers/code.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
-import type { EnvironmentRead } from '#cli/types/parsers.ts';
+import type { EnvironmentReference } from '#cli/types/parsers.ts';
 import { findFunctionNode } from '#cli/parsers/code/bash/functions.ts';
-import { listEnvironmentReads } from '#cli/parsers/code/environment.ts';
+import { listEnvironmentReferences } from '#cli/parsers/code/environment.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { visitQueriedSources } from '#cli/configurations/general/structure/checks/parsed-sources.ts';
 import { UNNAMED_VARIABLE_LABEL, READ_OUTSIDE_READER_RULE } from '#cli/config/configurations/structure.ts';
@@ -38,8 +38,11 @@ async function checkEnvironmentReaders(session: Session, planned: PlannedCheck):
     const findings: CheckFinding[] = [];
     const others = files.filter((file) => !isReader(file.path));
     await visitQueriedSources(session, { ...planned, files: others }, (source) => {
-        const reads = listEnvironmentReads(source.language, source.rootNode, { environmentFunctions, readerVariables });
-        const lines = new Map<number, EnvironmentRead>();
+        const reads = listEnvironmentReferences(source.language, source.rootNode, {
+            environmentFunctions,
+            readerVariables,
+        });
+        const lines = new Map<number, EnvironmentReference>();
         for (const read of reads) if (!lines.has(read.line)) lines.set(read.line, read);
         for (const [line, read] of lines)
             findings.push({

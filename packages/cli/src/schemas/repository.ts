@@ -3,7 +3,7 @@ import semver from 'semver';
 import { GIT_MODES } from '#cli/config/repository/files.ts';
 import { LINT_COMMAND_FIXES } from '#cli/config/repository/setup.ts';
 import { PACKAGE_MANAGERS } from '#cli/config/repository/projects.ts';
-import { PUSH_SKIP_REASONS } from '#cli/config/repository/revisions.ts';
+import { PUSH_SKIP_CAUSES } from '#cli/config/repository/revisions.ts';
 
 export const gitFileSchema = z.object({
     mode: z.enum(GIT_MODES),
@@ -64,7 +64,7 @@ export const pushSkipSchema = z.strictObject({
         description:
             'The commit that the ref points to. A `deleted ref` has a hash of zeros, and a `non-commit object` has the hash of that object.',
     }),
-    reason: z.enum(PUSH_SKIP_REASONS).meta({ description: 'Why gspot skips the ref, such as `deleted ref`.' }),
+    reason: z.enum(PUSH_SKIP_CAUSES).meta({ description: 'Why gspot skips the ref, such as `deleted ref`.' }),
 });
 
 export const workspaceGlobsSchema = z.object({ packages: z.string().array().optional() });

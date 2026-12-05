@@ -13,7 +13,7 @@ import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { listCheckedFiles, isAcceptedFinding } from '#cli/engine/plan/files.ts';
+import { listCheckedFiles, isIgnoredFinding } from '#cli/engine/plan/files.ts';
 
 import {
     TSC_PUSH_OPTIONS,
@@ -33,8 +33,8 @@ test("a file named on the command line runs its scope's project check on every f
     });
 
     const session = await openSession(sandbox.path);
-    const planned = planChecks(session, { ...TSC_PUSH_OPTIONS, paths: ['api/source.ts'] });
-    const affected = planned.filter((check) => check.files.length > 0);
+    const plannedChecks = planChecks(session, { ...TSC_PUSH_OPTIONS, paths: ['api/source.ts'] });
+    const affected = plannedChecks.filter((check) => check.files.length > 0);
     expect(affected.map((check) => check.scope.path)).toStrictEqual(['api']);
     expect(affected[0]?.files.map((file) => file.path)).toStrictEqual([
         'api/caller.ts',
@@ -58,19 +58,19 @@ test.each([...PROJECT_PATH_IGNORES])(
             ...(present && { 'api/ignored.ts': 'export {};\n' }),
         });
         const session = await openSession(sandbox.path);
-        const planned = planChecks(session, {
+        const plannedChecks = planChecks(session, {
             ...TSC_PUSH_OPTIONS,
             selection: { content: 'working-tree', paths: [...changed] },
         });
-        expect(planned.flatMap((plannedCheck) => plannedCheck.files.map((file) => file.path))).toStrictEqual([
+        expect(plannedChecks.flatMap((plannedCheck) => plannedCheck.files.map((file) => file.path))).toStrictEqual([
             ...files,
         ]);
-        expect(planned.flatMap((plannedCheck) => plannedCheck.triggerPaths)).toStrictEqual([]);
+        expect(plannedChecks.flatMap((plannedCheck) => plannedCheck.triggerPaths)).toStrictEqual([]);
     },
 );
 
 test('planning leaves out each file that one ignore covers, though another ignore puts it back', async () => {
-    const { tables, files, planned } = COVERED_PUT_BACK_SAMPLE;
+    const { tables, files, plannedChecks } = COVERED_PUT_BACK_SAMPLE;
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['python'], { level: 'all', tables }),
         ...files,
@@ -79,10 +79,10 @@ test('planning leaves out each file that one ignore covers, though another ignor
     const checks = planChecks(session, { stage: 'all', only: ['structure/long-files'] });
     expect(
         checks.map((check) => ({ files: check.files.map(({ path }) => path), skip: check.skip?.cause })),
-    ).toMatchObject([...planned]);
+    ).toMatchObject([...plannedChecks]);
 });
 
-test(`a scope's test check plans and covers every file of its scope, apart from a nested scope`, async () => {
+test(`a scope's test check plans and selects every file of its scope, apart from a nested scope`, async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['jest'], {
             scopes: [{ path: 'apps/web' }, { path: 'apps/web/nested' }],
@@ -96,8 +96,8 @@ test(`a scope's test check plans and covers every file of its scope, apart from 
     });
 
     const session = await openSession(sandbox.path);
-    const planned = planChecks(session, { stage: 'all', only: ['jest/tests'] });
-    const project = planned.find((each) => each.scope.path === 'apps/web')!;
+    const plannedChecks = planChecks(session, { stage: 'all', only: ['jest/tests'] });
+    const project = plannedChecks.find((each) => each.scope.path === 'apps/web')!;
     expect(project.files.map((file) => file.path).toSorted(compareText)).toStrictEqual([
         'apps/web/image.bin',
         'apps/web/jest.config.json',
@@ -132,13 +132,13 @@ test('deleting a file starts a check that any edit starts, with the deleted path
     commitAll(sandbox.path);
     runGitStep(sandbox.path, ['rm', '--quiet', 'src/removed.ts']);
     const selection = { content: 'index' as const, paths: ['src/removed.ts'] };
-    const planned = planChecks(await openSession(sandbox.path), {
+    const plannedChecks = planChecks(await openSession(sandbox.path), {
         stage: 'commit',
         only: ['docs/missing-paths'],
         selection,
     });
     expect(
-        planned.map((check) => ({ triggerPaths: check.triggerPaths, active: isActive(check, selection) })),
+        plannedChecks.map((check) => ({ triggerPaths: check.triggerPaths, active: isActive(check, selection) })),
     ).toStrictEqual([{ triggerPaths: ['src/removed.ts'], active: true }]);
 });
 
@@ -147,12 +147,12 @@ test('a deleted generated path is not a trigger for a configured project check',
         'gspot.toml': buildSandboxSettings(['dependencies']),
         'source.ts': 'export const value = 1;\n',
     });
-    const planned = planChecks(await openSession(sandbox.path), {
+    const plannedChecks = planChecks(await openSession(sandbox.path), {
         stage: 'push',
         only: ['dependencies/osv-scanner'],
         selection: { content: 'working-tree', paths: ['.gspot/package-lock.json'] },
     });
-    expect(planned.map(({ check, triggerPaths }) => ({ check: check.id, triggerPaths }))).toStrictEqual([
+    expect(plannedChecks.map(({ check, triggerPaths }) => ({ check: check.id, triggerPaths }))).toStrictEqual([
         { check: 'dependencies/osv-scanner', triggerPaths: [] },
     ]);
 });
@@ -163,9 +163,12 @@ test('a project check leaves binary files out of its planned inputs', async () =
         Dockerfile: 'FROM scratch\n',
         'image.bin': new Uint8Array([0, 255, 0]),
     });
-    const planned = planChecks(await openSession(sandbox.path), { stage: 'commit', only: ['docker/dockerignore'] });
+    const plannedChecks = planChecks(await openSession(sandbox.path), {
+        stage: 'commit',
+        only: ['docker/dockerignore'],
+    });
     expect(
-        planned.map(({ check, files }) => ({ check: check.id, files: files.map(({ path }) => path) })),
+        plannedChecks.map(({ check, files }) => ({ check: check.id, files: files.map(({ path }) => path) })),
     ).toStrictEqual([{ check: 'docker/dockerignore', files: ['Dockerfile', 'gspot.toml'] }]);
 });
 
@@ -176,11 +179,11 @@ test('a link stays out of the file list of a tool and stays in the list of a bui
     });
     await symlink('AGENTS.md', join(sandbox.path, 'CLAUDE.md'), 'file');
     commitAll(sandbox.path);
-    const planned = planChecks(await openSession(sandbox.path), {
+    const plannedChecks = planChecks(await openSession(sandbox.path), {
         stage: 'all',
         only: ['format/prettier', 'repository/local-files'],
     });
-    const paths = (id: string) => planned.find(({ check }) => check.id === id)?.files.map((file) => file.path);
+    const paths = (id: string) => plannedChecks.find(({ check }) => check.id === id)?.files.map((file) => file.path);
     expect(paths('format/prettier')).not.toContain('CLAUDE.md');
     expect(paths('format/prettier')).toContain('AGENTS.md');
     expect(paths('repository/local-files')).toContain('CLAUDE.md');
@@ -204,15 +207,15 @@ test('oversized and invalid UTF-8 files stay out of the planned files of a tool'
 test('an ignore that names a fingerprint accepts that finding and not a sibling with the same rule and file', () => {
     const records = [{ rule: 'storage.buckets.shows', reason: 'Posters are public.' }];
     const finding = { file: 'supabase/config.toml', rule: 'bucket-policy' };
-    expect(isAcceptedFinding(records, { ...finding, fingerprint: 'storage.buckets.shows' })).toBe(true);
-    expect(isAcceptedFinding(records, { ...finding, fingerprint: 'storage.buckets.avatars' })).toBe(false);
+    expect(isIgnoredFinding(records, { ...finding, fingerprint: 'storage.buckets.shows' })).toBe(true);
+    expect(isIgnoredFinding(records, { ...finding, fingerprint: 'storage.buckets.avatars' })).toBe(false);
 });
 
 test('an ignore with paths accepts no finding that names no file, and an ignore with no paths does', () => {
     const findings = [{ file: '' }, { file: '', rule: 'session-link' }];
     for (const finding of findings) {
         const reason = 'The record puts one file back.';
-        expect(isAcceptedFinding([{ paths: ['**', '!NOTES.md'], reason }], finding)).toBe(false);
-        expect(isAcceptedFinding([{ reason }], finding)).toBe(true);
+        expect(isIgnoredFinding([{ paths: ['**', '!NOTES.md'], reason }], finding)).toBe(false);
+        expect(isIgnoredFinding([{ reason }], finding)).toBe(true);
     }
 });

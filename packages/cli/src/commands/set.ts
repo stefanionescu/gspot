@@ -111,7 +111,7 @@ function buildSettingChange(
     return { setting, change, summary, notes };
 }
 
-function findRulesCheck(edit: SettingsEditContext, key: string, change: ParsedSettingValue): Check | undefined {
+function findToolRulesCheck(edit: SettingsEditContext, key: string, change: ParsedSettingValue): Check | undefined {
     const ruleTable = Object.entries(RULE_TABLES).find(([tool]) => key === `tools.${tool}.rules`);
     if (ruleTable === undefined || !isTable(change.value)) return undefined;
     const [tool, { check }] = ruleTable;
@@ -121,7 +121,7 @@ function findRulesCheck(edit: SettingsEditContext, key: string, change: ParsedSe
 }
 
 async function assertLintRules(edit: SettingsEditContext, key: string, change: ParsedSettingValue): Promise<void> {
-    const check = findRulesCheck(edit, key, change);
+    const check = findToolRulesCheck(edit, key, change);
     if (check === undefined) return;
     const { session } = edit;
     const code = selectCheckCode(check);

@@ -114,11 +114,11 @@ export type CommentParser = (
 
 export type ComponentBlock = { grammar: GrammarName; source: string };
 
-export type EnvironmentRead = { key: string | undefined; line: number; column: number; hasDefault?: true };
+export type EnvironmentReference = { key: string | undefined; line: number; column: number; hasDefault?: true };
 
 export type EnvironmentKind = 'os' | 'environ' | 'getenv' | undefined;
 
-export type EnvironmentScope = Map<string, EnvironmentKind>;
+export type EnvironmentImports = Map<string, EnvironmentKind>;
 
 export type EnvironmentNames = Map<number, Map<string, Array<{ position: number; kind: EnvironmentKind }>>>;
 
@@ -216,8 +216,8 @@ export type BodyStatement = { start: number; text: string };
 // query of a PERFORM back as SELECT, so the body holds PERFORM for it, and the query starts one character in.
 export type BodySource = PlpgsqlSource & { search: string; shift: number; fills: boolean };
 
-// The file text, the body in it, and the body with the inside of each string and comment covered.
-export type BodyText = { text: string; body: BodyStatement; covered: string };
+// The file text, the body in it, and the body with the inside of each string and comment masked.
+export type BodyText = { text: string; body: BodyStatement; masked: string };
 
 // A query or an expression of a function body, written as SQL at its file offset. Its source is the range of the body
 // that a SQL linter reads through it. It fills when its select list fills PL/pgSQL variables or the function result by

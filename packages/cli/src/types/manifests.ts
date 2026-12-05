@@ -4,7 +4,7 @@ import type { GROUPS } from '#cli/config/manifests.ts';
 import type { manifestSchema } from '#cli/schemas/manifests/manifest.ts';
 import type { checkSchema, outputSchema } from '#cli/schemas/manifests/checks.ts';
 
-export type ShippedRule = {
+export type ShippedRuleFile = {
     source: string;
     path: string;
     group: Configuration['group'];

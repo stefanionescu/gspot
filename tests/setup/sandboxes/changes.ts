@@ -4,9 +4,9 @@ import { join, dirname } from 'node:path';
 import { openSession } from '#cli/engine/session.ts';
 import { hasErrorCode } from '#cli/system/errors.ts';
 import { openFiles } from '#cli/system/files/open.ts';
-import type { ApplyReport } from '#cli/types/generation.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
+import type { GeneratedFilesReport } from '#cli/types/generation.ts';
 import { rm, mkdir, rmdir, unlink, readFile, writeFile } from 'node:fs/promises';
 import type { Sandbox, SandboxWrite, SandboxChanges } from '#tests/types/setup.ts';
 import { runGitStep, markExecutable, readHeadCommit } from '#tests/setup/system/git.ts';
@@ -88,7 +88,7 @@ export async function changeSandbox(sandbox: Sandbox, changes: SandboxChanges): 
     return { [Symbol.asyncDispose]: restore };
 }
 
-export async function applyGeneratedFiles(root: string): Promise<ApplyReport> {
+export async function applyGeneratedFiles(root: string): Promise<GeneratedFilesReport> {
     using session = await openSession(root);
     return await writeEveryGeneratedFile(session, openFiles(root));
 }

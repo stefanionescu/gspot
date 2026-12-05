@@ -2,9 +2,9 @@ import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
 import { CLEAN_SWIFT } from '#tests/config/setup/languages.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
-import { getConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { BUILD_SETTINGS_PBXPROJ } from '#tests/config/setup/configurations.ts';
 
 test("SwiftFormat reads each scope's Swift version from Package.swift", async () => {
@@ -18,12 +18,12 @@ test("SwiftFormat reads each scope's Swift version from Package.swift", async ()
     });
     const session = await openSession(sandbox.path);
     const outputs = buildGeneratedFiles(session).files;
-    expect(outputs.find((file) => file.path === getConfigPath(session, 'swiftformat'))?.content).toContain(
+    expect(outputs.find((file) => file.path === getSandboxConfigPath(session, 'swiftformat'))?.content).toContain(
         '--swiftversion 5.9\n',
     );
-    expect(outputs.find((file) => file.path === getConfigPath(session, 'swiftformat', 'nested'))?.content).toContain(
-        '--swiftversion 6.3.2\n',
-    );
+    expect(
+        outputs.find((file) => file.path === getSandboxConfigPath(session, 'swiftformat', 'nested'))?.content,
+    ).toContain('--swiftversion 6.3.2\n');
 });
 
 test('SwiftFormat uses the Xcode project you choose in each scope', async () => {
@@ -48,12 +48,12 @@ xcode_project = "Chosen.xcodeproj"
     await using sandbox = await createGitSandbox(files);
     const session = await openSession(sandbox.path);
     const outputs = buildGeneratedFiles(session).files;
-    expect(outputs.find((file) => file.path === getConfigPath(session, 'swiftformat'))?.content).toContain(
+    expect(outputs.find((file) => file.path === getSandboxConfigPath(session, 'swiftformat'))?.content).toContain(
         '--swiftversion 6.0\n',
     );
-    expect(outputs.find((file) => file.path === getConfigPath(session, 'swiftformat', 'nested'))?.content).toContain(
-        '--swiftversion 5.5\n',
-    );
+    expect(
+        outputs.find((file) => file.path === getSandboxConfigPath(session, 'swiftformat', 'nested'))?.content,
+    ).toContain('--swiftversion 5.5\n');
 });
 
 test('SwiftFormat names no Swift version for a Package.swift that is not UTF-8', async () => {
@@ -63,7 +63,7 @@ test('SwiftFormat names no Swift version for a Package.swift that is not UTF-8',
     });
     const session = await openSession(sandbox.path);
     const swiftformat = buildGeneratedFiles(session).files.find(
-        (file) => file.path === getConfigPath(session, 'swiftformat'),
+        (file) => file.path === getSandboxConfigPath(session, 'swiftformat'),
     );
     expect(swiftformat).toBeDefined();
     expect(swiftformat?.content).not.toContain('--swiftversion');

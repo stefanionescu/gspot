@@ -2,9 +2,9 @@ import { parse } from 'yaml';
 import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
-import { getConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { BUILD_SETTINGS_PBXPROJ } from '#tests/config/setup/configurations.ts';
 
 test('periphery.yml names the Xcode project and scheme of its scope', async () => {
@@ -19,7 +19,7 @@ test('periphery.yml names the Xcode project and scheme of its scope', async () =
     const session = await openSession(sandbox.path);
     const outputs = buildGeneratedFiles(session).files;
     const readPeriphery = (scope: string): unknown =>
-        parse(outputs.find((file) => file.path === getConfigPath(session, 'periphery', scope))?.content ?? '');
+        parse(outputs.find((file) => file.path === getSandboxConfigPath(session, 'periphery', scope))?.content ?? '');
     expect(readPeriphery('app')).toMatchObject({ project: 'app/App.xcodeproj', schemes: ['App'] });
     expect(readPeriphery('')).not.toHaveProperty('project');
     expect(readPeriphery('')).not.toHaveProperty('schemes');

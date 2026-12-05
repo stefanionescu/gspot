@@ -5,10 +5,10 @@ import type { Session } from '#cli/types/tools.ts';
 import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { miseToolsSchema } from '#cli/schemas/repository.ts';
-import { findMisePin } from '#cli/repository/projects/pin.ts';
 import { parseCheckedFile } from '#cli/configurations/syntax.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { importerSectionsSchema } from '#cli/schemas/parsers.ts';
+import { findMiseFilePin } from '#cli/repository/projects/pin.ts';
 import type { MisePin, MiseFile } from '#cli/types/repository.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { readText, readTrackedText } from '#cli/system/files/reads.ts';
@@ -128,7 +128,7 @@ function readScopeMisePin(
         if ('error' in parsed) findings.push(parsed.error);
         else files.push({ path, tools: parsed.value.tools });
     }
-    return { pin: findMisePin(files, [tool, `${NPM_TOOL_PREFIX}${tool}`]), findings };
+    return { pin: findMiseFilePin(files, [tool, `${NPM_TOOL_PREFIX}${tool}`]), findings };
 }
 
 function compareSpecifiers(

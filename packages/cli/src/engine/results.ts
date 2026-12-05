@@ -8,7 +8,7 @@ import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
 import { buildDashSafePath } from '#cli/engine/run/tool-runs/batches.ts';
 import { listConflictedPaths } from '#cli/repository/files/conflicts.ts';
-import { listCheckedFiles, isAcceptedFinding } from '#cli/engine/plan/files.ts';
+import { listCheckedFiles, isIgnoredFinding } from '#cli/engine/plan/files.ts';
 import { listRootPrefixes, stripRootPrefixes } from '#cli/engine/outputs/paths.ts';
 import type { Run, CheckResult, CheckSession, PlannedCheck, RunSelection } from '#cli/types/engine.ts';
 import { isInFolder, buildArgumentPath, buildRelativePath, convertToPosixPath } from '#cli/system/paths.ts';
@@ -54,10 +54,10 @@ function buildWrittenPathMatcher(run: Run, planned: PlannedCheck, result: CheckR
     );
 }
 
-function removeAcceptedFindings(run: Run, planned: PlannedCheck, result: CheckResult): CheckResult {
+function removeIgnoredFindings(run: Run, planned: PlannedCheck, result: CheckResult): CheckResult {
     const ignores = listIgnores(planned.scope.settings, planned.check);
     const isWritten = buildWrittenPathMatcher(run, planned, result);
-    const kept = result.findings.filter((finding) => !isWritten(finding.file) && !isAcceptedFinding(ignores, finding));
+    const kept = result.findings.filter((finding) => !isWritten(finding.file) && !isIgnoredFinding(ignores, finding));
     if (!RAN_STATUSES.has(result.status)) return { ...result, findings: kept };
     return { ...result, findings: kept, status: kept.length > 0 ? 'failed' : 'passed' };
 }
@@ -111,7 +111,7 @@ function normalizeResultPaths(session: Session, result: CheckResult): CheckResul
     return { ...restored, note: stripRootPrefixes(note, listRootPrefixes(convertToPosixPath(session.toolsRoot))) };
 }
 
-function formatReproduceCommand(
+function formatRerunCommand(
     checkId: string,
     scopeArgument: string | undefined,
     options: Pick<Run['options'], 'pathArguments' | 'selection'>,
@@ -205,13 +205,13 @@ export function restoreCommandPaths(result: CheckResult, copyRoot: string, sourc
 export function finishResult(run: Run, planned: PlannedCheck, ran: CheckResult): CheckResult {
     const result = normalizeResultPaths(
         run.session,
-        removeAcceptedFindings(run, planned, removeOutsideFindings(ran, run)),
+        removeIgnoredFindings(run, planned, removeOutsideFindings(ran, run)),
     );
     if (!FAILED_STATUSES.has(result.status) || run.session.cancelSignal?.aborted === true) return result;
     const scopeArgument = result.scope === '' ? undefined : buildCwdRelativePath(run, result.scope);
     return {
         ...result,
         ...findFixCommand(run, result),
-        rerun: formatReproduceCommand(result.check, scopeArgument, run.options),
+        rerun: formatRerunCommand(result.check, scopeArgument, run.options),
     };
 }

@@ -42,7 +42,7 @@ List the rules that a RUN script breaks, through the Bash parser of bash/safety,
 commands. The parser reads a quoted argument such as `"install"` as the shell passes it, and a download that runs in a
 shell is its curl-pipe-shell form.
 */
-async function listRunHits(session: Session, text: string): Promise<Array<keyof typeof INSTRUCTION_RULES>> {
+async function listRunMatches(session: Session, text: string): Promise<Array<keyof typeof INSTRUCTION_RULES>> {
     const { commands, forms } = await parseBashScript(text, session);
     return [
         ...commands.filter((command) => isUnlockedInstall(command)).map(() => 'lockfile' as const),
@@ -60,11 +60,11 @@ function hasFloatingNginxTag(text: string): boolean {
     return !image.includes('@') && NGINX_IMAGE.test(name) && !PATCH_LEVEL_VERSION.test(tag);
 }
 
-function listStaticHits({ name, text }: DockerInstruction): Array<keyof typeof INSTRUCTION_RULES> {
+function listStaticMatches({ name, text }: DockerInstruction): Array<keyof typeof INSTRUCTION_RULES> {
     const program = EXEC_FORM_START.exec(text)?.groups?.['program'] ?? '';
     if (name === 'ENTRYPOINT' && INTERPRETER_COMMANDS.has(posix.basename(program))) return ['shellEntrypoint'];
     const patterned = INSTRUCTION_PATTERNS.filter((row) => row.name === name && row.pattern.test(text)).map(
-        ({ hit }) => hit,
+        ({ match }) => match,
     );
     return name === 'FROM' && hasFloatingNginxTag(text) ? [...patterned, 'nginxTag'] : patterned;
 }
@@ -75,13 +75,15 @@ async function checkInstructions(session: Session, planned: PlannedCheck): Promi
     );
     const findings = await Promise.all(
         instructions.map(async (instruction) => {
-            const hits =
-                instruction.name === 'RUN' ? await listRunHits(session, instruction.text) : listStaticHits(instruction);
-            return hits.map((hit) => ({
+            const matches =
+                instruction.name === 'RUN'
+                    ? await listRunMatches(session, instruction.text)
+                    : listStaticMatches(instruction);
+            return matches.map((match) => ({
                 file: instruction.path,
                 line: instruction.line,
-                rule: INSTRUCTION_RULES[hit],
-                message: INSTRUCTION_MESSAGES[hit],
+                rule: INSTRUCTION_RULES[match],
+                message: INSTRUCTION_MESSAGES[match],
             }));
         }),
     );

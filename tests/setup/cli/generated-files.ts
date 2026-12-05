@@ -9,7 +9,7 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { getConfigName, getConfigTarget } from '#cli/manifests/configs.ts';
 import { listRuleFiles, readConfigurations } from '#cli/manifests/read.ts';
 
-export function getConfigPath(session: Session, tool: string, scopePath = ''): string {
+export function getSandboxConfigPath(session: Session, tool: string, scopePath = ''): string {
     const declaration = session.scopes
         .find((scope) => scope.path === scopePath)
         ?.configurations.flatMap((configuration) => configuration.configs)
@@ -22,7 +22,7 @@ export function getConfigPath(session: Session, tool: string, scopePath = ''): s
 export function getManifestTarget(configuration: string, file: string): string {
     const target = readConfigurations()
         .get(configuration)
-        ?.configs.find((config) => config.file === file)?.target;
+        ?.configs.find((config) => config.file === file)?.path;
     if (target === undefined) throw new Error(`The ${configuration} configuration ships no ${file}.`);
     return target;
 }

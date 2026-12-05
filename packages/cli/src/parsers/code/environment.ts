@@ -8,9 +8,9 @@ import type {
     ReaderNames,
     ParsedLanguage,
     EnvironmentKind,
-    EnvironmentRead,
     EnvironmentNames,
-    EnvironmentScope,
+    EnvironmentImports,
+    EnvironmentReference,
 } from '#cli/types/parsers.ts';
 import {
     OS_MODULE,
@@ -64,7 +64,7 @@ function hasLiteralDefault(node: Node): boolean {
     );
 }
 
-function findDeclarationScope(node: Node): Node {
+function findDeclarationBlock(node: Node): Node {
     let scope = node.parent ?? node;
     while (scope.parent !== null && !PYTHON_SCOPE_NODES.has(scope.type)) scope = scope.parent;
     return scope;
@@ -87,8 +87,8 @@ function listBoundNames(node: Node): string[] {
         : declaration.descendantsOfType('identifier').map((identifier) => identifier.text);
 }
 
-function listEnvironmentImports(node: Node): EnvironmentScope {
-    const imported: EnvironmentScope = new Map();
+function listEnvironmentImports(node: Node): EnvironmentImports {
+    const imported: EnvironmentImports = new Map();
     let members: Record<string, EnvironmentKind> = {};
     if (node.type === 'import_statement') members = { [OS_MODULE]: OS_MODULE };
     else if (node.childForFieldName('module_name')?.text === OS_MODULE) members = OS_ENVIRONMENT_MEMBERS;
@@ -111,7 +111,7 @@ function listPythonNames(syntaxRoot: Node): EnvironmentNames {
         ...syntaxRoot.descendantsOfType([...PYTHON_DECLARATION_NODES]),
     ];
     for (const node of nodes) {
-        const scope = findDeclarationScope(node).id;
+        const scope = findDeclarationBlock(node).id;
         const names = scopeNames.get(scope) ?? new Map<string, Array<{ position: number; kind: EnvironmentKind }>>();
         const bound = PYTHON_IMPORT_NODES.has(node.type)
             ? listEnvironmentImports(node)
@@ -124,7 +124,7 @@ function listPythonNames(syntaxRoot: Node): EnvironmentNames {
 }
 
 function findEnvironmentKind(node: Node, name: string, scopeNames: EnvironmentNames): EnvironmentKind {
-    let scope = findDeclarationScope(node);
+    let scope = findDeclarationBlock(node);
     for (;;) {
         const declarations = scopeNames.get(scope.id)?.get(name);
         const declaration = declarations
@@ -132,7 +132,7 @@ function findEnvironmentKind(node: Node, name: string, scopeNames: EnvironmentNa
             .toSorted((left, right) => right.position - left.position)[0];
         if (declaration !== undefined) return declaration.kind;
         if (scope.parent === null) return undefined;
-        scope = findDeclarationScope(scope);
+        scope = findDeclarationBlock(scope);
     }
 }
 
@@ -145,7 +145,7 @@ function findReceiver(node: Node): Node | null {
     return node;
 }
 
-function isPythonEnvironmentRead(node: Node, names: EnvironmentNames, accessIds: Set<number>): boolean {
+function isPythonEnvironmentReference(node: Node, names: EnvironmentNames, accessIds: Set<number>): boolean {
     const receiver = findReceiver(node);
     if (receiver?.type !== 'identifier') return false;
     const kind = findEnvironmentKind(node, receiver.text, names);
@@ -189,7 +189,7 @@ function getPropertyKey(property: Node | null): string | undefined {
     return property !== null && JAVASCRIPT_PROPERTY_NODES.has(property.type) ? property.text : undefined;
 }
 
-function listDeclarationReads(node: Node): EnvironmentRead[] {
+function listDeclarationReads(node: Node): EnvironmentReference[] {
     const pattern = node.childForFieldName('name');
     const value = node.childForFieldName('value')?.text.replaceAll(WHITESPACE_RUN, '');
     if (value === undefined || pattern?.type !== 'object_pattern' || !JAVASCRIPT_ENVIRONMENT_FIELDS.has(value))
@@ -203,7 +203,7 @@ function listDeclarationReads(node: Node): EnvironmentRead[] {
     });
 }
 
-function listTreeReads(syntaxRoot: Node, getters: Set<string>): EnvironmentRead[] {
+function listTreeReads(syntaxRoot: Node, getters: Set<string>): EnvironmentReference[] {
     return syntaxRoot
         .descendantsOfType(['variable_declarator', 'call_expression', 'member_expression', 'subscript_expression'])
         .flatMap((node) => {
@@ -221,7 +221,7 @@ function listTreeReads(syntaxRoot: Node, getters: Set<string>): EnvironmentRead[
         });
 }
 
-function listBashEnvironmentReads(syntaxRoot: Node, readerVariables: ReadonlySet<string>): EnvironmentRead[] {
+function listBashEnvironmentReferences(syntaxRoot: Node, readerVariables: ReadonlySet<string>): EnvironmentReference[] {
     return syntaxRoot.descendantsOfType([...EXPANSION_NODES]).flatMap((expansion) =>
         expansion.namedChildren
             .filter((node) => node.type === 'variable_name' && readerVariables.has(node.text))
@@ -233,14 +233,17 @@ function listBashEnvironmentReads(syntaxRoot: Node, readerVariables: ReadonlySet
     );
 }
 
-function listSwiftEnvironmentReads(syntaxRoot: Node): EnvironmentRead[] {
+function listSwiftEnvironmentReferences(syntaxRoot: Node): EnvironmentReference[] {
     return syntaxRoot
         .descendantsOfType('navigation_expression')
         .filter((node) => node.text.replaceAll(WHITESPACE_RUN, '') === SWIFT_ENVIRONMENT)
         .map((node) => ({ key: undefined, line: node.startPosition.row + 1, column: node.startPosition.column + 1 }));
 }
 
-function listPythonEnvironmentReads(syntaxRoot: Node, environmentFunctions: readonly string[]): EnvironmentRead[] {
+function listPythonEnvironmentReferences(
+    syntaxRoot: Node,
+    environmentFunctions: readonly string[],
+): EnvironmentReference[] {
     const pythonNames = listPythonNames(syntaxRoot);
     const nodes = syntaxRoot.descendantsOfType(['attribute', 'call', 'identifier']);
     const accessIds = new Set(
@@ -259,7 +262,7 @@ function listPythonEnvironmentReads(syntaxRoot: Node, environmentFunctions: read
                 (node.type === 'call' &&
                     environmentFunctions.includes(node.childForFieldName('function')?.text ?? '')) ||
                 ((node.type !== 'identifier' || node.parent?.type === 'subscript') &&
-                    isPythonEnvironmentRead(node, pythonNames, accessIds)),
+                    isPythonEnvironmentReference(node, pythonNames, accessIds)),
         )
         .map((node) => {
             const literal = findEnvironmentKeyNode(node);
@@ -276,20 +279,20 @@ function listPythonEnvironmentReads(syntaxRoot: Node, environmentFunctions: read
         });
 }
 
-const ENVIRONMENT_READS: Record<ParsedLanguage, (syntaxRoot: Node, names: ReaderNames) => EnvironmentRead[]> = {
-    python: (syntaxRoot, { environmentFunctions }) => listPythonEnvironmentReads(syntaxRoot, environmentFunctions),
-    bash: (syntaxRoot, { readerVariables }) => listBashEnvironmentReads(syntaxRoot, readerVariables),
-    swift: listSwiftEnvironmentReads,
+const ENVIRONMENT_READS: Record<ParsedLanguage, (syntaxRoot: Node, names: ReaderNames) => EnvironmentReference[]> = {
+    python: (syntaxRoot, { environmentFunctions }) => listPythonEnvironmentReferences(syntaxRoot, environmentFunctions),
+    bash: (syntaxRoot, { readerVariables }) => listBashEnvironmentReferences(syntaxRoot, readerVariables),
+    swift: listSwiftEnvironmentReferences,
 };
 
-export async function listJavascriptEnvironmentReads(
+export async function listJavascriptEnvironmentReferences(
     path: string,
     text: string,
     environmentFunctions: readonly string[],
     cache?: ParseCache,
-): Promise<EnvironmentRead[]> {
+): Promise<EnvironmentReference[]> {
     const getters = new Set([...JAVASCRIPT_ENVIRONMENT_GETTERS, ...environmentFunctions]);
-    const reads: EnvironmentRead[] = [];
+    const reads: EnvironmentReference[] = [];
     const sources = await listJavascriptSources(path, text);
     for (const { grammar, source } of sources) {
         using tree = await parseSource(grammar, source, cache);
@@ -301,10 +304,10 @@ export async function listJavascriptEnvironmentReads(
 /**
 List the environment reads of one parsed Python, Bash, or Swift source.
 */
-export function listEnvironmentReads(
+export function listEnvironmentReferences(
     language: ParsedLanguage,
     syntaxRoot: Node,
     names: ReaderNames,
-): EnvironmentRead[] {
+): EnvironmentReference[] {
     return ENVIRONMENT_READS[language](syntaxRoot, names);
 }

@@ -123,11 +123,11 @@ async function runBuiltInFix(session: CheckSession, planned: PlannedCheck, fix: 
 
 async function runBuiltInFixes(
     session: CheckSession,
-    planned: PlannedCheck[],
+    plannedChecks: PlannedCheck[],
     codes: Run['codes'],
 ): Promise<FixResult[]> {
     const results: FixResult[] = [];
-    for (const check of planned) {
+    for (const check of plannedChecks) {
         const fix = codes.get(check.check.id)?.fix;
         if (fix !== undefined) results.push(await runBuiltInFix(session, check, fix));
     }
@@ -227,11 +227,11 @@ config files that those fixes rewrite.
 */
 export async function runFixers(
     session: CheckSession,
-    planned: PlannedCheck[],
+    plannedChecks: PlannedCheck[],
     codes: Run['codes'],
 ): Promise<FixReport> {
-    const written = await runBuiltInFixes(session, planned, codes);
-    const fixable = planned.filter((check): check is FixerPlannedCheck => check.check.fix !== undefined);
+    const written = await runBuiltInFixes(session, plannedChecks, codes);
+    const fixable = plannedChecks.filter((check): check is FixerPlannedCheck => check.check.fix !== undefined);
     const conflicted = listConflictedPaths(session.root, [
         ...new Set(fixable.flatMap((check) => listPlannedPaths(check))),
     ]);

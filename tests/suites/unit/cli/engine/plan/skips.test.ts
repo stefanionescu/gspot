@@ -45,8 +45,8 @@ test.each([...NEXT_INTL_PROJECTS])(
             'sibling/source.ts': 'export {};\n',
         });
         const session = await openSession(sandbox.path);
-        const planned = planChecks(session, { stage: 'push', only: ['translations/messages'] });
-        const check = planned.find((each) => each.scope.path === scope)!;
+        const plannedChecks = planChecks(session, { stage: 'push', only: ['translations/messages'] });
+        const check = plannedChecks.find((each) => each.scope.path === scope)!;
         expect(check.skip).toStrictEqual(
             selected ? undefined : { cause: 'condition', note: expect.stringContaining('next-intl') as string },
         );
@@ -90,8 +90,8 @@ test.each([false, true])('Semgrep tools follow local rules at plan time (custom 
         'source.py': 'PORT = 8080\n',
     });
     const session = await openSession(sandbox.path);
-    const planned = planChecks(session, { stage: 'push', only: ['security/semgrep'] });
-    expect(planned[0]?.skip).toStrictEqual(
+    const plannedChecks = planChecks(session, { stage: 'push', only: ['security/semgrep'] });
+    expect(plannedChecks[0]?.skip).toStrictEqual(
         hasRuleFiles
             ? undefined
             : {
@@ -145,8 +145,8 @@ test('pytest/tests skips a scope that holds no test file', async () => {
         'app/main.py': 'VALUE = 1\n',
         'app/tests/test_main.py': 'def test_value():\n    assert True\n',
     });
-    const planned = planChecks(await openSession(sandbox.path), { stage: 'push', only: ['pytest/tests'] });
-    expect(planned.map(({ scope, skip }) => ({ scope: scope.path, skip }))).toStrictEqual([
+    const plannedChecks = planChecks(await openSession(sandbox.path), { stage: 'push', only: ['pytest/tests'] });
+    expect(plannedChecks.map(({ scope, skip }) => ({ scope: scope.path, skip }))).toStrictEqual([
         { scope: '', skip: undefined },
         { scope: 'app', skip: undefined },
         {
@@ -162,8 +162,11 @@ test('a check for other systems names the host in its skip note', async () => {
         'main.swift': 'let value = 1\n',
     });
     using _platform = fakePlatform('linux');
-    const planned = planChecks(await openSession(sandbox.path), { stage: 'all', only: ['swift/swiftlint-analyze'] });
-    expect(planned.map(({ skip }) => skip)).toStrictEqual([
+    const plannedChecks = planChecks(await openSession(sandbox.path), {
+        stage: 'all',
+        only: ['swift/swiftlint-analyze'],
+    });
+    expect(plannedChecks.map(({ skip }) => skip)).toStrictEqual([
         { cause: 'system', note: expect.stringMatching(/\bmacos\b.+\blinux\b/u) as string },
     ]);
 });
@@ -190,8 +193,8 @@ test('an ignore of a parent folder turns the check off in a nested scope', async
         'run.sh': '#!/usr/bin/env bash\n',
         'apps/web/run.sh': '#!/usr/bin/env bash\n',
     });
-    const planned = planChecks(await openSession(sandbox.path), { stage: 'commit', only: ['bash/shellcheck'] });
-    expect(planned.map(({ scope, skip }) => ({ scope: scope.path, cause: skip?.cause }))).toStrictEqual([
+    const plannedChecks = planChecks(await openSession(sandbox.path), { stage: 'commit', only: ['bash/shellcheck'] });
+    expect(plannedChecks.map(({ scope, skip }) => ({ scope: scope.path, cause: skip?.cause }))).toStrictEqual([
         { scope: '', cause: undefined },
         { scope: 'apps/web', cause: 'ignore' },
     ]);

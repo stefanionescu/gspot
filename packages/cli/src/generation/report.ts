@@ -3,10 +3,10 @@ import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readHooks } from '#cli/repository/setup/read.ts';
 import { formatCount } from '#cli/system/text/messages.ts';
-import type { ApplyReport } from '#cli/types/generation.ts';
 import type { Session, Generation } from '#cli/types/tools.ts';
 import { TOOL_PROJECTS } from '#cli/config/tools/installers.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
+import type { GeneratedFilesReport } from '#cli/types/generation.ts';
 import { GENERATED_FILE_NOUN } from '#cli/config/generation/setup.ts';
 import { listStaleLockfiles } from '#cli/tools/installers/projects.ts';
 
@@ -17,7 +17,7 @@ import {
     STALE_LOCKFILE_NOTE,
 } from '#cli/config/generation/files.ts';
 
-export function listGeneratedChangeLines(report: ApplyReport): string[] {
+export function listGeneratedChangeLines(report: GeneratedFilesReport): string[] {
     const lines: string[] = [];
     for (const [action, paths] of [
         ['wrote', report.written],
@@ -39,7 +39,7 @@ export function formatNoteLine(note: string): string {
     return `${'note'.padEnd(CHANGE_LABEL_WIDTH)}${note}`;
 }
 
-export function formatApplyReport(report: ApplyReport): string {
+export function formatApplyReport(report: GeneratedFilesReport): string {
     const lines = listGeneratedChangeLines(report);
     if (lines.length === 0) lines.push('Generated files: none changed.');
     lines.push(...report.notes.map((note) => formatNoteLine(note)));
@@ -49,7 +49,7 @@ export function formatApplyReport(report: ApplyReport): string {
 export async function listInstallNotes(
     session: Session,
     generated: Generation,
-    report: ApplyReport,
+    report: GeneratedFilesReport,
 ): Promise<string[]> {
     const notes: string[] = [];
     const { hooksPath } = await readHooks(session.repository);

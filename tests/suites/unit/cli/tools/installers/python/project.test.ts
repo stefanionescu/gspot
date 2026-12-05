@@ -12,8 +12,13 @@ import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { UV_LOCKFILE_CREDENTIAL_MESSAGE } from '#cli/config/tools/installers.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
-import { PYTHON_TOOL_PROJECT, PYTHON_INSTALL_FILES, PYTHON_TOOL_LOCKFILE } from '#tests/config/tools/installers.ts';
 import { installPythonTools, planPythonLockfile, installPythonProjects } from '#cli/tools/installers/python/project.ts';
+
+import {
+    PYTHON_INSTALL_FILES,
+    PYTHON_TOOL_LOCKFILE,
+    PYTHON_TOOL_PROJECT_TEXT,
+} from '#tests/config/tools/installers.ts';
 
 test('a failed uv sync hides index passwords', async () => {
     await using sandbox = await createGitSandbox(PYTHON_INSTALL_FILES);
@@ -47,7 +52,11 @@ test('a successful uv run refuses a password in its new lockfile and the saved o
     });
     const install = await buildSandboxToolInstall(await openSession(sandbox.path));
     const lockfileError = await captureRejection(
-        planPythonLockfile(install, { path: GSPOT_PATHS.pythonProject, content: PYTHON_TOOL_PROJECT }, 'synthetic-uv'),
+        planPythonLockfile(
+            install,
+            { path: GSPOT_PATHS.pythonProject, content: PYTHON_TOOL_PROJECT_TEXT },
+            'synthetic-uv',
+        ),
     );
     expect(lockfileError).toMatchObject({ code: 'install', message: UV_LOCKFILE_CREDENTIAL_MESSAGE });
     expect(await readFile(join(sandbox.path, GSPOT_PATHS.uvLockfile), 'utf8')).toBe(stale);

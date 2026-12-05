@@ -27,7 +27,7 @@ function replaceReferences(
 ): string {
     let text = content;
     for (const reference of config.references) {
-        const mapped = targets?.get(join(dirname(config.target), reference));
+        const mapped = targets?.get(join(dirname(config.path), reference));
         if (mapped !== undefined)
             text = text.replaceAll(`'${reference}'`, () => `'${buildRelativePath(dirname(targetPath), mapped)}'`);
     }
@@ -38,18 +38,18 @@ function addConfigFailures(generated: ConfigBuildState, owners: OwnedSourceFile[
     for (const { owner, config } of owners) {
         const scopePath = owner.scope.path;
         const failures = generated.failures.get(scopePath) ?? new Map<string, Error>();
-        failures.set(config.target, error);
+        failures.set(config.path, error);
         generated.failures.set(scopePath, failures);
     }
 }
 
-function buildOwnedOutput(
+function buildOwnedConfigs(
     owned: OwnedSourceFile,
     ownedFiles: OwnedSourceFile[],
     generated: ConfigBuildState,
 ): BuiltConfig[] {
     try {
-        return [{ ...owned, ...buildConfigFile(owned, owned.config.target, generated) }];
+        return [{ ...owned, ...buildConfigFile(owned, owned.config.path, generated) }];
     } catch (error) {
         if (!(error instanceof GspotError)) throw error;
         addConfigFailures(generated, owned.config.per_scope ? [owned] : ownedFiles, error);
@@ -57,10 +57,10 @@ function buildOwnedOutput(
     }
 }
 
-function listToolOutputs(ownedFiles: OwnedSourceFile[], generated: ConfigBuildState): BuiltConfig[][] {
+function listToolConfigs(ownedFiles: OwnedSourceFile[], generated: ConfigBuildState): BuiltConfig[][] {
     const owners = ownedFiles[0]?.config.per_scope === true ? ownedFiles : ownedFiles.slice(0, 1);
-    const outputs = owners.flatMap((each) => buildOwnedOutput(each, ownedFiles, generated));
-    return Map.groupBy(outputs, ({ file }) => file.content)
+    const built = owners.flatMap((each) => buildOwnedConfigs(each, ownedFiles, generated));
+    return Map.groupBy(built, ({ file }) => file.content)
         .values()
         .toArray()
         .toSorted(
@@ -70,7 +70,7 @@ function listToolOutputs(ownedFiles: OwnedSourceFile[], generated: ConfigBuildSt
         );
 }
 
-function addToolOutput(target: string, group: BuiltConfig[], index: number, generated: ConfigBuildState): void {
+function addToolConfig(target: string, group: BuiltConfig[], index: number, generated: ConfigBuildState): void {
     const [first] = group as [BuiltConfig, ...BuiltConfig[]];
     const { config } = first;
     const written =
@@ -94,10 +94,10 @@ function addToolOutput(target: string, group: BuiltConfig[], index: number, gene
 
 function addSourceFiles(configs: OwnedConfig[], generated: ConfigBuildState): void {
     const sourced = configs.filter((each): each is OwnedSourceFile => each.config.source !== undefined);
-    const sources = Map.groupBy(sourced, ({ config }) => config.target);
+    const sources = Map.groupBy(sourced, ({ config }) => config.path);
     for (const [target, ownedFiles] of sources) {
-        const groups = listToolOutputs(ownedFiles, generated);
-        for (const [index, group] of groups.entries()) addToolOutput(target, group, index, generated);
+        const groups = listToolConfigs(ownedFiles, generated);
+        for (const [index, group] of groups.entries()) addToolConfig(target, group, index, generated);
     }
 }
 
@@ -108,7 +108,7 @@ function listTargetPointers(configs: OwnedConfig[], selected: OwnedConfig): Set<
                 (each) =>
                     each.owner.scope.path === selected.owner.scope.path &&
                     each.config.source === undefined &&
-                    each.config.target === selected.config.target,
+                    each.config.path === selected.config.path,
             )
             .flatMap((each) => listPointerPaths(each.owner, each.config)),
     );
@@ -124,8 +124,8 @@ function listPointerTargets(
         config.pointer?.overrides === true
             ? configs.filter(
                   (each) =>
-                      each.config.target === config.target &&
-                      generated.failures.get(each.owner.scope.path)?.has(config.target) !== true,
+                      each.config.path === config.path &&
+                      generated.failures.get(each.owner.scope.path)?.has(config.path) !== true,
               )
             : [selected];
     return new Map(
@@ -158,7 +158,7 @@ function buildScopeConfigs(session: Session): ConfigGeneration {
         state,
     );
     for (const config of configs)
-        if (state.failures.get(config.owner.scope.path)?.has(config.config.target) !== true)
+        if (state.failures.get(config.owner.scope.path)?.has(config.config.path) !== true)
             addPointerFiles(config, configs, state);
     return { files: state.files.values().toArray(), targets: state.targets, failures: state.failures };
 }

@@ -19,7 +19,7 @@ import {
     ALLOW_ORIGIN_HEADER,
     CROSS_ORIGIN_MODULE,
     EXPRESS_ROUTE_METHODS,
-    RESPONSE_CALL_ARGUMENTS,
+    RESPONSE_CALL_ARGUMENT_COUNT,
 } from '../../config/servers.ts';
 
 function listResponseCalls(
@@ -36,7 +36,7 @@ function listResponseCalls(
         const isMethod =
             call?.type === AST_NODE_TYPES.CallExpression &&
             call.callee.type === AST_NODE_TYPES.MemberExpression &&
-            call.arguments.length === RESPONSE_CALL_ARGUMENTS &&
+            call.arguments.length === RESPONSE_CALL_ARGUMENT_COUNT &&
             !call.callee.computed &&
             ASTUtils.getPropertyName(call.callee) === method;
         return isMethod ? [call] : [];

@@ -4,7 +4,7 @@ import { testdir } from 'testdirs';
 import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { rm, writeFile } from 'node:fs/promises';
-import { readMiseBinPaths } from '#cli/tools/programs/mise.ts';
+import { readMiseBinList } from '#cli/tools/programs/mise.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { MISE_PROJECT_MESSAGE, MISE_STALE_PROJECT_MESSAGE } from '#cli/config/tools/mise.ts';
@@ -18,20 +18,20 @@ test('mise reads the tool project for one call only while it is the generated on
         Promise.resolve(buildProcessResult({ stdout: '/mise/installs/shfmt/3.12.0\n' })),
     );
     const query = { timeoutSeconds: 1, project };
-    expect(await readMiseBinPaths(sandbox.path, ['shfmt'], query)).toStrictEqual({
+    expect(await readMiseBinList(sandbox.path, ['shfmt'], query)).toStrictEqual({
         folders: ['/mise/installs/shfmt/3.12.0'],
     });
     expect(spawn.mock.calls.map(([, options]) => options.env)).toMatchObject([
         { MISE_TRUSTED_CONFIG_PATHS: join(root, '.gspot/mise.toml'), MISE_CEILING_PATHS: root },
     ]);
     await writeFile(join(sandbox.path, '.gspot/mise.local.toml'), '[env]\n');
-    expect(await readMiseBinPaths(sandbox.path, ['shfmt'], query)).toStrictEqual({
+    expect(await readMiseBinList(sandbox.path, ['shfmt'], query)).toStrictEqual({
         folders: [],
         failure: MISE_PROJECT_MESSAGE,
     });
     await rm(join(sandbox.path, '.gspot/mise.local.toml'));
     await writeFile(join(sandbox.path, '.gspot/mise.toml'), `${project}[env]\n`);
-    expect(await readMiseBinPaths(sandbox.path, ['shfmt'], query)).toStrictEqual({
+    expect(await readMiseBinList(sandbox.path, ['shfmt'], query)).toStrictEqual({
         folders: [],
         failure: MISE_STALE_PROJECT_MESSAGE,
     });
@@ -45,7 +45,7 @@ test('a failed mise call gives its exit code and its error', async () => {
     using _spawn = fakeCommands('mise', () =>
         Promise.resolve(buildProcessResult({ code: 3, stderr: 'mise ERROR the disk is full\n' })),
     );
-    const paths = await readMiseBinPaths(sandbox.path, ['shfmt'], { timeoutSeconds: 1, project });
+    const paths = await readMiseBinList(sandbox.path, ['shfmt'], { timeoutSeconds: 1, project });
     expect(paths).toStrictEqual({
         folders: [],
         failure: expect.stringContaining('mise ERROR the disk is full') as string,

@@ -12,7 +12,7 @@ import { jscpdOutputSchema } from '#cli/schemas/configurations.ts';
 import { listSourceConfigurations } from '#cli/manifests/select.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
-import { listCoveredFiles } from '#cli/repository/files/selection.ts';
+import { listSelectedFiles } from '#cli/repository/files/selection.ts';
 import { readText, readTrackedText } from '#cli/system/files/reads.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { join, relative, isAbsolute, toNamespacedPath } from 'node:path';
@@ -61,7 +61,7 @@ async function checkJscpd(session: CheckSession, planned: PlannedCheck): Promise
     using workFolder = createTemporaryFolder();
     const owned = new Set(
         listSourceConfigurations(planned.scope.configurations).flatMap((configuration) =>
-            listCoveredFiles(configuration.files, planned.files, planned.scope)
+            listSelectedFiles(configuration.files, planned.files, planned.scope)
                 .filter((file) => file.kind === 'source')
                 .map((file) => file.path),
         ),

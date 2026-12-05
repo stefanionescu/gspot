@@ -9,7 +9,11 @@ export type ParsedSource = { path: string; language: ParsedLanguage; rootNode: N
 
 export type ImportOwners = { node: Node; module: string; owners: Array<number | undefined> };
 
-export type RuleLookup = { rules: ImportRule[]; findOwner: (path: string) => number | undefined; allowed: string[][] };
+export type ImportRuleLookup = {
+    rules: ImportRule[];
+    findOwner: (path: string) => number | undefined;
+    allowed: string[][];
+};
 
 export type TopLevelFunction = { name: string; isPrivate: boolean };
 

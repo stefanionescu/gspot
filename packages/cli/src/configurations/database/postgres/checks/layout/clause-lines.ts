@@ -112,7 +112,7 @@ function listTargetRanges(top: string, list: TextRange): TextRange[] {
 
 /**
 Parse the targets of a grant from its object list, and the kind of object, such as TABLE or FUNCTION, that the first
-target writes before its name. The covered text finds the last space of the first target outside its brackets.
+target writes before its name. The masked text finds the last space of the first target outside its brackets.
 */
 function parseGrantTargets(source: string, top: string, list: TextRange): { kind: string; targets: string[] } {
     const [first = list, ...others] = listTargetRanges(top, list);

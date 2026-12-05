@@ -73,7 +73,7 @@ Error: stdout cause`,
     },
 ] as const;
 export const ESLINT_CRASH = { code: 1, stderr: 'Oops! Something went wrong\n' } as const;
-export const ESLINT_MANIFEST_TOOL = {
+export const ESLINT_TOOL = {
     name: 'eslint',
     installers: {},
     kind: 'program' as const,

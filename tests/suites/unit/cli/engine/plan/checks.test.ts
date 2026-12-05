@@ -52,8 +52,8 @@ test.each([...SCOPE_WIDE_IGNORE_CASES])(
         });
 
         const session = await openSession(sandbox.path);
-        const planned = planChecks(session, { stage: 'all', only: ['nextjs/tsc', 'typescript/tsc'] });
-        const scopes = planned.filter((check) => ['api', 'web'].includes(check.scope.path));
+        const plannedChecks = planChecks(session, { stage: 'all', only: ['nextjs/tsc', 'typescript/tsc'] });
+        const scopes = plannedChecks.filter((check) => ['api', 'web'].includes(check.scope.path));
         const results = new Map(scopes.map((check) => [`${check.scope.path}:${check.check.id}`, check.skip?.cause]));
         expect(results).toStrictEqual(
             new Map([
@@ -88,9 +88,9 @@ test('all plans history checks once at the root and only for pushed commits', as
     const session = await openSession(sandbox.path);
     const names = ['commits/commitlint-pushed', 'secrets/gitleaks-pushed'];
     const pushed: RunSelection = { content: 'commit', paths: [], commits: ['selected'] };
-    const planned = planChecks(session, { stage: 'push', only: [...names, 'sandbox/once'], selection: pushed });
-    expect(planned.map((check) => check.scope.path)).toStrictEqual([...names.map(() => ''), '']);
-    expect(planned.map((check) => isActive(check, pushed))).toStrictEqual([...names.map(() => true), false]);
+    const plannedChecks = planChecks(session, { stage: 'push', only: [...names, 'sandbox/once'], selection: pushed });
+    expect(plannedChecks.map((check) => check.scope.path)).toStrictEqual([...names.map(() => ''), '']);
+    expect(plannedChecks.map((check) => isActive(check, pushed))).toStrictEqual([...names.map(() => true), false]);
     const empty: RunSelection = { content: 'commit', paths: [], commits: [] };
     expect(
         planChecks(session, { stage: 'push', only: names, selection: empty }).map((check) => isActive(check, empty)),
@@ -190,9 +190,9 @@ test('a skipped check leaves the plan, and the check it replaces stays off', asy
         'App.vue': '<template><p>Hello</p></template>\n',
     });
     const session = await openSession(sandbox.path);
-    const planned = planChecks(session, { stage: 'push', skip: ['vue/vue-tsc'] });
-    expect(planned.map(({ check }) => check.id)).not.toContain('vue/vue-tsc');
-    expect(planned.find(({ check }) => check.id === 'typescript/tsc')?.skip).toStrictEqual({
+    const plannedChecks = planChecks(session, { stage: 'push', skip: ['vue/vue-tsc'] });
+    expect(plannedChecks.map(({ check }) => check.id)).not.toContain('vue/vue-tsc');
+    expect(plannedChecks.find(({ check }) => check.id === 'typescript/tsc')?.skip).toStrictEqual({
         cause: 'replaced',
         note: expect.stringContaining('vue/vue-tsc') as string,
     });

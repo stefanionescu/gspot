@@ -14,7 +14,7 @@ import { RAN_STATUSES, FILES_PLACEHOLDER } from '#cli/config/engine.ts';
 import { listDisabledRules } from '#cli/configurations/rule-options.ts';
 import { listPlacedQueries } from '#cli/parsers/code/placed-queries.ts';
 import { POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
-import { assertCommandCheck, assertShippedCheck } from '#cli/engine/plan/checks.ts';
+import { assertHasCommand, assertShippedCheck } from '#cli/engine/plan/checks.ts';
 import type { BodyCopy, SqlfluffSource } from '#cli/types/configurations/language.ts';
 import type { CheckCode, CheckResult, PlannedCheck, CheckSession } from '#cli/types/engine.ts';
 
@@ -85,7 +85,7 @@ SQLFluff computes them. `--exclude-rules` replaces the list in sqlfluff.cfg, so 
 generator of sqlfluff.cfg turns off for the tool.
 */
 function buildBodyCommand(session: CheckSession, planned: PlannedCheck): string[] {
-    assertCommandCheck(planned);
+    assertHasCommand(planned);
     assertShippedCheck(planned);
     const { configuration, scope, check } = planned;
     const config = { tool: [findToolName(check) ?? []].flat() };

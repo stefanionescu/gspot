@@ -15,7 +15,7 @@ import { isIgnoredFile, listCheckedFiles, buildCheckedFileMatcher } from '#cli/e
 import {
     CHECKS_HEADING,
     IGNORES_HEADING,
-    UNCHECKED_REASON,
+    UNCHECKED_CAUSE,
     COVERING_IGNORES,
     MARK_GENERATED_MESSAGE,
     BINARY_ELIGIBLE_MESSAGE,
@@ -35,9 +35,9 @@ Name the gspot unignore command of each ignore that keeps a check from reading t
 the current folder. Such an ignore drops the file, and it names no check or a planned check whose files table covers
 the file. With no such ignore, tell how to mark a generated or copied file.
 */
-function formatRemedy(session: Session, file: TrackedFile, planned: PlannedCheck[], cwd: string): string {
+function formatRemedy(session: Session, file: TrackedFile, plannedChecks: PlannedCheck[], cwd: string): string {
     const readers = new Set(
-        planned.filter((check) => buildCheckedFileMatcher(check)(file)).map(({ check }) => check.id),
+        plannedChecks.filter((check) => buildCheckedFileMatcher(check)(file)).map(({ check }) => check.id),
     );
     const undos = session.settings.ignore
         .filter(
@@ -53,8 +53,8 @@ function formatRemedy(session: Session, file: TrackedFile, planned: PlannedCheck
 function buildPathFacts(session: Session, file: TrackedFile, cwd: string): PathExplanation {
     const { path } = file;
     const scope = selectScope(path, session.scopes);
-    const planned = planChecks(session, { stage: 'any', keepLevelOff: true });
-    const checks = planned.filter((check) =>
+    const plannedChecks = planChecks(session, { stage: 'any', keepLevelOff: true });
+    const checks = plannedChecks.filter((check) =>
         listCheckedFiles(check).some((checkedFile) => checkedFile.path === file.path),
     );
     const running = checks.filter(({ skip }) => skip?.cause !== 'level');
@@ -85,8 +85,8 @@ function buildPathFacts(session: Session, file: TrackedFile, cwd: string): PathE
         remedy: null,
     };
     if (running.length === 0 && file.kind === 'source') {
-        report.unchecked = UNCHECKED_REASON;
-        report.remedy = formatRemedy(session, file, planned, cwd);
+        report.unchecked = UNCHECKED_CAUSE;
+        report.remedy = formatRemedy(session, file, plannedChecks, cwd);
     }
     return report;
 }

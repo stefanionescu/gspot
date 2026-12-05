@@ -3,8 +3,11 @@ import { includeFolderContents } from '#cli/system/patterns.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { TRPC_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { IMPORT_RULE_CATEGORY } from '#cli/config/configurations/shared.ts';
-import { listAllowedRules, formatRefusedImport } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
 
+import {
+    formatRefusedImport,
+    listAllowedImportRules,
+} from '#cli/configurations/general/structure/checks/allowed-imports.ts';
 import {
     listExternals,
     listCodePatterns,
@@ -41,7 +44,7 @@ function buildDependencyPolicies({
 }: ScopeBoundaries): EslintBoundaryPolicy[] {
     const policies: EslintBoundaryPolicy[] = importRules.flatMap((rule, index) => {
         const from = { file: { categories: `${IMPORT_RULE_CATEGORY}${rule.name}` } };
-        const allowed = listAllowedRules(importRules, index);
+        const allowed = listAllowedImportRules(importRules, index);
         const message = formatRefusedImport(
             allowed.map((name) => name.replaceAll(TEMPLATE_OPEN, () => TEMPLATE_OPEN_ESCAPED)),
             BOUNDARY_SOURCE_TEMPLATE,

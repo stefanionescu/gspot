@@ -12,7 +12,7 @@ import {
 import {
     CHECK_OPEN,
     CASE_DEPTHS,
-    TOKEN_COVER,
+    MASK_FILLER,
     CONDITION_WORD,
     CHECK_STATEMENTS,
     CHECK_LAYOUT_MESSAGES,
@@ -80,12 +80,12 @@ function listConstraintEdits(text: string, constraint: CheckConstraint, format: 
 
 function listCheckConstraints(text: string, statement: SqlStatement): CheckConstraint[] {
     const source = text.slice(statement.start, statement.end);
-    const covered = maskSqlTokens(source, TOKEN_COVER);
-    return covered
+    const masked = maskSqlTokens(source, MASK_FILLER);
+    return masked
         .matchAll(CHECK_OPEN)
         .flatMap(({ index, 0: matched }) => {
             const open = index + matched.length - 1;
-            const close = findClosingBracket(covered, open);
+            const close = findClosingBracket(masked, open);
             if (close === -1 || !canLayOut(source.slice(index, close + 1))) return [];
             return [{ start: statement.start + index, open: statement.start + open, close: statement.start + close }];
         })

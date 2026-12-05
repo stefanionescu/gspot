@@ -9,16 +9,16 @@ import { getMarkdownRange } from '#cli/parsers/formats/markdown.ts';
 import { listSelectedConfigurations } from '#cli/settings/scopes.ts';
 import { SETTING_PLACEHOLDER } from '#cli/config/repository/files.ts';
 import { formatScope, listOwnFiles } from '#cli/repository/scopes.ts';
-import type { RuleFile, RuleSection } from '#cli/types/generation.ts';
+import type { RuleFile, RuleFileSection } from '#cli/types/generation.ts';
 import { detectConditions } from '#cli/repository/detection/configurations.ts';
 import { BLANK_LINE, ALL_LEVEL_MARKER } from '#cli/config/generation/builders.ts';
 
 function buildLevelCut(
     text: string,
-    section: Pick<RuleSection, 'start' | 'end'>,
-    marker: NonNullable<RuleSection['marker']>,
+    section: Pick<RuleFileSection, 'start' | 'end'>,
+    marker: NonNullable<RuleFileSection['marker']>,
     level: Level,
-): Pick<RuleSection, 'start' | 'end'> {
+): Pick<RuleFileSection, 'start' | 'end'> {
     if (level !== 'all') return section;
     const isBlankAround = text.startsWith(BLANK_LINE, marker.end) && text.endsWith(BLANK_LINE, marker.start);
     return { start: marker.start, end: marker.end + (isBlankAround ? BLANK_LINE.length : 1) };
@@ -45,9 +45,9 @@ function buildLevelRuleText(text: string, level: Level): string | undefined {
     return content === text || keptDepths.some((depth) => depth > 1) ? content : undefined;
 }
 
-function parseHeadingSections(text: string): RuleSection[] {
+function parseHeadingSections(text: string): RuleFileSection[] {
     const nodes = fromMarkdown(text).children;
-    const headings: Array<Omit<RuleSection, 'end'>> = [];
+    const headings: Array<Omit<RuleFileSection, 'end'>> = [];
     for (const [index, node] of nodes.entries()) {
         if (node.type !== 'heading') continue;
         const { start } = getMarkdownRange(node);
@@ -66,7 +66,7 @@ function parseHeadingSections(text: string): RuleSection[] {
 List the rule files that the configurations of a scope ship and whose condition the own files of the scope meet. A file
 of a nested scope belongs to that scope alone.
 */
-function listScopeRules(scope: Scope, session: Pick<Session, 'scopes' | 'repository'>): Set<string> {
+function listScopeRuleFiles(scope: Scope, session: Pick<Session, 'scopes' | 'repository'>): Set<string> {
     const { repository, scopes } = session;
     const conditions = scope.configurations.flatMap((configuration) => Object.values(configuration.rules));
     const matched = detectConditions(
@@ -104,7 +104,7 @@ function fillRuleSettings(text: string, path: string, scope: Scope): string {
 export function readRuleFiles(session: Pick<Session, 'settings' | 'scopes' | 'repository'>): RuleFile[] {
     const { rule_files: ruleFiles, level } = session.settings;
     if (!ruleFiles.enabled) return [];
-    const scopeRules = session.scopes.map((scope) => ({ scope, rules: listScopeRules(scope, session) }));
+    const scopeRules = session.scopes.map((scope) => ({ scope, rules: listScopeRuleFiles(scope, session) }));
     const selected: RuleFile[] = [];
     const shipped = listSelectedConfigurations(session.scopes)
         .flatMap((configuration) => listRuleFiles(configuration))

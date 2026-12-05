@@ -37,12 +37,12 @@ import { readConflictingConfigs, deleteConflictingConfigs } from '#cli/generatio
 
 import type {
     InitScan,
-    ApplyReport,
     InitOptions,
     InitPlanning,
     SettingsPlan,
     SettingsDraft,
     PlannedSettings,
+    GeneratedFilesReport,
 } from '#cli/types/generation.ts';
 
 /**
@@ -140,8 +140,8 @@ export async function planInit(root: string, options: InitOptions, rerun: string
             detected: proposed.detected,
             scopes: proposed.scopes,
             repositorySetup,
-            owned: detected.filter((tool) => tools.has(tool)),
-            unowned: detected.filter((tool) => !tools.has(tool)),
+            ownedTools: detected.filter((tool) => tools.has(tool)),
+            unownedTools: detected.filter((tool) => !tools.has(tool)),
         },
         session,
         generated,
@@ -159,7 +159,7 @@ writes no file and can run again. The pin edits its file after the batch, becaus
 can edit the same package.json, and of two plans made from the same bytes, the one written last drops the edit of the
 other.
 */
-export async function writeInitFiles(root: string, initPlan: InitPlanning): Promise<ApplyReport> {
+export async function writeInitFiles(root: string, initPlan: InitPlanning): Promise<GeneratedFilesReport> {
     const writer = openFiles(root);
     const { session, generated, reviewed } = initPlan;
     const next = { bytes: Buffer.from(initPlan.settingsText), mode: OWNER_WRITABLE_FILE };

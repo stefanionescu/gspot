@@ -78,17 +78,17 @@ const configSchema = z
         error: 'A config_file record sets root or per_scope, not both.',
         path: ['per_scope'],
     })
-    .transform((config) => {
+    .transform(({ target, ...config }) => {
         if (config.pointer?.folders !== undefined)
             return {
                 ...config,
-                file: config.target,
+                file: target,
                 pointer: { ...config.pointer, folders: config.pointer.folders },
             };
         return {
             ...config,
-            file: config.target,
-            source: posix.join(SHIPPED_FILES_FOLDER, config.source ?? config.target),
+            file: target,
+            source: posix.join(SHIPPED_FILES_FOLDER, config.source ?? target),
         };
     });
 
@@ -203,7 +203,7 @@ export const manifestSchema = z
         tools: tool,
         configs: configs.map((config) => ({
             ...config,
-            target: config.root
+            path: config.root
                 ? config.file
                 : posix.join(GSPOT_PATHS.configurations, rest.configuration.name, config.file),
         })),

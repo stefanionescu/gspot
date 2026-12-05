@@ -10,11 +10,11 @@ import { compareText } from '#cli/system/text/order.ts';
 import { readTree } from '#tests/setup/system/files.ts';
 import { INSTALL_HELP } from '#cli/config/tools/programs.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
-import { getConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { NPM_CHECK_IGNORES } from '#tests/config/setup/configurations.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { GENERATED_FILE_FINDINGS } from '#cli/config/configurations/gspot.ts';
 
 test('turning rules off reports exactly the stray rule files that install removes', async () => {
@@ -45,7 +45,7 @@ test('generated-files reports absent files and tool lockfiles without writing th
     const findings = await runSandboxCheck(sandbox.path, 'gspot/generated-files');
     expect(findings).not.toHaveLength(0);
     expect(findings.every(({ rule }) => rule === 'absent')).toBe(true);
-    const shellcheck = getConfigPath(await openSession(sandbox.path), 'shellcheckrc');
+    const shellcheck = getSandboxConfigPath(await openSession(sandbox.path), 'shellcheckrc');
     expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual(
         expect.arrayContaining([
             { file: shellcheck, rule: 'absent' },
@@ -75,7 +75,7 @@ test('gspot/generated-files reports a removed configuration file with delete hel
     });
     await applyGeneratedFiles(sandbox.path);
     const session = await openSession(sandbox.path);
-    const path = getConfigPath(session, 'shellcheckrc');
+    const path = getSandboxConfigPath(session, 'shellcheckrc');
     const lockfile = `${GSPOT_FOLDER}/pnpm-lock.yaml`;
     await writeFile(join(sandbox.path, 'gspot.toml'), buildSandboxSettings([]));
     await writeFile(join(sandbox.path, lockfile), "lockfileVersion: '9.0'\n");

@@ -22,6 +22,6 @@ test.each([
         'b/b.test.js': '',
         ...files,
     });
-    const planned = planChecks(await openSession(sandbox.path), { stage: 'push', only: ['vitest/tests'] });
-    expect(planned.map(({ scope }) => scope.path)).toStrictEqual([...scopes]);
+    const plannedChecks = planChecks(await openSession(sandbox.path), { stage: 'push', only: ['vitest/tests'] });
+    expect(plannedChecks.map(({ scope }) => scope.path)).toStrictEqual([...scopes]);
 });

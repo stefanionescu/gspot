@@ -5,7 +5,7 @@ import type { SourceComment } from '#cli/types/parsers.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
-import { listCoveredFiles } from '#cli/repository/files/selection.ts';
+import { listSelectedFiles } from '#cli/repository/files/selection.ts';
 import { isReasonAccepted } from '#cli/settings/validation/reasons.ts';
 import { readText, readTrackedText } from '#cli/system/files/reads.ts';
 import { TEXT_TAG, SETTINGS_FILE } from '#cli/config/repository/files.ts';
@@ -49,8 +49,8 @@ function listSuppressionSyntaxes(scope: Scope, scopeFiles: TrackedFile[]): Suppr
         const reason = new RegExp(definition.reason, 'u');
         return {
             tool,
-            covered: new Set(
-                readers.flatMap(({ files }) => listCoveredFiles(files, scopeFiles, scope).map((file) => file.path)),
+            selectedPaths: new Set(
+                readers.flatMap(({ files }) => listSelectedFiles(files, scopeFiles, scope).map((file) => file.path)),
             ),
             marker: new RegExp(definition.marker, 'u'),
             inlineMarker: new RegExp(definition.inline_marker ?? definition.marker, 'u'),
@@ -127,7 +127,7 @@ async function checkSuppressions(session: Session, planned: PlannedCheck): Promi
         const files = filesByScope.get(scope.path) ?? [];
         const syntaxes = listSuppressionSyntaxes(scope, files);
         for (const file of files) {
-            const forms = syntaxes.filter((form) => form.covered.has(file.path));
+            const forms = syntaxes.filter((form) => form.selectedPaths.has(file.path));
             const source = readTrackedText(session.cache, file.path);
             const comments = await parseComments(file.path, source, file.tags, session);
             found.push(

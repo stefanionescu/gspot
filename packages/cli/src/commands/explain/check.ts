@@ -6,9 +6,9 @@ import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import type { Session, ScopeCheck } from '#cli/types/tools.ts';
 import { buildCheckDescription } from '#cli/engine/reference.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
-import { readRuleFiles } from '#cli/generation/builders/rules.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import type { Check, Configuration } from '#cli/types/manifests.ts';
+import { readRuleFiles } from '#cli/generation/builders/rule-files.ts';
 import { SETTINGS_BY_CONFIGURATION } from '#cli/settings/available.ts';
 import type { CheckIgnore, Explanation, CheckExplanation } from '#cli/types/commands.ts';
 

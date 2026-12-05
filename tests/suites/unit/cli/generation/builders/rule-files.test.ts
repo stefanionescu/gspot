@@ -4,8 +4,8 @@ import type { Level } from '#cli/types/settings.ts';
 import { openSession } from '#cli/engine/session.ts';
 import * as assets from '#cli/system/package/assets.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
-import { readRuleFiles } from '#cli/generation/builders/rules.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { readRuleFiles } from '#cli/generation/builders/rule-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { listRuleFiles, readConfigurations } from '#cli/manifests/read.ts';
 

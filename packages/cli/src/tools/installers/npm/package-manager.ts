@@ -86,17 +86,17 @@ Verify the package manager version before install changes any tool project file.
 its version when the install read it, so only a pinned one runs again.
 */
 export async function assertPackageManagerVersion(install: ToolInstall): Promise<void> {
-    const { packageManager } = install;
-    if (packageManager === undefined) return;
-    const hasPin = packageManager.command.version !== undefined;
-    const found = hasPin ? await readVersionThroughMise(install, packageManager) : packageManager.version;
-    const minimum = RELEASE_AGE_VERSIONS[packageManager.name];
+    const { toolPackageManager } = install;
+    if (toolPackageManager === undefined) return;
+    const hasPin = toolPackageManager.command.version !== undefined;
+    const found = hasPin ? await readVersionThroughMise(install, toolPackageManager) : toolPackageManager.version;
+    const minimum = RELEASE_AGE_VERSIONS[toolPackageManager.name];
     if (!semver.lt(found, minimum)) return;
     const fix = hasPin
-        ? `Change the ${packageManager.name} version that package.json pins.`
-        : `Run ${PACKAGE_MANAGER_UPGRADES[packageManager.name]}.`;
+        ? `Change the ${toolPackageManager.name} version that package.json pins.`
+        : `Run ${PACKAGE_MANAGER_UPGRADES[toolPackageManager.name]}.`;
     throw new GspotError(
         'install',
-        `gspot needs ${packageManager.name} ${minimum} or later, which holds back new releases for dependencies.min_release_age_days. Found ${found}. ${fix}`,
+        `gspot needs ${toolPackageManager.name} ${minimum} or later, which holds back new releases for dependencies.min_release_age_days. Found ${found}. ${fix}`,
     );
 }

@@ -6,7 +6,7 @@ import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { SQUAWK_ALL_LEVEL_ON } from '#cli/config/configurations/postgres/migrations.ts';
-import { getConfigPath, getManifestTarget, readGeneratedFile } from '#tests/setup/cli/generated-files.ts';
+import { getManifestTarget, readGeneratedFile, getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
 
 import {
     CHILD_MIGRATIONS,
@@ -34,7 +34,7 @@ test('the Squawk config file of a Postgres child scope excludes the frozen migra
         'gspot.toml': buildSandboxSettings([], { level: 'all', tables: CHILD_POSTGRES_SCOPE_TABLES }),
     });
     const session = await openSession(sandbox.path);
-    const path = getConfigPath(session, 'squawk', 'app');
+    const path = getSandboxConfigPath(session, 'squawk', 'app');
     const text = buildGeneratedFiles(session).files.find((file) => file.path === path)!.content;
     expect(findValueAt(parse(text), ['excluded_paths'])).toStrictEqual([
         'app/migrations/V2_first.sql',

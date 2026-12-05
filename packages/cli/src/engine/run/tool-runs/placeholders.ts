@@ -99,7 +99,7 @@ function buildFormattedExtensions({ scope: { configurations } }: PlannedCheck): 
     return String.raw`\.(${[...new Set(extensions)].map((extension) => extension.slice(1)).join('|')})$`;
 }
 
-function buildPlaceholderReaders(
+function buildPlaceholderValues(
     session: CheckSession,
     planned: PlannedCheck,
     substitutions: Substitutions,
@@ -159,7 +159,7 @@ export function replacePlaceholders(
     argument: string,
     substitutions: Substitutions,
 ): string {
-    const readers = buildPlaceholderReaders(session, planned, substitutions);
+    const readers = buildPlaceholderValues(session, planned, substitutions);
     return argument.replaceAll(
         COMMAND_PLACEHOLDER,
         (placeholder, name: string, value: string = '') => readers[name]?.(value) ?? placeholder,

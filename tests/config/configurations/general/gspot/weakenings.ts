@@ -11,7 +11,7 @@ on: push
 // import rule weakenings
 export const APP_RULE_FILES = { 'src/app/main.ts': 'export const main = 1;\n' } as const;
 export const DOT_FOLDER_RULE_FILES = { 'src/app/.hidden/tool.ts': 'export const tool = 1;\n' } as const;
-export const IMPORT_RULE_TABLES = `[[import_rule]]
+export const IMPORT_RULE_TABLE = `[[import_rule]]
 name = "core"
 paths = ["src/core/**"]
 
@@ -25,12 +25,12 @@ name = "app"
 paths = ["src/app/**"]
 can_import = ["core"]
 `;
-export const DOT_FOLDER_RULE_TABLES = `${IMPORT_RULE_TABLES}
+export const DOT_FOLDER_RULE_TABLES = `${IMPORT_RULE_TABLE}
 [[import_rule]]
 name = "hidden"
 paths = ["src/app/.hidden/**"]
 `;
-export const SHADOWED_IMPORT_RULE_TABLES = `${IMPORT_RULE_TABLES}
+export const SHADOWED_IMPORT_RULE_TABLES = `${IMPORT_RULE_TABLE}
 [[import_rule]]
 name = "app entry"
 paths = ["src/app/main.ts"]

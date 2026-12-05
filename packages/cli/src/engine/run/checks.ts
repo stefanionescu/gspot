@@ -129,10 +129,10 @@ async function runEveryActiveCheck(run: Run, checks: PlannedCheck[]): Promise<Ch
 }
 
 async function planAfterFixes(session: CheckSession, options: Run['options']): Promise<PlanAfterFixes> {
-    const planned = planChecks(session, options);
-    const codes = new Map(planned.map(({ check }) => [check.id, options.selectCheckCode(check)]));
-    if (!options.fix) return { session, planned, codes, fixes: undefined };
-    const fixes = await runFixers(session, planned, codes);
+    const plannedChecks = planChecks(session, options);
+    const codes = new Map(plannedChecks.map(({ check }) => [check.id, options.selectCheckCode(check)]));
+    if (!options.fix) return { session, plannedChecks, codes, fixes: undefined };
+    const fixes = await runFixers(session, plannedChecks, codes);
     const fixed = buildCheckSession(
         await openSession(session.root, {
             toolsRoot: session.toolsRoot,
@@ -143,7 +143,7 @@ async function planAfterFixes(session: CheckSession, options: Run['options']): P
         session.generation,
         session.selection,
     );
-    return { session: fixed, planned: planChecks(fixed, options), codes, fixes };
+    return { session: fixed, plannedChecks: planChecks(fixed, options), codes, fixes };
 }
 
 async function runBuiltInCheck(
@@ -179,11 +179,11 @@ async function runCheckPlan(session: Session, options: Run['options']): Promise<
             : { content: selection.content, reference: selection.reference };
     const {
         session: checked,
-        planned,
+        plannedChecks,
         codes,
         fixes,
     } = await planAfterFixes(buildCheckSession(session, options.generation, selection), options);
-    const active = planned.filter((check) => buildCheckState(check, selection).status === 'on');
+    const active = plannedChecks.filter((check) => buildCheckState(check, selection).status === 'on');
     const run: Run = {
         session: checked,
         options,
@@ -197,7 +197,7 @@ async function runCheckPlan(session: Session, options: Run['options']): Promise<
         options,
         comparison,
         started,
-        planned,
+        plannedChecks,
         active,
         results,
         fixes,

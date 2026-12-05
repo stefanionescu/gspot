@@ -6,7 +6,7 @@ import { joinScope, compareScopeDepth } from '#cli/repository/scopes.ts';
 import { ESLINT_SETTINGS_TABLE } from '#cli/config/configurations/shared.ts';
 import { findNearestPackageJson } from '#cli/repository/projects/dependencies.ts';
 import { splitGlobs } from '#cli/configurations/language/javascript/eslint/files.ts';
-import { listScriptFiles } from '#cli/configurations/language/javascript/sources.ts';
+import { listScriptPatterns } from '#cli/configurations/language/javascript/sources.ts';
 import { NODE_RULES, NON_NODE_RULES } from '#cli/config/configurations/javascript/rules.ts';
 import { NEXTJS_CONFIGURATION, REACT_NATIVE_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import type { EslintFiles, EslintRuntime, ConfigurationBlocks } from '#cli/types/configurations/javascript.ts';
@@ -50,7 +50,7 @@ function buildFrameworkRuntime(scope: Scope, escaped: string): EslintRuntime | u
         ...splitGlobs([
             joinScope(escaped, '**/*'),
             `!${joinScope(escaped, COMMONJS_FILES)}`,
-            ...listScriptFiles(scope).map((path) => `!${path}`),
+            ...listScriptPatterns(scope).map((path) => `!${path}`),
         ]),
     };
 }

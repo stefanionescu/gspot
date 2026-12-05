@@ -3,7 +3,7 @@ import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { listSqlTokens, maskSqlTokens } from '#cli/parsers/code/sql.ts';
 
 import {
-    TOKEN_COVER,
+    MASK_FILLER,
     COMMENT_TOKENS,
     BRACKET_SPACING,
     CLOSING_BRACKETS,
@@ -56,7 +56,7 @@ export function collapseOutsideBrackets(source: string): string {
     let depth = 0;
     let collapsed = '';
     let at = 0;
-    for (const { index, 0: matched } of maskSqlTokens(source, TOKEN_COVER).matchAll(BRACKET_SPACING)) {
+    for (const { index, 0: matched } of maskSqlTokens(source, MASK_FILLER).matchAll(BRACKET_SPACING)) {
         collapsed += source.slice(at, index);
         at = index + matched.length;
         if (OPENING_BRACKETS.has(matched)) depth += 1;
@@ -72,13 +72,13 @@ stands at the top of the statement. The outer brackets stay.
 */
 export function maskNestedText(source: string): string {
     let depth = 0;
-    return maskSqlTokens(source, TOKEN_COVER)
+    return maskSqlTokens(source, MASK_FILLER)
         .split('')
         .map((character) => {
             if (CLOSING_BRACKETS.has(character)) depth -= 1;
             const isNested = depth > 0;
             if (OPENING_BRACKETS.has(character)) depth += 1;
-            return isNested ? TOKEN_COVER : character;
+            return isNested ? MASK_FILLER : character;
         })
         .join('');
 }
@@ -97,13 +97,13 @@ Write SQL text on one line: each run of white space outside tokens as one space,
 of a bracket.
 */
 export function joinSqlText(source: string): string {
-    const covered = maskSqlTokens(source, TOKEN_COVER);
+    const masked = maskSqlTokens(source, MASK_FILLER);
     let joined = '';
     let at = 0;
-    for (const { index, 0: run } of covered.matchAll(WHITESPACE_RUN)) {
+    for (const { index, 0: run } of masked.matchAll(WHITESPACE_RUN)) {
         joined += source.slice(at, index);
         at = index + run.length;
-        const isEdge = index === 0 || at === covered.length || covered[index - 1] === '(' || covered[at] === ')';
+        const isEdge = index === 0 || at === masked.length || masked[index - 1] === '(' || masked[at] === ')';
         joined += isEdge ? '' : ' ';
     }
     return joined + source.slice(at);

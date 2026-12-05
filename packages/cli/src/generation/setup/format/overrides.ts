@@ -32,7 +32,7 @@ function convertRuffFormat(options: RuffOptions): TomlTable {
     return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
 }
 
-function keepDiffering(
+function listDifferingOverrides(
     paths: readonly string[],
     format: TomlTable,
     { fields, trackedPaths }: { fields: TomlTable; trackedPaths: readonly string[] },
@@ -109,8 +109,8 @@ export function buildFormatterOverrides(
     return [
         ...FORMATTER_DEFAULTS.filter(({ tag }) => tags.has(tag)).flatMap(({ tag, paths, format }) => {
             const carried = tag === PYTHON_TAG && ruff !== undefined ? convertRuffFormat(ruff) : {};
-            return keepDiffering(paths, { ...format, ...written, ...carried }, { fields, trackedPaths });
+            return listDifferingOverrides(paths, { ...format, ...written, ...carried }, { fields, trackedPaths });
         }),
-        ...keepDiffering(SCRIPT_FILES, detectScriptIndent(repository), { fields, trackedPaths }),
+        ...listDifferingOverrides(SCRIPT_FILES, detectScriptIndent(repository), { fields, trackedPaths }),
     ];
 }

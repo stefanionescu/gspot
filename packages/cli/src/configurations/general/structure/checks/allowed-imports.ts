@@ -2,7 +2,7 @@ import type { ImportRule } from '#cli/types/settings.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
 import { OWN_FILES_ONLY } from '#cli/config/configurations/structure.ts';
 
-export function listAllowedRules(rules: ImportRule[], index: number): string[] {
+export function listAllowedImportRules(rules: ImportRule[], index: number): string[] {
     const rule = rules[index] as ImportRule;
     return [rule.name, ...(rule.can_import ?? rules.slice(0, index).map(({ name }) => name))];
 }

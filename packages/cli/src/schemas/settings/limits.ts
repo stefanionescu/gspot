@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LIMIT_READERS } from '#cli/manifests/limits.ts';
+import { LIMIT_CHECKS } from '#cli/manifests/limits.ts';
 import { BIOME_COMPLEXITY_MAX } from '#cli/config/settings/tables.ts';
 import type { LanguageLimitField, LanguageLimitSchemas } from '#cli/types/settings.ts';
 import { allowReasonedValue, nonnegativeIntegerSchema } from '#cli/schemas/settings/fields.ts';
@@ -8,7 +8,7 @@ function addLimitLanguages<Fields extends Record<string, z.ZodType>>(fields: Fie
     for (const [field, schema] of Object.entries(fields)) {
         const languages = [
             ...new Set(
-                LIMIT_READERS.filter((reader) => reader.limits.includes(field)).flatMap((reader) => reader.languages),
+                LIMIT_CHECKS.filter((reader) => reader.limits.includes(field)).flatMap((reader) => reader.languages),
             ),
         ];
         if (languages.length > 0) z.globalRegistry.add(schema, { ...schema.meta(), languages });
@@ -114,9 +114,9 @@ export const limitFields = addLimitLanguages({
 
 const languageLimitFieldsSchema = z.strictObject(limitFields).partial();
 const languageLimits = Object.fromEntries(
-    [...new Set(LIMIT_READERS.flatMap((reader) => reader.languages))].map((language) => {
+    [...new Set(LIMIT_CHECKS.flatMap((reader) => reader.languages))].map((language) => {
         const fields = new Set(
-            LIMIT_READERS.filter((reader) => reader.languages.includes(language)).flatMap((reader) => reader.limits),
+            LIMIT_CHECKS.filter((reader) => reader.languages.includes(language)).flatMap((reader) => reader.limits),
         );
         return [
             language,

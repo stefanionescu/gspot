@@ -5,8 +5,8 @@ import { compareText } from '#cli/system/text/order.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { getConfigName } from '#cli/manifests/configs.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
-import { getConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
+import { getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
 import type { LintFinding, EslintConfiguration } from '#tests/types/setup.ts';
 
@@ -60,7 +60,7 @@ export async function prepareEslint(root: string, options?: Pick<ESLint.Options,
     return new ESLint({
         ...options,
         cwd: root,
-        overrideConfigFile: join(root, getConfigPath(session, 'eslint', scope)),
+        overrideConfigFile: join(root, getSandboxConfigPath(session, 'eslint', scope)),
     });
 }
 

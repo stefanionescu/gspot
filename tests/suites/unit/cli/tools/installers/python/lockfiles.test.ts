@@ -6,20 +6,21 @@ import { parseUvLockfile } from '#cli/parsers/projects/tool-lockfiles.ts';
 import { hasLockedPythonPins, hasAllowedPythonOrigins } from '#cli/tools/installers/python/lockfiles.ts';
 
 import {
-    PYTHON_TOOL_PROJECT,
     UV_LOCKFILE_ORIGINS,
     PYTHON_TOOL_LOCKFILE,
     UV_LOCKFILE_MISMATCHES,
+    PYTHON_TOOL_PROJECT_TEXT,
 } from '#tests/config/tools/installers.ts';
 
-const pythonProject = (parse(PYTHON_TOOL_PROJECT) as { project: PythonToolProject }).project;
+const pythonProject = (parse(PYTHON_TOOL_PROJECT_TEXT) as { project: PythonToolProject }).project;
 
 test('the uv lockfile check ignores name spelling and requirement order and refuses invalid TOML and a range', () => {
     const lockfile = parseUvLockfile(GSPOT_PATHS.uvLockfile, PYTHON_TOOL_LOCKFILE)!;
     expect(hasLockedPythonPins(pythonProject, lockfile)).toBe(true);
     expect(parseUvLockfile(GSPOT_PATHS.uvLockfile, 'not valid =')).toBeUndefined();
-    const rangedProject = (parse(PYTHON_TOOL_PROJECT.replace('==1.2.3', '>=1.2.3')) as { project: PythonToolProject })
-        .project;
+    const rangedProject = (
+        parse(PYTHON_TOOL_PROJECT_TEXT.replace('==1.2.3', '>=1.2.3')) as { project: PythonToolProject }
+    ).project;
     expect(hasLockedPythonPins(rangedProject, lockfile)).toBe(false);
 });
 

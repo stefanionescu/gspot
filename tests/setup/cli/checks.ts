@@ -14,9 +14,14 @@ export function planSandboxCheck(
     options: { scope?: string; paths?: string[] } = {},
 ): PlannedCheck {
     const path = options.scope ?? '';
-    const planned = planChecks(session, { stage: 'any', only: [checkId], paths: options.paths, keepLevelOff: true });
-    const named = planned.find(({ scope }) => scope.path === path);
-    const selected = options.scope === undefined ? (named ?? planned[0]) : named;
+    const plannedChecks = planChecks(session, {
+        stage: 'any',
+        only: [checkId],
+        paths: options.paths,
+        keepLevelOff: true,
+    });
+    const named = plannedChecks.find(({ scope }) => scope.path === path);
+    const selected = options.scope === undefined ? (named ?? plannedChecks[0]) : named;
     if (selected === undefined)
         throw new Error(`The sandbox selects no check called ${checkId} at ${path || ROOT_LABEL}.`);
     return selected;

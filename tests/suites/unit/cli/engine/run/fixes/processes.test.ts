@@ -43,7 +43,7 @@ test('one fixer in 40 scopes runs no more processes at once than the process poo
     const session = buildCheckSession(await openSession(sandbox.path), CHECK_GENERATION);
     session.limitProcess.concurrency = 2;
     const fix = buildProgramCommand('fakes/tool');
-    const planned = planChecks(session, { stage: 'all', only: ['bash/shfmt'] }).map((check) => ({
+    const plannedChecks = planChecks(session, { stage: 'all', only: ['bash/shfmt'] }).map((check) => ({
         ...check,
         check: { ...check.check, fix },
     }));
@@ -55,7 +55,7 @@ test('one fixer in 40 scopes runs no more processes at once than the process poo
         running.processes -= 1;
         return buildProcessResult();
     });
-    const fixed = await runFixers(session, planned, new Map());
+    const fixed = await runFixers(session, plannedChecks, new Map());
     expect(fixed.results.filter(({ status }) => status === 'unchanged')).toHaveLength(scopes.length);
     expect(running.most).toBe(2);
 });

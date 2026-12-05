@@ -49,9 +49,9 @@ export async function buildSandboxToolInstall(session: Session): Promise<ToolIns
 
 export async function buildNpmToolInstall(session: Session): Promise<NpmToolInstall> {
     const install = await buildSandboxToolInstall(session);
-    const { packageManager } = install;
-    if (packageManager === undefined) throw new Error('The sandbox package.json names no package packageManager.');
-    return { ...install, packageManager };
+    const { toolPackageManager } = install;
+    if (toolPackageManager === undefined) throw new Error('The sandbox package.json names no package packageManager.');
+    return { ...install, toolPackageManager };
 }
 
 export function buildProgramPin(name: string, version: string, npmPackage?: string): Tool {
@@ -147,7 +147,7 @@ export function fakeToolExecutables(names: readonly string[]): DisposableStack {
             return tools.some((tool) => tool.name === name) ? join(folder, name) : undefined;
         }),
     );
-    resources.use(spyOn(mise, 'readToolBinPaths').mockResolvedValue({ folders: [folder] }));
+    resources.use(spyOn(mise, 'readToolBinList').mockResolvedValue({ folders: [folder] }));
     const findVersionPin = (command: readonly string[]): Tool | undefined => {
         const pin = tools.find((tool) => listExecutableNames(tool.name).includes(basename(command[0] ?? '')));
         const versionCommand = pin?.version_command ?? ['--version'];

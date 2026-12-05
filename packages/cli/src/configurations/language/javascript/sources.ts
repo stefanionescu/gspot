@@ -16,7 +16,7 @@ export function listJavascriptScopes(scopes: Scope[]): Scope[] {
     return scopes.filter(({ settings }) => settings.configurations.includes(JAVASCRIPT_CONFIGURATION));
 }
 
-export function listScriptFiles(scope: Pick<Scope, 'path' | 'settings'>): string[] {
+export function listScriptPatterns(scope: Pick<Scope, 'path' | 'settings'>): string[] {
     return [...(scope.settings.tables.javascript?.script_files ?? []), joinScopeGlob(scope.path, MISE_TASKS_GLOB)];
 }
 

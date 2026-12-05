@@ -6,7 +6,7 @@ import { listMisePins } from '#cli/tools/pins.ts';
 import { join, dirname, relative } from 'node:path';
 import { openFiles } from '#cli/system/files/open.ts';
 import { miseToolSourcesSchema } from '#cli/schemas/tools.ts';
-import { buildMiseInstall } from '#cli/tools/project-files.ts';
+import { buildMiseProject } from '#cli/tools/project-files.ts';
 import { findProgram } from '#cli/system/processes/programs.ts';
 import { PYTHON_EXECUTABLE } from '#cli/config/tools/programs.ts';
 import type { RunCache, SpawnResult } from '#cli/types/system.ts';
@@ -14,7 +14,7 @@ import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { GSPOT_PATHS, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import { formatExit, formatOutputTail } from '#cli/system/processes/run.ts';
 import { LINE_BREAK, GSPOT_FOLDER, MISE_PROGRAM } from '#cli/config/system.ts';
-import type { MiseTrust, MiseBinPaths, ToolLookupSession } from '#cli/types/tools.ts';
+import type { MiseTrust, MiseBinList, ToolLookupSession } from '#cli/types/tools.ts';
 
 import {
     MISE_WHICH,
@@ -67,11 +67,11 @@ export function buildMiseTrust(root: string, project: string): MiseTrust {
     };
 }
 
-export async function readMiseBinPaths(
+export async function readMiseBinList(
     root: string,
     toolNames: string[],
     options: { timeoutSeconds: number; project: string },
-): Promise<MiseBinPaths> {
+): Promise<MiseBinList> {
     if (toolNames.length === 0) return { folders: [] };
     const trust = buildMiseTrust(root, options.project);
     if ('refusal' in trust) return { folders: [], failure: trust.refusal };
@@ -105,13 +105,13 @@ export async function findRepositoryPython(
     return found.code === 0 && python !== '' ? python : undefined;
 }
 
-export function readToolBinPaths(session: ToolLookupSession): Promise<MiseBinPaths> {
+export function readToolBinList(session: ToolLookupSession): Promise<MiseBinList> {
     return remember(session.toolCache, MISE_FOLDERS, session.toolsRoot, async () => {
         if (!isMiseOnPath(session.toolCache)) return { folders: [] };
         const pins = listMisePins(session.toolConfigurations);
-        return readMiseBinPaths(session.toolsRoot, [...new Set(pins.map((pin) => pin.name))], {
+        return readMiseBinList(session.toolsRoot, [...new Set(pins.map((pin) => pin.name))], {
             timeoutSeconds: session.settings.tool_timeout_seconds,
-            project: buildMiseInstall(session.toolConfigurations).content,
+            project: buildMiseProject(session.toolConfigurations).content,
         });
     });
 }

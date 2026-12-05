@@ -75,7 +75,7 @@ async function findTreeSyntaxError(
     return { line: error.startPosition.row + 1, message: SYNTAX_ERROR_MESSAGE };
 }
 
-const FORMAT_FENCE_READERS: Record<FormatFenceParser, (body: string) => FenceSyntaxError | undefined> = {
+const FORMAT_FENCE_VALIDATORS: Record<FormatFenceParser, (body: string) => FenceSyntaxError | undefined> = {
     json: (body) => findJsonSyntaxError(body, JSON_FENCE_OPTIONS),
     jsonc: (body) => findJsonSyntaxError(body, JSONC_OPTIONS),
     toml: findTomlSyntaxError,
@@ -91,7 +91,7 @@ async function findFenceSyntaxError(
     if (parser === 'bash') body = body.replaceAll(ANGLE_PLACEHOLDER, () => PLACEHOLDER_VALUE);
     const error = (FENCE_GRAMMARS as readonly string[]).includes(parser)
         ? await findTreeSyntaxError(parser as GrammarFenceParser, body, cache)
-        : FORMAT_FENCE_READERS[parser as keyof typeof FORMAT_FENCE_READERS](body);
+        : FORMAT_FENCE_VALIDATORS[parser as keyof typeof FORMAT_FENCE_VALIDATORS](body);
     return error === undefined ? undefined : { ...error, line: fence.startLine + error.line };
 }
 

@@ -18,8 +18,11 @@ import type { CheckCode, CheckSession, BuiltInCheckResult } from '#cli/types/eng
 import { buildRuleLookup } from '#cli/configurations/general/structure/checks/rule-lookup.ts';
 import { listRemovedConfigurations, selectConfigurationsForScope } from '#cli/settings/scopes.ts';
 import { readHead, listCommittedPaths, readCommittedTexts } from '#cli/repository/revisions/files.ts';
-import { quoteRuleNames, listAllowedRules } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
 
+import {
+    quoteRuleNames,
+    listAllowedImportRules,
+} from '#cli/configurations/general/structure/checks/allowed-imports.ts';
 import {
     EVERY_CHECK,
     WEAKENING_FIXES,
@@ -135,8 +138,8 @@ function listImportRuleWeakenings(base: Settings, head: Settings, tracked: strin
             if (kept === undefined)
                 return owned.has(baseIndex) ? [{ rule, file, change: `The import rule "${name}" goes` }] : [];
             // The first name is the rule itself. Compare only the names that can_import or the rules above give.
-            const [, ...allowed] = listAllowedRules(base.import_rule, baseIndex);
-            const [, ...reached] = listAllowedRules(head.import_rule, index);
+            const [, ...allowed] = listAllowedImportRules(base.import_rule, baseIndex);
+            const [, ...reached] = listAllowedImportRules(head.import_rule, index);
             const imports = quoteRuleNames(reached.filter((each) => names.has(each) && !allowed.includes(each)));
             const added = kept.paths.filter((path) => !paths.includes(path));
             return [

@@ -10,7 +10,7 @@ import {
     preparePath,
     buildWriteError,
     readBoundedFile,
-    buildContainedPath,
+    buildBoundedPath,
     replaceBoundedFile,
     readBoundedKeepingLinks,
 } from '#cli/system/files/bounded.ts';
@@ -33,7 +33,7 @@ function createBoundedFolder(root: string, path: string): void {
 
 function deleteBoundedFile(root: string, path: string): void {
     try {
-        unlinkSync(buildContainedPath(root, path));
+        unlinkSync(buildBoundedPath(root, path));
     } catch (error) {
         throw buildWriteError(path, error);
     }
@@ -41,7 +41,7 @@ function deleteBoundedFile(root: string, path: string): void {
 
 function listBoundedFolder(root: string, path: string): string[] {
     try {
-        const target = path === '' ? root : buildContainedPath(root, path);
+        const target = path === '' ? root : buildBoundedPath(root, path);
         if (!lstatSync(target).isDirectory())
             throw new GspotError('filesystem', `${path || '.'} is not a folder. Choose a folder.`);
         return readdirSync(target).toSorted((left, right) => compareText(left, right));
@@ -56,7 +56,7 @@ export function openFiles(root: string): Files {
     const files: Files = {
         deleteFolder(path) {
             try {
-                rmdirSync(buildContainedPath(canonical, path));
+                rmdirSync(buildBoundedPath(canonical, path));
             } catch (error) {
                 throw buildWriteError(path, error);
             }
@@ -67,7 +67,7 @@ export function openFiles(root: string): Files {
                 if (stat?.isSymbolicLink() === true) throw new GspotError('filesystem', `${path} ${LINK_REFUSAL}`);
                 if (stat?.isDirectory() === false)
                     throw new GspotError('filesystem', `${path} is not a folder. Choose a folder.`);
-                if (stat !== undefined) rmSync(buildContainedPath(canonical, path), { recursive: true, force: true });
+                if (stat !== undefined) rmSync(buildBoundedPath(canonical, path), { recursive: true, force: true });
             } catch (error) {
                 throw buildWriteError(path, error);
             }
@@ -76,7 +76,7 @@ export function openFiles(root: string): Files {
         list: (path) => listBoundedFolder(canonical, path),
         readStats(path) {
             try {
-                return lstatSync(buildContainedPath(canonical, path));
+                return lstatSync(buildBoundedPath(canonical, path));
             } catch (error) {
                 if (hasErrorCode(error, 'ENOENT')) return undefined;
                 throw error;

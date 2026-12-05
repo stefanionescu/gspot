@@ -42,7 +42,7 @@ function addParameters(found: FileIdentifiers, node: Node): void {
     addPattern(found, node.childForFieldName('parameter'), 'parameters');
 }
 
-function isImportedName(node: Node): boolean {
+function isModuleImport(node: Node): boolean {
     const value = node.childForFieldName('value');
     if (value === null) return false;
     const awaited = value.type === 'await_expression' ? value.namedChildren[0] : value;
@@ -88,7 +88,7 @@ export function listTypescriptIdentifiers(syntaxRoot: Node, file: string, langua
     const found: FileIdentifiers = { file, language, identifiers: [] };
     addDeclarations(found, syntaxRoot);
     addEnumCases(found, syntaxRoot);
-    const declarators = syntaxRoot.descendantsOfType('variable_declarator').filter((node) => !isImportedName(node));
+    const declarators = syntaxRoot.descendantsOfType('variable_declarator').filter((node) => !isModuleImport(node));
     for (const node of declarators) addDeclarator(found, node);
     for (const node of syntaxRoot.descendantsOfType('for_in_statement'))
         addPattern(found, node.childForFieldName('left'), 'variables');

@@ -38,14 +38,14 @@ import {
     REMOTES_FLAG,
     BRANCHES_PREFIX,
     DEFAULT_BRANCHES,
+    NO_CHANGES_CAUSE,
+    NON_COMMIT_CAUSE,
     GIT_LOG_ARGUMENTS,
-    NO_CHANGES_REASON,
-    NON_COMMIT_REASON,
-    DELETED_REF_REASON,
+    DELETED_REF_CAUSE,
+    NO_SETTINGS_CAUSE,
     FORCE_PUSH_MESSAGE,
     GIT_PEEL_ARGUMENTS,
     GIT_TREE_ARGUMENTS,
-    NO_SETTINGS_REASON,
     PUSH_INPUT_MESSAGE,
     GIT_REMOTE_ARGUMENTS,
     PEEL_FAILURE_MESSAGE,
@@ -183,14 +183,14 @@ async function assertFastForward(search: PushSearch, line: PushLine): Promise<vo
 
 async function addPushLine(search: PushSearch, pushed: PushedRevisions, line: PushLine): Promise<void> {
     if (ABSENT_HASH.test(line.localHash)) {
-        pushed.skipped.push({ ref: line.remoteRef, hash: line.localHash, reason: DELETED_REF_REASON });
+        pushed.skipped.push({ ref: line.remoteRef, hash: line.localHash, reason: DELETED_REF_CAUSE });
         return;
     }
     assertCommitPresent(search.commits, line.localHash);
     if (search.defaultBranches.includes(line.remoteRef)) await assertFastForward(search, line);
     const commit = search.commits.get(line.localHash);
     if (commit === undefined) {
-        pushed.skipped.push({ ref: line.localRef, hash: line.localHash, reason: NON_COMMIT_REASON });
+        pushed.skipped.push({ ref: line.localRef, hash: line.localHash, reason: NON_COMMIT_CAUSE });
         return;
     }
     addRevision(pushed, await buildRevision(search, line, commit));
@@ -274,14 +274,14 @@ export async function readSelectedCommits(
 /**
 Find why a pushed revision needs no check: it changes no path and sends no commit, or its tree holds no gspot.toml.
 */
-export async function findPushSkipReason(
+export async function findPushSkipCause(
     root: string,
     revision: PushRevision,
     cancelSignal: AbortSignal,
 ): Promise<PushedRevisions['skipped'][number]['reason'] | undefined> {
-    if (revision.paths?.length === 0 && revision.commits.length === 0) return NO_CHANGES_REASON;
+    if (revision.paths?.length === 0 && revision.commits.length === 0) return NO_CHANGES_CAUSE;
     const settings = await readGitLines(root, [...GIT_TREE_NAMES_ARGUMENTS, revision.hash, '--', SETTINGS_FILE], {
         cancelSignal,
     });
-    return settings.length === 0 ? NO_SETTINGS_REASON : undefined;
+    return settings.length === 0 ? NO_SETTINGS_CAUSE : undefined;
 }

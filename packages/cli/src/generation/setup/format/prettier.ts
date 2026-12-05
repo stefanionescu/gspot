@@ -62,7 +62,7 @@ function convertPrettierFormat(options: PrettierStyle): TomlTable {
     };
 }
 
-function hasCode(repository: Repository): boolean {
+function hasNonProseSource(repository: Repository): boolean {
     return repository.files.some((file) => file.kind === 'source' && file.tags.some((tag) => !PROSE_TAGS.has(tag)));
 }
 
@@ -210,7 +210,7 @@ export function readScopeFormat(
 ): TomlTable {
     if (!isConfigurationSelected([{ configurations }], FORMAT_CONFIGURATION)) return {};
     const read = getFormatOptions(scopePath, draft, repository);
-    const options = scopePath === '' && hasCode(repository) ? { ...PRETTIER_DEFAULTS, ...read } : read;
+    const options = scopePath === '' && hasNonProseSource(repository) ? { ...PRETTIER_DEFAULTS, ...read } : read;
     const fields = options === null ? {} : convertPrettierFormat(options);
     const overrides = [
         ...buildPrettierOverrides(options, scopePath, draft.trackedPaths),

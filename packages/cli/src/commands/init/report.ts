@@ -81,8 +81,8 @@ function formatUncheckedFiles(summary: DetectionSummary): string[] {
 
 function formatConflictingConfigs(summary: DetectionSummary): string[] {
     const lines = [
-        formatDetectionRow(REPLACES_LABEL, summary.owned),
-        formatDetectionRow(LEAVES_LABEL, summary.unowned),
+        formatDetectionRow(REPLACES_LABEL, summary.ownedTools),
+        formatDetectionRow(LEAVES_LABEL, summary.unownedTools),
     ].filter((line) => line !== undefined);
     return lines.length === 0 ? [] : [...lines, ''];
 }

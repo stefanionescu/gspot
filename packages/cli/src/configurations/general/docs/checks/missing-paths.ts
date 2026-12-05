@@ -65,7 +65,7 @@ function listRepositoryPaths(session: Session, planned: PlannedCheck): Set<strin
     const generatedPaths = includeParentFolders([...listGeneratedPaths(session.repository.files)]);
     for (const path of generatedPaths) repositoryPaths.add(path);
     const configs = planned.scope.configurations.flatMap((configuration) => configuration.configs);
-    for (const config of configs) repositoryPaths.add(config.target);
+    for (const config of configs) repositoryPaths.add(config.path);
     for (const path of listGeneratorPaths(session)) repositoryPaths.add(path);
     // A check ID reads like a path, such as docs/lychee, and a document may name it.
     const checkNames = [

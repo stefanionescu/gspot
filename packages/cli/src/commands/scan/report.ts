@@ -10,7 +10,7 @@ import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildInstallCommand } from '#cli/repository/projects/runner.ts';
 import { findToolName, listDistinctTools } from '#cli/manifests/tools.ts';
 import { MISE_NODE_PIN_COMMAND } from '#cli/config/repository/projects.ts';
-import { formatInitPlan, listCarryoverLines } from '#cli/generation/setup/report.ts';
+import { formatInitPlan, listCarryoverRows } from '#cli/generation/setup/report.ts';
 import { RAN_STATUSES, PATH_PLACEHOLDER, INCOMPLETE_STATUSES } from '#cli/config/engine.ts';
 import type { ScanInput, ScanReport, ScanSection, ScanCategory } from '#cli/types/commands.ts';
 
@@ -170,7 +170,7 @@ function listSections(report: ScanReport): ScanSection[] {
             : [
                   {
                       title: SCAN_CARRYOVER_TITLE,
-                      rows: listCarryoverLines(plan.carryover).map(({ path, note }) => `${path}  ${note}`),
+                      rows: listCarryoverRows(plan.carryover).map(({ path, note }) => `${path}  ${note}`),
                   },
               ]),
         {

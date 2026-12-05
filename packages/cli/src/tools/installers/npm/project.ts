@@ -51,7 +51,7 @@ import {
 
 async function createNpmLockfile(install: NpmToolInstall, toolProjectFile: GeneratedFile): Promise<string> {
     if (findProgram(NODE_PROGRAM) === undefined) throw new GspotError('install', NODE_MISSING_MESSAGE);
-    const packageManager = install.packageManager;
+    const packageManager = install.toolPackageManager;
     using scratch = createTemporaryFolder();
     const runFolder = scratch.path;
     writeFileSync(join(runFolder, PACKAGE_JSON), toolProjectFile.content);
@@ -68,7 +68,7 @@ async function createNpmLockfile(install: NpmToolInstall, toolProjectFile: Gener
 
 async function runPackageManager(install: NpmToolInstall, request: PackageManagerRequest): Promise<PackageManagerRun> {
     const { runFolder, commandArguments, failure } = request;
-    const { packageManager, registryEnvironment } = install;
+    const { toolPackageManager, registryEnvironment } = install;
     const credentials = listRegistryCredentials(registryEnvironment);
     using settings = createTemporaryFolder();
     const env = {
@@ -79,14 +79,14 @@ async function runPackageManager(install: NpmToolInstall, request: PackageManage
         [NPM_CONFIG_FOLDER_VARIABLE]: settings.path,
     };
     const args =
-        packageManager.name === 'bun'
+        toolPackageManager.name === 'bun'
             ? [...commandArguments, `--config=${writeBunReleaseAge(settings.path, install.releaseAgeDays)}`]
             : commandArguments;
-    const command = buildPackageManagerCommand(packageManager.command, args, CI_NODE);
+    const command = buildPackageManagerCommand(toolPackageManager.command, args, CI_NODE);
     const result = await runInstallStep(install, command, {
         cwd: runFolder,
         env,
-        step: `installing npm tools with ${packageManager.name} in ${GSPOT_PATHS.nodeModules}`,
+        step: `installing npm tools with ${toolPackageManager.name} in ${GSPOT_PATHS.nodeModules}`,
     });
     if (result.code !== 0) {
         const output = redactInstallOutput(result, credentials);
@@ -94,15 +94,15 @@ async function runPackageManager(install: NpmToolInstall, request: PackageManage
         const explanation = await readReleaseAgeHold(install, output, releases);
         throw new GspotError(
             'install',
-            `${explanation}${packageManager.name} ${failure} (${formatExit(result)}).\n${output}`,
+            `${explanation}${toolPackageManager.name} ${failure} (${formatExit(result)}).\n${output}`,
         );
     }
     return { environment: env, credentials };
 }
 
-function formatInstalledTools({ session, packageManager }: NpmToolInstall): string {
+function formatInstalledTools({ session, toolPackageManager }: NpmToolInstall): string {
     const count = Object.keys(listNpmProjectPins(session)).length;
-    return `installed ${formatCount(count, NPM_TOOL_NOUN)} in ${GSPOT_PATHS.nodeModules} (${packageManager.name} ${packageManager.version})`;
+    return `installed ${formatCount(count, NPM_TOOL_NOUN)} in ${GSPOT_PATHS.nodeModules} (${toolPackageManager.name} ${toolPackageManager.version})`;
 }
 
 function assertSettingsFree(install: ToolInstall): void {
@@ -121,7 +121,7 @@ export async function planNpmLockfile(
     install: NpmToolInstall,
     toolProjectFile: GeneratedFile,
 ): Promise<ReplacementRequest> {
-    const path = buildLockfilePath(install.packageManager.name);
+    const path = buildLockfilePath(install.toolPackageManager.name);
     const previous = install.writer.read(path);
     if (previous !== undefined && isNpmLockfileFresh(install))
         return { path, next: { bytes: previous.bytes, mode: OWNER_WRITABLE_FILE }, previous };
@@ -130,19 +130,19 @@ export async function planNpmLockfile(
 }
 
 export function isNpmLockfileFresh(install: NpmToolInstall): boolean {
-    const { packageManager, registryEnvironment } = install;
-    const lockfile = selectLockfileName(packageManager.name);
-    const saved = install.writer.read(buildLockfilePath(packageManager.name));
+    const { toolPackageManager, registryEnvironment } = install;
+    const lockfile = selectLockfileName(toolPackageManager.name);
+    const saved = install.writer.read(buildLockfilePath(toolPackageManager.name));
     if (saved === undefined) return false;
     const text = saved.bytes.toString('utf8');
     const credentials = listRegistryCredentials(registryEnvironment);
     assertCredentialFreeLockfile(text, credentials, NPM_LOCKFILE_CREDENTIAL_MESSAGE);
     const dependencies = listNpmProjectPins(install.session);
-    const document = parseToolLockfile(lockfile, text, packageManager.name);
+    const document = parseToolLockfile(lockfile, text, toolPackageManager.name);
     return (
         document !== undefined &&
-        hasLockedNpmPins(packageManager.name, document, dependencies) &&
-        hasStandardNpmOrigins(packageManager.name, document, registryEnvironment)
+        hasLockedNpmPins(toolPackageManager.name, document, dependencies) &&
+        hasStandardNpmOrigins(toolPackageManager.name, document, registryEnvironment)
     );
 }
 
@@ -154,8 +154,8 @@ writes the lockfile that later installs read. A lockfile that holds credentials 
 export async function installUnlockedNpmTools(install: NpmToolInstall): Promise<string> {
     if (findProgram(NODE_PROGRAM) === undefined) throw new GspotError('install', NODE_MISSING_MESSAGE);
     const { root } = install.session;
-    const { packageManager, writer } = install;
-    const path = buildLockfilePath(packageManager.name);
+    const { toolPackageManager, writer } = install;
+    const path = buildLockfilePath(toolPackageManager.name);
     assertSettingsFree(install);
     writer.deleteTree(GSPOT_PATHS.nodeModules);
     if (writer.readStats(path) !== undefined) writer.deleteFile(path);
@@ -164,7 +164,7 @@ export async function installUnlockedNpmTools(install: NpmToolInstall): Promise<
     const lockArguments = PACKAGE_MANAGER_ARGUMENTS.npm.lockfile.filter((argument) => installArguments.has(argument));
     const run = await runPackageManager(install, {
         runFolder: join(root, GSPOT_FOLDER),
-        commandArguments: buildReleaseAgeCommand(lockArguments, packageManager, install.releaseAgeDays),
+        commandArguments: buildReleaseAgeCommand(lockArguments, toolPackageManager, install.releaseAgeDays),
         failure: INSTALL_FAILURE,
     });
     const refusal = formatRerunMessage(DELETED_LOCKFILE_MESSAGE, install.rerun);
@@ -179,7 +179,7 @@ export async function installUnlockedNpmTools(install: NpmToolInstall): Promise<
 
 export async function installNpmTools(install: NpmToolInstall): Promise<string> {
     const { root } = install.session;
-    const packageManager = install.packageManager;
+    const packageManager = install.toolPackageManager;
     assertSettingsFree(install);
     const installArguments = PACKAGE_MANAGER_ARGUMENTS[packageManager.name].install;
     await runPackageManager(install, {

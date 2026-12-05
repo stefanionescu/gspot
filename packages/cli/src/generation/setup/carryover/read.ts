@@ -49,7 +49,7 @@ function listUnreadRows(input: CarryoverInput, rows: CarryoverRow[]): CarryoverR
     });
 }
 
-function useEditorconfigWords(row: CarryoverRow): CarryoverRow {
+function renameEditorconfigKeys(row: CarryoverRow): CarryoverRow {
     if (posix.basename(row.path) !== EDITORCONFIG_FILE) return row;
     return {
         ...row,
@@ -79,7 +79,7 @@ function listPrettierRows(input: CarryoverInput): CarryoverRow[] {
             );
             const isOverridden =
                 held.has(PRETTIER_OVERRIDES_KEY) && buildPrettierOverrides(options, scopePath, trackedPaths).length > 0;
-            return useEditorconfigWords({
+            return renameEditorconfigKeys({
                 ...CARRYOVER_ROW_START,
                 path,
                 tool: 'prettier',

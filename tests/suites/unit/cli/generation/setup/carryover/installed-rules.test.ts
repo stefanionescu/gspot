@@ -2,9 +2,9 @@ import { test, expect } from 'bun:test';
 import type { RuleTable } from '#cli/types/generation.ts';
 import { planInit } from '#cli/generation/setup/planner.ts';
 import { GSPOT_SCAN, GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { getConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { PRINTED_RULE_TOOLS, NOT_COMPARED_MESSAGE } from '#cli/config/generation/setup.ts';
 import { readUserRules, compareInstalledRules } from '#cli/generation/setup/carryover/installed-rules.ts';
 
@@ -144,7 +144,7 @@ test('scan points Stylelint at the config that gspot writes for the scope of the
     expect(await readUserRules(planning)).toMatchObject([
         {
             sample: 'app/main.css',
-            definition: { gspotArguments: ['--config', getConfigPath(planning.session, 'stylelint', 'app')] },
+            definition: { gspotArguments: ['--config', getSandboxConfigPath(planning.session, 'stylelint', 'app')] },
         },
     ]);
 });

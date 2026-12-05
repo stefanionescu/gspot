@@ -6,7 +6,7 @@ import type { LayoutFormat, InsertedRows } from '#cli/types/configurations/postg
 import { getLineIndent } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 
 import {
-    TOKEN_COVER,
+    MASK_FILLER,
     VALUES_WORD,
     VALUES_LAYOUT_MESSAGE,
     STATEMENT_LAYOUT_RULES,
@@ -21,11 +21,11 @@ import {
 /**
 List the brackets of the rows after VALUES: those with only a comma and white space between neighbors.
 */
-function listRowBrackets(covered: string, at: number): Array<[number, number]> {
-    const pairs = listTopParentheses(covered).filter(([open]) => open > at);
+function listRowBrackets(masked: string, at: number): Array<[number, number]> {
+    const pairs = listTopParentheses(masked).filter(([open]) => open > at);
     return pairs.filter(([open], index) => {
         const previous = pairs[index - 1];
-        return previous === undefined || LIST_COMMA.test(covered.slice(previous[1] + 1, open));
+        return previous === undefined || LIST_COMMA.test(masked.slice(previous[1] + 1, open));
     });
 }
 
@@ -37,12 +37,12 @@ function parseInsertedRows(source: string, statement: SqlStatement): InsertedRow
         statement.kind === 'InsertStmt' ? findNodeFields(statement.fields.selectStmt, 'SelectStmt') : undefined;
     const count = select?.valuesLists?.length ?? 0;
     const at = maskNestedText(source).search(VALUES_WORD);
-    const covered = maskSqlTokens(source, TOKEN_COVER);
+    const masked = maskSqlTokens(source, MASK_FILLER);
     // An INSERT without VALUES finds no rows, and rows that the parse tree counts otherwise leave the INSERT alone.
-    const rows = at === -1 ? [] : listRowBrackets(covered, at);
+    const rows = at === -1 ? [] : listRowBrackets(masked, at);
     const last = rows.at(-1);
     if (rows.length !== count || last === undefined) return undefined;
-    return { at, end: last[1] + 1, rows: rows.map(([open, close]) => splitEntries(source, covered, open, close)) };
+    return { at, end: last[1] + 1, rows: rows.map(([open, close]) => splitEntries(source, masked, open, close)) };
 }
 
 /**

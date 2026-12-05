@@ -55,7 +55,7 @@ export type PlanOptions = {
     selection?: RunSelection | undefined;
 };
 
-export type PlannedScope = {
+export type ScopePlanContext = {
     session: SessionBase & Pick<Session, 'toolConfigurations'>;
     scope: Scope;
     options: PlanOptions;
@@ -135,7 +135,7 @@ export type FinishedRun = {
     options: Run['options'];
     comparison: RunReport['comparison'];
     started: Date;
-    planned: PlannedCheck[];
+    plannedChecks: PlannedCheck[];
     active: PlannedCheck[];
     results: CheckResult[];
     fixes: FixReport | undefined;
@@ -161,7 +161,7 @@ export type CheckProgress = {
 
 export type PlanAfterFixes = {
     session: CheckSession;
-    planned: PlannedCheck[];
+    plannedChecks: PlannedCheck[];
     codes: Run['codes'];
     fixes: FixReport | undefined;
 };

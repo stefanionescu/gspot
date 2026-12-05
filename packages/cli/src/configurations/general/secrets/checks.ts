@@ -8,16 +8,16 @@ import { compareText } from '#cli/system/text/order.ts';
 import { readGitText } from '#cli/repository/git/run.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
-import type { EnvironmentRead } from '#cli/types/parsers.ts';
+import { assertHasCommand } from '#cli/engine/plan/checks.ts';
 import { PYTHON_EXTENSION } from '#cli/config/parsers/code.ts';
-import { assertCommandCheck } from '#cli/engine/plan/checks.ts';
 import { CheckStop, hasErrorCode } from '#cli/system/errors.ts';
 import { ROOT_FOLDER_NAME } from '#cli/config/tools/programs.ts';
+import type { EnvironmentReference } from '#cli/types/parsers.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
 import { buildBaseResult, keepListedFindings } from '#cli/engine/results.ts';
 import { readPushedRange, readSelectedCommits } from '#cli/repository/revisions/push.ts';
-import { listEnvironmentReads, listJavascriptEnvironmentReads } from '#cli/parsers/code/environment.ts';
+import { listEnvironmentReferences, listJavascriptEnvironmentReferences } from '#cli/parsers/code/environment.ts';
 
 import type {
     CheckCode,
@@ -51,12 +51,12 @@ async function readEnvironmentReferences(
     session: Session,
     path: string,
     environmentFunctions: string[],
-): Promise<EnvironmentRead[]> {
+): Promise<EnvironmentReference[]> {
     const text = readTrackedText(session.cache, path);
     if (!path.endsWith(PYTHON_EXTENSION))
-        return await listJavascriptEnvironmentReads(path, text, environmentFunctions, session);
+        return await listJavascriptEnvironmentReferences(path, text, environmentFunctions, session);
     using tree = await parseSource('python', text, session);
-    return listEnvironmentReads('python', tree.rootNode, { environmentFunctions, readerVariables: new Set() });
+    return listEnvironmentReferences('python', tree.rootNode, { environmentFunctions, readerVariables: new Set() });
 }
 
 function listEnvironmentSources(planned: PlannedCheck): PlannedCheck['files'] {
@@ -69,13 +69,13 @@ function listEnvironmentSources(planned: PlannedCheck): PlannedCheck['files'] {
 /**
 Parses the environment sources of the scope once in a run, for the two checks that read them.
 */
-function listFileEnvironmentReads(
+function listFileEnvironmentReferences(
     session: Session,
     planned: PlannedCheck,
-): Promise<Array<{ path: string; reads: EnvironmentRead[] }>> {
+): Promise<Array<{ path: string; reads: EnvironmentReference[] }>> {
     return remember(session.cache, ENVIRONMENT_READS_KEY, planned.scope.path, async () => {
         const { environment_functions: environmentFunctions } = getTable(planned.scope.settings, 'secrets');
-        const files: Array<{ path: string; reads: EnvironmentRead[] }> = [];
+        const files: Array<{ path: string; reads: EnvironmentReference[] }> = [];
         for (const { path } of listEnvironmentSources(planned))
             files.push({ path, reads: await readEnvironmentReferences(session, path, environmentFunctions) });
         return files;
@@ -84,12 +84,12 @@ function listFileEnvironmentReads(
 
 function listMissingKeyFindings(
     path: string,
-    environmentReads: EnvironmentRead[],
+    environmentReferences: EnvironmentReference[],
     exampleKeys: Set<string>,
 ): CheckFinding[] {
     const findings: CheckFinding[] = [];
     const seen = new Set<string>();
-    const ordered = environmentReads.toSorted(
+    const ordered = environmentReferences.toSorted(
         (left, right) => left.line - right.line || compareText(left.key ?? '', right.key ?? ''),
     );
     for (const { key, line } of ordered) {
@@ -155,7 +155,7 @@ async function checkGitleaksStaged(
         (selection.content === 'working-tree' && selection.paths === undefined && selection.reference === undefined);
     if (!isRepositoryWide || options.command !== undefined)
         return addGitleaksIgnoreFinding(session, await runGitleaksGitScan(session, planned, options));
-    assertCommandCheck(planned);
+    assertHasCommand(planned);
     const command = planned.check.command
         .filter((argument) => argument !== GITLEAKS_STAGED_FLAG)
         .map((argument) => {
@@ -173,7 +173,7 @@ async function checkGitleaksPushed(session: CheckSession, planned: PlannedCheck)
     const commits = await readSelectedCommits(session.toolsRoot, session.selection?.commits, session.cancelSignal);
     if (commits.length === 0) return buildBaseResult(planned);
     const range = session.selection?.range ?? (await readPushedRange(session.toolsRoot, session.cancelSignal));
-    assertCommandCheck(planned);
+    assertHasCommand(planned);
     const result = await runGitleaksGitScan(session, planned, {
         command: [...planned.check.command, GITLEAKS_LOG_FLAG, `${GITLEAKS_LOG_OPTIONS} ${range.join(' ')} --`],
     });
@@ -197,12 +197,12 @@ async function checkEnvironmentExamples(session: Session, planned: PlannedCheck)
             });
         }),
     );
-    const files = await listFileEnvironmentReads(session, planned);
+    const files = await listFileEnvironmentReferences(session, planned);
     return files.flatMap(({ path, reads }) => listMissingKeyFindings(path, reads, exampleKeys));
 }
 
 async function checkEnvironmentDefaults(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const files = await listFileEnvironmentReads(session, planned);
+    const files = await listFileEnvironmentReferences(session, planned);
     return files.flatMap(({ path, reads }) =>
         reads
             .filter(({ key = '', hasDefault }) => hasDefault === true && SECRET_KEY_NAME.test(key))

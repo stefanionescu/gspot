@@ -1,5 +1,5 @@
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { PYTHON_TOOL_PROJECT as PYTHON_PROJECT } from '#cli/config/tools/installers.ts';
+import { PYTHON_TOOL_PROJECT } from '#cli/config/tools/installers.ts';
 
 // foreign hooks
 const HUSKY_STUBS = {
@@ -98,7 +98,7 @@ index-url = "https://example.com/simple"
 find-links = ["wheels"]
 `;
 export const PYTHON_TOOL_LOCKFILE = `version = 1
-requires-python = "${PYTHON_PROJECT['requires-python']}"
+requires-python = "${PYTHON_TOOL_PROJECT['requires-python']}"
 
 [manifest]
 constraints = [{ name = "transitive-package", specifier = ">=2.0.0" }]
@@ -109,10 +109,10 @@ version = "0.0.0"
 source = { virtual = "." }
 metadata = { requires-dist = [{ name = "second_package", specifier = "==4.0.0" }, { name = "example-package", specifier = "==1.2.3" }] }
 `;
-export const PYTHON_TOOL_PROJECT = `[project]
+export const PYTHON_TOOL_PROJECT_TEXT = `[project]
 name = "tools"
 version = "0.0.0"
-requires-python = "${PYTHON_PROJECT['requires-python']}"
+requires-python = "${PYTHON_TOOL_PROJECT['requires-python']}"
 dependencies = ["Example.Package==1.2.3", "second-package==4.0.0"]
 
 [tool.uv]
@@ -133,12 +133,12 @@ export const PYTHON_INSTALL_FILES = {
 [rule_files]
 enabled = false
 `,
-    [GSPOT_PATHS.pythonProject]: PYTHON_TOOL_PROJECT,
+    [GSPOT_PATHS.pythonProject]: PYTHON_TOOL_PROJECT_TEXT,
     [GSPOT_PATHS.uvLockfile]: PYTHON_TOOL_LOCKFILE,
     'uv.toml': UV_TOML,
 };
 export const UV_LOCKFILE_MISMATCHES = [
-    ['Python version', PYTHON_PROJECT['requires-python'], '==0.0.0'],
+    ['Python version', PYTHON_TOOL_PROJECT['requires-python'], '==0.0.0'],
     ['pin', '==4.0.0', '==5.0.0'],
     ['virtual root', 'virtual = "."', 'virtual = "elsewhere"'],
 ] as const;

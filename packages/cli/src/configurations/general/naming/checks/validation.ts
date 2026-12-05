@@ -184,11 +184,11 @@ function removeAllowedPhrases(sourceWords: string[], phrases: string[][]): strin
 
 function validateBannedWords(checked: CheckedIdentifier, nameWords: string[]): CheckFinding | undefined {
     const { settings } = checked;
-    const terms = checked.isTestFile
+    const bannedWords = checked.isTestFile
         ? settings.bannedWords.filter((term) => term.list !== TEST_WORD_LIST)
         : settings.bannedWords;
     const words = removeAllowedPhrases(nameWords, settings.allowedPhrases);
-    const banned = terms.find(
+    const banned = bannedWords.find(
         (term) =>
             (term.categories === undefined || term.categories.includes(checked.identifier.category)) &&
             // A whole-name term reads the name before its allowed phrases leave, so `runPackageManager` is not `run`.

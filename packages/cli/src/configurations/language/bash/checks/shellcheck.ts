@@ -1,5 +1,5 @@
 import { readTrackedText } from '#cli/system/files/reads.ts';
-import { assertCommandCheck } from '#cli/engine/plan/checks.ts';
+import { assertHasCommand } from '#cli/engine/plan/checks.ts';
 import { runCommandBatches } from '#cli/engine/run/tool-runs/check.ts';
 import { SHEBANG_PREFIX, DEFAULT_DIALECT } from '#cli/config/repository/files.ts';
 import type { CheckCode, CheckResult, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
@@ -17,7 +17,7 @@ async function checkShellcheck(session: CheckSession, planned: PlannedCheck): Pr
             ? undefined
             : `${SHELLCHECK_DIALECT_FLAG}${DEFAULT_DIALECT}`;
     });
-    assertCommandCheck(planned);
+    assertHasCommand(planned);
     const { command } = planned.check;
     return runCommandBatches(
         session,

@@ -8,7 +8,7 @@ import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { findMisePin, findPackagePin } from '#cli/tools/pins.ts';
 import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
-import { isMiseOnPath, readToolBinPaths } from '#cli/tools/programs/mise.ts';
+import { isMiseOnPath, readToolBinList } from '#cli/tools/programs/mise.ts';
 import { listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
 import { readToolVersion, detectVersionState } from '#cli/tools/programs/versions.ts';
@@ -86,14 +86,14 @@ function buildInstallHelp(
         : INSTALL_HELP;
 }
 
-function buildLibraryInspection(inspected: InspectedTool, path: string, found: string): ToolInspection {
+function buildPackageInspection(inspected: InspectedTool, path: string, found: string): ToolInspection {
     const { tool, want } = inspected;
     const minimum = tool.min_version ?? tool.version ?? found;
     const state = tool.system !== true && tool.version === undefined ? 'ok' : detectVersionState(found, want, minimum);
     return { name: tool.name, state, path, found, minimumVersion: minimum, want };
 }
 
-async function readLibraryCommandInspection(inspected: InspectedTool, command: string[]): Promise<ToolInspection> {
+async function readPackageCommandInspection(inspected: InspectedTool, command: string[]): Promise<ToolInspection> {
     const { root, cwd, tool, timeoutSeconds, toolCache } = inspected;
     const program = command[0] as string;
     const commandArguments = command.slice(1);
@@ -107,7 +107,7 @@ async function readLibraryCommandInspection(inspected: InspectedTool, command: s
 async function readPackageInspection(inspected: InspectedTool): Promise<ToolInspection> {
     const { root, cwd, tool } = inspected;
     if (tool.system === true && tool.version_command !== undefined)
-        return readLibraryCommandInspection(inspected, tool.version_command);
+        return readPackageCommandInspection(inspected, tool.version_command);
     const name = tool.installers['npm'] === undefined ? tool.name : tool.installers['npm'].name;
     let installed: InstalledDependency | undefined;
     if (tool.system === true) {
@@ -118,7 +118,7 @@ async function readPackageInspection(inspected: InspectedTool): Promise<ToolInsp
     }
     return installed?.version === undefined
         ? inspected.missing
-        : buildLibraryInspection(inspected, installed.path, installed.version);
+        : buildPackageInspection(inspected, installed.path, installed.version);
 }
 
 async function readExecutablePathInspection(inspected: InspectedTool, path: string): Promise<ToolInspection> {
@@ -255,7 +255,7 @@ export function readToolInspection(session: ToolLookupSession, tool: Tool, cwd: 
     const folder = tool.system === true ? relative(session.root, cwd) : '';
     const isMiseTool = findMisePin(tool) !== undefined;
     return remember(session.toolCache, TOOL_LOOKUPS, JSON.stringify([folder, tool]), async () => {
-        const { folders, failure } = isMiseTool ? await readToolBinPaths(session) : { folders: [], failure: undefined };
+        const { folders, failure } = isMiseTool ? await readToolBinList(session) : { folders: [], failure: undefined };
         return readUncachedToolInspection({ ...session, cwd, miseBinPaths: folders, miseFailure: failure }, tool);
     });
 }

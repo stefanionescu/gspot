@@ -11,9 +11,9 @@ import type { SwiftModule, PythonSearch } from '#cli/types/parsers.ts';
 import { parseSource, detectGrammar } from '#cli/parsers/code/grammars.ts';
 import type { CheckCode, CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
 import { PYTHON_EXTENSIONS, SWIFT_IMPORT_NODE } from '#cli/config/parsers/code.ts';
-import { listScriptFiles } from '#cli/configurations/language/javascript/sources.ts';
-import type { RuleLookup, ImportOwners } from '#cli/types/configurations/structure.ts';
+import { listScriptPatterns } from '#cli/configurations/language/javascript/sources.ts';
 import { SWIFT_CONFIGURATION, PYTHON_CONFIGURATION } from '#cli/config/settings/detected.ts';
+import type { ImportOwners, ImportRuleLookup } from '#cli/types/configurations/structure.ts';
 import { buildRuleLookup } from '#cli/configurations/general/structure/checks/rule-lookup.ts';
 import { listSwiftModules } from '#cli/configurations/general/structure/checks/swift-modules.ts';
 import { formatRefusedImport } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
@@ -38,12 +38,12 @@ function buildExemption(planned: PlannedCheck): (file: TrackedFile) => boolean {
             ...(settings.tables[ESLINT_SETTINGS_TABLE]?.plugins ?? []),
             ...(settings.tables['tools.stylelint']?.plugins ?? []),
         ].flatMap((plugin) => plugin.path ?? []),
-        ...listScriptFiles(planned.scope),
+        ...listScriptPatterns(planned.scope),
     ]);
     return (file) => isExemptPath(file.path) || file.tags.includes(NODE_SHEBANG_TAG);
 }
 
-function listUncoveredFileFindings(planned: PlannedCheck, lookup: RuleLookup): CheckFinding[] {
+function listUncoveredFileFindings(planned: PlannedCheck, lookup: ImportRuleLookup): CheckFinding[] {
     const isExempt = buildExemption(planned);
     return planned.files
         .filter(
@@ -61,7 +61,11 @@ function listUncoveredFileFindings(planned: PlannedCheck, lookup: RuleLookup): C
         }));
 }
 
-function findRefusedOwner(lookup: RuleLookup, from: number, owners: Array<number | undefined>): string | undefined {
+function findRefusedOwner(
+    lookup: ImportRuleLookup,
+    from: number,
+    owners: Array<number | undefined>,
+): string | undefined {
     const allowed = lookup.allowed[from] as string[];
     const refused = owners
         .map((owner) => (owner === undefined ? undefined : lookup.rules[owner]?.name))
@@ -72,7 +76,7 @@ function findRefusedOwner(lookup: RuleLookup, from: number, owners: Array<number
 
 async function validateFileImports(
     session: Session,
-    lookup: RuleLookup,
+    lookup: ImportRuleLookup,
     source: { path: string; grammar: 'python' | 'swift' },
     listImports: (root: Node) => ImportOwners[],
 ): Promise<CheckFinding[]> {
@@ -110,7 +114,7 @@ function buildPythonSearch(session: Session, planned: PlannedCheck): PythonSearc
 async function validatePythonImports(
     session: Session,
     planned: PlannedCheck,
-    lookup: RuleLookup,
+    lookup: ImportRuleLookup,
 ): Promise<CheckFinding[]> {
     if (!planned.scope.settings.configurations.includes(PYTHON_CONFIGURATION)) return [];
     const search = buildPythonSearch(session, planned);
@@ -131,7 +135,12 @@ async function validatePythonImports(
     return findings.flat();
 }
 
-function listSwiftImports(syntaxRoot: Node, path: string, modules: SwiftModule[], lookup: RuleLookup): ImportOwners[] {
+function listSwiftImports(
+    syntaxRoot: Node,
+    path: string,
+    modules: SwiftModule[],
+    lookup: ImportRuleLookup,
+): ImportOwners[] {
     const own = new Set(modules.filter((module) => module.files.includes(path)).map(({ name }) => name));
     return syntaxRoot.descendantsOfType(SWIFT_IMPORT_NODE).flatMap((node) => {
         const name = findImportedModule(node);
@@ -145,7 +154,7 @@ function listSwiftImports(syntaxRoot: Node, path: string, modules: SwiftModule[]
 async function validateSwiftImports(
     session: Session,
     planned: PlannedCheck,
-    lookup: RuleLookup,
+    lookup: ImportRuleLookup,
 ): Promise<CheckFinding[]> {
     const files = planned.files.filter((file) => file.kind === 'source' && detectGrammar(file) === 'swift');
     if (!planned.scope.settings.configurations.includes(SWIFT_CONFIGURATION) || files.length === 0) return [];

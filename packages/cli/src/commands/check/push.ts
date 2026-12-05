@@ -6,7 +6,7 @@ import { readHead } from '#cli/repository/revisions/files.ts';
 import type { PushedRevisions } from '#cli/types/repository.ts';
 import { readTreeStatus } from '#cli/repository/revisions/changes.ts';
 import { NO_PENDING_REFS, EMPTY_PUSH_MESSAGE } from '#cli/config/commands/check.ts';
-import { findPushSkipReason, readPushedRevisions } from '#cli/repository/revisions/push.ts';
+import { findPushSkipCause, readPushedRevisions } from '#cli/repository/revisions/push.ts';
 import type { CleanHead, PushReport, CheckOptions, RevisionCheck, RevisionCheckResult } from '#cli/types/commands.ts';
 
 async function readCleanHead(
@@ -49,7 +49,7 @@ async function runRevisionCheck(
     checked: RevisionCheck,
 ): Promise<RevisionCheckResult | undefined> {
     try {
-        const skipped = await findPushSkipReason(root, checked.revision, cancelSignal);
+        const skipped = await findPushSkipCause(root, checked.revision, cancelSignal);
         return skipped === undefined ? await checkRevisionTree(root, options, cancelSignal, checked) : { skipped };
     } catch (error) {
         if (!cancelSignal.aborted) throw error;

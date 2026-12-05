@@ -65,8 +65,8 @@ Instructions that a pattern of their text reports: an `ADD` of a URL without `--
 `VOLUME`.
 */
 export const INSTRUCTION_PATTERNS = [
-    { name: 'ADD', hit: 'remoteAdd', pattern: /^(?!.*--checksum=).*\bhttps?:\/\//u },
-    { name: 'VOLUME', hit: 'dockerSocket', pattern: /docker\.sock/u },
+    { name: 'ADD', match: 'remoteAdd', pattern: /^(?!.*--checksum=).*\bhttps?:\/\//u },
+    { name: 'VOLUME', match: 'dockerSocket', pattern: /docker\.sock/u },
 ] as const;
 export const INSTRUCTION_RULES = {
     lockfile: 'lockfile-install',

@@ -113,19 +113,24 @@ export function isDocstring(node: Node, siblings: Node[]): boolean {
     );
 }
 
-const PYTHON_FILES = Symbol('python files');
+const PARSED_PYTHON_FILES = Symbol('python files');
 
 export function readPythonFiles(sources: SourceFiles): Promise<PythonFiles> {
-    return remember(sources.cache, PYTHON_FILES, JSON.stringify(sources.files.map((file) => file.path)), async () => {
-        const modules: PythonModule[] = [];
-        for (const file of sources.files) {
-            if (file.kind !== 'source' || detectGrammar(file) !== 'python') continue;
-            const module = await parsePythonModule(file.path, readTrackedText(sources.cache, file.path), sources);
-            sources.resources.push(module.tree);
-            modules.push(module);
-        }
-        return { modules, functions: modules.flatMap((module) => listFunctions(module)) };
-    });
+    return remember(
+        sources.cache,
+        PARSED_PYTHON_FILES,
+        JSON.stringify(sources.files.map((file) => file.path)),
+        async () => {
+            const modules: PythonModule[] = [];
+            for (const file of sources.files) {
+                if (file.kind !== 'source' || detectGrammar(file) !== 'python') continue;
+                const module = await parsePythonModule(file.path, readTrackedText(sources.cache, file.path), sources);
+                sources.resources.push(module.tree);
+                modules.push(module);
+            }
+            return { modules, functions: modules.flatMap((module) => listFunctions(module)) };
+        },
+    );
 }
 
 export async function parsePythonModule(path: string, text: string, cache: ParseCache): Promise<PythonModule> {

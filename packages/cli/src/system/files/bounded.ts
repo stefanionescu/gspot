@@ -59,7 +59,7 @@ function readRegularFile(absolutePath: string, stat: Stats, path: string): FileC
     return { bytes, mode: normalizeFileMode({ mode: stat.mode & MODE_BITS }) };
 }
 
-function writeStagedFile(path: string, contents: FileContents): void {
+function writeTemporaryFile(path: string, contents: FileContents): void {
     const file = openSync(path, 'wx', PRIVATE_FILE);
     try {
         writeFileSync(file, contents.bytes);
@@ -72,9 +72,6 @@ function writeStagedFile(path: string, contents: FileContents): void {
     closeSync(file);
 }
 
-/**
-Build the absolute path of a file after a check that every parent names a real folder, not a link.
-*/
 export function buildWriteError(path: string, error: unknown): unknown {
     if (WRITE_FAILURE_CODES.some((code) => hasErrorCode(error, code)))
         return new GspotError(
@@ -85,11 +82,10 @@ export function buildWriteError(path: string, error: unknown): unknown {
     return error;
 }
 
-export function buildContainedPath(
-    root: string,
-    path: string,
-    statParent: (path: string) => Stats = lstatSync,
-): string {
+/**
+Build the absolute path of a file after a check that every parent names a real folder, not a link.
+*/
+export function buildBoundedPath(root: string, path: string, statParent: (path: string) => Stats = lstatSync): string {
     const segments = splitSystemPath(path);
     let folder = root;
     const parents = segments.slice(0, -1);
@@ -117,7 +113,7 @@ Build the absolute path of a file, create missing parents, and refuse parents th
 */
 export function preparePath(root: string, path: string): string {
     try {
-        return buildContainedPath(root, path, prepareParentFolder);
+        return buildBoundedPath(root, path, prepareParentFolder);
     } catch (error) {
         throw buildWriteError(path, error);
     }
@@ -125,7 +121,7 @@ export function preparePath(root: string, path: string): string {
 
 export function readBoundedFile(root: string, path: string): FileContents | undefined {
     try {
-        const target = buildContainedPath(root, path);
+        const target = buildBoundedPath(root, path);
         return readRegularFile(target, lstatSync(target), path);
     } catch (error) {
         if (hasErrorCode(error, 'ENOENT')) return undefined;
@@ -135,7 +131,7 @@ export function readBoundedFile(root: string, path: string): FileContents | unde
 
 export function readBoundedKeepingLinks(root: string, path: string): FileContents | undefined {
     try {
-        const target = buildContainedPath(root, path);
+        const target = buildBoundedPath(root, path);
         const stat = lstatSync(target);
         return stat.isSymbolicLink()
             ? { bytes: Buffer.from(readlinkSync(target)), mode: PERMISSION_BITS, isSymlink: true }
@@ -152,17 +148,17 @@ export function replaceBoundedFile(root: string, path: string, contents: FileCon
         dirname(target),
         `${TEMPORARY_FILE_PREFIX}${String(process.pid)}-${randomUUID()}${TEMPORARY_FILE_SUFFIX}`,
     );
-    let isStaged = false;
+    let hasTemporaryFile = false;
     try {
-        writeStagedFile(temporary, contents);
-        isStaged = true;
+        writeTemporaryFile(temporary, contents);
+        hasTemporaryFile = true;
         const onDisk = process.platform === 'win32' ? lstatSync(target, { throwIfNoEntry: false }) : undefined;
         if (onDisk?.isFile() === true && (onDisk.mode & OWNER_WRITE_BIT) === 0) unlinkSync(target);
         renameSync(temporary, target);
-        isStaged = false;
+        hasTemporaryFile = false;
     } catch (error) {
         throw buildWriteError(path, error);
     } finally {
-        if (isStaged) unlinkSync(temporary);
+        if (hasTemporaryFile) unlinkSync(temporary);
     }
 }

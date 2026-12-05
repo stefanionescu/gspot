@@ -9,10 +9,10 @@ import { assertRunningRuleOptions } from '#cli/configurations/rule-options.ts';
 import { convertToGlobs, listPlannedIgnoreSections } from '#cli/configurations/ignores.ts';
 import { convertToEslintGlob } from '#cli/configurations/language/javascript/eslint/files.ts';
 import { buildPlannedEslintFile } from '#cli/configurations/language/javascript/eslint/plan.ts';
-import type { ConfigOutput, ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
+import type { ConfigText, ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { buildBoundaryBlocks } from '#cli/configurations/language/javascript/eslint/blocks/boundaries.ts';
 import { listLocalPlugins } from '#cli/configurations/language/javascript/eslint/blocks/local-plugins.ts';
-import { buildBlockLists, buildImportName } from '#cli/configurations/language/javascript/eslint/print.ts';
+import { buildBlockLists, buildImportName } from '#cli/configurations/language/javascript/eslint/serialize.ts';
 import type { BlockWriter, EslintFileWriter, PlannedEslintBlock } from '#cli/types/configurations/javascript.ts';
 import { listConfigurationBlocks } from '#cli/configurations/language/javascript/eslint/blocks/configurations.ts';
 import { buildClosingBlocks, buildOpeningBlocks } from '#cli/configurations/language/javascript/eslint/blocks/base.ts';
@@ -104,7 +104,7 @@ function serializeExport(blockTexts: string[], blockWriter: EslintFileWriter): s
     return `export default setRuleOptions(${blocks}, ${JSON.stringify(ruleOptions, null, JSON_INDENT)}, ${JSON.stringify(blockWriter.level)});\n`;
 }
 
-function buildEslintFile(planned: PlannedConfig): ConfigOutput {
+function buildEslintFile(planned: PlannedConfig): ConfigText {
     const { session } = planned;
     const eslintFile = buildPlannedEslintFile(planned);
     const blockWriter = buildFileWriter(eslintFile.blockWriter);

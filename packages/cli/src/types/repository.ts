@@ -101,7 +101,7 @@ export type ScopeFolder = {
 
 export type FileKindRules = { generatedPaths: GeneratedPathRule[]; attributes: Repository['attributes'] };
 
-export type CoverageScope = {
+export type SelectionScope = {
     path: string;
     configurations: Configuration[];
     settings: { test_files: string[]; valuesByKey: Record<string, unknown> };

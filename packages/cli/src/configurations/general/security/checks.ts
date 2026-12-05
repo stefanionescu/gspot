@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { getTable } from '#cli/settings/tables.ts';
 import { CONFIG_FLAG } from '#cli/config/tools/programs.ts';
 import { getConfigTarget } from '#cli/manifests/configs.ts';
-import { assertCommandCheck } from '#cli/engine/plan/checks.ts';
+import { assertHasCommand } from '#cli/engine/plan/checks.ts';
 import { listLocalRuleConfigs } from '#cli/engine/plan/skips.ts';
 import { SEMGREP_TOOL } from '#cli/config/configurations/general.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
@@ -18,7 +18,7 @@ function listSemgrepRuleFiles(session: CheckSession, planned: PlannedCheck): str
 }
 
 async function checkSemgrep(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
-    assertCommandCheck(planned);
+    assertHasCommand(planned);
     const rules = listSemgrepRuleFiles(session, planned);
     return runCommandCheck(session, planned, {
         command: [...planned.check.command, ...rules.flatMap((path) => [CONFIG_FLAG, join(session.root, path)])],

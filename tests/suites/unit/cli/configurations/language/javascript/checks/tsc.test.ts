@@ -16,7 +16,7 @@ import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { stat, chmod, unlink, readFile, writeFile } from 'node:fs/promises';
 import { LINGUIST_GENERATED_PATTERN } from '#tests/config/configurations/shared.ts';
-import { getConfigPath, getManifestTarget } from '#tests/setup/cli/generated-files.ts';
+import { getManifestTarget, getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { linkTypescript, linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
 
 import {
@@ -187,7 +187,7 @@ test('javascript/tsc stops with an error when its generated jsconfig is missing'
     });
     await applyGeneratedFiles(sandbox.path);
     await fakeNpmTool(sandbox.path, 'tsc');
-    const target = getConfigPath(await openSession(sandbox.path), 'jsconfig');
+    const target = getSandboxConfigPath(await openSession(sandbox.path), 'jsconfig');
     await unlink(join(sandbox.path, target));
     const absent = await runChecks(await openSession(sandbox.path), buildRunOptions({ only: ['javascript/tsc'] }));
     expect(absent.report.checks).toMatchObject([{ status: 'error', note: expect.stringContaining(target) as string }]);

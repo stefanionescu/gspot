@@ -61,7 +61,7 @@ export type ConfigBuildState = {
 
 export type UsedNames = { tools: Set<string>; checks: Set<string> };
 
-export type ApplyReport = z.infer<typeof generatedFilesSchema>;
+export type GeneratedFilesReport = z.infer<typeof generatedFilesSchema>;
 
 /**
 The writes that bring the generated files of a repository up to date, one list per kind of plan. `expected` holds the
@@ -121,7 +121,7 @@ export type AgentsBlockContent = {
     hooksEnabled: boolean;
 };
 
-export type RuleSection = {
+export type RuleFileSection = {
     start: number;
     end: number;
     depth: number;
@@ -254,8 +254,8 @@ export type DetectionSummary = {
     detected: ConfigurationEvidence[];
     scopes: ScopeFolder[];
     repositorySetup: RepositorySetup;
-    owned: string[];
-    unowned: string[];
+    ownedTools: string[];
+    unownedTools: string[];
 };
 
 export type InitFileRow = z.infer<typeof initFileRowSchema>;

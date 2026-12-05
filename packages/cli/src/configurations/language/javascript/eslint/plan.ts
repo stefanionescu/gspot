@@ -14,7 +14,7 @@ import type { PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { getParentFolder, convertToPosixPath } from '#cli/system/paths.ts';
 import { BASE_RULES } from '#cli/config/configurations/javascript/rules.ts';
 import { CODE_LANGUAGES } from '#cli/config/configurations/javascript/projects.ts';
-import { listScriptFiles } from '#cli/configurations/language/javascript/sources.ts';
+import { listScriptPatterns } from '#cli/configurations/language/javascript/sources.ts';
 import { buildRuntimes } from '#cli/configurations/language/javascript/eslint/blocks/runtimes.ts';
 import { buildScopeLimitRules } from '#cli/configurations/language/javascript/eslint/blocks/limits.ts';
 import { listImportBoundaryFolders } from '#cli/configurations/language/javascript/eslint/blocks/imports.ts';
@@ -104,7 +104,7 @@ export function buildPlannedEslintFile(planned: PlannedConfig): PlannedEslintFil
         scopes: scopes.map((each) => ({
             scopePath: each.path,
             tests: each.settings.test_files,
-            scripts: listScriptFiles(each),
+            scripts: listScriptPatterns(each),
         })),
     });
     const limitRules = buildScopeLimitRules(settings);

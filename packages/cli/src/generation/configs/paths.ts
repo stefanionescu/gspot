@@ -11,8 +11,8 @@ import { listPointerPaths, isPointerInherited } from '#cli/generation/configs/po
 List the place where gspot writes a config from a source, when that place is outside the gspot folder.
 */
 function listOutsideTargets(config: Config): string[] {
-    if (config.source === undefined || isGspotPath(config.target)) return [];
-    return [config.target];
+    if (config.source === undefined || isGspotPath(config.path)) return [];
+    return [config.path];
 }
 
 export function listOwnablePaths(session: Session): Set<string> {

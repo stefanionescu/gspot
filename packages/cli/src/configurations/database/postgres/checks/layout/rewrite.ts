@@ -3,8 +3,8 @@ import type { Session } from '#cli/types/tools.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { decodeUtf8 } from '#cli/system/files/reads.ts';
+import { isIgnoredFinding } from '#cli/engine/plan/files.ts';
 import { SQL_FILES } from '#cli/config/configurations/sql.ts';
-import { isAcceptedFinding } from '#cli/engine/plan/files.ts';
 import { listIgnores, selectFormat } from '#cli/settings/tables.ts';
 import { applyLayoutEdits } from '#cli/configurations/text-edits.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
@@ -182,9 +182,7 @@ export async function fixLayoutEdits(
                     (read) =>
                         applyLayoutEdits(
                             read.text,
-                            listEdits(read).filter(
-                                ({ rule }) => !isAcceptedFinding(ignores, { file: read.path, rule }),
-                            ),
+                            listEdits(read).filter(({ rule }) => !isIgnoredFinding(ignores, { file: read.path, rule })),
                         ),
                     compare,
                 );

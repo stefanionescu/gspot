@@ -2,10 +2,10 @@ import { test, expect } from 'bun:test';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { selectConfigurations } from '#cli/manifests/select.ts';
-import { buildFileMatcher, listCoveredFiles } from '#cli/repository/files/selection.ts';
+import { buildFileMatcher, listSelectedFiles } from '#cli/repository/files/selection.ts';
 import { JEST_CASES, JEST_PATHS, TRACKED_SOURCE } from '#tests/config/repository/files.ts';
 
-test('files are covered by extension, file name at any depth, tag and glob', () => {
+test('files are selected by extension, file name at any depth, tag and glob', () => {
     const configurationsByName = readConfigurations();
 
     const bash = configurationsByName.get('bash')!;
@@ -50,12 +50,12 @@ test('files are covered by extension, file name at any depth, tag and glob', () 
     ).toBe(false);
 });
 
-test('with bash selected, structure covers the Bash script and not README.md', () => {
+test('with bash selected, structure selects the Bash script and not README.md', () => {
     const configurationsByName = readConfigurations();
 
     const selected = selectConfigurations(['bash']);
     const structure = configurationsByName.get('structure')!;
-    const owned = listCoveredFiles(
+    const owned = listSelectedFiles(
         structure.files,
         [
             { path: 'a.sh', ...TRACKED_SOURCE },
@@ -85,18 +85,18 @@ test.each([
         { path: 'src/index.ts', ...TRACKED_SOURCE },
     ];
     expect(
-        listCoveredFiles(configurationsByName.get('format')!.files, files, {
+        listSelectedFiles(configurationsByName.get('format')!.files, files, {
             configurations: selectConfigurations([...configurationNames]),
             path: '',
             settings: { test_files: [], valuesByKey: {} },
-        }).map((coveredFile) => coveredFile.path),
+        }).map((selectedFile) => selectedFile.path),
     ).toStrictEqual([...expected]);
 });
 
 test.each([
     ['', ['migrations/V1_root.sql']],
     ['app', ['app/migrations/V2_first.sql']],
-] as const)('migration paths in scope "%s" are covered and other file kinds are not', (scope, expected) => {
+] as const)('migration paths in scope "%s" are selected and other file kinds are not', (scope, expected) => {
     const configurationsByName = readConfigurations();
 
     const files = ['migrations/V1_root.sql', 'app/migrations/V2_first.sql', 'other/migrations/V3_other.sql'].map(
@@ -111,24 +111,27 @@ test.each([
         path: scope,
         settings: { test_files: [], valuesByKey: {} },
     };
-    const owned = listCoveredFiles(table, files, options);
+    const owned = listSelectedFiles(table, files, options);
     expect(owned.map((file) => file.path)).toStrictEqual([...expected]);
-    expect(listCoveredFiles({ ...table, kinds: ['binary'] }, files, options)).toStrictEqual([]);
-    expect(listCoveredFiles({ ...table, paths: [] }, files, options)).toStrictEqual([]);
+    expect(listSelectedFiles({ ...table, kinds: ['binary'] }, files, options)).toStrictEqual([]);
+    expect(listSelectedFiles({ ...table, paths: [] }, files, options)).toStrictEqual([]);
 });
 
-test.each([...JEST_CASES])('Jest covers the test paths of scope "$scope" with $tests', ({ scope, tests, expected }) => {
-    const configurationsByName = readConfigurations();
+test.each([...JEST_CASES])(
+    'Jest selects the test paths of scope "$scope" with $tests',
+    ({ scope, tests, expected }) => {
+        const configurationsByName = readConfigurations();
 
-    const selected = selectConfigurations(['jest']);
-    const files = JEST_PATHS.map((path) => ({
-        path,
-        ...TRACKED_SOURCE,
-    }));
-    const owned = listCoveredFiles(configurationsByName.get('jest')!.files, files, {
-        configurations: selected,
-        path: scope,
-        settings: { test_files: [...tests], valuesByKey: {} },
-    });
-    expect(owned.map(({ path }) => path)).toStrictEqual([...expected]);
-});
+        const selected = selectConfigurations(['jest']);
+        const files = JEST_PATHS.map((path) => ({
+            path,
+            ...TRACKED_SOURCE,
+        }));
+        const owned = listSelectedFiles(configurationsByName.get('jest')!.files, files, {
+            configurations: selected,
+            path: scope,
+            settings: { test_files: [...tests], valuesByKey: {} },
+        });
+        expect(owned.map(({ path }) => path)).toStrictEqual([...expected]);
+    },
+);

@@ -17,7 +17,7 @@ import { buildLockfilePath } from '#cli/tools/installers/npm/lockfiles.ts';
 import { isGspotPath, isGspotOwned } from '#cli/repository/files/ownership.ts';
 import { readGspotGeneratedPatterns } from '#cli/repository/git/attributes.ts';
 import { AGENTS_FILE, GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
-import type { ApplyReport, GeneratedWritePlans } from '#cli/types/generation.ts';
+import type { GeneratedWritePlans, GeneratedFilesReport } from '#cli/types/generation.ts';
 import { GSPOT_FOLDER, EXECUTABLE_FILE, OWNER_WRITABLE_FILE, TEMPORARY_FILE_NAME } from '#cli/config/system.ts';
 
 import {
@@ -131,8 +131,8 @@ export async function deleteUnusedInstallations(
     session: Session,
     writer: Files,
     plans: GeneratedWritePlans,
-): Promise<ApplyReport> {
-    const report: ApplyReport = {
+): Promise<GeneratedFilesReport> {
+    const report: GeneratedFilesReport = {
         written: [],
         unchanged: [],
         deleted: [],
@@ -160,13 +160,13 @@ export async function writeGeneratedFiles(
     session: Session,
     generated: Generation,
     writer: Files,
-): Promise<ApplyReport> {
+): Promise<GeneratedFilesReport> {
     const plans = planGeneratedWrites(session, generated, writer);
     writePlans(writer, [...plans.replacements, ...plans.managedKeys, ...plans.blocks, ...plans.removals]);
     return deleteUnusedInstallations(session, writer, plans);
 }
 
-export async function writeEveryGeneratedFile(session: Session, writer: Files): Promise<ApplyReport> {
+export async function writeEveryGeneratedFile(session: Session, writer: Files): Promise<GeneratedFilesReport> {
     const generated = buildGeneratedFiles(session);
     const folders = new Set(
         [...generated.files, ...generated.blocks, ...generated.managedKeys].map(({ path }) => dirname(path)),

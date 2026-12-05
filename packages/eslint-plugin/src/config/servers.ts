@@ -50,7 +50,7 @@ export const EXPRESS_ROUTE_METHODS: ReadonlySet<string | undefined> = new Set([
     'unlock',
     'unsubscribe',
 ]);
-export const RESPONSE_CALL_ARGUMENTS = 2;
+export const RESPONSE_CALL_ARGUMENT_COUNT = 2;
 export const SERVER_FUNCTION = 'http.createServer';
 
 // no-insecure-cookies rule

@@ -88,4 +88,10 @@ export type CopiedBodies = { starts: number[]; gaps: TextRange[]; selects: TextR
 
 export type BodyCopy = { file: TrackedFile; copy: string; bodies: CopiedBodies };
 
-export type FindingPlace = { rule: string; line: string; column: number; offset: number; source: SqlfluffSource };
+export type SqlfluffFindingPlace = {
+    rule: string;
+    lineText: string;
+    column: number;
+    offset: number;
+    source: SqlfluffSource;
+};

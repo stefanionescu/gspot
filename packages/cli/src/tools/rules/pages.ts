@@ -28,14 +28,14 @@ export function isUnlistedRule(tool: string, rule: string): boolean {
 }
 
 export function findRulePlugin(prefix: string): Tool | undefined {
-    return listDistinctTools(readConfigurations().values().toArray()).find((pin) => pin.rule_prefix === prefix);
+    return listDistinctTools(readConfigurations().values().toArray()).find((tool) => tool.rule_prefix === prefix);
 }
 
 export function findRulePage(tool: string, rule: string): string | undefined {
     const prefix = findRulePrefix(rule);
     if (prefix === undefined) {
-        const pin = getShippedTool(tool);
-        return pin.rule_url?.replace(RULE_PLACEHOLDER, () => rule);
+        const shippedTool = getShippedTool(tool);
+        return shippedTool.rule_url?.replace(RULE_PLACEHOLDER, () => rule);
     }
     const plugin = findRulePlugin(prefix);
     return plugin?.rule_url?.replace(RULE_PLACEHOLDER, () => rule.slice(prefix.length + 1));

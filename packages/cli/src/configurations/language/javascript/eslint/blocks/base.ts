@@ -16,8 +16,8 @@ import {
     ESLINT_RULE_DUPLICATES,
 } from '#cli/config/configurations/javascript/eslint.ts';
 import {
-    listScriptFiles,
     listCodePatterns,
+    listScriptPatterns,
     listJavascriptScopes,
 } from '#cli/configurations/language/javascript/sources.ts';
 import {
@@ -158,7 +158,7 @@ function buildConsoleBlocks(planned: Pick<PlannedEslintFile, 'session' | 'eslint
                 scope.path,
             ),
             ...listCodePatterns(scope.settings.test_files),
-            ...listScriptFiles(scope),
+            ...listScriptPatterns(scope),
         ],
         rules: CONSOLE_RULES,
     }));

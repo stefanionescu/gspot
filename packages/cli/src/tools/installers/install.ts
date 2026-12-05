@@ -5,14 +5,14 @@ import { openFiles } from '#cli/system/files/open.ts';
 import { getRootScope } from '#cli/settings/scopes.ts';
 import { listDistinctTools } from '#cli/manifests/tools.ts';
 import { findMissingBuild } from '#cli/tools/host-builds.ts';
-import { readToolBinPaths } from '#cli/tools/programs/mise.ts';
+import { readToolBinList } from '#cli/tools/programs/mise.ts';
 import { buildToolProjects } from '#cli/tools/project-files.ts';
 import { findMisePin, findPackagePin } from '#cli/tools/pins.ts';
 import { installGrammars } from '#cli/tools/installers/grammars.ts';
 import { installValePackages } from '#cli/tools/installers/vale.ts';
-import { readPythonSettings } from '#cli/tools/installers/python/indexes.ts';
 import { installHooks, readHookStatus } from '#cli/tools/installers/hooks.ts';
 import { readRegistryEnvironment } from '#cli/tools/installers/npm/registry.ts';
+import { readPythonIndexSettings } from '#cli/tools/installers/python/indexes.ts';
 import { installMiseTools, reinstallMiseTools } from '#cli/tools/installers/mise.ts';
 import type { Session, BrokenTool, ToolInstall, InstallResult } from '#cli/types/tools.ts';
 import { readToolPackageManager, assertPackageManagerVersion } from '#cli/tools/installers/npm/package-manager.ts';
@@ -88,7 +88,7 @@ async function isEveryToolInstalled(install: ToolInstall): Promise<boolean> {
             ),
     );
     if (availabilities.some((availability) => 'status' in availability)) return false;
-    const { folders } = await readToolBinPaths(session);
+    const { folders } = await readToolBinList(session);
     return isEveryEnvironmentReady(install, folders);
 }
 
@@ -99,13 +99,13 @@ export async function buildToolInstall(
     const configurations = session.toolConfigurations;
     const steps: Array<readonly string[]> = [];
     const tools = listDistinctTools(configurations);
-    const packageManager = await readToolPackageManager(session, steps);
+    const toolPackageManager = await readToolPackageManager(session, steps);
     return {
         session,
-        packageManager,
+        toolPackageManager,
         // A repository without npm tools installs without reading npm settings, so a broken .npmrc does not stop it.
-        registryEnvironment: packageManager === undefined ? {} : await readRegistryEnvironment(session.root),
-        pythonSettings: readPythonSettings(session.root),
+        registryEnvironment: toolPackageManager === undefined ? {} : await readRegistryEnvironment(session.root),
+        pythonIndexSettings: readPythonIndexSettings(session.root),
         releaseAgeDays: getTable(getRootScope(session.scopes).settings, 'dependencies').min_release_age_days,
         ...input,
         writer: openFiles(session.root),
@@ -129,7 +129,7 @@ export async function installTools(
     const { steps } = context;
     await assertPackageManagerVersion(context);
     if (await isEveryToolInstalled(context)) {
-        const { folders } = await readToolBinPaths(session);
+        const { folders } = await readToolBinList(session);
         const added = [await installValePackages(context, folders), await installGrammars(context)];
         return { installed: added.filter(Boolean), missing: [], notes: [], steps };
     }

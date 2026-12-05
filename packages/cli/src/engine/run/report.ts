@@ -60,9 +60,9 @@ export function buildEmptyRunReport(stage: StageFilter, started: Date, notes: st
 }
 
 export function buildRunReport(run: FinishedRun): RunReport {
-    const { session, options, comparison, started, planned, results: ran, fixes, codes } = run;
+    const { session, options, comparison, started, plannedChecks, results: ran, fixes, codes } = run;
     const results = new Map(run.active.map((check, index) => [check, ran[index]]));
-    const checks = planned.map((check) => {
+    const checks = plannedChecks.map((check) => {
         const state = buildCheckState(check, options.selection);
         const result =
             state.status === 'on'

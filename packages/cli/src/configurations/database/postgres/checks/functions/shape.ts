@@ -26,7 +26,7 @@ import {
 /**
 Blank the string literals and comments of an expression, so that a name inside them reads nothing.
 */
-function blankLiterals(text: string): string {
+function maskLiterals(text: string): string {
     const ranges = listSqlTokens(text)
         .filter(
             ({ start, kind }) =>
@@ -147,7 +147,7 @@ function isErrorKept(caught: PlpgsqlCatch): boolean {
         ({ raiseLevel, stacked, expressions }) =>
             raiseLevel === RAISE_EXCEPTION_LEVEL ||
             stacked ||
-            expressions.some((text) => CAUGHT_ERROR_WORDS.test(blankLiterals(text))),
+            expressions.some((text) => CAUGHT_ERROR_WORDS.test(maskLiterals(text))),
     );
 }
 
@@ -190,7 +190,7 @@ async function checkFunctionShape(session: Session, planned: PlannedCheck): Prom
         const texts = [
             ...walkStatements(parsed.body).flatMap(({ expressions }) => expressions),
             ...parsed.variables.flatMap(({ initial }) => (initial === undefined ? [] : [initial])),
-        ].map((text) => blankLiterals(text));
+        ].map((text) => maskLiterals(text));
         const context = { entry, parsed, texts };
         return [
             ...listImmediateReturnFindings(context),

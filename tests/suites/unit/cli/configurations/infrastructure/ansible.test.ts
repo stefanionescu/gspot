@@ -3,10 +3,10 @@ import { createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
-import { getConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { getBuiltInCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables, buildPythonToolFiles, buildVenvExecutablePath } from '#tests/setup/cli/tools.ts';
 
@@ -23,7 +23,7 @@ test('each Ansible project lints its own files and not those of a nested project
     resources.use(fakeToolExecutables(['ansible-lint']));
     await createFileTree(sandbox.path, {
         [buildVenvExecutablePath(GSPOT_PATHS.pythonEnvironment, 'ansible-lint')]: 'stub',
-        [getConfigPath(session, 'ansible-lint')]: '',
+        [getSandboxConfigPath(session, 'ansible-lint')]: '',
         ...buildPythonToolFiles('ansible-lint'),
     });
     const input = planSandboxCheck(session, 'ansible/ansible-lint');

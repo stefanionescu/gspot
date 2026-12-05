@@ -26,10 +26,10 @@ import { buildJsonSchema, buildSettingsReference } from '#cli/settings/reference
 import { buildFrozenInstallCommand } from '#cli/repository/projects/package-manager.ts';
 import { FROZEN_INSTALLS, YARN_BERRY_VERSION } from '#cli/config/repository/projects.ts';
 import { listRuleReferences, formatDetectionConditions } from '#cli/manifests/reference.ts';
-import { formatDetection } from '#cli/configurations/general/gspot/checks/detected-configurations.ts';
 import type { JsonField, CliReference, CommandReference, ConfigurationReference } from '#cli/types/main.ts';
 import { GLOBAL_OPTIONS, YARN_BERRY_NOTE, YARN_CLASSIC_NOTE, PROGRAM_EXIT_CODES } from '#cli/config/main.ts';
 import { GITHUB_TOKEN_MESSAGE, MISE_MINIMUM_VERSION, CHECKSUM_MISMATCH_MESSAGE } from '#cli/config/tools/mise.ts';
+import { formatDetectedConfiguration } from '#cli/configurations/general/gspot/checks/detected-configurations.ts';
 
 // The docs site imports the CLI only through this file. package.json names it in `exports` under the condition
 // `gspot-source`, which only this repository sets, because the published package holds no source.
@@ -77,7 +77,7 @@ function buildConfigurationsReference(shipped: Configuration[]): ConfigurationRe
             requiredBy: shipped.filter((owner) => owner.requires.includes(configuration.name)).map(({ name }) => name),
         },
         settings: SETTINGS_BY_CONFIGURATION.get(configuration.name) ?? [],
-        detection: formatDetection(configuration),
+        detection: formatDetectedConfiguration(configuration),
         ruleFiles: listRuleReferences(configuration),
         installedTools: configuration.tools.map((tool) => ({
             name: tool.name,

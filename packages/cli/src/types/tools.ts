@@ -106,7 +106,7 @@ export type ToolSearch = {
 
 export type ToolFolders = { root: string; cwd: string };
 
-export type MiseBinPaths = { folders: string[]; failure?: string | undefined };
+export type MiseBinList = { folders: string[]; failure?: string | undefined };
 
 export type MiseTrust = { variables: Record<string, string> } | { refusal: string };
 
@@ -146,9 +146,9 @@ export type ToolPackageManager = PackageManager & {
 
 export type ToolInstall = {
     session: Session;
-    packageManager: ToolPackageManager | undefined;
+    toolPackageManager: ToolPackageManager | undefined;
     registryEnvironment: Record<string, string>;
-    pythonSettings: PythonIndexSettings;
+    pythonIndexSettings: PythonIndexSettings;
     releaseAgeDays: number;
     writer: Files;
     generated: Pick<Generation, 'files'>;
@@ -183,7 +183,7 @@ export type PythonIndexSettings = {
 
 export type PythonToolProject = { name: string; version: string; 'requires-python': string; dependencies: string[] };
 
-export type NpmToolInstall = ToolInstall & { packageManager: ToolPackageManager };
+export type NpmToolInstall = ToolInstall & { toolPackageManager: ToolPackageManager };
 
 export type PackageManagerRequest = {
     runFolder: string;

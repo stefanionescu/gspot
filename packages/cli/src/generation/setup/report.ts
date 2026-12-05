@@ -45,7 +45,7 @@ function formatConfigurationSection(rows: InitPlan['configurations'], level: Ini
     return ['configurations', ...[...lines, alwaysLine].map((line) => `  ${line}`), ''];
 }
 
-export function listCarryoverLines(rows: CarryoverRow[]): InitFileRow[] {
+export function listCarryoverRows(rows: CarryoverRow[]): InitFileRow[] {
     return rows.flatMap((row) => {
         const groups = Object.entries(CARRYOVER_GROUPS)
             .filter(([key]) => row[key as keyof typeof CARRYOVER_GROUPS].length > 0)
@@ -72,7 +72,7 @@ export function formatInitPlan(plan: InitPlan, settingsText: string): string {
         ...formatFileSection('keep', plan.keep),
         ...formatFileSection('change', plan.change),
         ...formatFileSection(LINT_FOLDERS_HEADING, plan.lintFolders),
-        ...formatFileSection(CARRYOVER_HEADING, listCarryoverLines(plan.carryover)),
+        ...formatFileSection(CARRYOVER_HEADING, listCarryoverRows(plan.carryover)),
         ...formatFileSection(
             LINT_COMMANDS_HEADING,
             plan.lintCommands.map(({ file, line, command, fix }) => ({

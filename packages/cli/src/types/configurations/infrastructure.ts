@@ -5,7 +5,7 @@ import type { ComposeDeclaration } from '#cli/types/parsers.ts';
 import type { SERVICE_SECURITY_RULES } from '#cli/config/configurations/docker.ts';
 import type { WORKFLOW_SHAPE_RULES } from '#cli/config/configurations/github-actions.ts';
 
-export type WorkflowShapeHit = { kind: keyof typeof WORKFLOW_SHAPE_RULES; node: Scalar };
+export type WorkflowShapeMatch = { kind: keyof typeof WORKFLOW_SHAPE_RULES; node: Scalar };
 
 export type DockerIgnoredSource = { line: number; source: string };
 
@@ -23,4 +23,4 @@ export type Mount = { path: string; source: string; target: string; text: string
 
 export type NginxMounts = { configs: Array<Pick<Mount, 'source' | 'target'>>; certificate: string; key: string };
 
-export type ComposeHit = { kind: keyof typeof SERVICE_SECURITY_RULES; node: Node };
+export type ComposeMatch = { kind: keyof typeof SERVICE_SECURITY_RULES; node: Node };

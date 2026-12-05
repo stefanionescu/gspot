@@ -8,7 +8,7 @@ import { readConfigurations } from '#cli/manifests/read.ts';
 import { listDistinctTools } from '#cli/manifests/tools.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
-import { buildMiseInstall } from '#cli/tools/project-files.ts';
+import { buildMiseProject } from '#cli/tools/project-files.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { writeLauncher } from '#tests/setup/system/programs.ts';
 import { runNpmPack } from '#tests/setup/runner/npm-registry.ts';
@@ -52,7 +52,7 @@ async function installTestTools(): Promise<string[]> {
     // The npm installer tests pin the pnpm of the test tools, and gspot runs that pin through mise exec.
     const pnpm = JSON.parse(await readFile(join(toolModules, 'pnpm', PACKAGE_JSON), 'utf8')) as { version: string };
     await mkdir(folder);
-    await writeFile(config, buildMiseInstall(configurations).content);
+    await writeFile(config, buildMiseProject(configurations).content);
     for (const commandArguments of [
         [...MISE_TRUST, config],
         [...MISE_INSTALL_ARGUMENTS, ...names, `pnpm@${pnpm.version}`],

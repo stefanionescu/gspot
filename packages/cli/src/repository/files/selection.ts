@@ -3,12 +3,12 @@ import type { Configuration } from '#cli/types/manifests.ts';
 import { isInFolder, getExtension } from '#cli/system/paths.ts';
 import { listSourceConfigurations } from '#cli/manifests/select.ts';
 import { SETTING_PLACEHOLDER } from '#cli/config/repository/files.ts';
-import type { TrackedFile, CoverageScope } from '#cli/types/repository.ts';
+import type { TrackedFile, SelectionScope } from '#cli/types/repository.ts';
 import { escapeGlob, buildPathMatcher, buildFilenameMatcher } from '#cli/system/patterns.ts';
 
-function buildCoverageMatcher(
+function buildSelectionMatcher(
     table: Configuration['files'],
-    { configurations, path: scopePath, settings }: CoverageScope,
+    { configurations, path: scopePath, settings }: SelectionScope,
 ): (file: Pick<TrackedFile, 'path' | 'tags'>) => boolean {
     const isTestFile = buildPathMatcher(table.test_files ? settings.test_files : []);
     const defaults: Array<Configuration['files']> = [];
@@ -88,21 +88,21 @@ export function buildFileMatcher(table: Configuration['files']): (file: Pick<Tra
 /**
 Build a test of whether a files table covers a file of the scope, by its kind and by its path and tags.
 */
-export function buildCoveredFileMatcher(
+export function buildSelectedFileMatcher(
     table: Configuration['files'],
-    scope: CoverageScope,
+    scope: SelectionScope,
 ): (file: Pick<TrackedFile, 'path' | 'tags' | 'kind'>) => boolean {
-    const isCovered = buildCoverageMatcher(table, scope);
-    return (file) => isInFolder(file.path, scope.path) && table.kinds.includes(file.kind) && isCovered(file);
+    const isSelected = buildSelectionMatcher(table, scope);
+    return (file) => isInFolder(file.path, scope.path) && table.kinds.includes(file.kind) && isSelected(file);
 }
 
-export function listCoveredFiles(
+export function listSelectedFiles(
     table: Configuration['files'],
     files: TrackedFile[],
-    scope: CoverageScope,
+    scope: SelectionScope,
 ): TrackedFile[] {
-    const isCovered = buildCoveredFileMatcher(table, scope);
-    return files.filter((file) => isCovered(file));
+    const isSelected = buildSelectedFileMatcher(table, scope);
+    return files.filter((file) => isSelected(file));
 }
 
 /**

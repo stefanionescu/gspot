@@ -14,8 +14,8 @@ import { buildSandboxToolInstall } from '#tests/setup/cli/tools.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { parseUvLockfile } from '#cli/parsers/projects/tool-lockfiles.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { readPythonSettings } from '#cli/tools/installers/python/indexes.ts';
 import { installPythonTools } from '#cli/tools/installers/python/project.ts';
+import { readPythonIndexSettings } from '#cli/tools/installers/python/indexes.ts';
 import { hasAllowedPythonOrigins } from '#cli/tools/installers/python/lockfiles.ts';
 
 import {
@@ -45,7 +45,7 @@ test.each(INVALID_UV_SETTINGS)(
     'invalid $file $field settings name the file and field',
     async ({ file, field, text }) => {
         await using sandbox = await testdir({ [file]: text });
-        expect(() => readPythonSettings(sandbox.path)).toThrow(
+        expect(() => readPythonIndexSettings(sandbox.path)).toThrow(
             matchFields<GspotError>({
                 name: 'GspotError',
                 code: 'parse',
@@ -61,7 +61,7 @@ test('uv.toml wins and local index paths are read relative to the repository', a
         'uv.toml': UV_TOML,
         'pyproject.toml': PYPROJECT_UV_INDEX,
     });
-    expect(readPythonSettings(sandbox.path).credentials).toStrictEqual(['test%2Bpassword', 'test+password']);
+    expect(readPythonIndexSettings(sandbox.path).credentials).toStrictEqual(['test%2Bpassword', 'test+password']);
     expect(await readInstalledSettings(sandbox.path, 7)).toStrictEqual({
         'exclude-newer': '7 days',
         'index-url': 'https://alex:test%2Bpassword@example.com/simple',

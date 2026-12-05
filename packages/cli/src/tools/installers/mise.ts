@@ -20,7 +20,7 @@ import { UV_PROGRAM, GSPOT_FOLDER, OWNER_WRITABLE_FILE } from '#cli/config/syste
 import { GSPOT_PATHS, MISE_LOCKFILE, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import type { MiseInstall, MiseToolPin, ToolInstall, GeneratedFile } from '#cli/types/tools.ts';
 import { runInstallStep, formatRerunMessage, runRequiredInstallStep } from '#cli/tools/installers/steps.ts';
-import { isMiseOnPath, buildMiseTrust, readMiseBinPaths, readToolBinPaths } from '#cli/tools/programs/mise.ts';
+import { isMiseOnPath, buildMiseTrust, readMiseBinList, readToolBinList } from '#cli/tools/programs/mise.ts';
 
 import {
     MISE_TOOL_NOUN,
@@ -218,13 +218,13 @@ export async function installMiseTools(install: ToolInstall): Promise<MiseInstal
     const project = getMiseProject(install);
     await writeMiseLockfile(install, project);
     if (pins.length === 0) {
-        const { folders, failure = '' } = await readToolBinPaths(session);
+        const { folders, failure = '' } = await readToolBinList(session);
         return { installed: '', note: failure, binPaths: folders, tools: [] };
     }
     await runMiseInstall(install, [...MISE_INSTALL_ARGUMENTS, ...pins.map((pin) => pin.name)]);
     const names = pins.map((pin) => pin.name);
     steps.push([...MISE_BIN_PATHS_ARGUMENTS, ...names]);
-    const { folders, failure = '' } = await readMiseBinPaths(session.root, names, {
+    const { folders, failure = '' } = await readMiseBinList(session.root, names, {
         timeoutSeconds: session.settings.tool_timeout_seconds,
         project: project.content,
     });

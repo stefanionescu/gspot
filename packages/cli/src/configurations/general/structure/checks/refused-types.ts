@@ -10,7 +10,7 @@ import { IMPORT_RULE_CATEGORY } from '#cli/config/configurations/shared.ts';
 import type { SourceTree, GrammarSourceFiles } from '#cli/types/parsers.ts';
 import { detectGrammar, visitParsedSources } from '#cli/parsers/code/grammars.ts';
 import { listSwiftSources, isPrivateSwiftDeclaration } from '#cli/parsers/code/swift.ts';
-import type { RuleLookup, SwiftDeclarations } from '#cli/types/configurations/structure.ts';
+import type { ImportRuleLookup, SwiftDeclarations } from '#cli/types/configurations/structure.ts';
 import { formatRefusedImport } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
 
 import {
@@ -22,7 +22,7 @@ import {
     IMPORT_RULE_CHECK_RULES,
 } from '#cli/config/configurations/structure.ts';
 
-function listRuleSwiftFiles(files: TrackedFile[], lookup: RuleLookup): GrammarSourceFiles<'swift'>['files'] {
+function listRuleSwiftFiles(files: TrackedFile[], lookup: ImportRuleLookup): GrammarSourceFiles<'swift'>['files'] {
     return listSwiftSources(
         files.filter(
             (file) =>
@@ -41,7 +41,7 @@ function addToSet(table: Map<string, Set<string>>, key: string, value: string): 
 async function readDeclarations(
     session: Session,
     planned: PlannedCheck,
-    lookup: RuleLookup,
+    lookup: ImportRuleLookup,
 ): Promise<SwiftDeclarations> {
     const declarations: SwiftDeclarations = { owners: new Map(), hidden: new Map() };
     const files = listRuleSwiftFiles(session.repository.files, lookup);
@@ -79,7 +79,7 @@ function isTypeUse(node: Node): boolean {
 
 function listRefusedUseFindings(
     { path, rootNode }: Pick<SourceTree, 'path' | 'rootNode'>,
-    lookup: RuleLookup,
+    lookup: ImportRuleLookup,
     declarations: SwiftDeclarations,
 ): CheckFinding[] {
     const allowed = lookup.allowed[lookup.findOwner(path) as number] as string[];
@@ -109,7 +109,7 @@ that name as a type that other files can read.
 export async function listRefusedTypeFindings(
     session: Session,
     planned: PlannedCheck,
-    lookup: RuleLookup,
+    lookup: ImportRuleLookup,
 ): Promise<CheckFinding[]> {
     const declarations = await readDeclarations(session, planned, lookup);
     const findings: CheckFinding[] = [];

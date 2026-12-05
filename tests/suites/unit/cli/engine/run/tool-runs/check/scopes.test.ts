@@ -29,9 +29,9 @@ test('a command in a scope runs in the scope folder with paths relative to it', 
         calls.push({ cwd: options.cwd, files: command.filter((argument) => argument.endsWith('.swift')) });
         return Promise.resolve(buildProcessResult({ stdout: '[]' }));
     });
-    const planned = planChecks(session, { stage: 'commit', only: ['swift/swiftlint'] });
-    expect(planned.map((check) => check.scope.path)).toStrictEqual(['', scope]);
-    for (const check of planned) {
+    const plannedChecks = planChecks(session, { stage: 'commit', only: ['swift/swiftlint'] });
+    expect(plannedChecks.map((check) => check.scope.path)).toStrictEqual(['', scope]);
+    for (const check of plannedChecks) {
         check.check = { ...check.check, runs: 'scope' };
         expect(await runCommandCheck(buildCheckSession(session, CHECK_GENERATION), check)).toMatchObject({
             status: 'passed',

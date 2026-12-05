@@ -8,7 +8,7 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 import {
     APP_RULE_FILES,
-    IMPORT_RULE_TABLES,
+    IMPORT_RULE_TABLE,
     DOT_FOLDER_RULE_FILES,
     DOT_FOLDER_RULE_TABLES,
     SHADOWED_IMPORT_RULE_TABLES,
@@ -59,33 +59,33 @@ test.each([
 test.each([
     {
         name: 'an import rule that gains a can_import entry at the head is a weakening',
-        head: IMPORT_RULE_TABLES.replace('can_import = ["core"]', 'can_import = ["core", "store"]'),
+        head: IMPORT_RULE_TABLE.replace('can_import = ["core"]', 'can_import = ["core", "store"]'),
         changes: ['The import rule "app" may import "store", with no reason.'],
     },
     {
         name: 'an import rule that moves below others may import them, which is a weakening',
-        head: `${IMPORT_RULE_TABLES.slice(IMPORT_RULE_TABLES.indexOf('[[import_rule]]\nname = "store"'))}\n${IMPORT_RULE_TABLES.slice(0, IMPORT_RULE_TABLES.indexOf('[[import_rule]]\nname = "store"'))}`,
+        head: `${IMPORT_RULE_TABLE.slice(IMPORT_RULE_TABLE.indexOf('[[import_rule]]\nname = "store"'))}\n${IMPORT_RULE_TABLE.slice(0, IMPORT_RULE_TABLE.indexOf('[[import_rule]]\nname = "store"'))}`,
         changes: ['The import rule "core" may import "store" and "app", with no reason.'],
     },
     {
         name: 'an import rule that gains a path at the head is a weakening',
-        head: IMPORT_RULE_TABLES.replace('paths = ["src/app/**"]', 'paths = ["src/app/**", "scripts/**"]'),
+        head: IMPORT_RULE_TABLE.replace('paths = ["src/app/**"]', 'paths = ["src/app/**", "scripts/**"]'),
         changes: ['The import rule "app" covers scripts/**, with no reason.'],
     },
     {
         name: 'an import rule removed at the head is a weakening',
-        head: IMPORT_RULE_TABLES.slice(0, IMPORT_RULE_TABLES.indexOf('[[import_rule]]\nname = "app"')),
+        head: IMPORT_RULE_TABLE.slice(0, IMPORT_RULE_TABLE.indexOf('[[import_rule]]\nname = "app"')),
         changes: ['The import rule "app" goes, with no reason.'],
     },
     {
         name: 'an import rule added at the head and unchanged rules are no weakening',
-        head: `${IMPORT_RULE_TABLES}\n[[import_rule]]\nname = "main"\npaths = ["src/main.ts"]\n`,
+        head: `${IMPORT_RULE_TABLE}\n[[import_rule]]\nname = "main"\npaths = ["src/main.ts"]\n`,
         changes: [],
     },
 ])('$name', async ({ head, changes }) => {
     await using sandbox = await createGitSandbox({
         ...APP_RULE_FILES,
-        'gspot.toml': buildSandboxSettings([], { tables: IMPORT_RULE_TABLES }),
+        'gspot.toml': buildSandboxSettings([], { tables: IMPORT_RULE_TABLE }),
     });
     commitAll(sandbox.path);
     await writeFile(join(sandbox.path, 'gspot.toml'), buildSandboxSettings([], { tables: head }));
@@ -111,7 +111,7 @@ test.each([
 ])('$name', async ({ files, tables, rules }) => {
     await using sandbox = await createGitSandbox({ ...files, 'gspot.toml': buildSandboxSettings([], { tables }) });
     commitAll(sandbox.path);
-    await writeFile(join(sandbox.path, 'gspot.toml'), buildSandboxSettings([], { tables: IMPORT_RULE_TABLES }));
+    await writeFile(join(sandbox.path, 'gspot.toml'), buildSandboxSettings([], { tables: IMPORT_RULE_TABLE }));
     expect(await listWeakeningRules(sandbox.path)).toStrictEqual([...rules]);
 });
 

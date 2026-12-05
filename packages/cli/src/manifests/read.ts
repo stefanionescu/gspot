@@ -6,7 +6,7 @@ import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { manifestSchema } from '#cli/schemas/manifests/manifest.ts';
 import { getTool, findTool, findToolName } from '#cli/manifests/tools.ts';
 import { listAssets, readAssetText } from '#cli/system/package/assets.ts';
-import type { Tool, ShippedRule, Configuration, ManifestSource, ParsedManifest } from '#cli/types/manifests.ts';
+import type { Tool, Configuration, ManifestSource, ParsedManifest, ShippedRuleFile } from '#cli/types/manifests.ts';
 import { RULES_FOLDER, MANIFEST_FILE, CONFIGURATIONS_FOLDER, DEFAULT_OUTPUT_FORMAT } from '#cli/config/manifests.ts';
 
 const shipped: { configurations?: Map<string, Configuration> } = {};
@@ -84,7 +84,7 @@ export function readConfigurations(): ReadonlyMap<string, Configuration> {
     return configurations;
 }
 
-export function listRuleFiles(configuration: Configuration): ShippedRule[] {
+export function listRuleFiles(configuration: Configuration): ShippedRuleFile[] {
     const { group } = configuration;
     const sources = listAssets(`${configuration.folder}/${RULES_FOLDER}/`);
     return sources.map((source) => ({

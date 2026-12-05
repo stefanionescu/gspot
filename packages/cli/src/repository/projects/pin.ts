@@ -42,7 +42,7 @@ function* readRootMiseFiles(root: string, files: readonly string[]): Generator<M
 Find the pin of a tool in the first mise file that names it, by any of its names, such as bun and npm:bun. mise merges
 the [tools] tables of its files tool by tool, so the first file that names a tool sets it, whatever its entry holds.
 */
-export function findMisePin(files: Iterable<MiseFile>, names: readonly string[]): MisePin | undefined {
+export function findMiseFilePin(files: Iterable<MiseFile>, names: readonly string[]): MisePin | undefined {
     for (const { path, tools } of files) {
         const name = names.find((each) => tools[each] !== undefined);
         if (name !== undefined) return { path, version: getMiseToolVersion(tools[name]) };
@@ -52,10 +52,10 @@ export function findMisePin(files: Iterable<MiseFile>, names: readonly string[])
 
 /**
 Read the pin of a tool from the mise files at the root, in the order of `files`. The read stops at the first file that
-names the tool, as findMisePin does.
+names the tool, as findMiseFilePin does.
 */
 export function readMisePin(root: string, tool: string, files: readonly string[] = MISE_FILES): MisePin | undefined {
-    return findMisePin(readRootMiseFiles(root, files), [tool]);
+    return findMiseFilePin(readRootMiseFiles(root, files), [tool]);
 }
 
 /**

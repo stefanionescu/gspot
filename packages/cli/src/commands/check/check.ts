@@ -26,8 +26,8 @@ import {
     STAGED_FIX_MESSAGE,
     COMMIT_FILE_MESSAGE,
     STAGED_BASE_MESSAGE,
+    HOOK_REFUSAL_CAUSES,
     EMPTY_CHECKS_MESSAGE,
-    HOOK_REFUSAL_REASONS,
     CHECK_STOPPED_MESSAGE,
     GIT_STAGED_SETTINGS_ARGUMENTS,
 } from '#cli/config/commands/check.ts';
@@ -43,7 +43,7 @@ function assertHookFlags(flags: CheckFlags, hook: NonNullable<CheckFlags['hook']
     if (list !== '')
         throw new GspotError(
             'arguments',
-            `${list} cannot run with --hook ${hook}: ${HOOK_REFUSAL_REASONS[hook]}. Leave out ${list}.`,
+            `${list} cannot run with --hook ${hook}: ${HOOK_REFUSAL_CAUSES[hook]}. Leave out ${list}.`,
         );
     if (hook === 'pre-push' && process.stdin.isTTY) throw new GspotError('arguments', PUSH_STDIN_MESSAGE);
 }

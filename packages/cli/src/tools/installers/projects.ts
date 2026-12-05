@@ -82,7 +82,7 @@ function isPythonLockfileFresh(install: ToolInstall): boolean {
     return (
         document !== undefined &&
         hasLockedPythonPins(buildPythonProjectTable(install.session.toolConfigurations), document) &&
-        hasAllowedPythonOrigins(document, install.pythonSettings.settings, install.releaseAgeDays)
+        hasAllowedPythonOrigins(document, install.pythonIndexSettings.settings, install.releaseAgeDays)
     );
 }
 
@@ -99,7 +99,7 @@ Install the npm tool project. Bun keeps the packages that a new lockfile drops, 
 empty node_modules folder.
 */
 async function installNpmProject(npm: NpmToolInstall, lockfiles: ReplacementRequest[]): Promise<string> {
-    const lockfile = buildLockfilePath(npm.packageManager.name);
+    const lockfile = buildLockfilePath(npm.toolPackageManager.name);
     const plan = lockfiles.find(({ path }) => path === lockfile);
     if (plan !== undefined && plan.previous?.bytes.equals(plan.next.bytes) !== true)
         npm.writer.deleteTree(GSPOT_PATHS.nodeModules);
@@ -149,10 +149,10 @@ Tell whether install can keep every tool lockfile. It reads what a lock run read
 the npm registry settings, the uv indexes, and the release age.
 */
 export function isEveryLockfileFresh(install: ToolInstall): boolean {
-    const { session, writer, packageManager } = install;
+    const { session, writer, toolPackageManager } = install;
     const configurations = session.toolConfigurations;
     if (isMiseOnPath(session.toolCache) && findStaleMiseLockfile(writer, configurations) !== undefined) return false;
-    if (packageManager !== undefined && !isNpmLockfileFresh({ ...install, packageManager })) return false;
+    if (toolPackageManager !== undefined && !isNpmLockfileFresh({ ...install, toolPackageManager })) return false;
     if (install.generated.files.every((file) => file.path !== GSPOT_PATHS.pythonProject)) return true;
     return isPythonLockfileFresh(install);
 }
@@ -163,12 +163,12 @@ node_modules folder. With npm, a missing or stale lockfile resolves and installs
 no tool that mise installs, so it can install beside them.
 */
 export async function installNpmToolProject(install: ToolInstall): Promise<ToolProjectsInstall> {
-    const { writer, tools, packageManager } = install;
-    if (packageManager === undefined) return { installed: [], tools: [] };
-    const npm = { ...install, packageManager };
+    const { writer, tools, toolPackageManager } = install;
+    if (toolPackageManager === undefined) return { installed: [], tools: [] };
+    const npm = { ...install, toolPackageManager };
     const npmTools = tools.filter((tool) => tool.system !== true && findPackagePin(tool)?.kind === 'npm');
     const project = install.generated.files.find((file) => file.path === GSPOT_PATHS.npmProject);
-    if (project !== undefined && packageManager.name === 'npm' && !isNpmLockfileFresh(npm))
+    if (project !== undefined && toolPackageManager.name === 'npm' && !isNpmLockfileFresh(npm))
         return { installed: [await installUnlockedNpmTools(npm)], tools: npmTools };
     const lockfiles = project === undefined ? [] : [await planNpmLockfile(npm, project)];
     writePlans(writer, planReplacements(writer, lockfiles));
@@ -197,10 +197,10 @@ export async function installPythonToolProjects(
 
 export async function repairToolProjects(install: ToolInstall, miseBinPaths: string[], tools: Tool[]): Promise<void> {
     const kinds = new Set(tools.map((tool) => findPackagePin(tool)?.kind));
-    const { packageManager } = install;
-    if (packageManager !== undefined && kinds.has('npm')) {
+    const { toolPackageManager } = install;
+    if (toolPackageManager !== undefined && kinds.has('npm')) {
         install.writer.deleteTree(GSPOT_PATHS.nodeModules);
-        await installNpmTools({ ...install, packageManager });
+        await installNpmTools({ ...install, toolPackageManager });
     }
     const uvPath = kinds.has('python') ? await findUvPath(install, miseBinPaths) : undefined;
     if (uvPath !== undefined) await installPythonTools(install, uvPath, [UV_REINSTALL_FLAG]);

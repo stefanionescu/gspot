@@ -4,7 +4,7 @@ import { FILE_PLACEHOLDER } from '#cli/config/engine.ts';
 import { listCheckFiles } from '#cli/engine/plan/files.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
-import { assertCommandCheck } from '#cli/engine/plan/checks.ts';
+import { assertHasCommand } from '#cli/engine/plan/checks.ts';
 import type { ComposeDeclaration } from '#cli/types/parsers.ts';
 import { YAML_EXTENSIONS } from '#cli/config/parsers/formats.ts';
 import { parseCheckedFile } from '#cli/configurations/syntax.ts';
@@ -59,7 +59,7 @@ function listBuildContexts(declarations: ComposeDeclaration[], folder: string): 
 }
 
 async function checkCompose(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
-    assertCommandCheck(planned);
+    assertHasCommand(planned);
     const groups = listComposeFiles(listCheckFiles(planned, COMPOSE_CHECK));
     return runCommandBatches(
         session,

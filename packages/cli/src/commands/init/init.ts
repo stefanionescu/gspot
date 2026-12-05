@@ -17,8 +17,8 @@ import { assertFilesCommitted } from '#cli/generation/setup/conflicts.ts';
 import { planInit, writeInitFiles } from '#cli/generation/setup/planner.ts';
 import type { CommandResult, CanceledCommandJson } from '#cli/types/system.ts';
 import type { InitJson, InitFlags, CommandDefinition } from '#cli/types/commands.ts';
-import type { ApplyReport, InitOptions, InitPlanning } from '#cli/types/generation.ts';
 import { FROM_OPTION, LEVEL_OPTION, CONFIGURATIONS_OPTION } from '#cli/config/commands/help.ts';
+import type { InitOptions, InitPlanning, GeneratedFilesReport } from '#cli/types/generation.ts';
 
 import {
     NEXT_PIN_MESSAGE,
@@ -32,7 +32,7 @@ import {
 
 async function installInitTools(
     root: string,
-    { initPlan, applied }: { initPlan: InitPlanning; applied: ApplyReport },
+    { initPlan, applied }: { initPlan: InitPlanning; applied: GeneratedFilesReport },
     cancelSignal: AbortSignal,
 ): Promise<CommandResult<InitJson>> {
     const { plan, settingsText, pinPath } = initPlan;

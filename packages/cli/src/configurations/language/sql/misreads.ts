@@ -3,8 +3,13 @@ import type { TextRange } from '#cli/types/system.ts';
 import { escapeRegExp } from '#cli/system/patterns.ts';
 import type { PlacedQuery } from '#cli/types/parsers.ts';
 import { maskSqlTokens, findClosingBracket } from '#cli/parsers/code/sql.ts';
-import type { CopiedBodies, FindingPlace, RowsFromClause, SqlfluffSource } from '#cli/types/configurations/language.ts';
 
+import type {
+    CopiedBodies,
+    RowsFromClause,
+    SqlfluffSource,
+    SqlfluffFindingPlace,
+} from '#cli/types/configurations/language.ts';
 import {
     JOIN_LEAD,
     QUALIFIER,
@@ -119,13 +124,13 @@ function findTopWord(masked: string, pattern: RegExp, from: number): number | un
     return match === undefined ? undefined : from + match.index;
 }
 
-const MISREADS: ReadonlyArray<(place: FindingPlace) => boolean> = [
+const MISREADS: ReadonlyArray<(place: SqlfluffFindingPlace) => boolean> = [
     // SQLFluff reads `ANY (`, `EXISTS (`, and the other keywords before a bracket as function calls. sql/keywords
     // checks the space before the bracket.
-    ({ rule, line, column }) =>
+    ({ rule, lineText, column }) =>
         SQLFLUFF_SPACING_RULES.has(rule) &&
-        KEYWORD_CALL_END.test(line.slice(0, column - 1)) &&
-        OPENING_BRACKET_NEXT.test(line.slice(column - 1)),
+        KEYWORD_CALL_END.test(lineText.slice(0, column - 1)) &&
+        OPENING_BRACKET_NEXT.test(lineText.slice(column - 1)),
     ({ rule, source, offset }) => rule === SQLFLUFF_SUBQUERY_RULE && isCorrelatedLateral(source, offset),
     ({ rule, source, offset }) => rule === SQLFLUFF_TYPE_RULE && source.masked[offset - 1] === '.',
     ({ rule, source, offset }) => SQLFLUFF_NAME_RULES.has(rule) && isPositionalSelect(source, offset),
@@ -183,7 +188,7 @@ read: the file, or the copy of its function bodies.
 export function isSqlfluffFindingKept(finding: Finding, source: SqlfluffSource): boolean {
     const { rule = '', line = 1, column = 1 } = finding;
     const offset = (source.starts[line - 1] ?? 0) + column - 1;
-    const place = { rule, line: source.lines[line - 1] ?? '', column, offset, source };
+    const place = { rule, lineText: source.lines[line - 1] ?? '', column, offset, source };
     return !MISREADS.some((misread) => misread(place));
 }
 

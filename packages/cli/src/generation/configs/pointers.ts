@@ -13,7 +13,7 @@ import { formatHeader } from '#cli/generation/builders/header.ts';
 import type { Session, GeneratedFile } from '#cli/types/tools.ts';
 import { selectScopeChecks } from '#cli/generation/configs/owned.ts';
 import type { Config, ConfigTargets } from '#cli/types/manifests.ts';
-import { listCoveredFiles } from '#cli/repository/files/selection.ts';
+import { listSelectedFiles } from '#cli/repository/files/selection.ts';
 import { escapeGlob, buildPathMatcher } from '#cli/system/patterns.ts';
 import type { ConfigOwner } from '#cli/types/configurations/shared.ts';
 import type { OwnedConfig, PlannedPointerField } from '#cli/types/generation.ts';
@@ -101,7 +101,7 @@ export function listPointerPaths(owner: ConfigOwner, config: Config): string[] {
     if (pointer?.folders === undefined) return listPointerPatterns(config, scopePath);
     const isMatch = buildPathMatcher(pointer.folders);
     const owned = listOwnFiles(
-        listCoveredFiles(configuration.files, repository.files, { ...scope, path: '' }),
+        listSelectedFiles(configuration.files, repository.files, { ...scope, path: '' }),
         scopes,
         scopePath,
     );
@@ -119,8 +119,8 @@ export function listPointerPaths(owner: ConfigOwner, config: Config): string[] {
 
 export function isPointerInherited(owned: OwnedConfig, generated: Pick<ConfigTargets, 'targets'>): boolean {
     const { config, owner } = owned;
-    const files = ['', owner.scope.path].map((scopePath) => generated.targets.get(scopePath)?.get(config.target));
-    return config.pointer?.inherit === true && owner.scope.path !== '' && files.every((file) => file === config.target);
+    const files = ['', owner.scope.path].map((scopePath) => generated.targets.get(scopePath)?.get(config.path));
+    return config.pointer?.inherit === true && owner.scope.path !== '' && files.every((file) => file === config.path);
 }
 
 export function buildPointerFieldEdits(

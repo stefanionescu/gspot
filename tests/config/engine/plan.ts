@@ -78,7 +78,7 @@ paths = ["src/kept.py"]
 reason = "The kept module copies an upstream file."
 `,
     files: { 'src/generated.py': 'VALUE = 1\n', 'src/kept.py': 'VALUE = 1\n' },
-    planned: [{ files: [], skip: 'ignore' }],
+    plannedChecks: [{ files: [], skip: 'ignore' }],
 } as const;
 export const PROJECT_PATH_IGNORES = [
     {

@@ -62,7 +62,7 @@ export const MARK_GENERATED_MESSAGE =
     'Mark generated or copied files linguist-generated or linguist-vendored in .gitattributes, or run gspot add <configuration>.';
 export const MISSING_SETTINGS_MESSAGE =
     'This repository has no gspot.toml, so gspot cannot explain a file. Run gspot init.';
-export const UNCHECKED_REASON = 'no selected check reads this file';
+export const UNCHECKED_CAUSE = 'no selected check reads this file';
 export const VENDORED_ELIGIBLE_MESSAGE = 'vendored: eligible for secrets, license, and security checks';
 
 // explain setting

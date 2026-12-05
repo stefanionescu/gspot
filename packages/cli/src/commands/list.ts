@@ -75,7 +75,7 @@ function buildSettingsResult(session: Session): CommandResult {
 function listCheckStates(
     session: Session,
     configuration: Configuration,
-    planned: Map<string, PlannedCheck[]>,
+    plannedChecks: Map<string, PlannedCheck[]>,
 ): ConfigurationsListJson['selected'][number]['checks'] {
     const listed = new Set<string>();
     return session.scopes.flatMap((scope) => {
@@ -85,7 +85,7 @@ function listCheckStates(
             const key = JSON.stringify([path, check.id]);
             if (listed.has(key)) return [];
             listed.add(key);
-            const state = buildCheckState(planned.get(path)?.findLast((each) => each.check.id === check.id));
+            const state = buildCheckState(plannedChecks.get(path)?.findLast((each) => each.check.id === check.id));
             return [{ check: check.id, scope: path, ...state }];
         });
     });
@@ -111,10 +111,13 @@ function formatCheckStates(checks: ConfigurationsListJson['selected'][number]['c
 function buildConfigurationsResult(session: Session): CommandResult {
     const configurations = listSelectedConfigurations(session.scopes);
     const names = new Set(configurations.map((configuration) => configuration.name));
-    const planned = Map.groupBy(planChecks(session, { stage: 'any', keepLevelOff: true }), (check) => check.scope.path);
+    const plannedChecks = Map.groupBy(
+        planChecks(session, { stage: 'any', keepLevelOff: true }),
+        (check) => check.scope.path,
+    );
     const selected = configurations.map((configuration) => ({
         name: configuration.name,
-        checks: listCheckStates(session, configuration, planned),
+        checks: listCheckStates(session, configuration, plannedChecks),
     }));
     const available = readConfigurations()
         .values()

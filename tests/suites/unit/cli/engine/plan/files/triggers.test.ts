@@ -74,8 +74,8 @@ test.each(LAST_FILE_CHANGES)(
                     ? { content: 'index' as const, paths: selected.staged }
                     : { content: 'working-tree' as const, paths: selected.paths },
         };
-        const planned = planChecks(session, { ...TSC_PUSH_OPTIONS, ...revision });
-        const api = planned.find((check) => check.scope.path === 'api')!;
+        const plannedChecks = planChecks(session, { ...TSC_PUSH_OPTIONS, ...revision });
+        const api = plannedChecks.find((check) => check.scope.path === 'api')!;
         expect(api.files).toStrictEqual([]);
         expect(api.triggerPaths).toStrictEqual(['api/source.ts']);
         const fileChecks = planChecks(session, { ...TSC_PUSH_OPTIONS, only: ['json/v8r'], ...revision });
@@ -95,12 +95,12 @@ test('a deleted file from another language does not trigger a TypeScript project
 
     const session = await openSession(sandbox.path);
     await replaceChildScopeChecks(session);
-    const planned = planChecks(session, {
+    const plannedChecks = planChecks(session, {
         ...TSC_PUSH_OPTIONS,
         selection: { content: 'working-tree', paths: ['api/removed.py'] },
     });
-    expect(planned.flatMap((check) => check.files)).toStrictEqual([]);
-    expect(planned.flatMap((check) => check.triggerPaths)).toStrictEqual([]);
+    expect(plannedChecks.flatMap((check) => check.files)).toStrictEqual([]);
+    expect(plannedChecks.flatMap((check) => check.triggerPaths)).toStrictEqual([]);
 });
 
 test(`deleting a file of a child scope runs only the child project's check`, async () => {
@@ -117,12 +117,14 @@ configurations = []
 
     const session = await openSession(sandbox.path);
     await replaceChildScopeChecks(session);
-    const planned = planChecks(session, {
+    const plannedChecks = planChecks(session, {
         ...TSC_PUSH_OPTIONS,
         selection: { content: 'working-tree', paths: ['api/nested/removed.ts'] },
     });
     expect(
-        planned.filter((check) => check.triggerPaths.length > 0).map((check) => [check.scope.path, check.triggerPaths]),
+        plannedChecks
+            .filter((check) => check.triggerPaths.length > 0)
+            .map((check) => [check.scope.path, check.triggerPaths]),
     ).toStrictEqual([['api/nested', ['api/nested/removed.ts']]]);
 });
 
@@ -137,13 +139,13 @@ test.each(['gspot.toml', getManifestTarget('docs', 'lychee.toml')])(
         });
 
         const session = await openSession(sandbox.path);
-        const planned = planChecks(session, {
+        const plannedChecks = planChecks(session, {
             stage: 'commit',
             selection: { content: 'working-tree', paths: [path] },
             only: ['docs/lychee'],
         });
         expect(
-            planned.map((plannedCheck) => ({
+            plannedChecks.map((plannedCheck) => ({
                 scope: plannedCheck.scope.path,
                 files: plannedCheck.files.map((file) => file.path).toSorted(compareText),
             })),
@@ -159,12 +161,12 @@ test('a staged change to gspot.toml reads only the staged files', async () => {
         'gspot.toml': buildSandboxSettings(['docs']),
         'README.md': '# Root\n',
     });
-    const planned = planChecks(await openSession(sandbox.path), {
+    const plannedChecks = planChecks(await openSession(sandbox.path), {
         stage: 'commit',
         selection: { content: 'index', paths: ['gspot.toml'] },
         only: ['docs/lychee'],
     });
-    expect(planned.flatMap(({ files }) => files.map(({ path }) => path))).toStrictEqual([]);
+    expect(plannedChecks.flatMap(({ files }) => files.map(({ path }) => path))).toStrictEqual([]);
 });
 
 test('dependencies/osv-scanner reads every lockfile, and runs only when a trigger file changes', async () => {

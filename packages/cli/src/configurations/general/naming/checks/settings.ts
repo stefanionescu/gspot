@@ -82,8 +82,8 @@ export function readNamingSettings(settings: Settings, scope: Scope): NamingSett
     const shipped = readNamingDefaults();
     const tables = listApplicableTables(settings, scopePath).map(({ table }) => table.naming);
     const bannedWords = [...new Set(tables.flatMap((table) => table?.banned_words ?? []))];
-    const replacements = new Map(tables.flatMap((table) => (table === undefined ? [] : Object.entries(table.terms))));
-    const terms = [
+    const terms = new Map(tables.flatMap((table) => (table === undefined ? [] : Object.entries(table.terms))));
+    const compiledWords = [
         ...Object.entries(shipped.lists).flatMap(([group, list]) =>
             compileBannedWords(list.words, {
                 setting: `${group.replaceAll('_', ' ')} list`,
@@ -94,7 +94,7 @@ export function readNamingSettings(settings: Settings, scope: Scope): NamingSett
             }),
         ),
         ...compileBannedWords(bannedWords, { setting: 'naming.banned_words' }),
-        ...replacements
+        ...terms
             .entries()
             .flatMap(([term, replacement]) => compileBannedWords([term], { setting: 'naming.terms', replacement })),
     ];
@@ -109,7 +109,7 @@ export function readNamingSettings(settings: Settings, scope: Scope): NamingSett
         ...settings.naming.exception.map((exception) => compileException(exception)),
     ];
     return {
-        bannedWords: terms,
+        bannedWords: compiledWords,
         allowedPhrases: shipped.allowed_phrases.map((phrase) => splitWords(phrase)),
         exceptions,
         limitLookup: buildLimitLookup(scopeSettings),

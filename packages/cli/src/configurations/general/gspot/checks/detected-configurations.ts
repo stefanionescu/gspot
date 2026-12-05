@@ -20,12 +20,12 @@ function checkDetectedConfigurations(session: Session, planned: PlannedCheck): C
             file: SETTINGS_FILE,
             line: 1,
             rule: GSPOT_RULES.detectedConfiguration,
-            message: `${formatDetection(configuration)} (${found}). Run gspot add ${configuration.name}${scopeArgument}, or gspot remove ${configuration.name}${scopeArgument} --reason "<why>".`,
+            message: `${formatDetectedConfiguration(configuration)} (${found}). Run gspot add ${configuration.name}${scopeArgument}, or gspot remove ${configuration.name}${scopeArgument} --reason "<why>".`,
         }));
     });
 }
 
-export function formatDetection({ name, checks }: Configuration): string {
+export function formatDetectedConfiguration({ name, checks }: Configuration): string {
     if (checks.length > 0) return `No check reads ${name}`;
     return `${name} changes the lint rules for this code`;
 }

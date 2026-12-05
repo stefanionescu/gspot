@@ -8,7 +8,7 @@ import { parseYamlPositions } from '#cli/parsers/formats/yaml.ts';
 import { parseBashScript } from '#cli/parsers/code/bash/script.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { PRIVATE_FILE, GIT_METADATA_NAME } from '#cli/config/system.ts';
-import type { WorkflowShapeHit } from '#cli/types/configurations/infrastructure.ts';
+import type { WorkflowShapeMatch } from '#cli/types/configurations/infrastructure.ts';
 import type { CheckCode, CheckResult, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 import { isMap, isSeq, isAlias, isScalar, type Scalar, type YAMLMap, parseDocument, type Document } from 'yaml';
 
@@ -95,19 +95,19 @@ function findKey(map: YAMLMap, name: string): Scalar | undefined {
     return map.items.map((pair) => pair.key).find((key): key is Scalar => isScalar(key) && key.value === name);
 }
 
-function listFlagHits(job: YAMLMap): WorkflowShapeHit[] {
-    const hits: WorkflowShapeHit[] = [];
+function listFlagMatches(job: YAMLMap): WorkflowShapeMatch[] {
+    const matches: WorkflowShapeMatch[] = [];
     const flag = findKey(job, 'continue-on-error');
     if (flag !== undefined && job.get('continue-on-error') !== false)
-        hits.push({ kind: 'continueOnError', node: flag });
-    return hits;
+        matches.push({ kind: 'continueOnError', node: flag });
+    return matches;
 }
 
-function listStepHits(step: YAMLMap): WorkflowShapeHit[] {
+function listStepMatches(step: YAMLMap): WorkflowShapeMatch[] {
     const run = step.get('run', true);
     const uses = step.get('uses');
     return [
-        ...listFlagHits(step),
+        ...listFlagMatches(step),
         ...(isScalar(run) && String(run.value).includes(WORKFLOW_EXPRESSION)
             ? [{ kind: 'runExpression' as const, node: run }]
             : []),
@@ -122,7 +122,7 @@ function listStepHits(step: YAMLMap): WorkflowShapeHit[] {
     ];
 }
 
-function listJobHits(name: Scalar, job: YAMLMap): WorkflowShapeHit[] {
+function listJobMatches(name: Scalar, job: YAMLMap): WorkflowShapeMatch[] {
     const runner = job.get('runs-on', true);
     const steps = job.get('steps', true);
     return [
@@ -130,12 +130,12 @@ function listJobHits(name: Scalar, job: YAMLMap): WorkflowShapeHit[] {
         ...(isScalar(runner) && FLOATING_RUNNER.test(String(runner.value))
             ? [{ kind: 'latestRunner' as const, node: runner }]
             : []),
-        ...listFlagHits(job),
-        ...(isSeq(steps) ? steps.items.filter(isMap).flatMap((step) => listStepHits(step)) : []),
+        ...listFlagMatches(job),
+        ...(isSeq(steps) ? steps.items.filter(isMap).flatMap((step) => listStepMatches(step)) : []),
     ];
 }
 
-function listSecretHits(document: Document & { contents: YAMLMap }): WorkflowShapeHit[] {
+function listSecretMatches(document: Document & { contents: YAMLMap }): WorkflowShapeMatch[] {
     const environment = document.contents.get('env', true);
     if (!isMap(environment)) return [];
     return environment.items.flatMap(({ value }) =>
@@ -184,7 +184,7 @@ async function listRunFindings(
             const { forms, commands } = await parseBashScript(String(run.value), session);
             const { line } = findPosition(run.range?.[0]);
             const start = line - (run.type === 'BLOCK_LITERAL' || run.type === 'BLOCK_FOLDED' ? 0 : 1);
-            const hits = [
+            const matches = [
                 ...forms
                     .filter(({ form }) => form === 'curl-pipe-shell')
                     .map((form) => ({ kind: 'downloadRun' as const, line: form.line })),
@@ -192,18 +192,18 @@ async function listRunFindings(
                     .filter((command) => isTestRetry([command.name, ...command.arguments]))
                     .map((command) => ({ kind: 'testRetry' as const, line: command.line })),
             ];
-            return hits.map((hit) => ({
+            return matches.map((match) => ({
                 file: path,
-                line: start + hit.line,
-                rule: WORKFLOW_SHAPE_RULES[hit.kind],
-                message: WORKFLOW_SHAPE_MESSAGES[hit.kind],
+                line: start + match.line,
+                rule: WORKFLOW_SHAPE_RULES[match.kind],
+                message: WORKFLOW_SHAPE_MESSAGES[match.kind],
             }));
         }),
     );
     return found.flat();
 }
 
-function listCancelHits(concurrency: unknown): WorkflowShapeHit[] {
+function listCancelMatches(concurrency: unknown): WorkflowShapeMatch[] {
     if (!isMap(concurrency)) return [];
     const cancel = concurrency.get('cancel-in-progress', true);
     return isScalar(cancel) && cancel.value === true ? [{ kind: 'cancelOutsidePullRequests', node: cancel }] : [];
@@ -214,7 +214,7 @@ Report a pull request workflow with no `concurrency` group, and a literal `cance
 job, in a workflow that also runs outside pull requests. An expression can limit the cancel to pull requests, so it
 passes.
 */
-function listConcurrencyHits(document: Document & { contents: YAMLMap }): WorkflowShapeHit[] {
+function listConcurrencyMatches(document: Document & { contents: YAMLMap }): WorkflowShapeMatch[] {
     const triggers = listTriggers(document);
     const group = findKey(document.contents, 'concurrency');
     const anchor = findKey(document.contents, 'on') ?? (document.contents.items[0]?.key as Scalar);
@@ -229,7 +229,7 @@ function listConcurrencyHits(document: Document & { contents: YAMLMap }): Workfl
     ];
     return [
         ...(isPullRequestRun && group === undefined ? [{ kind: 'pullRequestConcurrency' as const, node: anchor }] : []),
-        ...(isOtherRun ? groups.flatMap((concurrency) => listCancelHits(concurrency)) : []),
+        ...(isOtherRun ? groups.flatMap((concurrency) => listCancelMatches(concurrency)) : []),
     ];
 }
 
@@ -274,26 +274,30 @@ async function checkWorkflowShape(session: Session, planned: PlannedCheck): Prom
             if (document?.errors.length !== 0 || !isMap(document.contents)) return [];
             const source = text.split('\n');
             const jobs = document.get('jobs', true);
-            const jobHits = isMap(jobs)
-                ? jobs.items.flatMap(({ key, value }) => (isScalar(key) && isMap(value) ? listJobHits(key, value) : []))
+            const jobMatches = isMap(jobs)
+                ? jobs.items.flatMap(({ key, value }) =>
+                      isScalar(key) && isMap(value) ? listJobMatches(key, value) : [],
+                  )
                 : [];
             const workflow = document as Document & { contents: YAMLMap };
             const runFindings = await listRunFindings(session, path, listRunScripts(jobs), findPosition);
-            const shapeFindings = [...listConcurrencyHits(workflow), ...listSecretHits(workflow), ...jobHits].flatMap(
-                ({ kind, node }) => {
-                    const { line } = findPosition(node.range?.[0]);
-                    const previous = source.slice(0, line - 1).at(-1);
-                    if (kind === 'continueOnError' && previous?.trimStart().startsWith('#') === true) return [];
-                    return [
-                        {
-                            file: path,
-                            line,
-                            rule: WORKFLOW_SHAPE_RULES[kind],
-                            message: WORKFLOW_SHAPE_MESSAGES[kind],
-                        },
-                    ];
-                },
-            );
+            const shapeFindings = [
+                ...listConcurrencyMatches(workflow),
+                ...listSecretMatches(workflow),
+                ...jobMatches,
+            ].flatMap(({ kind, node }) => {
+                const { line } = findPosition(node.range?.[0]);
+                const previous = source.slice(0, line - 1).at(-1);
+                if (kind === 'continueOnError' && previous?.trimStart().startsWith('#') === true) return [];
+                return [
+                    {
+                        file: path,
+                        line,
+                        rule: WORKFLOW_SHAPE_RULES[kind],
+                        message: WORKFLOW_SHAPE_MESSAGES[kind],
+                    },
+                ];
+            });
             return [...shapeFindings, ...runFindings];
         }),
     );

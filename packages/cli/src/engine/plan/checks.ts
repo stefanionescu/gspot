@@ -19,8 +19,8 @@ import type {
     CheckState,
     PlanOptions,
     PlannedCheck,
-    PlannedScope,
     RunSelection,
+    ScopePlanContext,
     ShippedPlannedCheck,
 } from '#cli/types/engine.ts';
 
@@ -49,8 +49,8 @@ function isWanted(check: Check, options: PlanOptions): boolean {
         : options.stage === check.stage;
 }
 
-function planCheck(planned: PlannedScope, scopeCheck: ScopeCheck): PlannedCheck {
-    const { session, scope } = planned;
+function planCheck(context: ScopePlanContext, scopeCheck: ScopeCheck): PlannedCheck {
+    const { session, scope } = context;
     const { check, configuration } = scopeCheck;
     const rootScope = getRootScope(session.scopes);
     const name = findToolName(check);
@@ -63,14 +63,14 @@ function planCheck(planned: PlannedScope, scopeCheck: ScopeCheck): PlannedCheck 
     const plannedCheck: PlannedCheck = {
         scope: checkScope,
         check,
-        ...selectCheckFiles(planned, scopeCheck),
+        ...selectCheckFiles(context, scopeCheck),
         configuration,
         tool,
         command,
         secondaryTools: listSecondaryTools(checkScope, check, command),
-        children: planned.children,
+        children: context.children,
     };
-    const skip = findFirstSkip(plannedCheck, planned);
+    const skip = findFirstSkip(plannedCheck, context);
     return skip === undefined ? plannedCheck : { ...plannedCheck, skip };
 }
 
@@ -80,15 +80,15 @@ function buildNarrowedPaths(options: PlanOptions): Set<string> | undefined {
     return new Set(options.paths.filter((path) => changed === undefined || changed.includes(path)));
 }
 
-function skipReplacedChecks(planned: PlannedCheck[], selection: RunSelection | undefined): PlannedCheck[] {
+function skipReplacedChecks(plannedChecks: PlannedCheck[], selection: RunSelection | undefined): PlannedCheck[] {
     const replacers = new Map(
-        planned.flatMap((check): Array<[string, string]> =>
+        plannedChecks.flatMap((check): Array<[string, string]> =>
             check.check.instead_of === undefined || check.skip !== undefined || !isActive(check, selection)
                 ? []
                 : [[check.check.instead_of, check.check.id]],
         ),
     );
-    return planned.map((check) => {
+    return plannedChecks.map((check) => {
         const replacer = replacers.get(check.check.id);
         return replacer === undefined || check.skip !== undefined
             ? check
@@ -126,7 +126,7 @@ function planScopes(session: Session, options: PlanOptions): PlannedCheck[][] {
         ({ scope }) => scope.path,
     );
     return scopes.map((scope) => {
-        const context: PlannedScope = {
+        const context: ScopePlanContext = {
             session,
             scope,
             options,
@@ -184,7 +184,7 @@ export function assertShippedCheck(planned: PlannedCheck): asserts planned is Sh
 /**
 Narrow a check that runs a command. The check code of a manifest check without a command is a broken manifest.
 */
-export function assertCommandCheck(
+export function assertHasCommand(
     planned: PlannedCheck,
 ): asserts planned is PlannedCheck & { check: { command: string[] } } {
     if (planned.check.command === undefined) throw new Error(`${planned.check.id} has check code but no command.`);
@@ -192,7 +192,7 @@ export function assertCommandCheck(
 
 export function planChecks(session: Session, options: PlanOptions): PlannedCheck[] {
     const checks = planScopes(session, options)
-        .flatMap((planned) => skipReplacedChecks(planned, options.selection))
+        .flatMap((plannedChecks) => skipReplacedChecks(plannedChecks, options.selection))
         .filter(({ check }) => options.skip?.includes(check.id) !== true);
     if (options.selection?.shallow === true) {
         const historyChecks = checks.filter((check) => check.skip === undefined && check.check.runs === 'history');

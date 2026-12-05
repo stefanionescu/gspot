@@ -68,10 +68,10 @@ function isWordEdge(text: string, at: number): boolean {
 Find the file offset where the body holds the text of a query, from an offset of the body, outside strings and
 comments.
 */
-function findQueryStart({ text, body, covered }: BodyText, from: number, search: string): number | undefined {
+function findQueryStart({ text, body, masked }: BodyText, from: number, search: string): number | undefined {
     const end = body.start + body.text.length;
     for (let at = from; at < end; at += 1) {
-        if (covered[at - body.start] === TOKEN_INSIDE || !isWordEdge(text, at)) continue;
+        if (masked[at - body.start] === TOKEN_INSIDE || !isWordEdge(text, at)) continue;
         if (isQueryAt(text, at, search)) return at;
     }
     return undefined;
@@ -81,11 +81,11 @@ function findQueryStart({ text, body, covered }: BodyText, from: number, search:
 Find the file offset where an expression starts, from an offset of the body: the first place outside strings and
 comments where the body holds its text as whole words.
 */
-function findExpressionStart({ text, body, covered }: BodyText, from: number, expression: string): number | undefined {
+function findExpressionStart({ text, body, masked }: BodyText, from: number, expression: string): number | undefined {
     const end = body.start + body.text.length;
     for (let at = text.indexOf(expression, from); at !== -1 && at < end; at = text.indexOf(expression, at + 1)) {
         const isWord = isWordEdge(text, at) && isWordEdge(text, at + expression.length);
-        if (isWord && covered[at - body.start] !== TOKEN_INSIDE) return at;
+        if (isWord && masked[at - body.start] !== TOKEN_INSIDE) return at;
     }
     return undefined;
 }
@@ -209,6 +209,6 @@ export async function listPlacedQueries(text: string, statement: CodeBlock, cach
     const parsed = await parsePlpgsql(text.slice(statement.start, statement.end), cache);
     if (parsed === undefined) return [];
     const insides = listSqlTokens(body.text).map(({ start, end }) => ({ start: start + 1, end }));
-    const covered = replaceRanges(body.text, TOKEN_INSIDE.repeat(body.text.length), insides.toArray());
-    return placeSources({ text, body, covered }, parsed);
+    const masked = replaceRanges(body.text, TOKEN_INSIDE.repeat(body.text.length), insides.toArray());
+    return placeSources({ text, body, masked }, parsed);
 }

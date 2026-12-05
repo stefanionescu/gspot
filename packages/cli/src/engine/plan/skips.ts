@@ -2,7 +2,7 @@ import type { Host } from '#cli/types/tools.ts';
 import { isInFolder } from '#cli/system/paths.ts';
 import { findValueAt } from '#cli/system/tables.ts';
 import { listIgnores } from '#cli/settings/tables.ts';
-import { LIMIT_READERS } from '#cli/manifests/limits.ts';
+import { LIMIT_CHECKS } from '#cli/manifests/limits.ts';
 import { isRepositoryRun } from '#cli/manifests/checks.ts';
 import { isScopeCovered } from '#cli/repository/scopes.ts';
 import { findMissingBuild } from '#cli/tools/host-builds.ts';
@@ -14,7 +14,7 @@ import type { Level, Scope, Settings } from '#cli/types/settings.ts';
 import type { Repository, TrackedFile } from '#cli/types/repository.ts';
 import { LOCAL_RULES_SETTING, LOCAL_RULE_EXTENSION } from '#cli/config/engine.ts';
 import { listProjectDependencyNames } from '#cli/repository/projects/dependencies.ts';
-import type { Skip, PlannedCheck, PlannedScope, SettingReader } from '#cli/types/engine.ts';
+import type { Skip, PlannedCheck, SettingReader, ScopePlanContext } from '#cli/types/engine.ts';
 
 function findDependencySkip(
     dependencies: string[] | undefined,
@@ -127,7 +127,7 @@ function listReaderSkips(
     const limit = names.at(-1) as string;
     const language = names.length === 1 ? undefined : names[0];
     const checks = scope.configurations.flatMap((configuration) => configuration.checks);
-    return LIMIT_READERS.filter(
+    return LIMIT_CHECKS.filter(
         (reader) => reader.limits.includes(limit) && (language === undefined || reader.languages.includes(language)),
     ).flatMap((reader) => {
         const check = checks.find((check) => check.id === reader.check);
@@ -148,7 +148,7 @@ export function listLocalRuleConfigs(scope: Scope, level: Level, tool: string): 
         configuration.configs.filter(
             (file) =>
                 file.tool.includes(tool) &&
-                file.target.endsWith(LOCAL_RULE_EXTENSION) &&
+                file.path.endsWith(LOCAL_RULE_EXTENSION) &&
                 (file.level !== 'all' || level === 'all'),
         ),
     );
@@ -181,11 +181,11 @@ export function findSettingsSkip(settings: Settings, scope: Scope, check: Check)
     return setting === undefined ? undefined : { cause: 'setting', note: `Needs the setting ${setting}.` };
 }
 
-export function findFirstSkip(check: PlannedCheck, planned: PlannedScope): Skip | undefined {
-    const { session, host } = planned;
+export function findFirstSkip(check: PlannedCheck, context: ScopePlanContext): Skip | undefined {
+    const { session, host } = context;
     const settings = session.settings;
     const selectedCheck =
-        planned.options.only?.includes(check.check.id) === true
+        context.options.only?.includes(check.check.id) === true
             ? { ...check.check, level: 'basic' as const }
             : check.check;
     return (

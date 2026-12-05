@@ -7,7 +7,6 @@ import { parseSettings } from '#cli/settings/parse.ts';
 import { selectScope } from '#cli/repository/scopes.ts';
 import { buildArgumentPath } from '#cli/system/paths.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
-import type { ApplyReport } from '#cli/types/generation.ts';
 import { findEmptySetting } from '#cli/engine/plan/skips.ts';
 import { listRepositoryFiles } from '#cli/repository/read.ts';
 import { findSetting } from '#cli/settings/values/inherit.ts';
@@ -15,6 +14,7 @@ import { writeGeneratedFiles } from '#cli/generation/write.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import type { Files, CommandResult } from '#cli/types/system.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
+import type { GeneratedFilesReport } from '#cli/types/generation.ts';
 import { SETTINGS_PAGE_SENTENCE } from '#cli/config/settings/file.ts';
 import { formatUnknownSetting } from '#cli/settings/validation/keys.ts';
 import { REMOVED_CONFIGURATIONS } from '#cli/config/settings/validation.ts';
@@ -107,7 +107,7 @@ async function writeEditedFiles(
     session: Session,
     generated: Generation,
     { writer, summary }: { writer: Files; summary: string },
-): Promise<ApplyReport> {
+): Promise<GeneratedFilesReport> {
     try {
         return await writeGeneratedFiles(session, generated, writer);
     } catch (error) {

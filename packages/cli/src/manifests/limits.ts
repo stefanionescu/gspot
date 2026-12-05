@@ -6,7 +6,7 @@ const checks = readConfigurations()
     .flatMap((configuration) => configuration.checks)
     .toArray();
 
-export const LIMIT_READERS: readonly LimitCheck[] = checks.flatMap((check) => {
+export const LIMIT_CHECKS: readonly LimitCheck[] = checks.flatMap((check) => {
     if (check.limits === undefined) return [];
     return [
         {

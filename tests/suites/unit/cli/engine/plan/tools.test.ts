@@ -4,7 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { buildMiseInstall } from '#cli/tools/project-files.ts';
+import { buildMiseProject } from '#cli/tools/project-files.ts';
 import { NODE_REQUIREMENTS } from '#tests/config/engine/plan.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -64,9 +64,9 @@ test('install adds dotenv-linter once an env file exists, and the mise project p
         false,
         true,
     ]);
-    const project = buildMiseInstall(after.toolConfigurations).content;
+    const project = buildMiseProject(after.toolConfigurations).content;
     expect(project).toContain('dotenv-linter');
-    expect(buildMiseInstall(before.toolConfigurations).content).toBe(project);
+    expect(buildMiseProject(before.toolConfigurations).content).toBe(project);
 });
 
 test('Prettier plugins join the selected tools even though checks do not name them', async () => {

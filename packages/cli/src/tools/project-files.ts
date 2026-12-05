@@ -8,7 +8,7 @@ import type { Session, GeneratedFile, PythonToolProject } from '#cli/types/tools
 import { listMisePins, listPackagePins, listNpmProjectPins } from '#cli/tools/pins.ts';
 import { NPM_TOOL_PROJECT, PYTHON_TOOL_PROJECT } from '#cli/config/tools/installers.ts';
 
-export function buildMiseInstall(configurations: Configuration[]): GeneratedFile {
+export function buildMiseProject(configurations: Configuration[]): GeneratedFile {
     const tools = Object.fromEntries(
         listMisePins(configurations)
             .toSorted((left, right) => compareText(left.name, right.name))
@@ -38,6 +38,6 @@ export function buildToolProjects(
     return [
         ...(packageManager === undefined ? [] : [npmProject]),
         ...(python.dependencies.length === 0 ? [] : [{ path: GSPOT_PATHS.pythonProject, content: pythonContent }]),
-        buildMiseInstall(toolConfigurations),
+        buildMiseProject(toolConfigurations),
     ];
 }

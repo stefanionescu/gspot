@@ -39,7 +39,7 @@ export const UNTRACKED_STATUS = '?';
 // push revisions
 export const ABSENT_HASH = /^0+$/u;
 export const BRANCHES_PREFIX = 'refs/heads/';
-export const DELETED_REF_REASON = 'deleted ref';
+export const DELETED_REF_CAUSE = 'deleted ref';
 export const FORCE_PUSH_MESSAGE =
     'Do not force-push {ref}: its remote tip {hash} is not an ancestor of the pushed commit. Merge the remote branch, then push.';
 export const GIT_IS_ANCESTOR_ARGUMENTS = ['merge-base', '--is-ancestor'] as const;
@@ -60,19 +60,14 @@ export const GIT_TREE_ARGUMENTS = ['rev-parse', '--verify'] as const;
 export const GIT_TREE_NAMES_ARGUMENTS = ['ls-tree', '--name-only'] as const;
 export const INVALID_PUSH_INPUT_MESSAGE = 'Invalid Git pre-push input. Supply every local and remote ref/object pair.';
 export const MISSING_PUSH_REVISION_MESSAGE = 'Cannot find the commit {hash} that the push sends.';
-export const NON_COMMIT_REASON = 'non-commit object';
+export const NON_COMMIT_CAUSE = 'non-commit object';
 export const NOT_FLAG = '--not';
-export const NO_CHANGES_REASON = 'no changed paths';
-export const NO_SETTINGS_REASON = 'the commit has no gspot.toml';
+export const NO_CHANGES_CAUSE = 'no changed paths';
+export const NO_SETTINGS_CAUSE = 'the commit has no gspot.toml';
 export const PEEL_FAILURE_MESSAGE = 'Git did not resolve every pushed object.';
 export const PEEL_SUFFIX = '^{}';
 export const PUSH_INPUT_MESSAGE = 'Git sent pre-push input that is not UTF-8 text.';
-export const PUSH_SKIP_REASONS = [
-    DELETED_REF_REASON,
-    NON_COMMIT_REASON,
-    NO_SETTINGS_REASON,
-    NO_CHANGES_REASON,
-] as const;
+export const PUSH_SKIP_CAUSES = [DELETED_REF_CAUSE, NON_COMMIT_CAUSE, NO_SETTINGS_CAUSE, NO_CHANGES_CAUSE] as const;
 export const REMOTES_FLAG = '--remotes';
 export const TREE_SUFFIX = '^{tree}';
 export const UNFETCHED_PUSH_MESSAGE = 'The remote tip {hash} of {ref} is not in this clone. Fetch, then push.';

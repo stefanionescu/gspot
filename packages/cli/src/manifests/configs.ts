@@ -23,9 +23,9 @@ export function listNamedConfigs(
 }
 
 export function getConfigTarget(scopePath: string, config: Config, configs: ConfigTargets): string {
-    const failure = configs.failures.get(scopePath)?.get(config.target);
+    const failure = configs.failures.get(scopePath)?.get(config.path);
     if (failure !== undefined) throw failure;
-    return config.per_scope ? (configs.targets.get(scopePath)?.get(config.target) ?? config.target) : config.target;
+    return config.per_scope ? (configs.targets.get(scopePath)?.get(config.path) ?? config.path) : config.path;
 }
 
 /**
