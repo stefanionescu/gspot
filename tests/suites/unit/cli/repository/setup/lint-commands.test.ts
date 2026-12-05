@@ -206,6 +206,13 @@ test('lint commands skip a CI file and a package.json that do not parse', async 
     expect(await listRows(sandbox.path)).toStrictEqual([]);
 });
 
+test('lint commands skip a root package.json that is not UTF-8', async () => {
+    await using sandbox = await createGitSandbox({
+        'package.json': Buffer.from('{"devDependencies":{"eslint":"^8.57.0"},"name":"\u{E9}"}', 'latin1'),
+    });
+    expect(await listRows(sandbox.path)).toStrictEqual([]);
+});
+
 test('lint commands read the strings of a package.json and leave its other values', async () => {
     await using sandbox = await createGitSandbox({
         'package.json': JSON.stringify({

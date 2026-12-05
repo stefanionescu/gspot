@@ -4,6 +4,7 @@ import { isCiFile } from '#cli/repository/setup/read.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { packageJsonSchema } from '#cli/schemas/parsers.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
+import { findReadableText } from '#cli/system/files/reads.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { YAML_EXTENSIONS } from '#cli/config/parsers/formats.ts';
 import { LINE_BREAK, MISE_PROGRAM } from '#cli/config/system.ts';
@@ -12,7 +13,6 @@ import { preCommitConfigSchema } from '#cli/schemas/repository.ts';
 import { hasToolSection } from '#cli/repository/setup/conflicts.ts';
 import { parseSharedFile } from '#cli/parsers/formats/shared-files.ts';
 import { listFileTaskNames } from '#cli/repository/setup/mise-tasks.ts';
-import { findText, findReadableText } from '#cli/system/files/reads.ts';
 import { listCommandWords } from '#cli/repository/setup/command-words.ts';
 import { parseYamlFile, parseYamlDocuments } from '#cli/parsers/formats/yaml.ts';
 
@@ -164,7 +164,7 @@ function parseMiseTaskRows(place: LintCommandPlace, search: CommandSearch): Lint
 }
 
 function readRootPackage(root: string): { text: string; manifest: LintCommandPackage['manifest'] } | undefined {
-    const text = findText(root, PACKAGE_JSON);
+    const text = findReadableText(root, PACKAGE_JSON);
     if (text === undefined) return undefined;
     const manifest = tryParseFile(() => parseJsonFile(PACKAGE_JSON, text, packageJsonSchema));
     return manifest === undefined ? undefined : { text, manifest };
