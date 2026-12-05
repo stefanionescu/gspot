@@ -24,7 +24,7 @@ import {
 
 const SWIFT_MEMBER_CALLS = Symbol('swift member calls');
 
-function readStringLiteral(node: Node | null): string | undefined {
+function getSwiftStringLiteral(node: Node | null): string | undefined {
     if (node?.type !== 'line_string_literal') return undefined;
     const children = node.namedChildren;
     return children.every((child) => child.type === 'line_str_text')
@@ -92,7 +92,7 @@ export function listSwiftMemberCalls(cache: RunCache, text: string): Promise<Swi
             if (member === undefined) return [];
             const strings = listSwiftCallArguments(call).flatMap((argument) => {
                 const label = argument.childForFieldName('name')?.text;
-                const value = readStringLiteral(argument.childForFieldName('value'));
+                const value = getSwiftStringLiteral(argument.childForFieldName('value'));
                 return label === undefined ? [] : [[label, value] as const];
             });
             return [{ member, strings: new Map(strings) }];
