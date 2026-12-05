@@ -25,9 +25,20 @@ const NESTED_WORKSPACE_FILES = {
 } as const;
 
 const OUTSIDE_WORKSPACE_FILES = [
-    ['pnpm-workspace.yaml', 'packages: ["../outside"]\n', '../outside', ''],
-    ['rush.json', '{"projects":[{"packageName":"outside","projectFolder":"packages/linked"}]}', 'packages/linked', ''],
-    ['tools/package.json', '{"workspaces":["../../outside"]}', '../../outside', 'tools'],
+    ['package.json', '{"workspaces":["../*"]}', 'A path pattern cannot leave its folder: ../*', ''],
+    ['pnpm-workspace.yaml', 'packages: ["../outside"]\n', 'A path pattern cannot leave its folder: ../outside', ''],
+    [
+        'rush.json',
+        '{"projects":[{"packageName":"outside","projectFolder":"packages/linked"}]}',
+        `Workspace package ${join('packages/linked')} in rush.json `,
+        '',
+    ],
+    [
+        'tools/package.json',
+        '{"workspaces":["../../outside"]}',
+        'A path pattern cannot leave its folder: ../outside',
+        'tools',
+    ],
 ] as const;
 
 test.each([...WORKSPACE_FILE_CASES])('each workspace file lists its package folders: %j', async (files) => {
@@ -52,8 +63,8 @@ test('workspace detection stays inside the folder', async () => {
 });
 
 test.each([...OUTSIDE_WORKSPACE_FILES])(
-    'workspace detection refuses a package folder outside the repository, and names it and %s',
-    async (path, declaration, escaped, workspaceFolder) => {
+    'workspace detection refuses a package folder outside the repository, listed in %s, and names what leaves it',
+    async (path, declaration, message, workspaceFolder) => {
         await using sandbox = await testdir({
             'project/package.json': '{}',
             [`project/${path}`]: declaration,
@@ -66,7 +77,7 @@ test.each([...OUTSIDE_WORKSPACE_FILES])(
         await symlink('../../outside', join(root, 'packages/linked'), 'dir');
         const refusal = await captureRejection(Promise.try(() => listWorkspaceMembers(root, workspaceFolder)));
         expect(refusal).toMatchObject({ name: 'GspotError', code: 'filesystem' });
-        expect(refusal.message).toContain(`${join(escaped)} in ${path} `);
+        expect(refusal.message).toContain(message);
     },
 );
 

@@ -11,21 +11,24 @@ import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { parseYamlFile } from '#cli/parsers/formats/yaml.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { isInScope, joinScope } from '#cli/repository/scopes.ts';
-import { listMatchingPaths } from '#cli/system/files/folders.ts';
 import { workspaceGlobsSchema } from '#cli/schemas/repository.ts';
 import { join, posix, dirname, resolve, relative } from 'node:path';
 import { readText, findContainedPath } from '#cli/system/files/reads.ts';
 import { PnpmTool, RushTool, LernaTool, InvalidMonorepoError } from '@manypkg/tools';
+import { listMatchingPaths, assertInsideFolder } from '#cli/system/files/folders.ts';
 import { listSourceFiles, readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
 import { readPackageJson, listAllDependencies } from '#cli/parsers/projects/dependencies.ts';
 import { RUSH_FILE, LERNA_FILE, PNPM_WORKSPACE_FILE } from '#cli/config/repository/projects.ts';
 import { convertToPosixPath, extractParentFolder, listEnclosingFolders } from '#cli/system/paths.ts';
 
 /**
-List the folders that workspace globs match and that hold a package.json, as the workspace tools do. gspot reads each
-package.json itself later, so a byte order mark, which Node accepts, does not stop the listing.
+List the folders that workspace globs match and that hold a package.json, as the workspace tools do. `workspaceFolder`
+is the path of `root` from the repository root. A glob that leaves the repository from `workspaceFolder` is refused
+before the walk, so gspot reads no folder outside the repository. gspot reads each package.json itself later, so a byte
+order mark, which Node accepts, does not stop the listing.
 */
-function expandWorkspaceGlobs(root: string, globs: string[]): string[] {
+function expandWorkspaceGlobs(root: string, workspaceFolder: string, globs: string[]): string[] {
+    for (const glob of globs) assertInsideFolder(posix.join(workspaceFolder, glob));
     return globSync(globs, { cwd: root, onlyDirectories: true, ignore: ['**/node_modules'], expandDirectories: false })
         .map((folder) => resolve(root, folder))
         .toSorted(compareText)
@@ -55,7 +58,10 @@ function readWorkspaceFile<Value>(file: string, read: () => Value): Value {
     }
 }
 
-function listWorkspacePackages(root: string): { file: string; packages: string[] } | undefined {
+function listWorkspacePackages(
+    root: string,
+    workspaceFolder: string,
+): { file: string; packages: string[] } | undefined {
     const packageJson = readPackageJson(root, PACKAGE_JSON);
     const sources = [
         {
@@ -64,6 +70,7 @@ function listWorkspacePackages(root: string): { file: string; packages: string[]
             list: () =>
                 expandWorkspaceGlobs(
                     root,
+                    workspaceFolder,
                     parseYamlFile(PNPM_WORKSPACE_FILE, readText(root, PNPM_WORKSPACE_FILE), workspaceGlobsSchema)
                         .packages ?? [],
                 ),
@@ -74,6 +81,7 @@ function listWorkspacePackages(root: string): { file: string; packages: string[]
             list: () =>
                 expandWorkspaceGlobs(
                     root,
+                    workspaceFolder,
                     parseJsonFile(LERNA_FILE, readText(root, LERNA_FILE), workspaceGlobsSchema).packages ?? [
                         'packages/*',
                     ],
@@ -92,7 +100,11 @@ function listWorkspacePackages(root: string): { file: string; packages: string[]
             isRoot: () => packageJson?.workspaces !== undefined,
             list: () => {
                 const workspaces = packageJson?.workspaces ?? [];
-                return expandWorkspaceGlobs(root, Array.isArray(workspaces) ? workspaces : workspaces.packages);
+                return expandWorkspaceGlobs(
+                    root,
+                    workspaceFolder,
+                    Array.isArray(workspaces) ? workspaces : workspaces.packages,
+                );
             },
         },
     ];
@@ -166,11 +178,12 @@ export function listWorkspaceSources(cache: RunCache, scopePath: string, files: 
 
 /**
 List the members of the workspace of the package in `workspaceFolder`, as paths from `root`. npm and pnpm accept a
-member outside `workspaceFolder`, so only a member outside the repository is refused. The refusal names the package
-folder and its workspace file.
+member outside `workspaceFolder`, so only a member outside the repository is refused. A glob that leaves the
+repository is refused with the glob named as a path from `root`. A package folder that resolves outside the repository,
+such as through a link, is refused with the folder and its workspace file named.
 */
 export function listWorkspaceMembers(root: string, workspaceFolder = ''): string[] {
-    const workspace = listWorkspacePackages(join(root, workspaceFolder));
+    const workspace = listWorkspacePackages(join(root, workspaceFolder), workspaceFolder);
     if (workspace === undefined) return [];
     const entries = workspace.packages.filter((found) => found !== '' && found !== '.');
     for (const found of entries)

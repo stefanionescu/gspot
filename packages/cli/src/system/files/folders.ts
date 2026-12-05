@@ -16,7 +16,7 @@ function hasSymlinkPrefix(folder: string, pattern: string): boolean {
     );
 }
 
-function assertInsideFolder(pattern: string): void {
+export function assertInsideFolder(pattern: string): void {
     const bare = stripGlobExclusion(pattern);
     if (bare.startsWith('/') || DRIVE_LETTER.test(bare) || PARENT_SEGMENT.test(bare))
         throw new GspotError('filesystem', `A path pattern cannot leave its folder: ${pattern}`);
