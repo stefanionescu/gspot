@@ -37,20 +37,14 @@ test('lint commands: a script names its line, and a hook or CI step that runs th
     ]);
 });
 
-test('lint commands: a lefthook.jsonc and a .config/mise.toml that run ESLint count', async () => {
-    await using sandbox = await createGitSandbox(ESLINT_CONFIG_RUNS.files);
-    const rows = await listRows(sandbox.path);
-    expect(rows.map(({ file, line, source, tool }) => [file, line, source, tool])).toStrictEqual(
-        ESLINT_CONFIG_RUNS.rows,
-    );
-});
-
-test('lint commands: a Jenkinsfile step counts, and a commented step or command does not', async () => {
-    await using sandbox = await createGitSandbox(ESLINT_SCRIPT_RUNS.files);
-    const rows = await listRows(sandbox.path);
-    expect(rows.map(({ file, line, source, tool }) => [file, line, source, tool])).toStrictEqual(
-        ESLINT_SCRIPT_RUNS.rows,
-    );
+test.each([
+    { name: 'a lefthook.jsonc and a .config/mise.toml that run ESLint count', ...ESLINT_CONFIG_RUNS },
+    { name: 'a Jenkinsfile step counts, and a commented step or command does not', ...ESLINT_SCRIPT_RUNS },
+    { name: 'a pre-commit hook in a one-line JSON file names line 1', ...JSON_PRE_COMMIT_RUNS },
+])('lint commands: $name', async ({ files, rows }) => {
+    await using sandbox = await createGitSandbox(files);
+    const commands = await listRows(sandbox.path);
+    expect(commands.map(({ file, line, source, tool }) => [file, line, source, tool])).toStrictEqual(rows);
 });
 
 test('lint commands: a lint-staged entry counts, and so does the hook line that starts lint-staged', async () => {
@@ -119,14 +113,6 @@ repos:
         [10, 'npx prettier --write', 'prettier'],
         [12, 'npm run lint:files', 'eslint'],
     ]);
-});
-
-test('lint commands: a pre-commit hook in a one-line JSON file names line 1', async () => {
-    await using sandbox = await createGitSandbox(JSON_PRE_COMMIT_RUNS.files);
-    const rows = await listRows(sandbox.path);
-    expect(rows.map(({ file, line, source, tool }) => [file, line, source, tool])).toStrictEqual(
-        JSON_PRE_COMMIT_RUNS.rows,
-    );
 });
 
 test('lint commands: a hook id or a pygrep pattern that only names a tool gives no row', async () => {
