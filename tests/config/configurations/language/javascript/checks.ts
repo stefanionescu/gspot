@@ -69,6 +69,13 @@ const ARGUMENT_TYPE_FINDING = {
     rule: 'TS2345',
 } as const;
 export const AUTHORED_CACHE = 'Preserve this cache.\n';
+export const DECLARATION_LIBRARY_SAMPLE = {
+    files: {
+        'tsconfig.json': '{"compilerOptions":{"allowJs":true,"declaration":true,"emitDeclarationOnly":true}}\n',
+        'source.js': '/** @type {string} */\nexport const name = 42;\n',
+    },
+    findings: [{ file: 'source.js', line: 2, column: 14, rule: 'TS2322' }],
+} as const;
 export const EXCLUSION_LIBRARY_SAMPLE = {
     tables: `[[ignore]]
 paths = ["lib/**", "!lib/keep.js"]

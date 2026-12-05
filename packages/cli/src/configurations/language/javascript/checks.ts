@@ -74,6 +74,8 @@ async function checkJavascriptTsc(session: CheckSession, planned: PlannedCheck):
                 ...generated.raw.compilerOptions,
                 ...(generated.options.typeRoots === undefined && { typeRoots: project.options.typeRoots }),
                 ...(types !== undefined && { types }),
+                // tsc refuses emitDeclarationOnly beside the --noEmit flag that the check passes.
+                ...(generated.options.emitDeclarationOnly === true && { emitDeclarationOnly: false }),
             },
             files: [
                 ...project.fileNames.map((path) => {

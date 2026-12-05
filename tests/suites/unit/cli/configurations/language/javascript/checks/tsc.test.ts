@@ -25,6 +25,7 @@ import {
     IMPORTED_AMBIENT_FILES,
     EXCLUSION_LIBRARY_SAMPLE,
     JAVASCRIPT_PROJECT_FILES,
+    DECLARATION_LIBRARY_SAMPLE,
 } from '#tests/config/configurations/language/javascript/checks.ts';
 
 async function listTscResults(root: string): Promise<readonly CheckResult[]> {
@@ -167,6 +168,16 @@ test("javascript/tsc reads each scope's own jsconfig options, and a broken one f
         { scope: 'sibling', status: 'passed' },
     ]);
     expect(invalid.find(({ scope }) => scope === 'app')?.note).toContain('app/jsconfig.json');
+});
+
+test('javascript/tsc checks a library whose tsconfig emits only declarations', async () => {
+    const { files, findings } = DECLARATION_LIBRARY_SAMPLE;
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['javascript']), ...files });
+    await linkTypescript(join(sandbox.path, 'node_modules'));
+    await applyGeneratedFiles(sandbox.path);
+    expect(await runSandboxCheck(sandbox.path, 'javascript/tsc')).toStrictEqual(
+        findings.map((finding) => matchFields(finding)),
+    );
 });
 
 test('javascript/tsc stops with an error when its generated jsconfig is missing', async () => {
