@@ -159,10 +159,10 @@ export function replacePlaceholders(
     argument: string,
     substitutions: Substitutions,
 ): string {
-    const readers = buildPlaceholderValues(session, planned, substitutions);
+    const values = buildPlaceholderValues(session, planned, substitutions);
     return argument.replaceAll(
         COMMAND_PLACEHOLDER,
-        (placeholder, name: string, value: string = '') => readers[name]?.(value) ?? placeholder,
+        (placeholder, name: string, value: string = '') => values[name]?.(value) ?? placeholder,
     );
 }
 

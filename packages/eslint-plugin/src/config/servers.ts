@@ -58,9 +58,9 @@ export const COOKIE_SECURITY_FLAGS = ['secure', 'httpOnly'] as const;
 export const COOKIE_SET_OPTIONS_POSITION = 2;
 
 // no-powered-by-header rule
+export const POWERED_BY_ARGUMENT_COUNT = 2;
 export const POWERED_BY_HEADER = 'x-powered-by';
 export const POWERED_BY_MIDDLEWARE = new Set(['helmet', 'helmet.default', 'helmet.hidePoweredBy', 'hide-powered-by']);
-export const POWERED_BY_SET_ARGUMENTS = 2;
 
 // no-production-debug rule
 export const DEBUG_MIDDLEWARE = 'errorhandler';

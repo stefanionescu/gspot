@@ -8,7 +8,9 @@ function addLimitLanguages<Fields extends Record<string, z.ZodType>>(fields: Fie
     for (const [field, schema] of Object.entries(fields)) {
         const languages = [
             ...new Set(
-                LIMIT_CHECKS.filter((reader) => reader.limits.includes(field)).flatMap((reader) => reader.languages),
+                LIMIT_CHECKS.filter((limitCheck) => limitCheck.limits.includes(field)).flatMap(
+                    (limitCheck) => limitCheck.languages,
+                ),
             ),
         ];
         if (languages.length > 0) z.globalRegistry.add(schema, { ...schema.meta(), languages });
@@ -114,9 +116,11 @@ export const limitFields = addLimitLanguages({
 
 const languageLimitFieldsSchema = z.strictObject(limitFields).partial();
 const languageLimits = Object.fromEntries(
-    [...new Set(LIMIT_CHECKS.flatMap((reader) => reader.languages))].map((language) => {
+    [...new Set(LIMIT_CHECKS.flatMap((limitCheck) => limitCheck.languages))].map((language) => {
         const fields = new Set(
-            LIMIT_CHECKS.filter((reader) => reader.languages.includes(language)).flatMap((reader) => reader.limits),
+            LIMIT_CHECKS.filter((limitCheck) => limitCheck.languages.includes(language)).flatMap(
+                (limitCheck) => limitCheck.limits,
+            ),
         );
         return [
             language,

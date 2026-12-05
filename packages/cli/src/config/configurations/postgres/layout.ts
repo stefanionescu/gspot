@@ -149,9 +149,9 @@ export const LIST_PARENTHESES: Readonly<Record<string, 'all' | 'first'>> = {
 export const BRACKET_SPACING = /[()[\]]|\s+/gu;
 // Square brackets, such as those of an ARRAY, nest like parentheses.
 export const CLOSING_BRACKETS: ReadonlySet<string> = new Set([')', ']']);
-export const OPENING_BRACKETS: ReadonlySet<string> = new Set(['(', '[']);
 // A character that masks a token, such as a string, so that the white space and the brackets in it do not count.
 export const MASK_FILLER = '_';
+export const OPENING_BRACKETS: ReadonlySet<string> = new Set(['(', '[']);
 
 // statement runs
 // Two statements of a run have only their semicolon and a line break between them.

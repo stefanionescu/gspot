@@ -45,7 +45,7 @@ import {
     GIT_ATTRIBUTE_SOURCE_VARIABLE,
 } from '#cli/config/configurations/secrets.ts';
 
-const ENVIRONMENT_READS_KEY = Symbol('environment reads');
+const ENVIRONMENT_REFERENCES_KEY = Symbol('environment references');
 
 async function readEnvironmentReferences(
     session: Session,
@@ -72,12 +72,12 @@ Parses the environment sources of the scope once in a run, for the two checks th
 function listFileEnvironmentReferences(
     session: Session,
     planned: PlannedCheck,
-): Promise<Array<{ path: string; reads: EnvironmentReference[] }>> {
-    return remember(session.cache, ENVIRONMENT_READS_KEY, planned.scope.path, async () => {
+): Promise<Array<{ path: string; references: EnvironmentReference[] }>> {
+    return remember(session.cache, ENVIRONMENT_REFERENCES_KEY, planned.scope.path, async () => {
         const { environment_functions: environmentFunctions } = getTable(planned.scope.settings, 'secrets');
-        const files: Array<{ path: string; reads: EnvironmentReference[] }> = [];
+        const files: Array<{ path: string; references: EnvironmentReference[] }> = [];
         for (const { path } of listEnvironmentSources(planned))
-            files.push({ path, reads: await readEnvironmentReferences(session, path, environmentFunctions) });
+            files.push({ path, references: await readEnvironmentReferences(session, path, environmentFunctions) });
         return files;
     });
 }
@@ -198,13 +198,13 @@ async function checkEnvironmentExamples(session: Session, planned: PlannedCheck)
         }),
     );
     const files = await listFileEnvironmentReferences(session, planned);
-    return files.flatMap(({ path, reads }) => listMissingKeyFindings(path, reads, exampleKeys));
+    return files.flatMap(({ path, references }) => listMissingKeyFindings(path, references, exampleKeys));
 }
 
 async function checkEnvironmentDefaults(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const files = await listFileEnvironmentReferences(session, planned);
-    return files.flatMap(({ path, reads }) =>
-        reads
+    return files.flatMap(({ path, references }) =>
+        references
             .filter(({ key = '', hasDefault }) => hasDefault === true && SECRET_KEY_NAME.test(key))
             .map(({ key, line, column }) => ({
                 file: path,

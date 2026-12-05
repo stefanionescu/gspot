@@ -263,7 +263,7 @@ export function listUnreadFiles(
 
 /**
 Select the files and deleted trigger paths of a planned check. A check that runs once or per scope plans every file of
-its scope, apart from a check whose command takes `{files}`: that tool reads only the files that the check covers.
+its scope, apart from a check whose command takes `{files}`: that tool reads only the files that the check selects.
 */
 export function selectCheckFiles(
     context: ScopePlanContext,
@@ -296,7 +296,7 @@ export function listCheckFiles(planned: Pick<PlannedCheck, 'scope' | 'files'>, c
 }
 
 /**
-Tell whether a check covers one of the given files, before ignores and narrowing, as a run selects them. A check of
+Tell whether a check selects one of the given files, before ignores and narrowing, as a run selects them. A check of
 commit messages or of pushed history reads commits, and a command check from gspot.toml names its own program, so
 these always count.
 */

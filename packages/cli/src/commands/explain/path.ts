@@ -32,7 +32,7 @@ function formatUncheckedKind(file: TrackedFile): string | null {
 
 /**
 Name the gspot unignore command of each ignore that keeps a check from reading the file, with its paths written from
-the current folder. Such an ignore drops the file, and it names no check or a planned check whose files table covers
+the current folder. Such an ignore drops the file, and it names no check or a planned check whose files table selects
 the file. With no such ignore, tell how to mark a generated or copied file.
 */
 function formatRemedy(session: Session, file: TrackedFile, plannedChecks: PlannedCheck[], cwd: string): string {
@@ -58,7 +58,7 @@ function buildPathFacts(session: Session, file: TrackedFile, cwd: string): PathE
         listCheckedFiles(check).some((checkedFile) => checkedFile.path === file.path),
     );
     const running = checks.filter(({ skip }) => skip?.cause !== 'level');
-    const covering = new Set(
+    const selecting = new Set(
         running.flatMap(({ configuration }) => (configuration === undefined ? [] : [configuration.name])),
     );
     const report: PathExplanation = {
@@ -66,7 +66,7 @@ function buildPathFacts(session: Session, file: TrackedFile, cwd: string): PathE
         scope: scope.path,
         fileKind: file.kind,
         tags: file.tags,
-        configurations: scope.configurations.map(({ name }) => name).filter((name) => covering.has(name)),
+        configurations: scope.configurations.map(({ name }) => name).filter((name) => selecting.has(name)),
         checks: checks.map((check) => ({
             check: check.check.id,
             stage: check.check.stage,

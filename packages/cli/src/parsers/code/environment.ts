@@ -189,7 +189,7 @@ function getPropertyKey(property: Node | null): string | undefined {
     return property !== null && JAVASCRIPT_PROPERTY_NODES.has(property.type) ? property.text : undefined;
 }
 
-function listDeclarationReads(node: Node): EnvironmentReference[] {
+function listDeclarationReferences(node: Node): EnvironmentReference[] {
     const pattern = node.childForFieldName('name');
     const value = node.childForFieldName('value')?.text.replaceAll(WHITESPACE_RUN, '');
     if (value === undefined || pattern?.type !== 'object_pattern' || !JAVASCRIPT_ENVIRONMENT_FIELDS.has(value))
@@ -203,11 +203,11 @@ function listDeclarationReads(node: Node): EnvironmentReference[] {
     });
 }
 
-function listTreeReads(syntaxRoot: Node, getters: Set<string>): EnvironmentReference[] {
+function listTreeReferences(syntaxRoot: Node, getters: Set<string>): EnvironmentReference[] {
     return syntaxRoot
         .descendantsOfType(['variable_declarator', 'call_expression', 'member_expression', 'subscript_expression'])
         .flatMap((node) => {
-            if (node.type === 'variable_declarator') return listDeclarationReads(node);
+            if (node.type === 'variable_declarator') return listDeclarationReferences(node);
             const key = node.type === 'call_expression' ? getCallKey(node, getters) : getMemberKey(node);
             if (key === undefined || !VARIABLE_NAME.test(key)) return [];
             return [
@@ -279,7 +279,10 @@ function listPythonEnvironmentReferences(
         });
 }
 
-const ENVIRONMENT_READS: Record<ParsedLanguage, (syntaxRoot: Node, names: ReaderNames) => EnvironmentReference[]> = {
+const ENVIRONMENT_REFERENCE_LISTERS: Record<
+    ParsedLanguage,
+    (syntaxRoot: Node, names: ReaderNames) => EnvironmentReference[]
+> = {
     python: (syntaxRoot, { environmentFunctions }) => listPythonEnvironmentReferences(syntaxRoot, environmentFunctions),
     bash: (syntaxRoot, { readerVariables }) => listBashEnvironmentReferences(syntaxRoot, readerVariables),
     swift: listSwiftEnvironmentReferences,
@@ -292,22 +295,22 @@ export async function listJavascriptEnvironmentReferences(
     cache?: ParseCache,
 ): Promise<EnvironmentReference[]> {
     const getters = new Set([...JAVASCRIPT_ENVIRONMENT_GETTERS, ...environmentFunctions]);
-    const reads: EnvironmentReference[] = [];
+    const references: EnvironmentReference[] = [];
     const sources = await listJavascriptSources(path, text);
     for (const { grammar, source } of sources) {
         using tree = await parseSource(grammar, source, cache);
-        reads.push(...listTreeReads(tree.rootNode, getters));
+        references.push(...listTreeReferences(tree.rootNode, getters));
     }
-    return reads;
+    return references;
 }
 
 /**
-List the environment reads of one parsed Python, Bash, or Swift source.
+List the environment references of one parsed Python, Bash, or Swift source.
 */
 export function listEnvironmentReferences(
     language: ParsedLanguage,
     syntaxRoot: Node,
     names: ReaderNames,
 ): EnvironmentReference[] {
-    return ENVIRONMENT_READS[language](syntaxRoot, names);
+    return ENVIRONMENT_REFERENCE_LISTERS[language](syntaxRoot, names);
 }

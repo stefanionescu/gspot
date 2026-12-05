@@ -86,7 +86,7 @@ export function buildFileMatcher(table: Configuration['files']): (file: Pick<Tra
 }
 
 /**
-Build a test of whether a files table covers a file of the scope, by its kind and by its path and tags.
+Build a test of whether a files table selects a file of the scope, by its kind and by its path and tags.
 */
 export function buildSelectedFileMatcher(
     table: Configuration['files'],

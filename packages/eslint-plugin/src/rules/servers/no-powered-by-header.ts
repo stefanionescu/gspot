@@ -7,7 +7,7 @@ import {
     POWERED_BY_HEADER,
     POWERED_BY_FACTORIES,
     POWERED_BY_MIDDLEWARE,
-    POWERED_BY_SET_ARGUMENTS,
+    POWERED_BY_ARGUMENT_COUNT,
 } from '../../config/servers.ts';
 
 function hasHeaderProtection(node: TSESTree.CallExpressionArgument, source: TSESLint.SourceCode): boolean {
@@ -25,7 +25,7 @@ function isHeaderDisabled(call: TSESTree.CallExpression, method: string | null, 
     if (String(header).toLowerCase() !== POWERED_BY_HEADER) return false;
     return (
         (method === 'disable' && call.arguments.length === 1) ||
-        (method === 'set' && call.arguments.length === POWERED_BY_SET_ARGUMENTS && enabled === false)
+        (method === 'set' && call.arguments.length === POWERED_BY_ARGUMENT_COUNT && enabled === false)
     );
 }
 
