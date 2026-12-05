@@ -1,0 +1,75 @@
+import type ts from 'typescript';
+import { join, posix } from 'node:path';
+import { setKey } from '#cli/settings/toml/edit.ts';
+import type { RunCache } from '#cli/types/system.ts';
+import { readText } from '#cli/system/files/reads.ts';
+import type { Repository } from '#cli/types/repository.ts';
+import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
+import { findTsconfig } from '#cli/parsers/projects/tsconfig.ts';
+import { isInScope, joinScope } from '#cli/repository/scopes.ts';
+import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
+import { requireTypescript } from '#cli/system/package/typescript.ts';
+import type { DetectedTableBuilder } from '#cli/types/configurations/shared.ts';
+import { listProjectDependencyNames } from '#cli/repository/projects/dependencies.ts';
+import type { TomlTable, DetectedScopes, ScopeConfigurations, ImportExtensionStyle } from '#cli/types/settings.ts';
+
+import {
+    BUNDLER_PACKAGES,
+    TS_SUFFIX_IMPORT,
+    IMPORT_EXTENSION_SETTING,
+    JAVASCRIPT_CONFIGURATION,
+} from '#cli/config/settings/detected.ts';
+
+function detectCompilerStyle(options: ts.CompilerOptions): ImportExtensionStyle | undefined {
+    const { ModuleKind, ModuleResolutionKind } = requireTypescript();
+    if (options.allowImportingTsExtensions === true || options.rewriteRelativeImportExtensions === true) return 'ts';
+    if (options.module === ModuleKind.NodeNext || options.moduleResolution === ModuleResolutionKind.NodeNext)
+        return 'js';
+    return options.moduleResolution === ModuleResolutionKind.Bundler ? 'extensionless' : undefined;
+}
+
+function detectImportExtension(
+    repository: Repository,
+    scopePath: string,
+    cache: RunCache,
+): ImportExtensionStyle | undefined {
+    const path = join(repository.root, joinScope(scopePath, TSCONFIG_FILE));
+    const options = findTsconfig(repository.root, path, cache)?.options;
+    const compilerStyle = options === undefined ? undefined : detectCompilerStyle(options);
+    if (compilerStyle !== undefined) return compilerStyle;
+    return listProjectDependencyNames(repository.dependencyFiles, scopePath).some((name) => BUNDLER_PACKAGES.has(name))
+        ? 'extensionless'
+        : undefined;
+}
+
+function hasTsImports(repository: Repository, scopePath: string, cache: RunCache): boolean {
+    const extensions = listTaggedExtensions('typescript');
+    return repository.files.some(
+        (file) =>
+            file.kind === 'source' &&
+            isInScope(file.path, scopePath) &&
+            extensions.includes(posix.extname(file.path)) &&
+            TS_SUFFIX_IMPORT.test(readText(cache, file.path)),
+    );
+}
+
+function buildImportExtensionTable(
+    selection: ScopeConfigurations,
+    { repository }: DetectedScopes,
+    cache: RunCache,
+): TomlTable {
+    const style = detectImportExtension(repository, selection.scopePath, cache);
+    if (style === undefined) return {};
+    const hasFrameworkStyle = selection.configurations.some((configuration) =>
+        Object.hasOwn(configuration.defaults, IMPORT_EXTENSION_SETTING),
+    );
+    const isSuffixRequired = style === 'js' || (style === 'ts' && hasTsImports(repository, selection.scopePath, cache));
+    if (hasFrameworkStyle && !isSuffixRequired) return {};
+    const table: TomlTable = {};
+    setKey(table, IMPORT_EXTENSION_SETTING, style);
+    return table;
+}
+
+export const JAVASCRIPT_TABLE_BUILDERS: Readonly<Record<string, DetectedTableBuilder>> = {
+    [JAVASCRIPT_CONFIGURATION]: buildImportExtensionTable,
+};

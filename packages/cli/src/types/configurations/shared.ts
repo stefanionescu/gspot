@@ -1,10 +1,10 @@
-import type { Level, Scope } from '#cli/types/settings.ts';
 import type { RunCache, TextRange } from '#cli/types/system.ts';
 import type { Session, GeneratedFile } from '#cli/types/tools.ts';
 import type { Substitutions } from '#cli/types/engine/tool-runs.ts';
 import type { Check, Config, Configuration } from '#cli/types/manifests.ts';
 import type { IGNORE_SECTION_TITLES } from '#cli/config/configurations/shared.ts';
 import type { SqlStatement, SqlNodeFields, ParsedTsconfig } from '#cli/types/parsers.ts';
+import type { Level, Scope, TomlTable, DetectedScopes, ScopeConfigurations } from '#cli/types/settings.ts';
 
 export type ConfigOwner = { session: Session; scope: Scope; configuration: Configuration };
 
@@ -42,6 +42,12 @@ export type RuleOptionsRun = {
 };
 
 export type ConfigBuilder = (planned: PlannedConfig) => string | ConfigOutput;
+
+export type DetectedTableBuilder = (
+    selection: ScopeConfigurations,
+    detected: DetectedScopes,
+    cache: RunCache,
+) => TomlTable;
 
 export type IgnoreSection = { key: keyof typeof IGNORE_SECTION_TITLES | 'settings'; title: string; patterns: string[] };
 

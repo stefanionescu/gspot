@@ -5,7 +5,7 @@ import { SCOPE_OPTION } from '#cli/config/commands/help.ts';
 import { isTable, getRequired } from '#cli/system/tables.ts';
 import { formatNameState } from '#cli/system/text/messages.ts';
 import { selectConfigurations } from '#cli/manifests/select.ts';
-import { buildDetectedTables } from '#cli/settings/detected.ts';
+import { buildDetectedTables } from '#cli/configurations/detected.ts';
 import { REMOVED_CONFIGURATIONS } from '#cli/config/settings/validation.ts';
 import type { ScopeFlags, CommandDefinition, ConfigurationsOptions } from '#cli/types/commands.ts';
 

@@ -1,6 +1,10 @@
 import { stringify as stringifyYaml } from 'yaml';
+import { listOwnFiles } from '#cli/repository/scopes.ts';
+import { buildFilenameMatcher } from '#cli/system/patterns.ts';
 import { listDisabledRules } from '#cli/configurations/rule-options.ts';
-import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
+import { OPENAPI_CONFIGURATION } from '#cli/config/settings/detected.ts';
+import type { TomlTable, DetectedScopes, ScopeConfigurations } from '#cli/types/settings.ts';
+import type { ConfigBuilder, PlannedConfig, DetectedTableBuilder } from '#cli/types/configurations/shared.ts';
 
 import {
     OWASP_RULESET,
@@ -20,6 +24,20 @@ function buildSpectralFile(planned: PlannedConfig): string {
     });
 }
 
+function buildOpenApiTable(selection: ScopeConfigurations, { repository, scopes }: DetectedScopes): TomlTable {
+    const openapi = selection.configurations.find((configuration) => configuration.name === OPENAPI_CONFIGURATION);
+    if (openapi === undefined) return {};
+    const isDocument = buildFilenameMatcher(openapi.detect.filenames);
+    const document = listOwnFiles(repository.files, scopes, selection.scopePath).find((file) =>
+        isDocument(file.path),
+    )?.path;
+    return document === undefined ? {} : { openapi: { document } };
+}
+
 export const OPENAPI_CONFIG_BUILDERS: Readonly<Record<string, ConfigBuilder>> = {
     'openapi/spectral.yml': buildSpectralFile,
+};
+
+export const OPENAPI_TABLE_BUILDERS: Readonly<Record<string, DetectedTableBuilder>> = {
+    [OPENAPI_CONFIGURATION]: buildOpenApiTable,
 };

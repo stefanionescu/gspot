@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
+import { planSandboxInit } from '#tests/setup/cli/commands.ts';
 import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { createSandbox } from '#tests/setup/sandboxes/create.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -137,4 +138,13 @@ test('an empty messages folder reports the base locale file', async () => {
     expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([
         { file: 'messages/en.json', rule: 'base-locale' },
     ]);
+});
+
+test('init finds the next-intl messages folder', async () => {
+    await using sandbox = await createGitSandbox({
+        'package.json': '{"private":true,"dependencies":{"next-intl":"4.0.0"}}',
+        'messages/en.json': '{"title":"Shop"}\n',
+    });
+    const { settings } = await planSandboxInit(sandbox.path);
+    expect(settings).toMatchObject({ translations: { messages_folder: 'messages' } });
 });

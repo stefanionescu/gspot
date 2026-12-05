@@ -4,7 +4,6 @@ import type { CheckCode } from '#cli/types/engine/run.ts';
 import { TSC_CHECKS } from '#cli/configurations/tsc/check.ts';
 import { SQL_CHECKS } from '#cli/configurations/language/sql/checks.ts';
 import { JEST_CHECKS } from '#cli/configurations/testing/jest/checks.ts';
-import type { ConfigBuilder } from '#cli/types/configurations/shared.ts';
 import { HTML_CHECKS } from '#cli/configurations/language/html/checks.ts';
 import { YAML_CHECKS } from '#cli/configurations/language/yaml/checks.ts';
 import { EXPO_CHECKS } from '#cli/configurations/framework/expo/checks.ts';
@@ -35,6 +34,7 @@ import { SITE_CONFIG_BUILDERS } from '#cli/configurations/framework/site/generat
 import { PROSE_CONFIG_BUILDERS } from '#cli/configurations/general/prose/generate.ts';
 import { ANSIBLE_CHECKS } from '#cli/configurations/infrastructure/ansible/checks.ts';
 import { JAVASCRIPT_CHECKS } from '#cli/configurations/language/javascript/checks.ts';
+import { SWIFT_TABLE_BUILDERS } from '#cli/configurations/language/swift/generate.ts';
 import { TYPESCRIPT_CHECKS } from '#cli/configurations/language/typescript/checks.ts';
 import { CLOUDFLARE_CHECKS } from '#cli/configurations/platform/cloudflare/checks.ts';
 import { SITE_BUILD_CHECKS } from '#cli/configurations/framework/site/checks/build.ts';
@@ -66,13 +66,16 @@ import { SWIFT_SECURITY_CHECKS } from '#cli/configurations/language/swift/checks
 import { STRUCTURE_JSCPD_CHECKS } from '#cli/configurations/general/structure/checks/jscpd.ts';
 import { DOCKER_CONFIG_BUILDERS } from '#cli/configurations/infrastructure/docker/generate.ts';
 import { JSCONFIG_CONFIG_BUILDERS } from '#cli/configurations/language/javascript/jsconfig.ts';
+import type { ConfigBuilder, DetectedTableBuilder } from '#cli/types/configurations/shared.ts';
 import { BASH_SHELLCHECK_CHECKS } from '#cli/configurations/language/bash/checks/shellcheck.ts';
+import { JAVASCRIPT_TABLE_BUILDERS } from '#cli/configurations/language/javascript/generate.ts';
 import { SWIFT_PERIPHERY_CHECKS } from '#cli/configurations/language/swift/checks/periphery.ts';
 import { SWIFTFORMAT_CONFIG_BUILDERS } from '#cli/configurations/language/swift/swiftformat.ts';
+import { CLOUDFLARE_TABLE_BUILDERS } from '#cli/configurations/platform/cloudflare/generate.ts';
 import { GSPOT_WEAKENINGS_CHECKS } from '#cli/configurations/general/gspot/checks/weakenings.ts';
 import { ANSIBLE_CONFIG_BUILDERS } from '#cli/configurations/infrastructure/ansible/generate.ts';
-import { OPENAPI_CONFIG_BUILDERS } from '#cli/configurations/infrastructure/openapi/generate.ts';
 import { PYTHON_PYDOCLINT_CHECKS } from '#cli/configurations/language/python/checks/pydoclint.ts';
+import { TRANSLATIONS_TABLE_BUILDERS } from '#cli/configurations/library/translations/generate.ts';
 import { DOCKER_COMPOSE_CHECKS } from '#cli/configurations/infrastructure/docker/checks/compose.ts';
 import { GITHUB_ACTIONS_CHECKS } from '#cli/configurations/infrastructure/github-actions/checks.ts';
 import { ESLINT_CONFIG_BUILDERS } from '#cli/configurations/language/javascript/eslint/generate.ts';
@@ -137,6 +140,11 @@ import { POSTGRES_COMMENT_LAYOUT_CHECKS } from '#cli/configurations/database/pos
 import { STRUCTURE_TRIVIAL_FUNCTIONS_CHECKS } from '#cli/configurations/general/structure/checks/trivial-functions.ts';
 import { DEFINER_SEARCH_PATH_CHECKS } from '#cli/configurations/database/postgres/checks/functions/definer-search-path.ts';
 import { POSTGRES_STATEMENT_LAYOUT_CHECKS } from '#cli/configurations/database/postgres/checks/layout/statement-layout.ts';
+
+import {
+    OPENAPI_TABLE_BUILDERS,
+    OPENAPI_CONFIG_BUILDERS,
+} from '#cli/configurations/infrastructure/openapi/generate.ts';
 
 export const CHECK_CODE = joinTables<CheckCode>([
     AGENTS_CHECKS,
@@ -276,6 +284,15 @@ export const CONFIG_BUILDERS = joinTables<ConfigBuilder>([
     SWIFTFORMAT_CONFIG_BUILDERS,
     SWIFTLINT_CONFIG_BUILDERS,
     TOML_CONFIG_BUILDERS,
+]);
+
+// Init writes the detected tables of a scope in this order.
+export const DETECTED_TABLE_BUILDERS = joinTables<DetectedTableBuilder>([
+    SWIFT_TABLE_BUILDERS,
+    OPENAPI_TABLE_BUILDERS,
+    CLOUDFLARE_TABLE_BUILDERS,
+    TRANSLATIONS_TABLE_BUILDERS,
+    JAVASCRIPT_TABLE_BUILDERS,
 ]);
 
 export function selectCheckCode(check: Check): CheckCode | undefined {

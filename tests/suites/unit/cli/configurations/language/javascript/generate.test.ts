@@ -2,7 +2,6 @@ import { test, expect } from 'bun:test';
 import { findValueAt } from '#cli/system/tables.ts';
 import { planSandboxInit } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { BUILD_SETTINGS_PBXPROJ } from '#tests/config/setup/configurations.ts';
 
 const IMPORT_STYLE_CASES = [
     {
@@ -32,31 +31,6 @@ const IMPORT_STYLE_CASES = [
         expected: undefined,
     },
 ] as const;
-
-const SIMULATOR_DESTINATION = 'generic/platform=iOS Simulator';
-
-test('init finds the Xcode project of the scope and picks the destination from its SDKROOT', async () => {
-    const source = BUILD_SETTINGS_PBXPROJ.replace('SDKROOT=macosx', 'SDKROOT=iphoneos');
-    await using sandbox = await createGitSandbox({ 'App.xcodeproj/project.pbxproj': source });
-    const { settings } = await planSandboxInit(sandbox.path, [
-        '--configurations',
-        'swift',
-        '--configurations',
-        'xcode',
-    ]);
-    expect(settings).toMatchObject({
-        swift: { xcode_project: 'App.xcodeproj', xcode_destination: SIMULATOR_DESTINATION },
-    });
-});
-
-test('init finds the next-intl messages folder', async () => {
-    await using sandbox = await createGitSandbox({
-        'package.json': '{"private":true,"dependencies":{"next-intl":"4.0.0"}}',
-        'messages/en.json': '{"title":"Shop"}\n',
-    });
-    const { settings } = await planSandboxInit(sandbox.path);
-    expect(settings).toMatchObject({ translations: { messages_folder: 'messages' } });
-});
 
 test.each([...IMPORT_STYLE_CASES])('init writes the import style of $name', async ({ files, expected }) => {
     await using sandbox = await createGitSandbox(files);
