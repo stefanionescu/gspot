@@ -1,10 +1,9 @@
 import { createRule } from '../../rule.ts';
 import { listChildren } from '../../language/syntax.ts';
 import type { FileContext } from '../../types/plugin.ts';
-import { listImportedModules } from '../../language/modules.ts';
 import type { TestCall, SimilarTest } from '../../types/testing.ts';
-import { getTestCall, selectFramework, isFrameworkModule } from '../../libraries/testing.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
+import { getTestCall, selectFramework, isFrameworkModule, isFrameworkImported } from '../../libraries/testing.ts';
 
 import {
     TEST_FRAMEWORKS,
@@ -102,16 +101,13 @@ Check whether a global test call of the file can come from a framework of this r
 its tests as globals, and imports no other framework that does.
 */
 function hasRuleGlobals(context: FileContext): boolean {
-    const imported = listImportedModules(context.sourceCode);
     const frameworks: readonly string[] = SIMILAR_TEST_FRAMEWORKS;
     const globals = TEST_FRAMEWORKS.filter((entry) => entry.globals);
     const served = SIMILAR_TEST_FRAMEWORKS.filter((framework) =>
         globals.some((entry) => entry.framework === framework),
     );
-    const isOtherImported = globals.some(
-        ({ framework, modules }) => !frameworks.includes(framework) && modules.some((module) => imported.has(module)),
-    );
-    return !isOtherImported && selectFramework(context, served) !== undefined;
+    const others = globals.map(({ framework }) => framework).filter((framework) => !frameworks.includes(framework));
+    return !isFrameworkImported(context, others) && selectFramework(context, served) !== undefined;
 }
 
 function getSimilarCall(

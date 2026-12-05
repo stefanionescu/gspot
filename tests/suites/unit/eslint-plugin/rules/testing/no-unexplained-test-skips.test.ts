@@ -63,6 +63,13 @@ buildRuleTester({ root }).run('no-unexplained-test-skips', noUnexplainedTestSkip
             errors: [{ messageId: 'skipped' }],
         },
         {
+            code: `import { test } from "@playwright/test";
+import { jest } from "@jest/globals";
+test.describe.skip("s", run);`,
+            filename: join(root, 'jestPlaywright/c.test.ts'),
+            errors: [{ messageId: 'skipped', line: 3 }],
+        },
+        {
             code: 'test("adds", (t) => { t.skip(); });',
             filename: join(root, 'node/a.test.ts'),
             errors: [{ messageId: 'skipped', column: 23 }],

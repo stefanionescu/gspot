@@ -108,10 +108,13 @@ export const TEST_FRAMEWORKS = [
     { framework: 'nodeTest', modules: ['node:test'], dependencies: [], globals: false },
     { framework: 'bun', modules: ['bun:test'], dependencies: [], globals: false },
     { framework: 'uvu', modules: ['uvu', 'uvu/assert'], dependencies: ['uvu'], globals: false },
+    { framework: 'chai', modules: ['chai'], dependencies: ['chai'], globals: false },
+    // A register module adds the `expect`, `assert`, or `should` of chai as a global, which require-test-assertions
+    // does not count as an assertion, so the module is no evidence that a file asserts.
     {
-        framework: 'chai',
-        modules: ['chai', 'chai/register-assert', 'chai/register-expect', 'chai/register-should'],
-        dependencies: ['chai'],
+        framework: 'chaiRegister',
+        modules: ['chai/register-assert', 'chai/register-expect', 'chai/register-should'],
+        dependencies: [],
         globals: false,
     },
     { framework: 'sinon', modules: ['sinon'], dependencies: ['sinon'], globals: false },
@@ -221,7 +224,8 @@ export const SKIPPED_TEST_CALLS = {
     mocha: MOCHA_SKIPPED_CALLS,
     playwright: { skipped: [], disabled: [] },
 } as const;
-export const SKIP_FRAMEWORKS = ['cypress', 'jasmine', 'jest', 'mocha', 'nodeTest', 'playwright', 'vitest'] as const;
+// A file that imports more than one of these frameworks uses the first in this order.
+export const SKIP_FRAMEWORKS = ['playwright', 'nodeTest', 'vitest', 'jest', 'mocha', 'jasmine', 'cypress'] as const;
 
 // prefer-test-table rule
 export const CONCRETE_TEST_MODIFIERS = new Set([

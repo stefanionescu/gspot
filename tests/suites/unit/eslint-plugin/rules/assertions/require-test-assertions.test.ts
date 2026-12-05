@@ -54,6 +54,10 @@ buildRuleTester({ root }).run('require-test-assertions', requireTestAssertions, 
             filename: join(root, 'vitest/sum.test.ts'),
         },
         { code: 'it("adds", () => { expect(x).to.equal(3); });', filename: join(root, 'mocha/a.test.ts') },
+        {
+            code: 'import "chai/register-expect";\nit("adds", () => { expect(add(1, 2)).to.equal(3); });',
+            filename: join(root, 'mocha/b.test.ts'),
+        },
     ],
     invalid: [
         {

@@ -331,4 +331,4 @@ reason = "As checked on 2026-12-03, only minimatch 11.0.8 fixes minimatch.escape
 [[ignore]]
 check = "gspot/weakenings"
 rule = "import-rule"
-reason = "The owner allowed plugin types to derive from plugin config, as the CLI's types do (2026-12-05)"
+reason = "The plugin's types import their config values, as the CLI's types do."

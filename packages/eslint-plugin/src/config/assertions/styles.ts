@@ -28,7 +28,7 @@ export const CHAI_COMPARISONS: ReadonlyMap<string | null | undefined, 'deep' | '
     ['eql', 'deep'],
     ['eqls', 'deep'],
 ]);
-export const CHAI_FRAMEWORKS = ['chai', 'cypress'] as const;
+export const CHAI_FRAMEWORKS = ['chai', 'chaiRegister', 'cypress'] as const;
 export const CHAI_PREDICATES: ReadonlyMap<
     string | null,
     'exists' | 'false' | 'null' | 'true' | 'truthy' | 'undefined'

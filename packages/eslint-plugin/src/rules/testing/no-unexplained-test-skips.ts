@@ -5,7 +5,7 @@ import type { TestCall, SkipFramework } from '../../types/testing.ts';
 import { getLiteralValue, getOptionProperties } from '../../language/expressions.ts';
 import { SKIP_FRAMEWORKS, EXPLANATION_LETTER, SKIPPED_TEST_CALLS } from '../../config/testing.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
-import { getTestCall, selectFramework, isFrameworkModule, isPlaywrightSuite } from '../../libraries/testing.ts';
+import { getTestCall, isFrameworkModule, isPlaywrightSuite, selectFrameworkInOrder } from '../../libraries/testing.ts';
 
 function isSkippedCall(call: TSESTree.CallExpression, framework: SkipFramework): boolean {
     const { callee } = call;
@@ -63,7 +63,7 @@ export const noUnexplainedTestSkips = createRule<[], 'skipped'>({
     },
     create(context) {
         const framework =
-            selectFramework(context, SKIP_FRAMEWORKS) ??
+            selectFrameworkInOrder(context, SKIP_FRAMEWORKS) ??
             (readPackageFacts(context).manifests > 0 ? 'nodeTest' : undefined);
         const source = context.sourceCode;
         if (framework === 'nodeTest')

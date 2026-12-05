@@ -188,6 +188,20 @@ export function selectFramework<Framework extends TestFramework>(
 }
 
 /**
+Select the test framework of a file among `frameworks`: the first, in the order of `frameworks`, whose modules the file
+imports or, without one, the framework that `selectFramework` selects.
+*/
+export function selectFrameworkInOrder<Framework extends TestFramework>(
+    context: FileContext,
+    frameworks: readonly Framework[],
+): Framework | undefined {
+    return (
+        frameworks.find((framework) => isFrameworkImported(context, [framework])) ??
+        selectFramework(context, frameworks)
+    );
+}
+
+/**
 Check whether a file imports a module of one of `frameworks`.
 */
 export function isFrameworkImported(context: FileContext, frameworks: readonly TestFramework[]): boolean {
