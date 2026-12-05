@@ -22,16 +22,20 @@ export function readShippedChecks(): ReadonlyMap<string, ConfigurationCheck> {
     return shipped.checks;
 }
 
-export function listCheckIds(checks: ReadonlyArray<Pick<Check, 'id'>>): string[] {
-    const authored = checks.map((check) => check.id);
-    return [...readShippedChecks().keys(), ...authored];
+/**
+List the ids of the checks that gspot ships, then of the command checks of the user's repository.
+
+@param commandChecks undefined when the user's repository has no settings file.
+*/
+export function listCheckIds(commandChecks: Readonly<Record<string, Check>> | undefined): string[] {
+    return [...readShippedChecks().keys(), ...(commandChecks === undefined ? [] : Object.keys(commandChecks))];
 }
 
 export function formatUnknownCheck(checkId: string, checkIds: string[]): string {
     return `There is no check called ${checkId}.${formatSimilarNames(checkId, checkIds)}`;
 }
 
-export function assertCheckExists(checkId: string, commandChecks: ReadonlyArray<Pick<Check, 'id'>>): void {
+export function assertCheckExists(checkId: string, commandChecks: Readonly<Record<string, Check>> | undefined): void {
     const checkIds = listCheckIds(commandChecks);
     if (!checkIds.includes(checkId)) throw new GspotError('arguments', formatUnknownCheck(checkId, checkIds));
 }

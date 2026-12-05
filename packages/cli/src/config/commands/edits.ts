@@ -18,7 +18,6 @@ export const UNCHANGED_SETTINGS_MESSAGE = 'No change: gspot.toml already says th
 
 // ignore
 export const CHECK_PLACEHOLDER = '<check>';
-export const IGNORE_CHECK_MESSAGE = 'Run gspot ignore \'<check>\' --reason "<why>".';
 
 // set values
 export const ENTRY_REASON_MESSAGE =
@@ -37,5 +36,3 @@ export const NO_CHECK_IGNORE_TEXTS = {
     unmatched: 'no ignore without a check matches',
     removed: 'without a check',
 } as const;
-export const RULE_WITHOUT_CHECK_MESSAGE =
-    'An ignore without a check cannot take --rule. Name the check that owns the rule.';

@@ -33,6 +33,25 @@ test('repeated --paths keeps commas literal and leaves the following check posit
     ]);
 });
 
+test('ignore run in a subfolder reads a --paths value that leaves that folder from the folder', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([]),
+        'app/web/page.txt': 'Page.\n',
+        'scripts/a.ts': 'export const value = 1;\n',
+    });
+    const ignored = await runGspot(join(sandbox.path, 'app/web'), [
+        'ignore',
+        'structure/lone-files',
+        '--paths',
+        '../../scripts/a.ts',
+        '--reason',
+        'These samples deliberately contain one file each.',
+    ]);
+    expect(ignored.code, ignored.stdout + ignored.stderr).toBe(0);
+    const saved = parse(await readFile(join(sandbox.path, 'gspot.toml'), 'utf8')) as TomlTable;
+    expect(saved['ignore']).toMatchObject([{ check: 'structure/lone-files', paths: ['scripts/a.ts'] }]);
+});
+
 test.each([
     { folder: '.', written: '!(generated)/**' },
     { folder: 'src', written: 'src/!(generated)/**' },

@@ -114,7 +114,7 @@ function copySchemaExamples(zodSchema: z.core.$ZodType, jsonSchema: z.core.JSONS
     if (definition?.['examples'] !== undefined) Object.assign(jsonSchema, { examples: definition['examples'] });
     if (definition?.value_names === 'configurations')
         jsonSchema.enum = readConfigurations().keys().toArray().toSorted(compareText);
-    if (definition?.value_names === 'checks') jsonSchema.examples = listCheckIds([]);
+    if (definition?.value_names === 'checks') jsonSchema.examples = listCheckIds(undefined);
 }
 
 function normalizeSchemaNode(zodSchema: z.core.$ZodType, jsonSchema: z.core.JSONSchema.BaseSchema): void {

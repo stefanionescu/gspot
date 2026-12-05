@@ -4,11 +4,12 @@ import type { CommandResult } from '#cli/types/system.ts';
 import type { IgnoreRecord } from '#cli/types/settings.ts';
 import { assertCheckExists } from '#cli/manifests/checks.ts';
 import { buildArgumentPaths } from '#cli/settings/values/paths.ts';
+import { NO_CHECK_RULE_MESSAGE } from '#cli/config/settings/file.ts';
 import { formatCount, formatNameList } from '#cli/system/text/messages.ts';
 import { removeIgnores, formatIgnoreCommand } from '#cli/settings/ignores.ts';
+import { CHECK_PLACEHOLDER, NO_CHECK_IGNORE_TEXTS } from '#cli/config/commands/edits.ts';
 import { RULE_OPTION, PATHS_OPTION, CHECK_ARGUMENT } from '#cli/config/commands/help.ts';
 import type { IgnoreFlags, IgnoreTarget, IgnoreOptions, CommandDefinition } from '#cli/types/commands.ts';
-import { CHECK_PLACEHOLDER, NO_CHECK_IGNORE_TEXTS, RULE_WITHOUT_CHECK_MESSAGE } from '#cli/config/commands/edits.ts';
 import { readEditContext, writeSettingsEdit, formatIgnoreSubject, buildUnchangedResult } from '#cli/commands/edits.ts';
 
 function formatIgnoreTarget(options: Pick<IgnoreOptions, 'check' | 'rule' | 'paths'>): IgnoreTarget {
@@ -29,7 +30,7 @@ function listEverywhereNotes(check: string | undefined, everywhere: IgnoreRecord
 async function runUnignoreCommand(options: Omit<IgnoreOptions, 'reason'>): Promise<CommandResult> {
     const context = await readEditContext(options.root);
     const { file, settings } = context;
-    if (options.check !== undefined) assertCheckExists(options.check, Object.values(settings.commandChecks));
+    if (options.check !== undefined) assertCheckExists(options.check, settings.commandChecks);
     const { deleted, changedIgnores, removedPaths, everywhere } = removeIgnores(file.table, {
         ...options,
         paths: buildArgumentPaths(context.root, options.cwd, options.paths),
@@ -67,7 +68,8 @@ export const UNIGNORE_COMMAND: CommandDefinition<
     checksPin: true,
     parse: ({ arguments: commandArguments, flags: { rule, paths }, cwd }) => {
         const [check] = commandArguments;
-        if (check === undefined && rule !== undefined) throw new GspotError('arguments', RULE_WITHOUT_CHECK_MESSAGE);
+        if (check === undefined && rule !== undefined)
+            throw new GspotError('arguments', `--rule: ${NO_CHECK_RULE_MESSAGE}`);
         if (check === undefined && paths === undefined)
             throw new GspotError(
                 'arguments',

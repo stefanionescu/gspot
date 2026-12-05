@@ -13,6 +13,18 @@ test.each([
     expect(failure.message).toContain(named);
 });
 
+test('set refuses a one-word --reason before it reads gspot.toml, and names --reason', async () => {
+    await using sandbox = await createGitSandbox({});
+    const failure = await assertRefusalWithoutWrites(
+        sandbox.path,
+        ['set', 'limits.max_file_lines', '500', '--reason', 'legacy'],
+        'arguments',
+    );
+    expect(failure.message).toBe(
+        'gspot set limits.max_file_lines --reason needs a reason of two or more words that says why: "legacy" is refused.',
+    );
+});
+
 test('an unknown setting suggests the full key, which set takes', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
     const refusal = await assertRefusalWithoutWrites(sandbox.path, ['set', 'format.print_wide', '100'], 'arguments');

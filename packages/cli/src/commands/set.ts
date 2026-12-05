@@ -16,7 +16,7 @@ import { readListedRuleExplanation } from '#cli/engine/rules.ts';
 import { joinSettingPaths } from '#cli/settings/values/paths.ts';
 import { isSettingEmpty } from '#cli/settings/values/written.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
-import { isWeakening } from '#cli/settings/validation/reasons.ts';
+import { isWeakening, validateReason } from '#cli/settings/validation/reasons.ts';
 import type { Setting, TomlTable, InheritedSetting, ParsedSettingValue } from '#cli/types/settings.ts';
 import { writeSettingsEdit, selectSettingToEdit, readSettingsEditContext } from '#cli/commands/edits.ts';
 import { getSettingValue, findSettingDefault, formatSettingSource } from '#cli/settings/values/inherit.ts';
@@ -147,6 +147,8 @@ export const SET_COMMAND: CommandDefinition<[string, string[]], ReasonFlags, Omi
     dashValues: true,
     parse: ({ arguments: commandArguments, flags: { reason, scope: scopePath }, cwd }) => {
         const [key, values] = commandArguments;
+        const invalid = reason === undefined ? undefined : validateReason(`gspot set ${key} --reason`, reason);
+        if (invalid !== undefined) throw new GspotError('arguments', invalid);
         return { cwd, key, values, reason, scopePath };
     },
     run: runSetCommand,

@@ -24,7 +24,7 @@ function listMatchingFiles(session: Session, cwd: string, path: string, files: s
     const selector = buildArgumentPath(session.toolsRoot, cwd, path);
     const matches = files.filter((file) => isInFolder(file, selector));
     if (matches.length > 0) return matches;
-    const isCheck = listCheckIds(Object.values(session.settings.commandChecks)).includes(path);
+    const isCheck = listCheckIds(session.settings.commandChecks).includes(path);
     const listSyntax = isCheck ? CHECK_LIST_SYNTAX : '';
     throw new GspotError('arguments', `Path ${path} matches no repository files.${listSyntax}`);
 }
@@ -74,7 +74,7 @@ function assertNamedChecks(session: Session, options: Pick<CheckOptions, 'only' 
         scope.configurations.flatMap((configuration) => configuration.checks.map((check) => ({ check, scope }))),
     );
     const settings = session.settings;
-    const commandChecks = Object.values(settings.commandChecks);
+    const { commandChecks } = settings;
     const { skip = [], only = [] } = options;
     for (const id of skip) assertCheckExists(id, commandChecks);
     return only.flatMap((id) => {

@@ -22,7 +22,7 @@ function formatUnknownSubject(session: Session | undefined, subject: string): st
     if (listConfigurationsOffering(subject).length > 0)
         return formatUnknownSetting(subject, { available: [], offered: new Set() });
     const subjects = [
-        ...listCheckIds(session === undefined ? [] : Object.values(session.settings.commandChecks)),
+        ...listCheckIds(session?.settings.commandChecks),
         ...readConfigurations().keys(),
         ...(session?.scopes.flatMap((scope) =>
             listInheritedSettings(scope.availableSettings, session.settings, scope.path).map((setting) => setting.key),

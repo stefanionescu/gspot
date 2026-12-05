@@ -4,13 +4,13 @@ import { GSPOT_REMOVE } from '#cli/config/manifests.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { formatNameState } from '#cli/system/text/messages.ts';
 import { validateReason } from '#cli/settings/validation/reasons.ts';
+import { REMOVED_CONFIGURATIONS } from '#cli/config/settings/validation.ts';
 import { listDetectedAdditions } from '#cli/repository/detection/proposals.ts';
 import { REMOVED_ACTION, UNSELECTED_STATE } from '#cli/config/commands/edits.ts';
 import { removeFromList, removeUnreadSettings } from '#cli/settings/toml/edit.ts';
 import { findRequirementChain, formatRequiredRemoval } from '#cli/manifests/select.ts';
 import type { ScopeFlags, RemoveOptions, CommandDefinition } from '#cli/types/commands.ts';
 import { SCOPE_OPTION, REASON_OPTION, CONFIGURATIONS_ARGUMENT } from '#cli/config/commands/help.ts';
-import { REMOVED_CONFIGURATIONS, REMOVAL_REASON_SUGGESTION } from '#cli/config/settings/validation.ts';
 
 import {
     writeSettingsEdit,
@@ -71,7 +71,7 @@ export const REMOVE_COMMAND: CommandDefinition<
     checksPin: true,
     parse: ({ arguments: commandArguments, flags: { reason, scope: scopePath }, cwd }) => {
         const [configurations] = commandArguments;
-        const invalid = validateReason(GSPOT_REMOVE, reason, REMOVAL_REASON_SUGGESTION);
+        const invalid = validateReason(`${GSPOT_REMOVE} --reason`, reason);
         if (invalid !== undefined) throw new GspotError('arguments', invalid);
         return { cwd, configurations: [...new Set(configurations)], reason, scopePath };
     },

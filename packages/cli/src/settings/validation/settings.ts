@@ -53,8 +53,8 @@ function validateRemovedConfigurations(settings: Settings): SettingsError[] {
 }
 
 function validateCheckIds(settings: Settings): SettingsError[] {
-    const bundledChecks = listCheckIds([]);
-    const checks = listCheckIds(Object.values(settings.commandChecks));
+    const bundledChecks = listCheckIds(undefined);
+    const checks = listCheckIds(settings.commandChecks);
     return [
         ...Object.values(settings.commandChecks).flatMap((commandCheck, index) =>
             bundledChecks.includes(commandCheck.id)
