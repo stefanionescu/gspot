@@ -59,8 +59,9 @@ The `postgres` configuration reads the functions that your migrations define. At
 
 - `postgres/function-size` allows each function 100 code lines, 30 statements, 3 levels of nesting, and 7 parameters.
   A code line is a line of the body that holds more than a blank or a comment.
-- `postgres/trivial-functions` reports each function of 2 statements or fewer. It counts each statement of a
-  `LANGUAGE sql` body, and each statement between `BEGIN` and `END` of a PL/pgSQL body, nested ones included.
+- `postgres/trivial-functions` reports each function of `limits.sql.trivial_function_statements` statements or fewer.
+  It counts each statement of a `LANGUAGE sql` body, and each statement between `BEGIN` and `END` of a PL/pgSQL body,
+  nested ones included.
 - `postgres/function-shape` reports PL/pgSQL that hides what it does, such as a variable that only carries a value to
   `RETURN`. It also reports a parameter that nothing reads, and a `WHEN OTHERS` handler that drops the error.
 - `postgres/function-declarations` reports a function without `SET search_path` or a volatility.

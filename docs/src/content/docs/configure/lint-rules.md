@@ -64,6 +64,9 @@ setting instead:
 | `gspot/import-boundaries`                                                                                                | `javascript.import_boundaries`, see [Import rules](/configure/import-rules/#keep-relative-imports-inside-a-folder) |
 | `n/file-extension-in-import`                                                                                             | `javascript.import_extension`                                                                                      |
 
+`gspot/no-trivial-functions` reports every named function of `limits.trivial_function_statements` statements or fewer.
+Inline each reported function into its callers, and delete it.
+
 ## Plugins
 
 A plugin adds lint rules that gspot does not ship, from a module in your repository or from an npm package at an exact
