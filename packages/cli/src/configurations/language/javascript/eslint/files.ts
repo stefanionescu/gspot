@@ -1,5 +1,6 @@
+import { isInFolder } from '#cli/system/paths.ts';
+import { joinScopeGlob } from '#cli/repository/scopes.ts';
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
-import { isInScope, joinScopeGlob } from '#cli/repository/scopes.ts';
 import { listCodePatterns } from '#cli/configurations/language/javascript/sources.ts';
 import { LEADING_NEGATED_EXTGLOB } from '#cli/config/configurations/javascript/eslint.ts';
 import { CODE_LANGUAGES, COMPONENT_CONFIGURATIONS } from '#cli/config/configurations/javascript/projects.ts';
@@ -70,7 +71,7 @@ export function buildFilePatterns(groups: EslintFileGroups): EslintFiles {
 }
 
 export function buildNodePatterns(paths: string[], scopePath: string): string[] {
-    return paths.filter((path) => isInScope(path, scopePath)).map((path) => escapeGlob(path));
+    return paths.filter((path) => isInFolder(path, scopePath)).map((path) => escapeGlob(path));
 }
 
 export function splitGlobs(patterns: string[]): PathExpressions {

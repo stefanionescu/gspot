@@ -1,7 +1,8 @@
+import { isInFolder } from '#cli/system/paths.ts';
 import { getRequired } from '#cli/system/tables.ts';
+import { listOwnFiles } from '#cli/repository/scopes.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
-import { isInScope, listOwnFiles } from '#cli/repository/scopes.ts';
 import { buildFileMatcher } from '#cli/repository/files/selection.ts';
 import { detectConfigurations } from '#cli/repository/detection/configurations.ts';
 
@@ -67,7 +68,7 @@ function hasSourceOutsideScopes(
     return request.repository.files.some(
         (file) =>
             file.kind === 'source' &&
-            scopeFolders.every((scope) => scope.path === '' || !isInScope(file.path, scope.path)) &&
+            scopeFolders.every((scope) => scope.path === '' || !isInFolder(file.path, scope.path)) &&
             isConfigurationFile(file),
     );
 }
@@ -155,7 +156,7 @@ export function listDetectedAdditions(
         const removed = new Set([
             ...Object.keys(session.settings.removed_configurations),
             ...[...session.settings.scopes]
-                .filter(([ancestor]) => isInScope(scopePath, ancestor))
+                .filter(([ancestor]) => isInFolder(scopePath, ancestor))
                 .flatMap(([, table]) => Object.keys(table.removed_configurations)),
         ]);
         const configurations = names.filter(

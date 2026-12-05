@@ -1,3 +1,4 @@
+import { isInFolder } from '#cli/system/paths.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readHooks } from '#cli/repository/setup/read.ts';
@@ -48,7 +49,7 @@ export async function listInstallNotes(
     if (
         session.settings.hooks.enabled &&
         hooksPath !== GSPOT_PATHS.hooks &&
-        [...report.deleted, ...report.written].some((path) => path.startsWith(`${GSPOT_PATHS.hooks}/`))
+        [...report.deleted, ...report.written].some((path) => isInFolder(path, GSPOT_PATHS.hooks))
     )
         notes.push(HOOKS_CHANGED_NOTE);
     if (listStaleLockfiles(session, generated.files).length === 0) return notes;

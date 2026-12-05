@@ -1,8 +1,8 @@
 import { posix } from 'node:path';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
+import { joinScope } from '#cli/repository/scopes.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import { isInScope, joinScope } from '#cli/repository/scopes.ts';
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { splitWords } from '#cli/configurations/general/naming/words.ts';
@@ -10,8 +10,14 @@ import type { FolderChild } from '#cli/types/configurations/structure.ts';
 import { readNamingSettings } from '#cli/configurations/general/naming/checks/settings.ts';
 import { listNamedFiles } from '#cli/configurations/general/naming/checks/source-names.ts';
 import { listCodeFiles, buildFolderTree } from '#cli/configurations/general/structure/checks/folder-tree.ts';
-import { extractBaseName, extractExtension, extractParentFolder, isInInstalledFolder } from '#cli/system/paths.ts';
 
+import {
+    isInFolder,
+    extractBaseName,
+    extractExtension,
+    extractParentFolder,
+    isInInstalledFolder,
+} from '#cli/system/paths.ts';
 import {
     SPEC_SUFFIX,
     HOOK_FOLDERS,
@@ -71,7 +77,7 @@ function checkSharedPrefixes(session: Session, planned: PlannedCheck): CheckFind
             .filter((path) => {
                 const folder = extractParentFolder(path);
                 return (
-                    HOOK_FOLDERS.every((hook) => !isInScope(folder, joinScope(planned.scope.path, hook))) &&
+                    HOOK_FOLDERS.every((hook) => !isInFolder(folder, joinScope(planned.scope.path, hook))) &&
                     !isInInstalledFolder(folder)
                 );
             }),

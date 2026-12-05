@@ -1,13 +1,12 @@
 import { posix } from 'node:path';
-import { isInScope } from '#cli/repository/scopes.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { tagFile } from '#cli/repository/files/tags.ts';
-import { extractExtension } from '#cli/system/paths.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { findReadableText } from '#cli/system/files/reads.ts';
 import { listPointerPatterns } from '#cli/manifests/configs.ts';
 import { stripBlock } from '#cli/parsers/formats/managed-blocks.ts';
+import { isInFolder, extractExtension } from '#cli/system/paths.ts';
 import { MARKERS, GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
 import { isGspotPath, hasGeneratedHeader } from '#cli/repository/files/ownership.ts';
 
@@ -44,7 +43,7 @@ import {
 function findConfiguredKind(path: string, rules: FileKindRules): FileClassification | undefined {
     const attribute = findAttributeKind(rules.attributes.get(path));
     if (attribute !== undefined) return attribute;
-    const generated = rules.generatedPaths.find((rule) => isInScope(path, rule.scopePath) && rule.isMatch(path));
+    const generated = rules.generatedPaths.find((rule) => isInFolder(path, rule.scopePath) && rule.isMatch(path));
     return generated === undefined ? undefined : { kind: 'generated', origin: generated.configuration };
 }
 
@@ -65,7 +64,7 @@ function isLicenseFile(path: string): boolean {
 }
 
 function findGeneratedKind(path: string, prefix: Buffer): FileClassification | undefined {
-    if (path.startsWith(`${GSPOT_PATHS.valePackages}/`)) return { kind: 'vendored', origin: KIND_ORIGINS.gspot };
+    if (isInFolder(path, GSPOT_PATHS.valePackages)) return { kind: 'vendored', origin: KIND_ORIGINS.gspot };
     if (isGspotPath(path)) return { kind: 'generated', origin: KIND_ORIGINS.gspot };
     if (BUILD_LAUNCHERS.has(posix.basename(path))) return { kind: 'generated', origin: KIND_ORIGINS.buildLauncher };
     const start = prefix.subarray(0, BANNER_BYTES).toString('utf8');
@@ -138,7 +137,7 @@ export function listConfigurationGeneratedPaths(selected: Map<string, Configurat
                     ? []
                     : {
                           configuration: name,
-                          scopePath: paths.every((path) => isInScope(path, scopePath)) ? scopePath : '',
+                          scopePath: paths.every((path) => isInFolder(path, scopePath)) ? scopePath : '',
                           isMatch: buildPathMatcher(paths),
                       };
             }),

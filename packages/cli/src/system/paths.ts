@@ -27,6 +27,14 @@ export function isInside(local: string): boolean {
 }
 
 /**
+Test whether a path with `/` separators is the folder or sits inside it. The empty folder is the root, which holds
+every path.
+*/
+export function isInFolder(path: string, folder: string): boolean {
+    return folder === '' || path === folder || path.startsWith(`${folder}/`);
+}
+
+/**
 Name a path by its path from the root when it sits inside the root, and by its absolute path when it sits outside.
 */
 export function labelPath(root: string, path: string): string {

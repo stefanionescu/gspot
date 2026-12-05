@@ -1,15 +1,16 @@
+import { isInFolder } from '#cli/system/paths.ts';
 import { getRequired } from '#cli/system/tables.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import type { Generation } from '#cli/types/tools.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { Settings } from '#cli/types/settings.ts';
+import { formatScope } from '#cli/repository/scopes.ts';
 import { formatCount } from '#cli/system/text/messages.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import type { Configuration } from '#cli/types/manifests.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
-import { isInScope, formatScope } from '#cli/repository/scopes.ts';
 import { listMisePins, listPackagePins } from '#cli/tools/pins.ts';
 import { listSubmodulePaths } from '#cli/repository/files/tracked.ts';
 import type { InitPlan, InitScan, InitFileRow, ConflictingConfigs } from '#cli/types/generation.ts';
@@ -56,7 +57,7 @@ function buildToolProjectRows(configurations: Configuration[]): InitPlan['change
 function listOutermostScopes(name: string, scopes: InitScan['scopes']): string[] {
     const selecting = scopes.filter((scope) => isConfigurationSelected([scope], name)).map((scope) => scope.path);
     return selecting
-        .filter((path) => selecting.every((other) => other === path || !isInScope(path, other)))
+        .filter((path) => selecting.every((other) => other === path || !isInFolder(path, other)))
         .map((path) => formatScope(path));
 }
 

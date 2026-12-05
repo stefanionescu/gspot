@@ -1,8 +1,7 @@
-import { isInScope } from '#cli/repository/scopes.ts';
-import { extractExtension } from '#cli/system/paths.ts';
 import { listPathTags } from '#cli/repository/files/tags.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { listSourceConfigurations } from '#cli/manifests/select.ts';
+import { isInFolder, extractExtension } from '#cli/system/paths.ts';
 import { SETTING_PLACEHOLDER } from '#cli/config/repository/files.ts';
 import type { TrackedFile, CoverageScope } from '#cli/types/repository.ts';
 import { escapeGlob, buildPathMatcher, buildFilenameMatcher } from '#cli/system/patterns.ts';
@@ -94,7 +93,7 @@ export function buildCoveredFileMatcher(
     scope: CoverageScope,
 ): (file: Pick<TrackedFile, 'path' | 'tags' | 'kind'>) => boolean {
     const isCovered = buildCoverageMatcher(table, scope);
-    return (file) => isInScope(file.path, scope.path) && table.kinds.includes(file.kind) && isCovered(file);
+    return (file) => isInFolder(file.path, scope.path) && table.kinds.includes(file.kind) && isCovered(file);
 }
 
 export function listCoveredFiles(

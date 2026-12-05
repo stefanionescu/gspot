@@ -18,8 +18,8 @@ import { escapeGlob, buildPathMatcher } from '#cli/system/patterns.ts';
 import type { ConfigOwner } from '#cli/types/configurations/shared.ts';
 import type { OwnedConfig, PlannedPointerField } from '#cli/types/generation.ts';
 import { getPointerPath, getConfigTarget, listPointerPatterns } from '#cli/manifests/configs.ts';
-import { extractParentFolder, buildModuleSpecifier, listEnclosingFolders } from '#cli/system/paths.ts';
-import { isInScope, listOwnFiles, listNestedScopes, isOutsideChildScopes } from '#cli/repository/scopes.ts';
+import { listOwnFiles, listNestedScopes, isOutsideChildScopes } from '#cli/repository/scopes.ts';
+import { isInFolder, extractParentFolder, buildModuleSpecifier, listEnclosingFolders } from '#cli/system/paths.ts';
 import { TARGET_PLACEHOLDER, OVERRIDES_PLACEHOLDER, TARGET_MODULE_PLACEHOLDER } from '#cli/config/generation/files.ts';
 
 function fillTarget(body: string, pointerPath: string, targetPath: string): string {
@@ -111,7 +111,7 @@ export function listPointerPaths(owner: ConfigOwner, config: Config): string[] {
                 (enclosing) => enclosing !== '' && isMatch(enclosing),
             );
             if (folder === undefined) return [];
-            return [isInScope(folder, scopePath) ? folder : scopePath];
+            return [isInFolder(folder, scopePath) ? folder : scopePath];
         }),
     );
     return [...folders].map((folder) => `${folder}/${pointer.path}`);
@@ -158,7 +158,7 @@ export function buildPointerFieldEdits(
             .filter(
                 (row) =>
                     Object.hasOwn(document, row.key) &&
-                    isInScope(path, row.scopePath) &&
+                    isInFolder(path, row.scopePath) &&
                     isOutsideChildScopes(path, row.children) &&
                     (paths.has(row.target) || isDeepStrictEqual(document[row.key], { extends: row.extends })),
             )

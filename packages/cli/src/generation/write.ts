@@ -1,6 +1,6 @@
 import { lstatSync } from 'node:fs';
+import { isInFolder } from '#cli/system/paths.ts';
 import { join, dirname, basename } from 'node:path';
-import { isInScope } from '#cli/repository/scopes.ts';
 import type { Repository } from '#cli/types/repository.ts';
 import { installHooks } from '#cli/tools/installers/hooks.ts';
 import type { Session, Generation } from '#cli/types/tools.ts';
@@ -44,7 +44,7 @@ function listStrayPaths(
     const installations = TOOL_PROJECTS.flatMap(({ folder }) => folder ?? []);
     const ownPaths: string[] = [];
     walkFiles(disk, GSPOT_FOLDER, (path) => {
-        if (isTemporaryPath(path) || installations.some((folder) => isInScope(path, folder))) return false;
+        if (isTemporaryPath(path) || installations.some((folder) => isInFolder(path, folder))) return false;
         if (lstatSync(join(session.root, path)).isDirectory()) return true;
         ownPaths.push(path);
         return false;
@@ -59,7 +59,7 @@ function listStrayPaths(
         .filter(
             (path) =>
                 !isTemporaryPath(path) &&
-                !installations.some((folder) => isInScope(path, folder)) &&
+                !installations.some((folder) => isInFolder(path, folder)) &&
                 !expected.has(path),
         )
         .filter((path) => {

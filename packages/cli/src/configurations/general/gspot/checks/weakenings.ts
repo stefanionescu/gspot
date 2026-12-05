@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { isTable } from '#cli/system/tables.ts';
 import { LEVELS } from '#cli/config/manifests.ts';
 import { CheckStop } from '#cli/system/errors.ts';
-import { isInScope } from '#cli/repository/scopes.ts';
+import { isInFolder } from '#cli/system/paths.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { parseAcceptedSettings } from '#cli/settings/parse.ts';
@@ -54,7 +54,7 @@ function listConfigurationWeakenings(base: Settings, head: Settings, tracked: st
     const tables = new Map(listSettingsTables(head).map(({ table, scopePath }) => [scopePath, table]));
     return listSettingsTables(base).flatMap(({ table, scopePath }) => {
         const kept = tables.get(scopePath);
-        if (kept === undefined && tracked.every((path) => !isInScope(path, scopePath))) return [];
+        if (kept === undefined && tracked.every((path) => !isInFolder(path, scopePath))) return [];
         const removed = new Set([
             ...table.configurations.filter((name) => kept?.configurations.includes(name) !== true),
             ...(kept === undefined ? [] : Object.keys(kept.removed_configurations)).filter(

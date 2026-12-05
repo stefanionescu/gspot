@@ -1,7 +1,6 @@
 import { getTable } from '#cli/settings/tables.ts';
-import { isInScope } from '#cli/repository/scopes.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
-import { buildModuleSpecifier } from '#cli/system/paths.ts';
+import { isInFolder, buildModuleSpecifier } from '#cli/system/paths.ts';
 import { listProjectDependencyNames } from '#cli/repository/projects/dependencies.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { splitDisabledRules, assertRunningRuleOptions } from '#cli/configurations/rule-options.ts';
@@ -51,7 +50,7 @@ function buildCssModulesOverrides(
 ) {
     const scopePath = planned.scope.path;
     const hasModules = planned.session.repository.files.some(
-        (file) => isInScope(file.path, scopePath) && file.path.endsWith(CSS_MODULES_OVERRIDE.suffix),
+        (file) => isInFolder(file.path, scopePath) && file.path.endsWith(CSS_MODULES_OVERRIDE.suffix),
     );
     if (!hasModules) return [];
     const rules: Record<string, unknown> = {

@@ -1,18 +1,18 @@
 import { posix } from 'node:path';
 import { stringify } from '@decimalturn/toml-patch';
 import type { Pyproject } from '#cli/types/parsers.ts';
-import { buildRelativePath } from '#cli/system/paths.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { pyprojectSchema } from '#cli/schemas/parsers.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { readPyproject } from '#cli/parsers/projects/pyproject.ts';
 import { CONFIG_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
+import { isInFolder, buildRelativePath } from '#cli/system/paths.ts';
 import { DEFAULT_QUOTES } from '#cli/config/configurations/shared.ts';
 import { listDisabledRules } from '#cli/configurations/rule-options.ts';
+import { joinScope, listNestedScopes } from '#cli/repository/scopes.ts';
 import { FASTAPI_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { UV_LOCKFILE, PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
-import { isInScope, joinScope, listNestedScopes } from '#cli/repository/scopes.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { getLimit, getTable, listIgnores, selectFormat, listIgnoredRules } from '#cli/settings/tables.ts';
 
@@ -74,7 +74,7 @@ function buildRuntimeTypeOptions(planned: PlannedConfig): Record<string, unknown
     const { configurations } = planned.scope.settings;
     const { dependencyFiles } = planned.session.repository;
     const hasPydantic = dependencyFiles.some(
-        (file) => isInScope(file.path, planned.scope.path) && file.dependencies[PYDANTIC_PACKAGE] !== undefined,
+        (file) => isInFolder(file.path, planned.scope.path) && file.dependencies[PYDANTIC_PACKAGE] !== undefined,
     );
     return hasPydantic || configurations.includes(FASTAPI_CONFIGURATION)
         ? { 'flake8-type-checking': RUFF_RUNTIME_TYPES }

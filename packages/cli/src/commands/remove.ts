@@ -1,6 +1,6 @@
 import { isTable } from '#cli/system/tables.ts';
+import { isInFolder } from '#cli/system/paths.ts';
 import { GspotError } from '#cli/system/errors.ts';
-import { isInScope } from '#cli/repository/scopes.ts';
 import { GSPOT_REMOVE } from '#cli/config/manifests.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
 import type { CommandResult } from '#cli/types/system.ts';
@@ -41,7 +41,7 @@ while any scope selects its configuration.
 function removeUnreadSettings(table: TomlTable, scopePath: string): string {
     const edited = buildSettingsFromTable(table);
     const removed: string[] = [];
-    const affected = listSettingsTables(edited).filter((written) => isInScope(written.scopePath, scopePath));
+    const affected = listSettingsTables(edited).filter((written) => isInFolder(written.scopePath, scopePath));
     for (const written of affected) {
         const selected = selectConfigurationsForScope(edited, written.scopePath);
         const available = buildAvailableSettings(selected, edited.level);

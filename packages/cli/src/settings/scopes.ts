@@ -1,9 +1,9 @@
 import { GspotError } from '#cli/system/errors.ts';
-import { extractParentFolder } from '#cli/system/paths.ts';
 import { readShippedChecks } from '#cli/manifests/checks.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { NO_ROOT_SCOPE_MESSAGE } from '#cli/config/settings/file.ts';
-import { isInScope, selectScopePath, compareScopeDepth } from '#cli/repository/scopes.ts';
+import { isInFolder, extractParentFolder } from '#cli/system/paths.ts';
+import { selectScopePath, compareScopeDepth } from '#cli/repository/scopes.ts';
 import { listAlwaysSelected, selectConfigurations, formatUnselectedConfiguration } from '#cli/manifests/select.ts';
 
 import type {
@@ -28,7 +28,7 @@ export function selectConfigurationsForScope(selected: SelectedConfigurations, s
     const tables = [
         selected,
         ...[...selected.scopes]
-            .filter(([ancestor]) => isInScope(scopePath, ancestor))
+            .filter(([ancestor]) => isInFolder(scopePath, ancestor))
             .toSorted(([left], [right]) => compareScopeDepth(left, right))
             .map(([, scopeTable]) => scopeTable),
     ];

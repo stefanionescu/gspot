@@ -1,8 +1,8 @@
 import { posix } from 'node:path';
 import type { Node } from 'web-tree-sitter';
+import { isInFolder } from '#cli/system/paths.ts';
 import { getLimit } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { isInScope } from '#cli/repository/scopes.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import type { GrammarName } from '#cli/types/parsers.ts';
 import { listCheckFiles } from '#cli/engine/plan/files.ts';
@@ -115,7 +115,7 @@ async function listNameUses(session: Session, planned: PlannedCheck, names: Read
         uses.push(...listScriptUses(source.rootNode, source.path, names));
     });
     for (const file of session.repository.files) {
-        if (!isInScope(file.path, scope.path) || !TEMPLATE_EXTENSIONS.has(posix.extname(file.path))) continue;
+        if (!isInFolder(file.path, scope.path) || !TEMPLATE_EXTENSIONS.has(posix.extname(file.path))) continue;
         const code = readText(session.cache, file.path).replaceAll(TEMPLATE_IMPORT_CLAUSE, '');
         for (const [, name = '', call] of code.matchAll(TEMPLATE_NAME))
             if (names.has(name)) uses.push({ name, ...(call !== undefined && { caller: file.path }) });

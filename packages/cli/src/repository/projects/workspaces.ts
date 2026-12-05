@@ -4,13 +4,13 @@ import { globSync } from 'tinyglobby';
 import { remember } from '#cli/system/cache.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import type { RunCache } from '#cli/types/system.ts';
+import { joinScope } from '#cli/repository/scopes.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { parseYamlFile } from '#cli/parsers/formats/yaml.ts';
 import { stripGlobExclusion } from '#cli/system/patterns.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
-import { isInScope, joinScope } from '#cli/repository/scopes.ts';
 import { workspaceGlobsSchema } from '#cli/schemas/repository.ts';
 import { join, posix, dirname, resolve, relative } from 'node:path';
 import { DRIVE_LETTER, FOLDER_CONTENTS } from '#cli/config/system.ts';
@@ -20,7 +20,7 @@ import { listMatchingPaths, assertInsideFolder } from '#cli/system/files/folders
 import { listSourceFiles, readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
 import { readPackageJson, listAllDependencies } from '#cli/parsers/projects/dependencies.ts';
 import { RUSH_FILE, LERNA_FILE, PNPM_WORKSPACE_FILE } from '#cli/config/repository/projects.ts';
-import { convertToPosixPath, extractParentFolder, listEnclosingFolders } from '#cli/system/paths.ts';
+import { isInFolder, convertToPosixPath, extractParentFolder, listEnclosingFolders } from '#cli/system/paths.ts';
 
 /**
 List the folders that workspace globs match and that hold a package.json, as the workspace tools do. `workspaceFolder`
@@ -127,11 +127,11 @@ function listWorkspaceImportFolders(cache: RunCache, folder: string, ordered: st
         : listSourceFiles(root, folder, cache, {
               ...typescriptProject.config,
               fileNames: typescriptProject.config.fileNames.filter((file) =>
-                  isInScope(convertToPosixPath(relative(root, file)), folder),
+                  isInFolder(convertToPosixPath(relative(root, file)), folder),
               ),
           }).flatMap(
               (file) =>
-                  ordered.find((path) => isInScope(convertToPosixPath(relative(root, file.fileName)), path)) ?? [],
+                  ordered.find((path) => isInFolder(convertToPosixPath(relative(root, file.fileName)), path)) ?? [],
           );
 }
 
@@ -170,7 +170,7 @@ export function listWorkspaceSources(cache: RunCache, scopePath: string, files: 
         visited.delete(projectRoot);
         const selected = files
             .filter((file) => {
-                const owner = ordered.find((workspace) => isInScope(file.path, workspace));
+                const owner = ordered.find((workspace) => isInFolder(file.path, workspace));
                 return owner !== undefined && visited.has(owner);
             })
             .map((file) => file.path);

@@ -1,21 +1,17 @@
 import { FOLDER_CONTENTS } from '#cli/config/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { findEnclosingFolder } from '#cli/system/paths.ts';
 import { escapeGlob, isGlobExclusion } from '#cli/system/patterns.ts';
+import { isInFolder, findEnclosingFolder } from '#cli/system/paths.ts';
 import { ROOT_SCOPE_MARK, EVERY_FILE_GLOBS } from '#cli/config/repository/setup.ts';
 
 const scopeFolderSets = new WeakMap<ReadonlyArray<{ path: string }>, ReadonlySet<string>>();
-
-export function isInScope(path: string, scopePath: string): boolean {
-    return scopePath === '' || path === scopePath || path.startsWith(`${scopePath}/`);
-}
 
 export function formatScope(path: string): string {
     return path === '' ? ROOT_SCOPE_MARK : path;
 }
 
 export function listNestedScopes(paths: readonly string[], scopePath: string): string[] {
-    return paths.filter((path) => path !== scopePath && isInScope(path, scopePath));
+    return paths.filter((path) => path !== scopePath && isInFolder(path, scopePath));
 }
 
 export function compareScopeDepth(left: string, right: string): number {
@@ -50,7 +46,7 @@ export function joinScopeGlob(scopePath: string, pattern: string): string {
 }
 
 export function isOutsideChildScopes(path: string, children: readonly string[]): boolean {
-    return children.every((child) => !isInScope(path, child));
+    return children.every((child) => !isInFolder(path, child));
 }
 
 export function selectScopePath(path: string, scopes: ReadonlyArray<{ path: string }>): string {

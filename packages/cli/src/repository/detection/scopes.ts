@@ -1,3 +1,4 @@
+import { isInFolder } from '#cli/system/paths.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
@@ -20,7 +21,7 @@ export function detectScopeFolders(files: TrackedFile[], dependencyFiles: Depend
             isProjectSource(file) &&
             !toolOnlyPackages.has(file.path) &&
             !unparsed.has(file.path) &&
-            LINT_FOLDERS.every((folder) => !file.path.startsWith(`${folder}/`)),
+            LINT_FOLDERS.every((folder) => !isInFolder(file.path, folder)),
     );
     const folders = listProjectFolders(
         sources.map((file) => file.path),

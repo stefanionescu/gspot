@@ -1,3 +1,4 @@
+import { isInFolder } from '#cli/system/paths.ts';
 import type { Check } from '#cli/types/manifests.ts';
 import { isUtf8File } from '#cli/system/files/reads.ts';
 import type { Finding } from '#cli/types/engine/run.ts';
@@ -11,16 +12,15 @@ import type { ScopeCheck, SessionBase } from '#cli/types/tools.ts';
 import { isRepositoryRun, isRootOnlyCheck } from '#cli/manifests/checks.ts';
 import { SYMLINK_MODE, SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { FILES_PLACEHOLDER, IGNORED_PATHS_MESSAGE } from '#cli/config/engine.ts';
+import { selectScope, listNestedScopes, isOutsideChildScopes } from '#cli/repository/scopes.ts';
 import type { PlannedCheck, PlannedScope, RunSelection, PlanInventory } from '#cli/types/engine/plan.ts';
 import { listCoveredFiles, buildFileFromPath, buildCoveredFileMatcher } from '#cli/repository/files/selection.ts';
-import { isInScope, joinScope, selectScope, listNestedScopes, isOutsideChildScopes } from '#cli/repository/scopes.ts';
 
 function listScopeFiles(planned: PlannedScope, scopePath: string, runs: Check['runs']): TrackedFile[] {
     const { inventory, session, children } = planned;
     let files = inventory.scopeFiles.get(scopePath);
     if (files === undefined) {
-        const prefix = joinScope(scopePath, '');
-        files = session.repository.files.filter((file) => file.path.startsWith(prefix));
+        files = session.repository.files.filter((file) => isInFolder(file.path, scopePath));
         inventory.scopeFiles.set(scopePath, files);
     }
     if (runs !== 'scope') return files;
@@ -37,7 +37,7 @@ function listTestedFiles(planned: PlannedScope, scopePath: string, runs: Check['
     if (narrowedFiles === undefined) return listScopeFiles(planned, scopePath, runs);
     return narrowedFiles.filter(
         (file) =>
-            isInScope(file.path, scopePath) && (runs !== 'scope' || isOutsideChildScopes(file.path, planned.children)),
+            isInFolder(file.path, scopePath) && (runs !== 'scope' || isOutsideChildScopes(file.path, planned.children)),
     );
 }
 
@@ -93,7 +93,7 @@ function listDeletedTriggers(planned: PlannedScope, scopeCheck: ScopeCheck, scop
         (path) =>
             !session.repository.paths.has(path) &&
             (configuration === undefined || !isGspotPath(path)) &&
-            isInScope(path, scopePath) &&
+            isInFolder(path, scopePath) &&
             (check.runs !== 'scope' || isOutsideChildScopes(path, children)),
     );
     if (check.reads_deleted_paths === true) return paths;
@@ -265,7 +265,7 @@ export function listUnreadFiles(
             : [];
     return session.repository.files.filter(
         (file) =>
-            isInScope(file.path, scopePath) &&
+            isInFolder(file.path, scopePath) &&
             isOutsideChildScopes(file.path, children) &&
             !isReadableFile(session, check, file),
     );
@@ -313,7 +313,7 @@ these always count.
 export function hasFilesToCheck(files: TrackedFile[], { scope, check, configuration }: ScopeCheck): boolean {
     if (configuration === undefined || check.stage === 'message' || check.runs === 'history') return true;
     const scopePath = isRepositoryRun(check) ? '' : scope.path;
-    const scopeFiles = files.filter((file) => isInScope(file.path, scopePath));
+    const scopeFiles = files.filter((file) => isInFolder(file.path, scopePath));
     const matches =
         check.runs === 'files'
             ? listCheckFiles({ scope, files: scopeFiles }, check.id)

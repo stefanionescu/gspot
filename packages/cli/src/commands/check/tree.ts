@@ -2,9 +2,7 @@ import { GspotError } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
-import { isInScope } from '#cli/repository/scopes.ts';
 import { printWarning } from '#cli/system/terminal.ts';
-import { buildArgumentPath } from '#cli/system/paths.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { printProgress } from '#cli/engine/run/progress.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
@@ -15,6 +13,7 @@ import { formatRunReport } from '#cli/commands/check/report.ts';
 import { findProgram } from '#cli/system/processes/programs.ts';
 import { readHookStatus } from '#cli/tools/installers/hooks.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
+import { isInFolder, buildArgumentPath } from '#cli/system/paths.ts';
 import { readChangedPaths } from '#cli/repository/revisions/changes.ts';
 import { listCheckIds, assertCheckExists } from '#cli/manifests/checks.ts';
 import type { CheckOptions, RevisionSource } from '#cli/types/commands.ts';
@@ -23,7 +22,7 @@ import type { RunReport, RunResult, RunOptions } from '#cli/types/engine/run.ts'
 
 function listMatchingFiles(session: Session, cwd: string, path: string, files: string[]): string[] {
     const selector = buildArgumentPath(session.toolsRoot, cwd, path);
-    const matches = files.filter((file) => isInScope(file, selector));
+    const matches = files.filter((file) => isInFolder(file, selector));
     if (matches.length > 0) return matches;
     const isCheck = listCheckIds(Object.values(session.settings.commandChecks)).includes(path);
     const listSyntax = isCheck ? ' To name two checks, write --only a,b.' : '';

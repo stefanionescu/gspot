@@ -1,12 +1,13 @@
 import type ts from 'typescript';
 import { join, posix } from 'node:path';
+import { isInFolder } from '#cli/system/paths.ts';
 import { setKey } from '#cli/settings/toml/edit.ts';
 import type { RunCache } from '#cli/types/system.ts';
+import { joinScope } from '#cli/repository/scopes.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import type { Repository } from '#cli/types/repository.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { findTsconfig } from '#cli/parsers/projects/tsconfig.ts';
-import { isInScope, joinScope } from '#cli/repository/scopes.ts';
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
 import { requireTypescript } from '#cli/system/package/typescript.ts';
 import type { DetectedTableBuilder } from '#cli/types/configurations/shared.ts';
@@ -47,7 +48,7 @@ function hasTsImports(repository: Repository, scopePath: string, cache: RunCache
     return repository.files.some(
         (file) =>
             file.kind === 'source' &&
-            isInScope(file.path, scopePath) &&
+            isInFolder(file.path, scopePath) &&
             extensions.includes(posix.extname(file.path)) &&
             TS_SUFFIX_IMPORT.test(readText(cache, file.path)),
     );

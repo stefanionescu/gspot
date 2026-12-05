@@ -1,13 +1,13 @@
 import type { z } from 'zod';
 import { isDeepStrictEqual } from 'node:util';
 import type { TomlTable } from '#cli/types/settings.ts';
-import { stripTrailingSlashes } from '#cli/system/paths.ts';
+import { compareScopeDepth } from '#cli/repository/scopes.ts';
 import { settingsSchema } from '#cli/schemas/settings/file.ts';
 import { buildSettingsFromTable } from '#cli/settings/parse.ts';
 import { DETECTED_SETTINGS } from '#cli/config/generation/setup.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
 import { selectConfigurationsForScope } from '#cli/settings/scopes.ts';
-import { isInScope, compareScopeDepth } from '#cli/repository/scopes.ts';
+import { isInFolder, stripTrailingSlashes } from '#cli/system/paths.ts';
 import { isTable, findValueAt, getRequired } from '#cli/system/tables.ts';
 import type { WrittenTable, WrittenTables } from '#cli/types/generation.ts';
 import { findSetting, getSettingValue } from '#cli/settings/values/inherit.ts';
@@ -16,7 +16,7 @@ function isInheritedValueChanged(
     { name, key, segments }: { name: string; key: string; segments: string[] },
     { writtenTable, tables, settings }: WrittenTables,
 ): boolean {
-    const consumers = tables.filter(({ scopePath }) => isInScope(scopePath, writtenTable.scopePath));
+    const consumers = tables.filter(({ scopePath }) => isInFolder(scopePath, writtenTable.scopePath));
     const omitted = structuredClone(writtenTable.table);
     Reflect.deleteProperty(findValueAt(omitted, segments.slice(0, -1)) as TomlTable, name);
     const changed = { ...settings };

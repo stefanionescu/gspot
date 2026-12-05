@@ -1,8 +1,10 @@
 import type { Host } from '#cli/types/tools.ts';
+import { isInFolder } from '#cli/system/paths.ts';
 import { findValueAt } from '#cli/system/tables.ts';
 import { listIgnores } from '#cli/settings/tables.ts';
 import { LIMIT_READERS } from '#cli/manifests/limits.ts';
 import { isRepositoryRun } from '#cli/manifests/checks.ts';
+import { isScopeCovered } from '#cli/repository/scopes.ts';
 import type { Repository } from '#cli/types/repository.ts';
 import { findMissingBuild } from '#cli/tools/host-builds.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
@@ -10,7 +12,6 @@ import { buildFilenameMatcher } from '#cli/system/patterns.ts';
 import { isSettingEmpty } from '#cli/settings/values/written.ts';
 import type { Tool, Check, Config } from '#cli/types/manifests.ts';
 import type { Level, Scope, Settings } from '#cli/types/settings.ts';
-import { isInScope, isScopeCovered } from '#cli/repository/scopes.ts';
 import { LOCAL_RULES_SETTING, LOCAL_RULE_EXTENSION } from '#cli/config/engine.ts';
 import { listProjectDependencyNames } from '#cli/repository/projects/dependencies.ts';
 import type { Skip, PlannedCheck, PlannedScope, SettingReader } from '#cli/types/engine/plan.ts';
@@ -31,7 +32,7 @@ function findTagSkip(tags: string[] | undefined, scopePath: string, files: Repos
     if (tags === undefined) return undefined;
     const isMarked = files.some(
         (file) =>
-            file.kind === 'source' && isInScope(file.path, scopePath) && file.tags.some((tag) => tags.includes(tag)),
+            file.kind === 'source' && isInFolder(file.path, scopePath) && file.tags.some((tag) => tags.includes(tag)),
     );
     return isMarked
         ? undefined
@@ -46,7 +47,7 @@ function findFilenameSkip(
     if (filenames === undefined) return undefined;
     const isNamed = buildFilenameMatcher(filenames);
     const hasNamedFile = files.some(
-        (file) => file.kind === 'source' && isInScope(file.path, scopePath) && isNamed(file.path),
+        (file) => file.kind === 'source' && isInFolder(file.path, scopePath) && isNamed(file.path),
     );
     return hasNamedFile
         ? undefined

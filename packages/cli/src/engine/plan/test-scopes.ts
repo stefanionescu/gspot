@@ -1,3 +1,4 @@
+import { isInFolder } from '#cli/system/paths.ts';
 import type { Session } from '#cli/types/tools.ts';
 import type { Scope } from '#cli/types/settings.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
@@ -30,7 +31,7 @@ export function isRunElsewhere(session: Session, scopePath: string, configuratio
     return session.scopes.some(
         (scope) =>
             scope.path !== scopePath &&
-            (scopePath === '' || scope.path === '' || scopePath.startsWith(`${scope.path}/`)) &&
+            (scopePath === '' || isInFolder(scopePath, scope.path)) &&
             runsTestsItself(session, scope, configuration),
     );
 }

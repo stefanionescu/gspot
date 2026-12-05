@@ -1,6 +1,5 @@
 import { cp } from 'node:fs/promises';
 import type { RunCache } from '#cli/types/system.ts';
-import { isInScope } from '#cli/repository/scopes.ts';
 import { createRunCache } from '#cli/system/cache.ts';
 import type { GitFile } from '#cli/types/repository.ts';
 import type { ParsedTsconfig } from '#cli/types/parsers.ts';
@@ -9,8 +8,8 @@ import { readIgnoredPaths } from '#cli/repository/files/gitignore.ts';
 import { JSCONFIG_FILE, TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { findTsconfig, listSourceFiles } from '#cli/parsers/projects/tsconfig.ts';
 import type { CopyPlan, DeclarationDependencies } from '#cli/types/engine/tool-runs.ts';
-import { isInside, splitSystemPath, extractExtension, convertToPosixPath } from '#cli/system/paths.ts';
 import { NODE_MODULES, DECLARATION_EXTENSIONS, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
+import { isInside, isInFolder, splitSystemPath, extractExtension, convertToPosixPath } from '#cli/system/paths.ts';
 
 import {
     statSync,
@@ -81,7 +80,7 @@ function listCheckedTsconfigs(indexFiles: GitFile[], checkedPaths: string[] | un
         const name = basename(path);
         if (name !== TSCONFIG_FILE && name !== JSCONFIG_FILE) return false;
         const folder = posix.dirname(path);
-        return checkedPaths?.some((checked) => isInScope(checked, folder === '.' ? '' : folder)) !== false;
+        return checkedPaths?.some((checked) => isInFolder(checked, folder === '.' ? '' : folder)) !== false;
     });
 }
 

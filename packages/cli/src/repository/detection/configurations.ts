@@ -1,5 +1,5 @@
 import { posix } from 'node:path';
-import { extractExtension } from '#cli/system/paths.ts';
+import { joinScopeGlob } from '#cli/repository/scopes.ts';
 import { formatCount } from '#cli/system/text/messages.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { DependencyFile } from '#cli/types/parsers.ts';
@@ -7,7 +7,7 @@ import type { Configuration } from '#cli/types/manifests.ts';
 import { findReadableText } from '#cli/system/files/reads.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
-import { isInScope, joinScopeGlob } from '#cli/repository/scopes.ts';
+import { isInFolder, extractExtension } from '#cli/system/paths.ts';
 import { findProjectFolder } from '#cli/repository/detection/scopes.ts';
 import { listToolOnlyPackages } from '#cli/repository/projects/dependencies.ts';
 import { buildPathMatcher, buildFilenameMatcher } from '#cli/system/patterns.ts';
@@ -23,7 +23,7 @@ import type {
 
 function buildScopeContents(files: TrackedFile[], dependencyFiles: DependencyFile[], scopePath: string): ScopeContents {
     const scopeFiles = files.filter(
-        (file) => file.kind === 'source' && !isGspotPath(file.path) && isInScope(file.path, scopePath),
+        (file) => file.kind === 'source' && !isGspotPath(file.path) && isInFolder(file.path, scopePath),
     );
     const extensionCounts = new Map<string, number>();
     const paths = new Set(scopeFiles.map((file) => file.path));

@@ -1,9 +1,10 @@
+import { isInFolder } from '#cli/system/paths.ts';
 import type { Scope } from '#cli/types/settings.ts';
 import { escapeGlob } from '#cli/system/patterns.ts';
 import type { DependencyFile } from '#cli/types/parsers.ts';
+import { joinScope, compareScopeDepth } from '#cli/repository/scopes.ts';
 import { ESLINT_SETTINGS_TABLE } from '#cli/config/configurations/shared.ts';
 import { findNearestPackageJson } from '#cli/repository/projects/dependencies.ts';
-import { isInScope, joinScope, compareScopeDepth } from '#cli/repository/scopes.ts';
 import { splitGlobs } from '#cli/configurations/language/javascript/eslint/files.ts';
 import { listScriptFiles } from '#cli/configurations/language/javascript/sources.ts';
 import { NODE_RULES, NON_NODE_RULES } from '#cli/config/configurations/javascript/rules.ts';
@@ -31,7 +32,7 @@ function isRuntimeRoot(scopePath: string, scopes: Scope[]): boolean {
         scopes.some(
             (ancestor) =>
                 ancestor.path !== scopePath &&
-                isInScope(scopePath, ancestor.path) &&
+                isInFolder(scopePath, ancestor.path) &&
                 (selectFrameworkRuntime(ancestor.settings.configurations) !== undefined ||
                     (ancestor.settings.tables[ESLINT_SETTINGS_TABLE]?.override ?? []).some(
                         (override) => override.runtime !== undefined,

@@ -3,7 +3,7 @@ import { compareText } from '#cli/system/text/order.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { PASS_THROUGH_FOLDER_RULE } from '#cli/config/configurations/structure.ts';
-import { extractParentFolder, isInInstalledFolder, listEnclosingFolders } from '#cli/system/paths.ts';
+import { isInFolder, extractParentFolder, isInInstalledFolder, listEnclosingFolders } from '#cli/system/paths.ts';
 
 import {
     listCodeFiles,
@@ -18,7 +18,7 @@ function checkPassThroughFolders(session: Session, planned: PlannedCheck): Check
     const scopePath = planned.scope.path;
     const folders = new Set(code.flatMap((file) => listEnclosingFolders(extractParentFolder(file.path))));
     return [...folders]
-        .filter((folder) => folder !== scopePath && (scopePath === '' || folder.startsWith(`${scopePath}/`)))
+        .filter((folder) => folder !== scopePath && isInFolder(folder, scopePath))
         .filter((folder) => !isInInstalledFolder(folder))
         .toSorted((left, right) => compareText(left, right))
         .flatMap((folder) => {

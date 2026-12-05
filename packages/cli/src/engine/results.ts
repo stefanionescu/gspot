@@ -2,7 +2,6 @@ import { join } from 'node:path';
 import { realpathSync } from 'node:fs';
 import { remember } from '#cli/system/cache.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { isInScope } from '#cli/repository/scopes.ts';
 import { listIgnores } from '#cli/settings/tables.ts';
 import { GSPOT_CHECK } from '#cli/config/manifests.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
@@ -13,7 +12,7 @@ import type { PlannedCheck, RunSelection } from '#cli/types/engine/plan.ts';
 import { listCheckedFiles, isAcceptedFinding } from '#cli/engine/plan/files.ts';
 import { listRootPrefixes, stripRootPrefixes } from '#cli/engine/outputs/paths.ts';
 import type { Run, RunOptions, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
-import { buildArgumentPath, buildRelativePath, convertToPosixPath } from '#cli/system/paths.ts';
+import { isInFolder, buildArgumentPath, buildRelativePath, convertToPosixPath } from '#cli/system/paths.ts';
 
 import {
     FIX_FLAG,
@@ -70,7 +69,7 @@ function removeOutsideFindings(result: CheckResult, run: Run): CheckResult {
     const named = options.pathArguments.map((path) => buildArgumentPath(session.toolsRoot, options.cwd, path));
     return {
         ...result,
-        findings: result.findings.filter(({ file }) => file === '' || named.some((path) => isInScope(file, path))),
+        findings: result.findings.filter(({ file }) => file === '' || named.some((path) => isInFolder(file, path))),
     };
 }
 

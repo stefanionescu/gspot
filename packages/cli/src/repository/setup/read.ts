@@ -1,13 +1,13 @@
 import type { RunCache } from '#cli/types/system.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { findContainedPath } from '#cli/system/files/reads.ts';
 import { YAML_EXTENSIONS } from '#cli/config/parsers/formats.ts';
 import { LINE_BREAK, EXECUTABLE_BITS } from '#cli/config/system.ts';
 import { MARKDOWN_EXTENSION } from '#cli/config/repository/files.ts';
+import { isInFolder, convertToPosixPath } from '#cli/system/paths.ts';
 import { join, dirname, resolve, basename, relative } from 'node:path';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { statSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
@@ -141,15 +141,13 @@ export async function readHooks(repository: Pick<Repository, 'root'>): Promise<R
     const { root } = repository;
     const written = await readHooksPath(root);
     const hooksPath = convertToPosixPath(relative(root, resolve(root, written ?? '')));
-    const isHusky = hooksPath === HUSKY_PATH || hooksPath.startsWith(`${HUSKY_PATH}/`);
+    const isHusky = isInFolder(hooksPath, HUSKY_PATH);
     const isOwn = hooksPath === GSPOT_PATHS.hooks || isHusky;
     const folder = await readGitPath(root, 'hooks');
     const folders = listHookFolders(root, isOwn ? '' : hooksPath, folder);
     const gitHooks = listGitFolderHooks(root, folder);
     const hooks = [
-        ...folders.filter(
-            (hook) => hook.kind === 'hooksPath' || hooksPath === hook.path || hooksPath.startsWith(`${hook.path}/`),
-        ),
+        ...folders.filter((hook) => hook.kind === 'hooksPath' || isInFolder(hooksPath, hook.path)),
         ...(gitHooks.length === 0 ? [] : listHookTools(root)),
         ...(written === undefined ? gitHooks : []),
     ];
