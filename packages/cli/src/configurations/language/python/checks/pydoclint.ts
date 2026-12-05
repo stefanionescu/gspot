@@ -1,14 +1,16 @@
 import type { Session } from '#cli/types/tools.ts';
 import type { Level } from '#cli/types/settings.ts';
 import type { RunCache } from '#cli/types/system.ts';
+import { joinScope } from '#cli/repository/scopes.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
+import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
+import { readPyproject } from '#cli/parsers/projects/pyproject.ts';
 import { PYTHON_DEFINITION_NODES } from '#cli/config/parsers/code.ts';
 import { docstringStyleSchema } from '#cli/schemas/configurations.ts';
 import { runCommandBatches } from '#cli/engine/run/tool-runs/check.ts';
 import { findDocstring, parsePythonModule } from '#cli/parsers/code/python.ts';
-import { readPyproject } from '#cli/configurations/language/python/pyproject.ts';
 import type { CheckCode, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
 import type { PydoclintOptions, PythonDocstringStyle } from '#cli/types/configurations/language.ts';
 
@@ -55,7 +57,8 @@ async function groupByDocstringStyle(
 }
 
 function readPydoclintOptions(cache: RunCache, scopePath: string, convention: unknown, level: Level): PydoclintOptions {
-    const { tool } = readPyproject(cache, scopePath, docstringStyleSchema) ?? docstringStyleSchema.parse({});
+    const path = joinScope(scopePath, PYPROJECT_TOML);
+    const { tool } = readPyproject(cache, path, docstringStyleSchema) ?? docstringStyleSchema.parse({});
     const inherited = tool.ruff.lint.pydocstyle.convention ?? convention;
     const style = tool.pydoclint.style ?? (inherited === 'google' || inherited === 'numpy' ? inherited : undefined);
     const written = new Set(Object.keys(tool.pydoclint).map((name) => name.replaceAll('_', '-')));

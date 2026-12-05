@@ -8,14 +8,15 @@ import { escapeRegExp } from '#cli/system/patterns.ts';
 import { UV_FLAGS } from '#cli/config/tools/installers.ts';
 import { deptrySchema } from '#cli/schemas/configurations.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
+import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { UV_PROGRAM, GSPOT_FOLDER } from '#cli/config/system.ts';
 import type { VersionedInstaller } from '#cli/types/manifests.ts';
+import { readPyproject } from '#cli/parsers/projects/pyproject.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { joinScope, listNestedScopes } from '#cli/repository/scopes.ts';
 import { PYTHON_PACKAGE_FILE } from '#cli/config/configurations/shared.ts';
 import type { DeptryProject } from '#cli/types/configurations/language.ts';
 import { PATH_SEPARATOR_PATTERN } from '#cli/config/configurations/language.ts';
-import { readPyproject } from '#cli/configurations/language/python/pyproject.ts';
 import type { CheckCode, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
 
 import {
@@ -70,7 +71,7 @@ function buildUvRunCommand(scope: Scope, scopeRoot: string, command: [string, ..
 Runs deptry on the scope. Passes the project's extend_exclude list again with .gspot and child scopes added, because the command-line flag replaces it.
 */
 async function checkDeptry(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
-    const project = readPyproject(session.cache, planned.scope.path, deptrySchema);
+    const project = readPyproject(session.cache, joinScope(planned.scope.path, PYPROJECT_TOML), deptrySchema);
     if (project === undefined) throw new CheckStop('skipped', NO_PYPROJECT_NOTE);
     const excluded = [
         String.raw`(^|.*[/\\])${escapeRegExp(GSPOT_FOLDER)}([/\\]|$)`,

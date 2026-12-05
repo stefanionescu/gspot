@@ -8,6 +8,7 @@ import type { Repository } from '#cli/types/repository.ts';
 import type { RuffOptions } from '#cli/types/generation.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
+import { readPyproject } from '#cli/parsers/projects/pyproject.ts';
 import { readEditorconfig } from '#cli/generation/setup/format/editorconfig.ts';
 import { ruffOptionsSchema, ruffProjectSchema } from '#cli/schemas/generation.ts';
 
@@ -70,17 +71,23 @@ function detectScriptIndent(repository: Repository): TomlTable {
     return step === TAB_STEP ? { indent_style: 'tab' } : { indent_style: 'space', indent_width: Number(step) };
 }
 
+/**
+Read the Ruff options of one settings file.
+
+@returns null when the file is missing or holds no Ruff options, because `tryParseFile` returns undefined for a file
+that does not parse.
+*/
+function readRuffFile(root: string, path: string): RuffOptions | null {
+    if (path === PYPROJECT_TOML) return readPyproject(root, path, ruffProjectSchema)?.tool?.ruff ?? null;
+    const text = findText(root, path);
+    return text === undefined ? null : parseTomlFile(path, text, ruffOptionsSchema);
+}
+
 export function readRuffOptions(root: string): { path: string; options: RuffOptions } | undefined {
     for (const path of RUFF_SETTINGS_FILES) {
-        const text = findText(root, path);
-        if (text === undefined) continue;
-        const read = tryParseFile(() =>
-            path === PYPROJECT_TOML
-                ? parseTomlFile(path, text, ruffProjectSchema)
-                : { tool: { ruff: parseTomlFile(path, text, ruffOptionsSchema) } },
-        );
-        if (read === undefined) return { path, options: { dropped: [UNREADABLE_CONFIG_MESSAGE] } };
-        if (read.tool?.ruff !== undefined) return { path, options: read.tool.ruff };
+        const options = tryParseFile(() => readRuffFile(root, path));
+        if (options === undefined) return { path, options: { dropped: [UNREADABLE_CONFIG_MESSAGE] } };
+        if (options !== null) return { path, options };
     }
     return undefined;
 }

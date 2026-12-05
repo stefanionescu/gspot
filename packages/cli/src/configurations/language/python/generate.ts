@@ -4,13 +4,13 @@ import type { Pyproject } from '#cli/types/parsers.ts';
 import { buildRelativePath } from '#cli/system/paths.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { pyprojectSchema } from '#cli/schemas/parsers.ts';
-import { UV_LOCKFILE } from '#cli/config/parsers/projects.ts';
 import { PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
+import { readPyproject } from '#cli/parsers/projects/pyproject.ts';
 import { DEFAULT_QUOTES } from '#cli/config/configurations/shared.ts';
 import { listDisabledRules } from '#cli/configurations/rule-options.ts';
 import { FASTAPI_CONFIGURATION } from '#cli/config/settings/detected.ts';
+import { UV_LOCKFILE, PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { JSON_INDENT, CONFIG_TOML_FORMAT } from '#cli/config/tools/programs.ts';
-import { readPyproject } from '#cli/configurations/language/python/pyproject.ts';
 import { isInScope, joinScope, listNestedScopes } from '#cli/repository/scopes.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { getLimit, getTable, listIgnores, selectFormat, listIgnoredRules } from '#cli/settings/tables.ts';
@@ -52,7 +52,8 @@ function listIgnoredGlobs(planned: PlannedConfig, checkId: string, root: string)
 }
 
 function readProjectTable(planned: PlannedConfig): Pyproject['project'] {
-    return tryParseFile(() => readPyproject(planned.session.cache, planned.scope.path, pyprojectSchema))?.project;
+    const path = joinScope(planned.scope.path, PYPROJECT_TOML);
+    return tryParseFile(() => readPyproject(planned.session.cache, path, pyprojectSchema))?.project;
 }
 
 function readMinimumPython(planned: PlannedConfig): string | undefined {
