@@ -205,7 +205,7 @@ export const MANAGING_STATEMENTS: ReadonlySet<string> = new Set([
     'RenameStmt',
 ]);
 export const TRIVIAL_FUNCTION_RULE = 'trivial-function';
-export const TRIVIAL_FUNCTION_EXPLANATIONS = {
+export const POSTGRES_TRIVIAL_EXPLANATIONS = {
     [TRIVIAL_FUNCTION_RULE]: {
         description:
             'A function of `limits.sql.trivial_function_lines` code lines or fewer has more than one caller, a trigger, or a grant.',

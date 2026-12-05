@@ -18,7 +18,7 @@ import {
 import {
     MANAGING_STATEMENTS,
     TRIVIAL_FUNCTION_RULE,
-    TRIVIAL_FUNCTION_EXPLANATIONS,
+    POSTGRES_TRIVIAL_EXPLANATIONS,
 } from '#cli/config/configurations/postgres/functions.ts';
 
 /**
@@ -87,5 +87,5 @@ async function checkTrivialFunctions(session: Session, planned: PlannedCheck): P
 }
 
 export const POSTGRES_TRIVIAL_FUNCTIONS_CHECKS: Readonly<Record<string, CheckCode>> = {
-    'postgres/trivial-functions': { check: checkTrivialFunctions, explanations: TRIVIAL_FUNCTION_EXPLANATIONS },
+    'postgres/trivial-functions': { check: checkTrivialFunctions, explanations: POSTGRES_TRIVIAL_EXPLANATIONS },
 };
