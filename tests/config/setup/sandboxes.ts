@@ -92,6 +92,7 @@ configurations = ["typescript"]
 `;
 export const BUN_SCANNER_SETTINGS = 'dependencies.bun_scanner = "@socketsecurity/bun-security-scanner"\n';
 export const HOOKS_SETTINGS = '[hooks]\nenabled = true\n';
+export const MALFORMED_SETTINGS = 'malformed = [';
 export const SETTING_REASON = 'The project contract requires this reviewed exception.';
 
 // tool install

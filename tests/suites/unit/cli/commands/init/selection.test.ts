@@ -15,15 +15,7 @@ import { UNCLOSED_PACKAGES } from '#tests/config/setup/languages.ts';
 import { EMPTY_TOOL_INSTALL } from '#tests/config/setup/sandboxes.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-
-const TOOL_ONLY_PACKAGE = '{"private":true,"devDependencies":{"prettier":"3.8.1"}}\n';
-
-const CONFIGURATION_CHOICES = [
-    { configurations: undefined, selected: ['javascript'] },
-    { configurations: ['python'], selected: ['python'] },
-] as const;
-
-const NODE_SCRIPT = '#!/usr/bin/env node\nconsole.log(1);\n';
+import { NODE_SCRIPT, TOOL_ONLY_PACKAGE, CONFIGURATION_CHOICES } from '#tests/config/commands/setup.ts';
 
 test.each([...CONFIGURATION_CHOICES])(
     'init with --configurations %j keeps the always-selected configurations',

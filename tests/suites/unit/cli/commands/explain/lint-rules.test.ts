@@ -16,8 +16,8 @@ import { executableLayout } from '#cli/system/processes/programs.ts';
 import { toolModules } from '#tests/setup/sandboxes/node-modules.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { RULE_PAGES, UNKNOWN_RULES } from '#tests/config/commands/lookup.ts';
 import { buildReportingCheck, buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { RULE_PAGES, RULE_PACKAGES, UNKNOWN_RULES } from '#tests/config/commands/lookup.ts';
 
 async function readToolRules(name: string, specifier: string): Promise<Record<string, unknown>> {
     if (name === '@gspothq/eslint-plugin') return plugin.rules;
@@ -30,14 +30,6 @@ async function readToolRules(name: string, specifier: string): Promise<Record<st
     if (!isTable(rules)) throw new Error(`No rules in ${name}.`);
     return rules;
 }
-
-const RULE_PACKAGES = {
-    eslint: 'eslint/use-at-your-own-risk',
-    'eslint-plugin-n': 'eslint-plugin-n',
-    'typescript-eslint': 'typescript-eslint',
-    stylelint: 'stylelint',
-    '@gspothq/eslint-plugin': '@gspothq/eslint-plugin',
-} as const;
 
 async function readRulePage(tool: keyof typeof RULE_PACKAGES, key: string): Promise<unknown> {
     const rules = await readToolRules(tool, RULE_PACKAGES[tool]);

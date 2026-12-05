@@ -1,4 +1,11 @@
 // explain lint rules
+export const RULE_PACKAGES = {
+    eslint: 'eslint/use-at-your-own-risk',
+    'eslint-plugin-n': 'eslint-plugin-n',
+    'typescript-eslint': 'typescript-eslint',
+    stylelint: 'stylelint',
+    '@gspothq/eslint-plugin': '@gspothq/eslint-plugin',
+} as const;
 export const RULE_PAGES = [
     { check: 'javascript/eslint', rule: 'no-var', tool: 'eslint', key: 'no-var' },
     {

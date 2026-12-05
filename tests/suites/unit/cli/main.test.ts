@@ -5,10 +5,9 @@ import { runGitStep } from '#tests/setup/system/git.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import type { CommandFailureJson } from '#cli/types/system.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { MALFORMED_SETTINGS } from '#tests/config/setup/sandboxes.ts';
 import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-
-const MALFORMED_SETTINGS = 'malformed = [';
 
 test('gspot without a command prints the help to stderr and exits 2', async () => {
     await using sandbox = await testdir({ 'gspot.toml': MALFORMED_SETTINGS });

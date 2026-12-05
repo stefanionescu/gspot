@@ -3,8 +3,8 @@ import { delimiter } from 'node:path';
 import { test, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
 import { runGspot } from '#tests/setup/cli/commands.ts';
-import cliPackage from '#cli-package' with { type: 'json' };
 import { findProgram } from '#cli/system/processes/programs.ts';
+import { NPM_GSPOT_PACKAGE } from '#tests/config/commands/check.ts';
 import { readEnvironmentVariable } from '#cli/system/environment.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -25,20 +25,15 @@ function buildFiles(paths: string[]): Record<string, string> {
     };
 }
 
-const NPM_PACKAGE = JSON.stringify({
-    packageManager: 'npm@11.10.1',
-    devDependencies: { [cliPackage.name]: cliPackage.version },
-});
-
 test('a failed run in an npm repository names the start command when gspot is not on the PATH', async () => {
-    await using sandbox = await createGitSandbox({ ...buildFiles(['source.txt']), 'package.json': NPM_PACKAGE });
+    await using sandbox = await createGitSandbox({ ...buildFiles(['source.txt']), 'package.json': NPM_GSPOT_PACKAGE });
     const result = await runGspot(sandbox.path, COMMAND, { PATH: PATH_WITHOUT_GSPOT });
     expect(result.code, result.stdout + result.stderr).toBe(1);
     expect(result.stdout).toContain('note     To run the lines above, write npm exec --no -- gspot in place of gspot.');
 });
 
 test('a failed run in an npm repository adds no line when gspot is on the PATH', async () => {
-    await using sandbox = await createGitSandbox({ ...buildFiles(['source.txt']), 'package.json': NPM_PACKAGE });
+    await using sandbox = await createGitSandbox({ ...buildFiles(['source.txt']), 'package.json': NPM_GSPOT_PACKAGE });
     await using programs = await testdir({});
     const folder = await writeProgramCommand(programs.path, 'bin/gspot', 'fakes/tool');
     const result = await runGspot(sandbox.path, COMMAND, { PATH: `${folder}${delimiter}${PATH_WITHOUT_GSPOT}` });

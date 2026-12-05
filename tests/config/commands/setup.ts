@@ -8,7 +8,91 @@ export const HOOKS_PATH_CASES = [
 ] as const;
 export const HOOK_NAMED_SOURCE = 'export function useThing() { return true; }\n';
 
+// init selection
+export const CONFIGURATION_CHOICES = [
+    { configurations: undefined, selected: ['javascript'] },
+    { configurations: ['python'], selected: ['python'] },
+] as const;
+export const NODE_SCRIPT = '#!/usr/bin/env node\nconsole.log(1);\n';
+export const TOOL_ONLY_PACKAGE = '{"private":true,"devDependencies":{"prettier":"3.8.1"}}\n';
+
 // init template
+export const COMMENTED_TEMPLATE = `# Old team preface
+configurations = ['typescript']
+
+# Keep modules short.
+[limits]
+max_file_lines = 100
+`;
+export const TEAM_LEFT_OUT = [
+    { key: 'ci.enabled', note: 'CI stays off; run gspot set ci.enabled true' },
+    { key: 'ci.provider', note: 'CI stays off; run gspot set ci.enabled true' },
+    { key: 'nginx.image', note: 'runs code' },
+    { key: '[[import_rule]] app', note: 'names paths of that repository' },
+    { key: '[[ignore]] licenses', note: 'ignores a command check' },
+    { key: 'test_files', note: 'names paths of that repository' },
+    { key: 'javascript.import_extension', note: 'describes that repository' },
+    { key: '[[scope]] apps/web', note: 'names paths of that repository' },
+    { key: '[[command_check]] licenses', note: 'runs code' },
+    { key: '[[ignore]] javascript/eslint no-console', note: 'names paths of that repository' },
+];
+export const TEAM_TEMPLATE = `# gspot settings for this repository. Change them with gspot set, unset, add, remove, ignore, and unignore.
+
+configurations = ["typescript"]
+level = "all"
+test_files = ["**/*.spec.ts"]
+
+# The parsers are state machines.
+[limits]
+max_function_lines = { value = 80, reason = "The parsers are state machines." }
+
+[javascript]
+import_extension = "js"
+
+[tools.eslint.rules]
+eqeqeq = ["smart"]
+
+[[scope]]
+path = "apps/web"
+configurations = ["react"]
+
+[[command_check]]
+id = "licenses"
+command = ["./scripts/licenses.sh"]
+paths = ["**/*"]
+stage = "manual"
+
+[[ignore]]
+check = "commits/commitlint"
+rule = "subject-case"
+reason = "Our commit subjects start with a ticket number."
+
+[[ignore]]
+check = "javascript/eslint"
+rule = "no-console"
+paths = ["scripts/**"]
+reason = "The scripts print their output."
+
+[ci]
+enabled = true
+provider = "github"
+
+[nginx]
+image = "nginx:stable"
+
+[[import_rule]]
+name = "app"
+paths = ["app/**"]
+
+[[ignore]]
+check = "licenses"
+reason = "The command runs separately."
+`;
+export const TEMPLATE_SCOPE_FILES = {
+    'package.json': '{"private":true,"workspaces":["apps/*"],"devDependencies":{"left-pad":"1.0.0"}}',
+    'apps/web/package.json': '{"private":true,"dependencies":{"react":"1.0.0"}}',
+    'apps/web/app.tsx': 'export const App = () => <main>Hello</main>;\n',
+};
 export const UNSELECTED_IGNORE_TEMPLATE = {
     template: `configurations = ["markdown"]
 
@@ -23,6 +107,9 @@ reason = "The notes keep their upstream style."
     ignores: [{ check: 'markdown/markdownlint', reason: 'The notes keep their upstream style.' }],
     leftOut: [{ key: '[[ignore]] sql/sqlfluff', note: 'no selected configuration reads it' }],
 } as const;
+
+// init write
+export const GENERATED_WRITE_MESSAGE = 'Generated write denied';
 
 // scan report
 export const SCAN_RUN_REPORT: RunReport = {

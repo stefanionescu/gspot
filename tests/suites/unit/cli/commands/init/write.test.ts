@@ -13,9 +13,8 @@ import * as installers from '#cli/tools/installers/install.ts';
 import { EMPTY_TOOL_INSTALL } from '#tests/config/setup/sandboxes.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
+import { GENERATED_WRITE_MESSAGE } from '#tests/config/commands/setup.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-
-const GENERATED_WRITE_MESSAGE = 'Generated write denied';
 
 test('init keeps the old config file when the generated one cannot be written', async () => {
     using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);

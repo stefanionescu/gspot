@@ -1,3 +1,4 @@
+import cliPackage from '#cli-package' with { type: 'json' };
 import { PROJECT_ENVIRONMENT_MESSAGE } from '#cli/config/tools/programs.ts';
 import { PUSH_INPUT_MESSAGE, INVALID_PUSH_INPUT_MESSAGE } from '#cli/config/repository/revisions.ts';
 
@@ -88,6 +89,10 @@ export const FAILED_CHECK_REPORT = {
     failed: ['bash/shellcheck', 'format/prettier'],
     exitCode: 1,
 } as const;
+export const NPM_GSPOT_PACKAGE = JSON.stringify({
+    packageManager: 'npm@11.10.1',
+    devDependencies: { [cliPackage.name]: cliPackage.version },
+});
 
 // check selection
 export const NAMING_SCOPE_SETTINGS = {

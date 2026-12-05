@@ -9,88 +9,15 @@ import * as installers from '#cli/tools/installers/install.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { EMPTY_TOOL_INSTALL } from '#tests/config/setup/sandboxes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { UNSELECTED_IGNORE_TEMPLATE } from '#tests/config/commands/setup.ts';
 import { runGspot, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
 
-const TEAM_TEMPLATE = `# gspot settings for this repository. Change them with gspot set, unset, add, remove, ignore, and unignore.
-
-configurations = ["typescript"]
-level = "all"
-test_files = ["**/*.spec.ts"]
-
-# The parsers are state machines.
-[limits]
-max_function_lines = { value = 80, reason = "The parsers are state machines." }
-
-[javascript]
-import_extension = "js"
-
-[tools.eslint.rules]
-eqeqeq = ["smart"]
-
-[[scope]]
-path = "apps/web"
-configurations = ["react"]
-
-[[command_check]]
-id = "licenses"
-command = ["./scripts/licenses.sh"]
-paths = ["**/*"]
-stage = "manual"
-
-[[ignore]]
-check = "commits/commitlint"
-rule = "subject-case"
-reason = "Our commit subjects start with a ticket number."
-
-[[ignore]]
-check = "javascript/eslint"
-rule = "no-console"
-paths = ["scripts/**"]
-reason = "The scripts print their output."
-
-[ci]
-enabled = true
-provider = "github"
-
-[nginx]
-image = "nginx:stable"
-
-[[import_rule]]
-name = "app"
-paths = ["app/**"]
-
-[[ignore]]
-check = "licenses"
-reason = "The command runs separately."
-`;
-
-const TEAM_LEFT_OUT = [
-    { key: 'ci.enabled', note: 'CI stays off; run gspot set ci.enabled true' },
-    { key: 'ci.provider', note: 'CI stays off; run gspot set ci.enabled true' },
-    { key: 'nginx.image', note: 'runs code' },
-    { key: '[[import_rule]] app', note: 'names paths of that repository' },
-    { key: '[[ignore]] licenses', note: 'ignores a command check' },
-    { key: 'test_files', note: 'names paths of that repository' },
-    { key: 'javascript.import_extension', note: 'describes that repository' },
-    { key: '[[scope]] apps/web', note: 'names paths of that repository' },
-    { key: '[[command_check]] licenses', note: 'runs code' },
-    { key: '[[ignore]] javascript/eslint no-console', note: 'names paths of that repository' },
-];
-
-const TEMPLATE_SCOPE_FILES = {
-    'package.json': '{"private":true,"workspaces":["apps/*"],"devDependencies":{"left-pad":"1.0.0"}}',
-    'apps/web/package.json': '{"private":true,"dependencies":{"react":"1.0.0"}}',
-    'apps/web/app.tsx': 'export const App = () => <main>Hello</main>;\n',
-};
-
-const COMMENTED_TEMPLATE = `# Old team preface
-configurations = ['typescript']
-
-# Keep modules short.
-[limits]
-max_file_lines = 100
-`;
+import {
+    TEAM_LEFT_OUT,
+    TEAM_TEMPLATE,
+    COMMENTED_TEMPLATE,
+    TEMPLATE_SCOPE_FILES,
+    UNSELECTED_IGNORE_TEMPLATE,
+} from '#tests/config/commands/setup.ts';
 
 test('init --from copies the settings that fit any repository and lists each one it leaves out', async () => {
     using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
