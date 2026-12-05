@@ -1,22 +1,22 @@
 import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
-import { createRunCache } from '#cli/system/cache.ts';
+import { openSession } from '#cli/engine/session.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
-import { createRunResources } from '#tests/setup/cli/run.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
+import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
-test('parsed source copies remain usable after the run releases its resources', async () => {
-    const cache = createRunCache(process.cwd());
+test('parsed source copies remain usable after the session releases its resources', async () => {
+    await using sandbox = await createGitSandbox({});
     const source = 'const counter: number = 1;';
     using copies = new DisposableStack();
-    using resources = createRunResources();
-    const typescript = copies.use(await parseSource('typescript', source, { cache, resources }));
-    const javascript = copies.use(await parseSource('javascript', source, { cache, resources }));
+    using session = await openSession(sandbox.path);
+    const typescript = copies.use(await parseSource('typescript', source, session));
+    const javascript = copies.use(await parseSource('javascript', source, session));
     expect(typescript.rootNode.hasError).toBe(false);
     expect(javascript.rootNode.hasError).toBe(true);
-    resources[Symbol.dispose]();
+    session[Symbol.dispose]();
     expect(typescript.rootNode.text).toBe(source);
 });
 

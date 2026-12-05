@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test';
-import { createRunCache } from '#cli/system/cache.ts';
-import { createRunResources } from '#tests/setup/cli/run.ts';
+import { openSession } from '#cli/engine/session.ts';
 import type { Identifier } from '#cli/types/configurations/naming.ts';
+import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { parseIdentifiers } from '#cli/configurations/general/naming/checks/source-names.ts';
 
 import {
@@ -13,11 +13,9 @@ import {
 } from '#tests/config/configurations/general/naming/source-names.ts';
 
 async function listIdentifiers(file: string, source: string, language: string): Promise<Identifier[]> {
-    using resources = createRunResources();
-    const { identifiers } = await parseIdentifiers({ path: file, tags: [] }, source, language, {
-        cache: createRunCache(process.cwd()),
-        resources,
-    });
+    await using sandbox = await createGitSandbox({});
+    using session = await openSession(sandbox.path);
+    const { identifiers } = await parseIdentifiers({ path: file, tags: [] }, source, language, session);
     return identifiers;
 }
 

@@ -91,8 +91,8 @@ export async function changeSandbox(sandbox: Sandbox, changes: SandboxChanges): 
 }
 
 export async function applyGeneratedFiles(root: string): Promise<ApplyReport> {
-    const session = await openSession(root);
-    return writeEveryGeneratedFile(session, openFiles(root));
+    using session = await openSession(root);
+    return await writeEveryGeneratedFile(session, openFiles(root));
 }
 
 export async function writeSandboxChanges(sandbox: Sandbox, changes: SandboxChanges): Promise<AsyncDisposable> {

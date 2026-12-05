@@ -9,13 +9,13 @@ import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { CallRecord } from '#tests/types/setup.ts';
+import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { formatUnexpectedError } from '#cli/system/terminal.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { waitForExit, waitForFile } from '#tests/setup/system/processes.ts';
-import { buildRunOptions, createRunResources } from '#tests/setup/cli/run.ts';
 
 function parseJsonLines<Line>(text: string): Line[] {
     const lines = text.trim().split('\n');
@@ -43,8 +43,7 @@ test('an aborted run stops its command and reports cancellation on every system'
         'source.txt': 'Input.\n',
     });
     const controller = new AbortController();
-    using resources = createRunResources();
-    const session = await openSession(sandbox.path, { resources });
+    using session = await openSession(sandbox.path);
     session.cancelSignal = controller.signal;
     const running = runChecks(session, buildRunOptions({ only: ['project/cancel'] }));
     expect(await waitForFile(marker)).toBe(true);
@@ -67,8 +66,7 @@ test('a check whose code fails because the run was canceled reports the cancella
         'index.html': '<p>Ready.</p>\n',
     });
     const controller = new AbortController();
-    using resources = createRunResources();
-    const session = await openSession(sandbox.path, { resources });
+    using session = await openSession(sandbox.path);
     session.cancelSignal = controller.signal;
     const running = runChecks(session, buildRunOptions({ only: ['site/build'] }));
     expect(await waitForFile(marker)).toBe(true);

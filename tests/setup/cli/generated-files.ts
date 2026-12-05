@@ -41,7 +41,7 @@ export async function buildGeneratedFile(
 ): Promise<string> {
     await using sandbox = await createGitSandbox({ ...files, 'gspot.toml': settings });
 
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const output = buildGeneratedFiles(session);
     const file = output.files.find((each) => each.path === path);
     if (file === undefined) throw new Error(`The sandbox generates no ${path}.`);

@@ -2,10 +2,10 @@ import { expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
 import { matchFields } from '#tests/setup/matchers.ts';
+import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import type { Finding, CheckResult } from '#cli/types/engine.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
-import { buildRunOptions, createRunResources } from '#tests/setup/cli/run.ts';
 import { changeSandbox, writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import type { Sandbox, SampleFix, CheckSample, ProcessOutput, SandboxChanges } from '#tests/types/setup.ts';
 
@@ -16,9 +16,8 @@ async function listReportedChecks(
     await using resources = new AsyncDisposableStack();
     const change = sample.apply === true ? writeSandboxChanges : changeSandbox;
     resources.use(await change(sandbox, sample));
-    using run = createRunResources();
     using _environment = overrideEnvironment(GSPOT_ENVIRONMENT);
-    const session = await openSession(sandbox.root, { resources: run });
+    using session = await openSession(sandbox.root);
     const { report } = await runChecks(session, buildRunOptions({ cwd: sandbox.root, only: [sample.check] }));
     return report.checks.filter(({ status, findings }) => status !== 'passed' || findings.length > 0);
 }

@@ -2,11 +2,11 @@ import { test, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
+import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { buildRunOptions, createRunResources } from '#tests/setup/cli/run.ts';
 
 test('after --fix, the checks read the fixed file', async () => {
     const tables = stringify({
@@ -75,8 +75,7 @@ test('checks read a new file inventory after a fixer creates a source and leave 
         'gspot.toml': buildSandboxSettings([], { rules: true, tables }),
     });
 
-    using resources = createRunResources();
-    const session = await openSession(sandbox.path, { resources });
+    using session = await openSession(sandbox.path);
     const options = buildRunOptions({ stage: 'commit', fix: true, only: ['project/inventory'] });
     const result = await runChecks(session, options);
     expect(result.report.exitCode).toBe(0);

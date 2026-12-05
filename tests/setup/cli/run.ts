@@ -17,12 +17,3 @@ paths = ${JSON.stringify(paths)}
 stage = "commit"
 `;
 }
-
-export function createRunResources(): Disposable[] & Disposable {
-    const resources: Disposable[] = [];
-    return Object.assign(resources, {
-        [Symbol.dispose]: () => {
-            for (const resource of resources.splice(0).toReversed()) resource[Symbol.dispose]();
-        },
-    });
-}

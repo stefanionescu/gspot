@@ -6,6 +6,7 @@ import { joinScope } from '#cli/repository/scopes.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import * as environment from '#cli/system/environment.ts';
+import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
@@ -20,7 +21,6 @@ import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import type { NamingSettings } from '#cli/types/configurations/naming.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { CHECK_CODE, selectCheckCode } from '#cli/configurations/registry.ts';
-import { buildRunOptions, createRunResources } from '#tests/setup/cli/run.ts';
 import { readNamingSettings } from '#cli/configurations/general/naming/checks/settings.ts';
 import { testdir, createFileTree, type DirectoryJSON, type TestdirResult } from 'testdirs';
 import type { Finding, CheckResult, PlannedCheck, RunSelection } from '#cli/types/engine.ts';
@@ -74,7 +74,7 @@ export async function prepareSwiftCheck(
         'gspot.toml': buildSandboxSettings(['swift']),
         ...files,
     });
-    const session = await openSession(sandbox.path, { resources: resources.use(createRunResources()) });
+    const session = resources.use(await openSession(sandbox.path));
     return Object.assign(resources.move(), { session, planned: planSandboxCheck(session, checkId) });
 }
 
@@ -83,8 +83,7 @@ export async function runSandboxCheck(
     checkId: string,
     options: { scope?: string; paths?: string[] } = {},
 ): Promise<readonly Finding[]> {
-    using resources = createRunResources();
-    const session = await openSession(root, { resources });
+    using session = await openSession(root);
     const planned = planSandboxCheck(session, checkId, options);
     const result = await runCheckCode(
         buildCheckSession(session, CHECK_GENERATION),
@@ -103,7 +102,7 @@ export async function openFakeToolSession(
     toolNames: string[],
     resources: Pick<DisposableStack, 'use'>,
 ): Promise<Session> {
-    const session = await openSession(root, { resources: resources.use(createRunResources()) });
+    const session = resources.use(await openSession(root));
     resources.use(fakeToolExecutables(toolNames.map((name) => getTool(readConfigurations().values(), name))));
     return session;
 }
@@ -163,7 +162,7 @@ export async function buildScopeNamingSettings(text: string, scopePath = ''): Pr
         'gspot.toml': text,
         ...(scopePath !== '' && { [`${scopePath}/.keep`]: '' }),
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const scope = session.scopes.find(({ path }) => path === scopePath);
     if (scope === undefined) throw new Error(`The settings declare no scope at ${scopePath}.`);
     return readNamingSettings(session.settings, scope);

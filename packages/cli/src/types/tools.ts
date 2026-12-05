@@ -63,6 +63,7 @@ export type Session = SessionBase & {
     toolConfigurations: Configuration[];
     packageManager: PackageManagerPin | undefined;
     toolPackageManager: ToolPackageManagerName | undefined;
+    [Symbol.dispose]: () => void;
 };
 
 export type SessionBase = {

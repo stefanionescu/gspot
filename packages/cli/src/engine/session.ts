@@ -144,6 +144,10 @@ export async function listVerifiedFiles(
     return listing;
 }
 
+/**
+Open a session on a folder. Disposing the session releases the resources that it made, last made first. A session that
+another session hands its resources to leaves their release to that session.
+*/
 export async function openSession(
     root: string,
     {
@@ -154,7 +158,7 @@ export async function openSession(
         untracked,
         settings = parseSettings(readSettingsText(root).text, root),
         unreadablePaths,
-        resources = [],
+        resources,
         cancelSignal,
         startRunner,
     }: SessionOptions = {},
@@ -171,7 +175,7 @@ export async function openSession(
     const configuredChecks = listEnabledChecks(scopes, settings);
     const base: SessionBase = {
         configuredChecks,
-        resources,
+        resources: resources ?? [],
         cancelSignal,
         root,
         toolsRoot,
@@ -183,5 +187,13 @@ export async function openSession(
         toolCache,
     };
     const toolConfigurations = pinProjectTypescript(selectToolConfigurations(base, configuredChecks), base);
-    return { ...base, toolConfigurations, ...selectPackageManagers(base, toolConfigurations) };
+    return {
+        ...base,
+        toolConfigurations,
+        ...selectPackageManagers(base, toolConfigurations),
+        [Symbol.dispose]: () => {
+            if (resources !== undefined) return;
+            for (const resource of base.resources.splice(0).toReversed()) resource[Symbol.dispose]();
+        },
+    };
 }

@@ -50,7 +50,7 @@ export async function buildEslint(root: string, options?: Pick<ESLint.Options, '
     runGitStep(root, ['init', '--quiet']);
     await linkInstalledModules(join(root, 'node_modules'));
     await applyGeneratedFiles(root);
-    const session = await openSession(root);
+    using session = await openSession(root);
     const scope = session.scopes.find((each) =>
         each.configurations.some((configuration) =>
             configuration.configs.some((file) => extractConfigName(file.file) === 'eslint'),

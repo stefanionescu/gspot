@@ -5,6 +5,7 @@ import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
 import type { CheckStop } from '#cli/system/errors.ts';
 import { compareText } from '#cli/system/text/order.ts';
+import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
@@ -16,7 +17,6 @@ import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { runChecks, buildCheckSession } from '#cli/engine/run/checks.ts';
 import { matchFields, captureRejection } from '#tests/setup/matchers.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { buildRunOptions, createRunResources } from '#tests/setup/cli/run.ts';
 import { runSandboxCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { mkdir, unlink, symlink, readFile, writeFile } from 'node:fs/promises';
 import { listBuiltFiles, readSuccessfulBuild } from '#cli/configurations/framework/site/checks/build.ts';
@@ -32,8 +32,7 @@ test('build: a scope build reads the tracked files at the repository root in its
         'docs/page.md': '# Page\n',
     });
     commitAll(sandbox.path);
-    using resources = createRunResources();
-    const session = await openSession(sandbox.path, { resources });
+    using session = await openSession(sandbox.path);
     const build = await readSuccessfulBuild(
         buildCheckSession(session, CHECK_GENERATION),
         planSandboxCheck(session, 'site/build', { scope: 'docs' }),
@@ -78,11 +77,10 @@ test('build: a passing build runs in a copy that is removed afterwards and leave
             return buildProcessResult({ code: 0 });
         }),
     );
-    const runResources = createRunResources();
-    const session = await openSession(sandbox.path, { resources: runResources });
+    using session = await openSession(sandbox.path);
     const result = await runChecks(session, buildRunOptions({ only: ['site/build'] }));
     expect(result.report.checks).toMatchObject([{ check: 'site/build', status: 'passed' }]);
-    runResources[Symbol.dispose]();
+    session[Symbol.dispose]();
     expect(cwd).not.toBe('');
     expect(existsSync(cwd)).toBe(false);
     expect(runGitStep(sandbox.path, ['status', '--porcelain=v1'])).toBe('');
@@ -142,7 +140,6 @@ test('build: a failed site build skips every check that reads the build', async 
         }),
         'page.html': '<!doctype html><html lang="en"><title>Example</title></html>',
     });
-    using resources = createRunResources();
     const consumers = new Set(
         readConfigurations()
             .get('site')
@@ -150,7 +147,7 @@ test('build: a failed site build skips every check that reads the build', async 
             .map(({ id }) => id),
     );
     expect(consumers.size).toBeGreaterThan(0);
-    const session = await openSession(sandbox.path, { resources });
+    using session = await openSession(sandbox.path);
     const failed = await runChecks(session, buildRunOptions({ only: ['site/build', ...consumers] }));
 
     expect(
@@ -189,8 +186,7 @@ test('build: without site.build_command, the build script runs with the package 
         await mkdir(join(options.cwd, 'dist'), { recursive: true });
         return buildProcessResult({ code: 0 });
     });
-    using resources = createRunResources();
-    const session = await openSession(sandbox.path, { resources });
+    using session = await openSession(sandbox.path);
     const result = await runChecks(session, buildRunOptions({ only: ['site/build'] }));
     expect(result.report.checks).toMatchObject([{ check: 'site/build', status: 'passed' }]);
     expect(commands.mock.calls.map(([command]) => command.slice(1))).toStrictEqual([['run', 'build']]);

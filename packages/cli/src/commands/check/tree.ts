@@ -140,30 +140,24 @@ export async function runTreeCheck(
     cancelSignal: AbortSignal,
     revision?: RevisionSource,
 ): Promise<CommandResult<RunReport>> {
-    const resources: Disposable[] = [];
     const started = revision?.selection.content === 'index' ? revision.started : new Date();
-    try {
-        const session = await openSession(treeFolder, {
-            toolsRoot: treeFolder,
-            ...revision?.session,
-            ...options.session,
-            resources,
-            cancelSignal,
-        });
-        const onlyNotes = assertNamedChecks(session, options);
-        const { selection, note } =
-            revision === undefined
-                ? await readSelection(session, options, cancelSignal)
-                : { selection: revision.selection, note: revision.dependencyNote };
-        await warnMissingHooks(session, revision);
-        const result = await runChecks(session, readRunOptions(session, options, { selection, started }));
-        if (result.fixes !== undefined) printFailedFixers(result.fixes, { verbose: options.verbose });
-        if (note !== undefined) result.report.notes.push(note);
-        addMissingToolsNote(result.report, revision);
-        result.report.notes.push(...onlyNotes.map((id) => formatLevelNote(id, result.report, session)));
-        const text = formatTreeReport(session, result, { verbose: options.verbose, canceled: cancelSignal.aborted });
-        return { text, json: result.report, exitCode: result.report.exitCode };
-    } finally {
-        for (const resource of resources.toReversed()) resource[Symbol.dispose]();
-    }
+    using session = await openSession(treeFolder, {
+        toolsRoot: treeFolder,
+        ...revision?.session,
+        ...options.session,
+        cancelSignal,
+    });
+    const onlyNotes = assertNamedChecks(session, options);
+    const { selection, note } =
+        revision === undefined
+            ? await readSelection(session, options, cancelSignal)
+            : { selection: revision.selection, note: revision.dependencyNote };
+    await warnMissingHooks(session, revision);
+    const result = await runChecks(session, readRunOptions(session, options, { selection, started }));
+    if (result.fixes !== undefined) printFailedFixers(result.fixes, { verbose: options.verbose });
+    if (note !== undefined) result.report.notes.push(note);
+    addMissingToolsNote(result.report, revision);
+    result.report.notes.push(...onlyNotes.map((id) => formatLevelNote(id, result.report, session)));
+    const text = formatTreeReport(session, result, { verbose: options.verbose, canceled: cancelSignal.aborted });
+    return { text, json: result.report, exitCode: result.report.exitCode };
 }

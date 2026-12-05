@@ -45,7 +45,7 @@ async function runScanCommand(root: string, cancelSignal: AbortSignal): Promise<
     if (planning.detection.files.length === 0) throw new GspotError('arguments', SCAN_NO_FILES_MESSAGE);
     const userRules = await readUserRules(planning);
     await writeInitFiles(copy.path, { ...planning, pinPath: undefined });
-    const session = await openSession(copy.path, { cancelSignal, startRunner: planning.session.startRunner });
+    using session = await openSession(copy.path, { cancelSignal, startRunner: planning.session.startRunner });
     linkEnvironments(
         root,
         copy.path,

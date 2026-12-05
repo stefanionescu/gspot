@@ -1,12 +1,14 @@
 import { testdir } from 'testdirs';
 import { test, spyOn, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
+import { runChecks } from '#cli/engine/run/checks.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { listAlwaysSelected } from '#cli/manifests/select.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { buildRunOptions, buildFixerSettings } from '#tests/setup/cli/run.ts';
 
 test('all selects the always-selected configurations from an empty list', async () => {
     await using sandbox = await createGitSandbox({
@@ -39,4 +41,33 @@ test('a session lists a Swift file without reading the Swift grammar that the sh
     );
     await openSession(sandbox.path);
     expect(request).not.toHaveBeenCalled();
+});
+
+test('a resource that a check pushes after the fixes is released once, by the session that the run started from', async () => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildFixerSettings(), 'source.txt': 'original' });
+    const released: string[] = [];
+    const fixedSessions = new DisposableStack();
+    const options = buildRunOptions({
+        only: ['sandbox/fixer'],
+        fix: true,
+        selectCheckCode: () => ({
+            check: (fixed) => {
+                fixed.resources.push({
+                    [Symbol.dispose]: () => {
+                        released.push('resource');
+                    },
+                });
+                fixedSessions.use(fixed);
+                return [];
+            },
+        }),
+    });
+    const runFixingSession = async (): Promise<string[]> => {
+        using session = await openSession(sandbox.path);
+        await runChecks(session, options);
+        fixedSessions.dispose();
+        return [...released];
+    };
+    expect(await runFixingSession()).toStrictEqual([]);
+    expect(released).toStrictEqual(['resource']);
 });

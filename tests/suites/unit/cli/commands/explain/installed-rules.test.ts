@@ -10,7 +10,6 @@ import type { TomlTable } from '#cli/types/settings.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { VALE_STYLES_PATH } from '#cli/config/tools/vale.ts';
-import { createRunResources } from '#tests/setup/cli/run.ts';
 import { buildMiseInstall } from '#cli/tools/project-files.ts';
 import { getShippedCheck } from '#tests/setup/cli/manifests.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -24,8 +23,7 @@ async function fakeSwiftlint(
     answer: (command: readonly string[]) => Partial<SpawnResult>,
 ): Promise<DisposableStack> {
     const executable = join(root, 'tools/swiftlint');
-    using resources = createRunResources();
-    const session = await openSession(root, { resources });
+    using session = await openSession(root);
     await createFileTree(root, {
         '.gspot/mise.toml': buildMiseInstall(session.toolConfigurations).content,
         'tools/swiftlint': '',
