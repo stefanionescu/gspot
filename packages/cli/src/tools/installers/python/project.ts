@@ -13,6 +13,7 @@ import { buildPythonProjectTable } from '#cli/tools/projects.ts';
 import type { ReplacementRequest } from '#cli/types/repository.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { formatUnavailableNote } from '#cli/tools/programs/inspect.ts';
+import { parseUvLockfile } from '#cli/parsers/projects/tool-lockfiles.ts';
 import { writeUvSettings } from '#cli/tools/installers/python/indexes.ts';
 import { findProjectEnvironment } from '#cli/tools/python-environment.ts';
 import { UV_LOCKFILE, PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
@@ -101,10 +102,12 @@ export async function planPythonLockfile(
     const previous = install.writer.read(GSPOT_PATHS.uvLockfile);
     const saved = previous?.bytes.toString('utf8');
     const { settings: indexes, credentials } = install.pythonSettings;
+    const document = saved === undefined ? undefined : parseUvLockfile(GSPOT_PATHS.uvLockfile, saved);
     if (
         saved !== undefined &&
-        hasLockedPythonPins(project, saved) &&
-        hasAllowedPythonOrigins(saved, indexes, install.releaseAgeDays)
+        document !== undefined &&
+        hasLockedPythonPins(project, document) &&
+        hasAllowedPythonOrigins(document, indexes, install.releaseAgeDays)
     ) {
         assertCredentialFreeLockfile(saved, credentials, UV_LOCKFILE_CREDENTIAL_MESSAGE);
         return {

@@ -13,10 +13,11 @@ import { listExecutablePaths } from '#cli/tools/programs/locate.ts';
 import { findProjectEnvironment } from '#cli/tools/python-environment.ts';
 import { writePlans, planReplacements } from '#cli/repository/files/writes.ts';
 import type { ReplacementRequest, ToolPackageManagerName } from '#cli/types/repository.ts';
-import { hasLockedNpmPins, buildLockfilePath } from '#cli/tools/installers/npm/lockfiles.ts';
+import { parseUvLockfile, parseToolLockfile } from '#cli/parsers/projects/tool-lockfiles.ts';
 import { listMisePins, findPackagePin, listPackagePins, listNpmProjectPins } from '#cli/tools/pins.ts';
 import { hasLockedPythonPins, hasAllowedPythonOrigins } from '#cli/tools/installers/python/lockfiles.ts';
 import { UV_CHECK_FLAG, UV_REINSTALL_FLAG, UV_PROJECT_INSTALL_ARGUMENTS } from '#cli/config/tools/installers.ts';
+import { hasLockedNpmPins, buildLockfilePath, selectLockfileName } from '#cli/tools/installers/npm/lockfiles.ts';
 
 import {
     installNpmTools,
@@ -51,10 +52,13 @@ function findStaleNpmLockfile(
     packageManager: ToolPackageManagerName,
     session: Pick<Session, 'scopes' | 'toolConfigurations'>,
 ): StaleLockfile | undefined {
+    const lockfile = selectLockfileName(packageManager);
     const path = buildLockfilePath(packageManager);
     const saved = files.read(path);
     if (saved === undefined) return { path, kind: 'absent' };
-    return hasLockedNpmPins(packageManager, saved.bytes.toString('utf8'), listNpmProjectPins(session))
+    const dependencies = listNpmProjectPins(session);
+    const document = parseToolLockfile(lockfile, saved.bytes.toString('utf8'), packageManager);
+    return document !== undefined && hasLockedNpmPins(packageManager, document, dependencies)
         ? undefined
         : { path, kind: 'changed' };
 }
@@ -66,8 +70,20 @@ function findStalePythonLockfile(
     const path = GSPOT_PATHS.uvLockfile;
     const saved = files.read(path);
     if (saved === undefined) return { path, kind: 'absent' };
-    const isFresh = hasLockedPythonPins(buildPythonProjectTable(configurations), saved.bytes.toString('utf8'));
+    const document = parseUvLockfile(path, saved.bytes.toString('utf8'));
+    const isFresh = document !== undefined && hasLockedPythonPins(buildPythonProjectTable(configurations), document);
     return isFresh ? undefined : { path, kind: 'changed' };
+}
+
+function isPythonLockfileFresh(install: ToolInstall): boolean {
+    const saved = install.writer.read(GSPOT_PATHS.uvLockfile);
+    if (saved === undefined) return false;
+    const document = parseUvLockfile(GSPOT_PATHS.uvLockfile, saved.bytes.toString('utf8'));
+    return (
+        document !== undefined &&
+        hasLockedPythonPins(buildPythonProjectTable(install.session.toolConfigurations), document) &&
+        hasAllowedPythonOrigins(document, install.pythonSettings.settings, install.releaseAgeDays)
+    );
 }
 
 async function findUvPath(install: ToolInstall, miseBinPaths: string[]): Promise<string | undefined> {
@@ -138,13 +154,7 @@ export function isEveryLockfileFresh(install: ToolInstall): boolean {
     if (isMiseOnPath(session.toolCache) && findStaleMiseLockfile(writer, configurations) !== undefined) return false;
     if (packageManager !== undefined && !isNpmLockfileFresh({ ...install, packageManager })) return false;
     if (install.generated.files.every((file) => file.path !== GSPOT_PATHS.pythonProject)) return true;
-    const saved = writer.read(GSPOT_PATHS.uvLockfile);
-    if (saved === undefined) return false;
-    const text = saved.bytes.toString('utf8');
-    return (
-        hasLockedPythonPins(buildPythonProjectTable(configurations), text) &&
-        hasAllowedPythonOrigins(text, install.pythonSettings.settings, install.releaseAgeDays)
-    );
+    return isPythonLockfileFresh(install);
 }
 
 /**

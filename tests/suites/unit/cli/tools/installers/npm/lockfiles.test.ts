@@ -1,6 +1,13 @@
 import { stringify } from 'yaml';
 import { test, expect, describe } from 'bun:test';
-import { hasLockedNpmPins, stripBunRegistryUrls, hasStandardNpmOrigins } from '#cli/tools/installers/npm/lockfiles.ts';
+import { parseToolLockfile } from '#cli/parsers/projects/tool-lockfiles.ts';
+
+import {
+    hasLockedNpmPins,
+    selectLockfileName,
+    stripBunRegistryUrls,
+    hasStandardNpmOrigins,
+} from '#cli/tools/installers/npm/lockfiles.ts';
 
 const ROOT_DEPENDENCIES = [
     {
@@ -105,8 +112,9 @@ const LOCKFILE_REGISTRY_CASES = [
 test.each([...ROOT_DEPENDENCIES])(
     'a $name lockfile is current only with the root development dependencies',
     ({ manager, source, expected }) => {
-        expect(hasLockedNpmPins(manager, source, expected)).toBe(true);
-        expect(hasLockedNpmPins(manager, source, { ...expected, unrelated: '1.0.0' })).toBe(false);
+        const document = parseToolLockfile(selectLockfileName(manager), source, manager)!;
+        expect(hasLockedNpmPins(manager, document, expected)).toBe(true);
+        expect(hasLockedNpmPins(manager, document, { ...expected, unrelated: '1.0.0' })).toBe(false);
     },
 );
 
@@ -150,23 +158,28 @@ describe.each(['bun', 'npm', 'pnpm'] as const)('%s tool lockfile', (packageManag
                     },
                 },
             });
+        const document = parseToolLockfile(selectLockfileName(packageManager), content, packageManager)!;
         const isFresh =
-            hasLockedNpmPins(packageManager, content, dependencies) &&
-            hasStandardNpmOrigins(packageManager, content, env);
+            hasLockedNpmPins(packageManager, document, dependencies) &&
+            hasStandardNpmOrigins(packageManager, document, env);
         expect(isFresh).toBe(expected);
     });
 });
 
 test('a Bun package alias that names another package is refused', () => {
     const dependencies = { 'is-number': '7.0.0' };
-    const buildLockfile = (identity: string): string =>
-        JSON.stringify({
-            workspaces: { '': { devDependencies: dependencies } },
-            packages: {
-                'is-number': ['is-number@7.0.0', '', {}, 'sha512-YQ=='],
-                other: [identity, '', {}, 'sha512-YQ=='],
-            },
-        });
+    const buildLockfile = (identity: string): Record<string, unknown> =>
+        parseToolLockfile(
+            selectLockfileName('bun'),
+            JSON.stringify({
+                workspaces: { '': { devDependencies: dependencies } },
+                packages: {
+                    'is-number': ['is-number@7.0.0', '', {}, 'sha512-YQ=='],
+                    other: [identity, '', {}, 'sha512-YQ=='],
+                },
+            }),
+            'bun',
+        )!;
     expect(hasStandardNpmOrigins('bun', buildLockfile('other@1.0.0'), LOCKFILE_REGISTRY)).toBe(true);
     expect(hasStandardNpmOrigins('bun', buildLockfile('other@npm:crafted@1.0.0'), LOCKFILE_REGISTRY)).toBe(false);
 });
@@ -184,7 +197,8 @@ test('a pnpm lockfile with an extra root development dependency is stale', () =>
         importers: { '.': { devDependencies: { extra: { specifier: '1.0.0', version: '1.0.0' } } } },
         packages: {},
     });
-    expect(hasLockedNpmPins('pnpm', source, {})).toBe(false);
+    const document = parseToolLockfile(selectLockfileName('pnpm'), source, 'pnpm')!;
+    expect(hasLockedNpmPins('pnpm', document, {})).toBe(false);
 });
 
 test('a tool pnpm lockfile in the two-document form is fresh when its pins match', () => {
@@ -204,5 +218,6 @@ test('a tool pnpm lockfile in the two-document form is fresh when its pins match
         packages: { 'is-number@7.0.0': { resolution: { integrity: 'sha512-YQ==' } } },
     });
     const source = `---\n${packageManagerLock}\n---\n${projectLock}`;
-    expect(hasLockedNpmPins('pnpm', source, { 'is-number': '7.0.0' })).toBe(true);
+    const document = parseToolLockfile(selectLockfileName('pnpm'), source, 'pnpm')!;
+    expect(hasLockedNpmPins('pnpm', document, { 'is-number': '7.0.0' })).toBe(true);
 });

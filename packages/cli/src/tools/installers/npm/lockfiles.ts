@@ -11,13 +11,7 @@ import { LOCKFILES, BUN_LOCKFILE } from '#cli/config/parsers/projects.ts';
 import { bunPackageSchema, bunLockfileSchema } from '#cli/schemas/parsers.ts';
 import { INTEGRITY, NPM_SETTING_PREFIX } from '#cli/config/tools/installers.ts';
 import type { Lockfile, BunPackage, ToolProjectLockfileName } from '#cli/types/tools.ts';
-
-import {
-    isPinLocked,
-    parseToolLockfile,
-    listLockedTarballs,
-    parseRootDependencies,
-} from '#cli/parsers/projects/tool-lockfiles.ts';
+import { isPinLocked, listLockedTarballs, parseRootDependencies } from '#cli/parsers/projects/tool-lockfiles.ts';
 
 function isStandardTarball(tarball: LockedTarball, environment: Record<string, string>): boolean {
     const { name, version, address, integrity } = tarball;
@@ -61,12 +55,10 @@ Tell whether the tool lockfile locks the pins at their versions, and no other ro
 */
 export function hasLockedNpmPins(
     packageManager: ToolPackageManagerName,
-    lockfile: string,
+    document: Record<string, unknown>,
     dependencies: Dependencies,
 ): boolean {
-    const document = parseToolLockfile(selectLockfileName(packageManager), lockfile, packageManager);
     return (
-        document !== undefined &&
         isDeepStrictEqual(parseRootDependencies(packageManager, document), dependencies) &&
         Object.entries(dependencies).every((pin) => isPinLocked(packageManager, document, pin))
     );
@@ -78,11 +70,10 @@ for it, at the standard tarball address.
 */
 export function hasStandardNpmOrigins(
     packageManager: ToolPackageManagerName,
-    lockfile: string,
+    document: Record<string, unknown>,
     environment: Record<string, string>,
 ): boolean {
-    const document = parseToolLockfile(selectLockfileName(packageManager), lockfile, packageManager);
-    const tarballs = document === undefined ? undefined : listLockedTarballs(packageManager, document);
+    const tarballs = listLockedTarballs(packageManager, document);
     return tarballs?.every((tarball) => isStandardTarball(tarball, environment)) === true;
 }
 

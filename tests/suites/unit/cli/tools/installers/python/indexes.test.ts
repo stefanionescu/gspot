@@ -5,12 +5,14 @@ import { test, expect } from 'bun:test';
 import { parse } from '@decimalturn/toml-patch';
 import { testdir, createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
+import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { matchFields } from '#tests/setup/matchers.ts';
 import type { GspotError } from '#cli/system/errors.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildSandboxToolInstall } from '#tests/setup/cli/tools.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
+import { parseUvLockfile } from '#cli/parsers/projects/tool-lockfiles.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { readPythonSettings } from '#cli/tools/installers/python/indexes.ts';
 import { installPythonTools } from '#cli/tools/installers/python/project.ts';
@@ -96,6 +98,7 @@ test('Python resolution excludes releases newer than the minimum release age', a
         'exclude-newer': '14 days',
     });
     const saved = `${PYTHON_TOOL_LOCKFILE}\n[options]\nexclude-newer-span = "P7D"\n`;
-    expect(hasAllowedPythonOrigins(saved, {}, 7)).toBe(true);
-    expect(hasAllowedPythonOrigins(saved, {}, 14)).toBe(false);
+    const lockfile = parseUvLockfile(GSPOT_PATHS.uvLockfile, saved)!;
+    expect(hasAllowedPythonOrigins(lockfile, {}, 7)).toBe(true);
+    expect(hasAllowedPythonOrigins(lockfile, {}, 14)).toBe(false);
 });

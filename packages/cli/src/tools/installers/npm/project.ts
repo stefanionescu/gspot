@@ -9,6 +9,7 @@ import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { findProgram } from '#cli/system/processes/programs.ts';
 import type { ReplacementRequest } from '#cli/types/repository.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
+import { parseToolLockfile } from '#cli/parsers/projects/tool-lockfiles.ts';
 import { runInstallStep, formatRerunMessage } from '#cli/tools/installers/steps.ts';
 import { GSPOT_FOLDER, NODE_PROGRAM, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 import { buildPackageManagerCommand } from '#cli/repository/projects/package-manager.ts';
@@ -130,15 +131,18 @@ export async function planNpmLockfile(
 
 export function isNpmLockfileFresh(install: NpmToolInstall): boolean {
     const { packageManager, registryEnvironment } = install;
+    const lockfile = selectLockfileName(packageManager.name);
     const saved = install.writer.read(buildLockfilePath(packageManager.name));
     if (saved === undefined) return false;
     const text = saved.bytes.toString('utf8');
     const credentials = extractRegistryCredentials(registryEnvironment);
     assertCredentialFreeLockfile(text, credentials, NPM_LOCKFILE_CREDENTIAL_MESSAGE);
     const dependencies = listNpmProjectPins(install.session);
+    const document = parseToolLockfile(lockfile, text, packageManager.name);
     return (
-        hasLockedNpmPins(packageManager.name, text, dependencies) &&
-        hasStandardNpmOrigins(packageManager.name, text, registryEnvironment)
+        document !== undefined &&
+        hasLockedNpmPins(packageManager.name, document, dependencies) &&
+        hasStandardNpmOrigins(packageManager.name, document, registryEnvironment)
     );
 }
 
