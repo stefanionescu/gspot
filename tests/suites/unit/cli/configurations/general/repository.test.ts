@@ -6,14 +6,10 @@ import { planChecks } from '#cli/engine/plan/checks.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { BYTES_PER_KILOBYTE } from '#cli/config/system.ts';
-import { CHECK_GENERATION } from '#cli/generation/stale.ts';
-import { createRunResources } from '#tests/setup/cli/run.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
+import type { RunSelection } from '#cli/types/engine/plan.ts';
 import { unlink, symlink, writeFile } from 'node:fs/promises';
-import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { runCheckCode, buildCheckSession } from '#cli/engine/run/checks.ts';
 import { getBuiltInCheck, runSandboxCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
 
 test(`local-files reports each tracked path that a scope's configurations leave untracked, once, including a path only in the Git index`, async () => {
@@ -137,22 +133,12 @@ test('a staged outward link plans local-files, and a run that stages another fil
     });
     await symlink(relative(sandbox.path, outside.path), join(sandbox.path, 'outside'), 'dir');
     runGitStep(sandbox.path, ['add', '-A']);
-    using resources = createRunResources();
-    const session = await openSession(sandbox.path, { resources });
+    const session = await openSession(sandbox.path);
     const run = async (staged: string[]) => {
-        const [planned] = planChecks(session, {
-            stage: 'commit',
-            selection: { content: 'index', paths: staged },
-            only: ['repository/local-files'],
-        });
-        const check = planned as PlannedCheck;
-        const result = await runCheckCode(
-            buildCheckSession(session, CHECK_GENERATION),
-            check,
-            selectCheckCode(check.check),
-            {},
-        );
-        return result.findings.map(({ file, rule, line }) => ({ file, rule, line }));
+        const selection: RunSelection = { content: 'index', paths: staged };
+        const planned = planChecks(session, { stage: 'commit', selection, only: ['repository/local-files'] })[0]!;
+        const findings = await getBuiltInCheck('repository/local-files', selection)(session, planned);
+        return findings.map(({ file, rule, line }) => ({ file, rule, line }));
     };
     expect(await run(['outside'])).toStrictEqual([{ file: 'outside', rule: 'outward-link', line: 1 }]);
     expect(await run(['notes.txt'])).toStrictEqual([]);

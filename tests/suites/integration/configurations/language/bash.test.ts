@@ -5,14 +5,17 @@ import { openSession } from '#cli/engine/session.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import { compareText } from '#cli/system/text/order.ts';
+import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
+import { buildCheckSession } from '#cli/engine/run/checks.ts';
 import { BROKEN_IF_SCRIPT } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { runBlockingCommand } from '#tests/setup/system/processes.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
+import { expandCommand } from '#cli/engine/run/tool-runs/placeholders.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { parseCommandFindings } from '#cli/engine/run/tool-runs/output.ts';
-import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
+import { spawnCheck, spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 const DIALECT_SOURCES = {
     'posix.sh': String.raw`#!/bin/sh
@@ -68,7 +71,7 @@ test('ShellCheck reports a finding in a filename that starts with a dash', async
         'ok.sh': '#!/bin/sh\necho ok\n',
     });
     await applyGeneratedFiles(sandbox.path);
-    const result = parseCheckReport(await spawnGspot(sandbox.path, ['check', '--only', 'bash/shellcheck', '--json']));
+    const result = await spawnCheck(sandbox.path, ['bash/shellcheck']);
     expect(result.code, result.stdout + result.stderr).toBe(1);
     expect(result.report.checks).toMatchObject([
         { status: 'failed', fileCount: 2, findings: [{ file: '-f.sh', line: 2, rule: 'SC2086' }] },
@@ -101,7 +104,7 @@ load_helper() { :; }
 `,
     });
     await applyGeneratedFiles(sandbox.path);
-    const result = parseCheckReport(await spawnGspot(sandbox.path, ['check', '--only', 'bash/shellcheck', '--json']));
+    const result = await spawnCheck(sandbox.path, ['bash/shellcheck']);
     expect(
         result.report.checks.flatMap(({ findings }) => findings.map(({ file, rule }) => ({ file, rule }))),
     ).toStrictEqual([...row.findings]);
@@ -139,12 +142,16 @@ test('partial ShellCheck output beside an unreadable file gives a note that name
         'gspot.toml': buildSandboxSettings(['bash']),
         'sample.sh': '#!/usr/bin/env bash\necho $unquoted\n',
     });
-    const session = await openSession(sandbox.path);
-    const plans = planChecks(session, { stage: 'commit', only: ['bash/shellcheck'] });
-    const planned = plans[0]!;
-    const command = ['shellcheck', '--norc', '--format=gcc', 'sample.sh'];
+    await applyGeneratedFiles(sandbox.path);
+    const session = buildCheckSession(await openSession(sandbox.path), CHECK_GENERATION);
+    const planned = planChecks(session, { stage: 'commit', only: ['bash/shellcheck'] })[0]!;
+    const command = expandCommand(session, planned, planned.check.command!, {
+        files: ['sample.sh', 'missing.sh'],
+        scopePath: '',
+        root: sandbox.path,
+    }).filter((argument) => typeof argument === 'string');
     const paths = { cwd: sandbox.path, root: sandbox.path };
-    const broken = runBlockingCommand([...command, 'missing.sh'], { cwd: sandbox.path });
+    const broken = runBlockingCommand(command, { cwd: sandbox.path });
     expect(broken.code, broken.stderr).toBe(2);
     const note = parseCommandFindings(planned, broken, paths, {}).note ?? '';
     expect(note).toContain('missing.sh');

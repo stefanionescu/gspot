@@ -1,11 +1,10 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
-import type { RunReport } from '#cli/types/engine/run.ts';
+import { spawnCheck } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
-import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { EXCLUSION_COPIES_SAMPLE } from '#tests/config/integration/general.ts';
 
 const DUPLICATED_METADATA = JSON.stringify(
@@ -39,12 +38,6 @@ const installedSandbox = shareInstalledSandbox({ configurations: [], files: {} }
 
 const LANGUAGE_SETTINGS = buildSandboxSettings(['bash', 'typescript', 'python'], { level: 'all' });
 
-async function runJscpdCheck(root: string, code: number): Promise<RunReport> {
-    const result = parseCheckReport(await spawnGspot(root, ['check', '--only', 'structure/jscpd', '--json']));
-    expect(result.code, result.stdout + result.stderr).toBe(code);
-    return result.report;
-}
-
 test('structure/jscpd reports a copied Bash function on the second file and ignores identical JSON files', async () => {
     const firstScript = `#!/usr/bin/env bash\nset -euo pipefail\n\ncount_first() {\n    local total=0\n${COUNT_STEPS}\n    printf '%s\\n' "$total"\n}\n\ncount_first\n`;
     const { root } = installedSandbox();
@@ -56,10 +49,12 @@ test('structure/jscpd reports a copied Bash function on the second file and igno
             'metadata/second.json': DUPLICATED_METADATA,
         },
     });
-    await runJscpdCheck(root, 0);
+    const jsonCopies = await spawnCheck(root, ['structure/jscpd']);
+    expect(jsonCopies.code, jsonCopies.stdout + jsonCopies.stderr).toBe(0);
     await writeFile(join(root, 'scripts/second.sh'), firstScript.replaceAll('count_first', 'count_second'));
-    const report = await runJscpdCheck(root, 1);
-    expect(report.checks).toMatchObject([
+    const copiedScript = await spawnCheck(root, ['structure/jscpd']);
+    expect(copiedScript.code, copiedScript.stdout + copiedScript.stderr).toBe(1);
+    expect(copiedScript.report.checks).toMatchObject([
         {
             check: 'structure/jscpd',
             status: 'failed',
@@ -75,8 +70,9 @@ test('structure/jscpd reports a copied Bash function on the second file and igno
         },
     ]);
     await writeFile(join(root, 'scripts/second.sh'), '#!/usr/bin/env bash\nprintf "Independent task\\n"\n');
-    const corrected = await runJscpdCheck(root, 0);
-    expect(corrected.checks).toMatchObject([{ check: 'structure/jscpd', status: 'passed', findings: [] }]);
+    const corrected = await spawnCheck(root, ['structure/jscpd']);
+    expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
+    expect(corrected.report.checks).toMatchObject([{ check: 'structure/jscpd', status: 'passed', findings: [] }]);
 });
 
 test('structure/jscpd skips an import list that two TypeScript files share and reports a copied function', async () => {
@@ -88,8 +84,9 @@ test('structure/jscpd skips an import list that two TypeScript files share and r
             'second.ts': `${SHARED_IMPORTS}\n\nexport const second = value2 * value3;\n`,
         },
     });
-    const report = await runJscpdCheck(root, 0);
-    expect(report.checks).toMatchObject([{ check: 'structure/jscpd', status: 'passed', findings: [] }]);
+    const imports = await spawnCheck(root, ['structure/jscpd']);
+    expect(imports.code, imports.stdout + imports.stderr).toBe(0);
+    expect(imports.report.checks).toMatchObject([{ check: 'structure/jscpd', status: 'passed', findings: [] }]);
     const logic = Array.from(
         { length: 20 },
         (_, index) => `    total += values[${String(index)}] * ${String(index + 2)};`,
@@ -99,8 +96,9 @@ test('structure/jscpd skips an import list that two TypeScript files share and r
             join(root, `${name}.ts`),
             `${SHARED_IMPORTS}\n\nexport function ${name}(values: number[]): number {\n    let total = 0;\n${logic}\n    return total;\n}\n`,
         );
-    const copied = await runJscpdCheck(root, 1);
-    expect(copied.checks).toMatchObject([
+    const copied = await spawnCheck(root, ['structure/jscpd']);
+    expect(copied.code, copied.stdout + copied.stderr).toBe(1);
+    expect(copied.report.checks).toMatchObject([
         { check: 'structure/jscpd', status: 'failed', findings: [{ rule: 'clone' }] },
     ]);
 });
@@ -114,16 +112,18 @@ test('structure/jscpd skips shared Python imports and reports duplicated executa
             'second.py': `${SHARED_PYTHON_IMPORTS}\nprint("second")\n`,
         },
     });
-    const imports = await runJscpdCheck(root, 0);
-    expect(imports.checks).toMatchObject([{ check: 'structure/jscpd', status: 'passed', findings: [] }]);
+    const imports = await spawnCheck(root, ['structure/jscpd']);
+    expect(imports.code, imports.stdout + imports.stderr).toBe(0);
+    expect(imports.report.checks).toMatchObject([{ check: 'structure/jscpd', status: 'passed', findings: [] }]);
     for (const name of ['first', 'second']) {
         await writeFile(
             join(root, `${name}.py`),
             `${SHARED_PYTHON_IMPORTS}\ndef ${name}(values):\n    total = 0\n${DUPLICATED_PYTHON_LOGIC}\n    return total\n`,
         );
     }
-    const copied = await runJscpdCheck(root, 1);
-    expect(copied.checks).toMatchObject([
+    const copied = await spawnCheck(root, ['structure/jscpd']);
+    expect(copied.code, copied.stdout + copied.stderr).toBe(1);
+    expect(copied.report.checks).toMatchObject([
         { check: 'structure/jscpd', status: 'failed', findings: [{ rule: 'clone' }] },
     ]);
 });
@@ -134,6 +134,7 @@ test('structure/jscpd reads the file that the ! path of an ignore puts back, and
     await using _change = await writeSandboxChanges(installedSandbox(), {
         files: { 'gspot.toml': buildSandboxSettings(['bash'], { level: 'all', tables }), ...files },
     });
-    const report = await runJscpdCheck(root, 1);
-    expect(report.checks.flatMap((check) => check.findings)).toMatchObject([...findings]);
+    const result = await spawnCheck(root, ['structure/jscpd']);
+    expect(result.code, result.stdout + result.stderr).toBe(1);
+    expect(result.report.checks.flatMap((check) => check.findings)).toMatchObject([...findings]);
 });

@@ -1,11 +1,10 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile, writeFile } from 'node:fs/promises';
-import type { RunReport } from '#cli/types/engine/run.ts';
+import { spawnCheck } from '#tests/setup/cli/commands.ts';
 import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 const MATH_SOURCE = `function total(values) { let sum = 0; for (const value of values) { if (value > 0) sum += value; } return sum; }
 function triple(value) { return value * 3; }
@@ -34,12 +33,6 @@ min_statement_percent = 80
 
 const COVERAGE_THRESHOLD_MESSAGE = 'coverage threshold for lines (80%) not met: ';
 
-async function runJestCoverage(root: string, code: number): Promise<RunReport['checks']> {
-    const result = parseCheckReport(await spawnGspot(root, ['check', '--only', 'jest/tests', '--json']));
-    expect(result.code, result.stdout + result.stderr).toBe(code);
-    return result.report.checks;
-}
-
 test("jest/tests at level all uses the scope's coverage limits and runs only that scope's tests", async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript'], {
@@ -58,8 +51,9 @@ test("jest/tests at level all uses the scope's coverage limits and runs only tha
         'app/math.test.cjs': MATH_TEST_SOURCE,
     });
 
-    const uncovered = await runJestCoverage(sandbox.path, 1);
-    expect(uncovered).toMatchObject([
+    const uncovered = await spawnCheck(sandbox.path, ['jest/tests']);
+    expect(uncovered.code, uncovered.stdout + uncovered.stderr).toBe(1);
+    expect(uncovered.report.checks).toMatchObject([
         {
             check: 'jest/tests',
             scope: 'app',
@@ -74,8 +68,11 @@ test("jest/tests at level all uses the scope's coverage limits and runs only tha
         },
     ]);
     await writeFile(join(sandbox.path, 'app/math.test.cjs'), CORRECTED_MATH_TEST_SOURCE);
-    const passing = await runJestCoverage(sandbox.path, 0);
-    expect(passing).toMatchObject([{ check: 'jest/tests', scope: 'app', status: 'passed', findings: [] }]);
+    const passing = await spawnCheck(sandbox.path, ['jest/tests']);
+    expect(passing.code, passing.stdout + passing.stderr).toBe(0);
+    expect(passing.report.checks).toMatchObject([
+        { check: 'jest/tests', scope: 'app', status: 'passed', findings: [] },
+    ]);
 });
 
 test("jest/tests leaves out a nested scope with its own config, and keeps the project's ignore patterns", async () => {
@@ -94,8 +91,9 @@ test("jest/tests leaves out a nested scope with its own config, and keeps the pr
         'packages/a/b/jest.config.cjs': 'module.exports = {};\n',
         'packages/a/b/b.test.cjs': failing,
     });
-    const checks = await runJestCoverage(sandbox.path, 1);
-    expect(checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual([
+    const result = await spawnCheck(sandbox.path, ['jest/tests']);
+    expect(result.code, result.stdout + result.stderr).toBe(1);
+    expect(result.report.checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual([
         { scope: '', status: 'passed' },
         { scope: 'packages/a', status: 'passed' },
         { scope: 'packages/a/b', status: 'failed' },
@@ -109,10 +107,11 @@ test('jest/tests at level all reports failed tests and keeps the authored files'
         'math.test.cjs': MATH_TEST_SOURCE,
     });
     await writeFile(join(sandbox.path, 'math.test.cjs'), CORRECTED_MATH_TEST_SOURCE.replace('toBe(6)', 'toBe(7)'));
-    const failed = await runJestCoverage(sandbox.path, 1);
-    expect(failed[0]!.findings.map(({ check, file, message }) => ({ check, file, message }))).toStrictEqual([
-        { check: 'jest/tests', file: '', message: '● triples an integer' },
-    ]);
+    const failed = await spawnCheck(sandbox.path, ['jest/tests']);
+    expect(failed.code, failed.stdout + failed.stderr).toBe(1);
+    expect(
+        failed.report.checks[0]!.findings.map(({ check, file, message }) => ({ check, file, message })),
+    ).toStrictEqual([{ check: 'jest/tests', file: '', message: '● triples an integer' }]);
     expect(await readFile(join(sandbox.path, 'coverage/authored.txt'), 'utf8')).toBe('preserved report\n');
 });
 
@@ -122,12 +121,14 @@ test('jest/tests reports a test file with a missing import as a failed test and 
         'gspot.toml': buildSandboxSettings(['jest'], { tables: JEST_COVERAGE_TABLES, level: 'all' }),
         'math.test.cjs': 'require("./missing-test-dependency.cjs");\n',
     });
-    const unavailable = await runJestCoverage(sandbox.path, 1);
-    expect(unavailable).toMatchObject([
+    const unavailable = await spawnCheck(sandbox.path, ['jest/tests']);
+    expect(unavailable.code, unavailable.stdout + unavailable.stderr).toBe(1);
+    expect(unavailable.report.checks).toMatchObject([
         { check: 'jest/tests', status: 'failed', findings: [{ file: '', message: '● Test suite failed to run' }] },
     ]);
-    expect(unavailable[0]!.note).toBeUndefined();
+    expect(unavailable.report.checks[0]!.note).toBeUndefined();
     await writeFile(join(sandbox.path, 'math.test.cjs'), CORRECTED_MATH_TEST_SOURCE);
-    const recovered = await runJestCoverage(sandbox.path, 0);
-    expect(recovered).toMatchObject([{ check: 'jest/tests', status: 'passed', findings: [] }]);
+    const recovered = await spawnCheck(sandbox.path, ['jest/tests']);
+    expect(recovered.code, recovered.stdout + recovered.stderr).toBe(0);
+    expect(recovered.report.checks).toMatchObject([{ check: 'jest/tests', status: 'passed', findings: [] }]);
 });

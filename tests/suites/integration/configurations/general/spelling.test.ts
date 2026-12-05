@@ -6,7 +6,7 @@ import { TYPO } from '#tests/config/setup/configurations.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { BASE_INSTALLED_FILES } from '#tests/config/integration/general.ts';
-import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
+import { spawnCheck, spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { changeSandbox, buildSandboxChanges, writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 
 const SPELLING_IGNORE_CASES = [
@@ -42,7 +42,7 @@ const installedSandbox = shareInstalledSandbox(SPELLING_SANDBOX);
 async function runTyposCheck(files: Record<string, string>) {
     const sandbox = installedSandbox();
     await using _sourceChange = await writeSandboxChanges(sandbox, buildSandboxChanges(SPELLING_SANDBOX.files, files));
-    const checked = parseCheckReport(await spawnGspot(sandbox.root, ['check', '--only', 'spelling/typos', '--json']));
+    const checked = await spawnCheck(sandbox.root, ['spelling/typos']);
     return {
         ...checked,
         files: checked.report.checks

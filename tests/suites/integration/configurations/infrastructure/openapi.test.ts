@@ -1,6 +1,7 @@
-import { test } from 'bun:test';
-import { assertCheckSample } from '#tests/setup/cli/samples.ts';
+import { test, expect } from 'bun:test';
+import { runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { spawnCheck, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 const OPENAPI_DOCUMENT = `openapi: 3.1.0
 info:
@@ -60,5 +61,10 @@ const OPENAPI_CASES = [
 const installedSandbox = shareInstalledSandbox(OPENAPI_SANDBOX);
 
 test.each([...OPENAPI_CASES])('$check reports $expected.rule and passes after the fix', async (sample) => {
-    await assertCheckSample(installedSandbox(), sample);
+    const failed = parseCheckReport(await runCheckOnChanges(installedSandbox(), sample));
+    expect(failed.code, failed.stdout + failed.stderr).toBe(1);
+    expect(failed.report.checks.flatMap(({ findings }) => findings)).toMatchObject([sample.expected]);
+    const passed = await spawnCheck(installedSandbox().root, [sample.check]);
+    expect(passed.code, passed.stdout + passed.stderr).toBe(0);
+    expect(passed.report.checks).toMatchObject([{ check: sample.check, status: 'passed', findings: [] }]);
 });

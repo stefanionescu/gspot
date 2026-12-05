@@ -1,5 +1,6 @@
-import { test } from 'bun:test';
-import { assertCheckSample } from '#tests/setup/cli/samples.ts';
+import { test, expect } from 'bun:test';
+import { parseCheckReport } from '#tests/setup/cli/commands.ts';
+import { runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
 import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { STRICT_COMPILER_OPTIONS } from '#tests/config/setup/languages.ts';
@@ -74,5 +75,11 @@ const installedSandbox = shareInstalledSandbox({
 });
 
 test('javascript/eslint reports react-hooks/rules-of-hooks and passes after the fix', async () => {
-    await assertCheckSample(installedSandbox(), REACT_SAMPLE);
+    const { check, expected, corrected } = REACT_SAMPLE;
+    const failed = parseCheckReport(await runCheckOnChanges(installedSandbox(), REACT_SAMPLE));
+    expect(failed.code, failed.stdout + failed.stderr).toBe(1);
+    expect(failed.report.checks.flatMap(({ findings }) => findings)).toMatchObject([expected]);
+    const passed = parseCheckReport(await runCheckOnChanges(installedSandbox(), { ...corrected, check }));
+    expect(passed.code, passed.stdout + passed.stderr).toBe(0);
+    expect(passed.report.checks).toMatchObject([{ check, status: 'passed', findings: [] }]);
 });

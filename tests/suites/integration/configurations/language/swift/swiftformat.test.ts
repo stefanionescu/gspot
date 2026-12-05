@@ -5,9 +5,9 @@ import { hasToolBuild } from '#tests/setup/cli/tools.ts';
 import { CLEAN_SWIFT } from '#tests/config/setup/languages.ts';
 import { SWIFT_SANDBOX } from '#tests/config/integration/swift.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { spawnCheck, spawnGspot } from '#tests/setup/cli/commands.ts';
 import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { changeSandbox, applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 
 const INLINE_COMMENT_FINDINGS = [
@@ -95,7 +95,7 @@ const SPACED_COMMENT_FINDINGS = [
 const installedSandbox = shareInstalledSandbox(SWIFT_SANDBOX);
 
 async function readFormatFindings(root: string, code: 0 | 1) {
-    const result = parseCheckReport(await spawnGspot(root, ['check', '--only', 'swift/swiftformat', '--json']));
+    const result = await spawnCheck(root, ['swift/swiftformat']);
     expect(result.code, result.stdout + result.stderr).toBe(code);
     expect(result.report.checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual([
         { scope: '', status: code === 0 ? 'passed' : 'failed' },

@@ -9,7 +9,7 @@ import type { LinkFailure } from '#tests/types/integration.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
+import { spawnCheck, spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 const LINK_PAGE = `<!doctype html>
 <html lang="en"><head><title>Setup</title></head><body><h1 id="setup">Setup</h1><p>Current setup.</p></body></html>
@@ -32,7 +32,7 @@ const ROOT_LINK_FILES = {
 } as const;
 
 async function assertLinkFailures(root: string, checkId: string, failures: readonly LinkFailure[]): Promise<void> {
-    const checked = parseCheckReport(await spawnGspot(root, ['check', '--only', checkId, '--json']));
+    const checked = await spawnCheck(root, [checkId]);
     expect(checked.code, checked.stdout + checked.stderr).toBe(failures.length === 0 ? 0 : 1);
     expect(checked.report.checks).toMatchObject(
         ['', 'app'].map((scope) => {
@@ -132,6 +132,6 @@ test('docs/lychee passes a link that leaves the repository root, and still repor
         join(sandbox.path, 'root.md'),
         '# Links\n\nRead [gone](gone.md) and [old](../../../v0.1.0/README.md).\n',
     );
-    const checked = parseCheckReport(await spawnGspot(sandbox.path, ['check', '--only', 'docs/lychee', '--json']));
+    const checked = await spawnCheck(sandbox.path, ['docs/lychee']);
     expect(checked.report.checks.flatMap(({ findings }) => findings)).toMatchObject([{ file: 'root.md', line: 3 }]);
 });

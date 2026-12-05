@@ -8,12 +8,12 @@ import { parse } from '@decimalturn/toml-patch';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { readTree } from '#tests/setup/system/files.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import type { RunReport } from '#cli/types/engine/run.ts';
 import { runCommand } from '#tests/setup/system/processes.ts';
 import type { Level, TomlTable } from '#cli/types/settings.ts';
 import { captureTerminal } from '#tests/setup/system/terminal.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
-import type { RunReport, CheckResult } from '#cli/types/engine/run.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { planInit, writeInitFiles } from '#cli/generation/setup/planner.ts';
 import type { ApplyReport, InitOptions, InitPlanning } from '#cli/types/generation.ts';
@@ -98,11 +98,8 @@ export async function spawnGspot(
     });
 }
 
-export async function spawnRootCheck(root: string, checkId: string): Promise<CheckResult> {
-    const result = parseCheckReport(await spawnGspot(root, ['check', '--only', checkId, '--json']));
-    const found = result.report.checks.find((each) => each.scope === '');
-    if (found === undefined) throw new Error(`The report has no root result for ${checkId}.`);
-    return found;
+export async function spawnCheck(root: string, ids: readonly string[]): Promise<ProcessOutput & { report: RunReport }> {
+    return parseCheckReport(await spawnGspot(root, ['check', '--only', ids.join(','), '--json']));
 }
 
 export async function readSuppressionResults(
@@ -110,7 +107,7 @@ export async function readSuppressionResults(
     paths: readonly string[],
     reported: ReadonlySet<string>,
 ): Promise<Array<{ path: string; suppressed: boolean; directives: Array<Pick<FindingRow, 'line' | 'rule'>> }>> {
-    const { report } = parseCheckReport(await spawnGspot(root, ['check', '--only', 'gspot/suppressions', '--json']));
+    const { report } = await spawnCheck(root, ['gspot/suppressions']);
     const findings = report.checks.flatMap((check) => check.findings);
     return paths.map((path) => ({
         path,

@@ -3,11 +3,11 @@ import { join, dirname } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { matchFields } from '#tests/setup/matchers.ts';
-import { spawnRootCheck } from '#tests/setup/cli/commands.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
 import { PROSE_SANDBOX } from '#tests/config/integration/prose.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
+import { spawnCheck, listFindingRows } from '#tests/setup/cli/commands.ts';
 
 const PROSE_COMMENT_CASES = [
     { name: 'a .mts file', extension: 'mts', marker: '//', code: 'const text = "delve";' },
@@ -39,12 +39,13 @@ test('prose/vale reports a finding in a .sh file and passes after the fix', asyn
             [path]: '# We delve into the records.\n',
         },
     });
-    const failed = await spawnRootCheck(sandbox.root, 'prose/vale');
-    expect(failed.status, failed.note).toBe('failed');
-    expect(failed.findings).toStrictEqual([matchFields({ file: path, line: 1, rule: 'Example.Concrete' })]);
+    const failed = await spawnCheck(sandbox.root, ['prose/vale']);
+    expect(failed.code, failed.stdout + failed.stderr).toBe(1);
+    expect(listFindingRows(failed.report)).toStrictEqual([{ file: path, line: 1, rule: 'Example.Concrete' }]);
     await writeFile(join(sandbox.root, path), '# We inspect the records.\n');
-    const corrected = await spawnRootCheck(sandbox.root, 'prose/vale');
-    expect(corrected.status, corrected.note).toBe('passed');
+    const corrected = await spawnCheck(sandbox.root, ['prose/vale']);
+    expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
+    expect(corrected.report.checks).toMatchObject([{ scope: '', status: 'passed', findings: [] }]);
 });
 
 test('Vale parses Markdown in ts comments without treating source strings as prose', async () => {
@@ -62,11 +63,11 @@ test('Vale parses Markdown in ts comments without treating source strings as pro
             ].join('\n'),
         },
     });
-    const result = await spawnRootCheck(sandbox.root, 'prose/vale');
-    expect(result.status, result.note).toBe('failed');
-    expect(result.findings.filter(({ rule }) => rule === 'gspot.conscious-language')).toStrictEqual([
-        matchFields({ file: path, line: 2, rule: 'gspot.conscious-language' }),
-        matchFields({ file: path, line: 5, rule: 'gspot.conscious-language' }),
+    const result = await spawnCheck(sandbox.root, ['prose/vale']);
+    expect(result.code, result.stdout + result.stderr).toBe(1);
+    expect(listFindingRows(result.report).filter(({ rule }) => rule === 'gspot.conscious-language')).toStrictEqual([
+        { file: path, line: 2, rule: 'gspot.conscious-language' },
+        { file: path, line: 5, rule: 'gspot.conscious-language' },
     ]);
 });
 
@@ -86,9 +87,9 @@ test.each([...PROSE_COMMENT_CASES])(
                 [`british/${path}`]: source,
             },
         });
-        const result = await spawnRootCheck(sandbox.root, 'prose/vale');
-        expect(result.status, result.note).toBe('failed');
-        expect(result.findings).toStrictEqual([
+        const result = await spawnCheck(sandbox.root, ['prose/vale']);
+        expect(result.code, result.stdout + result.stderr).toBe(1);
+        expect(result.report.checks.flatMap(({ findings }) => findings)).toStrictEqual([
             matchFields({
                 file: path,
                 line: extension === '' ? 2 : 1,
@@ -97,8 +98,9 @@ test.each([...PROSE_COMMENT_CASES])(
             }),
         ]);
         await writeFile(join(sandbox.root, path), `${prefix}${marker} We inspect records.\n${code}\n`);
-        const corrected = await spawnRootCheck(sandbox.root, 'prose/vale');
-        expect(corrected.status, corrected.note).toBe('passed');
+        const corrected = await spawnCheck(sandbox.root, ['prose/vale']);
+        expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
+        expect(corrected.report.checks).toMatchObject([{ scope: '', status: 'passed', findings: [] }]);
     },
 );
 
