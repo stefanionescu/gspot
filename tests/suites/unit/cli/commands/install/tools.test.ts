@@ -9,16 +9,18 @@ import { runGspot } from '#tests/setup/cli/commands.ts';
 import { readTree } from '#tests/setup/system/files.ts';
 import * as processes from '#cli/system/processes/run.ts';
 import { installOutputSchema } from '#tests/schemas/setup.ts';
-import { createFileTree, type TestdirResult } from 'testdirs';
 import * as installers from '#cli/tools/installers/install.ts';
-import { buildToolLockfiles } from '#tests/setup/cli/tools.ts';
 import { GSPOT_FOLDER, MISSING_CODE } from '#cli/config/system.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { SHARED_GRAMMARS } from '#tests/setup/runner/run-folder.ts';
 import { TOOLS_MISSING_MESSAGE } from '#cli/config/commands/setup.ts';
+import { EMPTY_TOOL_INSTALL } from '#tests/config/setup/sandboxes.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
+import { testdir, createFileTree, type TestdirResult } from 'testdirs';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { serveGrammar, buildToolLockfiles } from '#tests/setup/cli/tools.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 
 async function createMarkdownSandbox(): Promise<TestdirResult> {
@@ -172,4 +174,22 @@ test('a refused pinned package manager keeps project files and gives no install 
     expect(await readFile(join(sandbox.path, GSPOT_PATHS.npmProject), 'utf8')).toBe(previous);
     expect(existsSync(join(sandbox.path, `${GSPOT_FOLDER}/bun.lock`))).toBe(false);
     expect(existsSync(join(sandbox.path, GSPOT_PATHS.nodeModules))).toBe(false);
+});
+
+test('install replaces a damaged Swift grammar before its session reads a Swift file', async () => {
+    using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
+    // The read of the repository parses a Swift file that holds a tag word, such as SwiftUI.
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([]),
+        'App.swift': 'import SwiftUI\n',
+    });
+    await using cache = await testdir({ 'gspot/grammars/swift.wasm': 'other bytes' });
+    using _request = spyOn(globalThis, 'fetch').mockImplementation(
+        Object.assign(serveGrammar, { preconnect: fetch.preconnect }),
+    );
+    const result = await runGspot(sandbox.path, ['install', '--json'], { XDG_CACHE_HOME: cache.path });
+    expect(result.code, result.stdout + result.stderr).toBe(0);
+    expect(await readFile(join(cache.path, 'gspot/grammars/swift.wasm'))).toStrictEqual(
+        await readFile(join(SHARED_GRAMMARS, 'swift.wasm')),
+    );
 });

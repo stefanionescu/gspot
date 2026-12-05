@@ -5,7 +5,7 @@ import type { RunCache } from '#cli/types/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { detectSwiftTags } from '#cli/parsers/code/swift.ts';
-import { SWIFT_EXTENSION } from '#cli/config/parsers/code.ts';
+import { detectGrammar } from '#cli/parsers/code/grammars.ts';
 import { gitIndexFileSchema } from '#cli/schemas/repository.ts';
 import { classifyFile } from '#cli/repository/files/classify.ts';
 import { parseListingLine } from '#cli/repository/git/output.ts';
@@ -84,7 +84,7 @@ export async function readRepository(
     const tracked: TrackedFile[] = [];
     for (const listedFile of listing.files) {
         const file = classifyFile(root, listedFile, { generatedPaths, attributes });
-        if (!listedFile.isSymlink && file.kind === 'source' && file.path.endsWith(SWIFT_EXTENSION)) {
+        if (!listedFile.isSymlink && file.kind === 'source' && detectGrammar(file) === 'swift') {
             const text = findReadableText(cache, file.path);
             if (text !== undefined) file.tags.push(...(await detectSwiftTags(file.path, text)));
         }

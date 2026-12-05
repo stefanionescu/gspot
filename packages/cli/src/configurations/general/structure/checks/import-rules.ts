@@ -4,20 +4,20 @@ import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
-import { parseSource } from '#cli/parsers/code/grammars.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { listPythonImports } from '#cli/parsers/code/python.ts';
 import { findImportedModule } from '#cli/parsers/code/swift.ts';
 import type { SwiftModule, PythonSearch } from '#cli/types/parsers.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
+import { parseSource, detectGrammar } from '#cli/parsers/code/grammars.ts';
+import { PYTHON_EXTENSIONS, SWIFT_IMPORT_NODE } from '#cli/config/parsers/code.ts';
 import { listScriptFiles } from '#cli/configurations/language/javascript/sources.ts';
 import type { RuleLookup, ImportOwners } from '#cli/types/configurations/structure.ts';
 import { IMPORT_EXPLANATIONS } from '#cli/configurations/general/structure/explanations.ts';
 import { SWIFT_CONFIGURATION, PYTHON_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { buildRuleLookup } from '#cli/configurations/general/structure/checks/rule-lookup.ts';
 import { listSwiftModules } from '#cli/configurations/general/structure/checks/swift-modules.ts';
-import { SWIFT_EXTENSION, PYTHON_EXTENSIONS, SWIFT_IMPORT_NODE } from '#cli/config/parsers/code.ts';
 import { formatRefusedImport } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
 import { listRefusedSwiftTypes } from '#cli/configurations/general/structure/checks/refused-types.ts';
 import { NODE_SHEBANG_TAG, IMPORT_RULE_CATEGORY, ESLINT_SETTINGS_TABLE } from '#cli/config/configurations/shared.ts';
@@ -148,7 +148,7 @@ async function validateSwiftImports(
     planned: PlannedCheck,
     lookup: RuleLookup,
 ): Promise<CheckFinding[]> {
-    const files = planned.files.filter(({ path, kind }) => kind === 'source' && path.endsWith(SWIFT_EXTENSION));
+    const files = planned.files.filter((file) => file.kind === 'source' && detectGrammar(file) === 'swift');
     if (!planned.scope.settings.configurations.includes(SWIFT_CONFIGURATION) || files.length === 0) return [];
     const modules = await listSwiftModules(session);
     const findings = await Promise.all(

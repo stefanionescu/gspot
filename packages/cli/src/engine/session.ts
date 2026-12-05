@@ -109,10 +109,17 @@ function selectPackageManagers(
 }
 
 /**
+Tell whether a listing holds a Swift file, which the read of the repository parses with the Swift grammar.
+*/
+export function hasSwiftFile(listing: RepositoryListing): boolean {
+    return listing.files.some(({ path }) => detectGrammar({ path, tags: [] }) === 'swift');
+}
+
+/**
 List the files of the repository. A read of the repository parses each Swift file, so a listing with a Swift file
 downloads the Swift grammar when the shared folder lacks it. Install tests the SHA-256 value of a grammar that the
-folder holds, so the listing does not read it. A failed verification of that grammar names `rerun`, the command that
-downloads it again.
+folder holds before it opens its session, so the listing does not read it. A failed verification of that grammar names
+`rerun`, the command that downloads it again.
 */
 export async function listSessionFiles(
     cache: RunCache,
@@ -120,8 +127,7 @@ export async function listSessionFiles(
     rerun: string,
 ): Promise<RepositoryListing> {
     const listing = await listRepositoryFiles(cache, untracked);
-    const hasSwiftFile = listing.files.some(({ path }) => detectGrammar({ path, tags: [] }) === 'swift');
-    if (hasSwiftFile && !existsSync(buildGrammarPath('swift'))) await downloadGrammar('swift', session, rerun);
+    if (hasSwiftFile(listing) && !existsSync(buildGrammarPath('swift'))) await downloadGrammar('swift', session, rerun);
     return listing;
 }
 

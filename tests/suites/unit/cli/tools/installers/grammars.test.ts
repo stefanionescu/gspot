@@ -1,24 +1,16 @@
+import { join } from 'node:path';
 import { testdir } from 'testdirs';
-import { join, basename } from 'node:path';
+import { existsSync } from 'node:fs';
 import { test, spyOn, expect } from 'bun:test';
-import { existsSync, readFileSync } from 'node:fs';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { planInit } from '#cli/generation/setup/planner.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
 import { installGrammars } from '#cli/tools/installers/grammars.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildSandboxToolInstall } from '#tests/setup/cli/tools.ts';
-import { SHARED_GRAMMARS } from '#tests/setup/runner/run-folder.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-
-function serveGrammar(request: Parameters<typeof fetch>[0]): Promise<Response> {
-    const address = request instanceof Request ? request.url : request.toString();
-    const name = basename(address, '.wasm').slice('tree-sitter-'.length);
-    const bytes = readFileSync(join(SHARED_GRAMMARS, `${name}.wasm`));
-    return Promise.resolve(new Response(bytes));
-}
+import { serveGrammar, buildSandboxToolInstall } from '#tests/setup/cli/tools.ts';
 
 test.each([
     { command: 'gspot check', read: (path: string) => openSession(path) },

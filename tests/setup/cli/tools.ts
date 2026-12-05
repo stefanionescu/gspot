@@ -2,7 +2,6 @@ import { spyOn } from 'bun:test';
 import { tmpdir } from 'node:os';
 import { join, basename } from 'node:path';
 import { getTool } from '#cli/manifests/tools.ts';
-import { mkdirSync, writeFileSync } from 'node:fs';
 import { stringify } from '@decimalturn/toml-patch';
 import * as mise from '#cli/tools/programs/mise.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
@@ -12,10 +11,12 @@ import { readConfigurations } from '#cli/manifests/read.ts';
 import { findMissingBuild } from '#cli/tools/host-builds.ts';
 import type { ToolProjectFiles } from '#tests/types/setup.ts';
 import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { rootSettingSchemas } from '#cli/schemas/settings/file.ts';
 import { listMisePins, listPackagePins } from '#cli/tools/pins.ts';
 import type { Tool, Configuration } from '#cli/types/manifests.ts';
 import { buildToolInstall } from '#cli/tools/installers/install.ts';
+import { SHARED_GRAMMARS } from '#tests/setup/runner/run-folder.ts';
 import { open, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { buildPythonProjectTable } from '#cli/tools/project-files.ts';
@@ -208,4 +209,14 @@ export function hasToolBuild(name: string): boolean {
 
 export function buildVenvExecutablePath(folder: string, name: string): string {
     return join(folder, executableLayout.environmentFolder, name + executableLayout.environmentSuffix);
+}
+
+/**
+Answer a grammar download with the grammar that the test run downloaded into the shared folder.
+*/
+export function serveGrammar(request: Parameters<typeof fetch>[0]): Promise<Response> {
+    const address = request instanceof Request ? request.url : request.toString();
+    const name = basename(address, '.wasm').slice('tree-sitter-'.length);
+    const bytes = readFileSync(join(SHARED_GRAMMARS, `${name}.wasm`));
+    return Promise.resolve(new Response(bytes));
 }

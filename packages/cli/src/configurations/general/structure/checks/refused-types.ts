@@ -6,12 +6,11 @@ import type { ImportRule } from '#cli/types/settings.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import type { CheckFinding } from '#cli/types/engine/run.ts';
-import { SWIFT_EXTENSION } from '#cli/config/parsers/code.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { PACKAGE_SWIFT } from '#cli/config/parsers/projects.ts';
-import { visitParsedSources } from '#cli/parsers/code/grammars.ts';
 import { isPrivateSwiftDeclaration } from '#cli/parsers/code/swift.ts';
 import { IMPORT_RULE_CATEGORY } from '#cli/config/configurations/shared.ts';
+import { detectGrammar, visitParsedSources } from '#cli/parsers/code/grammars.ts';
 import type { RuleLookup, SwiftDeclarations } from '#cli/types/configurations/structure.ts';
 import { formatRefusedImport } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
 
@@ -27,11 +26,11 @@ import {
 function listRuleSwiftFiles(files: TrackedFile[], lookup: RuleLookup): Array<{ path: string; grammar: 'swift' }> {
     return files
         .filter(
-            ({ path, kind }) =>
-                kind === 'source' &&
-                path.endsWith(SWIFT_EXTENSION) &&
-                posix.basename(path) !== PACKAGE_SWIFT &&
-                lookup.findOwner(path) !== undefined,
+            (file) =>
+                file.kind === 'source' &&
+                detectGrammar(file) === 'swift' &&
+                posix.basename(file.path) !== PACKAGE_SWIFT &&
+                lookup.findOwner(file.path) !== undefined,
         )
         .map(({ path }) => ({ path, grammar: 'swift' }));
 }
