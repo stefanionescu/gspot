@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
 import { getTool } from '#cli/manifests/tools.ts';
-import type { Finding } from '#cli/types/engine/run.ts';
+import type { Finding } from '#cli/types/engine.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';

@@ -1,11 +1,10 @@
 import type { Session } from '#cli/types/tools.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
 import { listSourcePaths } from '#cli/repository/files/selection.ts';
 import type { HeaderBlock, NumberedLine } from '#cli/types/parsers.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { parseHeadersFile, splitContentLines } from '#cli/parsers/formats/cloudflare.ts';
 
 import {

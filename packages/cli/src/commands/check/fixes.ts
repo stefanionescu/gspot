@@ -1,5 +1,5 @@
+import type { FixReport } from '#cli/types/engine.ts';
 import { printWarning } from '#cli/system/terminal.ts';
-import type { FixReport } from '#cli/types/engine/run.ts';
 import { formatCount } from '#cli/system/text/messages.ts';
 import { FIXER_ERROR_PREFIX, UNCHANGED_FIX_MESSAGE } from '#cli/config/commands/check.ts';
 

@@ -5,7 +5,7 @@ import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
 import { matchFields } from '#tests/setup/matchers.ts';
 import type { GspotError } from '#cli/system/errors.ts';
-import type { RunSelection } from '#cli/types/engine/plan.ts';
+import type { RunSelection } from '#cli/types/engine.ts';
 import { isActive, planChecks } from '#cli/engine/plan/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';

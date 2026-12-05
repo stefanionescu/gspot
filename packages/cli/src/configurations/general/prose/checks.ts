@@ -11,15 +11,14 @@ import type { TrackedFile } from '#cli/types/repository.ts';
 import { SCRIPT_TAG } from '#cli/config/repository/files.ts';
 import { parseOutput } from '#cli/engine/outputs/formats.ts';
 import { parseComments } from '#cli/parsers/code/comments.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { hasValePackages } from '#cli/tools/installers/vale.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { listMarkdownTexts } from '#cli/parsers/formats/markdown.ts';
 import { splitFileArguments } from '#cli/engine/run/tool-runs/batches.ts';
 import { VALE_TOOL, VALE_PACKAGES_MESSAGE } from '#cli/config/tools/vale.ts';
 import { readCommitMessage } from '#cli/configurations/general/commits/checks.ts';
-import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import type { ProseRoute, ProseRouteBatch } from '#cli/types/configurations/general.ts';
+import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 
 import {
     DATE_RULE,

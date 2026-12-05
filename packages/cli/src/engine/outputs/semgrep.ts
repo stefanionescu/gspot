@@ -1,7 +1,6 @@
 import { CheckStop } from '#cli/system/errors.ts';
-import type { Finding } from '#cli/types/engine/run.ts';
 import { semgrepOutputSchema } from '#cli/schemas/engine.ts';
-import type { ToolOutput } from '#cli/types/engine/tool-runs.ts';
+import type { Finding, ToolOutput } from '#cli/types/engine.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 
 import {
@@ -33,7 +32,7 @@ export function parseSemgrepFindings(output: ToolOutput): Finding[] {
         const type = typeof error.type === 'string' ? error.type : error.type[0];
         const span = error.spans?.find((each) => each.file === error.path);
         if (span === undefined || error.code !== SEMGREP_PARSE_EXIT || !SEMGREP_PARSE_ERRORS.has(type))
-            throw new CheckStop('error', `Semgrep could not complete the scan: ${error.message}`);
+            throw new CheckStop('error', `Semgrep reported an error: ${error.message}`);
         findings.push({
             check,
             file: span.file,

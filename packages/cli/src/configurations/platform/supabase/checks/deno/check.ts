@@ -1,8 +1,7 @@
 import type { Session } from '#cli/types/tools.ts';
 import { stripVTControlCharacters } from 'node:util';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
-import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
+import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 import { readSupabaseProjectFile } from '#cli/configurations/platform/supabase/checks/project-file.ts';
 
 import {

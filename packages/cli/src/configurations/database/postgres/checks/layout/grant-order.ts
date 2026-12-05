@@ -1,11 +1,10 @@
 import type { Session } from '#cli/types/tools.ts';
 import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import type { Migration } from '#cli/types/configurations/postgres.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { FUNCTION_KINDS } from '#cli/config/configurations/postgres/schema.ts';
+import type { CheckCode, CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
 import { qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { fixLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';

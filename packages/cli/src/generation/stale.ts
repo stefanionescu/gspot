@@ -12,7 +12,7 @@ import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildGspotSection } from '#cli/generation/configs/ignores.ts';
 import { findBlockSpan } from '#cli/parsers/formats/managed-blocks.ts';
 import { listStaleLockfiles } from '#cli/tools/installers/projects.ts';
-import type { StaleFile, CheckGeneration } from '#cli/types/engine/run.ts';
+import type { StaleFile, CheckGeneration } from '#cli/types/engine.ts';
 import { ON_DISK_LABEL, DIFF_CONTEXT_LINES } from '#cli/config/generation/files.ts';
 import { planGeneratedWrites, writeEveryGeneratedFile } from '#cli/generation/write.ts';
 

@@ -3,7 +3,6 @@ import type { Session } from '#cli/types/tools.ts';
 import { hasErrorCode } from '#cli/system/errors.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { getMaxFileBytes } from '#cli/engine/plan/files.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { lstatSync, readlinkSync, realpathSync } from 'node:fs';
 import { readBytes, isUtf8File } from '#cli/system/files/reads.ts';
 import { isInside, extractParentFolder } from '#cli/system/paths.ts';
@@ -11,7 +10,7 @@ import { selectScope, selectScopePath } from '#cli/repository/scopes.ts';
 import { listConflictMarkerLines } from '#cli/repository/files/conflicts.ts';
 import { join, posix, dirname, resolve, relative, isAbsolute } from 'node:path';
 import { BYTES_PER_KILOBYTE, FILE_ENCODING_MESSAGE } from '#cli/config/system.ts';
-import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
+import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 import { TEXT_TAG, LFS_FILTER, SYMLINK_TAG, SYMLINK_MODE, FILTER_ATTRIBUTE } from '#cli/config/repository/files.ts';
 
 import {

@@ -1,6 +1,5 @@
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { Migration } from '#cli/types/configurations/postgres.ts';
-import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
+import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 
 import {
     MIGRATION_RULES,

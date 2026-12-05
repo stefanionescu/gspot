@@ -9,7 +9,6 @@ import { CheckStop, GspotError } from '#cli/system/errors.ts';
 import { holdCopyFolder } from '#cli/engine/copies/folders.ts';
 import { formatUnexpectedError } from '#cli/system/terminal.ts';
 import { finishResult, buildBaseResult } from '#cli/engine/results.ts';
-import type { PlannedCheck, RunSelection } from '#cli/types/engine/plan.ts';
 import { runCommandCheck, lookUpCommandTools } from '#cli/engine/run/tool-runs/check.ts';
 import { CANCELED_CHECK_NOTE, PROGRESS_INTERVAL_MILLISECONDS } from '#cli/config/engine.ts';
 import { planChecks, buildCheckState, assertShippedCheck } from '#cli/engine/plan/checks.ts';
@@ -21,12 +20,14 @@ import type {
     RunResult,
     RunOptions,
     CheckResult,
+    PlannedCheck,
+    RunSelection,
     BuiltInCheck,
     CheckSession,
     PlanAfterFixes,
     CheckGeneration,
     CheckRunOptions,
-} from '#cli/types/engine/run.ts';
+} from '#cli/types/engine.ts';
 
 async function findUnrunnableResult(
     session: CheckSession,
@@ -66,7 +67,7 @@ async function runPlannedCheck(run: Run, planned: PlannedCheck): Promise<CheckRe
     const started = performance.now();
     try {
         const unrunnable = await findUnrunnableResult(session, planned, base);
-        if (unrunnable) return unrunnable;
+        if (unrunnable !== undefined) return unrunnable;
         return await runCheckCode(session, planned, run.codes.get(planned), { verbose: run.options.verbose });
     } catch (error) {
         return {
@@ -176,7 +177,7 @@ export async function runChecks(session: Session, options: RunOptions): Promise<
         results,
         fixes,
     });
-    return fixes ? { report, fixes } : { report };
+    return fixes === undefined ? { report } : { report, fixes };
 }
 
 export function buildCheckSession(

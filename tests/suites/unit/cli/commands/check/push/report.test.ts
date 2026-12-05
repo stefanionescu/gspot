@@ -1,10 +1,10 @@
 import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
+import type { RunReport } from '#cli/types/engine.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
-import type { RunReport } from '#cli/types/engine/run.ts';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import { parseBashScript } from '#cli/parsers/code/bash/script.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';

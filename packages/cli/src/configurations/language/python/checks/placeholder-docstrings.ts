@@ -1,8 +1,7 @@
 import type { Session } from '#cli/types/tools.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { splitWords } from '#cli/configurations/general/naming/words.ts';
 import { findDocstring, readPythonFiles } from '#cli/parsers/code/python.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 
 import {
     NON_WORD_RUN,

@@ -1,9 +1,8 @@
 import { posix } from 'node:path';
 import { intersects, validRange } from 'semver';
 import type { Session } from '#cli/types/tools.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { listSpecifiers, readLockedVersions } from '#cli/parsers/projects/lockfiles.ts';
 import { readPackageJson, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 import { REACT_PACKAGE, REACT_DOM_PACKAGE, REACT_VERSIONS_RULE } from '#cli/config/configurations/framework.ts';

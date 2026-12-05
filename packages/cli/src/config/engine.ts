@@ -1,5 +1,7 @@
+import { escapeRegExp } from '#cli/system/patterns.ts';
+import type { CheckStatus } from '#cli/types/engine.ts';
 import type { CheckOutput } from '#cli/types/manifests.ts';
-import type { CheckStatus } from '#cli/types/engine/run.ts';
+import { COPIES_FOLDER } from '#cli/config/repository/git.ts';
 import { STAGES, GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { SETTINGS_FILE, SETTING_PLACEHOLDER } from '#cli/config/repository/files.ts';
 import { PACKAGE_JSON, TSCONFIG_FILE, PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
@@ -55,6 +57,7 @@ export const WINDOWS_QUOTES_LENGTH = 3;
 export const COPY_FOLDER_NAME = /^(?<pid>[1-9]\d{0,8})-[a-zA-Z0-9]+$/u;
 export const COPY_FOLDER_TRIES = 5;
 export const COPY_IGNORE_TEXT = '*\n';
+export const COPY_ROOT = new RegExp(`^(?<repository>.*)/${escapeRegExp(COPIES_FOLDER)}/[^/]+(?<folder>/.*)?$`, 'u');
 export const COPY_ROOT_FILES = [SETTINGS_FILE, PACKAGE_JSON, TSCONFIG_FILE, PYPROJECT_TOML] as const;
 export const DECLARATION_CONFIG_EXTENSIONS = new Set(['.json', '.jsonc']);
 export const DEPENDENCY_FILES: ReadonlySet<string> = new Set([PACKAGE_JSON, PYPROJECT_TOML]);
@@ -114,7 +117,7 @@ export const MODULE_FAILURE =
 export const NO_ERROR_OUTPUT_MESSAGE = 'The tool printed no error output.';
 export const OUT_OF_MEMORY = /JavaScript heap out of memory|Reached heap limit/u;
 export const OUT_OF_MEMORY_MESSAGE =
-    'The tool ran out of memory. It most likely read build output or a bundle: keep that folder in .gitignore, or add an [[ignore]] with its paths.';
+    'The tool ran out of memory. If it read build output or a bundle, keep that folder in .gitignore, or add an [[ignore]] with its paths.';
 export const PROCESS_KILLED_LINE = /^Command was killed with /u;
 
 // tool outputs
@@ -146,7 +149,7 @@ export const KNIP_ISSUE_MESSAGES = {
 export const LEADING_DOT_SLASH = /^\.\//u;
 export const MISSING_RULE_HELP = 'This comment names a rule of a plugin that gspot does not run. Delete the comment.';
 export const MISSING_RULE_MESSAGE = /^Definition for rule '.+' was not found\.$/u;
-export const NO_OUTPUT_MESSAGE = 'The command printed nothing; it should print a JSON report.';
+export const NO_OUTPUT_MESSAGE = 'The command printed nothing in place of a JSON report.';
 export const RULE_GROUP = '(?<rule>';
 export const SEMGREP_PARSE_ERRORS: ReadonlySet<string> = new Set(['ParseError', 'PartialParsing']);
 export const SEMGREP_PARSE_EXIT = 3;

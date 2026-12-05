@@ -1,9 +1,9 @@
 import { remember } from '#cli/system/cache.ts';
 import type { Session } from '#cli/types/tools.ts';
+import type { PlannedCheck } from '#cli/types/engine.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { selectGrammar } from '#cli/configurations/syntax.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { buildFileMatcher } from '#cli/repository/files/selection.ts';
 import type { NamedFile, Identifier, IdentifierRead } from '#cli/types/configurations/naming.ts';
 import { extractSqlIdentifiers } from '#cli/configurations/general/naming/checks/languages/sql.ts';

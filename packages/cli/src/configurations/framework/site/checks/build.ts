@@ -7,7 +7,6 @@ import { convertToPosixPath } from '#cli/system/paths.ts';
 import { quoteCommand } from '#cli/system/text/quoting.ts';
 import { statSync, lstatSync, realpathSync } from 'node:fs';
 import { createCheckCopy } from '#cli/engine/copies/files.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { findContainedPath } from '#cli/system/files/reads.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { openFiles, walkFiles } from '#cli/system/files/open.ts';
@@ -15,7 +14,7 @@ import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
 import type { SiteBuild } from '#cli/types/configurations/framework.ts';
 import { formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
 import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
-import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
+import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 import { BUILD_RULE, BUILD_SCRIPT, UNBUILT_SITE_NOTE } from '#cli/config/configurations/site.ts';
 
 const SITE_BUILDS = Symbol('site builds');

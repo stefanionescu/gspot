@@ -3,8 +3,8 @@ import type { Check } from '#cli/types/manifests.ts';
 import { findToolName } from '#cli/manifests/tools.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
 import { readShippedChecks } from '#cli/manifests/checks.ts';
+import type { Finding, CheckCode } from '#cli/types/engine.ts';
 import { OUTPUT_FORMATS } from '#cli/engine/outputs/formats.ts';
-import type { Finding, CheckCode } from '#cli/types/engine/run.ts';
 import { canReadRuleExplanations } from '#cli/tools/rules/explanations.ts';
 
 /**

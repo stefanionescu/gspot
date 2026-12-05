@@ -1,10 +1,10 @@
 import { GspotError } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { buildArgumentPath } from '#cli/system/paths.ts';
+import type { PlannedCheck } from '#cli/types/engine.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { EVERY_CHECK } from '#cli/config/configurations/gspot.ts';
 import { formatScope, selectScope } from '#cli/repository/scopes.ts';

@@ -5,11 +5,10 @@ import { CheckStop } from '#cli/system/errors.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { TypeScriptProject } from '#cli/types/parsers.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
-import type { CheckResult, CheckSession } from '#cli/types/engine/run.ts';
+import type { CheckResult, PlannedCheck, CheckSession } from '#cli/types/engine.ts';
 import { writeScopeTsconfig, listEnforcedTsconfigOptions } from '#cli/configurations/tsc/scope-tsconfig.ts';
 
 import {

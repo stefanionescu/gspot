@@ -1,11 +1,10 @@
 import { posix } from 'node:path';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { denoLintOutputSchema } from '#cli/schemas/configurations.ts';
 import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
-import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { DENO_LINT_NAME, DENO_LINT_COMMAND } from '#cli/config/configurations/supabase.ts';
+import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 import { readSupabaseProjectFile } from '#cli/configurations/platform/supabase/checks/project-file.ts';
 
 import {

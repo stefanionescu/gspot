@@ -1,5 +1,5 @@
 import { getLimit } from '#cli/settings/tables.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
+import type { PlannedCheck } from '#cli/types/engine.ts';
 import { FUNCTION_SIZE_LIMITS } from '#cli/config/configurations/shared.ts';
 
 /**

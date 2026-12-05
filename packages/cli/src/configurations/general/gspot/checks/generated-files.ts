@@ -1,8 +1,7 @@
 import { INSTALL_HELP } from '#cli/config/tools/programs.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { TOOL_PROJECTS } from '#cli/config/tools/installers.ts';
-import type { CheckCode, CheckFinding, CheckSession, CheckRunOptions } from '#cli/types/engine/run.ts';
 import { GENERATED_FILE_FINDINGS, GENERATED_FILE_EXPLANATIONS } from '#cli/config/configurations/gspot.ts';
+import type { CheckCode, CheckFinding, CheckSession, PlannedCheck, CheckRunOptions } from '#cli/types/engine.ts';
 
 function checkGeneratedFiles(
     session: CheckSession,

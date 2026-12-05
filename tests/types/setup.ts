@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 import type { Linter } from 'eslint';
+import type { Finding } from '#cli/types/engine.ts';
 import type { Level } from '#cli/types/settings.ts';
-import type { Finding } from '#cli/types/engine/run.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import type { miseLockfileSchema } from '#cli/schemas/parsers.ts';
 

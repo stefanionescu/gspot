@@ -1,9 +1,8 @@
 import { posix } from 'node:path';
 import { readText } from '#cli/system/files/reads.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { parseYamlPositions } from '#cli/parsers/formats/yaml.ts';
-import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import type { YamlFinding, YamlAnchorToken } from '#cli/types/configurations/language.ts';
+import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 import { CST, visit, isNode, isAlias, isScalar, type Node, type Alias, type Scalar, type Document } from 'yaml';
 
 import {

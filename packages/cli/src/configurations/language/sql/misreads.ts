@@ -1,6 +1,6 @@
+import type { Finding } from '#cli/types/engine.ts';
 import type { TextRange } from '#cli/types/system.ts';
 import { escapeRegExp } from '#cli/system/patterns.ts';
-import type { Finding } from '#cli/types/engine/run.ts';
 import type { PlacedQuery } from '#cli/types/parsers.ts';
 import { maskSqlTokens, findClosingBracket } from '#cli/parsers/code/sql.ts';
 import type { CopiedBodies, FindingPlace, RowsFromClause, SqlfluffSource } from '#cli/types/configurations/language.ts';

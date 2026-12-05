@@ -1,8 +1,7 @@
 import { LINE_BREAK } from '#cli/config/system.ts';
 import { findValueAt } from '#cli/system/tables.ts';
-import type { Finding } from '#cli/types/engine/run.ts';
 import { CheckStop, GspotError } from '#cli/system/errors.ts';
-import type { ToolOutput } from '#cli/types/engine/tool-runs.ts';
+import type { Finding, ToolOutput } from '#cli/types/engine.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 
 import {

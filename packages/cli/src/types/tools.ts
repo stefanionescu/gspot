@@ -79,11 +79,9 @@ export type SessionBase = {
     scopes: Scope[];
 };
 
-export type InspectedTool = {
+export type InspectedTool = ToolFolders & {
     timeoutSeconds: number;
     toolCache: RunCache;
-    root: string;
-    cwd: string;
     tool: Tool;
     missing: ToolInspection;
     want: string | undefined;
@@ -105,7 +103,7 @@ export type ToolSearch = {
     runsVersionCommand?: boolean;
 };
 
-export type ToolFolders = Pick<ToolSearch, 'root' | 'repository'> & { cwd: string };
+export type ToolFolders = { root: string; cwd: string };
 
 export type MiseBinPaths = { folders: string[]; failure?: string | undefined };
 
@@ -207,7 +205,7 @@ export type RuleExplanations = Readonly<Record<string, RuleExplanation>>;
 
 export type ToolRunOptions = CancelableSpawnOptions & { timeoutSeconds: number };
 
-export type ToolAvailability = ProcessFailure | { path: string };
+export type ToolAvailability = (ProcessFailure & { status: 'error' | 'missing' }) | { path: string };
 
 export type ProcessFailure = { status: 'error' | 'missing' | 'canceled'; note: string };
 

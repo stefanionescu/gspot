@@ -3,7 +3,6 @@ import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { getSessionTool } from '#cli/manifests/read.ts';
 import { listOwnFiles } from '#cli/repository/scopes.ts';
 import { findToolPath } from '#cli/tools/programs/inspect.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { join, extname, relative, isAbsolute } from 'node:path';
 import { COMPONENT_EXTENSION } from '#cli/config/parsers/code.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
@@ -12,7 +11,7 @@ import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { purgecssOutputSchema } from '#cli/schemas/configurations.ts';
 import { parseComponentSources } from '#cli/parsers/code/components.ts';
 import { runPooledToolProcess } from '#cli/engine/run/tool-runs/launch.ts';
-import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
+import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 import { convertToBuildPath, readSuccessfulBuild } from '#cli/configurations/framework/site/checks/build.ts';
 
 import {

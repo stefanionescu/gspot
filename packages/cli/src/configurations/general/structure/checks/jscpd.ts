@@ -7,7 +7,6 @@ import { convertToPosixPath } from '#cli/system/paths.ts';
 import { CONFIG_FLAG } from '#cli/config/tools/programs.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { findText, readText } from '#cli/system/files/reads.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { jscpdOutputSchema } from '#cli/schemas/configurations.ts';
@@ -17,8 +16,8 @@ import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { listCoveredFiles } from '#cli/repository/files/selection.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { join, relative, isAbsolute, toNamespacedPath } from 'node:path';
-import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { formatToolOutput, buildMissingFileStop } from '#cli/engine/run/tool-runs/failures.ts';
+import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 
 import {
     CLONE_RULE,

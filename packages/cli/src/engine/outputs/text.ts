@@ -1,8 +1,7 @@
 import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LINE_BREAK } from '#cli/config/system.ts';
-import type { Finding } from '#cli/types/engine/run.ts';
-import type { ToolOutput } from '#cli/types/engine/tool-runs.ts';
+import type { Finding, ToolOutput } from '#cli/types/engine.ts';
 import { isInside, findCanonicalPath } from '#cli/system/paths.ts';
 import { FILE_LINK, LEADING_DOT_SLASH } from '#cli/config/engine.ts';
 
@@ -29,7 +28,7 @@ export function parseRegexFindings(output: ToolOutput): Finding[] {
     const fixable = format.fixable === undefined ? undefined : new RegExp(format.fixable, 'u');
     const findings = text.split(LINE_BREAK).flatMap((line) => {
         const groups = pattern.exec(line)?.groups;
-        if (!groups) return [];
+        if (groups === undefined) return [];
         const finding = {
             check,
             file: (groups['file'] ?? '').replace(LEADING_DOT_SLASH, ''),
@@ -59,7 +58,7 @@ export function parseGroupedFindings(output: ToolOutput): { kept: Finding[]; dro
             continue;
         }
         const groups = pattern.exec(line)?.groups;
-        if (!groups) continue;
+        if (groups === undefined) continue;
         const message = (groups['message'] ?? line).trim();
         findings.push(setMatchedFields({ check, file, message, fixable: false }, groups));
     }

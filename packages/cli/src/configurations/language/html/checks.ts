@@ -2,10 +2,9 @@ import type { Node } from 'web-tree-sitter';
 import { decodeHTMLAttribute } from 'entities';
 import type { Session } from '#cli/types/tools.ts';
 import type { SourceTree } from '#cli/types/parsers.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { visitParsedSources } from '#cli/parsers/code/grammars.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import type { MarkupAttribute } from '#cli/types/configurations/language.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 
 import {
     HTML_RULES,

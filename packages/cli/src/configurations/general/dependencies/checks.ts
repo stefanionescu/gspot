@@ -6,7 +6,6 @@ import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { miseToolsSchema } from '#cli/schemas/repository.ts';
 import { findMisePin } from '#cli/repository/projects/pin.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { findText, readText } from '#cli/system/files/reads.ts';
 import { parseCheckedFile } from '#cli/configurations/syntax.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
@@ -14,9 +13,9 @@ import { importerSectionsSchema } from '#cli/schemas/parsers.ts';
 import type { MisePin, MiseFile } from '#cli/types/repository.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { escapeGlob, buildPathMatcher } from '#cli/system/patterns.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { isWorkspaceMember } from '#cli/repository/projects/workspaces.ts';
 import { MISE_FILES, MISE_CONFIG_GLOB } from '#cli/config/repository/files.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { findWrittenPackageManager } from '#cli/repository/projects/package-manager.ts';
 import { readPackageJson, listAllDependencies, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 

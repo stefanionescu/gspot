@@ -1,6 +1,6 @@
+import type { Substitutions } from '#cli/types/engine.ts';
 import type { RunCache, TextRange } from '#cli/types/system.ts';
 import type { Session, GeneratedFile } from '#cli/types/tools.ts';
-import type { Substitutions } from '#cli/types/engine/tool-runs.ts';
 import type { Check, Config, Configuration } from '#cli/types/manifests.ts';
 import type { IGNORE_SECTION_TITLES } from '#cli/config/configurations/shared.ts';
 import type { SqlStatement, SqlNodeFields, ParsedTsconfig } from '#cli/types/parsers.ts';

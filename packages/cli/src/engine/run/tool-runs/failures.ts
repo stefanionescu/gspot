@@ -1,10 +1,9 @@
 import { CheckStop } from '#cli/system/errors.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import type { Finding } from '#cli/types/engine/run.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import type { Tool, Check } from '#cli/types/manifests.ts';
-import type { OutputCheck } from '#cli/types/engine/tool-runs.ts';
+import type { Finding, OutputCheck } from '#cli/types/engine.ts';
 import { formatExit, formatOutputTail } from '#cli/system/processes/run.ts';
 
 import {

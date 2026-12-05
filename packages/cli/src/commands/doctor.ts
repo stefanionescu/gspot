@@ -13,14 +13,15 @@ import { findMissingBuild } from '#cli/tools/host-builds.ts';
 import { CI_FILES } from '#cli/config/generation/builders.ts';
 import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { detectCiProvider } from '#cli/repository/setup/read.ts';
-import type { Session, ToolInspection } from '#cli/types/tools.ts';
 import { selectRuleFiles } from '#cli/generation/builders/rules.ts';
 import { readHookRunnerStatus } from '#cli/tools/installers/hooks.ts';
 import { findMissingEnvironment } from '#cli/engine/run/prerequisites.ts';
+import type { Session, ToolFolders, ToolInspection } from '#cli/types/tools.ts';
 import { EXIT_FINDINGS, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { readGspotPin, findGspotPinMismatch } from '#cli/repository/projects/pin.ts';
 import { listTrackedPaths, listSubmodulePaths } from '#cli/repository/files/tracked.ts';
 import { findToolName, listToolNames, findCommandTool, listDistinctTools } from '#cli/manifests/tools.ts';
+import type { CiState, DoctorTool, DoctorReport, DoctorStates, CommandDefinition } from '#cli/types/commands.ts';
 import { MISE_INSTALL_URL, AVAILABLE_TOOL_STATES, PROJECT_ENVIRONMENT_MESSAGE } from '#cli/config/tools/programs.ts';
 
 import {
@@ -30,14 +31,6 @@ import {
     CI_FILE_SUFFIXES,
     TOOL_STATE_COLORS,
 } from '#cli/config/commands/lookup.ts';
-import type {
-    CiState,
-    DoctorTool,
-    DoctorReport,
-    DoctorStates,
-    CommandLocation,
-    CommandDefinition,
-} from '#cli/types/commands.ts';
 
 function formatToolVersion(tool: ToolInspection): string {
     const found = tool.found ?? '';
@@ -186,7 +179,7 @@ function formatDoctorReport(report: DoctorReport, states: DoctorStates): string 
     return `${lines.join('\n')}\n`;
 }
 
-async function runDoctorCommand({ root }: CommandLocation): Promise<CommandResult> {
+async function runDoctorCommand({ root }: ToolFolders): Promise<CommandResult> {
     const session = await openSession(root);
     const { text: hooksText, ...hooks } = await readHookRunnerStatus(session);
     const { text: ciText, ...ci } = await readCiState(session);

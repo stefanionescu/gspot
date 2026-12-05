@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { SessionOptions } from '#cli/types/engine/plan.ts';
+import type { SessionOptions } from '#cli/types/engine.ts';
 import type { TextRange, FileContents } from '#cli/types/system.ts';
 import type { PRINTED_RULE_TOOLS } from '#cli/config/generation/setup.ts';
 import type { FROZEN_INSTALLS } from '#cli/config/repository/projects.ts';

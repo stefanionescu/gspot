@@ -1,11 +1,10 @@
 import type { z } from 'zod';
-import type { Session } from '#cli/types/tools.ts';
-import type { RunReport } from '#cli/types/engine/run.ts';
+import type { Session, ToolFolders } from '#cli/types/tools.ts';
 import type { COMMAND_HELP } from '#cli/config/commands/help.ts';
 import type { CHECK_INPUT_HOOKS } from '#cli/config/commands/check.ts';
 import type { CarryoverRow, InitPlanning } from '#cli/types/generation.ts';
 import type { RunCache, CommandResult, CanceledCommandJson } from '#cli/types/system.ts';
-import type { StageFilter, RunSelection, SessionOptions } from '#cli/types/engine/plan.ts';
+import type { RunReport, StageFilter, RunSelection, SessionOptions } from '#cli/types/engine.ts';
 import type { UntrackedFiles, PushedRevisions, RepositoryListing } from '#cli/types/repository.ts';
 
 import type {
@@ -36,8 +35,6 @@ import type {
     lintRuleExplanationSchema,
     configurationExplanationSchema,
 } from '#cli/schemas/commands.ts';
-
-export type CommandLocation = { readonly root: string; readonly cwd: string };
 
 export type ArgumentDefinition = { term: string; choices?: readonly string[]; defaultValue?: string };
 
@@ -70,7 +67,7 @@ export type CommandDefinition<
     */
     report?(): (() => void) | undefined;
     parse?(raw: { arguments: Arguments; flags: Flags; cwd: string }): Input;
-    run(input: Input & CommandLocation): Promise<CommandResult<object>>;
+    run(input: Input & ToolFolders): Promise<CommandResult<object>>;
 };
 
 export type AnyCommandDefinition = CommandDefinition<readonly unknown[], object, object>;
@@ -83,7 +80,7 @@ export type IgnoreFlags = { reason: string; rule?: string | undefined; paths?: s
 
 export type InitFlags = { from?: string; configurations?: string[]; level?: Level };
 
-export type IgnoreOptions = CommandLocation & {
+export type IgnoreOptions = ToolFolders & {
     check?: string | undefined;
     paths?: string[] | undefined;
     rule?: string | undefined;
@@ -92,7 +89,7 @@ export type IgnoreOptions = CommandLocation & {
 
 export type InstallCommandJson = z.infer<typeof installReportSchema>;
 
-export type SetOptions = CommandLocation & {
+export type SetOptions = ToolFolders & {
     key: string;
     values: string[];
     reason?: string | undefined;
@@ -110,11 +107,11 @@ export type SettingReasonContext = {
 
 export type IgnoreTarget = { unmatched: string; removed: string };
 
-export type UnsetOptions = CommandLocation & { key: string; keys: string[]; scopePath?: string | undefined };
+export type UnsetOptions = ToolFolders & { key: string; keys: string[]; scopePath?: string | undefined };
 
 export type InitJson = z.infer<typeof initReportSchema>;
 
-export type ConfigurationsOptions = CommandLocation & {
+export type ConfigurationsOptions = ToolFolders & {
     configurations: string[];
     scopePath?: string | undefined;
 };

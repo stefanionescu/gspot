@@ -6,26 +6,18 @@ import { getSessionTool } from '#cli/manifests/read.ts';
 import { createCopy } from '#cli/engine/copies/files.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import { findToolPath } from '#cli/tools/programs/inspect.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import type { RunCache, SpawnResult } from '#cli/types/system.ts';
 import { RAISE_TIMEOUT_MESSAGE } from '#cli/config/tools/programs.ts';
 import { readToolCommandPrefix } from '#cli/tools/programs/packages.ts';
 import { join, dirname, basename, relative, delimiter } from 'node:path';
 import type { ProcessFailure, ToolRunOptions } from '#cli/types/tools.ts';
-import type { CheckSession, CommandLaunch } from '#cli/types/engine/run.ts';
 import { findPathKey, readEnvironmentVariable } from '#cli/system/environment.ts';
 import { listCopyFiles, listCommandConfigs } from '#cli/engine/run/tool-runs/configs.ts';
 import { buildCommandLines, buildDashSafePath } from '#cli/engine/run/tool-runs/batches.ts';
 import { FILES_PLACEHOLDER, CANCELED_CHECK_NOTE, PROCESS_KILLED_LINE } from '#cli/config/engine.ts';
 import { listCopyPythonArguments, buildCopyPythonEnvironment } from '#cli/tools/python-environment.ts';
 
-import type {
-    CommandSetup,
-    Substitutions,
-    ToolProcessResult,
-    CommandCheckOptions,
-} from '#cli/types/engine/tool-runs.ts';
 import {
     isUnlistedExit,
     formatToolOutput,
@@ -38,6 +30,15 @@ import {
     replacePlaceholders,
     buildFileCommandLines,
 } from '#cli/engine/run/tool-runs/placeholders.ts';
+import type {
+    PlannedCheck,
+    CheckSession,
+    CommandSetup,
+    CommandLaunch,
+    Substitutions,
+    ToolProcessResult,
+    CommandCheckOptions,
+} from '#cli/types/engine.ts';
 
 function buildCommandSubstitutions(
     session: Pick<CheckSession, 'selection'>,
@@ -89,8 +90,8 @@ function findProcessFailure(
                 .join('\n'),
         };
     if (result.end === 'missing')
-        return { status: 'missing', note: `gspot could not start ${name}: ${result.stderr.trim()}` };
-    if (result.end === 'failed') return { status: 'error', note: `${name} could not run: ${result.stderr.trim()}` };
+        return { status: 'missing', note: `gspot cannot start ${name}: ${result.stderr.trim()}` };
+    if (result.end === 'failed') return { status: 'error', note: `${name} failed to run: ${result.stderr.trim()}` };
     if (isUnlistedExit(result.code, exitCodes))
         return { status: 'error', note: formatCommandFailure(basename(name), result) };
     return undefined;

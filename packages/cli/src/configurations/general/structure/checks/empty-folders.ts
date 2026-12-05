@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { readGitPaths } from '#cli/repository/git/run.ts';
 import { extractParentFolder, listEnclosingFolders } from '#cli/system/paths.ts';
-import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
+import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 
 import {
     EMPTY_FOLDER_RULE,

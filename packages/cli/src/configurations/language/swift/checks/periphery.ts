@@ -1,11 +1,10 @@
 import { join } from 'node:path';
 import { CheckStop } from '#cli/system/errors.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 import { FAILED_BUILD_NOTE } from '#cli/config/configurations/swift/tests.ts';
 import { BUILD_SOURCE_FOLDER } from '#cli/config/configurations/swift/build.ts';
 import { planSwiftBuild } from '#cli/configurations/language/swift/checks/cache.ts';
-import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
+import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 import { runCopiedTool, runSwiftBuild } from '#cli/configurations/language/swift/checks/runners.ts';
 
 import {

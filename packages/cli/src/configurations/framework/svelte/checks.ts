@@ -1,7 +1,6 @@
 import { join } from 'node:path';
 import { joinScope } from '#cli/repository/scopes.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { svelteFindingSchema } from '#cli/schemas/configurations.ts';
 import { TYPESCRIPT_TAG } from '#cli/config/configurations/shared.ts';
@@ -10,7 +9,7 @@ import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
 import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
 import { writeScopeTsconfig } from '#cli/configurations/tsc/scope-tsconfig.ts';
-import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
+import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 
 import {
     FINDING_LINE,

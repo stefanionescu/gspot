@@ -1,6 +1,6 @@
 import { GspotError } from '#cli/system/errors.ts';
+import type { CheckFinding } from '#cli/types/engine.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
-import type { CheckFinding } from '#cli/types/engine/run.ts';
 import { detectGrammar } from '#cli/parsers/code/grammars.ts';
 import type { Parsed, GrammarName } from '#cli/types/parsers.ts';
 import { SYNTAX_RULE, GRAMMAR_CONFIGURATIONS } from '#cli/config/configurations/shared.ts';

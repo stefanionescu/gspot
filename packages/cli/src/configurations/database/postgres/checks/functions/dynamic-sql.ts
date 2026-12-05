@@ -2,9 +2,8 @@ import type { Node } from '@pgsql/types';
 import { isTable } from '#cli/system/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { walkStatements } from '#cli/parsers/code/plpgsql.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { parseSqlFile, walkSqlNodes } from '#cli/parsers/code/sql.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
+import type { CheckCode, CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
 import { readFunctionBodies } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
 import { splitName, qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 

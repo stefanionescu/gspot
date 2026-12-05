@@ -7,9 +7,8 @@ import { joinScope } from '#cli/repository/scopes.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { CONFIG_FLAG } from '#cli/config/tools/programs.ts';
 import { labelPath, isInFolder } from '#cli/system/paths.ts';
-import type { CheckSession } from '#cli/types/engine/run.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
+import type { CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 import { DENO_CONFIG_FILES } from '#cli/config/configurations/shared.ts';
 import type { FunctionEntrypoint, SupabaseProjectFile } from '#cli/types/configurations/platform.ts';
 

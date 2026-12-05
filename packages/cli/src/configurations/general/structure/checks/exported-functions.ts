@@ -8,12 +8,11 @@ import type { GrammarName } from '#cli/types/parsers.ts';
 import { listCheckFiles } from '#cli/engine/plan/files.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
-import type { CheckFinding } from '#cli/types/engine/run.ts';
 import { selectGrammar } from '#cli/configurations/syntax.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
 import { visitParsedSources } from '#cli/parsers/code/grammars.ts';
 import { listApplicableTables } from '#cli/settings/values/written.ts';
+import type { CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
 import type { ScriptUse, ExportedFunction } from '#cli/types/configurations/structure.ts';
 
 import {

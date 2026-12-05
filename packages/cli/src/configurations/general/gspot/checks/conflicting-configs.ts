@@ -1,14 +1,13 @@
 import { findText } from '#cli/system/files/reads.ts';
 import { listToolNames } from '#cli/manifests/tools.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { listReplacedTools } from '#cli/tools/replaced-tools.ts';
 import { LINT_COMMAND_NAMES } from '#cli/config/repository/setup.ts';
 import { listGeneratedPaths } from '#cli/repository/files/classify.ts';
 import { listConflictingConfigs } from '#cli/repository/setup/conflicts.ts';
 import { findLine, listLintCommands } from '#cli/repository/setup/lint-commands.ts';
-import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
+import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 import { GSPOT_RULES, CONFLICTING_CONFIG_EXPLANATIONS } from '#cli/config/configurations/gspot.ts';
 
 function checkConflictingConfigs(session: CheckSession, _planned: PlannedCheck): CheckFinding[] {

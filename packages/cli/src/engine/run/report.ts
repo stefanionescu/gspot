@@ -6,7 +6,7 @@ import { buildCheckState } from '#cli/engine/plan/checks.ts';
 import { EXIT_ERROR, EXIT_FINDINGS } from '#cli/config/system.ts';
 import { formatExplainCommand } from '#cli/engine/outputs/rules.ts';
 import { listUnparsedDependencyFiles } from '#cli/repository/projects/dependencies.ts';
-import type { FixReport, RunReport, RunOptions, CheckResult, FinishedRun } from '#cli/types/engine/run.ts';
+import type { FixReport, RunReport, RunOptions, CheckResult, FinishedRun } from '#cli/types/engine.ts';
 import { REPORT_STAGES, FAILED_STATUSES, NO_FILES_MESSAGE, INCOMPLETE_STATUSES } from '#cli/config/engine.ts';
 
 function listFailedChecks(results: CheckResult[], fixes: FixReport | undefined): string[] {
@@ -59,7 +59,7 @@ export function buildEmptyRunReport(stage: RunOptions['stage'], started: Date, n
 
 export function buildRunReport(run: FinishedRun): RunReport {
     const { session, options, comparison, started, planned, results: ran, fixes } = run;
-    const results = new Map(run.active.map((check, index) => [check, ran[index] as CheckResult]));
+    const results = new Map(run.active.map((check, index) => [check, ran[index]]));
     const checks = planned.map((check) => {
         const state = buildCheckState(check, options.selection);
         const result =

@@ -4,7 +4,7 @@ import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { stringify } from '@decimalturn/toml-patch';
 import { stripVTControlCharacters } from 'node:util';
-import type { RunReport } from '#cli/types/engine/run.ts';
+import type { RunReport } from '#cli/types/engine.ts';
 import { FINDINGS_SHOWN } from '#cli/config/commands/check.ts';
 import { formatRunReport } from '#cli/commands/check/report.ts';
 import { fakeTerminals } from '#tests/setup/system/terminal.ts';

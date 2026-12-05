@@ -3,11 +3,10 @@ import type { Session } from '#cli/types/tools.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { detectGrammar } from '#cli/parsers/code/grammars.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { COMPONENT_EXTENSION } from '#cli/config/parsers/code.ts';
 import { countFileCodeLines } from '#cli/parsers/code/comments.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { FILE_LINES_RULE } from '#cli/config/configurations/structure.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 
 async function checkLongFiles(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const sources = listCheckedFiles(planned).flatMap((file) => {

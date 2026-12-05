@@ -1,12 +1,11 @@
 import { join } from 'node:path';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { trivyImageOutputSchema } from '#cli/schemas/configurations.ts';
 import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
 import type { ImageFinding } from '#cli/types/configurations/infrastructure.ts';
-import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
+import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 import { readComposeDocuments } from '#cli/configurations/infrastructure/docker/checks/compose.ts';
 
 import {

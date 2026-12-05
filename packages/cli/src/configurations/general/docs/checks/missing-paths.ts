@@ -6,7 +6,6 @@ import type { ProseLine } from '#cli/types/parsers.ts';
 import { LEADING_DOT_SLASH } from '#cli/config/engine.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { NPM_BIN_FOLDER } from '#cli/config/tools/programs.ts';
 import { findText, readText } from '#cli/system/files/reads.ts';
@@ -26,7 +25,7 @@ import { MISE_FILES, MISE_CONFIG_GLOB } from '#cli/config/repository/files.ts';
 import { listGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
 import type { PathIndex, TaskNames } from '#cli/types/configurations/general.ts';
 import { includeParentFolders, listEnclosingFolders } from '#cli/system/paths.ts';
-import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
+import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 
 import {
     BUN_RUN,

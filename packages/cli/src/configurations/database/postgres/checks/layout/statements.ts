@@ -1,7 +1,7 @@
 import type { Node } from '@pgsql/types';
 import { escapeRegExp } from '#cli/system/patterns.ts';
+import type { CheckFinding } from '#cli/types/engine.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
-import type { CheckFinding } from '#cli/types/engine/run.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { walkSqlNodes, listNodeFields } from '#cli/parsers/code/sql.ts';
 import { buildStatementFinding } from '#cli/configurations/database/postgres/checks/migrations.ts';

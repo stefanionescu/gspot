@@ -1,10 +1,9 @@
 import type { Session } from '#cli/types/tools.ts';
 import { escapeRegExp } from '#cli/system/patterns.ts';
 import { walkStatements } from '#cli/parsers/code/plpgsql.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
 import { blankText, replaceRanges } from '#cli/system/text/positions.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import type { FunctionBody, ShapeContext } from '#cli/types/configurations/postgres.ts';
 import type { PlpgsqlCatch, PlpgsqlVariable, PlpgsqlStatement } from '#cli/types/parsers.ts';
 import { buildStatementFinding } from '#cli/configurations/database/postgres/checks/migrations.ts';

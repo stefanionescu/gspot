@@ -3,12 +3,11 @@ import type { Session } from '#cli/types/tools.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import { escapeRegExp } from '#cli/system/patterns.ts';
 import { isReadableFile } from '#cli/engine/plan/files.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
 import type { Migration } from '#cli/types/configurations/postgres.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { blankText, replaceRanges } from '#cli/system/text/positions.ts';
 import { TRIVIAL_FUNCTION_ADVICE } from '#cli/config/configurations/shared.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { splitName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { readFunctionBodies } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
 

@@ -12,13 +12,13 @@ import { findEmptySetting } from '#cli/engine/plan/skips.ts';
 import { listRepositoryFiles } from '#cli/repository/read.ts';
 import { findSetting } from '#cli/settings/values/inherit.ts';
 import { writeGeneratedFiles } from '#cli/generation/write.ts';
-import type { Session, Generation } from '#cli/types/tools.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import type { Files, CommandResult } from '#cli/types/system.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { SETTINGS_PAGE_SENTENCE } from '#cli/config/settings/file.ts';
 import { formatUnknownSetting } from '#cli/settings/validation/keys.ts';
 import { REMOVED_CONFIGURATIONS } from '#cli/config/settings/validation.ts';
+import type { Session, Generation, ToolFolders } from '#cli/types/tools.ts';
 import { writeSettings, readSettingsFile } from '#cli/settings/toml/file.ts';
 import { formatNameList, formatNameState } from '#cli/system/text/messages.ts';
 import { listInstallNotes, formatApplyReport } from '#cli/generation/report.ts';
@@ -37,7 +37,6 @@ import {
 } from '#cli/config/commands/edits.ts';
 import type {
     EditContext,
-    CommandLocation,
     SettingsEditReport,
     ConfigurationChange,
     SettingsEditContext,
@@ -133,7 +132,7 @@ export async function readEditContext(root: string, selecting?: readonly string[
 }
 
 export async function readSettingsEditContext(
-    { root, cwd, scopePath }: CommandLocation & { scopePath?: string | undefined },
+    { root, cwd, scopePath }: ToolFolders & { scopePath?: string | undefined },
     selecting?: readonly string[],
 ): Promise<SettingsEditContext> {
     if (scopePath?.startsWith('.') === true && relative(root, cwd) !== '')

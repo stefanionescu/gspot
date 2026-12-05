@@ -2,11 +2,10 @@ import type { Session } from '#cli/types/tools.ts';
 import type { NumberedLine } from '#cli/types/parsers.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { listCodeLines } from '#cli/parsers/code/bash/script.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { BASH_SOURCE_COMMANDS } from '#cli/config/configurations/shared.ts';
 import { readScripts } from '#cli/configurations/language/bash/checks/scripts.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import type { ScriptFile, LayoutFinding } from '#cli/types/configurations/language.ts';
 
 import {

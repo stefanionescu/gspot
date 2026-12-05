@@ -1,7 +1,7 @@
 import type { Session } from '#cli/types/tools.ts';
 import { Query, type Node } from 'web-tree-sitter';
+import type { PlannedCheck } from '#cli/types/engine.ts';
 import type { ParsedLanguage } from '#cli/types/parsers.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { SOURCE_QUERIES } from '#cli/config/configurations/structure.ts';
 import type { ParsedSource } from '#cli/types/configurations/structure.ts';
 import { detectGrammar, visitParsedSources } from '#cli/parsers/code/grammars.ts';

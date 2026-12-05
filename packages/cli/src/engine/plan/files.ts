@@ -1,7 +1,6 @@
 import { isInFolder } from '#cli/system/paths.ts';
 import type { Check } from '#cli/types/manifests.ts';
 import { isUtf8File } from '#cli/system/files/reads.ts';
-import type { Finding } from '#cli/types/engine/run.ts';
 import { BYTES_PER_KILOBYTE } from '#cli/config/system.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
@@ -13,7 +12,7 @@ import { isRepositoryRun, isRootOnlyCheck } from '#cli/manifests/checks.ts';
 import { selectScope, isOutsideChildScopes } from '#cli/repository/scopes.ts';
 import { FILES_PLACEHOLDER, IGNORED_PATHS_MESSAGE } from '#cli/config/engine.ts';
 import { TEXT_TAG, SYMLINK_TAG, SYMLINK_MODE, SETTINGS_FILE } from '#cli/config/repository/files.ts';
-import type { PlannedCheck, PlannedScope, RunSelection, PlanInventory } from '#cli/types/engine/plan.ts';
+import type { Finding, PlannedCheck, PlannedScope, RunSelection, PlanInventory } from '#cli/types/engine.ts';
 import { listCoveredFiles, buildFileFromPath, buildCoveredFileMatcher } from '#cli/repository/files/selection.ts';
 
 function listScopeFiles(planned: PlannedScope, scopePath: string, runs: Check['runs']): TrackedFile[] {

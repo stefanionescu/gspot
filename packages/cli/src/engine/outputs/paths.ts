@@ -1,10 +1,7 @@
+import { COPY_ROOT } from '#cli/config/engine.ts';
 import { sep, posix, isAbsolute } from 'node:path';
 import { DRIVE_LETTER } from '#cli/config/system.ts';
-import { escapeRegExp } from '#cli/system/patterns.ts';
-import { COPIES_FOLDER } from '#cli/config/repository/git.ts';
 import { findCanonicalPath, convertToPosixPath } from '#cli/system/paths.ts';
-
-const COPY_ROOT = new RegExp(`^(?<repository>.*)/${escapeRegExp(COPIES_FOLDER)}/[^/]+(?<folder>/.*)?$`, 'u');
 
 /**
 List the forms of a folder path. A copy lists the folder of the repository too, because a tool that follows a link to an

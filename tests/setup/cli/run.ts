@@ -1,4 +1,4 @@
-import type { RunOptions } from '#cli/types/engine/run.ts';
+import type { RunOptions } from '#cli/types/engine.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';

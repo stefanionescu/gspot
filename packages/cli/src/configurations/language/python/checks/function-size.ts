@@ -1,9 +1,8 @@
 import type { Session } from '#cli/types/tools.ts';
 import { readPythonFiles } from '#cli/parsers/code/python.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { countCodeLines } from '#cli/parsers/code/comments.ts';
 import { listLimitFindings } from '#cli/configurations/limits.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 
 async function checkPythonFunctionSize(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const { functions } = await readPythonFiles({

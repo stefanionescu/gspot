@@ -6,8 +6,7 @@ import { selectCheckCommand } from '#cli/engine/plan/coverage.ts';
 import { EXCLUDE_FLAG } from '#cli/config/configurations/shared.ts';
 import { listOwnTestScopes } from '#cli/engine/plan/test-scopes.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
-import type { ShippedPlannedCheck } from '#cli/types/engine/plan.ts';
-import type { CheckCode, CheckResult, CheckSession, CheckRunOptions } from '#cli/types/engine/run.ts';
+import type { CheckCode, CheckResult, CheckSession, CheckRunOptions, ShippedPlannedCheck } from '#cli/types/engine.ts';
 
 /**
 Leave the check copies out of this run, and the nested scopes that run Vitest on their own, so that their tests run

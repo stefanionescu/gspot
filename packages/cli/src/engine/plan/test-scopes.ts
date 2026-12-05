@@ -4,9 +4,9 @@ import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { CONFIG_BOUND_RUNNERS } from '#cli/config/engine.ts';
 import { listNestedScopes } from '#cli/repository/scopes.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
+import type { ShippedPlannedCheck } from '#cli/types/engine.ts';
 import type { Session, SessionBase } from '#cli/types/tools.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
-import type { ShippedPlannedCheck } from '#cli/types/engine/plan.ts';
 import { isInFolder, extractParentFolder } from '#cli/system/paths.ts';
 
 const TEST_CONFIG_FOLDERS = Symbol('test config folders');

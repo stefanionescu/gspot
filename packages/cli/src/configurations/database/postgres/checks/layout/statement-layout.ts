@@ -1,5 +1,5 @@
+import type { CheckCode } from '#cli/types/engine.ts';
 import { listSqlTokens } from '#cli/parsers/code/sql.ts';
-import type { CheckCode } from '#cli/types/engine/run.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { canLayOut } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 import { listValuesEdits } from '#cli/configurations/database/postgres/checks/layout/value-rows.ts';

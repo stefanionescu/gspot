@@ -2,13 +2,12 @@ import { join } from 'node:path';
 import { CheckStop } from '#cli/system/errors.ts';
 import { stripVTControlCharacters } from 'node:util';
 import { joinScope } from '#cli/repository/scopes.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { findInstalledDependency } from '#cli/tools/programs/packages.ts';
 import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
-import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { ROOT_FOLDER_NAME, PROJECT_DEPENDENCIES_MESSAGE } from '#cli/config/tools/programs.ts';
+import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 
 import {
     EXPO_PACKAGE,

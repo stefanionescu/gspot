@@ -14,7 +14,7 @@ import type { Level, Scope, Settings } from '#cli/types/settings.ts';
 import type { Repository, TrackedFile } from '#cli/types/repository.ts';
 import { LOCAL_RULES_SETTING, LOCAL_RULE_EXTENSION } from '#cli/config/engine.ts';
 import { listProjectDependencyNames } from '#cli/repository/projects/dependencies.ts';
-import type { Skip, PlannedCheck, PlannedScope, SettingReader } from '#cli/types/engine/plan.ts';
+import type { Skip, PlannedCheck, PlannedScope, SettingReader } from '#cli/types/engine.ts';
 
 function findDependencySkip(
     dependencies: string[] | undefined,
@@ -122,7 +122,10 @@ export function listLocalRuleConfigs(scope: Scope, level: Level, tool: string): 
 }
 
 export function findSystemSkip(check: Check, tool: Tool | undefined, host: Host): Skip | undefined {
-    if (check.operating_systems && !(check.operating_systems as readonly string[]).includes(host.platform))
+    if (
+        check.operating_systems !== undefined &&
+        !(check.operating_systems as readonly string[]).includes(host.platform)
+    )
         return {
             cause: 'system',
             note: `Runs on ${formatNameList(check.operating_systems)} only, and this machine runs ${host.platform}.`,

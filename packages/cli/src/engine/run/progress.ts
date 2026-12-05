@@ -1,5 +1,5 @@
+import type { CheckResult, CheckProgress } from '#cli/types/engine.ts';
 import { writeProgress, rewriteProgress } from '#cli/system/terminal.ts';
-import type { CheckResult, CheckProgress } from '#cli/types/engine/run.ts';
 import { formatSeconds, formatNameList } from '#cli/system/text/messages.ts';
 
 import {

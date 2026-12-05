@@ -1,8 +1,7 @@
 import type { Node } from 'web-tree-sitter';
 import type { Session } from '#cli/types/tools.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { visitParsedSources } from '#cli/parsers/code/grammars.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
+import type { CheckCode, CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
 import { listSwiftSources, listSwiftCallArguments } from '#cli/parsers/code/swift.ts';
 
 import {

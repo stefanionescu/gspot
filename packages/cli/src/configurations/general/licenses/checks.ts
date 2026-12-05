@@ -12,9 +12,8 @@ import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { normalizePythonName } from '#cli/parsers/projects/dependencies.ts';
 import { parseOsvScannerPackages } from '#cli/engine/outputs/osv-scanner.ts';
 import { buildPathMatcher, buildFilenameMatcher } from '#cli/system/patterns.ts';
-import type { PlannedCheck, ShippedPlannedCheck } from '#cli/types/engine/plan.ts';
-import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import type { LockedPackage, AllowedPackage } from '#cli/types/configurations/general.ts';
+import type { CheckCode, PlannedCheck, CheckFinding, CheckSession, ShippedPlannedCheck } from '#cli/types/engine.ts';
 
 import {
     ANY_VERSION,

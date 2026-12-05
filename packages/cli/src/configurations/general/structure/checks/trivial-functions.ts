@@ -6,9 +6,8 @@ import { isDocstring } from '#cli/parsers/code/python.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { formatCount } from '#cli/system/text/messages.ts';
 import type { ParsedLanguage } from '#cli/types/parsers.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { BASH_COMMAND_NODES } from '#cli/config/parsers/code.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import type { ParsedSource, TrivialFunction } from '#cli/types/configurations/structure.ts';
 import { visitQueriedSources } from '#cli/configurations/general/structure/checks/parsed-sources.ts';
 

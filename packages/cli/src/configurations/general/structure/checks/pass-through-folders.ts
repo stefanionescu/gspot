@@ -1,7 +1,6 @@
 import type { Session } from '#cli/types/tools.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { PASS_THROUGH_FOLDER_RULE } from '#cli/config/configurations/structure.ts';
 import { isInFolder, extractParentFolder, isInInstalledFolder, listEnclosingFolders } from '#cli/system/paths.ts';
 

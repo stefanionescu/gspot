@@ -1,10 +1,9 @@
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { readText } from '#cli/system/files/reads.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { listMatchingLines } from '#cli/system/text/positions.ts';
 import { escapeGlob, buildPathMatcher } from '#cli/system/patterns.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 
 import {
     SUPABASE_CHECK_RULES,

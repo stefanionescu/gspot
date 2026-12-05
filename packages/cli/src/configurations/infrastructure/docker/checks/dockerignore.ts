@@ -5,14 +5,13 @@ import { LEADING_DOT_SLASH } from '#cli/config/engine.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { EDGE_SLASHES } from '#cli/config/parsers/formats.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { DOCKERIGNORE } from '#cli/config/repository/files.ts';
 import { findText, readText } from '#cli/system/files/reads.ts';
 import type { DockerignorePattern } from '#cli/types/parsers.ts';
 import { WHITESPACE_RUN, FOLDER_CONTENTS } from '#cli/config/system.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { listDockerInstructions } from '#cli/parsers/formats/dockerfile.ts';
 import { listDockerignorePatterns } from '#cli/parsers/formats/dockerignore.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import type { DockerIgnoredSource } from '#cli/types/configurations/infrastructure.ts';
 import { readComposeDocuments } from '#cli/configurations/infrastructure/docker/checks/compose.ts';
 

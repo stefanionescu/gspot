@@ -5,13 +5,12 @@ import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { decodeUtf8 } from '#cli/system/files/reads.ts';
 import { SQL_FILES } from '#cli/config/configurations/sql.ts';
 import { isAcceptedFinding } from '#cli/engine/plan/files.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { listIgnores, selectFormat } from '#cli/settings/tables.ts';
 import { applyLayoutEdits } from '#cli/configurations/text-edits.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
-import type { CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import type { SqlFile, SqlStatement, SqlNodeFields } from '#cli/types/parsers.ts';
+import type { PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 import { POSITION_KEYS, LONE_LINE_FEED } from '#cli/config/configurations/postgres/layout.ts';
 import { parseSqlFile, listSqlTokens, findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 

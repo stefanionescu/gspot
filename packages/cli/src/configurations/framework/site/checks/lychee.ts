@@ -2,15 +2,14 @@ import { pathToFileURL } from 'node:url';
 import { getTable } from '#cli/settings/tables.ts';
 import { escapeRegExp } from '#cli/system/patterns.ts';
 import { parseOutput } from '#cli/engine/outputs/formats.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { EXCLUDE_FLAG } from '#cli/config/configurations/shared.ts';
 import { splitFileArguments } from '#cli/engine/run/tool-runs/batches.ts';
 import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
 import { clearOutsideLinkExit } from '#cli/engine/run/tool-runs/output.ts';
-import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { readSitemapUrls } from '#cli/configurations/framework/site/checks/sitemap.ts';
 import { readSuccessfulBuild } from '#cli/configurations/framework/site/checks/build.ts';
+import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 
 import {
     REMAP_FLAG,

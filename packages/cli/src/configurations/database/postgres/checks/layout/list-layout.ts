@@ -1,4 +1,4 @@
-import type { CheckCode } from '#cli/types/engine/run.ts';
+import type { CheckCode } from '#cli/types/engine.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { listSqlTokens, maskSqlTokens } from '#cli/parsers/code/sql.ts';

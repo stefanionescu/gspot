@@ -1,24 +1,16 @@
 import { statSync } from 'node:fs';
 import { measureSpan } from '#cli/engine/results.ts';
 import { stripVTControlCharacters } from 'node:util';
+import type { ToolFolders } from '#cli/types/tools.ts';
 import { join, relative, isAbsolute } from 'node:path';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { FILE_PLACEHOLDER } from '#cli/config/engine.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import type { Tool, Check } from '#cli/types/manifests.ts';
 import { CheckStop, GspotError } from '#cli/system/errors.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { parseGroupedFindings } from '#cli/engine/outputs/text.ts';
-import type { Finding, CheckResult } from '#cli/types/engine/run.ts';
 import { parseOutput, OUTPUT_FORMATS } from '#cli/engine/outputs/formats.ts';
 
-import type {
-    CommandRun,
-    OutputCheck,
-    OutputPaths,
-    ParsedFindings,
-    CommandLineOutput,
-} from '#cli/types/engine/tool-runs.ts';
 import {
     formatCrash,
     formatToolExit,
@@ -26,6 +18,15 @@ import {
     formatToolOutput,
     buildUnexplainedFailure,
 } from '#cli/engine/run/tool-runs/failures.ts';
+import type {
+    Finding,
+    CommandRun,
+    CheckResult,
+    OutputCheck,
+    PlannedCheck,
+    ParsedFindings,
+    CommandLineOutput,
+} from '#cli/types/engine.ts';
 
 function setFindingFiles(parsed: Finding[], file: string | undefined): void {
     if (file === undefined) return;
@@ -39,7 +40,7 @@ function isOnDisk(file: string, roots: string[]): boolean {
     );
 }
 
-function isSilentCrash(check: Check, result: SpawnResult, parsed: Finding[], paths: OutputPaths): boolean {
+function isSilentCrash(check: Check, result: SpawnResult, parsed: Finding[], paths: ToolFolders): boolean {
     if (check.runs === 'history' || result.code === 0 || (check.command?.includes(FILE_PLACEHOLDER) ?? false))
         return false;
     const output = check.output;
@@ -109,7 +110,7 @@ export function buildCheckResult(
 export function parseCommandFindings(
     planned: OutputCheck,
     result: SpawnResult,
-    paths: OutputPaths,
+    paths: ToolFolders,
     options: { verbose?: boolean | undefined },
 ): ParsedFindings {
     const { check } = planned;

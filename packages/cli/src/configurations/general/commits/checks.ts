@@ -4,14 +4,13 @@ import { CheckStop } from '#cli/system/errors.ts';
 import { PRIVATE_FILE } from '#cli/config/system.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { formatCount } from '#cli/system/text/messages.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { runGit, readGitSetting } from '#cli/repository/git/run.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { readSelectedCommits } from '#cli/repository/revisions/push.ts';
 import type { CommitMessage } from '#cli/types/configurations/general.ts';
 import { buildBaseResult, mergeCheckResults } from '#cli/engine/results.ts';
-import type { CheckCode, CheckResult, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
+import type { CheckCode, CheckResult, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 
 import {
     MESSAGE_FILE,

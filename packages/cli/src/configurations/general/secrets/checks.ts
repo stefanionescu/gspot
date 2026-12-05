@@ -9,7 +9,6 @@ import { compareText } from '#cli/system/text/order.ts';
 import { readGitText } from '#cli/repository/git/run.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
 import type { EnvironmentRead } from '#cli/types/parsers.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { PYTHON_EXTENSION } from '#cli/config/parsers/code.ts';
 import { assertCommandCheck } from '#cli/engine/plan/checks.ts';
 import { CheckStop, hasErrorCode } from '#cli/system/errors.ts';
@@ -19,8 +18,15 @@ import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
 import { buildBaseResult, keepListedFindings } from '#cli/engine/results.ts';
 import { readPushedRange, readSelectedCommits } from '#cli/repository/revisions/push.ts';
 import { listEnvironmentReads, listJavascriptEnvironmentReads } from '#cli/parsers/code/environment.ts';
-import type { CheckCode, CheckResult, CheckFinding, CheckSession, CheckRunOptions } from '#cli/types/engine/run.ts';
 
+import type {
+    CheckCode,
+    CheckResult,
+    PlannedCheck,
+    CheckFinding,
+    CheckSession,
+    CheckRunOptions,
+} from '#cli/types/engine.ts';
 import {
     ENV_KEY_LINE,
     SECRET_KEY_NAME,

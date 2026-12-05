@@ -22,7 +22,7 @@ import type {
     PlannedScope,
     RunSelection,
     ShippedPlannedCheck,
-} from '#cli/types/engine/plan.ts';
+} from '#cli/types/engine.ts';
 
 function listScopeChecks(settings: Settings, scope: Scope, root: Scope): ScopeCheck[] {
     const isRoot = scope.path === '';
@@ -90,7 +90,7 @@ function skipReplacedChecks(planned: PlannedCheck[], selection: RunSelection | u
     );
     return planned.map((check) => {
         const replacer = replacers.get(check.check.id);
-        return replacer === undefined || check.skip
+        return replacer === undefined || check.skip !== undefined
             ? check
             : { ...check, skip: { cause: 'replaced', note: `The check ${replacer} runs in its place.` } };
     });

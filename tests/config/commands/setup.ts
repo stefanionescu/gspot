@@ -1,4 +1,4 @@
-import type { RunReport } from '#cli/types/engine/run.ts';
+import type { RunReport } from '#cli/types/engine.ts';
 
 // init report
 export const HOOKS_PATH_CASES = [

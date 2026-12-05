@@ -4,11 +4,10 @@ import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { parseCheckedFile } from '#cli/configurations/syntax.ts';
 import { MESSAGE_FILE_SUFFIX } from '#cli/config/settings/detected.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { parseTranslationFile } from '#cli/parsers/formats/translations.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import type { MessageFiles, ParsedMessage } from '#cli/types/configurations/library.ts';
 
 import {

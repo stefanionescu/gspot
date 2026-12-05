@@ -2,9 +2,8 @@ import { getTable } from '#cli/settings/tables.ts';
 import type { SqlToken } from '#cli/types/parsers.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { listSqlTokens } from '#cli/parsers/code/sql.ts';
-import type { CheckCode } from '#cli/types/engine/run.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
+import type { CheckCode, PlannedCheck } from '#cli/types/engine.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import type { Migration, Paragraph, SourceLine, CommentLine } from '#cli/types/configurations/postgres.ts';
 

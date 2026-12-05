@@ -5,12 +5,11 @@ import { parseSource } from '#cli/parsers/code/grammars.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { parse as parseToml } from '@decimalturn/toml-patch';
 import { FENCE_GRAMMARS } from '#cli/config/parsers/code.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { JSONC_OPTIONS } from '#cli/config/parsers/formats.ts';
 import { listCodeFences } from '#cli/parsers/formats/markdown.ts';
 import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
 import type { CodeFence, ParseCache } from '#cli/types/parsers.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { parse, type ParseError, type ParseOptions, printParseErrorCode } from 'jsonc-parser/lib/esm/main.js';
 
 import type {

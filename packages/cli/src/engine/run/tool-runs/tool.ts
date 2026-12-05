@@ -1,11 +1,9 @@
 import type { SpawnResult } from '#cli/types/system.ts';
 import { findCommandTool } from '#cli/manifests/tools.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import type { CheckSession } from '#cli/types/engine/run.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { buildFailureStop } from '#cli/engine/run/tool-runs/check.ts';
-import type { CheckToolOptions } from '#cli/types/engine/tool-runs.ts';
 import { readToolCommandPrefix } from '#cli/tools/programs/packages.ts';
+import type { CheckSession, PlannedCheck, CheckToolOptions } from '#cli/types/engine.ts';
 
 import {
     addToolFolders,

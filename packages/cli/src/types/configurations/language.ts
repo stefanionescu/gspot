@@ -1,8 +1,8 @@
 import type { z } from 'zod';
 import type { CST } from 'yaml';
 import type { Node } from 'web-tree-sitter';
+import type { CheckFinding } from '#cli/types/engine.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
-import type { CheckFinding } from '#cli/types/engine/run.ts';
 import type { Files, TextRange } from '#cli/types/system.ts';
 import type { FENCE_GRAMMARS } from '#cli/config/parsers/code.ts';
 import type { ScriptSyntax, ParsedTsconfig } from '#cli/types/parsers.ts';

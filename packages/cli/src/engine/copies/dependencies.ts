@@ -5,9 +5,9 @@ import type { GitFile } from '#cli/types/repository.ts';
 import type { ParsedTsconfig } from '#cli/types/parsers.ts';
 import { join, posix, dirname, basename, relative } from 'node:path';
 import { readIgnoredPaths } from '#cli/repository/files/gitignore.ts';
+import type { CopyPlan, DeclarationDependencies } from '#cli/types/engine.ts';
 import { JSCONFIG_FILE, TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { findTsconfig, listSourceFiles } from '#cli/parsers/projects/tsconfig.ts';
-import type { CopyPlan, DeclarationDependencies } from '#cli/types/engine/tool-runs.ts';
 import { NODE_MODULES, DECLARATION_EXTENSIONS, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { isInside, isInFolder, splitSystemPath, extractExtension, convertToPosixPath } from '#cli/system/paths.ts';
 
@@ -16,9 +16,9 @@ import {
     constants,
     mkdirSync,
     existsSync,
-    type Dirent,
     readdirSync,
     symlinkSync,
+    type Dirent,
     copyFileSync,
     realpathSync,
 } from 'node:fs';

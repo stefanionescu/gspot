@@ -1,13 +1,12 @@
 import { posix } from 'node:path';
 import type { Session } from '#cli/types/tools.ts';
 import { readText } from '#cli/system/files/reads.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { INTERPRETER_COMMANDS } from '#cli/config/parsers/code.ts';
 import { parseBashScript } from '#cli/parsers/code/bash/script.ts';
 import { NPM_PROGRAM, WHITESPACE_RUN } from '#cli/config/system.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { listDockerInstructions } from '#cli/parsers/formats/dockerfile.ts';
 import type { ScriptSyntax, DockerInstruction } from '#cli/types/parsers.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 
 import {
     NGINX_IMAGE,

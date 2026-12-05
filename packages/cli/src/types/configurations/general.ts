@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { Finding } from '#cli/types/engine/run.ts';
+import type { Finding } from '#cli/types/engine.ts';
 import type { formatSchema } from '#cli/schemas/settings/fields.ts';
 import type { Defined, TableSettings, ParsedSettings } from '#cli/types/settings.ts';
 

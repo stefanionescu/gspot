@@ -1,9 +1,8 @@
 import { readText } from '#cli/system/files/reads.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { assertCommandCheck } from '#cli/engine/plan/checks.ts';
 import { runCommandBatches } from '#cli/engine/run/tool-runs/check.ts';
 import { SHEBANG_PREFIX, DEFAULT_DIALECT } from '#cli/config/repository/files.ts';
-import type { CheckCode, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
+import type { CheckCode, CheckResult, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 import { BATS_TAG, BATS_FLAG, SHELLCHECK_DIALECT_FLAG } from '#cli/config/configurations/bash/scripts.ts';
 
 /**

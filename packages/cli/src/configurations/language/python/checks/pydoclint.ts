@@ -4,14 +4,13 @@ import type { RunCache } from '#cli/types/system.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { readPyproject } from '#cli/parsers/projects/pyproject.ts';
 import { PYTHON_DEFINITION_NODES } from '#cli/config/parsers/code.ts';
 import { docstringStyleSchema } from '#cli/schemas/configurations.ts';
 import { runCommandBatches } from '#cli/engine/run/tool-runs/check.ts';
 import { findDocstring, parsePythonModule } from '#cli/parsers/code/python.ts';
-import type { CheckCode, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
+import type { CheckCode, CheckResult, PlannedCheck, CheckSession } from '#cli/types/engine.ts';
 import type { PydoclintOptions, PythonDocstringStyle } from '#cli/types/configurations/language.ts';
 
 import {

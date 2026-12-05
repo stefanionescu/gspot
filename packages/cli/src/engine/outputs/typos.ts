@@ -1,12 +1,11 @@
 import { resolve, relative } from 'node:path';
 import { CheckStop } from '#cli/system/errors.ts';
 import { readBytes } from '#cli/system/files/reads.ts';
-import type { Finding } from '#cli/types/engine/run.ts';
 import { LINE_FEED } from '#cli/config/repository/git.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import { reportedTypoSchema } from '#cli/schemas/engine.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
-import type { ToolOutput, ReportedTypo } from '#cli/types/engine/tool-runs.ts';
+import type { Finding, ToolOutput, ReportedTypo } from '#cli/types/engine.ts';
 
 function readSourceLines(root: string, path: string, cache: Map<string, Buffer[]>): Buffer[] {
     const held = cache.get(path);
@@ -55,7 +54,7 @@ function buildTypoFinding(
     const corrections = typo.corrections ?? [];
     const replacement = corrections.map((word) => `\`${word}\``).join(', ');
     const text =
-        corrections.length === 0 ? `\`${typo.typo}\` is not allowed` : `\`${typo.typo}\` should be ${replacement}`;
+        corrections.length === 0 ? `\`${typo.typo}\` is not allowed` : `\`${typo.typo}\` is a typo for ${replacement}`;
     const isLine = typo.line_num !== undefined;
     return {
         check: output.check,

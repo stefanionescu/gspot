@@ -1,5 +1,6 @@
 import { GspotError } from '#cli/system/errors.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
+import type { ToolFolders } from '#cli/types/tools.ts';
 import { readGitText } from '#cli/repository/git/run.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import { rewriteProgress } from '#cli/system/terminal.ts';
@@ -17,14 +18,8 @@ import { FIX_FLAG, BASE_FLAG, STAGED_FLAG } from '#cli/config/engine.ts';
 import { constants, accessSync, existsSync, realpathSync } from 'node:fs';
 import { beginCheckReport, formatAnnotations } from '#cli/commands/check/annotations.ts';
 import { BASE_OPTION, HOOK_OPTION, ONLY_OPTION, SKIP_OPTION } from '#cli/config/commands/help.ts';
+import type { CheckFlags, CheckOptions, CheckCommandJson, CommandDefinition } from '#cli/types/commands.ts';
 
-import type {
-    CheckFlags,
-    CheckOptions,
-    CommandLocation,
-    CheckCommandJson,
-    CommandDefinition,
-} from '#cli/types/commands.ts';
 import {
     CHECK_STAGES,
     CHECK_INPUT_HOOKS,
@@ -141,7 +136,7 @@ async function runCheckSelection(
 async function runCheckCommand({
     root,
     ...options
-}: CheckOptions & CommandLocation): Promise<CommandResult<CheckCommandJson>> {
+}: CheckOptions & ToolFolders): Promise<CommandResult<CheckCommandJson>> {
     try {
         const result = await runCancelableCommand(
             (cancelSignal) => runCheckSelection(root, options, cancelSignal),

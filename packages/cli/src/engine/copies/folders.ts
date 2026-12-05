@@ -31,7 +31,7 @@ function removeCopiesFolder(root: string): void {
             writeIgnoreFile(openFiles(root));
             return;
         }
-        printWarning(`Could not remove check copy folder ${parent}: ${String(error)}`);
+        printWarning(`gspot did not remove the check copy folder ${parent}: ${String(error)}`);
     }
 }
 
@@ -39,7 +39,7 @@ function deleteCopyFolder(path: string): void {
     try {
         rmSync(path, TEMPORARY_REMOVAL_OPTIONS);
     } catch (error) {
-        printWarning(`Could not remove check copy ${path}: ${String(error)}`);
+        printWarning(`gspot did not remove the check copy ${path}: ${String(error)}`);
     }
 }
 

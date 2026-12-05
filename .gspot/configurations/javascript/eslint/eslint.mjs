@@ -803,7 +803,7 @@ export default setRuleOptions(defineConfig([
                 "pattern": [
                     "packages/cli/src/engine/**",
                     "packages/cli/src/config/engine.ts",
-                    "packages/cli/src/types/engine/**",
+                    "packages/cli/src/types/engine.ts",
                     "packages/cli/src/schemas/engine.ts"
                 ],
                 "stopMatching": true

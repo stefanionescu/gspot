@@ -14,7 +14,7 @@ import { buildAvailableSettings } from '#cli/settings/available.ts';
 import type { Weakening } from '#cli/types/configurations/general.ts';
 import type { Settings, IgnoreRecord, SettingsTable } from '#cli/types/settings.ts';
 import { listWrittenKeys, listSettingsTables } from '#cli/settings/values/written.ts';
-import type { CheckCode, CheckSession, BuiltInCheckResult } from '#cli/types/engine/run.ts';
+import type { CheckCode, CheckSession, BuiltInCheckResult } from '#cli/types/engine.ts';
 import { buildRuleLookup } from '#cli/configurations/general/structure/checks/rule-lookup.ts';
 import { listRemovedConfigurations, selectConfigurationsForScope } from '#cli/settings/scopes.ts';
 import { readHead, listCommittedPaths, readCommittedTexts } from '#cli/repository/revisions/files.ts';

@@ -1,10 +1,9 @@
 import type { Session } from '#cli/types/tools.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import { isMap, isSeq, isScalar, type YAMLMap } from 'yaml';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { parseYamlPositions } from '#cli/parsers/formats/yaml.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import type { ComposeHit } from '#cli/types/configurations/infrastructure.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 
 import {
     DOCKER_SOCKET,

@@ -21,7 +21,7 @@ export function deleteStaleTemporaryPaths(files: Files, folder: string, pattern:
         try {
             rmSync(path, TEMPORARY_REMOVAL_OPTIONS);
         } catch (error) {
-            printWarning(`Could not remove temporary path ${path}: ${String(error)}`);
+            printWarning(`gspot did not remove the temporary path ${path}: ${String(error)}`);
         }
     }
 }

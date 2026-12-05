@@ -6,7 +6,6 @@ import type { Session } from '#cli/types/tools.ts';
 import { DOCKER_TOOL } from '#cli/config/engine.ts';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { readBytes } from '#cli/system/files/reads.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
 import { parseNginxDirectives } from '#cli/parsers/formats/nginx.ts';
@@ -14,7 +13,7 @@ import { listSourcePaths } from '#cli/repository/files/selection.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
 import type { Mount, NginxMounts } from '#cli/types/configurations/infrastructure.ts';
-import type { CheckCode, CheckFinding, CheckSession, BuiltInCheckResult } from '#cli/types/engine/run.ts';
+import type { CheckCode, PlannedCheck, CheckFinding, CheckSession, BuiltInCheckResult } from '#cli/types/engine.ts';
 
 import {
     MOUNT_FLAG,

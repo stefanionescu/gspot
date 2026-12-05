@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
+import type { CheckResult } from '#cli/types/engine.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
-import type { CheckResult } from '#cli/types/engine/run.ts';
 import { buildCheckSession } from '#cli/engine/run/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';

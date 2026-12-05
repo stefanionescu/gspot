@@ -1,10 +1,9 @@
-import type { CheckFinding } from '#cli/types/engine/run.ts';
+import type { ToolFolders } from '#cli/types/tools.ts';
+import type { CheckFinding } from '#cli/types/engine.ts';
 
 export type SitemapUrls = { urls: URL[]; findings: CheckFinding[] };
 
-export type SiteBuild = {
-    root: string;
-    cwd: string;
+export type SiteBuild = ToolFolders & {
     command: string[];
     folder: string;
     built: boolean;

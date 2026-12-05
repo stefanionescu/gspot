@@ -5,10 +5,10 @@ import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
 import { readBytes } from '#cli/system/files/reads.ts';
+import type { PlannedCheck } from '#cli/types/engine.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { readCacheFolder } from '#cli/system/environment.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { PACKAGE_SWIFT } from '#cli/config/parsers/projects.ts';
 import type { Files, FileContents } from '#cli/types/system.ts';
 import { openFiles, walkFiles } from '#cli/system/files/open.ts';
@@ -30,8 +30,8 @@ import {
     XCODE_INDEX_STORE,
     XCODE_SCHEME_FLAG,
     XCODE_TEST_ACTION,
-    SWIFT_BUILD_FOLDER,
     SWIFT_TEST_COMMAND,
+    SWIFT_BUILD_FOLDER,
     XCODE_PROJECT_FLAG,
     XCODEBUILD_PROGRAM,
     BUILD_SOURCE_FOLDER,

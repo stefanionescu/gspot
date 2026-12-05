@@ -12,7 +12,7 @@ import { listRevisionFiles } from '#cli/repository/revisions/files.ts';
 import { statSync, lstatSync, symlinkSync, realpathSync } from 'node:fs';
 import { listPackageFiles } from '#cli/repository/projects/workspaces.ts';
 import { findProjectEnvironment } from '#cli/tools/python-environment.ts';
-import type { RevisionCopy, RevisionDependencies } from '#cli/types/engine/tool-runs.ts';
+import type { RevisionCopy, RevisionDependencies } from '#cli/types/engine.ts';
 import { checkOutRevision, listUnchangedDependencies } from '#cli/repository/revisions/copy.ts';
 import { LOCKFILES, PACKAGE_JSON, PACKAGE_SWIFT, PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { DEPENDENCY_FILES, DEPENDENCY_REVISION_NOTE, DECLARATION_CONFIG_EXTENSIONS } from '#cli/config/engine.ts';

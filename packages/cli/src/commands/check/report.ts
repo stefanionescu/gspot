@@ -7,7 +7,7 @@ import { EVERY_CHECK } from '#cli/config/configurations/gspot.ts';
 import { formatCount, formatSeconds } from '#cli/system/text/messages.ts';
 import { PROJECT_ENVIRONMENT_MESSAGE } from '#cli/config/tools/programs.ts';
 import { formatScopePrefix, formatCheckedContent } from '#cli/engine/run/progress.ts';
-import type { Finding, RunReport, CheckResult, CheckStatus } from '#cli/types/engine/run.ts';
+import type { Finding, RunReport, CheckResult, CheckStatus } from '#cli/types/engine.ts';
 
 import {
     FIX_LABEL,

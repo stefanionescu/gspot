@@ -7,14 +7,13 @@ import { readText } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
 import { SQL_EXTENSION } from '#cli/config/configurations/shared.ts';
 import { parseSqlFile, listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { buildFileFromPath } from '#cli/repository/files/selection.ts';
 import { FROZEN_ALL, FROZEN_NONE } from '#cli/config/settings/tables.ts';
-import type { CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { readHead, readCommittedTexts } from '#cli/repository/revisions/files.ts';
+import type { PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 import { listCheckedFiles, buildCheckedFileMatcher } from '#cli/engine/plan/files.ts';
 import type { Migration, MigrationRead } from '#cli/types/configurations/postgres.ts';
 

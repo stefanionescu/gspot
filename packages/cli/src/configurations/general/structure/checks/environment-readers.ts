@@ -3,10 +3,9 @@ import type { Session } from '#cli/types/tools.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { VARIABLE_NAME } from '#cli/config/parsers/code.ts';
 import type { EnvironmentRead } from '#cli/types/parsers.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { findFunctionNode } from '#cli/parsers/code/bash/functions.ts';
 import { listEnvironmentReads } from '#cli/parsers/code/environment.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { visitQueriedSources } from '#cli/configurations/general/structure/checks/parsed-sources.ts';
 import { UNNAMED_VARIABLE_LABEL, READ_OUTSIDE_READER_RULE } from '#cli/config/configurations/structure.ts';
 

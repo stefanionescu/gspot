@@ -8,11 +8,10 @@ import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
 import { buildDashSafePath } from '#cli/engine/run/tool-runs/batches.ts';
 import { listConflictedPaths } from '#cli/repository/files/conflicts.ts';
-import type { PlannedCheck, RunSelection } from '#cli/types/engine/plan.ts';
 import { listCheckedFiles, isAcceptedFinding } from '#cli/engine/plan/files.ts';
 import { listRootPrefixes, stripRootPrefixes } from '#cli/engine/outputs/paths.ts';
-import type { Run, RunOptions, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
 import { isInFolder, buildArgumentPath, buildRelativePath, convertToPosixPath } from '#cli/system/paths.ts';
+import type { Run, RunOptions, CheckResult, CheckSession, PlannedCheck, RunSelection } from '#cli/types/engine.ts';
 
 import {
     FIX_FLAG,

@@ -2,10 +2,9 @@ import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { isInside } from '#cli/system/paths.ts';
 import { PRIVATE_FILE } from '#cli/config/system.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
 import { planSwiftBuild } from '#cli/configurations/language/swift/checks/cache.ts';
-import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
+import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 
 import {
     runSwiftBuild,

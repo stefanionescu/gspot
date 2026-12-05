@@ -15,16 +15,15 @@ import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { SWIFT_PACKAGE } from '#tests/config/setup/languages.ts';
 import { linkGrammars } from '#tests/setup/runner/run-folder.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import type { Finding, CheckResult } from '#cli/types/engine/run.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import type { NamingSettings } from '#cli/types/configurations/naming.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import type { PlannedCheck, RunSelection } from '#cli/types/engine/plan.ts';
 import { CHECK_CODE, selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildRunOptions, createRunResources } from '#tests/setup/cli/run.ts';
 import { readNamingSettings } from '#cli/configurations/general/naming/checks/settings.ts';
 import { testdir, createFileTree, type DirectoryJSON, type TestdirResult } from 'testdirs';
+import type { Finding, CheckResult, PlannedCheck, RunSelection } from '#cli/types/engine.ts';
 import { runChecks, runCheckCode, runBuiltInCheck, buildCheckSession } from '#cli/engine/run/checks.ts';
 
 export async function redirectCacheFolder(): Promise<AsyncDisposableStack> {

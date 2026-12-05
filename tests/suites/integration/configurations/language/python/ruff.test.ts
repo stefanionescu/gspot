@@ -1,9 +1,9 @@
 import { test, expect } from 'bun:test';
 import { join, basename } from 'node:path';
+import type { RunReport } from '#cli/types/engine.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { matchFields } from '#tests/setup/matchers.ts';
 import { readFile, writeFile } from 'node:fs/promises';
-import type { RunReport } from '#cli/types/engine/run.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildVenvExecutablePath } from '#tests/setup/cli/tools.ts';

@@ -1,5 +1,5 @@
 import type { TextRange } from '#cli/types/system.ts';
-import type { CheckFinding } from '#cli/types/engine/run.ts';
+import type { CheckFinding } from '#cli/types/engine.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import type { STATEMENT_CLAUSES } from '#cli/config/configurations/postgres/layout.ts';
 import type { MIGRATION_SECTIONS } from '#cli/config/configurations/postgres/sections.ts';

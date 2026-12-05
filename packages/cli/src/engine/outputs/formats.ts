@@ -1,5 +1,5 @@
 import { stripVTControlCharacters } from 'node:util';
-import type { Finding } from '#cli/types/engine/run.ts';
+import type { ToolFolders } from '#cli/types/tools.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import type { CheckOutput } from '#cli/types/manifests.ts';
 import { parseJsonFindings } from '#cli/engine/outputs/json.ts';
@@ -8,8 +8,8 @@ import { parseValeFindings } from '#cli/engine/outputs/vale.ts';
 import { parseTyposFindings } from '#cli/engine/outputs/typos.ts';
 import { parseSemgrepFindings } from '#cli/engine/outputs/semgrep.ts';
 import { parseOsvScannerFindings } from '#cli/engine/outputs/osv-scanner.ts';
+import type { Finding, OutputParser, ParsingCheck } from '#cli/types/engine.ts';
 import { parseRegexFindings, parseGroupedFindings } from '#cli/engine/outputs/text.ts';
-import type { OutputPaths, OutputParser, ParsingCheck } from '#cli/types/engine/tool-runs.ts';
 import { listRootPrefixes, stripRootPrefixes, buildRootRelativePath } from '#cli/engine/outputs/paths.ts';
 import { FILE_GROUP, RULE_GROUP, TAPLO_OUTPUTS, MISSING_RULE_HELP, MISSING_RULE_MESSAGE } from '#cli/config/engine.ts';
 
@@ -42,7 +42,7 @@ export const OUTPUT_FORMATS = {
     },
 } satisfies Record<CheckOutput['format'], OutputParser>;
 
-export function parseOutput(check: ParsingCheck, stdout: string, stderr: string, paths: OutputPaths): Finding[] {
+export function parseOutput(check: ParsingCheck, stdout: string, stderr: string, paths: ToolFolders): Finding[] {
     const { root, cwd } = paths;
     const posixRoot = convertToPosixPath(root);
     const output = check.output;

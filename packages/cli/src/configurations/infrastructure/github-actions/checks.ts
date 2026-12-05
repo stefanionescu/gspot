@@ -3,15 +3,14 @@ import type { Session } from '#cli/types/tools.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import { createCopy } from '#cli/engine/copies/files.ts';
 import type { PositionedYaml } from '#cli/types/parsers.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import { parseYamlPositions } from '#cli/parsers/formats/yaml.ts';
 import { parseBashScript } from '#cli/parsers/code/bash/script.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { PRIVATE_FILE, GIT_METADATA_NAME } from '#cli/config/system.ts';
 import type { WorkflowShapeHit } from '#cli/types/configurations/infrastructure.ts';
-import type { CheckCode, CheckResult, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
-import { isMap, isSeq, isAlias, isScalar, type Scalar, type YAMLMap, type Document, parseDocument } from 'yaml';
+import type { CheckCode, CheckResult, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
+import { isMap, isSeq, isAlias, isScalar, type Scalar, type YAMLMap, parseDocument, type Document } from 'yaml';
 
 import {
     ACTION_FILES,

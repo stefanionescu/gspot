@@ -6,8 +6,7 @@ import { COPIES_FOLDER } from '#cli/config/repository/git.ts';
 import { selectCheckCommand } from '#cli/engine/plan/coverage.ts';
 import { listOwnTestScopes } from '#cli/engine/plan/test-scopes.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
-import type { ShippedPlannedCheck } from '#cli/types/engine/plan.ts';
-import type { CheckCode, CheckResult, CheckSession, CheckRunOptions } from '#cli/types/engine/run.ts';
+import type { CheckCode, CheckResult, CheckSession, CheckRunOptions, ShippedPlannedCheck } from '#cli/types/engine.ts';
 
 /**
 Leave the nested scopes that run Jest on their own out of this run, so that their tests run once, and leave the check

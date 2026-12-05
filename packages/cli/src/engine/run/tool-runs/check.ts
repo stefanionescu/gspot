@@ -1,10 +1,8 @@
+import { CheckStop } from '#cli/system/errors.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { RAN_STATUSES } from '#cli/config/engine.ts';
 import { getSessionTool } from '#cli/manifests/read.ts';
 import { lookUpTool } from '#cli/tools/programs/inspect.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import type { CheckCode, CheckResult, CheckSession, CommandLaunch } from '#cli/types/engine/run.ts';
-import type { CommandRun, CommandBatch, CommandCheckOptions } from '#cli/types/engine/tool-runs.ts';
 import { measureSpan, buildBaseResult, mergeCheckResults, restoreCommandPaths } from '#cli/engine/results.ts';
 import { selectCommandFolder, prepareCommandLaunch, runPooledToolProcess } from '#cli/engine/run/tool-runs/launch.ts';
 
@@ -14,6 +12,16 @@ import {
     clearOutsideLinkExit,
     parseCommandFindings,
 } from '#cli/engine/run/tool-runs/output.ts';
+import type {
+    CheckCode,
+    CommandRun,
+    CheckResult,
+    PlannedCheck,
+    CheckSession,
+    CommandBatch,
+    CommandLaunch,
+    CommandCheckOptions,
+} from '#cli/types/engine.ts';
 
 async function runCommands(
     planned: PlannedCheck,

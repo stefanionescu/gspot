@@ -8,12 +8,11 @@ import { extractParentFolder } from '#cli/system/paths.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { SWIFT_EXTENSION } from '#cli/config/parsers/code.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { parseCheckedFile } from '#cli/configurations/syntax.ts';
 import { listSourcePaths } from '#cli/repository/files/selection.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { parseBuildTargets } from '#cli/parsers/projects/xcode/targets.ts';
 import { PACKAGE_SWIFT, PBXPROJ_SUFFIX } from '#cli/config/parsers/projects.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { stringsFileSchema, assetContentsSchema } from '#cli/schemas/configurations.ts';
 import { isInTargetFolder, parseProjectSources } from '#cli/parsers/projects/xcode/sources.ts';
 

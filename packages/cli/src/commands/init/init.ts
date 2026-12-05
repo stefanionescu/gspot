@@ -3,6 +3,7 @@ import { GspotError } from '#cli/system/errors.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { EXIT_FINDINGS } from '#cli/config/system.ts';
 import { findText } from '#cli/system/files/reads.ts';
+import type { ToolFolders } from '#cli/types/tools.ts';
 import { formatDetection } from '#cli/commands/init/report.ts';
 import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
@@ -14,9 +15,9 @@ import { runCancelableCommand } from '#cli/system/processes/signals.ts';
 import { assertFilesCommitted } from '#cli/generation/setup/conflicts.ts';
 import { planInit, writeInitFiles } from '#cli/generation/setup/planner.ts';
 import type { CommandResult, CanceledCommandJson } from '#cli/types/system.ts';
+import type { InitJson, InitFlags, CommandDefinition } from '#cli/types/commands.ts';
 import type { ApplyReport, InitOptions, InitPlanning } from '#cli/types/generation.ts';
 import { FROM_OPTION, LEVEL_OPTION, CONFIGURATIONS_OPTION } from '#cli/config/commands/help.ts';
-import type { InitJson, InitFlags, CommandLocation, CommandDefinition } from '#cli/types/commands.ts';
 
 import {
     NEXT_PIN_MESSAGE,
@@ -55,7 +56,7 @@ async function runInitCommand({
     level,
     template,
     configurations,
-}: InitOptions & CommandLocation): Promise<CommandResult<InitJson | CanceledCommandJson>> {
+}: InitOptions & ToolFolders): Promise<CommandResult<InitJson | CanceledCommandJson>> {
     if (findText(root, SETTINGS_FILE) !== undefined) throw new GspotError('arguments', SETTINGS_EXIST_MESSAGE);
     const initPlan = await planInit(root, { level, template, configurations }, GSPOT_INSTALL);
     await assertFilesCommitted(root, initPlan.replaced);

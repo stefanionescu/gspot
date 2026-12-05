@@ -1,9 +1,8 @@
 import type { Session } from '#cli/types/tools.ts';
 import type { CreatePolicyStmt } from '@pgsql/types';
 import { listNodeFields } from '#cli/parsers/code/sql.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { PUBLIC_ROLE } from '#cli/config/configurations/postgres/schema.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { getRoleName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
 import {

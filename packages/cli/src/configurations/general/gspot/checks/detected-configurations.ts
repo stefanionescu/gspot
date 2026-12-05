@@ -2,11 +2,10 @@ import type { Session } from '#cli/types/tools.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { stripIgnoredFiles } from '#cli/engine/plan/files.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { GSPOT_RULES } from '#cli/config/configurations/gspot.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { listDetectedAdditions } from '#cli/repository/detection/proposals.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 
 function formatDetection({ name, checks }: Configuration): string {
     if (checks.length > 0) return `No check reads ${name}`;

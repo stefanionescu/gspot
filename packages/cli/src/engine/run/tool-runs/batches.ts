@@ -1,8 +1,6 @@
 import { CheckStop } from '#cli/system/errors.ts';
-import type { CheckSession } from '#cli/types/engine/run.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import type { CommandLine, Substitutions } from '#cli/types/engine/tool-runs.ts';
 import { expandCommand, buildFileCommandLines } from '#cli/engine/run/tool-runs/placeholders.ts';
+import type { CommandLine, CheckSession, PlannedCheck, Substitutions } from '#cli/types/engine.ts';
 
 import {
     BATCH_FILE,
@@ -48,16 +46,18 @@ export function splitFileArguments(files: string[], fixed: string[], platform: N
     const limit = selectCommandLimit(platform, { isBatchFile });
     const budget = limit - fixed.reduce((size, argument) => size + measure(argument), 0);
     if (budget < 0) throw new CheckStop('error', TOOL_ARGUMENTS_MESSAGE);
-    const batches: string[][] = [[]];
+    let batch: string[] = [];
+    const batches = [batch];
     let used = 0;
     const measured = files.map((file) => ({ file, size: measure(file) }));
     for (const { file, size } of measured) {
         if (size > budget) throw new CheckStop('error', `${file} is too long for one command line. Shorten its path.`);
         if (used + size > budget) {
-            batches.push([]);
+            batch = [];
+            batches.push(batch);
             used = 0;
         }
-        (batches.at(-1) as string[]).push(file);
+        batch.push(file);
         used += size;
     }
     return batches;

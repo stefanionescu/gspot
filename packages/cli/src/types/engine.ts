@@ -1,0 +1,332 @@
+import type { z } from 'zod';
+import type { LimitFunction } from 'p-limit';
+import type { Scope, Settings } from '#cli/types/settings.ts';
+import type { Tool, Check, CheckOutput, Configuration, ConfigTargets } from '#cli/types/manifests.ts';
+import type { SKIP_CAUSES, STAGE_FILTERS, CHECK_STATUSES, COMPARED_CONTENTS } from '#cli/config/engine.ts';
+import type { StartRunner, TrackedFile, UntrackedFiles, RepositoryListing } from '#cli/types/repository.ts';
+import type { RunCache, PathBytes, SpawnResult, SpawnOptions, TemporaryFolder } from '#cli/types/system.ts';
+
+import type {
+    Host,
+    Session,
+    ScopeCheck,
+    SessionBase,
+    ToolFolders,
+    GeneratedFile,
+    ProcessFailure,
+    RuleExplanations,
+} from '#cli/types/tools.ts';
+import type {
+    findingSchema,
+    fixReportSchema,
+    fixResultSchema,
+    runReportSchema,
+    checkStateSchema,
+    osvPackageSchema,
+    reportedTypoSchema,
+    reportedCheckSchema,
+} from '#cli/schemas/engine.ts';
+
+type SkipCause = (typeof SKIP_CAUSES)[number];
+
+export type Skip = { cause: SkipCause; note: string };
+
+export type RunSelection = {
+    content: (typeof COMPARED_CONTENTS)[number] | 'message';
+    reference?: string | undefined;
+    base?: string | undefined;
+    paths?: string[] | undefined;
+    commits?: string[] | undefined;
+    range?: string[] | undefined;
+    shallow?: boolean | undefined;
+    messageFile?: string | undefined;
+    messageArgument?: string | undefined;
+    unstagedChanges?: number | undefined;
+};
+
+export type CheckState = z.infer<typeof checkStateSchema>;
+
+export type PlanOptions = {
+    stage: StageFilter | 'any';
+    keepLevelOff?: boolean | undefined;
+    only?: string[] | undefined;
+    skip?: string[] | undefined;
+    paths?: string[] | undefined;
+    selection?: RunSelection | undefined;
+};
+
+export type PlannedScope = {
+    session: SessionBase & Pick<Session, 'toolConfigurations'>;
+    scope: Scope;
+    options: PlanOptions;
+    host: Host;
+    narrowedPaths: Set<string> | undefined;
+    children: string[];
+    inventory: PlanInventory;
+};
+
+export type PlanInventory = {
+    narrowedFiles: TrackedFile[] | undefined;
+    scopeFiles: Map<string, TrackedFile[]>;
+    // Keyed by the scope path and the child scopes, which differ between the configurations of one scope.
+    ownFiles: Map<string, TrackedFile[]>;
+};
+
+/**
+A check as the plan decides it, which the run reads. `command` is the manifest command after the coverage choice, and
+`children` are the nested scopes whose files a check that runs per scope leaves out: each nested scope, apart from one
+whose tests this check runs.
+*/
+export type PlannedCheck = ScopeCheck & {
+    files: TrackedFile[];
+    skip?: Skip | undefined;
+    triggerPaths: string[];
+    narrowedLinks?: string[] | undefined;
+    command: string[] | undefined;
+    secondaryTools: string[];
+    children: string[];
+};
+
+export type ShippedPlannedCheck = PlannedCheck & { configuration: Configuration };
+
+export type FixerPlannedCheck = PlannedCheck & { check: Omit<Check, 'fix'> & { fix: [string, ...string[]] } };
+
+export type StageFilter = (typeof STAGE_FILTERS)[number];
+
+export type SettingReader = { check: string; enabled: boolean; note?: string };
+
+export type PrettierPlugin = {
+    name: string;
+    module: string;
+    overrides: Array<{ files: string; options: Record<string, unknown> }>;
+};
+
+export type CheckDescription = {
+    toolName: string | undefined;
+    tools: string[];
+    programs: string[];
+    systems: string[] | undefined;
+    needs: NonNullable<Check['needs']>;
+    minVersions: Record<string, string>;
+    turnOff: { paths: string | null; rule: string | undefined };
+    suppression: Tool['suppression'];
+    crashPattern: string | undefined;
+};
+
+export type SessionOptions = {
+    toolsRoot?: string;
+    cache?: RunCache | undefined;
+    toolCache?: RunCache | undefined;
+    listing?: RepositoryListing | undefined;
+    untracked?: UntrackedFiles | undefined;
+    settings?: Settings | undefined;
+    unreadablePaths?: string[] | undefined;
+    resources?: Disposable[];
+    cancelSignal?: AbortSignal | undefined;
+    startRunner?: StartRunner | undefined;
+};
+
+export type Finding = z.infer<typeof findingSchema>;
+
+export type CheckFinding = Omit<Finding, 'check' | 'fixable'> & { fixable?: boolean };
+
+export type FinishedRun = {
+    session: Session;
+    options: RunOptions;
+    comparison: RunReport['comparison'];
+    started: Date;
+    planned: PlannedCheck[];
+    active: PlannedCheck[];
+    results: CheckResult[];
+    fixes: FixReport | undefined;
+};
+
+export type FixRounds = { results: FixResult[]; before: PathBytes; after: PathBytes };
+
+export type FixReport = z.infer<typeof fixReportSchema>;
+
+export type FixResult = z.infer<typeof fixResultSchema>;
+
+export type FixRun = { result: FixResult; contents?: PathBytes };
+
+export type CheckProgress = {
+    finished: number;
+    total: number;
+    comparison: RunReport['comparison'];
+} & (
+    | ({ kind: 'finished' } & Pick<CheckResult, 'check' | 'scope' | 'duration'>)
+    | { kind: 'running'; running: Array<Pick<CheckResult, 'check' | 'scope'>>; elapsed: number }
+);
+
+export type PlanAfterFixes = { session: CheckSession; planned: PlannedCheck[]; fixes: FixReport | undefined };
+
+export type Run = {
+    session: CheckSession;
+    options: RunOptions;
+    comparison: RunReport['comparison'];
+    codes: Map<PlannedCheck, CheckCode | undefined>;
+    progress: { finished: number; total: number; unfinished: Set<PlannedCheck> };
+};
+
+export type RunOptions = PlanOptions & {
+    generation: CheckGeneration;
+    selectCheckCode: (check: Check) => CheckCode | undefined;
+    started?: Date | undefined;
+    stage: StageFilter;
+    onProgress?: ((progress: CheckProgress) => void) | undefined;
+    cwd: string;
+    pathArguments: string[];
+    fix: boolean;
+    verbose?: boolean | undefined;
+};
+
+export type RunReport = z.infer<typeof runReportSchema>;
+
+export type RunResult = { report: RunReport; fixes?: FixReport };
+
+export type CheckStatus = (typeof CHECK_STATUSES)[number];
+
+export type PrerequisiteFailure = { status: Extract<CheckStatus, 'missing' | 'canceled'>; note: string };
+
+export type CheckCode = (
+    { check: BuiltInCheck; fix?: BuiltInFix; run?: never } | { run?: CheckRun; check?: never; fix?: never }
+) & {
+    explanations?: RuleExplanations;
+    // Each finding names its object in its fingerprint, so `gspot ignore --rule` takes a value that is not a rule.
+    fingerprints?: true;
+};
+
+/**
+Fix what a built-in check reports in one planned run of it, and return the paths it changed. `gspot check --fix` runs
+it in the working tree, before the fixer commands.
+*/
+export type BuiltInFix = (session: CheckSession, planned: PlannedCheck) => Promise<string[]>;
+
+type CheckRun = (
+    session: CheckSession,
+    planned: ShippedPlannedCheck,
+    options: CheckRunOptions,
+) => CheckResult | Promise<CheckResult>;
+
+export type CheckRunOptions = {
+    verbose?: boolean | undefined;
+    command?: string[];
+};
+
+export type BuiltInCheckResult = { findings: CheckFinding[]; files: string[]; notes?: string[] };
+
+export type BuiltInCheck = (
+    session: CheckSession,
+    planned: PlannedCheck,
+    options: CheckRunOptions,
+) => CheckFinding[] | BuiltInCheckResult | Promise<CheckFinding[] | BuiltInCheckResult>;
+
+export type CheckResult = z.infer<typeof reportedCheckSchema> & {
+    span?: { start: number; end: number };
+    reportNotes?: readonly string[];
+};
+
+export type CommandLaunch = ToolFolders & {
+    commandArguments: string[];
+    commandLines: CommandLine[];
+    env: Record<string, string>;
+};
+
+export type StaleFile = {
+    diff?: string;
+    path: string;
+    kind: 'changed' | 'absent' | 'stray';
+};
+
+export type CheckGeneration = {
+    buildConfigs: (session: Session) => ConfigTargets;
+    listStaleFiles: (session: Session, options: Pick<CheckRunOptions, 'verbose'>) => StaleFile[];
+    listWrittenGlobs: (session: Session) => string[];
+    writeStaleFiles: (session: Session) => Promise<string[]>;
+};
+
+export type CheckSession = Session & {
+    generation: CheckGeneration;
+    limitProcess: LimitFunction;
+    selection?: RunSelection | undefined;
+};
+
+export type CopyPlan = {
+    root: string;
+    target: string;
+    files: Iterable<string>;
+    dependencies: string[];
+    cancelSignal?: AbortSignal | undefined;
+};
+
+export type CopyPaths = { paths: string[]; dependencies: string[] };
+
+export type DeclarationDependencies = { copies: string[]; mismatched: boolean };
+
+export type RevisionCopy = TemporaryFolder & {
+    tree: string;
+    unreadablePaths: string[];
+    dependencyNote?: string;
+};
+
+export type RevisionDependencies = { dependencies: string[]; dependencyNote?: string };
+
+export type ToolOutput = ToolFolders & {
+    check: string;
+    stdout: string;
+    text: string;
+    output: CheckOutput;
+};
+
+export type ParsingCheck = Pick<Check, 'id' | 'runs' | 'output' | 'fix'>;
+
+export type OutputParser = {
+    parse: (output: ToolOutput) => Finding[];
+    namesFiles: (output: CheckOutput) => boolean;
+    namesRules: (output: CheckOutput) => boolean;
+};
+
+export type ReportedTypo = z.infer<typeof reportedTypoSchema>;
+
+export type OsvPackage = z.infer<typeof osvPackageSchema> & { file: string; line: number };
+
+export type ToolProcessResult = { result: SpawnResult; failure: ProcessFailure | undefined };
+
+export type CheckToolOptions = Pick<CommandLaunch, 'cwd'> &
+    Partial<Pick<CommandLaunch, 'env'>> &
+    Pick<SpawnOptions, 'stdin'> & { exitCodes?: readonly number[] };
+
+export type CommandCheckOptions = Pick<CheckRunOptions, 'verbose' | 'command'> & {
+    root?: string | undefined;
+    cwd?: string | undefined;
+    files?: TrackedFile[];
+};
+
+export type CommandArgument = string | { file: true };
+
+export type Substitutions = {
+    files: string[];
+    scopePath: string;
+    root: string;
+    messageFile?: string;
+};
+
+export type CommandLine = { commandArguments: string[]; file?: string };
+
+export type CommandSetup = ToolFolders & {
+    files: string[];
+    env: Record<string, string>;
+    substitutions: Substitutions;
+};
+
+export type CommandRun = ToolFolders & { findings: Finding[]; failed: boolean };
+
+export type CommandLineOutput = { commandLine: CommandLine; result: SpawnResult; findings: Finding[] };
+
+export type ParsedFindings = { findings: Finding[]; note?: undefined } | { findings?: undefined; note: string };
+
+export type OutputCheck = Pick<PlannedCheck, 'check' | 'tool'>;
+
+export type CommandBatch = { files: TrackedFile[]; command: string[] };
+
+export type ConfigGeneration = ConfigTargets & { files: GeneratedFile[] };

@@ -1,5 +1,5 @@
+import type { CheckFinding } from '#cli/types/engine.ts';
 import type { RuleExplanations } from '#cli/types/tools.ts';
-import type { CheckFinding } from '#cli/types/engine/run.ts';
 
 export const LOG_FUNCTIONS: ReadonlySet<string> = new Set(['print', 'NSLog', 'os_log']);
 export const LOG_METHODS: ReadonlySet<string> = new Set([

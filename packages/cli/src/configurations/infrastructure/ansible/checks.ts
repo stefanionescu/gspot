@@ -1,13 +1,12 @@
 import { join } from 'node:path';
 import { RAN_STATUSES } from '#cli/config/engine.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { listSourcePaths } from '#cli/repository/files/selection.ts';
 import { isInFolder, isInInstalledFolder } from '#cli/system/paths.ts';
 import { findProjectFolder } from '#cli/repository/detection/scopes.ts';
 import { listNestedScopes, isOutsideChildScopes } from '#cli/repository/scopes.ts';
-import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { runCommandCheck, buildFailureStop } from '#cli/engine/run/tool-runs/check.ts';
+import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 import { ANSIBLE_CONFIG_FILE, ANSIBLE_CONFIG_EXTENSION } from '#cli/config/configurations/infrastructure.ts';
 
 /**

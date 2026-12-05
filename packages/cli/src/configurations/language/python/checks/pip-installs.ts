@@ -2,10 +2,9 @@ import { CheckStop } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
 import { readText } from '#cli/system/files/reads.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { listMatchingLines } from '#cli/system/text/positions.ts';
 import { REQUIREMENTS_FILE } from '#cli/config/repository/projects.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
+import type { CheckCode, CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
 
 import {
     PIP_INSTALL,

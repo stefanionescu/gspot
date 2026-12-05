@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test';
+import type { Finding } from '#cli/types/engine.ts';
 import type { CheckStop } from '#cli/system/errors.ts';
 import { matchFields } from '#tests/setup/matchers.ts';
-import type { Finding } from '#cli/types/engine/run.ts';
 import { JSON_PREVIEW_LENGTH } from '#cli/config/engine.ts';
 import { parseOutput } from '#cli/engine/outputs/formats.ts';
 import { parseJsonFindings } from '#cli/engine/outputs/json.ts';

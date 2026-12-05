@@ -40,7 +40,7 @@ function hasProjectDependency(folders: ToolFolders, name: string): boolean {
     return project !== undefined && listInstalledDependencies(project)[name] !== undefined;
 }
 
-function buildProjectInstallHelp(folders: ToolFolders, name: string): string {
+function buildProjectInstallHelp(folders: ToolFolders & Pick<ToolSearch, 'repository'>, name: string): string {
     const { root, cwd, repository } = folders;
     if (hasProjectDependency(folders, name)) {
         const scopePath = relative(root, cwd);
@@ -65,7 +65,11 @@ function buildOutdatedInstallHelp(tool: Tool, inspection: ToolInspection, folder
         : `Install ${tool.name} ${minimum} or later.`;
 }
 
-function buildSystemInstallHelp(tool: Tool, inspection: ToolInspection, folders: ToolFolders | undefined): string {
+function buildSystemInstallHelp(
+    tool: Tool,
+    inspection: ToolInspection,
+    folders: (ToolFolders & Pick<ToolSearch, 'repository'>) | undefined,
+): string {
     if (tool.install_help !== undefined) return tool.install_help;
     if (inspection.state === 'outdated') return buildOutdatedInstallHelp(tool, inspection, folders);
     const npm = tool.installers['npm'];
@@ -74,7 +78,12 @@ function buildSystemInstallHelp(tool: Tool, inspection: ToolInspection, folders:
         : buildProjectInstallHelp(folders, npm.name);
 }
 
-function buildInstallHelp(tool: Tool, inspection: ToolInspection, toolCache: RunCache, folders?: ToolFolders): string {
+function buildInstallHelp(
+    tool: Tool,
+    inspection: ToolInspection,
+    toolCache: RunCache,
+    folders?: ToolFolders & Pick<ToolSearch, 'repository'>,
+): string {
     const toolProjectPackage = findPackagePin(tool);
     if (toolProjectPackage === undefined && tool.system === true)
         return buildSystemInstallHelp(tool, inspection, folders);

@@ -7,7 +7,6 @@ import type { Scope } from '#cli/types/settings.ts';
 import { escapeRegExp } from '#cli/system/patterns.ts';
 import { UV_FLAGS } from '#cli/config/tools/installers.ts';
 import { deptrySchema } from '#cli/schemas/configurations.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { UV_PROGRAM, GSPOT_FOLDER } from '#cli/config/system.ts';
 import { readPyproject } from '#cli/parsers/projects/pyproject.ts';
@@ -16,7 +15,7 @@ import { joinScope, listNestedScopes } from '#cli/repository/scopes.ts';
 import { PYTHON_PACKAGE_FILE } from '#cli/config/configurations/shared.ts';
 import type { DeptryProject } from '#cli/types/configurations/language.ts';
 import { PATH_SEPARATOR_PATTERN } from '#cli/config/configurations/language.ts';
-import type { CheckCode, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
+import type { CheckCode, CheckResult, PlannedCheck, CheckSession } from '#cli/types/engine.ts';
 
 import {
     DEPTRY_COMMAND,

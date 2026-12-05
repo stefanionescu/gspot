@@ -1,11 +1,10 @@
 import type { Session } from '#cli/types/tools.ts';
 import { parseSqlFile } from '#cli/parsers/code/sql.ts';
 import { walkStatements } from '#cli/parsers/code/plpgsql.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { PlpgsqlStatement } from '#cli/types/parsers.ts';
 import { listLimitFindings } from '#cli/configurations/limits.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import type { FunctionBody } from '#cli/types/configurations/postgres.ts';
+import type { CheckCode, CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
 import { buildStatementFinding } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { readFunctionBodies } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
 

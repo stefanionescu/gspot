@@ -8,7 +8,6 @@ import { printProgress } from '#cli/engine/run/progress.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { findSettingsSkip } from '#cli/engine/plan/skips.ts';
 import { assertCheckSelected } from '#cli/settings/scopes.ts';
-import type { RunSelection } from '#cli/types/engine/plan.ts';
 import { formatRunReport } from '#cli/commands/check/report.ts';
 import { findProgram } from '#cli/system/processes/programs.ts';
 import { readHookStatus } from '#cli/tools/installers/hooks.ts';
@@ -18,7 +17,7 @@ import { readChangedPaths } from '#cli/repository/revisions/changes.ts';
 import { listCheckIds, assertCheckExists } from '#cli/manifests/checks.ts';
 import type { CheckOptions, RevisionSource } from '#cli/types/commands.ts';
 import { formatFixes, printFailedFixers } from '#cli/commands/check/fixes.ts';
-import type { RunReport, RunResult, RunOptions } from '#cli/types/engine/run.ts';
+import type { RunReport, RunResult, RunOptions, RunSelection } from '#cli/types/engine.ts';
 
 function listMatchingFiles(session: Session, cwd: string, path: string, files: string[]): string[] {
     const selector = buildArgumentPath(session.toolsRoot, cwd, path);

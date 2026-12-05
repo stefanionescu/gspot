@@ -4,13 +4,12 @@ import { readText } from '#cli/system/files/reads.ts';
 import { listOwnFiles } from '#cli/repository/scopes.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { pyprojectSchema } from '#cli/schemas/parsers.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { listMatchingLines } from '#cli/system/text/positions.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
-import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { escapeRegExp, buildPathMatcher } from '#cli/system/patterns.ts';
 import { PACKAGE_JSON, PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { DOCS_RULES, CHANGELOG_FILE, VERSION_STRING_MESSAGE } from '#cli/config/configurations/docs.ts';
 
 function listScopeVersions(session: Session, scopePath: string): string[] {

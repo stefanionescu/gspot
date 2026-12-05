@@ -11,7 +11,6 @@ import type { TrackedFile } from '#cli/types/repository.ts';
 import { FIX_ROUNDS, FIX_CANCELED_MESSAGE } from '#cli/config/engine.ts';
 import { listConflictedPaths } from '#cli/repository/files/conflicts.ts';
 import { parseSource, detectGrammar } from '#cli/parsers/code/grammars.ts';
-import type { PlannedCheck, FixerPlannedCheck } from '#cli/types/engine/plan.ts';
 import type { PathBytes, SpawnResult, FileContents } from '#cli/types/system.ts';
 import { formatToolExit, isReportedCrash } from '#cli/engine/run/tool-runs/failures.ts';
 import { prepareCommandLaunch, runPooledToolProcess } from '#cli/engine/run/tool-runs/launch.ts';
@@ -23,15 +22,17 @@ import type {
     FixRounds,
     BuiltInFix,
     RunOptions,
+    PlannedCheck,
     CheckSession,
     CommandLaunch,
-} from '#cli/types/engine/run.ts';
+    FixerPlannedCheck,
+} from '#cli/types/engine.ts';
 
 function findFixFailure(planned: PlannedCheck, result: SpawnResult): string | undefined {
     const { check } = planned;
     if (!isReportedCrash(check, planned.tool, result) && (result.code === 0 || check.exit_codes !== undefined))
         return undefined;
-    const detail = [result.stderr.trim(), result.stdout.trim()].filter(Boolean).join('\n');
+    const detail = [result.stderr.trim(), result.stdout.trim()].filter((text) => text !== '').join('\n');
     return detail === '' ? formatToolExit(planned.tool?.name ?? planned.check.id, result) : detail;
 }
 

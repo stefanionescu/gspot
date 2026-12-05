@@ -1,4 +1,4 @@
-import type { CheckFinding } from '#cli/types/engine/run.ts';
+import type { CheckFinding } from '#cli/types/engine.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
 import { SQL_EXTENSION } from '#cli/config/configurations/shared.ts';
 import { splitWords } from '#cli/configurations/general/naming/words.ts';

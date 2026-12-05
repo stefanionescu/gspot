@@ -2,12 +2,11 @@ import { join } from 'node:path';
 import { getTable } from '#cli/settings/tables.ts';
 import { CONFIG_FLAG } from '#cli/config/tools/programs.ts';
 import { getConfigTarget } from '#cli/manifests/configs.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { assertCommandCheck } from '#cli/engine/plan/checks.ts';
 import { listLocalRuleConfigs } from '#cli/engine/plan/skips.ts';
 import { SEMGREP_TOOL } from '#cli/config/configurations/general.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
-import type { CheckCode, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
+import type { CheckCode, CheckResult, PlannedCheck, CheckSession } from '#cli/types/engine.ts';
 
 function listSemgrepRuleFiles(session: CheckSession, planned: PlannedCheck): string[] {
     const { scope } = planned;
