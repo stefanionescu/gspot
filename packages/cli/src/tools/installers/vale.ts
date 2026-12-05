@@ -17,7 +17,6 @@ import {
     VALE_TOOL,
     VALE_PACKAGES,
     VALE_INSTALL_STEP,
-    VALE_PACKAGE_URLS,
     VALE_ARCHIVE_LIMIT,
     VALE_DOWNLOAD_NAME,
     VALE_INSTALL_PREFIX,
@@ -29,14 +28,12 @@ import {
 
 async function downloadValePackages(install: ToolInstall, folder: string): Promise<string[]> {
     const packages: string[] = [];
-    for (const name of VALE_PACKAGES) {
-        const release = VALE_PACKAGE_RELEASES[name];
-        const url = VALE_PACKAGE_URLS[name];
+    for (const { name, sha256, url } of VALE_PACKAGES) {
         const bytes = await downloadArchive(install.session, {
             url,
             name: VALE_DOWNLOAD_NAME,
             limit: VALE_ARCHIVE_LIMIT,
-            sha256: release.sha256,
+            sha256,
             refusal: `The Vale package ${name} failed SHA-256 verification. gspot kept the installed packages. Run ${install.rerun} again, and check that no proxy rewrites the download.`,
         });
         const path = join(folder, `${name}.zip`);

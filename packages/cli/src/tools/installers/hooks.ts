@@ -9,6 +9,7 @@ import { VERSION_FLAG } from '#cli/config/tools/programs.ts';
 import { formatOutputTail } from '#cli/system/processes/run.ts';
 import { PRE_COMMIT_FILE } from '#cli/config/repository/setup.ts';
 import { LINE_BREAK, EXECUTABLE_BITS } from '#cli/config/system.ts';
+import { TRAILING_PERIOD } from '#cli/config/settings/validation.ts';
 import type { Repository, RepositorySetup } from '#cli/types/repository.ts';
 import { buildStartCommand, buildInstallCommand } from '#cli/repository/projects/runner.ts';
 import type { Session, HookName, HookPlan, HookStatus, ScopeCheck } from '#cli/types/tools.ts';
@@ -164,7 +165,7 @@ export async function readHookRunnerStatus(session: Session): Promise<HookStatus
     if (result.code === 0) return hooks;
     const cause = formatOutputTail({ stdout: '', stderr: result.stderr }, '');
     const install = buildInstallCommand(installCommand, cliPackage.name, cliPackage.version);
-    const reason = cause === '' ? '' : `: ${cause.replace(/\.$/u, '')}`;
+    const reason = cause === '' ? '' : `: ${cause.replace(TRAILING_PERIOD, '')}`;
     const failure = `${versionCommand.join(' ')} fails${reason}. Install gspot with: ${install}`;
     return { ...hooks, ready: false, lines: [failure], text: `${hooks.text}, but ${failure}` };
 }

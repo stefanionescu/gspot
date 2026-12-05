@@ -5,8 +5,8 @@ import type { Session } from '#cli/types/tools.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { buildRelativePath } from '#cli/system/paths.ts';
+import { VALE_PACKAGES, VALE_STYLES_PATH } from '#cli/config/tools/vale.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
-import { VALE_PACKAGES, VALE_STYLES_PATH, VALE_PACKAGE_URLS } from '#cli/config/tools/vale.ts';
 
 import {
     ACRONYMS,
@@ -80,14 +80,14 @@ function buildValeIniFile(planned: PlannedConfig): string {
         ),
         MIN_ALERT_LINE,
         `SkippedScopes = ${VALE_SKIPPED_SCOPES}`,
-        `Packages = ${VALE_PACKAGES.map((name) => VALE_PACKAGE_URLS[name]).join(', ')}`,
+        `Packages = ${VALE_PACKAGES.map(({ url }) => url).join(', ')}`,
         VOCAB_LINE,
         '',
         '[formats]',
         ...formats.map(([extension, format]) => `${extension} = ${format}`),
         '',
         ALL_FILES_SECTION,
-        `BasedOnStyles = ${['gspot', 'Vale', ...VALE_PACKAGES].join(', ')}`,
+        `BasedOnStyles = ${['gspot', 'Vale', ...VALE_PACKAGES.map(({ name }) => name)].join(', ')}`,
         `BlockIgnores = ${BLOCK_IGNORES.join(', ')}`,
         `TokenIgnores = ${TOKEN_IGNORES.join(', ')}`,
         ...Object.entries(VALE_OFF_RULES).flatMap(([rule, reason]) => [`# ${reason}`, `${rule} = NO`]),

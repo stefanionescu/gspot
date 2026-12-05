@@ -20,7 +20,9 @@ import type { RuleToolSearch, RuleExplanation, RuleExplanationOptions } from '#c
 import { VALE_TOOL, VALE_STYLES_PATH, VALE_RULE_IDENTIFIER, VALE_PACKAGES_MESSAGE } from '#cli/config/tools/vale.ts';
 
 import {
+    BIOME_RULE_PREFIX,
     RUFF_SUMMARY_FIELD,
+    BIOME_MANIFEST_TOOL,
     ESLINT_MANIFEST_TOOL,
     SWIFTLINT_UNKNOWN_RULE,
     STYLELINT_MANIFEST_TOOL,
@@ -61,13 +63,14 @@ async function readSwiftlintRule(
 function readManifestRuleExplanation(tool: string, identifier: string): RuleExplanation | undefined {
     if (tool === 'shellcheck' && !SHELLCHECK_RULE_IDENTIFIER.test(identifier)) return undefined;
     if (
-        tool === 'biome' &&
-        (!identifier.startsWith('lint/') ||
+        tool === BIOME_MANIFEST_TOOL &&
+        (isUnlistedRule(tool, identifier) ||
             !readConfigurations()
                 .values()
                 .some((configuration) =>
                     configuration.checks.some(
-                        (check) => check.command?.includes(`--only=${identifier.slice('lint/'.length)}`) === true,
+                        (check) =>
+                            check.command?.includes(`--only=${identifier.slice(BIOME_RULE_PREFIX.length)}`) === true,
                     ),
                 ))
     )
@@ -101,13 +104,14 @@ async function readRuffRule(
     if (result.end !== 'exited') return { fix: help };
     if (result.code !== 0) return undefined;
     const rule = parseToolOutput('Ruff', result.stdout, ruffRuleSchema);
+    const url = findRulePage('ruff', rule.name);
     return {
         description: rule.summary.replaceAll(
             RUFF_SUMMARY_FIELD,
             (_, name: string | undefined = 'value') => `<${name}>`,
         ),
         explanation: rule.explanation,
-        url: `https://docs.astral.sh/ruff/rules/${rule.name}/`,
+        ...(url !== undefined && { url }),
     };
 }
 

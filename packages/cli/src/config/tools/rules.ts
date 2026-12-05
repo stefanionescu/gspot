@@ -1,3 +1,5 @@
+export const BIOME_MANIFEST_TOOL = 'biome';
+export const BIOME_RULE_PREFIX = 'lint/';
 export const ESLINT_BUILTIN_RULES = 'eslint/use-at-your-own-risk';
 export const ESLINT_MANIFEST_TOOL = 'eslint';
 export const INSTALL_FOR_RULES_MESSAGE =
@@ -7,6 +9,7 @@ export const MARKDOWNLINT_RULE_SCHEMA = '../schema/markdownlint-config-schema.js
 export const RUFF_SUMMARY_FIELD = /\{(\w+)?(?::[^{}]*)?\}/gu;
 export const SHELLCHECK_RULE_IDENTIFIER = /^SC\d{4}$/u;
 export const STYLELINT_MANIFEST_TOOL = 'stylelint';
+export const STYLELINT_SYNTAX_RULE = 'CssSyntaxError';
 export const SWIFTLINT_RULE_ARGUMENTS = ['rules', '--default-config', '--config'] as const;
 export const SWIFTLINT_RULE_IDENTIFIER = /^[a-z][a-z0-9_]*$/u;
 export const SWIFTLINT_UNKNOWN_RULE = 'No rule with identifier';

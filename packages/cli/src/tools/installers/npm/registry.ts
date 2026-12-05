@@ -3,9 +3,9 @@ import { realpathSync, writeFileSync } from 'node:fs';
 import { findProgram } from '#cli/system/processes/programs.ts';
 import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
 import { selectNodePath } from '#cli/tools/programs/packages.ts';
-import { NPM_PROGRAM, PRIVATE_FILE } from '#cli/config/system.ts';
 import { buildSpawnEnvironment } from '#cli/system/environment.ts';
 import { extractUrlPasswords } from '#cli/tools/installers/credentials.ts';
+import { NPM_PROGRAM, NODE_MODULES, PRIVATE_FILE } from '#cli/config/system.ts';
 
 import {
     NPMRC_FILE,
@@ -65,7 +65,7 @@ function readNpmPath(): string {
     const npm = findProgram(NPM_PROGRAM);
     if (npm === undefined) return dirname(process.execPath);
     return process.platform === 'win32'
-        ? join(dirname(npm), 'node_modules', 'npm')
+        ? join(dirname(npm), NODE_MODULES, NPM_PROGRAM)
         : dirname(dirname(realpathSync(npm)));
 }
 

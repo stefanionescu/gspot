@@ -205,7 +205,7 @@ export async function installMiseTools(install: ToolInstall): Promise<MiseInstal
     const { pins, hookTools, toolNamesByPin } = selectMiseTools(install);
     if (!isMiseOnPath(session.toolCache)) {
         const missing = pins.flatMap((pin) => {
-            const name = pin.name === UV_PROGRAM ? UV_PROGRAM : getRequired(toolNamesByPin, pin.name, 'mise tool');
+            const name = pin.name === UV_PROGRAM ? UV_PROGRAM : getRequired(toolNamesByPin, pin.name, MISE_TOOL_NOUN);
             return findProgram(name) === undefined ? [`${name} ${pin.version}`] : [];
         });
         const note = missing.length === 0 ? '' : `Install mise, or install these tools yourself: ${missing.join(', ')}`;
