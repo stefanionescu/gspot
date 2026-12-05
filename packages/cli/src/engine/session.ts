@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { NPM_PROGRAM } from '#cli/config/system.ts';
 import { listPackagePins } from '#cli/tools/pins.ts';
 import type { RunCache } from '#cli/types/system.ts';
@@ -6,7 +7,6 @@ import { parseSettings } from '#cli/settings/parse.ts';
 import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { buildScopeSettings } from '#cli/settings/tables.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
-import { SWIFT_EXTENSION } from '#cli/config/parsers/code.ts';
 import { listAlwaysSelected } from '#cli/manifests/select.ts';
 import { readSettingsText } from '#cli/settings/toml/file.ts';
 import type { Scope, Settings } from '#cli/types/settings.ts';
@@ -19,6 +19,7 @@ import { pinProjectTypescript } from '#cli/tools/typescript-pin.ts';
 import { selectToolConfigurations } from '#cli/engine/plan/tools.ts';
 import { selectStartRunner } from '#cli/repository/projects/runner.ts';
 import { readRepository, listRepositoryFiles } from '#cli/repository/read.ts';
+import { detectGrammar, buildGrammarPath } from '#cli/parsers/code/grammars.ts';
 import type { Session, SessionBase, DownloadSession } from '#cli/types/tools.ts';
 import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
 import { listConfigurationGeneratedPaths } from '#cli/repository/files/classify.ts';
@@ -88,7 +89,9 @@ function selectPackageManagers(
 
 /**
 List the files of the repository. A read of the repository parses each Swift file, so a listing with a Swift file
-downloads the Swift grammar. A failed verification of that grammar names `rerun`, the command that downloads it again.
+downloads the Swift grammar when the shared folder lacks it. Install tests the SHA-256 value of a grammar that the
+folder holds, so the listing does not read it. A failed verification of that grammar names `rerun`, the command that
+downloads it again.
 */
 export async function listSessionFiles(
     cache: RunCache,
@@ -96,8 +99,8 @@ export async function listSessionFiles(
     rerun: string,
 ): Promise<RepositoryListing> {
     const listing = await listRepositoryFiles(cache, untracked);
-    if (listing.files.some(({ path }) => path.endsWith(SWIFT_EXTENSION)))
-        await downloadGrammar('swift', session, rerun);
+    const hasSwiftFile = listing.files.some(({ path }) => detectGrammar({ path, tags: [] }) === 'swift');
+    if (hasSwiftFile && !existsSync(buildGrammarPath('swift'))) await downloadGrammar('swift', session, rerun);
     return listing;
 }
 
