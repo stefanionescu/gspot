@@ -1,21 +1,15 @@
 import { isTable } from '#cli/system/tables.ts';
-import { isInFolder } from '#cli/system/paths.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { GSPOT_REMOVE } from '#cli/config/manifests.ts';
-import type { TomlTable } from '#cli/types/settings.ts';
 import type { CommandResult } from '#cli/types/system.ts';
-import { buildSettingsFromTable } from '#cli/settings/parse.ts';
-import { buildAvailableSettings } from '#cli/settings/available.ts';
+import { formatNameState } from '#cli/system/text/messages.ts';
 import { validateReason } from '#cli/settings/validation/reasons.ts';
-import { listSettingsTables } from '#cli/settings/values/written.ts';
 import { SCOPE_OPTION, REASON_OPTION } from '#cli/config/commands/help.ts';
 import { listDetectedAdditions } from '#cli/repository/detection/proposals.ts';
+import { removeFromList, removeUnreadSettings } from '#cli/settings/toml/edit.ts';
 import { findRequirementChain, formatRequiredRemoval } from '#cli/manifests/select.ts';
 import type { ScopeFlags, RemoveOptions, CommandDefinition } from '#cli/types/commands.ts';
-import { formatCount, formatNameList, formatNameState } from '#cli/system/text/messages.ts';
-import { listWrittenSelections, selectConfigurationsForScope } from '#cli/settings/scopes.ts';
 import { REMOVED_CONFIGURATIONS, REMOVAL_REASON_SUGGESTION } from '#cli/config/settings/validation.ts';
-import { addScopeTable, removeUnknownKeys, removeUnselectedIgnores } from '#cli/settings/toml/edit.ts';
 
 import {
     writeSettingsEdit,
@@ -33,31 +27,9 @@ function assertRemovable(names: string[], kept: string[]): void {
     }
 }
 
-/**
-Delete the settings that no selected configuration reads: the keys that the selection of an edited scope does not
-offer, and the ignores of the checks whose configuration no scope selects. An ignore sits in the root table, so it stays
-while any scope selects its configuration.
-*/
-function removeUnreadSettings(table: TomlTable, scopePath: string): string {
-    const edited = buildSettingsFromTable(table);
-    const removed: string[] = [];
-    const affected = listSettingsTables(edited).filter((written) => isInFolder(written.scopePath, scopePath));
-    for (const written of affected) {
-        const selected = selectConfigurationsForScope(edited, written.scopePath);
-        const available = buildAvailableSettings(selected, edited.level);
-        const keys = removeUnknownKeys(addScopeTable(table, written.scopePath), written.table, available);
-        removed.push(...keys.map((key) => (written.scopePath === '' ? key : `${key} (scope ${written.scopePath})`)));
-    }
-    const summary = removed.length === 0 ? '' : ` Removed settings ${formatNameList(removed)}.`;
-    const ignores = removeUnselectedIgnores(table, listWrittenSelections(edited));
-    if (ignores.length === 0) return summary;
-    const checks = [...new Set(ignores.map(({ check }) => check))];
-    return `${summary} Removed ${formatCount(ignores.length, 'ignore')} of ${formatNameList(checks)}.`;
-}
-
 async function runRemoveCommand(options: RemoveOptions): Promise<CommandResult> {
     const context = await readConfigurationEditContext(options);
-    const { file, scopePath, scopeTable, scopeSettings, selected: selectedNames } = context;
+    const { file, scopePath, scopeTable, selected: selectedNames } = context;
     const detected = listDetectedAdditions(context.session)
         .filter((addition) => addition.scopePath === scopePath)
         .flatMap((addition) => addition.configurations);
@@ -69,9 +41,7 @@ async function runRemoveCommand(options: RemoveOptions): Promise<CommandResult> 
     }
     const previous = scopeTable[REMOVED_CONFIGURATIONS];
     const removed = options.configurations.filter((name) => selected.includes(name));
-    const remaining = scopeSettings.configurations.filter((name) => !removed.includes(name));
-    if (remaining.length > 0) scopeTable['configurations'] = remaining;
-    else delete scopeTable['configurations'];
+    removeFromList(scopeTable, 'configurations', removed);
     scopeTable[REMOVED_CONFIGURATIONS] = {
         ...(isTable(previous) && previous),
         ...Object.fromEntries(removed.map((name) => [name, options.reason])),

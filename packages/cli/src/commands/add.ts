@@ -1,12 +1,10 @@
-import { isTable } from '#cli/system/tables.ts';
 import { getRequired } from '#cli/system/maps.ts';
-import type { TomlTable } from '#cli/types/settings.ts';
-import { overlayTable } from '#cli/settings/toml/edit.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { SCOPE_OPTION } from '#cli/config/commands/help.ts';
 import { formatNameState } from '#cli/system/text/messages.ts';
 import { selectConfigurations } from '#cli/manifests/select.ts';
 import { buildDetectedTables } from '#cli/configurations/detected.ts';
+import { overlayTable, removeTableKeys } from '#cli/settings/toml/edit.ts';
 import { REMOVED_CONFIGURATIONS } from '#cli/config/settings/validation.ts';
 import type { ScopeFlags, CommandDefinition, ConfigurationsOptions } from '#cli/types/commands.ts';
 
@@ -16,14 +14,6 @@ import {
     formatConfigurationChange,
     readConfigurationEditContext,
 } from '#cli/commands/edits.ts';
-
-function restoreConfigurations(table: TomlTable, added: string[]): void {
-    const previous = table[REMOVED_CONFIGURATIONS];
-    if (!isTable(previous)) return;
-    const remaining = Object.entries(previous).filter(([name]) => !added.includes(name));
-    if (remaining.length === 0) Reflect.deleteProperty(table, REMOVED_CONFIGURATIONS);
-    else table[REMOVED_CONFIGURATIONS] = Object.fromEntries(remaining);
-}
 
 async function runAddCommand(options: ConfigurationsOptions): Promise<CommandResult> {
     const context = await readConfigurationEditContext(options, options.configurations);
@@ -36,7 +26,7 @@ async function runAddCommand(options: ConfigurationsOptions): Promise<CommandRes
     const added = options.configurations.filter((name) => !selected.includes(name));
     list.push(...added.filter((name) => !list.includes(name)));
     scopeTable['configurations'] = list;
-    restoreConfigurations(scopeTable, options.configurations);
+    removeTableKeys(scopeTable, REMOVED_CONFIGURATIONS, options.configurations);
     const { repository } = context.session;
     const newlySelected = selectConfigurations(added).filter(({ name }) => !selected.includes(name));
     const detected = buildDetectedTables([{ scopePath, configurations: newlySelected }], {

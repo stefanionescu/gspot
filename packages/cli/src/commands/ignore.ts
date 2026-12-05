@@ -2,8 +2,7 @@ import { GspotError } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { findToolName } from '#cli/manifests/tools.ts';
-import type { TomlTable } from '#cli/types/settings.ts';
-import { mergeIgnore } from '#cli/settings/toml/edit.ts';
+import { mergeIgnore } from '#cli/settings/ignores.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
 import { ignoreSchema } from '#cli/schemas/settings/file.ts';
@@ -87,14 +86,12 @@ async function runIgnoreCommand(options: IgnoreOptions): Promise<CommandResult> 
         await assertDocumentedRule(session, { checkId: options.check, rule: options.rule });
     }
     const paths = buildIgnorePaths(context, options.cwd, options.paths);
-    const list = (file.table['ignore'] as TomlTable[] | undefined) ?? [];
-    mergeIgnore(list, {
+    mergeIgnore(file.table, {
         ...(options.check !== undefined && { check: options.check }),
         ...(options.rule !== undefined && { rule: options.rule }),
         paths,
         reason: options.reason,
     });
-    file.table['ignore'] = list;
     return await writeSettingsEdit(context, { summary: formatIgnoreSummary(options, paths) });
 }
 

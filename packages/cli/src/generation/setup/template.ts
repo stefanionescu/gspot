@@ -8,14 +8,15 @@ import { settingsSchema } from '#cli/schemas/settings/file.ts';
 import { buildSettingsFromTable } from '#cli/settings/parse.ts';
 import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
+import { removeUnselectedIgnores } from '#cli/settings/ignores.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
 import { parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
 import type { TomlTable, IgnoreRecord } from '#cli/types/settings.ts';
+import { setKey, removeUnknownKeys } from '#cli/settings/toml/edit.ts';
 import type { ProposedConfigurations } from '#cli/types/repository.ts';
 import type { Template, LeftOutSetting } from '#cli/types/generation.ts';
 import { unwrapSetting, findSettingSchema } from '#cli/settings/lookup.ts';
 import { LOCAL_RECORDS, UNREAD_SETTING_NOTE } from '#cli/config/generation/setup.ts';
-import { setKey, removeUnknownKeys, removeUnselectedIgnores } from '#cli/settings/toml/edit.ts';
 import { formatSettingsIssue, formatSettingsErrors } from '#cli/settings/validation/messages.ts';
 import { listAlwaysSelected, selectConfigurations, listUnknownConfigurations } from '#cli/manifests/select.ts';
 

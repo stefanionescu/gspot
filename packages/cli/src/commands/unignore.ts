@@ -1,12 +1,11 @@
 import { GspotError } from '#cli/system/errors.ts';
 import type { CommandResult } from '#cli/types/system.ts';
-import { removeIgnores } from '#cli/settings/toml/edit.ts';
 import type { IgnoreRecord } from '#cli/types/settings.ts';
 import { assertCheckExists } from '#cli/manifests/checks.ts';
-import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { buildArgumentPaths } from '#cli/settings/values/paths.ts';
 import { RULE_OPTION, PATHS_OPTION } from '#cli/config/commands/help.ts';
 import { formatCount, formatNameList } from '#cli/system/text/messages.ts';
+import { removeIgnores, formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { NO_CHECK_IGNORE_TEXTS, RULE_WITHOUT_CHECK_MESSAGE } from '#cli/config/commands/edits.ts';
 import type { IgnoreFlags, IgnoreTarget, IgnoreOptions, CommandDefinition } from '#cli/types/commands.ts';
 import { readEditContext, writeSettingsEdit, formatIgnoreSubject, buildUnchangedResult } from '#cli/commands/edits.ts';

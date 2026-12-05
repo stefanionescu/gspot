@@ -1,29 +1,27 @@
-import { isDeepStrictEqual } from 'node:util';
 import { GspotError } from '#cli/system/errors.ts';
 import { extractKeyName } from '#cli/settings/lookup.ts';
-import { safeParseSettings } from '#cli/settings/parse.ts';
-import { stripTrailingSlashes } from '#cli/system/paths.ts';
 import { isTable, findValueAt } from '#cli/system/tables.ts';
-import type { Configuration } from '#cli/types/manifests.ts';
 import { findSetting } from '#cli/settings/values/inherit.ts';
 import { buildSettingsText } from '#cli/settings/toml/text.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
-import { listUnselectedIgnores } from '#cli/settings/scopes.ts';
+import { SETTINGS_PREFACE } from '#cli/config/settings/file.ts';
 import { findTomlTable } from '#cli/parsers/formats/toml/edit.ts';
+import { buildAvailableSettings } from '#cli/settings/available.ts';
+import { isInFolder, stripTrailingSlashes } from '#cli/system/paths.ts';
+import { formatCount, formatNameList } from '#cli/system/text/messages.ts';
 import { formatSettingsErrors } from '#cli/settings/validation/messages.ts';
-import { isReasonedValue, listWrittenKeys } from '#cli/settings/values/written.ts';
-import { SETTINGS_PREFACE, ESCAPED_GLOB_CHARACTERS } from '#cli/config/settings/file.ts';
+import { safeParseSettings, buildSettingsFromTable } from '#cli/settings/parse.ts';
+import { removeRecordPaths, removeUnselectedIgnores } from '#cli/settings/ignores.ts';
+import { listWrittenSelections, selectConfigurationsForScope } from '#cli/settings/scopes.ts';
+import { isReasonedValue, listWrittenKeys, listSettingsTables } from '#cli/settings/values/written.ts';
 
 import type {
     Setting,
     TomlTable,
     SettingKey,
-    IgnoreRecord,
     SettingsFile,
-    IgnoreRemoval,
     SettingsTable,
     EditedSettings,
-    UnselectedIgnore,
     AvailableSettings,
     ParsedSettingValue,
 } from '#cli/types/settings.ts';
@@ -40,20 +38,6 @@ function setSettingValue(scopeTable: TomlTable, change: ParsedSettingValue, sett
         const writtenValue = isReasonedValue(written) ? written.value : written;
         setKey(scopeTable, key, { ...(isTable(writtenValue) && writtenValue), ...change.value });
     } else setKey(scopeTable, key, change.value);
-}
-
-function removeRecordPaths(
-    records: readonly unknown[],
-    paths: readonly string[],
-    isMatch: (recordPath: string, path: string) => boolean,
-): unknown[] {
-    return records.flatMap((record) => {
-        if (!isTable(record) || !Array.isArray(record['paths'])) return [record];
-        const written = record['paths'] as string[];
-        const kept = written.filter((recordPath) => paths.every((path) => !isMatch(recordPath, path)));
-        if (kept.length === written.length) return [record];
-        return kept.length === 0 ? [] : [{ ...record, paths: kept }];
-    });
 }
 
 export function buildEditedSettings(root: string, edit: SettingsFile): EditedSettings {
@@ -106,6 +90,28 @@ export function removeUnknownKeys(
     return keys;
 }
 
+/**
+Delete the settings that no selected configuration reads: the keys that the selection of an edited scope does not
+offer, and the ignores of the checks whose configuration no scope selects. An ignore sits in the root table, so it stays
+while any scope selects its configuration.
+*/
+export function removeUnreadSettings(table: TomlTable, scopePath: string): string {
+    const edited = buildSettingsFromTable(table);
+    const removed: string[] = [];
+    const affected = listSettingsTables(edited).filter((written) => isInFolder(written.scopePath, scopePath));
+    for (const written of affected) {
+        const selected = selectConfigurationsForScope(edited, written.scopePath);
+        const available = buildAvailableSettings(selected, edited.level);
+        const keys = removeUnknownKeys(addScopeTable(table, written.scopePath), written.table, available);
+        removed.push(...keys.map((key) => (written.scopePath === '' ? key : `${key} (scope ${written.scopePath})`)));
+    }
+    const summary = removed.length === 0 ? '' : ` Removed settings ${formatNameList(removed)}.`;
+    const ignores = removeUnselectedIgnores(table, listWrittenSelections(edited));
+    if (ignores.length === 0) return summary;
+    const checks = [...new Set(ignores.map(({ check }) => check))];
+    return `${summary} Removed ${formatCount(ignores.length, 'ignore')} of ${formatNameList(checks)}.`;
+}
+
 export function removeFromList(table: TomlTable, key: string, values: string[]): void {
     const { path, name } = splitKey(key);
     const parent = findValueAt(table, path);
@@ -145,27 +151,6 @@ export function overlayTable(target: TomlTable, source: TomlTable): TomlTable {
     return target;
 }
 
-/**
-Add an ignore to the list, or merge its paths into the record with the same check, rule, and reason.
-When either record has no paths, the merged record has none. Changes ignores in place.
-*/
-export function mergeIgnore(ignores: TomlTable[], ignore: TomlTable): TomlTable {
-    const { paths: writtenPaths, ...identity } = ignore;
-    const matching = ignores.find(({ paths: _previousPaths, ...previous }) => isDeepStrictEqual(previous, identity));
-    if (matching === undefined) {
-        const saved = { ...ignore };
-        ignores.push(saved);
-        return saved;
-    }
-    const previous: unknown = matching['paths'];
-    if (Array.isArray(writtenPaths) && Array.isArray(previous)) {
-        const paths: readonly unknown[] = writtenPaths;
-        const previousPaths: readonly unknown[] = previous;
-        matching['paths'] = [...new Set([...previousPaths, ...paths])];
-    } else delete matching['paths'];
-    return matching;
-}
-
 export function setSetting(
     scopeTable: TomlTable,
     change: ParsedSettingValue,
@@ -185,51 +170,4 @@ export function removeTableKeys(scopeTable: TomlTable, key: string, names: strin
     if (!isTable(table)) return;
     for (const name of names) Reflect.deleteProperty(table, name);
     if (Object.keys(table).length === 0) removeKey(scopeTable, key);
-}
-
-export function removeIgnores(
-    table: TomlTable,
-    options: Pick<IgnoreRecord, 'check' | 'rule' | 'paths'>,
-): IgnoreRemoval {
-    const { check, rule, paths } = options;
-    const ignores = (table['ignore'] as IgnoreRecord[] | undefined) ?? [];
-    const matching = new Set(
-        ignores.filter((ignore) => ignore.check === check && (rule === undefined || ignore.rule === rule)),
-    );
-    const kept = ignores.flatMap((ignore) => {
-        if (!matching.has(ignore)) return [ignore];
-        if (paths === undefined) return [];
-        return removeRecordPaths(
-            [ignore],
-            paths,
-            (recordPath, path) =>
-                recordPath.replaceAll(ESCAPED_GLOB_CHARACTERS, '$1') === path.replaceAll(ESCAPED_GLOB_CHARACTERS, '$1'),
-        ) as IgnoreRecord[];
-    });
-    const changed = kept.filter((ignore) => !ignores.includes(ignore));
-    const narrowed = ignores.filter((ignore) => matching.has(ignore) && !kept.includes(ignore));
-    const everyPath = [...matching].filter((ignore) => ignore.paths === undefined);
-    if (kept.length === 0) delete table['ignore'];
-    else table['ignore'] = kept;
-    return {
-        deleted: ignores.length - kept.length,
-        changedIgnores: changed.length,
-        removedPaths:
-            narrowed.flatMap((ignore) => ignore.paths ?? []).length -
-            changed.flatMap((ignore) => ignore.paths ?? []).length,
-        everywhere: paths === undefined ? [] : everyPath,
-    };
-}
-
-/**
-Delete the ignores whose check belongs to a configuration that no scope selects, and list them. Each record deletes every
-ignore of its check, so a later record of the same check finds nothing left.
-*/
-export function removeUnselectedIgnores(
-    table: TomlTable,
-    scopes: ReadonlyArray<{ configurations: Configuration[] }>,
-): UnselectedIgnore[] {
-    const ignores = listUnselectedIgnores(scopes, (table['ignore'] as IgnoreRecord[] | undefined) ?? []);
-    for (const { check } of ignores) removeIgnores(table, { check });
-    return ignores;
 }
