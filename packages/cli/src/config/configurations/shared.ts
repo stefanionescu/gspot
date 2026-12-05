@@ -23,6 +23,7 @@ export const EXCLUDE_FLAG = '--exclude';
 // file tags
 export const ASTRO_TAG = 'astro';
 export const JAVASCRIPT_TAG = 'javascript';
+export const SVELTE_TAG = 'svelte';
 export const TYPESCRIPT_TAG = 'typescript';
 
 // format defaults

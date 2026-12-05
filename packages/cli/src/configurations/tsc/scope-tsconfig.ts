@@ -10,7 +10,13 @@ import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { requireTypescript } from '#cli/system/package/typescript.ts';
 import { extractExtension, convertToPosixPath } from '#cli/system/paths.ts';
 import { listEnforcedTsconfigOptions } from '#cli/configurations/tsc/options.ts';
-import { TYPESCRIPT_TAG, TYPESCRIPT_DEFAULTS, TSCONFIG_COPY_FOLDER } from '#cli/config/configurations/shared.ts';
+
+import {
+    SVELTE_TAG,
+    TYPESCRIPT_TAG,
+    TYPESCRIPT_DEFAULTS,
+    TSCONFIG_COPY_FOLDER,
+} from '#cli/config/configurations/shared.ts';
 
 function buildTsconfig(
     session: Session,
@@ -38,7 +44,7 @@ function buildTsconfig(
     }
     const ownFiles = listOwnFiles(session.repository.files, session.scopes, scope.path);
     const sources = listTypeScriptFiles(ownFiles).filter((ownFile) => ownFile.kind === 'source');
-    const components = ownFiles.filter((ownFile) => ownFile.kind === 'source' && ownFile.tags.includes('svelte'));
+    const components = ownFiles.filter((ownFile) => ownFile.kind === 'source' && ownFile.tags.includes(SVELTE_TAG));
     return {
         compilerOptions: {
             ...TYPESCRIPT_DEFAULTS,

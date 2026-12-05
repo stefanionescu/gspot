@@ -6,6 +6,7 @@ import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
 import { splitWords } from '#cli/configurations/general/naming/words.ts';
 import type { FolderChild } from '#cli/types/configurations/structure.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
+import { JAVASCRIPT_TAG, TYPESCRIPT_TAG } from '#cli/config/configurations/shared.ts';
 import { readNamingSettings } from '#cli/configurations/general/naming/checks/settings.ts';
 import { listNamedFiles } from '#cli/configurations/general/naming/checks/source-names.ts';
 import { listCodeFiles, buildFolderTree } from '#cli/configurations/general/structure/checks/folder-tree.ts';
@@ -30,7 +31,7 @@ import {
 function hasKindSuffix(name: string, kinds: Set<string>): boolean {
     const extension = extractExtension(name);
     const isComponentFile = extension.endsWith('x');
-    if (isComponentFile || !listTaggedExtensions('javascript', 'typescript').includes(extension)) return false;
+    if (isComponentFile || !listTaggedExtensions(JAVASCRIPT_TAG, TYPESCRIPT_TAG).includes(extension)) return false;
     const segments = extractBaseName(name).replace(SPEC_SUFFIX, '').split('.');
     const kind = segments.at(-1);
     return segments.length > 1 && kind !== undefined && kinds.has(kind);
