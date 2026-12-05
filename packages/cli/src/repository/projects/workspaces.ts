@@ -4,15 +4,16 @@ import { globSync } from 'tinyglobby';
 import { remember } from '#cli/system/cache.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import type { RunCache } from '#cli/types/system.ts';
-import { FOLDER_CONTENTS } from '#cli/config/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { parseYamlFile } from '#cli/parsers/formats/yaml.ts';
+import { stripGlobExclusion } from '#cli/system/patterns.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { isInScope, joinScope } from '#cli/repository/scopes.ts';
 import { workspaceGlobsSchema } from '#cli/schemas/repository.ts';
 import { join, posix, dirname, resolve, relative } from 'node:path';
+import { DRIVE_LETTER, FOLDER_CONTENTS } from '#cli/config/system.ts';
 import { readText, findContainedPath } from '#cli/system/files/reads.ts';
 import { PnpmTool, RushTool, LernaTool, InvalidMonorepoError } from '@manypkg/tools';
 import { listMatchingPaths, assertInsideFolder } from '#cli/system/files/folders.ts';
@@ -24,11 +25,17 @@ import { convertToPosixPath, extractParentFolder, listEnclosingFolders } from '#
 /**
 List the folders that workspace globs match and that hold a package.json, as the workspace tools do. `workspaceFolder`
 is the path of `root` from the repository root. A glob that leaves the repository from `workspaceFolder` is refused
-before the walk, so gspot reads no folder outside the repository. gspot reads each package.json itself later, so a byte
-order mark, which Node accepts, does not stop the listing.
+before the walk, so gspot reads no folder outside the repository. The guard reads an absolute glob as written, and an
+exclusion without its `!`, because the walk also starts in a parent folder that an exclusion names. gspot reads each
+package.json itself later, so a byte order mark, which Node accepts, does not stop the listing.
 */
 function expandWorkspaceGlobs(root: string, workspaceFolder: string, globs: string[]): string[] {
-    for (const glob of globs) assertInsideFolder(posix.join(workspaceFolder, glob));
+    for (const glob of globs) {
+        const bare = stripGlobExclusion(glob);
+        assertInsideFolder(
+            posix.isAbsolute(bare) || DRIVE_LETTER.test(bare) ? bare : posix.join(workspaceFolder, bare),
+        );
+    }
     return globSync(globs, { cwd: root, onlyDirectories: true, ignore: ['**/node_modules'], expandDirectories: false })
         .map((folder) => resolve(root, folder))
         .toSorted(compareText)
@@ -179,8 +186,9 @@ export function listWorkspaceSources(cache: RunCache, scopePath: string, files: 
 /**
 List the members of the workspace of the package in `workspaceFolder`, as paths from the root of the repository. The
 run cache keeps the members of each workspace. npm and pnpm accept a member outside `workspaceFolder`, so only a member
-outside the repository is refused. A glob that leaves the repository is refused with the glob named as a path from the
-root. A package folder that resolves outside the repository, such as through a link, is refused with the folder and its
+outside the repository is refused. A glob that leaves the repository is refused, and the refusal names an absolute glob
+as written and any other glob as a path from the root. A package folder that resolves outside the repository, such as
+through a link, is refused with the folder and its
 workspace file named.
 */
 export function listWorkspaceMembers(cache: RunCache, workspaceFolder = ''): string[] {

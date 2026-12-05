@@ -40,6 +40,19 @@ const OUTSIDE_WORKSPACE_FILES = [
         'A path pattern cannot leave its folder: ../outside',
         'tools',
     ],
+    ['tools/package.json', '{"workspaces":["/etc/*"]}', 'A path pattern cannot leave its folder: /etc/*', 'tools'],
+    [
+        'tools/package.json',
+        '{"workspaces":["packages/*","!../../x"]}',
+        'A path pattern cannot leave its folder: ../x',
+        'tools',
+    ],
+    [
+        'tools/package.json',
+        '{"workspaces":["../packages/*"]}',
+        `Workspace package ${join('../packages/linked')} in tools/package.json `,
+        'tools',
+    ],
 ] as const;
 
 test.each([...WORKSPACE_FILE_CASES])('each workspace file lists its package folders: %j', async (files) => {
