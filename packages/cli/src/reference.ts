@@ -33,6 +33,7 @@ import { GITHUB_TOKEN_MESSAGE, MISE_MINIMUM_VERSION, CHECKSUM_MISMATCH_MESSAGE }
 
 // The docs site imports the CLI only through this file. package.json names it in `exports` under the condition
 // `gspot-source`, which only this repository sets, because the published package holds no source.
+export { getRequired } from '#cli/system/maps.ts';
 export { compareText } from '#cli/system/text/order.ts';
 export { formatNameList } from '#cli/system/text/messages.ts';
 export { MISE_RELEASE_HOSTS } from '#cli/config/tools/mise.ts';
