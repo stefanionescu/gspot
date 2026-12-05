@@ -257,7 +257,7 @@ export async function runProgram(commandArguments: string[], cwd: string): Promi
         const raw = { arguments: command.processedArgs, flags, cwd };
         const input = definition.parse?.(raw) ?? raw;
         const root = await readRepositoryRoot(cwd);
-        if (definition.checksPin === true) assertGspotPin(root);
+        if (definition.checksPin === true) await assertGspotPin(root);
         endReport = definition.report?.();
         const result = await definition.run({ ...input, root, cwd });
         printResult(result);

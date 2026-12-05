@@ -15,11 +15,11 @@ import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { detectCiProvider } from '#cli/repository/setup/read.ts';
 import type { Session, ToolInspection } from '#cli/types/tools.ts';
 import { selectRuleFiles } from '#cli/generation/builders/rules.ts';
-import { listSubmodulePaths } from '#cli/repository/files/tracked.ts';
 import { readHookRunnerStatus } from '#cli/tools/installers/hooks.ts';
 import { findMissingEnvironment } from '#cli/engine/run/prerequisites.ts';
 import { EXIT_FINDINGS, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { readGspotPin, findGspotPinMismatch } from '#cli/repository/projects/pin.ts';
+import { listTrackedPaths, listSubmodulePaths } from '#cli/repository/files/tracked.ts';
 import { findToolName, listToolNames, findCommandTool, listDistinctTools } from '#cli/manifests/tools.ts';
 import { MISE_INSTALL_URL, AVAILABLE_TOOL_STATES, PROJECT_ENVIRONMENT_MESSAGE } from '#cli/config/tools/programs.ts';
 
@@ -199,7 +199,9 @@ async function runDoctorCommand({ root }: CommandLocation): Promise<CommandResul
         ruleFileCount: selectRuleFiles(session).length,
         pin: readGspotPin(root) ?? null,
     };
-    const notes = [findGspotPinMismatch(root)].filter((note) => note !== undefined);
+    const notes = [await findGspotPinMismatch(root, () => listTrackedPaths(session.repository))].filter(
+        (note) => note !== undefined,
+    );
     const broken = report.tools.filter((tool) => !AVAILABLE_TOOL_STATES.has(tool.state) || tool.path === undefined);
     const hasFindings = !hooks.ready || report.environments.length > 0 || broken.length > 0 || notes.length > 0;
     return {

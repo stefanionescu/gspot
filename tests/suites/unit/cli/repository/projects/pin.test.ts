@@ -4,16 +4,19 @@ import { parse } from '@decimalturn/toml-patch';
 import { GspotError } from '#cli/system/errors.ts';
 import { NODE_PROGRAM } from '#cli/config/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
+import { commitAll } from '#tests/setup/system/git.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import cliPackage from '#cli-package' with { type: 'json' };
+import { captureRejection } from '#tests/setup/matchers.ts';
 import { GSPOT_MISE_TOOL } from '#cli/config/repository/projects.ts';
-import { matchFields, captureRejection } from '#tests/setup/matchers.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { TRACKED_LOCKFILE_PIN } from '#tests/config/repository/projects.ts';
 
 import {
     readMisePin,
     readGspotPin,
     writeMisePin,
+    assertGspotPin,
     writePackagePin,
     findGspotPinMismatch,
 } from '#cli/repository/projects/pin.ts';
@@ -44,9 +47,9 @@ test('a mise.toml whose tools field is not a table refuses the pin and its compa
     expect(error).toBeInstanceOf(GspotError);
     expect(error.message).toContain('mise.toml');
     expect(await readFile(join(sandbox.path, 'mise.toml'), 'utf8')).toBe('tools = "node"\n');
-    expect(() => findGspotPinMismatch(sandbox.path)).toThrow(
-        matchFields<GspotError>({ name: 'GspotError', message: expect.stringContaining('mise.toml') as string }),
-    );
+    const mismatchError = await captureRejection(findGspotPinMismatch(sandbox.path, () => []));
+    expect(mismatchError).toBeInstanceOf(GspotError);
+    expect(mismatchError.message).toContain('mise.toml');
 });
 
 test('a mise pin written as a version list is its first version, the one that mise runs', async () => {
@@ -117,7 +120,15 @@ test('a package.json pin and a mise.toml pin that differ are both named, with th
         'package.json': `{"devDependencies": {"${cliPackage.name}": "0.0.1"}}\n`,
         'mise.toml': '[tools]\n"npm:@gspothq/cli" = "0.0.2"\n',
     });
-    const mismatch = findGspotPinMismatch(sandbox.path);
+    const mismatch = await findGspotPinMismatch(sandbox.path, () => []);
     expect(mismatch).toContain('package.json pins gspot 0.0.1 and mise.toml pins gspot 0.0.2');
     expect(mismatch).toContain(`set it to ${cliPackage.version}`);
+});
+
+test('the refusal of a pin that differs names the package manager of the lockfile that Git tracks at the root', async () => {
+    await using sandbox = await createGitSandbox(TRACKED_LOCKFILE_PIN.files);
+    commitAll(sandbox.path);
+    const error = await captureRejection(assertGspotPin(sandbox.path));
+    expect(error).toMatchObject({ name: 'GspotError', code: 'arguments' });
+    expect(error.message).toContain(TRACKED_LOCKFILE_PIN.install);
 });

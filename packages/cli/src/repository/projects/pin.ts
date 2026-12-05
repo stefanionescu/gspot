@@ -3,6 +3,7 @@ import { isTable } from '#cli/system/tables.ts';
 import type { Files } from '#cli/types/system.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { createRunCache } from '#cli/system/cache.ts';
+import { readGitPaths } from '#cli/repository/git/run.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import { openJsonFile } from '#cli/parsers/formats/json.ts';
@@ -13,6 +14,7 @@ import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { findText, decodeUtf8File } from '#cli/system/files/reads.ts';
 import { readLockedVersions } from '#cli/parsers/projects/lockfiles.ts';
 import { NODE_PROGRAM, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
+import { GIT_COMMITTED_PATHS_ARGUMENTS } from '#cli/config/repository/revisions.ts';
 import { GSPOT_MISE_TOOL, GSPOT_MISE_OPTIONS, SETUP_NODE_VERSION } from '#cli/config/repository/projects.ts';
 import { readCliSpecifier, selectStartRunner, buildInstallCommand } from '#cli/repository/projects/runner.ts';
 
@@ -68,22 +70,32 @@ export function readGspotPin(root: string): string | undefined {
 
 /**
 Find what makes the pin of the repository differ from this gspot. Two pins that differ come first, because the
-install command of one pin leaves the other pin on its version.
+install command of one pin leaves the other pin on its version. Only a pin that differs from this gspot reads the
+tracked paths, because its install command names the package manager of a tracked lockfile.
 */
-export function findGspotPinMismatch(root: string): string | undefined {
+export async function findGspotPinMismatch(
+    root: string,
+    readTrackedPaths: () => string[] | Promise<string[]>,
+): Promise<string | undefined> {
     const pin = readGspotPin(root);
     const misePin = readMisePin(root, GSPOT_MISE_TOOL);
     if (pin !== undefined && misePin !== undefined && pin !== misePin)
         return `${PACKAGE_JSON} pins gspot ${pin} and ${MISE_CONFIG_FILE} pins gspot ${misePin}. Keep one pin, set it to ${cliPackage.version}, then run gspot install.`;
     if (pin === undefined || pin === cliPackage.version) return undefined;
-    // main.ts runs this check before a command reads the index, so it knows no tracked lockfile: it names the package
-    // manager that package.json pins, or npm.
-    const install = buildInstallCommand(selectStartRunner(root, []).installCommand, cliPackage.name, pin);
+    const install = buildInstallCommand(
+        selectStartRunner(root, await readTrackedPaths()).installCommand,
+        cliPackage.name,
+        pin,
+    );
     return `This repository pins gspot ${pin}; this is gspot ${cliPackage.version}. Run ${install}.`;
 }
 
-export function assertGspotPin(root: string): void {
-    const mismatch = findGspotPinMismatch(root);
+/**
+Refuse a command of a repository whose pin differs from this gspot. This runs before the command reads the index, so it
+reads the index itself, and only for a pin that differs.
+*/
+export async function assertGspotPin(root: string): Promise<void> {
+    const mismatch = await findGspotPinMismatch(root, () => readGitPaths(root, GIT_COMMITTED_PATHS_ARGUMENTS, {}));
     if (mismatch !== undefined) throw new GspotError('arguments', mismatch);
 }
 

@@ -4,6 +4,15 @@ export const INI_HEADING_CASES = [
     ['incomplete', '[sqlfluff\nvalue = 3\n'],
 ] as const;
 
+// gspot pin
+export const TRACKED_LOCKFILE_PIN = {
+    files: {
+        'package.json': '{"devDependencies":{"@gspothq/cli":"0.0.1"}}',
+        'pnpm-lock.yaml': "lockfileVersion: '9.0'\n",
+    },
+    install: 'Run pnpm add --save-dev --save-exact @gspothq/cli@0.0.1.',
+} as const;
+
 // lint commands
 export const DEFAULT_TASK_RUNS = {
     files: {
