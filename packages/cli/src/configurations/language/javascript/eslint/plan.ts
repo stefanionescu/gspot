@@ -119,6 +119,7 @@ export function buildPlannedEslintFile(planned: PlannedConfig): PlannedEslintFil
         defaultProjectFiles: listDefaultProjectFiles(session, projects),
         languageRules: { code: { ...BASE_RULES, ...limitRules.code }, javascript: limitRules.javascript },
         blockWriter: {
+            cache: session.cache,
             runtimes: buildRuntimes(scopes, session.repository.dependencyFiles),
             rulePrefixes: new Map(
                 readConfigurations()

@@ -1,4 +1,5 @@
 import type { Session } from '#cli/types/tools.ts';
+import type { RunCache } from '#cli/types/system.ts';
 import type { DependencyFile } from '#cli/types/parsers.ts';
 import type { Configuration, ParsedManifest } from '#cli/types/manifests.ts';
 import type { COMPONENT_CONFIGURATIONS } from '#cli/config/configurations/javascript/projects.ts';
@@ -54,6 +55,7 @@ export type EslintRuleBlock = PathExpressions & { scopePath: string; rules: Reco
 export type EslintRuleOptions = PathExpressions & { scopePath: string; rules: NonNullable<EslintSettings['rules']> };
 
 export type BlockWriter = {
+    cache: RunCache;
     runtimes: EslintRuntime[];
     rulePrefixes: ReadonlyMap<string, string | undefined>;
     sharedLists: ReadonlyMap<string, string>;

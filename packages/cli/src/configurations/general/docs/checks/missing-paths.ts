@@ -157,7 +157,7 @@ function readTaskNames(session: Session, scopePath: string): TaskNames {
         const found = readPackageJson(session.cache, posix.join(path, PACKAGE_JSON));
         if (found === undefined) continue;
         scripts = found.scripts === undefined ? [] : Object.keys(found.scripts);
-        packages = [path, ...(path === '' ? listWorkspaceMembers(session.root) : [])];
+        packages = [path, ...(path === '' ? listWorkspaceMembers(session.cache) : [])];
         break;
     }
     return {

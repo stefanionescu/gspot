@@ -1,6 +1,7 @@
 import { posix } from 'node:path';
 import { getTable } from '#cli/settings/tables.ts';
 import { GLOB_EXCLUDE } from '#cli/config/system.ts';
+import type { RunCache } from '#cli/types/system.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
@@ -58,9 +59,9 @@ function selectEntryFiles(settings: Settings, scopes: Scope[], scopePath: string
     return [...entries].flatMap((entry) => buildScopePattern(entry, scopePath) ?? []);
 }
 
-function buildWorkspaces(root: string, settings: Settings, scopes: Scope[]) {
+function buildWorkspaces(cache: RunCache, settings: Settings, scopes: Scope[]) {
     const selected = listJavascriptScopes(scopes);
-    const paths = [...new Set(['', ...listWorkspaceMembers(root)])];
+    const paths = [...new Set(['', ...listWorkspaceMembers(cache)])];
     return Object.fromEntries(
         paths.map((path) => {
             const workspace = selected.find((each) => each.path === path);
@@ -110,7 +111,7 @@ function listFileTaskPackages(planned: PlannedConfig, dependencyNames: Set<strin
 function buildKnipFile(planned: PlannedConfig): string {
     const { scope } = planned;
     const { scopes, toolConfigurations: configurations } = planned.session;
-    const { settings, root, startRunner } = planned.session;
+    const { settings, cache, startRunner } = planned.session;
     const options = getTable(scope.settings, 'javascript');
     const scanner = getTable(scope.settings, 'dependencies').bun_scanner;
     const ignoredGlobs = convertToGlobs(listPlannedIgnoreSections(planned, KNIP_CHECK));
@@ -128,7 +129,7 @@ function buildKnipFile(planned: PlannedConfig): string {
         .filter((tool) => tool.kind === 'package')
         .flatMap((tool) => tool.installers['npm']?.name ?? [])
         .filter((name) => !dependencyNames.has(name));
-    const workspaces = buildWorkspaces(root, settings, scopes);
+    const workspaces = buildWorkspaces(cache, settings, scopes);
     const externals = listExternals(scopes);
     return JSON.stringify(
         {

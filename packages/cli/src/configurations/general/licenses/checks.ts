@@ -6,7 +6,6 @@ import { findText } from '#cli/system/files/reads.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { findSettingLine } from '#cli/settings/toml/text.ts';
-import { readSettingsText } from '#cli/settings/toml/file.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { assertShippedCheck } from '#cli/engine/plan/checks.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
@@ -74,7 +73,7 @@ function listUnmatchedIgnores(session: CheckSession, planned: ShippedPlannedChec
         SETTINGS_FILE,
         ...session.repository.files.map(({ path }) => path).filter((path) => isLockfile(path)),
     ];
-    const { text } = readSettingsText(session.root);
+    const text = findText(session.cache, SETTINGS_FILE) ?? '';
     return session.settings.ignore.flatMap((ignore, index) => {
         if (ignore.check !== planned.check.id || ignore.paths === undefined) return [];
         const isIgnored = buildPathMatcher(ignore.paths);

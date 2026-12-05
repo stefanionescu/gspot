@@ -1,5 +1,7 @@
 import picomatch from 'picomatch';
 import { isDeepStrictEqual } from 'node:util';
+import { remember } from '#cli/system/cache.ts';
+import type { RunCache } from '#cli/types/system.ts';
 import { joinScopeGlob } from '#cli/repository/scopes.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 
@@ -26,7 +28,7 @@ import {
     ESLINT_RUNTIMES_CONSTANT,
 } from '#cli/config/configurations/javascript/eslint.ts';
 
-const compiledGlobs = new Map<string, string>();
+const COMPILED_GLOBS = Symbol('compiled globs');
 
 function serializeCall(writer: EslintFileWriter, name: string, args: string[]): string {
     writer.functions.add(name);
@@ -77,22 +79,17 @@ function serializeArgument(writer: EslintFileWriter, argument: EslintCallArgumen
     return `{ ${[...shipped, ...local].join(', ')} }`;
 }
 
-function compileGlob(glob: string): string {
-    let source = compiledGlobs.get(glob);
-    if (source === undefined) {
-        source = picomatch.makeRe(glob, { dot: true }).source;
-        compiledGlobs.set(glob, source);
-    }
-    return source;
+function compileGlob(cache: RunCache, glob: string): string {
+    return remember(cache, COMPILED_GLOBS, glob, () => picomatch.makeRe(glob, { dot: true }).source);
 }
 
 // The config file of every scope lists the runtimes of every scope, so each glob compiles once per run.
-function serializeRuntimes({ runtimes, constants }: EslintFileWriter): string {
+function serializeRuntimes({ runtimes, constants, cache }: EslintFileWriter): string {
     if (constants.has(ESLINT_RUNTIMES_CONSTANT)) return ESLINT_RUNTIMES_CONSTANT;
     const compiled = runtimes.map((runtime) => ({
         ...runtime,
-        includes: runtime.includes.map((glob) => compileGlob(glob)),
-        excludes: runtime.excludes.map((glob) => compileGlob(glob)),
+        includes: runtime.includes.map((glob) => compileGlob(cache, glob)),
+        excludes: runtime.excludes.map((glob) => compileGlob(cache, glob)),
     }));
     constants.set(ESLINT_RUNTIMES_CONSTANT, JSON.stringify(compiled, null, JSON_INDENT));
     return ESLINT_RUNTIMES_CONSTANT;

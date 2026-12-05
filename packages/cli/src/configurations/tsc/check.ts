@@ -22,7 +22,7 @@ function addUnbuiltPackageNote(session: CheckSession, result: CheckResult): Chec
         rule === MISSING_MODULE_RULE ? (QUOTED_MODULE.exec(message)?.groups?.['name'] ?? []) : [],
     );
     if (missing.length === 0) return result;
-    const packages = listWorkspaceMembers(session.root).flatMap(
+    const packages = listWorkspaceMembers(session.cache).flatMap(
         (folder) => readPackageJson(session.root, join(folder, PACKAGE_JSON))?.name ?? [],
     );
     const name = packages.find((each) => missing.some((module) => module === each || module.startsWith(`${each}/`)));

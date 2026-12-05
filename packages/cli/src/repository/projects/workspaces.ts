@@ -140,7 +140,7 @@ export function listWorkspaceSources(cache: RunCache, scopePath: string, files: 
     if (packageJsonPath === undefined) return [];
     return remember(cache, WORKSPACE_SOURCES, JSON.stringify([root, packageJsonPath]), () => {
         const projectRoot = extractParentFolder(packageJsonPath);
-        const ordered = [...new Set([projectRoot, ...listWorkspaceMembers(root)])].toSorted(
+        const ordered = [...new Set([projectRoot, ...listWorkspaceMembers(cache)])].toSorted(
             (left, right) => right.length - left.length,
         );
         const packages = new Map(ordered.map((path) => [path, readPackageJson(root, posix.join(path, PACKAGE_JSON))]));
@@ -177,33 +177,33 @@ export function listWorkspaceSources(cache: RunCache, scopePath: string, files: 
 }
 
 /**
-List the members of the workspace of the package in `workspaceFolder`, as paths from `root`. npm and pnpm accept a
-member outside `workspaceFolder`, so only a member outside the repository is refused. A glob that leaves the
-repository is refused with the glob named as a path from `root`. A package folder that resolves outside the repository,
-such as through a link, is refused with the folder and its workspace file named.
+List the members of the workspace of the package in `workspaceFolder`, as paths from the root of the repository. The
+run cache keeps the members of each workspace. npm and pnpm accept a member outside `workspaceFolder`, so only a member
+outside the repository is refused. A glob that leaves the repository is refused with the glob named as a path from the
+root. A package folder that resolves outside the repository, such as through a link, is refused with the folder and its
+workspace file named.
 */
-export function listWorkspaceMembers(root: string, workspaceFolder = ''): string[] {
-    const workspace = listWorkspacePackages(join(root, workspaceFolder), workspaceFolder);
-    if (workspace === undefined) return [];
-    const entries = workspace.packages.filter((found) => found !== '' && found !== '.');
-    for (const found of entries)
-        if (findContainedPath(root, join(workspaceFolder, found)) === undefined)
-            throw new GspotError(
-                'filesystem',
-                `Workspace package ${found} in ${joinScope(workspaceFolder, workspace.file)} leaves the repository. Remove it from the workspace list, or replace the link with a folder in the repository.`,
-            );
-    return entries.map((found) => convertToPosixPath(join(workspaceFolder, found)));
+export function listWorkspaceMembers(cache: RunCache, workspaceFolder = ''): string[] {
+    return remember(cache, WORKSPACE_MEMBERS, workspaceFolder, () => {
+        const workspace = listWorkspacePackages(join(cache.root, workspaceFolder), workspaceFolder);
+        if (workspace === undefined) return [];
+        const entries = workspace.packages.filter((found) => found !== '' && found !== '.');
+        for (const found of entries)
+            if (findContainedPath(cache.root, join(workspaceFolder, found)) === undefined)
+                throw new GspotError(
+                    'filesystem',
+                    `Workspace package ${found} in ${joinScope(workspaceFolder, workspace.file)} leaves the repository. Remove it from the workspace list, or replace the link with a folder in the repository.`,
+                );
+        return entries.map((found) => convertToPosixPath(join(workspaceFolder, found)));
+    });
 }
 
 /**
 Tell whether the workspace of the package in `workspaceFolder` lists `folder`. Both folders are paths from the root of
-the repository, and the run cache keeps the members of each workspace.
+the repository.
 */
 export function isWorkspaceMember(cache: RunCache, workspaceFolder: string, folder: string): boolean {
-    const members = remember(cache, WORKSPACE_MEMBERS, workspaceFolder, () =>
-        listWorkspaceMembers(cache.root, workspaceFolder),
-    );
-    return members.includes(folder);
+    return listWorkspaceMembers(cache, workspaceFolder).includes(folder);
 }
 
 export function listPackageFiles(root: string, packageJsonPaths: string[]): string[] {
