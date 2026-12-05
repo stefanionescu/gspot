@@ -114,17 +114,17 @@ summary = "Checks each function whose last definition comes after the frozen mig
 why = "A long database function does several jobs, and none of them can be read, tested, or reviewed alone."
 
 [[check]]
-example = "A one-line `app.double(p int)` that only `app.total()` calls reports `trivial-function`. Write `p * 2` in `app.total()`, and drop `app.double` in a new migration."
+example = "A `LANGUAGE sql` function `app.double(p int)` whose body is `SELECT p * 2` reports `trivial-function`. Write `p * 2` at each call of `app.double`, and drop `app.double` in a new migration."
 files = { paths = ["{setting:postgres.migrations_folder}/**/*.sql"] }
-help = "Move the code into its one caller and drop the function, or lower `limits.sql.trivial_function_lines` with a reason."
+help = "Move the code into each of its callers and drop the function in a new migration, or lower `limits.sql.trivial_function_statements` with a reason."
 level = "all"
 limit_languages = ["sql"]
-limits = ["trivial_function_lines"]
+limits = ["trivial_function_statements"]
 name = "trivial-functions"
 runs = "scope"
 stage = "commit"
-summary = "Finds functions defined after the frozen migrations with `limits.sql.trivial_function_lines` code lines or fewer that no trigger runs, no grant exposes, and at most one place in the repository names."
-why = "A tiny function with one caller adds a name and a jump to read, and hides what the caller does."
+summary = "Finds functions defined after the frozen migrations whose SQL or PL/pgSQL body has `limits.sql.trivial_function_statements` statements or fewer."
+why = "A function of one or two statements adds a name and a jump to read, and hides what its callers do."
 
 [[check]]
 example = "`v_valid := p_text ~* pattern; RETURN v_valid;` reports `immediate-return`. Write `RETURN p_text ~* pattern;`. `AS 'SELECT 1'` reports `quoted-body`. Write `AS $$ SELECT 1 $$`."

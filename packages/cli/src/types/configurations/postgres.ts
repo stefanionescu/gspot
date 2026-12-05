@@ -98,7 +98,7 @@ export type DatabaseFunction = MigrationStatement & {
 export type SearchPathKind = 'missing' | 'unknown' | 'exposed' | 'extra' | 'safe';
 
 // The first line is the file line where the body opens; PL/pgSQL counts the lines of a body from it.
-export type FunctionBody = Pick<DatabaseFunction, 'name' | 'trigger' | 'grants'> & {
+export type FunctionBody = Pick<DatabaseFunction, 'name'> & {
     migration: Migration;
     statement: SqlStatement<'CreateFunctionStmt'>;
     language: string | undefined;

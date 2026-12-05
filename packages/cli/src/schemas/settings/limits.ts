@@ -95,16 +95,9 @@ export const limitFields = addLimitLanguages({
     }),
     trivial_function_statements: allowReasonedValue(z.int().min(1), {
         configurations: ['structure'],
-        description:
-            'A function with this many statements or fewer, nested functions included, is reported when at most one place calls it.',
+        description: 'A function with this many statements or fewer, nested functions included, is reported.',
         reason_for: 'lowering',
         default: 2,
-    }),
-    trivial_function_lines: allowReasonedValue(z.int().min(1), {
-        configurations: ['postgres'],
-        description: 'A SQL function with this many code lines or fewer is reported when at most one place names it.',
-        reason_for: 'lowering',
-        default: 3,
     }),
     min_shared_prefix_files: allowReasonedValue(nonnegativeIntegerSchema, {
         configurations: ['structure'],

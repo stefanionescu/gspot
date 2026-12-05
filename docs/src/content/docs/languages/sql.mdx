@@ -59,8 +59,8 @@ The `postgres` configuration reads the functions that your migrations define. At
 
 - `postgres/function-size` allows each function 100 code lines, 30 statements, 3 levels of nesting, and 7 parameters.
   A code line is a line of the body that holds more than a blank or a comment.
-- `postgres/trivial-functions` reports a function of 3 code lines or fewer that at most one place names, unless a
-  trigger runs it or a grant exposes it. A call such as `.rpc('get_profile')` in your app code counts as a place.
+- `postgres/trivial-functions` reports each function of 2 statements or fewer. It counts each statement of a
+  `LANGUAGE sql` body, and each statement between `BEGIN` and `END` of a PL/pgSQL body, nested ones included.
 - `postgres/function-shape` reports PL/pgSQL that hides what it does, such as a variable that only carries a value to
   `RETURN`. It also reports a parameter that nothing reads, and a `WHEN OTHERS` handler that drops the error.
 - `postgres/function-declarations` reports a function without `SET search_path` or a volatility.
@@ -73,8 +73,8 @@ from `PUBLIC`.
 A procedure that commits or rolls back, and a SQL function that the planner inlines, take no `SET` clause, so qualify
 every name in them.
 
-The `limits.sql` settings change these limits. Raising a size limit, or lowering `limits.sql.trivial_function_lines`,
-needs a reason:
+The `limits.sql` settings change these limits. Raising a size limit, or lowering
+`limits.sql.trivial_function_statements`, needs a reason:
 
 ```shell
 gspot set limits.sql.max_function_lines 120 --reason "The billing function keeps its steps in one transaction."

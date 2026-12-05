@@ -194,24 +194,13 @@ export const EXPOSED_SCHEMAS: ReadonlySet<string> = new Set([PUBLIC_SCHEMA, '$us
 export const SAFE_SCHEMAS: ReadonlySet<string> = new Set(['', 'pg_catalog', 'pg_temp']);
 
 // trivial-functions check
-// These statements name a function without calling it, so a name in them is no place that uses the function.
-export const MANAGING_STATEMENTS: ReadonlySet<string> = new Set([
-    'GrantStmt',
-    'CommentStmt',
-    'AlterFunctionStmt',
-    'AlterObjectSchemaStmt',
-    'AlterOwnerStmt',
-    'DropStmt',
-    'RenameStmt',
-]);
 export const TRIVIAL_FUNCTION_RULE = 'trivial-function';
 export const POSTGRES_TRIVIAL_EXPLANATIONS = {
     [TRIVIAL_FUNCTION_RULE]: {
-        description:
-            'A function of `limits.sql.trivial_function_lines` code lines or fewer has more than one caller, a trigger, or a grant.',
-        why: 'A tiny function with one caller adds a name and a jump to read, and hides what the caller does.',
-        fix: 'Move its code into the one place that calls it, and drop the function in a new migration.',
+        description: 'A SQL or PL/pgSQL function has `limits.sql.trivial_function_statements` statements or fewer.',
+        why: 'A function of one or two statements adds a name and a jump to read, and hides what its callers do.',
+        fix: 'Move its code into each place that calls it, and drop the function in a new migration.',
         example:
-            'A one-line `app.double(p int)` that only `app.total()` calls reports `trivial-function`. Write `p * 2` in `app.total()`.',
+            'A `LANGUAGE sql` function `app.double(p int)` whose body is `SELECT p * 2` reports `trivial-function`. Write `p * 2` at each call.',
     },
 } as const satisfies RuleExplanations;

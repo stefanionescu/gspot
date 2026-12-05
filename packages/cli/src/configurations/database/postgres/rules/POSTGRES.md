@@ -82,8 +82,8 @@ Use the roles and schemas the application declares.
 - Keep a function within {setting:limits.sql.max_function_lines} code lines, {setting:limits.sql.max_function_statements}
   statements, {setting:limits.sql.max_block_nesting} levels of nesting, and
   {setting:limits.sql.max_function_parameters} parameters. Split a larger one into helper functions or a view.
-- Inline a function of {setting:limits.sql.trivial_function_lines} code lines or fewer into its one caller, unless a trigger
-  runs it or a grant exposes it.
+- Inline every function of {setting:limits.sql.trivial_function_statements} statements or fewer into its callers, and
+  drop it.
 - Return an expression directly, and read every variable and parameter you declare. Prefix with `_` a parameter that
   callers must still pass.
 - Declare a variable that holds one literal `CONSTANT`.

@@ -129,9 +129,9 @@ export const UNKNOWN_SETTING_CASES = [
         note: 'A placeholder in scope . names swift.xcode_destination. Scope app has it, because it selects swift. Select swift in scope . too, or write the value into the command.',
     },
     {
-        placeholder: '{setting:limits.sql.trivial_function_lines}',
+        placeholder: '{setting:postgres.migrations_folder}',
         scopes: [{ path: 'app', configurations: ['postgres', 'bash'] }],
-        note: 'A placeholder in scope . names limits.sql.trivial_function_lines. Scope app has it, because it selects postgres. Select postgres in scope . too, or write the value into the command.',
+        note: 'A placeholder in scope . names postgres.migrations_folder. Scope app has it, because it selects postgres. Select postgres in scope . too, or write the value into the command.',
     },
 ] as const;
 export const WORKSPACE_SCOPE_CASES = [

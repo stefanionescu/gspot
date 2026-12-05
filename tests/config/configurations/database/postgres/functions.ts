@@ -218,23 +218,50 @@ $$;
 `;
 
 // trivial functions
-export const DOUBLE_FUNCTION_SQL =
-    'CREATE FUNCTION app.double(p int) RETURNS int LANGUAGE sql AS $$ SELECT p * 2 $$;\n';
-export const FIVE_LINE_FUNCTION_SQL = `CREATE FUNCTION app.clamp(p int) RETURNS int LANGUAGE plpgsql AS $$
+export const BUMP_FUNCTION_SQL = `CREATE FUNCTION app.bump(p int) RETURNS int LANGUAGE plpgsql AS $$
+BEGIN
+    RETURN p + 1;
+END $$;
+`;
+export const CLAMP_FINDING_MESSAGE =
+    'app.clamp has 3 statements. Functions with 3 or fewer statements are reported. Inline it into its callers and delete it.';
+export const CLAMP_FUNCTION_SQL = `CREATE FUNCTION app.clamp(p int) RETURNS int LANGUAGE plpgsql AS $$
 BEGIN
     p := greatest(p, 0);
     p := p + 1;
     RETURN p;
 END $$;
 `;
-export const THREE_LINE_FUNCTION_SQL = `CREATE FUNCTION app.bump(p int) RETURNS int LANGUAGE plpgsql AS $$
-BEGIN
-    RETURN p + 1;
-END $$;
-`;
+export const COUNTED_FUNCTION_MESSAGES = [
+    'app.bump has 1 statement. Functions with 2 or fewer statements are reported. Inline it into its callers and delete it.',
+    'app.pair has 2 statements. Functions with 2 or fewer statements are reported. Inline it into its callers and delete it.',
+] as const;
+export const DOUBLE_FUNCTION_SQL =
+    'CREATE FUNCTION app.double(p int) RETURNS int LANGUAGE sql AS $$ SELECT p * 2 $$;\n';
+export const SHORT_FUNCTION_FINDINGS = [
+    {
+        line: 1,
+        message:
+            'app.double has 1 statement. Functions with 2 or fewer statements are reported. Inline it into its callers and delete it.',
+    },
+    {
+        line: 2,
+        message:
+            'app.total has 1 statement. Functions with 2 or fewer statements are reported. Inline it into its callers and delete it.',
+    },
+    {
+        line: 1,
+        message:
+            'app.twice has 1 statement. Functions with 2 or fewer statements are reported. Inline it into its callers and delete it.',
+    },
+] as const;
 export const TOTAL_FUNCTION_SQL =
     'CREATE FUNCTION app.total(p int) RETURNS int LANGUAGE sql AS $$ SELECT app.double(p) + 1 $$;\nGRANT EXECUTE ON FUNCTION app.total(int) TO reader;\n';
 export const TRIGGER_FUNCTION_SQL =
     'CREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;\n';
 export const TWICE_FUNCTION_SQL =
     'CREATE FUNCTION app.twice(p int) RETURNS int LANGUAGE sql AS $$ SELECT app.double(p) * 2 $$;\nGRANT EXECUTE ON FUNCTION app.twice(int) TO reader;\n';
+export const UNCOUNTED_FUNCTIONS_SQL = `CREATE FUNCTION app.add(a int, b int) RETURNS int LANGUAGE plv8 AS $$ return a + b; $$;
+CREATE FUNCTION app.subtract(a int, b int) RETURNS int AS 'arithmetic', 'subtract' LANGUAGE c;
+CREATE FUNCTION app.broken(p int) RETURNS int LANGUAGE sql AS $$ SELECT p FROM $$;
+`;

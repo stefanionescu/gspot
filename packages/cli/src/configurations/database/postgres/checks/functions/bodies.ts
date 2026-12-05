@@ -1,11 +1,11 @@
 import type { Session } from '#cli/types/tools.ts';
 import type { PlannedCheck } from '#cli/types/engine.ts';
-import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { countCodeLines } from '#cli/parsers/code/comments.ts';
+import { parseSqlFile, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { FunctionBody } from '#cli/types/configurations/postgres.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
-import { parsePlpgsql, findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
+import { parsePlpgsql, walkStatements, findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 
 import {
     readParsedMigrations,
@@ -28,10 +28,8 @@ export async function readFunctionBodies(
     const { functions } = buildDatabaseSchema(migrations);
     const defined = functions
         .values()
-        .flatMap(({ name, trigger, grants, definition }) =>
-            definition === undefined || !included.has(definition.migration.path)
-                ? []
-                : [{ name, trigger, grants, ...definition }],
+        .flatMap(({ name, definition }) =>
+            definition === undefined || !included.has(definition.migration.path) ? [] : [{ name, ...definition }],
         )
         .toArray();
     return Promise.all(
@@ -55,4 +53,16 @@ export async function readFunctionBodies(
             };
         }),
     );
+}
+
+/**
+Count the statements of a function body: each statement of a `LANGUAGE sql` body, or each PL/pgSQL statement between
+BEGIN and END, nested ones included. A body in another language, outside dollar quotes, or that does not parse has no
+count.
+*/
+export async function countBodyStatements(entry: FunctionBody, session: Session): Promise<number | undefined> {
+    if (entry.plpgsql !== undefined) return walkStatements(entry.plpgsql.body).reduce((count) => count + 1, 0);
+    if (entry.language !== 'sql' || entry.body === undefined) return undefined;
+    const parsed = await parseSqlFile(entry.body.text, session.cache);
+    return parsed.error === undefined ? parsed.statements.length : undefined;
 }
