@@ -89,6 +89,18 @@ last$$;
         count: 4,
     },
     {
+        language: 'sql',
+        file: 'function.sql',
+        text: `CREATE FUNCTION app.answer() RETURNS integer LANGUAGE plpgsql AS $$
+-- A line comment in the body.
+/* A block comment
+   in the body. */
+BEGIN RETURN 42; END;
+$$;
+`,
+        count: 3,
+    },
+    {
         language: 'bash',
         file: 'run.sh',
         text: String.raw`#!/usr/bin/env bash

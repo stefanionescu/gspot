@@ -3,10 +3,11 @@ import { visit } from 'unist-util-visit';
 import type { TextRange } from '#cli/types/system.ts';
 import { extractExtension } from '#cli/system/paths.ts';
 import { fromMarkdown } from 'mdast-util-from-markdown';
-import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { findDocstring } from '#cli/parsers/code/python.ts';
 import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
+import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
+import { parseSqlFile, listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { parseComponentSources } from '#cli/parsers/code/components.ts';
 import { parseSource, findGrammarByExtension } from '#cli/parsers/code/grammars.ts';
 import { getTomlRange, parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
@@ -175,6 +176,23 @@ async function listDocstrings(text: string, cache: ParseCache): Promise<TextRang
 }
 
 /**
+List the comments in the dollar-quoted body of each function and DO block of a SQL text. parseSqlComments reads such a
+body as one string, as it reads the dollar-quoted value of any other statement.
+*/
+async function listBodyComments(text: string, cache: ParseCache): Promise<TextRange[]> {
+    const { statements } = await parseSqlFile(text, cache.cache);
+    return statements.flatMap((statement) => {
+        const isBlock = statement.kind === 'CreateFunctionStmt' || statement.kind === 'DoStmt';
+        const body = isBlock ? findFunctionBody(text, statement) : undefined;
+        if (body === undefined) return [];
+        return parseSqlComments(body.text).map(({ start, end }) => ({
+            start: body.start + start,
+            end: body.start + end,
+        }));
+    });
+}
+
+/**
 Count the lines that hold more than a blank once the ranges are blanked out. The ranges overlap none of each other.
 */
 function countLinesOutside(text: string, ranges: readonly TextRange[]): number {
@@ -255,7 +273,7 @@ export async function countCodeLines(text: string, grammar: GrammarName | 'sql',
 
 /**
 Count the code lines of a file: the lines that hold more than a blank, a comment that parseComments lists for the file,
-or a Python docstring.
+a comment in the dollar-quoted body of a function or DO block of a SQL file, or a Python docstring.
 */
 export async function countFileCodeLines(
     file: { path: string; tags: readonly string[] },
@@ -265,5 +283,6 @@ export async function countFileCodeLines(
 ): Promise<number> {
     const comments = await parseComments(file.path, text, file.tags, cache);
     const docstrings = language === 'python' ? await listDocstrings(text, cache) : [];
-    return countLinesOutside(text, [...comments, ...docstrings]);
+    const bodyComments = language === 'sql' ? await listBodyComments(text, cache) : [];
+    return countLinesOutside(text, [...comments, ...docstrings, ...bodyComments]);
 }
