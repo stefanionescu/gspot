@@ -2,6 +2,7 @@ import { test, spyOn, expect } from 'bun:test';
 import type { LintCommand } from '#cli/types/repository.ts';
 import { readTestRepository } from '#tests/setup/cli/repository.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { ESLINT_CONFIG_RUNS, ESLINT_SCRIPT_RUNS } from '#tests/config/repository.ts';
 import { listLintCommands, listOtherFormatScripts } from '#cli/repository/setup/lint-commands.ts';
 
 async function listRows(root: string): Promise<LintCommand[]> {
@@ -28,6 +29,22 @@ test('lint commands: a script names its line, and a hook or CI step that runs th
         ['.github/workflows/check.yml', 8, 'ci', 'bun run lint', 'eslint'],
         ['.husky/pre-commit', 2, 'hook', 'npm run lint', 'eslint'],
     ]);
+});
+
+test('lint commands: a lefthook.jsonc and a .config/mise.toml that run ESLint count', async () => {
+    await using sandbox = await createGitSandbox(ESLINT_CONFIG_RUNS.files);
+    const rows = await listRows(sandbox.path);
+    expect(rows.map(({ file, line, source, tool }) => [file, line, source, tool])).toStrictEqual(
+        ESLINT_CONFIG_RUNS.rows,
+    );
+});
+
+test('lint commands: a Jenkinsfile step counts, and a command after a comment in a hook does not', async () => {
+    await using sandbox = await createGitSandbox(ESLINT_SCRIPT_RUNS.files);
+    const rows = await listRows(sandbox.path);
+    expect(rows.map(({ file, line, source, tool }) => [file, line, source, tool])).toStrictEqual(
+        ESLINT_SCRIPT_RUNS.rows,
+    );
 });
 
 test('lint commands: a lint-staged entry counts, and so does the hook line that starts lint-staged', async () => {

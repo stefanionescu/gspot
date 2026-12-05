@@ -180,6 +180,32 @@ trailing`,
     },
 ] as const;
 
+// lint commands
+export const ESLINT_CONFIG_RUNS = {
+    files: {
+        'lefthook.jsonc': `{
+    // ESLint runs before each commit.
+    "pre-commit": { "commands": { "lint": { "run": "eslint ." } } }
+}
+`,
+        '.config/mise.toml': '[tasks.lint]\nrun = "eslint ."\n',
+    },
+    rows: [
+        ['lefthook.jsonc', 3, 'hook', 'eslint'],
+        ['.config/mise.toml', 2, 'mise-task', 'eslint'],
+    ],
+};
+export const ESLINT_SCRIPT_RUNS = {
+    files: {
+        Jenkinsfile: `node {
+    sh 'npx eslint .'
+}
+`,
+        '.husky/pre-commit': 'npm test # eslint .\n',
+    },
+    rows: [['Jenkinsfile', 2, 'ci', 'eslint']],
+};
+
 // project scopes
 export const PROJECT_FILE_FOLDERS = [
     ['api/package.json', 'package.json', 'api'],

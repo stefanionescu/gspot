@@ -100,18 +100,6 @@ export const OSV_LICENSE_COMMAND = [
 export const OSV_LOCKFILE_FLAG = '--lockfile=:';
 export const OSV_PYTHON_ECOSYSTEM = 'PyPI';
 
-// mise config files
-export const MISE_FILES = [
-    '.mise.local.toml',
-    'mise.local.toml',
-    '.mise.toml',
-    'mise.toml',
-    'mise/config.toml',
-    '.mise/config.toml',
-    '.config/mise.toml',
-    '.config/mise/config.toml',
-] as const;
-
 // repository checks
 export const ABSOLUTE_LINK_HELP = 'Use a relative link target inside the repository.';
 export const OUTWARD_LINK_HELP = 'Replace the link with the file or folder it points to, or delete it.';

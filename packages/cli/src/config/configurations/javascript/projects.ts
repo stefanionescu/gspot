@@ -41,7 +41,6 @@ export const PACKAGE_RUNNERS: Readonly<Record<string, readonly string[]>> = {
     pnpm: ['exec', 'dlx'],
     yarn: ['exec', 'dlx'],
 };
-export const UNQUOTED_COMMENT = /('[^']*'|"(?:[^"\\]|\\.)*")|(?<![^\s;&|()])#.*/gu;
 
 // sources
 export const CODE_LANGUAGES = ['javascript', 'typescript'] as const;

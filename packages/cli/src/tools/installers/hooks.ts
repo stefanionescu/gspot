@@ -6,15 +6,16 @@ import { readHooks } from '#cli/repository/setup/read.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { writeHooksPath } from '#cli/repository/git/run.ts';
 import { VERSION_FLAG } from '#cli/config/tools/programs.ts';
+import { PRE_COMMIT_FILE } from '#cli/config/repository/setup.ts';
 import { LINE_BREAK, EXECUTABLE_BITS } from '#cli/config/system.ts';
 import { buildStartCommand } from '#cli/repository/projects/runner.ts';
 import type { Repository, RepositorySetup } from '#cli/types/repository.ts';
-import { COMMENT_LINE, PRE_COMMIT_FILE } from '#cli/config/repository/setup.ts';
 import type { Session, HookName, HookPlan, HookStatus, ScopeCheck } from '#cli/types/tools.ts';
 
 import {
     CHECK_HOOKS,
     HOOK_CHECKS,
+    COMMENT_LINE,
     HOOK_PROGRAM,
     UNSET_HOOKS_NOTE,
     HOOK_FOLDER_KINDS,

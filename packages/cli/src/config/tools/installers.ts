@@ -72,6 +72,7 @@ export const GRAMMAR_TOOL_NOUN = 'grammar';
 
 // hooks
 export const CHECK_HOOKS = ['pre-commit', 'pre-push', 'commit-msg'] as const;
+export const COMMENT_LINE = /^\s*#/u;
 export const HOOK_CHECKS = {
     'pre-commit': { arguments: 'check --staged --only commit', stages: ['commit'] },
     'pre-push': { arguments: 'check --hook pre-push -- "$@"', stages: ['push'] },

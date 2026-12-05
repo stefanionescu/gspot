@@ -11,7 +11,14 @@ import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { listProjectFolders } from '#cli/repository/detection/scopes.ts';
 import { escapeRegExp, buildPathMatcher } from '#cli/system/patterns.ts';
 import type { TrackedFile, ConflictingConfig } from '#cli/types/repository.ts';
-import { INI_EXTENSIONS, JSON_EXTENSION, TOML_EXTENSION, YAML_EXTENSIONS } from '#cli/config/repository/setup.ts';
+
+import {
+    INI_EXTENSIONS,
+    JSON_EXTENSION,
+    TOML_EXTENSION,
+    JSONC_EXTENSION,
+    YAML_EXTENSIONS,
+} from '#cli/config/repository/setup.ts';
 
 function listReplacementConflicts(root: string, paths: string[], replacement: ConflictingConfig): ConflictingConfig[] {
     return paths
@@ -63,7 +70,7 @@ function listConfigurationConflicts(
 }
 
 export function parseSharedFile(text: string, extension: string, path: string): unknown {
-    if (extension === JSON_EXTENSION) return parseJsonFile(path, text);
+    if (extension === JSON_EXTENSION || extension === JSONC_EXTENSION) return parseJsonFile(path, text);
     if (YAML_EXTENSIONS.includes(extension)) return parseYamlFile(path, text);
     if (extension === TOML_EXTENSION) return parseTomlFile(path, text);
     throw new Error(`${path}: gspot cannot read the settings format of this shared file.`);

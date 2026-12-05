@@ -11,6 +11,7 @@ import type { Scope, Settings } from '#cli/types/settings.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
 import { splitIdentity } from '#cli/parsers/projects/lockfiles.ts';
 import { listApplicableTables } from '#cli/settings/values/written.ts';
+import { listCommandWords } from '#cli/repository/setup/command-words.ts';
 import { JAVASCRIPT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
 import { MISE_TASK_FOLDERS, COMMAND_SEPARATORS } from '#cli/config/repository/setup.ts';
@@ -27,7 +28,6 @@ import {
     KNIP_CHECK,
     PACKAGE_RUNNERS,
     HIDDEN_FILE_GLOB,
-    UNQUOTED_COMMENT,
     KNIP_ESLINT_CONFIG,
     KNIP_IGNORED_DEPENDENCIES,
     KNIP_JAVASCRIPT_ENTRY_FILES,
@@ -90,7 +90,7 @@ function findRunPackage(words: string[], index: number): string | undefined {
 }
 
 function listRunPackages(text: string): string[] {
-    const words = text.replaceAll(UNQUOTED_COMMENT, '$1').split(COMMAND_SEPARATORS);
+    const words = listCommandWords(text);
     return words.flatMap((_word, index) => {
         const target = findRunPackage(words, index);
         return target === undefined ? [] : (splitIdentity(target)?.[0] ?? target);

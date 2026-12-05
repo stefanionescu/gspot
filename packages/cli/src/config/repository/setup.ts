@@ -1,9 +1,17 @@
 import { MISE_PROGRAM } from '#cli/config/system.ts';
 import { AGENTS_FILE } from '#cli/config/parsers/formats.ts';
+import { MISE_FILES } from '#cli/config/repository/files.ts';
 import { PACKAGE_MANAGERS } from '#cli/config/repository/projects.ts';
+
+// command words
+export const BIN_FOLDER_PREFIX = /^.*node_modules\/\.bin\//u;
+export const COMMAND_SEPARATORS = /[\s;&|()]+/u;
+export const QUOTE_MARK = /["'`,]/gu;
+export const UNQUOTED_COMMENT = /('[^']*'|"(?:[^"\\]|\\.)*")|(?<![^\s;&|()])#.*/gu;
 
 // config conflicts
 export const INI_EXTENSIONS: ReadonlySet<string> = new Set(['.ini', '.cfg']);
+export const JSONC_EXTENSION = '.jsonc';
 export const JSON_EXTENSION = '.json';
 export const TOML_EXTENSION = '.toml';
 export const YAML_EXTENSIONS: readonly string[] = ['.yml', '.yaml'];
@@ -45,7 +53,6 @@ export const SAMPLE_HOOK_SUFFIX = '.sample';
 export const SIMPLE_GIT_HOOKS_KEY = 'simple-git-hooks';
 
 // lint commands
-export const BIN_FOLDER_PREFIX = /^.*node_modules\/\.bin\//u;
 export const HOOK_FOLDER_PATH = new RegExp(
     `^(?:${FOREIGN_HOOK_FOLDERS.map((folder) => folder.replaceAll('.', '[.]')).join('|')})/`,
     'u',
@@ -64,16 +71,23 @@ export const MISE_TASK_FOLDER = new RegExp(
 export const COMMAND_FILES = [
     { path: /(?:^|\/)package\.json$/u, source: 'script' },
     { path: MISE_TASK_FOLDER, source: 'mise-task' },
-    { path: /^\.?mise\.toml$/u, source: 'mise-task' },
+    {
+        path: new RegExp(`^(?:${MISE_FILES.map((file) => file.replaceAll('.', '[.]')).join('|')})$`, 'u'),
+        source: 'mise-task',
+    },
     { path: /(?:^|\/)(?:\.lintstagedrc(?:\..+)?|lint-staged\.config\..+)$/u, source: 'lint-staged' },
     { path: /^\.pre-commit-config\.yaml$/u, source: 'pre-commit' },
     { path: HOOK_FOLDER_PATH, source: 'hook' },
-    { path: /^(?:\.config\/|\.)?lefthook(?:-local)?\.(?:yml|yaml|toml|json)$/u, source: 'hook' },
-    { path: /^(?:\.gitlab-ci\.yml|\.gitlab\/ci\/.+\.ya?ml|\.github\/workflows\/.+\.ya?ml)$/u, source: 'ci' },
+    {
+        path: new RegExp(
+            `^(?:${LEFTHOOK_PREFIXES.map((prefix) => prefix.replaceAll('.', '[.]')).join('|')})` +
+                `(?:${LEFTHOOK_NAMES.join('|')})[.](?:${LEFTHOOK_EXTENSIONS.join('|')})$`,
+            'u',
+        ),
+        source: 'hook',
+    },
 ] as const;
 export const COMMAND_KEYS: ReadonlySet<string> = new Set(['run', 'script', 'before_script', 'after_script']);
-export const COMMAND_SEPARATORS = /[\s;&|()]+/u;
-export const COMMENT_LINE = /^\s*#/u;
 export const FORMAT_SCRIPT = /^(?:format|fmt)(?::.*)?$/u;
 export const HOOK_ID_SEPARATOR = /-/gu;
 export const LINT_COMMAND_FIXES = {
@@ -136,7 +150,6 @@ export const OVERLAPPING_TOOLS = [
 ] as const;
 export const PRE_COMMIT_TOOL = 'pre-commit';
 export const PYGREP_LANGUAGE = 'pygrep';
-export const QUOTE_MARK = /["'`,]/gu;
 export const RUNNER_NAMES: readonly string[] = [...PACKAGE_MANAGERS, MISE_PROGRAM];
 export const RUN_WORD = 'run';
 export const TASK_AFTER_RUN = 2;

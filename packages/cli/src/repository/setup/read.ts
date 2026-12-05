@@ -156,9 +156,19 @@ export async function readHooks(repository: Pick<Repository, 'root'>): Promise<R
     return { hooksPath, hooks };
 }
 
+export function isCiFile(path: string): boolean {
+    return (
+        FOREIGN_CI_FILES.has(path) ||
+        path === GITLAB_CI_FILE ||
+        ((path.startsWith(GITHUB_WORKFLOWS_FOLDER) || path.startsWith(GITLAB_CI_FOLDER)) &&
+            YAML_EXTENSIONS.some((extension) => path.endsWith(extension)))
+    );
+}
+
 export async function detectCiProvider(root: string, paths: string[]): Promise<CiProvider | null> {
-    if (paths.includes(GITLAB_CI_FILE)) return 'gitlab';
-    if (paths.some((path) => path.startsWith(GITHUB_WORKFLOWS_FOLDER))) return 'github';
+    const ciFiles = paths.filter((path) => isCiFile(path));
+    if (ciFiles.includes(GITLAB_CI_FILE)) return 'gitlab';
+    if (ciFiles.some((path) => path.startsWith(GITHUB_WORKFLOWS_FOLDER))) return 'github';
     const remote = (await readGitSetting(root, ORIGIN_URL_SETTING)) ?? '';
     const host = remote.replace(REMOTE_URL_SCHEME, '').replace(REMOTE_URL_USER, '');
     return (
@@ -191,15 +201,7 @@ export async function readRepositorySetup(
             .values()
             .toArray(),
         hooks,
-        ci: [...paths]
-            .filter(
-                (path) =>
-                    FOREIGN_CI_FILES.has(path) ||
-                    path === GITLAB_CI_FILE ||
-                    ((path.startsWith(GITHUB_WORKFLOWS_FOLDER) || path.startsWith(GITLAB_CI_FOLDER)) &&
-                        YAML_EXTENSIONS.some((extension) => path.endsWith(extension))),
-            )
-            .toSorted((a, b) => compareText(a, b)),
+        ci: [...paths].filter((path) => isCiFile(path)).toSorted((a, b) => compareText(a, b)),
         agentFiles: AGENT_FILES.filter((name) => paths.has(name)),
         ruleFolders: RULE_FOLDERS.filter(
             (name) =>

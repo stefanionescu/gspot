@@ -260,3 +260,15 @@ export const GIT_MODES = [
     ...(Object.keys(GIT_FILE_MODES) as Array<keyof typeof GIT_FILE_MODES>),
     GITLINK_MODE,
 ] as const;
+
+// mise config files
+export const MISE_FILES = [
+    '.mise.local.toml',
+    'mise.local.toml',
+    '.mise.toml',
+    'mise.toml',
+    'mise/config.toml',
+    '.mise/config.toml',
+    '.config/mise.toml',
+    '.config/mise/config.toml',
+] as const;

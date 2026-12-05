@@ -1,11 +1,13 @@
 import { posix } from 'node:path';
 import { isTable } from '#cli/system/tables.ts';
 import { findText } from '#cli/system/files/reads.ts';
+import { isCiFile } from '#cli/repository/setup/read.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { LINE_BREAK, MISE_PROGRAM } from '#cli/config/system.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
+import { listCommandWords } from '#cli/repository/setup/command-words.ts';
 import { parseYamlFile, parseYamlDocuments } from '#cli/parsers/formats/yaml.ts';
 import { hasToolSection, parseSharedFile } from '#cli/repository/setup/conflicts.ts';
 import { preCommitConfigSchema, lintCommandPackageSchema } from '#cli/schemas/repository.ts';
@@ -19,9 +21,7 @@ import type {
 } from '#cli/types/repository.ts';
 import {
     RUN_WORD,
-    QUOTE_MARK,
     COMMAND_KEYS,
-    COMMENT_LINE,
     RUNNER_NAMES,
     COMMAND_FILES,
     FORMAT_SCRIPT,
@@ -33,10 +33,8 @@ import {
     YAML_EXTENSIONS,
     HOOK_FOLDER_PATH,
     MISE_TASK_FOLDER,
-    BIN_FOLDER_PREFIX,
     HOOK_ID_SEPARATOR,
     OVERLAPPING_TOOLS,
-    COMMAND_SEPARATORS,
     LINT_COMMAND_FIXES,
     TASK_NAME_SEPARATOR,
     SIMPLE_GIT_HOOKS_KEY,
@@ -44,10 +42,7 @@ import {
 } from '#cli/config/repository/setup.ts';
 
 function findCalledTool(command: string, search: CommandSearch, seen = new Set<string>()): string | undefined {
-    const words = command
-        .split(COMMAND_SEPARATORS)
-        .filter((word) => word !== '')
-        .map((word) => word.replace(BIN_FOLDER_PREFIX, ''));
+    const words = listCommandWords(command);
     const direct = words.find((word) => search.tools.has(word));
     if (direct !== undefined) return direct;
     const called = words.flatMap((word, index) => {
@@ -118,10 +113,15 @@ function parsePreCommitRows(place: LintCommandPlace, search: CommandSearch): Lin
 }
 
 function parseLineRows(place: LintCommandPlace, search: CommandSearch): LintCommand[] {
-    return place.text
-        .split(LINE_BREAK)
-        .filter((line) => !COMMENT_LINE.test(line))
-        .flatMap((line) => buildRow(place, line, search, line.replaceAll(QUOTE_MARK, ' ')));
+    return place.text.split(LINE_BREAK).flatMap((line) => buildRow(place, line, search));
+}
+
+/**
+Tell whether a hook or CI file holds shell lines instead of a document. A hook folder holds scripts, and a CI file
+without an extension, such as a Jenkinsfile, holds steps that gspot reads line by line.
+*/
+function isScriptFile(file: string): boolean {
+    return HOOK_FOLDER_PATH.test(file) || posix.extname(file) === '';
 }
 
 function listMiseRunCommands(place: LintCommandPlace): Array<[name: string, commands: string[]]> {
@@ -145,13 +145,7 @@ function readMiseTasks(places: LintCommandPlace[]): Map<string, string> {
                 if (!MISE_TASK_FOLDER.test(place.file))
                     return listMiseRunCommands(place).map(([name, commands]) => [name, commands.join('\n')]);
                 const { dir, name } = posix.parse(place.file.replace(MISE_TASK_FOLDER, ''));
-                const lines = place.text.split(LINE_BREAK).filter((line) => !COMMENT_LINE.test(line));
-                return [
-                    [
-                        posix.join(dir, name).replaceAll('/', () => TASK_NAME_SEPARATOR),
-                        lines.join('\n').replaceAll(QUOTE_MARK, ' '),
-                    ],
-                ];
+                return [[posix.join(dir, name).replaceAll('/', () => TASK_NAME_SEPARATOR), place.text]];
             }),
     );
 }
@@ -209,7 +203,7 @@ function readOverlappingToolRows({ root, files, tools }: LintCommandSearch): Lin
 function readPlaces({ root, files }: Pick<LintCommandSearch, 'root' | 'files'>): LintCommandPlace[] {
     const paths = files.filter((file) => file.kind === 'source' && !isGspotPath(file.path));
     return paths.flatMap(({ path: file }) => {
-        const source = COMMAND_FILES.find(({ path }) => path.test(file))?.source;
+        const source = isCiFile(file) ? ('ci' as const) : COMMAND_FILES.find(({ path }) => path.test(file))?.source;
         const text = source === undefined ? undefined : findText(root, file);
         return source === undefined || text === undefined ? [] : [{ file, text, source }];
     });
@@ -261,7 +255,9 @@ user, so the init plan names them instead.
 */
 export function listUnparsedCiFiles(input: Pick<LintCommandSearch, 'root' | 'files'>): string[] {
     return readPlaces(input)
-        .filter((place) => place.source === 'ci' && parseCommandDocuments(place) === undefined)
+        .filter(
+            (place) => place.source === 'ci' && !isScriptFile(place.file) && parseCommandDocuments(place) === undefined,
+        )
         .map(({ file }) => file);
 }
 
@@ -311,7 +307,7 @@ export function listLintCommands(input: LintCommandSearch): LintCommand[] {
         ...places
             .filter(({ source }) => source === 'hook' || source === 'ci')
             .flatMap((place) =>
-                HOOK_FOLDER_PATH.test(place.file) ? parseLineRows(place, wide) : parseDocumentRows(place, wide),
+                isScriptFile(place.file) ? parseLineRows(place, wide) : parseDocumentRows(place, wide),
             ),
         ...places.filter(({ source }) => source === 'mise-task').flatMap((place) => parseMiseTaskRows(place, wide)),
         ...readDependencyRows(input),
