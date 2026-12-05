@@ -255,6 +255,9 @@ const sample = "<!-- marker: String text. -->";
     { path: 'Empty.svelte', source: EMPTY_COMMENT_COMPONENT, lines: [3, 6, 8] },
     { path: 'Empty.astro', source: EMPTY_COMMENT_COMPONENT, lines: [3, 6, 8] },
 ] as const;
+export const MDX_EXPORT_COMMENT = `export const items = [
+  {/* placeholder */},
+]`;
 export const OVERLAPPING_COMMENTS = [
     {
         label: 'an HTML comment inside an Astro expression comment',

@@ -4,6 +4,7 @@ import { parseComments, stripCommentEnd } from '#cli/parsers/code/comments.ts';
 import {
     COMMENT_BOUNDARIES,
     COMPONENT_COMMENTS,
+    MDX_EXPORT_COMMENT,
     OVERLAPPING_COMMENTS,
     QUOTED_EMPTY_COMMENTS,
 } from '#tests/config/parsers/comments.ts';
@@ -49,3 +50,10 @@ test('MDX recognizes expression and HTML comments without reading comments from 
         { line: 10, text: '<!-- vale off -->' },
     ]);
 });
+
+test.each(['\n', '\r\n'])(
+    'a brace comment on a later line of an MDX export is not a comment: %j line endings',
+    async (newline: string) => {
+        expect(await parseComments('page.mdx', MDX_EXPORT_COMMENT.split('\n').join(newline), [])).toStrictEqual([]);
+    },
+);

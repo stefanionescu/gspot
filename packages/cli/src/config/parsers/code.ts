@@ -74,7 +74,7 @@ export const HTML_COMMENT_END = /--!?>\s*$/u;
 export const HTML_EMPTY_COMMENT = /<!---?>/gu;
 // An empty comment is a comment only in markup text, not inside a comment, an attribute value, or raw text.
 export const MARKUP_TEXT_NODES: ReadonlySet<string> = new Set(['document', 'element', 'text']);
-export const MDX_ESM = /^(?:import|export) [\s\S]*?(?=\n[ \t]*\n|$)/gmu;
+export const MDX_ESM = /^(?:import|export) [\s\S]*?(?=\r?\n[ \t]*\r?\n|(?![\s\S]))/gmu;
 // The html and css grammars read a comment marker inside an attribute value or a string as the start of a comment.
 export const QUOTED_VALUE_NODES: ReadonlySet<string> = new Set(['quoted_attribute_value', 'string_value']);
 // The css grammar misses an SCSS // comment after a variable, a @use, or a @mixin. A // that starts a style line therefore

@@ -15,7 +15,7 @@ async function checkPythonFunctionSize(session: Session, planned: PlannedCheck):
     });
     const findings = await Promise.all(
         functions.map(async ({ node, name, path }) => {
-            const count = await countCodeLines(node.text, 'python', session);
+            const count = await countCodeLines(node, 'python', session);
             return count <= limit
                 ? []
                 : [

@@ -1,5 +1,6 @@
 import { CST, Lexer } from 'yaml';
 import { visit } from 'unist-util-visit';
+import type { Node } from 'web-tree-sitter';
 import type { TextRange } from '#cli/types/system.ts';
 import { extractExtension } from '#cli/system/paths.ts';
 import { fromMarkdown } from 'mdast-util-from-markdown';
@@ -167,14 +168,12 @@ async function parseMdxComments(text: string, cache?: ParseCache): Promise<Sourc
 }
 
 /**
-List the docstrings of the module, the classes, and the functions of a Python text.
+List the docstrings of a Python module, class, or function, and of the classes and the functions in it.
 */
-async function listDocstrings(text: string, cache: ParseCache): Promise<TextRange[]> {
-    using tree = await parseSource('python', text, cache);
-    return [tree.rootNode, ...tree.rootNode.descendantsOfType([...PYTHON_DEFINITION_NODES])]
-        .map((node) => findDocstring(node)?.node)
-        .filter((node) => node !== undefined)
-        .map((node) => ({ start: node.startIndex, end: node.endIndex }));
+function listDocstrings(owner: Node): Node[] {
+    // descendantsOfType also lists the node it starts from, so the search starts at the children of the owner.
+    const definitions = owner.namedChildren.flatMap((child) => child.descendantsOfType([...PYTHON_DEFINITION_NODES]));
+    return [owner, ...definitions].map((node) => findDocstring(node)?.node).filter((node) => node !== undefined);
 }
 
 /**
@@ -204,6 +203,21 @@ function countLinesOutside(text: string, ranges: readonly TextRange[]): number {
     return replaceRanges(text, blankText(text), sorted)
         .split('\n')
         .filter((line) => line.trim() !== '').length;
+}
+
+function listCommentNodes(root: Node): Node[] {
+    return root
+        .descendantsOfType([...COMMENT_NODES])
+        .filter((node) => !QUOTED_VALUE_NODES.has(node.parent?.type ?? ''));
+}
+
+function countNodeCodeLines(node: Node, grammar: GrammarName | 'sql'): number {
+    const skipped = [...listCommentNodes(node), ...(grammar === 'python' ? listDocstrings(node) : [])];
+    const offset = node.startIndex;
+    return countLinesOutside(
+        node.text,
+        skipped.map(({ startIndex, endIndex }) => ({ start: startIndex - offset, end: endIndex - offset })),
+    );
 }
 
 const COMMENT_PARSERS = new Map<string, CommentParser>([
@@ -238,10 +252,9 @@ export async function parseGrammarComments(
     { source = text, cache }: { source?: string; cache?: ParseCache | undefined } = {},
 ): Promise<SourceComment[]> {
     using tree = await parseSource(grammar, source, cache);
-    const comments = tree.rootNode
-        .descendantsOfType([...COMMENT_NODES])
-        .filter((node) => !QUOTED_VALUE_NODES.has(node.parent?.type ?? ''))
-        .map((node) => buildComment(text, node.startIndex, node.endIndex, node.startPosition.row + 1));
+    const comments = listCommentNodes(tree.rootNode).map((node) =>
+        buildComment(text, node.startIndex, node.endIndex, node.startPosition.row + 1),
+    );
     if (grammar !== 'html') return comments;
     const empty = listMatchedComments(text, source, HTML_EMPTY_COMMENT).filter(({ start }) =>
         MARKUP_TEXT_NODES.has(tree.rootNode.descendantForIndex(start)?.type ?? ''),
@@ -265,12 +278,17 @@ export async function parseComments(
 
 /**
 Count the code lines of a piece of one language, such as a function body: the lines that hold more than a blank, a
-comment, or a Python docstring.
+comment, or a Python docstring. A piece that a parsed tree holds is counted from its node, without parsing its text again.
 */
-export async function countCodeLines(text: string, grammar: GrammarName | 'sql', cache: ParseCache): Promise<number> {
-    const comments = grammar === 'sql' ? parseSqlComments(text) : await parseGrammarComments(grammar, text, { cache });
-    const docstrings = grammar === 'python' ? await listDocstrings(text, cache) : [];
-    return countLinesOutside(text, [...comments, ...docstrings]);
+export async function countCodeLines(
+    piece: string | Node,
+    grammar: GrammarName | 'sql',
+    cache: ParseCache,
+): Promise<number> {
+    if (typeof piece !== 'string') return countNodeCodeLines(piece, grammar);
+    if (grammar === 'sql') return countLinesOutside(piece, parseSqlComments(piece));
+    using tree = await parseSource(grammar, piece, cache);
+    return countNodeCodeLines(tree.rootNode, grammar);
 }
 
 /**
@@ -285,7 +303,9 @@ export async function countFileCodeLines(
     cache: ParseCache,
 ): Promise<number> {
     const comments = await parseComments(file.path, text, file.tags, cache);
-    const docstrings = language === 'python' ? await listDocstrings(text, cache) : [];
+    using tree = language === 'python' ? await parseSource('python', text, cache) : undefined;
+    const docstrings = tree === undefined ? [] : listDocstrings(tree.rootNode);
     const bodyComments = language === 'sql' ? await listBodyComments(text, cache) : [];
-    return countLinesOutside(text, [...comments, ...docstrings, ...bodyComments]);
+    const ranges = docstrings.map((node) => ({ start: node.startIndex, end: node.endIndex }));
+    return countLinesOutside(text, [...comments, ...ranges, ...bodyComments]);
 }
