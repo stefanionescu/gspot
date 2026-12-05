@@ -73,4 +73,10 @@ path = "app"
         setting: 'structure.min_duplicate_lines',
         start: 'gspot.toml:5: scope.0.tools.eslint.rules.gspot/no-identical-functions:',
     },
+    {
+        tables: '[tools.eslint.rules]\n"gspot/no-trivial-files" = [{ max = 4 }]\n',
+        rule: 'gspot/no-trivial-files',
+        setting: 'structure.reexports and limits.max_index_exports',
+        start: 'gspot.toml:3: tools.eslint.rules.gspot/no-trivial-files:',
+    },
 ] as const;

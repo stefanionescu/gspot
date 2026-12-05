@@ -1,41 +1,35 @@
-import { LIMIT_SETTING_RULES } from '#cli/manifests/limits.ts';
-import { SETTING_RULES } from '#cli/config/settings/validation.ts';
+import { RULE_TABLES } from '#cli/config/settings/tables.ts';
+import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { listSettingsTables } from '#cli/settings/values/written.ts';
+import { listRuleSettings, formatRuleSettingRefusal } from '#cli/settings/rules.ts';
 import type { Settings, SettingsError, WrittenScopeTable } from '#cli/types/settings.ts';
 
 function listRuleTables({ table, path }: WrittenScopeTable) {
     const eslint = table.tools?.eslint;
-    const overrides = eslint !== undefined && 'override' in eslint ? eslint.override : undefined;
+    const overrides = eslint !== undefined && 'override' in eslint ? eslint.override : [];
     return [
-        { tool: 'eslint', rules: eslint?.rules, path: [...path, 'tools', 'eslint', 'rules'] },
-        {
-            tool: 'markdownlint',
-            rules: table.tools?.markdownlint?.rules,
-            path: [...path, 'tools', 'markdownlint', 'rules'],
-        },
-        ...(overrides ?? []).map((override, index) => ({
-            tool: 'eslint',
+        ...Object.entries(RULE_TABLES).map(([tool, { check }]) => ({
+            check,
+            rules: findValueAt(table.tools, [tool, 'rules']),
+            path: [...path, 'tools', tool, 'rules'],
+        })),
+        ...overrides.map((override, index) => ({
+            check: RULE_TABLES.eslint.check,
             rules: override.rules,
             path: [...path, 'tools', 'eslint', 'override', index, 'rules'],
         })),
     ];
 }
 
-export function findRuleSetting(tool: string, rule: string): string | undefined {
-    const owned = { ...LIMIT_SETTING_RULES[tool], ...SETTING_RULES[tool] };
-    return Object.hasOwn(owned, rule) ? owned[rule] : undefined;
-}
-
 export function validateSettingRules(settings: Settings): SettingsError[] {
     return listSettingsTables(settings)
         .flatMap((written) => listRuleTables(written))
-        .flatMap(({ tool, rules, path }) => {
-            if (rules === undefined) return [];
+        .flatMap(({ check, rules, path }) => {
+            if (!isTable(rules)) return [];
             return Object.keys(rules).flatMap((rule) => {
-                const setting = findRuleSetting(tool, rule);
-                if (setting === undefined) return [];
-                const message = `gspot writes the options of ${rule} from ${setting}. Change that setting instead: gspot set ${setting} <value>, with --reason when you raise it.`;
-                return [{ path: [...path, rule], message }];
+                const owners = listRuleSettings(check, rule);
+                if (owners.length === 0) return [];
+                return [{ path: [...path, rule], message: formatRuleSettingRefusal(rule, owners) }];
             });
         });
 }

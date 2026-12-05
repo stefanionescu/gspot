@@ -85,7 +85,7 @@ test.each(['ordinary', 'constructor'])(
 test('tools.commitlint.rules refuses type-enum and names commits.types', () => {
     const text = 'configurations = ["commits"]\n[tools.commitlint.rules]\ntype-enum = ["always", ["feat"]]\n';
     expect(validateSettingsText(text)).toStrictEqual([
-        'gspot.toml:3: tools.commitlint.rules.type-enum: Set commits.types instead.',
+        'gspot.toml:3: tools.commitlint.rules.type-enum: gspot writes the options of type-enum from commits.types. Change that setting instead: gspot set commits.types <value>, with --reason when you raise it.',
     ]);
 });
 

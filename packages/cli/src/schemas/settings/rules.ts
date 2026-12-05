@@ -4,9 +4,11 @@ import { readConfigurations } from '#cli/manifests/read.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
 import { isTable, getRequired } from '#cli/system/tables.ts';
 import { nonemptyStringSchema } from '#cli/schemas/manifests/fields.ts';
+import { listRuleSettings, formatRuleSettingRefusal } from '#cli/settings/rules.ts';
 import { allowReasonedValue, relativePathSchema, nonemptyStringsSchema } from '#cli/schemas/settings/fields.ts';
 
 import {
+    RULE_TABLES,
     RULE_CONDITIONS,
     NPM_PACKAGE_NAME,
     ESLINT_SEVERITIES,
@@ -15,14 +17,13 @@ import {
     ESLINT_PLUGIN_MODULE,
     PLUGIN_SOURCE_REFUSAL,
     MATCHING_PROPERTY_NAME,
-    COMMITLINT_ENUM_SETTINGS,
 } from '#cli/config/settings/tables.ts';
 
 const commitlintValuesSchema = z.record(
     z.string().superRefine((name, context) => {
-        const setting = COMMITLINT_ENUM_SETTINGS.get(name);
-        if (setting !== undefined) {
-            context.addIssue({ code: 'custom', message: `Set ${setting} instead.` });
+        const owners = listRuleSettings(RULE_TABLES.commitlint.check, name);
+        if (owners.length > 0) {
+            context.addIssue({ code: 'custom', message: formatRuleSettingRefusal(name, owners) });
             return;
         }
         const { commitlint } = getRequired(readConfigurations(), 'commits', 'configuration');
@@ -63,7 +64,7 @@ export function buildRuleTableSchema<Schema extends z.ZodType>(
     }, schema);
 }
 
-const commitlintRulesSchema = buildRuleTableSchema(commitlintValuesSchema, 'commits/commitlint');
+const commitlintRulesSchema = buildRuleTableSchema(commitlintValuesSchema, RULE_TABLES.commitlint.check);
 
 export const commitsSchema = z
     .strictObject({
@@ -108,7 +109,10 @@ const firstEslintOptionSchema = z.union([
 
 const eslintOptionsSchema = z.union([z.never().array().max(0), z.tuple([firstEslintOptionSchema]).rest(z.json())]);
 
-export const eslintRulesSchema = buildRuleTableSchema(z.record(z.string(), eslintOptionsSchema), 'javascript/eslint');
+export const eslintRulesSchema = buildRuleTableSchema(
+    z.record(z.string(), eslintOptionsSchema),
+    RULE_TABLES.eslint.check,
+);
 
 const pluginSourceSchema = z
     .strictObject({
@@ -173,7 +177,7 @@ name with no prefix matches no property that the rule reports, and the fixer the
 */
 export const stylelintRulesSchema = buildRuleTableSchema(
     z.record(nonemptyStringSchema, z.union([stylelintValueSchema, stylelintTupleSchema])),
-    'css/stylelint',
+    RULE_TABLES.stylelint.check,
 ).superRefine((rules, context) => {
     const value = rules[VENDOR_PREFIX_RULE];
     const options = Array.isArray(value) ? value[1] : undefined;

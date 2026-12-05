@@ -21,7 +21,11 @@ export const FIRST_READ: readonly string[] = ['WORKING.md', 'WRITING.md'];
 
 // setting rules
 export const SETTING_RULES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-    eslint: {
+    'commits/commitlint': {
+        'type-enum': 'commits.types',
+        'scope-enum': 'commits.scopes',
+    },
+    'javascript/eslint': {
         'gspot/no-identical-functions': 'structure.min_duplicate_lines',
         'no-restricted-imports': 'javascript.banned_imports',
         'gspot/import-boundaries': 'javascript.import_boundaries',

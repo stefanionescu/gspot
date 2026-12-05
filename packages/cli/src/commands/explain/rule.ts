@@ -1,12 +1,12 @@
+import type { Check } from '#cli/types/manifests.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
+import { RULE_TABLES } from '#cli/config/settings/tables.ts';
 import { WEAKENINGS_CHECK } from '#cli/config/settings/file.ts';
 import { LINT_RULE_LABELS } from '#cli/config/commands/lookup.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
-import { findRuleSetting } from '#cli/settings/validation/rules.ts';
-import type { Check, Configuration } from '#cli/types/manifests.ts';
 import type { Session, RuleExplanation } from '#cli/types/tools.ts';
-import { SETTINGS_BY_CONFIGURATION } from '#cli/settings/available.ts';
 import type { Explanation, LintRuleExplanation } from '#cli/types/commands.ts';
+import { listRuleSettings, formatRuleSettingCommands } from '#cli/settings/rules.ts';
 import { findRuleCheck, readListedRuleExplanation } from '#cli/configurations/lint-rules.ts';
 
 import {
@@ -16,19 +16,15 @@ import {
     buildUnknownRuleError,
 } from '#cli/engine/outputs/rules.ts';
 
-function formatRuleOptions(
-    { check, configuration }: { check: Check; configuration: Configuration | undefined },
-    tool: string | undefined,
-    identifier: string,
-): string | undefined {
-    if (tool === undefined || configuration === undefined) return undefined;
+function formatRuleOptions(check: Check, identifier: string): string | undefined {
     if (!hasRuleExplanations(check, selectCheckCode(check), identifier)) return undefined;
-    const owner = findRuleSetting(tool, identifier);
-    if (owner !== undefined) return `gspot set ${owner} <value>`;
+    const owners = listRuleSettings(check.id, identifier);
+    if (owners.length > 0) return formatRuleSettingCommands(owners);
+    const ruleTable = Object.entries(RULE_TABLES).find(([, table]) => table.check === check.id);
+    if (ruleTable === undefined) return undefined;
+    const [tool, { placeholder }] = ruleTable;
     const key = `tools.${tool}.rules`;
-    const setting = SETTINGS_BY_CONFIGURATION.get(configuration.name)?.find(({ name }) => name === key);
-    if (setting?.type !== 'table') return undefined;
-    const ruleExample = quoteArgument(`{ ${JSON.stringify(identifier)} = [<options>] }`);
+    const ruleExample = quoteArgument(`{ ${JSON.stringify(identifier)} = ${placeholder} }`);
     return `gspot set ${quoteArgument(key)} ${ruleExample}`;
 }
 
@@ -101,7 +97,7 @@ export async function explainLintRule(
                     ? null
                     : `gspot ignore ${quoteArgument(found.check.id)} --rule ${quoteArgument(identifier)} --paths "<path>" --reason "<why>"`,
         },
-        changeOptions: formatRuleOptions(found, tool, identifier) ?? null,
+        changeOptions: formatRuleOptions(found.check, identifier) ?? null,
     };
     return {
         kind: 'lint-rule',

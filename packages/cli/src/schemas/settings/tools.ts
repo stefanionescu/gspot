@@ -11,6 +11,7 @@ import {
     stylelintPluginsSchema,
 } from '#cli/schemas/settings/rules.ts';
 import {
+    RULE_TABLES,
     RUFF_SELECTOR,
     TRIVY_SEVERITIES,
     KNIP_PACKAGE_NAME,
@@ -128,7 +129,7 @@ const markdownlintRulesSchema = buildRuleTableSchema(
         z.string().regex(MARKDOWNLINT_RULE_ID, { error: MARKDOWNLINT_RULE_ID_REFUSAL }),
         markdownlintOptionsSchema,
     ),
-    'markdown/markdownlint',
+    RULE_TABLES.markdownlint.check,
 );
 
 const markdownlintSchema = z.strictObject({

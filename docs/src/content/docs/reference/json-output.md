@@ -266,7 +266,7 @@ its name after its check, such as `gspot explain javascript/eslint no-console --
 | `example`       | Can be `null`.                                                                                                                                                             |
 | `explanation`   | With `--verbose`, the full explanation, and otherwise `null`.                                                                                                              |
 | `turnOff`       | The `gspot ignore` commands for the rule: `everywhere`, and for some `paths`. `paths` is `null` for `gspot/weakenings`, because each of its findings sits on `gspot.toml`. |
-| `changeOptions` | The `gspot set` command that changes the options of the rule, or `null`.                                                                                                   |
+| `changeOptions` | The `gspot set` command that changes the options of the rule, or `null`. When two settings write the options, the field names both commands.                               |
 
 ### `configuration`
 

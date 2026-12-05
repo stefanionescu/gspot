@@ -10,10 +10,6 @@ export const REEXPORT_MODES = ['none', 'index-only'] as const;
 export const SPELLING_LOCALES = ['en', 'en-us', 'en-gb', 'en-au', 'en-ca'] as const;
 
 // lint rule records
-export const COMMITLINT_ENUM_SETTINGS = new Map([
-    ['type-enum', 'commits.types'],
-    ['scope-enum', 'commits.scopes'],
-]);
 export const ESLINT_PLUGIN_MODULE = /\.m?js$/u;
 export const ESLINT_PLUGIN_NAME = /^@?[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u;
 export const ESLINT_SEVERITIES = ['off', 'warn', 'error'] as const;
@@ -21,6 +17,12 @@ export const MATCHING_PROPERTY_NAME = /^[-/]/u;
 export const NPM_PACKAGE_NAME = /^(?:@[a-z0-9~-][a-z0-9._~-]*\/)?[a-z0-9~-][a-z0-9._~-]*$/u;
 export const PLUGIN_SOURCE_REFUSAL = 'Name a tracked module with path, or an npm package with package and version.';
 export const RULE_CONDITIONS = ['always', 'never'] as const;
+export const RULE_TABLES = {
+    commitlint: { check: 'commits/commitlint', placeholder: '[<options>]' },
+    eslint: { check: 'javascript/eslint', placeholder: '[<options>]' },
+    markdownlint: { check: 'markdown/markdownlint', placeholder: '{ <options> }' },
+    stylelint: { check: 'css/stylelint', placeholder: '[<options>]' },
+} as const;
 export const VENDOR_PREFIX_RULE = 'property-no-vendor-prefix';
 
 // naming tables

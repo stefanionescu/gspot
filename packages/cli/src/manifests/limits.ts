@@ -1,4 +1,3 @@
-import { findToolName } from '#cli/manifests/tools.ts';
 import type { LimitCheck } from '#cli/types/manifests.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 
@@ -27,10 +26,9 @@ export const LIMIT_RULES_BY_CHECK = new Map(
 export const LIMIT_SETTING_RULES: Readonly<Record<string, Readonly<Record<string, string>>>> = Object.fromEntries(
     checks.flatMap((check) => {
         if (check.limits === undefined || Array.isArray(check.limits)) return [];
-        const tool = findToolName(check);
-        if (tool === undefined) return [];
-        return [
-            [tool, Object.fromEntries(Object.entries(check.limits).map(([rule, limit]) => [rule, `limits.${limit}`]))],
-        ];
+        const settings = Object.fromEntries(
+            Object.entries(check.limits).map(([rule, limit]) => [rule, `limits.${limit}`]),
+        );
+        return [[check.id, settings]];
     }),
 );

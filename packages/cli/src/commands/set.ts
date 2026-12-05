@@ -1,13 +1,13 @@
-import { isTable } from '#cli/system/tables.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import type { Check } from '#cli/types/manifests.ts';
-import { findToolName } from '#cli/manifests/tools.ts';
 import { setSetting } from '#cli/settings/toml/edit.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { findNamingParent } from '#cli/settings/lookup.ts';
 import { parseSettingValue } from '#cli/settings/parse.ts';
 import { isSettingUnread } from '#cli/engine/plan/skips.ts';
+import { RULE_TABLES } from '#cli/config/settings/tables.ts';
 import { readShippedChecks } from '#cli/manifests/checks.ts';
+import { isTable, getRequired } from '#cli/system/tables.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
 import { joinSettingPaths } from '#cli/settings/values/paths.ts';
 import { isSettingEmpty } from '#cli/settings/values/written.ts';
@@ -17,13 +17,8 @@ import { readListedRuleExplanation } from '#cli/configurations/lint-rules.ts';
 import type { Setting, TomlTable, InheritedSetting, ParsedSettingValue } from '#cli/types/settings.ts';
 import { writeSettingsEdit, selectSettingToEdit, readSettingsEditContext } from '#cli/commands/edits.ts';
 import { getSettingValue, findSettingDefault, formatSettingSource } from '#cli/settings/values/inherit.ts';
+import { REASON_IGNORE_RULES, ENTRY_REASON_MESSAGE, PREVIOUS_VALUE_LENGTH } from '#cli/config/commands/edits.ts';
 
-import {
-    TOOL_RULES_KEY,
-    REASON_IGNORE_RULES,
-    ENTRY_REASON_MESSAGE,
-    PREVIOUS_VALUE_LENGTH,
-} from '#cli/config/commands/edits.ts';
 import type {
     SetOptions,
     ReasonFlags,
@@ -113,12 +108,12 @@ function buildSettingChange(
 }
 
 function findRulesCheck(edit: SettingsEditContext, key: string, change: ParsedSettingValue): Check | undefined {
-    const tool = TOOL_RULES_KEY.exec(key)?.groups?.['tool'];
-    if (tool === undefined || !isTable(change.value)) return undefined;
+    const ruleTable = Object.entries(RULE_TABLES).find(([tool]) => key === `tools.${tool}.rules`);
+    if (ruleTable === undefined || !isTable(change.value)) return undefined;
+    const [tool, { check }] = ruleTable;
     const plugins = `tools.${tool}.plugins`;
     if (edit.session.scopes.some(({ settings }) => !isSettingEmpty(settings.valuesByKey[plugins]))) return undefined;
-    const owners = readShippedChecks().values();
-    return owners.find(({ check }) => findToolName(check)?.startsWith(tool))?.check;
+    return getRequired(readShippedChecks(), check, 'check').check;
 }
 
 async function assertLintRules(edit: SettingsEditContext, key: string, change: ParsedSettingValue): Promise<void> {

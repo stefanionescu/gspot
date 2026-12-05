@@ -22,7 +22,6 @@ export const REASON_IGNORE_RULES: Readonly<Record<string, string>> = {
     'rule_files.enabled': WEAKENING_RULES.ruleFiles,
     'rule_files.exclude': WEAKENING_RULES.ruleFiles,
 };
-export const TOOL_RULES_KEY = /^tools\.(?<tool>[^.]+)\.rules$/u;
 
 // unignore
 export const BARE_UNIGNORE_MESSAGE =
