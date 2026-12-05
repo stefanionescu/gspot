@@ -22,7 +22,6 @@ import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { UNPINNED_NPM_MESSAGE } from '#tests/config/setup/programs.ts';
 import { selectLockfileName } from '#cli/tools/installers/npm/lockfiles.ts';
-import { readRegistryEnvironment } from '#cli/tools/installers/npm/registry.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { executableLayout, listExecutableNames } from '#cli/system/processes/programs.ts';
 import type { Session, ToolSearch, ToolInstall, NpmToolInstall, ToolPackageManager } from '#cli/types/tools.ts';
@@ -55,7 +54,7 @@ export async function buildNpmToolInstall(session: Session): Promise<NpmToolInst
     const install = await buildSandboxToolInstall(session);
     const { packageManager } = install;
     if (packageManager === undefined) throw new Error('The sandbox package.json names no package packageManager.');
-    return { ...install, packageManager, registryEnvironment: await readRegistryEnvironment(session.root) };
+    return { ...install, packageManager };
 }
 
 export function buildProgramPin(name: string, version: string, npmPackage?: string): Tool {

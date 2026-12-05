@@ -22,6 +22,10 @@ export function formatRerunMessage(message: string, rerun: string): string {
     return message.replace('<command>', () => rerun);
 }
 
+/**
+Run one command of the install, and add the command to `install.steps`, which the JSON output reports as the commands
+that the install ran. A `step` label prints as progress, and names the step in the message of a time-out.
+*/
 export async function runInstallStep(
     install: ToolInstall,
     command: readonly string[],

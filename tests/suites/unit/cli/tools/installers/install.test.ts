@@ -11,6 +11,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { getTool, listDistinctTools } from '#cli/manifests/tools.ts';
 import { GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
+import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { fakeNpmTool, buildToolLockfiles, fakeToolExecutables } from '#tests/setup/cli/tools.ts';
@@ -70,6 +71,7 @@ test('a tool that cannot start fails its inspection, though its package names th
 
 test('a failed mise install stops the install after the npm tool project, which installs beside it', async () => {
     await using sandbox = await createGitSandbox(BUN_SANDBOX);
+    await applyGeneratedFiles(sandbox.path);
     const session = await openSession(sandbox.path);
     await createFileTree(sandbox.path, buildToolLockfiles(session.toolConfigurations));
     const programs = new Map([['mise', join(tmpdir(), 'test-tools', 'mise')]]);
@@ -93,11 +95,14 @@ test('a second install with every tool in place runs no package manager', async 
     const session = await openSession(sandbox.path);
     await createFileTree(sandbox.path, buildToolLockfiles(session.toolConfigurations));
     const tools = listDistinctTools(session.toolConfigurations);
-    for (const tool of tools) if (tool.installers['npm'] !== undefined) await fakeNpmTool(sandbox.path, tool.name);
     const installs: string[][] = [];
-    using _commands = fakeCommands('mise', (command) => {
-        if (command.includes('install')) installs.push([...command]);
-        return Promise.resolve(buildProcessResult({ stdout: '1.4.2\n' }));
+    using _commands = fakeCommands('mise', async (command) => {
+        if (command.includes('install')) {
+            installs.push([...command]);
+            for (const tool of tools)
+                if (tool.installers['npm'] !== undefined) await fakeNpmTool(sandbox.path, tool.name);
+        }
+        return buildProcessResult({ stdout: '1.4.2\n' });
     });
     using _executables = fakeToolExecutables(tools.filter((tool) => tool.installers.mise !== undefined));
     const input = { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL };

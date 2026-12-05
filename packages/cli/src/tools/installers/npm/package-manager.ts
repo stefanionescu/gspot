@@ -28,6 +28,29 @@ function formatVersionFailure(result: SpawnResult, name: ToolPackageManagerName,
 }
 
 /**
+Start a pinned package manager through mise, and read the version that it prints. A failed run, or a version of another
+major, stops the install.
+*/
+async function readVersionThroughMise(install: ToolInstall, packageManager: ToolPackageManager): Promise<string> {
+    const versionCommand = buildPackageManagerCommand(packageManager.command, [VERSION_FLAG], CI_NODE);
+    const version = await runInstallStep(install, versionCommand, { cwd: install.session.root });
+    const requirement = `${String(semver.major(packageManager.version))}.x`;
+    const found = version.stdout.trim();
+    if (version.code === 0 && semver.satisfies(found, requirement, { includePrerelease: true })) return found;
+    const required = `The tool project requires ${packageManager.name}@${requirement}`;
+    if (version.end === 'missing')
+        throw new GspotError(
+            'tool',
+            `${required}, which gspot starts through mise, and mise is not on PATH. Install mise (${MISE_INSTALL_URL}) first.`,
+        );
+    const result =
+        version.code === 0
+            ? `found ${found}`
+            : `\`${packageManager.name} ${VERSION_FLAG}\` exited with ${String(version.code)}: ${version.stderr.trim().replace(TRAILING_PERIOD, '')}`;
+    throw new GspotError('tool', `${required}, and ${result}. Install that package manager version first.`);
+}
+
+/**
 Read the package manager of the tool project and its version. A session without npm tools has none. A pin gives the
 version, and without a pin the package manager prints it.
 */
@@ -53,39 +76,21 @@ export async function readToolPackageManager(session: Session): Promise<ToolPack
 }
 
 /**
-Verify the package manager executable before install changes any tool project file.
+Verify the package manager version before install changes any tool project file. An unpinned package manager printed
+its version when the install read it, so only a pinned one runs again.
 */
 export async function assertPackageManagerVersion(install: ToolInstall): Promise<void> {
-    const { session, packageManager } = install;
+    const { packageManager } = install;
     if (packageManager === undefined) return;
-    const versionCommand = buildPackageManagerCommand(packageManager.command, [VERSION_FLAG], CI_NODE);
-    const version = await runInstallStep(install, versionCommand, { cwd: session.root });
-    const requirement = `${String(semver.major(packageManager.version))}.x`;
-    const found = version.stdout.trim();
-    if (version.code === 0 && semver.satisfies(found, requirement, { includePrerelease: true })) {
-        const minimum = RELEASE_AGE_VERSIONS[packageManager.name];
-        if (semver.lt(found, minimum)) {
-            const fix =
-                packageManager.command.version === undefined
-                    ? `Run ${PACKAGE_MANAGER_UPGRADES[packageManager.name]}.`
-                    : `Change the ${packageManager.name} version that package.json pins.`;
-            throw new GspotError(
-                'install',
-                `gspot needs ${packageManager.name} ${minimum} or later, which holds back new releases for dependencies.min_release_age_days. Found ${found}. ${fix}`,
-            );
-        }
-        return;
-    }
-    const required = `The tool project requires ${packageManager.name}@${requirement}`;
-    // A missing program here is mise: it starts a pinned package manager, and the version read found an unpinned one.
-    if (version.end === 'missing')
-        throw new GspotError(
-            'tool',
-            `${required}, which gspot starts through mise, and mise is not on PATH. Install mise (${MISE_INSTALL_URL}) first.`,
-        );
-    const result =
-        version.code === 0
-            ? `found ${found}`
-            : `\`${packageManager.name} ${VERSION_FLAG}\` exited with ${String(version.code)}: ${version.stderr.trim().replace(TRAILING_PERIOD, '')}`;
-    throw new GspotError('tool', `${required}, and ${result}. Install that package manager version first.`);
+    const hasPin = packageManager.command.version !== undefined;
+    const found = hasPin ? await readVersionThroughMise(install, packageManager) : packageManager.version;
+    const minimum = RELEASE_AGE_VERSIONS[packageManager.name];
+    if (!semver.lt(found, minimum)) return;
+    const fix = hasPin
+        ? `Change the ${packageManager.name} version that package.json pins.`
+        : `Run ${PACKAGE_MANAGER_UPGRADES[packageManager.name]}.`;
+    throw new GspotError(
+        'install',
+        `gspot needs ${packageManager.name} ${minimum} or later, which holds back new releases for dependencies.min_release_age_days. Found ${found}. ${fix}`,
+    );
 }

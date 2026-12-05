@@ -1,6 +1,5 @@
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import type { Files } from '#cli/types/system.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { NODE_PROGRAM } from '#cli/config/system.ts';
 import { hasErrorCode } from '#cli/system/errors.ts';
@@ -12,13 +11,20 @@ import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import type { InstalledDependency } from '#cli/types/tools.ts';
 import { BIN_FOLDER_NAME } from '#cli/config/tools/programs.ts';
 import { findProgram } from '#cli/system/processes/programs.ts';
+import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { labelPath, convertToPosixPath } from '#cli/system/paths.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 
-export function readToolProjectPackage(files: Files, root: string, path: string): PackageJson | undefined {
+/**
+Read a package.json of the tool project. The read follows links only inside the repository. A path outside the tool
+project reads as no package.json, so a walk up from a tool of the tool project reads nothing above that project.
+*/
+export function readToolProjectPackage(root: string, path: string): PackageJson | undefined {
+    const relativePath = convertToPosixPath(relative(root, path));
+    if (!isGspotPath(relativePath)) return undefined;
     let target: string;
     try {
-        target = files.readCanonicalPath(convertToPosixPath(relative(root, path)));
+        target = openFiles(root).readCanonicalPath(relativePath);
     } catch (error) {
         if (hasErrorCode(error, 'ENOENT')) return undefined;
         throw error;
@@ -44,7 +50,7 @@ export function readToolCommandPrefix(root: string, tool: Tool, path: string): s
     const binFolder = join(root, GSPOT_PATHS.nodeModules, BIN_FOLDER_NAME);
     if (npm === undefined || dirname(path) !== binFolder) return [path];
     const packagePath = join(root, GSPOT_PATHS.nodeModules, npm.name, PACKAGE_JSON);
-    const bin = readToolProjectPackage(openFiles(root), root, packagePath)?.bin;
+    const bin = readToolProjectPackage(root, packagePath)?.bin;
     const script = typeof bin === 'object' ? bin[tool.name] : bin;
     if (script === undefined) return [path];
     const node =

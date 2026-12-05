@@ -63,7 +63,7 @@ export async function installValePackages(install: ToolInstall, miseBinPaths: st
     const { root } = session;
     const files = openFiles(root);
     deleteStaleTemporaryPaths(files, GSPOT_FOLDER, VALE_TEMPORARY_NAME);
-    if (!checkTools.has(VALE_TOOL) || session.settings.level === 'basic') return '';
+    if (!checkTools.has(VALE_TOOL)) return '';
     const releases = `${JSON.stringify(VALE_PACKAGE_RELEASES, null, JSON_INDENT)}\n`;
     if (files.read(GSPOT_PATHS.valeReleases)?.bytes.toString('utf8') === releases && hasValePackages(root)) return '';
     const tool = getTool(session.toolConfigurations, VALE_TOOL);

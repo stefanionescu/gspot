@@ -54,12 +54,9 @@ test('npm settings refer to private environment values and Bun receives the same
     const environment = await readRegistryEnvironment(sandbox.path);
     expect(environment['BUN_CONFIG_REGISTRY']).toBe('https://packages.example/');
     const isolated: Record<string, string> = { npm_config_registry: 'https://packages.example/' };
-    writeNpmrc(sandbox.path, isolated);
+    expect(writeNpmrc(sandbox.path, isolated)).toStrictEqual({ GSPOT_PACKAGE_SETTING_0: 'https://packages.example/' });
     expect(readFileSync(join(sandbox.path, '.npmrc'), 'utf8')).toBe('registry=${GSPOT_PACKAGE_SETTING_0}\n');
-    expect(isolated).toStrictEqual({
-        npm_config_registry: 'https://packages.example/',
-        GSPOT_PACKAGE_SETTING_0: 'https://packages.example/',
-    });
+    expect(isolated).toStrictEqual({ npm_config_registry: 'https://packages.example/' });
 });
 
 test.skipIf(isWindows)('npm reads the global registry beside the real Node executable behind a link', async () => {

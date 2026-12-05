@@ -1,16 +1,15 @@
 import { createHash } from 'node:crypto';
 import { dirname, basename } from 'node:path';
-import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import type { GrammarName } from '#cli/types/parsers.ts';
 import { formatCount } from '#cli/system/text/messages.ts';
 import { OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 import { mkdirSync, existsSync, readFileSync } from 'node:fs';
 import { replaceBoundedFile } from '#cli/system/files/bounded.ts';
-import type { RepositoryListing } from '#cli/types/repository.ts';
 import { listSelectedConfigurations } from '#cli/settings/scopes.ts';
 import type { ToolInstall, DownloadSession } from '#cli/types/tools.ts';
 import { downloadArchive } from '#cli/tools/installers/network/downloads.ts';
 import { buildGrammarPath, findGrammarByExtension } from '#cli/parsers/code/grammars.ts';
+import { TAG_GRAMMARS, GRAMMAR_NAMES, COMPONENT_GRAMMARS, COMPONENT_EXTENSION } from '#cli/config/parsers/code.ts';
 
 import {
     GRAMMAR_RELEASES,
@@ -18,13 +17,6 @@ import {
     GRAMMAR_ARCHIVE_LIMIT,
     CONFIGURATION_GRAMMARS,
 } from '#cli/config/tools/installers.ts';
-import {
-    TAG_GRAMMARS,
-    GRAMMAR_NAMES,
-    SWIFT_EXTENSION,
-    COMPONENT_GRAMMARS,
-    COMPONENT_EXTENSION,
-} from '#cli/config/parsers/code.ts';
 
 function listRepositoryGrammars(install: ToolInstall): GrammarName[] {
     const { repository, scopes } = install.session;
@@ -58,14 +50,6 @@ export async function downloadGrammar(grammar: GrammarName, session: DownloadSes
     mkdirSync(dirname(path), { recursive: true });
     replaceBoundedFile(dirname(path), basename(path), { bytes, mode: OWNER_WRITABLE_FILE });
     return true;
-}
-
-/**
-Download the Swift grammar when the listing holds a Swift file, because a read of the repository parses each one.
-*/
-export async function downloadSwiftGrammar(listing: RepositoryListing, session: DownloadSession): Promise<void> {
-    if (listing.files.some(({ path }) => path.endsWith(SWIFT_EXTENSION)))
-        await downloadGrammar('swift', session, GSPOT_INSTALL);
 }
 
 export async function installGrammars(install: ToolInstall): Promise<string> {

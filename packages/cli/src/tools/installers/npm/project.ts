@@ -15,7 +15,6 @@ import { formatExit, runInstallStep, formatRerunMessage } from '#cli/tools/insta
 import { prepareReleaseAge, writeBunReleaseAge } from '#cli/tools/installers/npm/release-age.ts';
 import { listNpmReleases, explainReleaseAgeHold } from '#cli/tools/installers/network/releases.ts';
 import { redactInstallOutput, assertCredentialFreeLockfile } from '#cli/tools/installers/credentials.ts';
-import { isLockfileFresh, selectLockfileName, stripBunRegistryUrls } from '#cli/tools/installers/npm/lockfiles.ts';
 
 import type {
     ToolInstall,
@@ -25,10 +24,15 @@ import type {
     PackageManagerRequest,
 } from '#cli/types/tools.ts';
 import {
+    isLockfileFresh,
+    buildLockfilePath,
+    selectLockfileName,
+    stripBunRegistryUrls,
+} from '#cli/tools/installers/npm/lockfiles.ts';
+import {
     CI_NODE,
     NPMRC_FILE,
     NPM_TOOL_NOUN,
-    LOCK_ONLY_FLAG,
     INSTALL_FAILURE,
     LOCKFILE_FAILURE,
     NPM_SETTING_PREFIX,
@@ -42,10 +46,7 @@ import {
     NPM_LOCKFILE_CREDENTIAL_MESSAGE,
 } from '#cli/config/tools/installers.ts';
 
-async function createNpmLockfile(
-    install: NpmToolInstall,
-    { toolProjectFile, lockfileName }: { toolProjectFile: GeneratedFile; lockfileName: string },
-): Promise<string> {
+async function createNpmLockfile(install: NpmToolInstall, toolProjectFile: GeneratedFile): Promise<string> {
     if (findProgram(NODE_PROGRAM) === undefined) throw new GspotError('install', NODE_MISSING_MESSAGE);
     const packageManager = install.packageManager;
     using scratch = createTemporaryFolder();
@@ -57,21 +58,23 @@ async function createNpmLockfile(
         commandArguments: prepareReleaseAge(lockfileArguments, packageManager, install.releaseAgeDays),
         failure: LOCKFILE_FAILURE,
     });
-    const content = readFileSync(join(runFolder, lockfileName), 'utf8');
+    const content = readFileSync(join(runFolder, selectLockfileName(packageManager.name)), 'utf8');
     assertCredentialFreeLockfile(content, run.credentials, LOCKFILE_CREDENTIAL_MESSAGE);
     return packageManager.name === 'bun' ? stripBunRegistryUrls(content, run.environment) : content;
 }
 
 async function runPackageManager(install: NpmToolInstall, request: PackageManagerRequest): Promise<PackageManagerRun> {
     const { runFolder, commandArguments, failure } = request;
-    const { packageManager } = install;
-    const env = { ...install.registryEnvironment };
-    const credentials = extractRegistryCredentials(env);
+    const { packageManager, registryEnvironment } = install;
+    const credentials = extractRegistryCredentials(registryEnvironment);
     using settings = createTemporaryFolder();
-    writeNpmrc(settings.path, env);
-    env[`${NPM_SETTING_PREFIX}userconfig`] = join(settings.path, NPMRC_FILE);
-    env[NPM_USER_CONFIG_VARIABLE] = join(settings.path, NPMRC_FILE);
-    env[NPM_CONFIG_FOLDER_VARIABLE] = settings.path;
+    const env = {
+        ...registryEnvironment,
+        ...writeNpmrc(settings.path, registryEnvironment),
+        [`${NPM_SETTING_PREFIX}userconfig`]: join(settings.path, NPMRC_FILE),
+        [NPM_USER_CONFIG_VARIABLE]: join(settings.path, NPMRC_FILE),
+        [NPM_CONFIG_FOLDER_VARIABLE]: settings.path,
+    };
     const args =
         packageManager.name === 'bun'
             ? [...commandArguments, `--config=${writeBunReleaseAge(settings.path, install.releaseAgeDays)}`]
@@ -115,18 +118,17 @@ export async function planNpmLockfile(
     install: NpmToolInstall,
     toolProjectFile: GeneratedFile,
 ): Promise<ReplacementRequest> {
-    const lockfile = selectLockfileName(install.packageManager.name);
-    const path = `${GSPOT_FOLDER}/${lockfile}`;
+    const path = buildLockfilePath(install.packageManager.name);
     const previous = install.writer.read(path);
     if (previous !== undefined && isNpmLockfileFresh(install))
         return { path, next: { bytes: previous.bytes, mode: OWNER_WRITABLE_FILE }, previous };
-    const content = await createNpmLockfile(install, { toolProjectFile, lockfileName: lockfile });
+    const content = await createNpmLockfile(install, toolProjectFile);
     return { path, next: { bytes: Buffer.from(content), mode: OWNER_WRITABLE_FILE }, previous };
 }
 
 export function isNpmLockfileFresh(install: NpmToolInstall): boolean {
     const { packageManager, registryEnvironment } = install;
-    const saved = install.writer.read(`${GSPOT_FOLDER}/${selectLockfileName(packageManager.name)}`);
+    const saved = install.writer.read(buildLockfilePath(packageManager.name));
     if (saved === undefined) return false;
     const text = saved.bytes.toString('utf8');
     const credentials = extractRegistryCredentials(registryEnvironment);
@@ -144,11 +146,13 @@ export async function installUnlockedNpmTools(install: NpmToolInstall): Promise<
     if (findProgram(NODE_PROGRAM) === undefined) throw new GspotError('install', NODE_MISSING_MESSAGE);
     const { root } = install.session;
     const { packageManager, writer } = install;
-    const path = `${GSPOT_FOLDER}/${selectLockfileName(packageManager.name)}`;
+    const path = buildLockfilePath(packageManager.name);
     assertSettingsFree(install);
     writer.deleteTree(GSPOT_PATHS.nodeModules);
     if (writer.findStats(path) !== undefined) writer.deleteFile(path);
-    const lockArguments = PACKAGE_MANAGER_ARGUMENTS.npm.lockfile.filter((argument) => argument !== LOCK_ONLY_FLAG);
+    const installArguments = new Set<string>(PACKAGE_MANAGER_ARGUMENTS.npm.install);
+    // The one run resolves and installs, so it takes the arguments that the lock run and the install run share.
+    const lockArguments = PACKAGE_MANAGER_ARGUMENTS.npm.lockfile.filter((argument) => installArguments.has(argument));
     const run = await runPackageManager(install, {
         runFolder: join(root, GSPOT_FOLDER),
         commandArguments: prepareReleaseAge(lockArguments, packageManager, install.releaseAgeDays),

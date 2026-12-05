@@ -1,6 +1,7 @@
 import semver from 'semver';
 import { posix } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import type { Dependencies } from '#cli/types/parsers.ts';
 import { bunLockfileSchema } from '#cli/schemas/parsers.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
@@ -191,4 +192,8 @@ export function selectLockfileName(packageManager: ToolPackageManagerName): Tool
             (lockfile) => lockfile.packageManager === packageManager,
         ) as Extract<Lockfile, { toolProject: true }>
     ).file;
+}
+
+export function buildLockfilePath(packageManager: ToolPackageManagerName): string {
+    return `${GSPOT_FOLDER}/${selectLockfileName(packageManager)}`;
 }

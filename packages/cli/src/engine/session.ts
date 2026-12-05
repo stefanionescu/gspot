@@ -2,18 +2,20 @@ import { listPackagePins } from '#cli/tools/pins.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { createRunCache } from '#cli/system/cache.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
+import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { buildScopeSettings } from '#cli/settings/tables.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
+import { SWIFT_EXTENSION } from '#cli/config/parsers/code.ts';
 import { listAlwaysSelected } from '#cli/manifests/select.ts';
 import { readSettingsText } from '#cli/settings/toml/file.ts';
 import type { Scope, Settings } from '#cli/types/settings.ts';
 import { listEnabledChecks } from '#cli/engine/plan/checks.ts';
 import type { SessionOptions } from '#cli/types/engine/plan.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
+import { downloadGrammar } from '#cli/tools/installers/grammars.ts';
 import { pinProjectTypescript } from '#cli/tools/typescript-pin.ts';
 import { selectToolConfigurations } from '#cli/engine/plan/tools.ts';
 import { selectStartRunner } from '#cli/repository/projects/runner.ts';
-import { downloadSwiftGrammar } from '#cli/tools/installers/grammars.ts';
 import { readRepository, listRepositoryFiles } from '#cli/repository/read.ts';
 import type { Session, SessionBase, DownloadSession } from '#cli/types/tools.ts';
 import { listConfigurationGeneratedPaths } from '#cli/repository/files/classify.ts';
@@ -83,14 +85,16 @@ function selectPackageManagers(
 }
 
 /**
-List the files of the repository, and download the Swift grammar that a read of them needs.
+List the files of the repository. A read of the repository parses each Swift file, so a listing with a Swift file
+downloads the Swift grammar.
 */
 export async function listSessionFiles(
     cache: RunCache,
     { untracked, ...session }: Pick<SessionOptions, 'untracked'> & DownloadSession,
 ): Promise<RepositoryListing> {
     const listing = await listRepositoryFiles(cache, untracked);
-    await downloadSwiftGrammar(listing, session);
+    if (listing.files.some(({ path }) => path.endsWith(SWIFT_EXTENSION)))
+        await downloadGrammar('swift', session, GSPOT_INSTALL);
     return listing;
 }
 

@@ -152,6 +152,7 @@ export type ToolPackageManager = PackageManager & {
 export type ToolInstall = {
     session: Session;
     packageManager: ToolPackageManager | undefined;
+    registryEnvironment: Record<string, string>;
     pythonSettings: PythonIndexSettings;
     releaseAgeDays: number;
     writer: Files;
@@ -188,10 +189,7 @@ export type PythonIndexSettings = {
 
 export type PythonToolProject = { name: string; version: string; 'requires-python': string; dependencies: string[] };
 
-export type NpmToolInstall = ToolInstall & {
-    packageManager: ToolPackageManager;
-    registryEnvironment: Record<string, string>;
-};
+export type NpmToolInstall = ToolInstall & { packageManager: ToolPackageManager };
 
 export type PackageManagerRequest = {
     runFolder: string;

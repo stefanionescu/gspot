@@ -17,8 +17,8 @@ import { startNpmRegistry } from '#tests/setup/runner/npm-registry.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import prettierPackage from 'prettier/package.json' with { type: 'json' };
+import { buildLockfilePath } from '#cli/tools/installers/npm/lockfiles.ts';
 import type { NpmRegistry, ToolProjectFiles } from '#tests/types/setup.ts';
-import { selectLockfileName } from '#cli/tools/installers/npm/lockfiles.ts';
 import { readRegistryEnvironment } from '#cli/tools/installers/npm/registry.ts';
 import { chmod, mkdir, readFile, writeFile, appendFile } from 'node:fs/promises';
 import { doctorOutputSchema, installOutputSchema } from '#tests/schemas/setup.ts';
@@ -140,7 +140,7 @@ test.concurrent('a write of the generated files keeps a stale npm lockfile and i
             .report.checks.flatMap(({ findings }) => findings)
             .map(({ file, rule }) => ({ file, rule })),
     ).toContainEqual({
-        file: `${GSPOT_FOLDER}/${selectLockfileName('npm')}`,
+        file: buildLockfilePath('npm'),
         rule: 'changed',
     });
     const installed = await spawnGspot(root, ['install', '--json']);

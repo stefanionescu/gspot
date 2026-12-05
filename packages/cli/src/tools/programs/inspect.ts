@@ -2,7 +2,6 @@ import { join, relative } from 'node:path';
 import { remember } from '#cli/system/cache.ts';
 import { isInside } from '#cli/system/paths.ts';
 import type { Tool } from '#cli/types/manifests.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { readToolBinPaths } from '#cli/tools/programs/mise.ts';
@@ -109,9 +108,8 @@ async function inspectPackage(inspected: InspectedTool): Promise<ToolInspection>
     if (tool.system === true) {
         installed = findInstalledDependency(root, join(relative(root, cwd), PACKAGE_JSON), name);
     } else {
-        const files = openFiles(root);
         const path = join(root, GSPOT_PATHS.nodeModules, name, PACKAGE_JSON);
-        installed = { path, version: readToolProjectPackage(files, root, path)?.version };
+        installed = { path, version: readToolProjectPackage(root, path)?.version };
     }
     return installed?.version === undefined
         ? inspected.missing

@@ -13,7 +13,7 @@ import { isGspotOwned } from '#cli/repository/files/ownership.ts';
 import { listOwnablePaths } from '#cli/generation/configs/paths.ts';
 import { findBlockSpan } from '#cli/parsers/formats/managed-blocks.ts';
 import { deleteStaleTemporaryPaths } from '#cli/system/files/temporary.ts';
-import { selectLockfileName } from '#cli/tools/installers/npm/lockfiles.ts';
+import { buildLockfilePath } from '#cli/tools/installers/npm/lockfiles.ts';
 import { readGspotGeneratedPatterns } from '#cli/repository/git/attributes.ts';
 import { AGENTS_FILE, GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
 import type { ApplyReport, GeneratedWritePlans } from '#cli/types/generation.ts';
@@ -79,8 +79,7 @@ function listExpectedPaths(session: Pick<Session, 'toolPackageManager'>, generat
     const paths = new Set([...generated.files, ...generated.blocks, ...generated.managedKeys].map((file) => file.path));
     const { toolPackageManager } = session;
     const project = generated.files.find((file) => file.path === GSPOT_PATHS.npmProject);
-    if (toolPackageManager !== undefined && project !== undefined)
-        paths.add(`${GSPOT_FOLDER}/${selectLockfileName(toolPackageManager)}`);
+    if (toolPackageManager !== undefined && project !== undefined) paths.add(buildLockfilePath(toolPackageManager));
     for (const file of generated.files) {
         if (file.path === GSPOT_PATHS.miseProject) paths.add(GSPOT_PATHS.miseLockfile);
         else if (file.path === GSPOT_PATHS.pythonProject) paths.add(GSPOT_PATHS.uvLockfile);

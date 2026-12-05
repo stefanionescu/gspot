@@ -60,14 +60,6 @@ async function readRegistrySettings(root: string): Promise<Record<string, unknow
     return merged;
 }
 
-function addEnvironmentReference(environment: Record<string, string>, value: string): string {
-    let index = 0;
-    while (Object.hasOwn(environment, `${NPM_SETTING_VARIABLE_PREFIX}${String(index)}`)) index += 1;
-    const name = `${NPM_SETTING_VARIABLE_PREFIX}${String(index)}`;
-    environment[name] = value;
-    return `\${${name}}`;
-}
-
 function readNpmPath(): string {
     const npm = findProgram(NPM_PROGRAM);
     if (npm === undefined) return dirname(process.execPath);
@@ -103,16 +95,20 @@ export function extractRegistryCredentials(environment: Record<string, string>):
 }
 
 /**
-Write npm connection settings through environment references, so the temporary .npmrc contains no credentials.
+Write npm connection settings through environment references, so the temporary .npmrc contains no credentials. Return
+the variables that the references name, for the environment of the package manager run.
 */
-export function writeNpmrc(settingsFolder: string, environment: Record<string, string>): void {
+export function writeNpmrc(settingsFolder: string, environment: Record<string, string>): Record<string, string> {
+    const variables: Record<string, string> = {};
     const references: string[] = [];
     for (const [key, value] of Object.entries(environment)) {
         if (!key.startsWith(NPM_SETTING_PREFIX)) continue;
-        const reference = addEnvironmentReference(environment, value);
-        references.push(`${key.slice(NPM_SETTING_PREFIX.length)}=${reference}`);
+        const name = `${NPM_SETTING_VARIABLE_PREFIX}${String(references.length)}`;
+        variables[name] = value;
+        references.push(`${key.slice(NPM_SETTING_PREFIX.length)}=\${${name}}`);
     }
     writeFileSync(join(settingsFolder, NPMRC_FILE), `${references.join('\n')}\n`, { mode: PRIVATE_FILE });
+    return variables;
 }
 
 export async function readRegistryEnvironment(root: string): Promise<Record<string, string>> {

@@ -1,5 +1,6 @@
 import { getTable } from '#cli/settings/tables.ts';
 import type { Tool } from '#cli/types/manifests.ts';
+import { MISE_PROGRAM } from '#cli/config/system.ts';
 import { readHost } from '#cli/system/environment.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { getRootScope } from '#cli/settings/scopes.ts';
@@ -11,10 +12,9 @@ import { findProgram } from '#cli/system/processes/programs.ts';
 import { findMisePin, findPackagePin } from '#cli/tools/pins.ts';
 import { installGrammars } from '#cli/tools/installers/grammars.ts';
 import { installValePackages } from '#cli/tools/installers/vale.ts';
-import { MISE_PROGRAM, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 import { readPythonSettings } from '#cli/tools/installers/python/indexes.ts';
 import { installHooks, readHookStatus } from '#cli/tools/installers/hooks.ts';
-import { writePlans, planReplacements } from '#cli/repository/files/writes.ts';
+import { readRegistryEnvironment } from '#cli/tools/installers/npm/registry.ts';
 import { installMiseTools, reinstallMiseTools } from '#cli/tools/installers/mise.ts';
 import type { Session, BrokenTool, ToolInstall, InstallResult } from '#cli/types/tools.ts';
 import { lookUpTool, inspectTool, formatToolName, buildToolAvailability } from '#cli/tools/programs/inspect.ts';
@@ -27,15 +27,6 @@ import {
     isEveryEnvironmentReady,
     installPythonToolProjects,
 } from '#cli/tools/installers/projects.ts';
-
-function writeToolProjects({ writer, generated }: ToolInstall): void {
-    const requests = generated.files.map(({ path, content }) => ({
-        path,
-        next: { bytes: Buffer.from(content), mode: OWNER_WRITABLE_FILE },
-        previous: writer.read(path),
-    }));
-    writePlans(writer, planReplacements(writer, requests));
-}
 
 async function listBrokenTools(install: ToolInstall, tools: Tool[], miseBinPaths: string[]): Promise<BrokenTool[]> {
     const { session } = install;
@@ -71,12 +62,9 @@ async function repairTools(install: ToolInstall, tools: Tool[], miseBinPaths: st
 }
 
 async function isEveryToolInstalled(install: ToolInstall): Promise<boolean> {
-    const { session, generated, writer, checkTools } = install;
-    const isWritten = generated.files.every(
-        ({ path, content }) => writer.read(path)?.bytes.toString('utf8') === content,
-    );
+    const { session, checkTools } = install;
     const hooks = await readHookStatus(session, session.repository);
-    if (!isWritten || !hooks.ready || !(await isEveryLockfileFresh(install))) return false;
+    if (!hooks.ready || !isEveryLockfileFresh(install)) return false;
     const host = readHost();
     const search = { ...session, runsVersionCommand: true };
     const availabilities = await Promise.all(
@@ -101,9 +89,12 @@ export async function buildToolInstall(
     const configurations = session.toolConfigurations;
     const steps: Array<readonly string[]> = [];
     const tools = listDistinctTools(configurations);
+    const packageManager = await readToolPackageManager(session);
     return {
         session,
-        packageManager: await readToolPackageManager(session),
+        packageManager,
+        // A repository without npm tools installs without reading npm settings, so a broken .npmrc does not stop it.
+        registryEnvironment: packageManager === undefined ? {} : await readRegistryEnvironment(session.root),
         pythonSettings: readPythonSettings(session.root),
         releaseAgeDays: getTable(getRootScope(session.scopes).settings, 'dependencies').min_release_age_days,
         ...input,
@@ -116,8 +107,9 @@ export async function buildToolInstall(
 
 /**
 Install the tools in their tool projects, inspect each one, reinstall the ones that fail, and set the hooks of this
-clone. When every tool already passes, install only adds the Vale packages and grammars that are missing. A message that
-asks for another run names `rerun`, the command that repeats the install.
+clone. The caller writes the tool projects first, with the other generated files. When every tool already passes,
+install only adds the Vale packages and grammars that are missing. A message that asks for another run names `rerun`,
+the command that repeats the install.
 */
 export async function installTools(
     session: Session,
@@ -131,7 +123,6 @@ export async function installTools(
         const added = [await installValePackages(context, folders), await installGrammars(context)];
         return { installed: added.filter(Boolean), missing: [], notes: [], steps };
     }
-    writeToolProjects(context);
     // Both steps run to the end before a failure stops the install, so no package manager writes after it.
     const [miseRun, npmRun] = await Promise.allSettled([installMiseTools(context), installNpmToolProject(context)]);
     if (miseRun.status === 'rejected') throw miseRun.reason;

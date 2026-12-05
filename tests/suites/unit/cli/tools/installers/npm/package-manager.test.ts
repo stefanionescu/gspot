@@ -53,6 +53,16 @@ test('npm in place of Yarn 1 below the release age floor names its upgrade comma
     expect(versionError.message).toEndWith('Run npm install --global npm@latest.');
 });
 
+test('an install with an unpinned package manager runs its version command once', async () => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
+    const session = await openSession(sandbox.path);
+    using run = fakeCommands('npm', () =>
+        Promise.resolve(buildProcessResult({ stdout: `${RELEASE_AGE_VERSIONS.npm}\n` })),
+    );
+    await assertPackageManagerVersion(await buildSandboxToolInstall(session));
+    expect(run.mock.calls.map(([command]) => command)).toStrictEqual([['npm', '--version']]);
+});
+
 test.each(PNPM_AGE_CASES)('a pinned pnpm $name', async ({ version, outcome }) => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([]),

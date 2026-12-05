@@ -218,7 +218,7 @@ export async function installMiseTools(install: ToolInstall): Promise<MiseInstal
         return { installed: '', note, binPaths: [], tools: [] };
     }
     const project = getMiseProject(install);
-    if (listMisePins(session.toolConfigurations).length > 0) await writeMiseLockfile(install, project);
+    await writeMiseLockfile(install, project);
     if (pins.length === 0) {
         const { folders, failure = '' } = await readToolBinPaths(session);
         return { installed: '', note: failure, binPaths: folders, tools: [] };
