@@ -3,18 +3,14 @@ import { join, posix } from 'node:path';
 import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import { findText } from '#cli/system/files/reads.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { findSettingLine } from '#cli/settings/toml/text.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { assertShippedCheck } from '#cli/engine/plan/checks.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
-import { buildRootRelativePath } from '#cli/engine/outputs/paths.ts';
-import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
-import { osvLicenseReportSchema } from '#cli/schemas/configurations.ts';
-import { findLockedPackageLine } from '#cli/parsers/projects/lockfiles.ts';
 import { normalizePythonName } from '#cli/parsers/projects/dependencies.ts';
+import { parseOsvScannerPackages } from '#cli/engine/outputs/osv-scanner.ts';
 import { buildPathMatcher, buildFilenameMatcher } from '#cli/system/patterns.ts';
 import type { PlannedCheck, ShippedPlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
@@ -24,7 +20,6 @@ import { LICENSE_EXPLANATIONS } from '#cli/configurations/general/licenses/expla
 import {
     ANY_VERSION,
     LICENSE_RULES,
-    OSV_SCANNER_NAME,
     OSV_FINDINGS_CODE,
     OSV_LICENSES_FLAG,
     OSV_LOCKFILE_FLAG,
@@ -47,20 +42,16 @@ async function readLockedPackages(session: CheckSession, planned: PlannedCheck):
         ],
         { cwd, exitCodes: [OSV_FINDINGS_CODE] },
     );
-    const { results } = parseToolOutput(OSV_SCANNER_NAME, result.stdout, osvLicenseReportSchema);
-    const posixRoot = convertToPosixPath(session.root);
-    return results.flatMap(({ source, packages }) => {
-        const file = buildRootRelativePath(source.path, cwd, posixRoot);
-        const text = findText(session.cache, file) ?? '';
-        return packages.map(({ package: locked, license_violations: licenses }) => ({
+    return parseOsvScannerPackages(result.stdout, session.cache, { root: session.root, cwd }).map(
+        ({ file, line, package: locked, license_violations: licenses }) => ({
             file,
-            line: findLockedPackageLine(text, locked.name, locked.version),
+            line,
             name: locked.ecosystem === OSV_PYTHON_ECOSYSTEM ? normalizePythonName(locked.name) : locked.name,
             version: locked.version,
             isPython: locked.ecosystem === OSV_PYTHON_ECOSYSTEM,
             licenses,
-        }));
-    });
+        }),
+    );
 }
 
 /**

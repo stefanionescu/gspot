@@ -1,31 +1,34 @@
-import { join } from 'node:path';
 import { test, expect } from 'bun:test';
+import { join, dirname } from 'node:path';
 import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
+import { runGitStep } from '#tests/setup/system/git.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
-import { readFile, realpath, writeFile } from 'node:fs/promises';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { mkdir, symlink, readFile, realpath, writeFile } from 'node:fs/promises';
 import { getBuiltInCheck, planSandboxCheck, openFakeToolSession } from '#tests/setup/cli/checks.ts';
 
 import {
     GPL_PACKAGE,
     MIT_PACKAGE,
     LICENSE_TABLES,
+    LINKED_LOCKFILE,
     ALLOWED_PACKAGE_CASES,
 } from '#tests/config/configurations/general/licenses.ts';
 
 async function runLicenseCheck(
     root: string,
     packages: ReadonlyArray<Record<'name' | 'version' | 'ecosystem', string> & { licenses: readonly string[] }>,
+    lockfile = 'package-lock.json',
 ) {
     using resources = new DisposableStack();
     const stdout = JSON.stringify({
         results: [
             {
-                source: { path: join(await realpath(root), 'package-lock.json'), type: 'lockfile' },
+                source: { path: join(await realpath(root), lockfile), type: 'lockfile' },
                 packages: packages.map(({ name, version, ecosystem, licenses }) => ({
                     package: { name, version, ecosystem },
                     license_violations: licenses,
@@ -53,6 +56,19 @@ test('licenses/allowed reports a disallowed license of a locked package, on its 
             message: expect.stringMatching(/strict@1\.0\.0.*GPL-3\.0-only/u) as string,
         },
     ]);
+});
+
+test('licenses/allowed reads a tracked lockfile that links to another file of the repository', async () => {
+    const { files, link, target, findings } = LINKED_LOCKFILE;
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['licenses'], { tables: LICENSE_TABLES }),
+        ...files,
+    });
+    await mkdir(join(sandbox.path, dirname(link)));
+    await symlink(target, join(sandbox.path, link));
+    runGitStep(sandbox.path, ['add', '-A']);
+    const { findings: reported } = await runLicenseCheck(sandbox.path, [{ ...GPL_PACKAGE, ecosystem: 'PyPI' }], link);
+    expect(reported.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual([...findings]);
 });
 
 test('licenses/allowed reports an ignore whose paths cover no lockfile, and accepts one that names a lockfile', async () => {

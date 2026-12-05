@@ -1,11 +1,14 @@
-import { dirname, basename } from 'node:path';
+import { join } from 'node:path';
+import type { RunCache } from '#cli/types/system.ts';
 import { findText } from '#cli/system/files/reads.ts';
 import type { Finding } from '#cli/types/engine/run.ts';
+import { convertToPosixPath } from '#cli/system/paths.ts';
 import { osvScannerReportSchema } from '#cli/schemas/engine.ts';
+import { buildRootRelativePath } from '#cli/engine/outputs/paths.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { findLockedPackageLine } from '#cli/parsers/projects/lockfiles.ts';
 import { normalizePythonName } from '#cli/parsers/projects/dependencies.ts';
-import type { OsvPackage, ToolOutput } from '#cli/types/engine/tool-runs.ts';
+import type { OsvPackage, ToolOutput, OutputPaths } from '#cli/types/engine/tool-runs.ts';
 
 /**
 List the advisory IDs of each vulnerability of a package. OSV-Scanner groups the IDs that name one vulnerability, such
@@ -38,23 +41,37 @@ function formatVulnerability(reported: OsvPackage, [rule, ...aliases]: [string, 
 }
 
 /**
-Read the JSON report of OSV-Scanner. One vulnerability is one finding, whose rule is the first advisory ID of its
-group, on the line of the package in its lockfile.
+Read the JSON report of OSV-Scanner. Each package carries the path of its lockfile from the root, and its line in that
+lockfile. A lockfile is read through the source, and may link to any file inside the root.
+*/
+export function parseOsvScannerPackages(stdout: string, source: string | RunCache, paths: OutputPaths): OsvPackage[] {
+    const { results } = parseToolOutput('OSV-Scanner', stdout, osvScannerReportSchema);
+    const posixRoot = convertToPosixPath(paths.root);
+    return results.flatMap(({ source: lockfile, packages }) => {
+        const file = buildRootRelativePath(lockfile.path, paths.cwd, posixRoot);
+        const text = findText(source, file) ?? '';
+        return packages.map((reported) => ({
+            ...reported,
+            file,
+            line: findLockedPackageLine(text, reported.package.name, reported.package.version),
+        }));
+    });
+}
+
+/**
+One vulnerability is one finding, whose rule is the first advisory ID of its group, on the line of the package in its
+lockfile. A finding names the lockfile by its full path, because parseOutput reads a relative path from the folder that
+the tool ran in.
 */
 export function parseOsvScannerFindings(output: ToolOutput): Finding[] {
-    const { check, stdout } = output;
-    const { results } = parseToolOutput('OSV-Scanner', stdout, osvScannerReportSchema);
-    return results.flatMap(({ source, packages }) => {
-        const text = findText(dirname(source.path), basename(source.path)) ?? '';
-        return packages.flatMap((reported) =>
-            listAdvisoryGroups(reported).map((ids) => ({
-                check,
-                file: source.path,
-                line: findLockedPackageLine(text, reported.package.name, reported.package.version),
-                rule: ids[0],
-                message: formatVulnerability(reported, ids),
-                fixable: false,
-            })),
-        );
-    });
+    return parseOsvScannerPackages(output.stdout, output.root, output).flatMap((reported) =>
+        listAdvisoryGroups(reported).map((ids) => ({
+            check: output.check,
+            file: join(output.root, reported.file),
+            line: reported.line,
+            rule: ids[0],
+            message: formatVulnerability(reported, ids),
+            fixable: false,
+        })),
+    );
 }

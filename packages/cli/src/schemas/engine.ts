@@ -98,9 +98,10 @@ const osvGroupSchema = z.object({ ids: z.tuple([z.string().min(1)], z.string().m
 const osvSourceSchema = z.object({ path: z.string().min(1) });
 
 export const osvPackageSchema = z.object({
-    package: z.object({ name: z.string().min(1), version: z.string() }),
+    package: z.object({ name: z.string().min(1), version: z.string(), ecosystem: z.string().optional() }),
     vulnerabilities: osvAdvisorySchema.array().default([]),
     groups: osvGroupSchema.array().default([]),
+    license_violations: z.string().array().default([]),
 });
 
 const osvScannerResultSchema = z.object({

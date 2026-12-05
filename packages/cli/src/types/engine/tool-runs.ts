@@ -47,7 +47,7 @@ export type OutputParser = {
 
 export type ReportedTypo = z.infer<typeof reportedTypoSchema>;
 
-export type OsvPackage = z.infer<typeof osvPackageSchema>;
+export type OsvPackage = z.infer<typeof osvPackageSchema> & { file: string; line: number };
 
 export type ToolProcessResult = { result: SpawnResult; failure: ProcessFailure | undefined };
 

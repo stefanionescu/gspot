@@ -35,4 +35,10 @@ export const GPL_PACKAGE = {
     licenses: ['GPL-3.0-only'],
 } as const;
 export const LICENSE_TABLES = '[licenses]\nallowed = ["MIT", "Apache-2.0"]\n';
+export const LINKED_LOCKFILE = {
+    files: { 'requirements.txt': 'ready==1.0.0\nstrict==1.0.0\n' },
+    link: 'docs/requirements.txt',
+    target: '../requirements.txt',
+    findings: [{ file: 'docs/requirements.txt', line: 2, rule: 'disallowed-license' }],
+} as const;
 export const MIT_PACKAGE = { name: 'ready', version: '1.0.0', ecosystem: 'npm', licenses: [] } as const;

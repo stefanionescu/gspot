@@ -88,9 +88,8 @@ export const LICENSE_RULES = {
 } as const;
 export const OSV_FINDINGS_CODE = 1;
 export const OSV_LICENSES_FLAG = '--licenses';
-export const OSV_SCANNER_NAME = 'osv-scanner';
 export const OSV_LICENSE_COMMAND = [
-    OSV_SCANNER_NAME,
+    'osv-scanner',
     'scan',
     'source',
     '--format',
