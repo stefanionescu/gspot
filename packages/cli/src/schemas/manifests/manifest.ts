@@ -1,31 +1,27 @@
 import { z } from 'zod';
 import { posix } from 'node:path';
+import { checkSchema } from '#cli/schemas/manifests/checks.ts';
+import { manifestToolSchema } from '#cli/schemas/manifests/tools.ts';
 import { JAVASCRIPT_RUNTIMES } from '#cli/config/parsers/projects.ts';
-import { outputSchema, commandCheckFields, manifestToolSchema } from '#cli/schemas/manifests/checks.ts';
 
-import {
-    levelSchema,
-    regexSchema,
-    conditionSchema,
-    nonemptyStringSchema,
-    operatingSystemSchema,
-    identifierCategorySchema,
-    writtenNamingExceptionSchema,
-} from '#cli/schemas/manifests/fields.ts';
 import {
     GROUPS,
     CASE_NAMES,
-    CHECK_RUNS,
-    FILE_KINDS,
-    CHECK_NEEDS,
     GSPOT_PATHS,
-    GSPOT_IGNORE,
     NAME_PATTERN,
-    CHECK_CWD_VALUES,
     RULE_FILE_PATTERN,
-    SETTING_LANGUAGES,
     SHIPPED_FILES_FOLDER,
 } from '#cli/config/manifests.ts';
+import {
+    filesSchema,
+    levelSchema,
+    regexSchema,
+    stringsSchema,
+    conditionSchema,
+    nonemptyStringSchema,
+    identifierCategorySchema,
+    writtenNamingExceptionSchema,
+} from '#cli/schemas/manifests/fields.ts';
 
 const pathContainerSchema = z.strictObject({
     open: z.string().min(1),
@@ -43,22 +39,6 @@ const wordListSchema = z.strictObject({
 const categoryCasesSchema = z.strictObject({ cases: z.enum(CASE_NAMES).array() });
 
 const languageSchema = z.strictObject({ categories: z.record(z.string(), categoryCasesSchema) });
-
-export const fileKindSchema = z.enum(FILE_KINDS);
-
-const stringsSchema = z.string().array().default([]);
-
-const filesSchema = z.strictObject({
-    extensions: stringsSchema,
-    filenames: stringsSchema,
-    tags: stringsSchema,
-    paths: stringsSchema,
-    languages: z.boolean().default(false),
-    test_files: z.boolean().default(false),
-    prettier_plugins: z.boolean().default(false),
-    eslint_plugins: z.boolean().default(false),
-    kinds: fileKindSchema.array().default(['source']),
-});
 
 const selectorSchema = z.strictObject({
     level: levelSchema.default('basic'),
@@ -112,78 +92,6 @@ const configSchema = z
             source: posix.join(SHIPPED_FILES_FOLDER, config.source ?? config.target),
         };
     });
-
-const generatorOutputSchema = z.union([
-    z.strictObject({ path: z.string() }).transform(({ path }) => ({ kind: 'path' as const, path })),
-    z.strictObject({ pattern: z.string().min(1) }).transform(({ pattern }) => ({
-        kind: 'pattern' as const,
-        path: pattern,
-    })),
-    z.strictObject({ stdout: z.string() }).transform(({ stdout }) => ({
-        kind: 'stdout' as const,
-        path: stdout,
-    })),
-]);
-
-export const checkFieldsSchema = z.strictObject({
-    ...commandCheckFields,
-    output: outputSchema.optional(),
-    name: z.string().regex(NAME_PATTERN),
-    level: levelSchema.default('basic'),
-    runs: z.enum(CHECK_RUNS).default('files'),
-    generator_outputs: generatorOutputSchema.array().min(1).optional(),
-    coverage_arguments: z.string().min(1).array().optional(),
-    limits: z.union([nonemptyStringSchema.array(), z.record(nonemptyStringSchema, nonemptyStringSchema)]).optional(),
-    limit_languages: z.enum(SETTING_LANGUAGES).array().optional(),
-    reads_deleted_paths: z.boolean().optional(),
-    rules: z.string().regex(RULE_FILE_PATTERN).array().min(1).optional().meta({
-        description: 'The rule files that state what the check enforces, which gspot explain names.',
-    }),
-    run_in_copy: z.boolean().optional(),
-    binary_files: z.boolean().optional(),
-    large_files: z.boolean().optional().meta({
-        description: 'The check reads files over repository.max_file_kilobytes, which other checks skip.',
-    }),
-    symlink_files: z.boolean().optional(),
-    secret_scan: z.boolean().optional().meta({
-        description:
-            'The check finds leaked credentials. It reads the files that gspot writes, and only an ignore that names it accepts its findings.',
-    }),
-    env: z.record(z.string(), z.string()).optional(),
-    instead_of: z.string().optional(),
-    when: conditionSchema
-        .pick({
-            configuration: true,
-            config_file: true,
-            setting: true,
-            dependencies: true,
-            filenames: true,
-            tags: true,
-        })
-        .partial()
-        .optional(),
-    needs: z.enum(CHECK_NEEDS).array().min(1).optional(),
-    operating_systems: operatingSystemSchema.array().optional(),
-    tool: z.union([z.string().min(1), z.string().min(1).array().min(1)]).optional(),
-    files: filesSchema.optional(),
-    cwd: z.enum(CHECK_CWD_VALUES).optional(),
-    summary: nonemptyStringSchema,
-    example: z.string().trim().min(1),
-    why: nonemptyStringSchema,
-    help: nonemptyStringSchema.refine((help) => !help.includes(GSPOT_IGNORE), {
-        error: `A check's help gives the fix alone. Remove ${GSPOT_IGNORE}: gspot explain names it.`,
-    }),
-});
-
-export const checkSchema = checkFieldsSchema.transform(({ tool, ...check }) => {
-    const [first, ...others] = Array.isArray(tool) ? tool : [];
-    const executable = Array.isArray(tool) ? first : tool;
-    return {
-        ...check,
-        ...(executable !== undefined && { tool: executable }),
-        ...(others.length > 0 && { secondary_tools: others }),
-    };
-});
 
 const detectionSchema = z.strictObject({
     content: z.record(z.string().min(1), regexSchema).default({}),

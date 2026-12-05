@@ -1,22 +1,26 @@
 import { z } from 'zod';
-import semver from 'semver';
-import type { ToolInstallers } from '#cli/types/manifests.ts';
-import { regexSchema, conditionSchema, operatingSystemSchema } from '#cli/schemas/manifests/fields.ts';
 
 import {
+    filesSchema,
+    levelSchema,
+    conditionSchema,
+    nonemptyStringSchema,
+    operatingSystemSchema,
+} from '#cli/schemas/manifests/fields.ts';
+import {
     STAGES,
-    TOOL_KINDS,
+    CHECK_RUNS,
+    CHECK_NEEDS,
+    GSPOT_IGNORE,
+    NAME_PATTERN,
     MAX_EXIT_CODE,
     DEFAULT_PATTERN,
-    RULE_PLACEHOLDER,
-    EXTENSION_PATTERN,
+    CHECK_CWD_VALUES,
+    RULE_FILE_PATTERN,
+    SETTING_LANGUAGES,
     DEFAULT_FILE_PATTERN,
     DEFAULT_OUTPUT_FORMAT,
     DEFAULT_GROUPED_PATTERN,
-    MINIMUM_VERSION_PATTERN,
-    NUMERIC_MINIMUM_MESSAGE,
-    SHIPPED_CHECKSUM_PATTERN,
-    INSTALLER_VERSION_MESSAGE,
 } from '#cli/config/manifests.ts';
 
 const findingExitCodesSchema = z.int().min(1).max(MAX_EXIT_CODE).array();
@@ -142,151 +146,74 @@ export const commandCheckFields = {
     output: outputSchema.default(DEFAULT_OUTPUT_FORMAT),
 };
 
-const minimumVersionSchema = z
-    .string()
-    .regex(MINIMUM_VERSION_PATTERN)
-    .transform((minimum, context) => {
-        const version = semver.coerce(minimum);
-        if (version === null) {
-            context.addIssue({ code: 'custom', message: NUMERIC_MINIMUM_MESSAGE });
-            return z.NEVER;
-        }
-        return version.version;
-    });
+const generatorOutputSchema = z.union([
+    z.strictObject({ path: z.string() }).transform(({ path }) => ({ kind: 'path' as const, path })),
+    z.strictObject({ pattern: z.string().min(1) }).transform(({ pattern }) => ({
+        kind: 'pattern' as const,
+        path: pattern,
+    })),
+    z.strictObject({ stdout: z.string() }).transform(({ stdout }) => ({
+        kind: 'stdout' as const,
+        path: stdout,
+    })),
+]);
 
-const installerDefinitionSchema = z.strictObject({ name: z.string(), version: z.string() });
-
-const installerSchema = z.union([z.string(), installerDefinitionSchema]);
-
-const installerOptionsSchema = z.record(z.string(), z.union([z.string(), z.boolean()]));
-
-const miseInstallerSchema = installerDefinitionSchema.partial({ version: true }).extend({
-    options: installerOptionsSchema.optional(),
-    checksums: z.record(z.string().min(1), z.string().regex(SHIPPED_CHECKSUM_PATTERN)),
-});
-
-const installerFields = {
-    npm: installerSchema.optional(),
-    pypi: installerSchema.optional(),
-    mise: miseInstallerSchema.optional(),
-};
-
-const toolConditionSchema = conditionSchema.pick({ setting: true, level: true }).partial();
-
-const replacementSchema = z.strictObject({
-    file: z.string().min(1),
-    table: z.string().min(1).optional(),
-    key: z.string().min(1).optional(),
-});
-
-const overrideSchema = z.strictObject({
-    files: z.string().min(1),
-    options: z.record(z.string(), z.unknown()),
-});
-
-const replacementKeySchema = z.discriminatedUnion('pointer', [
-    replacementSchema.extend({ pointer: z.literal(false).optional() }),
-    replacementSchema.extend({
-        file: z.literal('package.json'),
-        key: z.string().min(1),
-        pointer: z.literal(true),
+export const checkFieldsSchema = z.strictObject({
+    ...commandCheckFields,
+    output: outputSchema.optional(),
+    name: z.string().regex(NAME_PATTERN),
+    level: levelSchema.default('basic'),
+    runs: z.enum(CHECK_RUNS).default('files'),
+    generator_outputs: generatorOutputSchema.array().min(1).optional(),
+    coverage_arguments: z.string().min(1).array().optional(),
+    limits: z.union([nonemptyStringSchema.array(), z.record(nonemptyStringSchema, nonemptyStringSchema)]).optional(),
+    limit_languages: z.enum(SETTING_LANGUAGES).array().optional(),
+    reads_deleted_paths: z.boolean().optional(),
+    rules: z.string().regex(RULE_FILE_PATTERN).array().min(1).optional().meta({
+        description: 'The rule files that state what the check enforces, which gspot explain names.',
     }),
-]);
-
-const toolSchema = z
-    .strictObject({
-        name: z.string(),
-        kind: z.enum(TOOL_KINDS).default('program'),
-        version: z.string().optional(),
-        min_version: minimumVersionSchema.optional(),
-        interpreter_flag: z.string().min(1).optional(),
-        install_help: z.string().min(1).optional(),
-        system: z.boolean().optional(),
-        builds: operatingSystemSchema.array().min(1).optional(),
-        version_command: commandSchema.optional(),
-        version_pattern: z.string().optional(),
-        crash_pattern: regexSchema.optional(),
-        finding_header_pattern: regexSchema.optional(),
-        rule_url: z.string().includes(RULE_PLACEHOLDER, { message: 'A rule page names where {rule} goes.' }).optional(),
-        rule_prefix: z.string().min(1).optional(),
-        output: outputSchema.optional(),
-        suppression: z
-            .strictObject({
-                marker: regexSchema,
-                separator: regexSchema.optional(),
-                all_rules: regexSchema.optional(),
-                limit_rules: regexSchema.optional(),
-                inline_marker: regexSchema.optional(),
-                reason: regexSchema,
-                forbidden: z.boolean().optional(),
-                example: z.string().optional(),
-            })
-            .refine((form) => form.forbidden === true || form.example !== undefined, {
-                error: 'A suppression that gspot accepts shows an example with a reason.',
-                path: ['example'],
-            })
-            .optional(),
-        prettier: z
-            .strictObject({
-                module: z.string().min(1),
-                extensions: z.string().regex(EXTENSION_PATTERN).array().default([]),
-                overrides: overrideSchema.array().default([]),
-            })
-            .optional(),
-        eslint: z.strictObject({ extensions: z.string().regex(EXTENSION_PATTERN).array().min(1) }).optional(),
-        requires: z.string().min(1).array().optional(),
-        peers: z
-            .record(
-                z.string().min(1),
-                z.string().refine((range) => semver.validRange(range) !== null, 'A peer range is a semver range.'),
-            )
-            .optional(),
-        when: toolConditionSchema.array().min(1).optional(),
-        off: z
-            .strictObject({
-                always: z.string().min(1).array().default([]),
-                basic: z.string().min(1).array().default([]),
-            })
-            .optional(),
-        replace: z.string().min(1).array().optional(),
-        replace_key: replacementKeySchema
-            .refine(
-                (row) => (row.key === undefined) !== (row.table === undefined),
-                'A replace_key record selects one key or table.',
-            )
-            .array()
-            .optional(),
-        ...installerFields,
-    })
-    .superRefine((tool, context) => {
-        for (const name of ['pypi', 'mise'] as const) {
-            const installer = tool[name];
-            if (installer === undefined) continue;
-            const version = typeof installer === 'string' ? tool.version : (installer.version ?? tool.version);
-            if (version === undefined)
-                context.addIssue({ code: 'custom', path: [name], message: INSTALLER_VERSION_MESSAGE });
-        }
-    })
-    .transform(({ npm, pypi, mise, ...tool }) => {
-        const definitions = { npm, pypi, mise };
-        const installers: ToolInstallers = {};
-        for (const [name, definition] of Object.entries(definitions)) {
-            if (definition === undefined) continue;
-            installers[name] =
-                typeof definition === 'string'
-                    ? { name: definition, version: tool.version }
-                    : { ...definition, version: definition.version ?? tool.version };
-        }
-        return { ...tool, installers };
-    });
-
-export const manifestToolSchema = z.union([
-    z
-        .looseObject({ name: z.string() })
-        .refine((reference) => Object.keys(reference).length === 1, {
-            abort: true,
-            error: 'A tool reference contains only its name.',
+    run_in_copy: z.boolean().optional(),
+    binary_files: z.boolean().optional(),
+    large_files: z.boolean().optional().meta({
+        description: 'The check reads files over repository.max_file_kilobytes, which other checks skip.',
+    }),
+    symlink_files: z.boolean().optional(),
+    secret_scan: z.boolean().optional().meta({
+        description:
+            'The check finds leaked credentials. It reads the files that gspot writes, and only an ignore that names it accepts its findings.',
+    }),
+    env: z.record(z.string(), z.string()).optional(),
+    instead_of: z.string().optional(),
+    when: conditionSchema
+        .pick({
+            configuration: true,
+            config_file: true,
+            setting: true,
+            dependencies: true,
+            filenames: true,
+            tags: true,
         })
-        .transform(({ name }) => name),
-    toolSchema,
-]);
+        .partial()
+        .optional(),
+    needs: z.enum(CHECK_NEEDS).array().min(1).optional(),
+    operating_systems: operatingSystemSchema.array().optional(),
+    tool: z.union([z.string().min(1), z.string().min(1).array().min(1)]).optional(),
+    files: filesSchema.optional(),
+    cwd: z.enum(CHECK_CWD_VALUES).optional(),
+    summary: nonemptyStringSchema,
+    example: z.string().trim().min(1),
+    why: nonemptyStringSchema,
+    help: nonemptyStringSchema.refine((help) => !help.includes(GSPOT_IGNORE), {
+        error: `A check's help gives the fix alone. Remove ${GSPOT_IGNORE}: gspot explain names it.`,
+    }),
+});
+
+export const checkSchema = checkFieldsSchema.transform(({ tool, ...check }) => {
+    const [first, ...others] = Array.isArray(tool) ? tool : [];
+    const executable = Array.isArray(tool) ? first : tool;
+    return {
+        ...check,
+        ...(executable !== undefined && { tool: executable }),
+        ...(others.length > 0 && { secondary_tools: others }),
+    };
+});

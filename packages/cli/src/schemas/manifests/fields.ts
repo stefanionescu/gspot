@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { OPERATING_SYSTEMS } from '#cli/config/system.ts';
 import { JAVASCRIPT_RUNTIMES } from '#cli/config/parsers/projects.ts';
-import { LEVELS, CASE_NAMES, NAMED_CATEGORIES, VALID_UNICODE_MESSAGE } from '#cli/config/manifests.ts';
+import { LEVELS, CASE_NAMES, FILE_KINDS, NAMED_CATEGORIES, VALID_UNICODE_MESSAGE } from '#cli/config/manifests.ts';
 
 export const nonemptyStringSchema = z.string().min(1);
 
@@ -27,6 +27,22 @@ export const conditionSchema = z.strictObject({
     filenames: z.string().min(1).array().min(1),
     tags: z.string().min(1).array().min(1),
     runtimes: z.enum(JAVASCRIPT_RUNTIMES).array().min(1),
+});
+
+export const stringsSchema = z.string().array().default([]);
+
+export const fileKindSchema = z.enum(FILE_KINDS);
+
+export const filesSchema = z.strictObject({
+    extensions: stringsSchema,
+    filenames: stringsSchema,
+    tags: stringsSchema,
+    paths: stringsSchema,
+    languages: z.boolean().default(false),
+    test_files: z.boolean().default(false),
+    prettier_plugins: z.boolean().default(false),
+    eslint_plugins: z.boolean().default(false),
+    kinds: fileKindSchema.array().default(['source']),
 });
 
 export const identifierCategorySchema = z.enum(NAMED_CATEGORIES);

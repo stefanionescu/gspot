@@ -6,9 +6,8 @@ import { toolsSchema } from '#cli/schemas/settings/tools.ts';
 import { levelSchema } from '#cli/schemas/manifests/fields.ts';
 import { hooksSchema } from '#cli/schemas/settings/general.ts';
 import { limitsSchema } from '#cli/schemas/settings/limits.ts';
-import { commandCheckFields } from '#cli/schemas/manifests/checks.ts';
-import { checkFieldsSchema } from '#cli/schemas/manifests/manifest.ts';
 import { configurationTableSchemas } from '#cli/schemas/settings/configurations.ts';
+import { checkFieldsSchema, commandCheckFields } from '#cli/schemas/manifests/checks.ts';
 import { ciSchema, namingSchema, ruleFilesSchema, importRulesSchema } from '#cli/schemas/settings/tables.ts';
 
 import {
