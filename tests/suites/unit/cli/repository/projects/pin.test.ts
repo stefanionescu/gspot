@@ -41,7 +41,7 @@ test('a mise.toml whose tools field is not a table refuses the pin and its compa
     await using sandbox = await createGitSandbox({ 'mise.toml': 'tools = "node"\n' });
     const error = await captureRejection(
         Promise.try(() => {
-            writeMisePin(openFiles(sandbox.path));
+            writeMisePin(sandbox.path);
         }),
     );
     expect(error).toBeInstanceOf(GspotError);
@@ -56,13 +56,13 @@ test('a mise pin written as a version list is its first version, the one that mi
     await using sandbox = await createGitSandbox({
         'mise.toml': '[tools]\nnode = ["22", "20"]\n"npm:@gspothq/cli" = ["0.0.1", "0.0.2"]\n',
     });
-    expect(readMisePin(sandbox.path, NODE_PROGRAM)).toBe('22');
+    expect(readMisePin(sandbox.path, NODE_PROGRAM)?.version).toBe('22');
     expect(readGspotPin(sandbox.path)).toBe('0.0.1');
 });
 
 test('the mise pin is a tool beside the others and keeps their Node.js pin', async () => {
     await using sandbox = await createGitSandbox({ 'mise.toml': '[tools]\nnode = "24.0.0"\n' });
-    writeMisePin(openFiles(sandbox.path));
+    writeMisePin(sandbox.path);
     const text = await readFile(join(sandbox.path, 'mise.toml'), 'utf8');
     expect(text.match(/^node = /gmu)).toStrictEqual(['node = ']);
     expect(text).toContain('node = "24.0.0"');
@@ -71,11 +71,21 @@ test('the mise pin is a tool beside the others and keeps their Node.js pin', asy
 
 test('the mise pin adds Node.js when mise.toml has none', async () => {
     await using sandbox = await createGitSandbox({ 'mise.toml': '' });
-    writeMisePin(openFiles(sandbox.path));
+    writeMisePin(sandbox.path);
     const { tools } = parse(await readFile(join(sandbox.path, 'mise.toml'), 'utf8')) as {
         tools: Record<string, unknown>;
     };
     expect(Object.keys(tools)).toStrictEqual([NODE_PROGRAM, GSPOT_MISE_TOOL]);
+    expect(readGspotPin(sandbox.path)).toBe(cliPackage.version);
+});
+
+test('the mise pin leaves Node.js to the .mise.toml that pins it, and is read back from mise.toml', async () => {
+    await using sandbox = await createGitSandbox({ '.mise.toml': '[tools]\nnode = "24.0.0"\n' });
+    writeMisePin(sandbox.path);
+    const { tools } = parse(await readFile(join(sandbox.path, 'mise.toml'), 'utf8')) as {
+        tools: Record<string, unknown>;
+    };
+    expect(Object.keys(tools)).toStrictEqual([GSPOT_MISE_TOOL]);
     expect(readGspotPin(sandbox.path)).toBe(cliPackage.version);
 });
 

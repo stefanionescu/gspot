@@ -138,3 +138,17 @@ test('a repository without a Node.js pin in mise.toml runs the CI checks under m
     ) as GithubWorkflow;
     expect(jobs['lint']?.steps.at(-1)?.run).toStartWith(`mise exec ${CI_NODE} `);
 });
+
+test('CI runs the checks with the Node.js that .config/mise.toml pins, and leaves out the pin of mise.local.toml', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([], { tables: '[ci]\nenabled = true\n' }),
+        'mise.local.toml': '[tools]\nnode = "20"\n',
+        '.config/mise.toml': '[tools]\nnode = "22"\n',
+    });
+    const { jobs } = parse(
+        buildGeneratedFiles(await openSession(sandbox.path)).files.find(
+            ({ path }) => path === '.github/workflows/gspot.yml',
+        )!.content,
+    ) as GithubWorkflow;
+    expect(jobs['lint']?.steps.at(-1)?.run).toStartWith('mise exec node@22 ');
+});

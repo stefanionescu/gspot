@@ -11,6 +11,7 @@ import type { SETTINGS_FILE, CONFIGURATION_ORIGINS } from '#cli/config/repositor
 import type {
     gitFileSchema,
     pushSkipSchema,
+    miseToolsSchema,
     lintCommandSchema,
     gitIndexFileSchema,
     packageManagerSchema,
@@ -127,6 +128,10 @@ export type WrittenPackageManager = Pick<PackageManagerField, 'written' | 'field
 };
 
 export type PackageManagerCommand = { name: string; version?: string | undefined };
+
+export type MiseFile = Pick<z.infer<typeof miseToolsSchema>, 'tools'> & { path: string };
+
+export type MisePin = { path: string; version: string | undefined };
 
 export type ScopeContents = {
     files: TrackedFile[];

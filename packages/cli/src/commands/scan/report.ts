@@ -3,6 +3,7 @@ import { formatCount } from '#cli/system/text/messages.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { canIgnoreRule } from '#cli/engine/outputs/rules.ts';
 import { readShippedChecks } from '#cli/manifests/checks.ts';
+import { readMisePin } from '#cli/repository/projects/pin.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
 import type { Finding, RunReport } from '#cli/types/engine/run.ts';
@@ -10,11 +11,16 @@ import { buildInstallCommand } from '#cli/repository/projects/runner.ts';
 import { RAN_STATUSES, INCOMPLETE_STATUSES } from '#cli/config/engine.ts';
 import { findToolName, listDistinctTools } from '#cli/manifests/tools.ts';
 import { MISE_NODE_PIN_COMMAND } from '#cli/config/repository/projects.ts';
-import { hasNodePin, readMiseTools } from '#cli/repository/projects/pin.ts';
 import { formatInitPlan, listCarryoverLines } from '#cli/generation/setup/report.ts';
 import type { ScanInput, ScanReport, ScanSection, ScanCategory } from '#cli/types/commands.ts';
-import { LINE_BREAK, GSPOT_FOLDER, BYTES_PER_MEGABYTE, MILLISECONDS_PER_SECOND } from '#cli/config/system.ts';
 
+import {
+    LINE_BREAK,
+    GSPOT_FOLDER,
+    NODE_PROGRAM,
+    BYTES_PER_MEGABYTE,
+    MILLISECONDS_PER_SECOND,
+} from '#cli/config/system.ts';
 import {
     SCAN_CATEGORIES,
     SCAN_NEXT_STEPS,
@@ -99,7 +105,8 @@ function listNextSteps({ pinPath, session }: ScanInput['planning']): string[] {
     const { name, command, installCommand } = session.startRunner;
     const add = buildInstallCommand(installCommand, cliPackage.name, cliPackage.version);
     // Without a Node.js pin, mise starts gspot with the Node.js of the system, which can be too old to run it.
-    const isNeedsNodePin = pinPath !== undefined && name === 'mise' && !hasNodePin(readMiseTools(session.root));
+    const isNeedsNodePin =
+        pinPath !== undefined && name === 'mise' && readMisePin(session.root, NODE_PROGRAM) === undefined;
     const pin = pinPath === undefined ? [] : [...(isNeedsNodePin ? [MISE_NODE_PIN_COMMAND] : []), add];
     return [...pin, `${command} init`, ...SCAN_NEXT_STEPS];
 }

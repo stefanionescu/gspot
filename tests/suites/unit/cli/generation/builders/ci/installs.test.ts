@@ -29,18 +29,6 @@ test('CI installs each lockfile with its own package manager and pin, and runs n
     ]);
 });
 
-test('CI installs with the Node.js that .config/mise.toml pins', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings([]),
-        '.config/mise.toml': '[tools]\nnode = "22"\n',
-        'package.json': '{"packageManager":"npm@11.10.1"}',
-        'package-lock.json': '{"lockfileVersion":3}',
-    });
-    expect(listProjectInstallLines(await openSession(sandbox.path))).toStrictEqual([
-        'mise exec node@22 npm@11.10.1 -- npm ci',
-    ]);
-});
-
 test('a Next.js scope without a lockfile gets no setup line', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], { scopes: [{ path: 'web', configurations: ['nextjs'] }] }),

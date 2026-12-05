@@ -275,3 +275,5 @@ export const MISE_FILES = [
     '.config/mise.toml',
     '.config/mise/config.toml',
 ] as const;
+// A local mise file stays on one machine, so CI and the other clones of the repository never read it.
+export const MISE_SHARED_FILES = MISE_FILES.filter((file) => !file.endsWith('.local.toml'));

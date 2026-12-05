@@ -171,7 +171,7 @@ export async function writeInitFiles(root: string, initPlan: InitPlanning): Prom
         ...plans.removals,
     ]);
     if (initPlan.pinPath === PACKAGE_JSON) writePackagePin(writer);
-    if (initPlan.pinPath === MISE_CONFIG_FILE) writeMisePin(writer);
+    if (initPlan.pinPath === MISE_CONFIG_FILE) writeMisePin(root);
     const applied = await deleteUnusedInstallations(session, writer, plans);
     const skippedDeletions = deleteConflictingConfigs(writer, initPlan.plan.deleted, reviewed);
     applied.notes.push(...skippedDeletions.map((path) => `kept ${path}: it changed after init read it`));

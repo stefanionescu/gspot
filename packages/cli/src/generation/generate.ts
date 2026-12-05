@@ -18,10 +18,10 @@ import { stripBlock } from '#cli/parsers/formats/managed-blocks.ts';
 import { SWIFT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { CI_NODE, TOOL_PROJECTS } from '#cli/config/tools/installers.ts';
 import { buildPointerFieldEdits } from '#cli/generation/configs/pointers.ts';
-import { LFS_FILTER, FILTER_ATTRIBUTE } from '#cli/config/repository/files.ts';
 import { AGENTS_FILE, GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
 import { hasTopHeading, buildAgentsBlock } from '#cli/generation/builders/agents.ts';
 import { buildBunScannerEdits } from '#cli/configurations/general/dependencies/bunfig.ts';
+import { LFS_FILTER, FILTER_ATTRIBUTE, MISE_SHARED_FILES } from '#cli/config/repository/files.ts';
 
 import {
     GIT_ATTRIBUTES_BLOCK,
@@ -38,9 +38,10 @@ import {
 function addWorkflow(session: Session, generated: Generation): void {
     const { settings, scopes } = session;
     if (settings.ci?.enabled !== true) return;
-    // CI runs gspot and the package managers with the Node.js that the first mise file at the root pins, so that it runs
-    // what the developers run. When that file pins none, CI runs them with the Node.js that gspot is tested with.
-    const version = readMisePin(session.root, NODE_PROGRAM);
+    // CI runs gspot and the package managers with the Node.js that the root mise files pin, so that it runs what the
+    // developers run. It leaves out the local mise files, which CI never has, so that every machine writes the same
+    // workflow. When the other files pin none, CI runs them with the Node.js that gspot is tested with.
+    const version = readMisePin(session.root, NODE_PROGRAM, MISE_SHARED_FILES)?.version;
     const node = version === undefined ? CI_NODE : `${NODE_PROGRAM}@${version}`;
     generated.files.push(
         (settings.ci.provider === 'github' ? buildGithubWorkflow : buildGitlabWorkflow)({

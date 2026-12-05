@@ -5,13 +5,14 @@ import type { Session } from '#cli/types/tools.ts';
 import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { miseToolsSchema } from '#cli/schemas/repository.ts';
+import { findMisePin } from '#cli/repository/projects/pin.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { findText, readText } from '#cli/system/files/reads.ts';
 import { parseCheckedFile } from '#cli/configurations/syntax.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { importerSectionsSchema } from '#cli/schemas/parsers.ts';
+import type { MisePin, MiseFile } from '#cli/types/repository.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
-import { getMiseToolVersion } from '#cli/repository/projects/pin.ts';
 import { escapeGlob, buildPathMatcher } from '#cli/system/patterns.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { isWorkspaceMember } from '#cli/repository/projects/workspaces.ts';
@@ -104,16 +105,17 @@ function listForeignLockfiles(files: PlannedCheck['files']): CheckFinding[] {
 }
 
 /**
-Find the pin of a tool in the mise files of the scope folder and of the folders above it, nearest folder first. A conf.d
-file has no fixed name, so the conf.d files of the scope folder come from planned.files.
+Read the pin of a tool from the mise files of the scope folder and of the folders above it, nearest folder first, and
+report each of them that does not parse. A conf.d file has no fixed name, so the conf.d files of the scope folder come
+from planned.files.
 */
-function findMiseFilePin(
+function readScopeMisePin(
     session: Session,
     planned: PlannedCheck,
     tool: string,
-): { pin: { path: string; version: string } | undefined; findings: CheckFinding[] } {
+): { pin: MisePin | undefined; findings: CheckFinding[] } {
     const findings: CheckFinding[] = [];
-    let pin: { path: string; version: string } | undefined;
+    const files: MiseFile[] = [];
     const folder = planned.scope.path;
     const isConfigFile = buildPathMatcher([posix.join(escapeGlob(folder), MISE_CONFIG_GLOB)]);
     const configFiles = planned.files.map(({ path }) => path).filter((path) => isConfigFile(path));
@@ -125,15 +127,10 @@ function findMiseFilePin(
         const text = findText(session.cache, path);
         if (text === undefined) continue;
         const parsed = parseCheckedFile(path, () => parseTomlFile(path, text, miseToolsSchema));
-        if ('error' in parsed) {
-            findings.push(parsed.error);
-            continue;
-        }
-        const { tools } = parsed.value;
-        const version = getMiseToolVersion(tools[tool] ?? tools[`${NPM_TOOL_PREFIX}${tool}`]);
-        if (version !== undefined && pin === undefined) pin = { path, version };
+        if ('error' in parsed) findings.push(parsed.error);
+        else files.push({ path, tools: parsed.value.tools });
     }
-    return { pin, findings };
+    return { pin: findMisePin(files, [tool, `${NPM_TOOL_PREFIX}${tool}`]), findings };
 }
 
 function compareSpecifiers(
@@ -167,7 +164,7 @@ function listMissingPins(session: Session, planned: PlannedCheck): CheckFinding[
             findText(session.cache, posix.join(folder, file)) !== undefined &&
             findText(session.cache, packageJsonPath) !== undefined,
     ).map(({ packageManager }) => {
-        const { pin } = findMiseFilePin(session, planned, packageManager);
+        const { pin } = readScopeMisePin(session, planned, packageManager);
         const version = semver.valid(pin?.version) ?? '<version>';
         return {
             file: packageJsonPath,
@@ -209,8 +206,8 @@ function checkPackageManagerPin(session: Session, planned: PlannedCheck): CheckF
     const writtenPin = readComparedPin(session, packageJsonPath);
     if (writtenPin === undefined) return listMissingPins(session, planned);
     const { name, version } = writtenPin;
-    const { pin, findings } = findMiseFilePin(session, planned, name);
-    if (pin === undefined || pin.version === version) return findings;
+    const { pin, findings } = readScopeMisePin(session, planned, name);
+    if (pin?.version === undefined || pin.version === version) return findings;
     return [
         ...findings,
         {
