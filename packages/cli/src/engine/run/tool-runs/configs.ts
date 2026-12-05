@@ -34,7 +34,9 @@ export function getConfigPath(session: CheckSession, planned: PlannedCheck, name
             'settings',
             `Check ${planned.check.id} names {config_file:${name}} and no configuration writes it.`,
         );
-    const selected = matches.find(({ configuration }) => isConfigurationSelected(session.scopes, configuration));
+    const selected =
+        matches.find(({ configuration }) => isConfigurationSelected([planned.scope], configuration)) ??
+        matches.find(({ configuration }) => isConfigurationSelected(session.scopes, configuration));
     if (selected === undefined)
         throw new GspotError(
             'settings',

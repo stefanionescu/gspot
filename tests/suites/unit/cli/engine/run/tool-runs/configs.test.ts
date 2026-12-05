@@ -59,3 +59,23 @@ test('a config name that several configurations write comes from the configurati
     const planned = planChecks(session, { stage: 'push', only: ['security/semgrep'] })[0]!;
     expect(getConfigPath(session, planned, 'semgrep')).toBe(getManifestTarget('flask', 'semgrep.yml'));
 });
+
+test('a check in each scope gets the semgrep.yml of the configuration that its scope selects', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([], {
+            scopes: [
+                { path: 'api', configurations: ['flask'] },
+                { path: 'web', configurations: ['django'] },
+            ],
+        }),
+        'api/app.py': 'PORT = 8080\n',
+        'web/app.py': 'PORT = 8080\n',
+    });
+    const session = buildCheckSession(await openSession(sandbox.path), CHECK_GENERATION);
+    const planned = planChecks(session, { stage: 'push', only: ['security/semgrep'] });
+    const checks = ['api', 'web'].map((path) => planned.find(({ scope }) => scope.path === path)!);
+    expect(checks.map((check) => getConfigPath(session, check, 'semgrep'))).toStrictEqual([
+        getManifestTarget('flask', 'semgrep.yml'),
+        getManifestTarget('django', 'semgrep.yml'),
+    ]);
+});
