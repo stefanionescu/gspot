@@ -92,6 +92,7 @@ export const REMOVE_COMMAND: CommandDefinition<
     name: 'remove',
     arguments: [{ term: '<configuration...>' }],
     options: [{ flags: REASON_OPTION, required: true }, { flags: SCOPE_OPTION }],
+    checksPin: true,
     parse: ({ arguments: commandArguments, flags: { reason, scope: scopePath }, cwd }) => {
         const [configurations] = commandArguments;
         const invalid = validateReason(GSPOT_REMOVE, reason, REMOVAL_REASON_SUGGESTION);

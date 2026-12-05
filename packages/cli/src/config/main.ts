@@ -4,7 +4,6 @@ import { VERSION_FLAG } from '#cli/config/tools/programs.ts';
 export const ALLOWED_CHOICES = /^Allowed choices are (.+)\.$/u;
 export const COMMANDER_ERROR_PREFIX = 'error: ';
 export const COMMAND_SUGGESTION = /\(Did you mean ([^?)]+)\??\)/u;
-export const DASH_VALUE_COMMANDS: ReadonlySet<string> = new Set(['set', 'unset']);
 export const DASH_VALUE_HELP = 'To pass a value that starts with -, put -- before it.';
 export const HELP_ERROR_CODE = 'commander.help';
 export const INVALID_VALUE =
@@ -15,18 +14,6 @@ export const UNKNOWN_OPTION_ERROR_CODE = 'commander.unknownOption';
 
 // list options
 export const NAME_LIST_SEPARATOR = ',';
-
-// pin check
-export const PIN_COMMANDS: ReadonlySet<string> = new Set([
-    'add',
-    'check',
-    'ignore',
-    'install',
-    'remove',
-    'set',
-    'unignore',
-    'unset',
-]);
 
 // process start
 export const FATAL_ERROR_EVENTS = ['uncaughtException', 'unhandledRejection'] as const;

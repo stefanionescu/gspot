@@ -43,6 +43,8 @@ export const UNSET_COMMAND: CommandDefinition<[string, string[]], ScopeFlags, Om
     name: 'unset',
     arguments: [{ term: '<setting>' }, { term: '[items...]' }],
     options: [{ flags: SCOPE_OPTION }],
+    checksPin: true,
+    dashValues: true,
     parse: ({ arguments: commandArguments, flags: { scope: scopePath }, cwd }) => {
         const [key, keys] = commandArguments;
         return { cwd, key, keys, scopePath };

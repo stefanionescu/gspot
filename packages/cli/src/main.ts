@@ -19,7 +19,6 @@ import { formatNameList } from '#cli/system/text/messages.ts';
 import { assertGspotPin } from '#cli/repository/projects/pin.ts';
 import { EXPLAIN_COMMAND } from '#cli/commands/explain/explain.ts';
 import type { CommandHelp, InvalidValue } from '#cli/types/main.ts';
-import { beginCheckReport } from '#cli/commands/check/annotations.ts';
 import { CODE_MARK, COMMAND_HELP } from '#cli/config/commands/help.ts';
 import type { OptionDefinition, ArgumentDefinition, AnyCommandDefinition } from '#cli/types/commands.ts';
 import { print, printError, printResult, setOutputOptions, printUnexpectedError } from '#cli/system/terminal.ts';
@@ -37,7 +36,6 @@ import {
     JSON_FLAG,
     HELP_WIDTH,
     USAGE_LINE,
-    PIN_COMMANDS,
     VERBOSE_FLAG,
     INVALID_VALUE,
     GLOBAL_OPTIONS,
@@ -46,7 +44,6 @@ import {
     HELP_ERROR_CODE,
     COMMAND_SUGGESTION,
     PROGRAM_EXIT_CODES,
-    DASH_VALUE_COMMANDS,
     HELP_MIN_WRAP_WIDTH,
     NAME_LIST_SEPARATOR,
     PROGRAM_HELP_FOOTER,
@@ -56,6 +53,22 @@ import {
     UNKNOWN_OPTION_ERROR_CODE,
     UNKNOWN_COMMAND_ERROR_CODE,
 } from '#cli/config/main.ts';
+
+const COMMAND_DEFINITIONS: readonly AnyCommandDefinition[] = [
+    SCAN_COMMAND,
+    INIT_COMMAND,
+    INSTALL_COMMAND,
+    CHECK_COMMAND,
+    ADD_COMMAND,
+    REMOVE_COMMAND,
+    SET_COMMAND,
+    UNSET_COMMAND,
+    IGNORE_COMMAND,
+    UNIGNORE_COMMAND,
+    LIST_COMMAND,
+    EXPLAIN_COMMAND,
+    DOCTOR_COMMAND,
+];
 
 function formatInvalidValue(message: string, command: string | undefined): string | undefined {
     const groups = INVALID_VALUE.exec(message)?.groups as InvalidValue | undefined;
@@ -72,7 +85,7 @@ function formatCommanderSentence(error: CommanderError, command: string | undefi
     if (invalid !== undefined) return invalid;
     const text = error.message.slice(COMMANDER_ERROR_PREFIX.length).replace(COMMAND_SUGGESTION, '').trim();
     const sentence = `${text.charAt(0).toUpperCase()}${text.slice(1)}${text.endsWith('.') ? '' : '.'}`;
-    if (command === undefined || !DASH_VALUE_COMMANDS.has(command)) return sentence;
+    if (COMMAND_DEFINITIONS.find((definition) => definition.name === command)?.dashValues !== true) return sentence;
     return error.code === UNKNOWN_OPTION_ERROR_CODE ? `${sentence} ${DASH_VALUE_HELP}` : sentence;
 }
 
@@ -215,24 +228,9 @@ export function buildProgram(onAction: (definition: AnyCommandDefinition, comman
         .helpCommand(false)
         .exitOverride();
     program.configureOutput({ writeErr: () => {} });
-    const definitions: readonly AnyCommandDefinition[] = [
-        SCAN_COMMAND,
-        INIT_COMMAND,
-        INSTALL_COMMAND,
-        CHECK_COMMAND,
-        ADD_COMMAND,
-        REMOVE_COMMAND,
-        SET_COMMAND,
-        UNSET_COMMAND,
-        IGNORE_COMMAND,
-        UNIGNORE_COMMAND,
-        LIST_COMMAND,
-        EXPLAIN_COMMAND,
-        DOCTOR_COMMAND,
-    ];
     const { columns } = process.stdout;
     const helpWidth = columns > 0 ? Math.min(HELP_WIDTH, columns) : HELP_WIDTH;
-    for (const definition of definitions) {
+    for (const definition of COMMAND_DEFINITIONS) {
         const command = addCommandDefinition(program, definition, helpWidth);
         command.action(async () => {
             await onAction(definition, command);
@@ -259,8 +257,8 @@ export async function runProgram(commandArguments: string[], cwd: string): Promi
         const raw = { arguments: command.processedArgs, flags, cwd };
         const input = definition.parse?.(raw) ?? raw;
         const root = await readRepositoryRoot(cwd);
-        if (PIN_COMMANDS.has(definition.name)) assertGspotPin(root);
-        if (definition.name === 'check') endReport = beginCheckReport();
+        if (definition.checksPin === true) assertGspotPin(root);
+        endReport = definition.report?.();
         const result = await definition.run({ ...input, root, cwd });
         printResult(result);
         ({ exitCode, annotations = [] } = result);

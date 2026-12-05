@@ -57,6 +57,18 @@ export type CommandDefinition<
     name: keyof typeof COMMAND_HELP;
     arguments?: readonly ArgumentDefinition[];
     options?: readonly OptionDefinition[];
+    /**
+    Refuse to run when the repository pins a gspot version other than this one.
+    */
+    checksPin?: true;
+    /**
+    Take values that start with `-`, so an unknown option error says to put `--` before such a value.
+    */
+    dashValues?: true;
+    /**
+    Begin the report of the command, and return the function that ends it.
+    */
+    report?(): (() => void) | undefined;
     parse?(raw: { arguments: Arguments; flags: Flags; cwd: string }): Input;
     run(input: Input & CommandLocation): Promise<CommandResult<object>>;
 };

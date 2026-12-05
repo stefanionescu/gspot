@@ -64,6 +64,7 @@ export const UNIGNORE_COMMAND: CommandDefinition<
     name: 'unignore',
     arguments: [{ term: '[check]' }],
     options: [{ flags: RULE_OPTION }, { flags: PATHS_OPTION, repeats: true }],
+    checksPin: true,
     parse: ({ arguments: commandArguments, flags: { rule, paths }, cwd }) => {
         const [check] = commandArguments;
         if (check === undefined && rule !== undefined) throw new GspotError('arguments', RULE_WITHOUT_CHECK_MESSAGE);

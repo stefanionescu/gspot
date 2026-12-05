@@ -12,10 +12,10 @@ import { HOOK_CHECKS } from '#cli/config/tools/installers.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
 import { runStagedCheck } from '#cli/commands/check/staged.ts';
 import { readPushInput } from '#cli/repository/revisions/push.ts';
-import { formatAnnotations } from '#cli/commands/check/annotations.ts';
 import { runCancelableCommand } from '#cli/system/processes/signals.ts';
 import { FIX_FLAG, BASE_FLAG, STAGED_FLAG } from '#cli/config/engine.ts';
 import { constants, accessSync, existsSync, realpathSync } from 'node:fs';
+import { beginCheckReport, formatAnnotations } from '#cli/commands/check/annotations.ts';
 import { BASE_OPTION, HOOK_OPTION, ONLY_OPTION, SKIP_OPTION } from '#cli/config/commands/help.ts';
 
 import type {
@@ -164,6 +164,8 @@ export const CHECK_COMMAND: CommandDefinition<[string[]], CheckFlags, CheckOptio
         { flags: FIX_FLAG },
         { flags: HOOK_OPTION, choices: CHECK_INPUT_HOOKS },
     ],
+    checksPin: true,
+    report: beginCheckReport,
     parse: ({ arguments: commandArguments, flags, cwd }) => {
         const [paths] = commandArguments;
         const { hook } = flags;

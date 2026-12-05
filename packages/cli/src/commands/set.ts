@@ -140,6 +140,8 @@ export const SET_COMMAND: CommandDefinition<[string, string[]], ReasonFlags, Omi
     name: 'set',
     arguments: [{ term: '<setting>' }, { term: '<values...>' }],
     options: [{ flags: REASON_OPTION }, { flags: SCOPE_OPTION }],
+    checksPin: true,
+    dashValues: true,
     parse: ({ arguments: commandArguments, flags: { reason, scope: scopePath }, cwd }) => {
         const [key, values] = commandArguments;
         return { cwd, key, values, reason, scopePath };

@@ -102,6 +102,7 @@ export const IGNORE_COMMAND: CommandDefinition<[string | undefined], IgnoreFlags
     name: 'ignore',
     arguments: [{ term: '[check]' }],
     options: [{ flags: REASON_OPTION, required: true }, { flags: RULE_OPTION }, { flags: PATHS_OPTION, repeats: true }],
+    checksPin: true,
     parse: ({ arguments: commandArguments, flags: { reason, rule, paths }, cwd }) => {
         const [check] = commandArguments;
         const message = validateReason(`gspot ignore ${check ?? ''}`.trimEnd(), reason, IGNORE_CHECK_MESSAGE);

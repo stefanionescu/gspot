@@ -59,6 +59,7 @@ export const ADD_COMMAND: CommandDefinition<[string[]], ScopeFlags, Omit<Configu
     name: 'add',
     arguments: [{ term: '<configuration...>' }],
     options: [{ flags: SCOPE_OPTION }],
+    checksPin: true,
     parse: ({ arguments: commandArguments, flags: { scope: scopePath }, cwd }) => {
         const [configurations] = commandArguments;
         return { cwd, configurations: [...new Set(configurations)], scopePath };

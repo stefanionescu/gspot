@@ -41,6 +41,7 @@ async function runInstallCommand(root: string, cancelSignal: AbortSignal): Promi
 
 export const INSTALL_COMMAND: CommandDefinition = {
     name: 'install',
+    checksPin: true,
     run: async ({ root }) =>
         await runCancelableCommand(
             (cancelSignal) => runInstallCommand(root, cancelSignal),
