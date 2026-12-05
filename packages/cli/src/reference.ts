@@ -1,5 +1,4 @@
 import { buildProgram } from '#cli/main.ts';
-import { findPackagePin } from '#cli/tools/pins.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { describeCheck } from '#cli/engine/reference.ts';
 import { listChecksById } from '#cli/manifests/checks.ts';
@@ -8,6 +7,7 @@ import { readConfigurations } from '#cli/manifests/read.ts';
 import { GROUP_LABELS } from '#cli/config/commands/setup.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import type { FrozenLockfile } from '#cli/types/generation.ts';
+import { findMisePin, findPackagePin } from '#cli/tools/pins.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildCiReference } from '#cli/generation/builders/ci.ts';
 import { MINIMUM_NODE_VERSION } from '#cli/system/package/runtime.ts';
@@ -71,9 +71,7 @@ function buildConfigurationsReference(shipped: Configuration[]): ConfigurationRe
         installedTools: configuration.tools.map((tool) => ({
             name: tool.name,
             version: tool.version,
-            source:
-                findPackagePin(tool)?.kind ??
-                (tool.system === true || tool.installers.mise === undefined ? 'system' : 'mise'),
+            source: findPackagePin(tool)?.kind ?? (findMisePin(tool) === undefined ? 'system' : 'mise'),
         })),
     }));
 }

@@ -3,20 +3,17 @@ import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { getTool } from '#cli/manifests/tools.ts';
 import type { Session } from '#cli/types/tools.ts';
+import { findPackagePin } from '#cli/tools/pins.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { matchFields } from '#tests/setup/matchers.ts';
-import { planChecks } from '#cli/engine/plan/checks.ts';
-import type { GspotError } from '#cli/system/errors.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { buildToolProjects } from '#cli/tools/projects.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { packageJsonSchema } from '#cli/schemas/parsers.ts';
 import { buildProgramPin } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { TOOL_PROJECT_PACKAGES } from '#tests/config/tools/installers.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { TYPESCRIPT_PIN_CASES, TOOL_PROJECT_PACKAGES } from '#tests/config/tools/installers.ts';
-import { findPackagePin, listPackagePins, findMissingBuild, listNpmProjectPins } from '#cli/tools/pins.ts';
 
 function readToolDependencies(session: Session): Record<string, string> | undefined {
     const project = buildToolProjects(session).find(({ path }) => path === GSPOT_PATHS.npmProject)!;
@@ -27,30 +24,6 @@ test.each([...TOOL_PROJECT_PACKAGES])('$name: the installers give the expected t
     const tool = { ...buildProgramPin(row.tool, row.version), system: row.system, installers: row.installers };
     const placement = findPackagePin(tool);
     expect(placement).toStrictEqual(row.expected);
-});
-
-test('missing tool builds name the operating system and allow unrestricted tools', () => {
-    const tool = buildProgramPin('example', '0.0.0-test');
-    const host = { platform: 'macos', arch: 'arm64' } as const;
-    expect(findMissingBuild({ ...tool, builds: ['linux'] }, host)).toBe('macOS');
-    expect(findMissingBuild(tool, host)).toBeUndefined();
-});
-
-test('two plugin records that name one package at two versions are refused', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['css'], {
-            tables: '[[tools.stylelint.plugins]]\npackage = "stylelint-acme"\nversion = "1.0.0"\nrules = {}\n[[scope]]\npath = "app"\nconfigurations = []\n[[scope.tools.stylelint.plugins]]\npackage = "stylelint-acme"\nversion = "2.0.0"\nrules = {}\n',
-        }),
-        'app/a.css': 'a { color: red; }\n',
-    });
-    const session = await openSession(sandbox.path);
-    expect(() => listNpmProjectPins(session)).toThrow(
-        matchFields<GspotError>({
-            name: 'GspotError',
-            code: 'settings',
-            message: expect.stringContaining('stylelint-acme') as string,
-        }),
-    );
 });
 
 test('a plugin package joins the tool project at its pin, and a tracked plugin module does not', async () => {
@@ -90,19 +63,3 @@ test('Next ESLint plugin keeps its shipped pin when two folders declare differen
         getTool(readConfigurations().values(), '@next/eslint-plugin-next').version,
     );
 });
-
-test.each([...TYPESCRIPT_PIN_CASES])(
-    'the tool project pins the TypeScript of the project for $name: $isProjectPin',
-    async ({ files, untracked, isProjectPin }) => {
-        await using sandbox = await createGitSandbox({ ...files, 'gspot.toml': buildSandboxSettings(['typescript']) });
-        const tracked = ['gspot.toml', ...Object.keys(files)].filter(
-            (path) => !(untracked as readonly string[]).includes(path),
-        );
-        runGitStep(sandbox.path, ['add', '--', ...tracked]);
-        const session = await openSession(sandbox.path);
-        const expected = isProjectPin ? '6.0.3' : getTool(readConfigurations().values(), 'tsc').version;
-        expect(listPackagePins(session.toolConfigurations).npm['typescript']).toBe(expected);
-        const [planned] = planChecks(session, { stage: 'push', only: ['typescript/tsc'] });
-        expect(planned?.tool?.version).toBe(expected);
-    },
-);

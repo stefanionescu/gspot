@@ -8,17 +8,18 @@ import { tryParseFile } from '#cli/parsers/validation.ts';
 import { miseLockfileSchema } from '#cli/schemas/tools.ts';
 import { formatCount } from '#cli/system/text/messages.ts';
 import { isTable, getRequired } from '#cli/system/tables.ts';
+import { findMissingBuild } from '#cli/tools/host-builds.ts';
 import { findProgram } from '#cli/system/processes/programs.ts';
 import { NETWORK_ADVICE } from '#cli/config/tools/installers.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { redactInstallOutput } from '#cli/tools/installers/credentials.ts';
 import { writePlans, planReplacements } from '#cli/repository/files/writes.ts';
+import { findMisePin, listMisePins, listPackagePins } from '#cli/tools/pins.ts';
 import { UV_PROGRAM, GSPOT_FOLDER, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 import { GSPOT_PATHS, MISE_LOCKFILE, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import { runInstallStep, runRequiredInstallStep } from '#cli/tools/installers/steps.ts';
 import { buildMiseTrust, readMiseBinPaths, readToolBinPaths } from '#cli/tools/programs/mise.ts';
-import { findMisePin, listMisePins, listPackagePins, findMissingBuild } from '#cli/tools/pins.ts';
 import type { MiseInstall, MiseToolPin, ToolInstall, MiseLockfile, GeneratedFile } from '#cli/types/tools.ts';
 
 import {
@@ -74,7 +75,8 @@ function selectInstallAdvice(result: Pick<SpawnResult, 'stdout' | 'stderr'>): st
 }
 
 function getMiseProject(install: ToolInstall): GeneratedFile {
-    const [project] = install.generated.files.filter(({ path }) => path === GSPOT_PATHS.miseProject) as [GeneratedFile];
+    const project = install.generated.files.find(({ path }) => path === GSPOT_PATHS.miseProject);
+    if (project === undefined) throw new Error(`The tool projects hold no ${GSPOT_PATHS.miseProject}.`);
     return project;
 }
 

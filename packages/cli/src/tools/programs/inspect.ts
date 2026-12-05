@@ -191,7 +191,7 @@ async function inspectExecutable(inspected: InspectedTool): Promise<ToolInspecti
 
 function formatMissingProgram(tool: Tool, inspection: ToolInspection): string {
     const version = tool.version === undefined ? '' : ` ${tool.version}`;
-    const isMiseTool = tool.system !== true && findPackagePin(tool) === undefined;
+    const isMiseTool = findMisePin(tool) !== undefined;
     return isMiseTool && inspection.state === 'missing' && findProgram(MISE_PROGRAM) === undefined
         ? 'mise is not on PATH.'
         : `${tool.name}${version} is not installed.`;
@@ -241,7 +241,7 @@ tool that mise installs waits for the folders that mise lists.
 */
 export function lookUpTool(session: ToolLookupSession, tool: Tool, cwd: string): Promise<ToolInspection> {
     const folder = tool.system === true ? relative(session.root, cwd) : '';
-    const isMiseTool = tool.system !== true && findPackagePin(tool) === undefined;
+    const isMiseTool = findMisePin(tool) !== undefined;
     return remember(session.toolCache, TOOL_LOOKUPS, JSON.stringify([folder, tool]), async () => {
         const { folders, failure } = isMiseTool ? await readToolBinPaths(session) : { folders: [], failure: undefined };
         return inspectTool({ ...session, cwd, miseBinPaths: folders, miseFailure: failure }, tool);

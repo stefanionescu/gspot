@@ -1,9 +1,9 @@
 import { findText } from '#cli/system/files/reads.ts';
-import { listReplacedTools } from '#cli/tools/pins.ts';
 import { listToolNames } from '#cli/manifests/tools.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
+import { listReplacedTools } from '#cli/tools/replaced-tools.ts';
 import { GSPOT_RULES } from '#cli/config/configurations/gspot.ts';
 import { LINT_COMMAND_NAMES } from '#cli/config/repository/setup.ts';
 import { listGeneratedPaths } from '#cli/repository/files/classify.ts';

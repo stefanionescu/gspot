@@ -10,8 +10,13 @@ import { validateSettingRules } from '#cli/settings/validation/rules.ts';
 import { REMOVED_CONFIGURATIONS } from '#cli/config/settings/validation.ts';
 import { listCheckIds, formatUnknownCheck } from '#cli/manifests/checks.ts';
 import { validateSwiftTargets, validateSettingReasons } from '#cli/settings/validation/reasons.ts';
-import { validateScopePaths, validateRuleExcludes, validateRuleFilePaths } from '#cli/settings/validation/files.ts';
 
+import {
+    validateScopePaths,
+    validateRuleExcludes,
+    validateRuleFilePaths,
+    validatePluginVersions,
+} from '#cli/settings/validation/files.ts';
 import {
     findRequirementChain,
     selectConfigurations,
@@ -114,6 +119,7 @@ export function validateSettings(settings: Settings, root: string, selecting: re
         ...validateRuleExcludes(settings.rule_files.exclude),
         ...validateScopePaths(root, settings),
         ...validateRuleFilePaths(root, settings),
+        ...validatePluginVersions(settings),
         ...validateKeys(rootKeys, settings, scopes, buildAvailableSettings([...alwaysAccepted], settings.level)),
     ];
     return errors;

@@ -1,0 +1,51 @@
+import semver from 'semver';
+import { findTool } from '#cli/manifests/tools.ts';
+import { findText } from '#cli/system/files/reads.ts';
+import type { SessionBase } from '#cli/types/tools.ts';
+import type { Configuration } from '#cli/types/manifests.ts';
+import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
+import { readLockedVersions } from '#cli/parsers/projects/lockfiles.ts';
+import { PACKAGE_JSON, JAVASCRIPT_LOCKFILES } from '#cli/config/parsers/projects.ts';
+import { TYPESCRIPT_PACKAGE, TYPESCRIPT_ESLINT_TOOL } from '#cli/config/tools/programs.ts';
+
+/**
+Read the TypeScript version that the tracked root lockfile resolves. An untracked lockfile does not count, so every
+clone reads the same version.
+*/
+function readLockedTypescript(session: Pick<SessionBase, 'cache' | 'repository'>): string | undefined {
+    const { cache, repository } = session;
+    const tracked = new Set(listTrackedPaths(repository));
+    const lockfile = JAVASCRIPT_LOCKFILES.find((name) => findText(cache, name) !== undefined);
+    if (lockfile === undefined || !tracked.has(lockfile)) return undefined;
+    return semver.valid(readLockedVersions(cache, '')?.get(TYPESCRIPT_PACKAGE)) ?? undefined;
+}
+
+function readProjectTypescript(session: Pick<SessionBase, 'cache' | 'repository'>): string | undefined {
+    const root = session.repository.dependencyFiles.find(({ path }) => path === PACKAGE_JSON);
+    const specifier = root?.installed[TYPESCRIPT_PACKAGE];
+    if (specifier === undefined) return undefined;
+    return semver.valid(specifier) ?? readLockedTypescript(session);
+}
+
+/**
+Pin the TypeScript of the tool project to the version that the root package.json declares, when typescript-eslint
+supports that version, so that type-aware ESLint reads the project with the compiler that builds it. Otherwise the
+shipped pin stays. The tool project, its lockfile, doctor, and the TypeScript checks all read this pin.
+*/
+export function pinProjectTypescript(
+    configurations: Configuration[],
+    session: Pick<SessionBase, 'cache' | 'repository'>,
+): Configuration[] {
+    const range = findTool(configurations, TYPESCRIPT_ESLINT_TOOL)?.peers?.[TYPESCRIPT_PACKAGE];
+    const version = range === undefined ? undefined : readProjectTypescript(session);
+    if (range === undefined || version === undefined || !semver.satisfies(version, range)) return configurations;
+    return configurations.map((configuration) => ({
+        ...configuration,
+        tools: configuration.tools.map((tool) => {
+            const npm = tool.installers['npm'];
+            return npm?.name === TYPESCRIPT_PACKAGE
+                ? { ...tool, version, installers: { ...tool.installers, npm: { ...npm, version } } }
+                : tool;
+        }),
+    }));
+}

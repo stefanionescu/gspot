@@ -1,10 +1,10 @@
 import type { Host } from '#cli/types/tools.ts';
 import { findValueAt } from '#cli/system/tables.ts';
 import { listIgnores } from '#cli/settings/tables.ts';
-import { findMissingBuild } from '#cli/tools/pins.ts';
 import { LIMIT_READERS } from '#cli/manifests/limits.ts';
 import { isRepositoryRun } from '#cli/manifests/checks.ts';
 import type { Repository } from '#cli/types/repository.ts';
+import { findMissingBuild } from '#cli/tools/host-builds.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
 import { buildFilenameMatcher } from '#cli/system/patterns.ts';
 import { isSettingEmpty } from '#cli/settings/values/written.ts';

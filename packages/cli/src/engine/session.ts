@@ -1,3 +1,4 @@
+import { listPackagePins } from '#cli/tools/pins.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { createRunCache } from '#cli/system/cache.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
@@ -9,10 +10,10 @@ import type { Scope, Settings } from '#cli/types/settings.ts';
 import { listEnabledChecks } from '#cli/engine/plan/checks.ts';
 import type { SessionOptions } from '#cli/types/engine/plan.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
+import { pinProjectTypescript } from '#cli/tools/typescript-pin.ts';
 import { selectToolConfigurations } from '#cli/engine/plan/tools.ts';
 import { selectStartRunner } from '#cli/repository/projects/runner.ts';
 import { downloadSwiftGrammar } from '#cli/tools/installers/grammars.ts';
-import { listPackagePins, pinProjectTypescript } from '#cli/tools/pins.ts';
 import { readRepository, listRepositoryFiles } from '#cli/repository/read.ts';
 import type { Session, SessionBase, DownloadSession } from '#cli/types/tools.ts';
 import { listConfigurationGeneratedPaths } from '#cli/repository/files/classify.ts';

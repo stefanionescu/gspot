@@ -79,6 +79,29 @@ export function validateRuleFilePaths(root: string, settings: Settings): Setting
     });
 }
 
+/**
+Return an error for each plugin record that names a package at another version than the first record of that package.
+The tool project installs one version of each package.
+*/
+export function validatePluginVersions(settings: Settings): SettingsError[] {
+    const records = listSettingsTables(settings).flatMap(({ table, path }) =>
+        (['eslint', 'stylelint'] as const).flatMap((tool) =>
+            (table.tools?.[tool]?.plugins ?? []).flatMap(({ package: name, version }, index) =>
+                name === undefined
+                    ? []
+                    : [{ name, version, path: [...path, 'tools', tool, 'plugins', index, 'version'] }],
+            ),
+        ),
+    );
+    const firstVersions = new Map(records.toReversed().map(({ name, version }) => [name, version]));
+    return records
+        .filter(({ name, version }) => firstVersions.get(name) !== version)
+        .map(({ name, path }) => ({
+            path,
+            message: `The plugin records name ${name} at two versions. Use one version.`,
+        }));
+}
+
 export function validateRuleExcludes(exclude: string[]): SettingsError[] {
     if (exclude.length === 0) return [];
     const paths = readConfigurations()

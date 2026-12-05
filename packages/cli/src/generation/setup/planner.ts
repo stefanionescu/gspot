@@ -1,7 +1,6 @@
 import { createRunCache } from '#cli/system/cache.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
-import { listReplacedTools } from '#cli/tools/pins.ts';
 import { listToolNames } from '#cli/manifests/tools.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
@@ -14,6 +13,7 @@ import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { writeGeneratedFiles } from '#cli/generation/write.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import type { SessionOptions } from '#cli/types/engine/plan.ts';
+import { listReplacedTools } from '#cli/tools/replaced-tools.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { planInitFiles } from '#cli/generation/setup/file-plan.ts';
 import { rootSettingSchemas } from '#cli/schemas/settings/file.ts';
