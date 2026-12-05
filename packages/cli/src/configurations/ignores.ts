@@ -1,12 +1,15 @@
-import { listIgnores } from '#cli/settings/tables.ts';
 import { GLOB_EXCLUSION } from '#cli/config/system.ts';
 import type { ScopeSettings } from '#cli/types/settings.ts';
 import { convertToGlob } from '#cli/repository/files/gitignore.ts';
 import type { IgnoreSection, PlannedConfig } from '#cli/types/configurations/shared.ts';
 
+/**
+List the sections of the [[ignore]] records that name the check. A record that names no check is in the shared ignore
+sections already, so it stays out here and each config lists it once.
+*/
 export function listCheckIgnoreSections(scopeSettings: ScopeSettings, checkId: string): IgnoreSection[] {
-    return listIgnores(scopeSettings, { id: checkId })
-        .filter((ignore) => ignore.rule === undefined)
+    return scopeSettings.ignores
+        .filter((ignore) => ignore.check === checkId && ignore.rule === undefined)
         .map(({ reason, paths }): IgnoreSection => ({ key: 'settings', title: reason, patterns: paths ?? [] }));
 }
 

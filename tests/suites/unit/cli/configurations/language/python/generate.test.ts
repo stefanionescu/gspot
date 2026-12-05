@@ -87,6 +87,19 @@ test('an ignore with a ! path stays out of the Ruff per-file-ignores and exclude
     expect(written.filter((path) => path.includes('exclusions'))).toStrictEqual([]);
 });
 
+test('Ruff excludes the path of an ignore that names no check once', async () => {
+    const ruff = parse(
+        await buildGeneratedFile(
+            buildSandboxSettings(['python'], {
+                tables: '[[ignore]]\npaths = ["legacy/"]\nreason = "The legacy code stays as it is."\n',
+            }),
+            getManifestTarget('python', 'ruff.toml'),
+            { 'example.py': 'value = 1\n', 'legacy/old.py': 'VALUE = 1\n' },
+        ),
+    ) as RuffConfig;
+    expect(ruff['extend-exclude'].filter((path) => path.includes('legacy'))).toStrictEqual(['../../../**/legacy/**']);
+});
+
 test('tools.ruff.rules turns on a rule that gspot leaves off, and an ignore of it still wins', async () => {
     expect(await buildRuffIgnore('[tools.ruff]\nrules = ["D100"]\n')).not.toContain('D100');
     expect(await buildRuffIgnore('')).toContain('D100');
