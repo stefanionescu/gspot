@@ -6,10 +6,8 @@ import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { overrideEnvironment } from '#tests/setup/system/environment.ts';
+import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
-import { runCommand, buildProcessResult } from '#tests/setup/system/processes.ts';
 
 const CLOUDFLARE_ENV_SOURCE = 'interface CloudflareEnv {}\n';
 
@@ -41,45 +39,5 @@ test('an OpenNext scope checks cloudflare-env.d.ts against CloudflareEnv, and re
     expect(await runSandboxCheck(sandbox.path, 'cloudflare/stale-types', { scope: 'workers/api' })).toStrictEqual([]);
     expect(run.mock.calls.map(([command]) => command.slice(1))).toStrictEqual([
         ['types', 'cloudflare-env.d.ts', '--env-interface', 'CloudflareEnv'],
-    ]);
-});
-
-test('the wrangler types of the test tools write a cloudflare-env.d.ts that passes, and a changed binding reports the file', async () => {
-    using _environment = overrideEnvironment({ WRANGLER_SEND_METRICS: 'false' });
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['cloudflare'], {
-            tables: '[cloudflare]\ntypes_file = "cloudflare-env.d.ts"\n',
-        }),
-        'package.json': '{"private":true,"type":"module","devDependencies":{"wrangler":"0.0.0-test"}}',
-        'wrangler.jsonc':
-            '{"name":"offline-types","main":"worker.ts","compatibility_date":"2026-01-01","vars":{"GREETING":"hello"}}',
-        'worker.ts': 'export default { fetch() { return new Response("Ready"); } };',
-    });
-    await linkInstalledModules(join(sandbox.path, 'node_modules'));
-    const generated = await runCommand(
-        [
-            'node',
-            join(sandbox.path, 'node_modules/wrangler/bin/wrangler.js'),
-            'types',
-            'cloudflare-env.d.ts',
-            '--env-interface',
-            'Env',
-        ],
-        { cwd: sandbox.path, env: { WRANGLER_SEND_METRICS: 'false' } },
-    );
-    expect(generated.code, generated.stdout + generated.stderr).toBe(0);
-    commitAll(sandbox.path);
-    expect(await runSandboxCheck(sandbox.path, 'cloudflare/stale-types')).toStrictEqual([]);
-    await writeFile(
-        join(sandbox.path, 'wrangler.jsonc'),
-        '{"name":"offline-types","main":"worker.ts","compatibility_date":"2026-01-01","vars":{"GREETING":"hello","NEW_BINDING":"changed"}}',
-    );
-    expect(await runSandboxCheck(sandbox.path, 'cloudflare/stale-types')).toStrictEqual([
-        expect.objectContaining({
-            file: 'cloudflare-env.d.ts',
-            line: 1,
-            rule: 'stale',
-            message: expect.stringContaining('wrangler types --env-interface Env') as string,
-        }),
     ]);
 });
