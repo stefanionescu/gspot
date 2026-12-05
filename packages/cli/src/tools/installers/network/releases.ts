@@ -1,27 +1,37 @@
+import { GspotError } from '#cli/system/errors.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
+import { MILLISECONDS_PER_DAY } from '#cli/config/system.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
-import { prepareProxy } from '#cli/tools/installers/network/downloads.ts';
 import { npmReleaseSchema, pypiReleaseSchema } from '#cli/schemas/tools.ts';
 import { findPackageRegistry } from '#cli/tools/installers/npm/lockfiles.ts';
 import type { PackagePins, ToolInstall, ToolRelease } from '#cli/types/tools.ts';
-import { MILLISECONDS_PER_DAY, MILLISECONDS_PER_SECOND } from '#cli/config/system.ts';
-import { NOT_FOUND_STATUS, NPM_DEFAULT_REGISTRY, PYTHON_DEFAULT_INDEX_ORIGIN } from '#cli/config/tools/installers.ts';
+import { prepareProxy, readBoundedResponse } from '#cli/tools/installers/network/downloads.ts';
+
+import {
+    NOT_FOUND_STATUS,
+    RELEASE_PAGE_LIMIT,
+    NPM_DEFAULT_REGISTRY,
+    PYTHON_DEFAULT_INDEX_ORIGIN,
+} from '#cli/config/tools/installers.ts';
 
 /**
-Read the registry page of a release. A registry that gspot cannot reach, or that does not answer in time, gives no
-page: fetch rejects with a TypeError for a network failure.
+Read the registry page of a release. A registry that gspot cannot reach, that does not answer in time, or whose page
+passes the byte limit gives no page. A network failure rejects with a TypeError, and the bounded read with a
+GspotError. A canceled read throws the reason of the cancel.
 */
-async function readReleasePage(
-    install: ToolInstall,
-    release: ToolRelease,
-): Promise<{ ok: boolean; status: number; text: string } | undefined> {
+async function readReleasePage(install: ToolInstall, release: ToolRelease) {
     try {
-        const response = await fetch(release.url, {
-            signal: AbortSignal.timeout(install.session.settings.tool_timeout_seconds * MILLISECONDS_PER_SECOND),
+        return await readBoundedResponse(install.session, {
+            url: release.url,
+            name: release.label,
+            limit: RELEASE_PAGE_LIMIT,
         });
-        return { ok: response.ok, status: response.status, text: await response.text() };
     } catch (error) {
-        if (error instanceof TypeError || (error instanceof DOMException && error.name === 'TimeoutError'))
+        if (
+            error instanceof GspotError ||
+            error instanceof TypeError ||
+            (error instanceof DOMException && error.name === 'TimeoutError')
+        )
             return undefined;
         throw error;
     }
@@ -30,13 +40,13 @@ async function readReleasePage(
 async function readReleaseState(install: ToolInstall, release: ToolRelease): Promise<'absent' | 'held' | undefined> {
     const page = await readReleasePage(install, release);
     if (page === undefined) return undefined;
-    if (page.status === NOT_FOUND_STATUS) return 'absent';
-    if (!page.ok) return undefined;
+    if (!page.ok) return page.status === NOT_FOUND_STATUS ? 'absent' : undefined;
+    const text = page.bytes.toString('utf8');
     const lookup = tryParseFile(() => ({
         published:
             release.kind === 'npm'
-                ? parseJsonFile(release.url, page.text, npmReleaseSchema).time[release.version]
-                : parseJsonFile(release.url, page.text, pypiReleaseSchema).urls[0]?.upload_time_iso_8601,
+                ? parseJsonFile(release.url, text, npmReleaseSchema).time[release.version]
+                : parseJsonFile(release.url, text, pypiReleaseSchema).urls[0]?.upload_time_iso_8601,
     }));
     if (lookup === undefined) return undefined;
     if (lookup.published === undefined) return 'absent';

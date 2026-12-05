@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { test, spyOn, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
+import { captureRejection } from '#tests/setup/matchers.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildSandboxToolInstall } from '#tests/setup/cli/tools.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
@@ -95,4 +96,24 @@ test('a release age of zero makes no registry lookup', async () => {
     const output = 'npm error notarget No matching version found for eslint@10.13.0.';
     expect(await explainReleaseAgeHold({ ...install, releaseAgeDays: 0 }, output, [ESLINT_RELEASE])).toBe('');
     expect(registry).not.toHaveBeenCalled();
+});
+
+test('a canceled install ends a release lookup that waits for the registry', async () => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
+    const controller = new AbortController();
+    const install = await buildSandboxToolInstall(await openSession(sandbox.path, { cancelSignal: controller.signal }));
+    const cancel = new Error('The install was canceled.');
+    const cancelWhileWaiting = (_request: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+        const answer = Promise.withResolvers<Response>();
+        init?.signal?.addEventListener('abort', () => {
+            answer.reject(cancel);
+        });
+        controller.abort(cancel);
+        return answer.promise;
+    };
+    using _registry = spyOn(globalThis, 'fetch').mockImplementation(
+        Object.assign(cancelWhileWaiting, { preconnect: fetch.preconnect }),
+    );
+    const output = 'npm error notarget No matching version found for eslint@10.13.0.';
+    expect(await captureRejection(explainReleaseAgeHold(install, output, [ESLINT_RELEASE]))).toBe(cancel);
 });

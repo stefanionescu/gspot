@@ -6,7 +6,10 @@ import { readEnvironmentVariable } from '#cli/system/environment.ts';
 import type { ArchiveDownload, DownloadSession } from '#cli/types/tools.ts';
 import { NETWORK_ADVICE, PROXY_VARIABLES, NODE_PROXY_ADVICE } from '#cli/config/tools/installers.ts';
 
-async function readBoundedArchive(response: Response, { url, name, limit }: ArchiveDownload): Promise<Buffer> {
+async function readBoundedBody(
+    response: Response,
+    { url, name, limit }: Pick<ArchiveDownload, 'url' | 'name' | 'limit'>,
+): Promise<Buffer> {
     const reader: ReadableStreamDefaultReader<Uint8Array> | undefined = response.body?.getReader();
     if (reader === undefined) throw new GspotError('install', `${url} sent no content for ${name}.`);
     const chunks: Uint8Array[] = [];
@@ -35,6 +38,23 @@ export function prepareProxy(): string {
 }
 
 /**
+Fetch a URL, and read the body of an OK response up to the byte limit of the request. The tool_timeout_seconds setting
+and the cancel signal of the session end the fetch and the read. An OK response without a body, or with one past the
+limit, throws.
+*/
+export async function readBoundedResponse(
+    session: DownloadSession,
+    request: Pick<ArchiveDownload, 'url' | 'name' | 'limit'>,
+): Promise<{ ok: true; bytes: Buffer } | { ok: false; status: number }> {
+    const signals = [AbortSignal.timeout(session.settings.tool_timeout_seconds * MILLISECONDS_PER_SECOND)];
+    if (session.cancelSignal !== undefined) signals.push(session.cancelSignal);
+    const response = await fetch(request.url, { signal: AbortSignal.any(signals) });
+    if (response.ok) return { ok: true, bytes: await readBoundedBody(response, request) };
+    await response.body?.cancel();
+    return { ok: false, status: response.status };
+}
+
+/**
 Download an archive, then check its SHA-256 value. A value that differs from the one the download names throws the
 refusal of the download.
 */
@@ -42,15 +62,13 @@ export async function downloadArchive(session: DownloadSession, download: Archiv
     const advice = prepareProxy();
     let bytes: Buffer;
     try {
-        const signals = [AbortSignal.timeout(session.settings.tool_timeout_seconds * MILLISECONDS_PER_SECOND)];
-        if (session.cancelSignal !== undefined) signals.push(session.cancelSignal);
-        const response = await fetch(download.url, { signal: AbortSignal.any(signals) });
+        const response = await readBoundedResponse(session, download);
         if (!response.ok)
             throw new GspotError(
                 'install',
                 `Cannot download ${download.name} ${download.url} (HTTP ${String(response.status)}).`,
             );
-        bytes = await readBoundedArchive(response, download);
+        bytes = response.bytes;
     } catch (error) {
         session.cancelSignal?.throwIfAborted();
         if (error instanceof GspotError) throw error;
