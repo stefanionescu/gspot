@@ -1,15 +1,20 @@
 import { join } from 'node:path';
-import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
+import { existsSync, readFileSync } from 'node:fs';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
+import { fakeNpmTool } from '#tests/setup/cli/tools.ts';
+import { tsconfigSchema } from '#tests/schemas/setup.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
+import { fakeCommands } from '#tests/setup/system/fakes.ts';
+import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { stat, chmod, readFile, writeFile } from 'node:fs/promises';
+import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { writeScopeTsconfig } from '#cli/configurations/tsc/scope-tsconfig.ts';
@@ -151,6 +156,25 @@ test('a scope with a declaration file outside the parent tsconfig checks the par
         { scope: 'packages/b', status: 'skipped', cause: 'replaced' },
     ]);
     expect(listFindingRows(report)).toStrictEqual([{ file: 'packages/b/src/count.ts', line: 1, rule: 'TS2322' }]);
+});
+
+test('vue-tsc reads its project from the TypeScript files of its scope, not from its components', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([], { scopes: [{ path: 'web', configurations: ['typescript', 'vue'] }] }),
+        'tsconfig.json': JSON.stringify({ include: ['scripts'] }),
+        'web/src/main.ts': 'export const name = "web";\n',
+        'web/src/App.vue': '<template><p>App</p></template>\n',
+    });
+    await fakeNpmTool(sandbox.path, 'vue-tsc');
+    const extended: unknown[] = [];
+    using _run = fakeCommands().mockImplementation((commandArguments) => {
+        const path = commandArguments[commandArguments.indexOf('-p') + 1] ?? '';
+        const text = readFileSync(path, 'utf8');
+        extended.push(tsconfigSchema.parse(JSON.parse(text)).extends ?? null);
+        return Promise.resolve(buildProcessResult());
+    });
+    expect(await runSandboxCheck(sandbox.path, 'vue/vue-tsc', { scope: 'web' })).toStrictEqual([]);
+    expect(extended).toStrictEqual([null]);
 });
 
 test('typescript/tsc notes that a missing module is a package of this repository', async () => {

@@ -3,15 +3,14 @@ import { join, dirname, relative } from 'node:path';
 import { buildRunCache } from '#cli/system/cache.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import { runTsc } from '#cli/configurations/tsc/compiler.ts';
-import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { restoreCommandPaths } from '#cli/engine/results.ts';
 import { createCheckCopy } from '#cli/engine/copies/files.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
-import { joinScope, selectScopePath } from '#cli/repository/scopes.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
 import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
+import { joinScope, selectScopePath, isOutsideChildScopes } from '#cli/repository/scopes.ts';
 import type { CheckCode, CheckResult, PlannedCheck, CheckSession } from '#cli/types/engine.ts';
 import { listCompilerFiles, writeReferenceProjects } from '#cli/configurations/tsc/references.ts';
 import { QUOTED_MODULE, TYPESCRIPT_TAG, MISSING_MODULE_RULE } from '#cli/config/configurations/shared.ts';
@@ -54,8 +53,9 @@ async function checkTsc(session: CheckSession, planned: PlannedCheck): Promise<C
     const project = readTsconfigProject(
         session.root,
         planned.scope.path,
-        listCheckedFiles(planned)
-            .filter((file) => file.tags.includes(TYPESCRIPT_TAG))
+        // The file table of vue-tsc selects only components, so the TypeScript files come from the whole plan.
+        planned.files
+            .filter((file) => file.tags.includes(TYPESCRIPT_TAG) && isOutsideChildScopes(file.path, planned.children))
             .map((file) => file.path),
         session.cache,
     );
