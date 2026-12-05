@@ -60,7 +60,10 @@ export const lintCommandSchema = z.strictObject({
 
 export const pushSkipSchema = z.strictObject({
     ref: z.string().meta({ description: 'The pushed ref.' }),
-    hash: z.string().meta({ description: 'The commit that the ref points to.' }),
+    hash: z.string().meta({
+        description:
+            'The commit that the ref points to. A `deleted ref` has a hash of zeros, and a `non-commit object` has the hash of that object.',
+    }),
     reason: z.enum(PUSH_SKIP_REASONS).meta({ description: 'Why gspot skips the ref, such as `deleted ref`.' }),
 });
 

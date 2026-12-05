@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { checkStateSchema } from '#cli/schemas/engine.ts';
+import { ignoreSchema } from '#cli/schemas/settings/file.ts';
 import { toolInspectionSchema } from '#cli/schemas/tools.ts';
 import { GROUPS, TOOL_KINDS } from '#cli/config/manifests.ts';
 import { CI_PROVIDERS } from '#cli/config/repository/setup.ts';
@@ -26,15 +27,21 @@ export const ciStateSchema = z.strictObject({
 
 export const doctorReportSchema = z.strictObject({
     submodules: z.string().array().meta({ description: 'Submodule paths, whose contents gspot does not read.' }),
-    tools: doctorToolSchema.array().meta({ description: 'Each tool that the selected configurations use.' }),
+    tools: doctorToolSchema.array().meta({
+        description:
+            'Each tool that the selected configurations use on this system, and the program of each `[[command_check]]` and of its fix. A tool that mise installs appears only when one of its checks runs on this system and has files to read.',
+    }),
     environments: z.string().array().meta({
         description: 'Project environments that a check needs and that are missing.',
     }),
     hooks: z
         .strictObject({
-            ready: z.boolean().meta({ description: 'Whether the Git hooks run gspot.' }),
+            ready: z.boolean().meta({
+                description: 'Whether the Git hooks run gspot. It is `true` when `hooks.enabled` is off.',
+            }),
             tool: z.string().nullable().meta({
-                description: 'The program that runs the hooks, or `null` when gspot runs them itself.',
+                description:
+                    '`gspot` when the hooks of gspot are installed, or the kinds of the other installed hooks, such as `husky` or `pre-commit`, joined by commas. It is `null` when `hooks.enabled` is off or no hook is installed.',
             }),
             lines: z.string().array().meta({ description: 'What to do about the hooks, or empty.' }),
         })
@@ -118,10 +125,10 @@ export const settingExplanationSchema = z.strictObject({
         .meta({ description: 'Each scope of the setting.' }),
 });
 
-export const checkIgnoreSchema = z.strictObject({
-    rule: z.string().optional().meta({ description: 'The lint rule or the fingerprint that the ignore names.' }),
-    paths: z.string().array().optional().meta({ description: 'The paths that the ignore names.' }),
-    reason: z.string().meta({ description: 'Why the findings are ignored.' }),
+// Zod refuses pick on an object with refinements, such as ignoreSchema, so the explain fields pick from its shape.
+const ignoreFieldsSchema = z.strictObject(ignoreSchema.shape);
+
+export const checkIgnoreSchema = ignoreFieldsSchema.pick({ rule: true, paths: true, reason: true }).extend({
     command: z.string().meta({ description: 'The `gspot unignore` command that deletes the ignore.' }),
 });
 
@@ -241,15 +248,8 @@ export const pathExplanationSchema = z.strictObject({
     })
         .array()
         .meta({ description: 'The checks that read it.' }),
-    ignores: z
-        .strictObject({
-            check: z.string().optional().meta({ description: 'The check that the ignore names, when it names one.' }),
-            rule: z
-                .string()
-                .optional()
-                .meta({ description: 'The lint rule or the fingerprint that the ignore names.' }),
-            reason: z.string().meta({ description: 'Why the findings are ignored.' }),
-        })
+    ignores: ignoreFieldsSchema
+        .pick({ check: true, rule: true, reason: true })
         .array()
         .meta({ description: 'The ignores that cover it.' }),
     unchecked: z.string().nullable().meta({ description: 'Why no check reads it, or `null`.' }),

@@ -39,7 +39,7 @@ export type ConfigurationReference = Configuration & {
 
 type CheckReference = ConfigurationCheck & CheckDescription & { explanations: RuleExplanations | undefined };
 
-export type JsonField = { name: string; description: string | undefined; fields: JsonField[] };
+export type JsonField = { name: string; description: string | undefined; optional: boolean; fields: JsonField[] };
 
 export type CliReference = {
     groups: typeof GROUP_LABELS;

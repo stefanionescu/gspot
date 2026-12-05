@@ -1,8 +1,9 @@
 ---
 import InlineText from '#docs/components/InlineText.astro';
+import type { SectionLinks } from '#docs/types/reference.ts';
 import { buildJsonTables } from '#docs/reference/json-output.ts';
 
-type Props = { command: string; links?: Readonly<Record<string, string>> };
+type Props = { command: string; links?: SectionLinks };
 const { command, links } = Astro.props;
 const tables = buildJsonTables(command, links);
 ---
@@ -18,7 +19,7 @@ const tables = buildJsonTables(command, links);
             </tr>
         </thead>
         <tbody>
-            {rows.map(({ name, description, href }) => (
+            {rows.map(({ name, description, optional, href }) => (
                 <tr>
                     <td>
                         {href === undefined ? (
@@ -28,6 +29,7 @@ const tables = buildJsonTables(command, links);
                                 <code>{name}</code>
                             </a>
                         )}
+                        {optional && ' optional'}
                     </td>
                     <td>
                         <InlineText text={description} />

@@ -62,7 +62,9 @@ export const toolInspectionSchema = z.strictObject({
     }),
     want: z.string().optional().meta({ description: 'The version that gspot pins.' }),
     found: z.string().optional().meta({ description: 'The version that gspot found.' }),
-    path: z.string().optional().meta({ description: 'The absolute path of the program that gspot found.' }),
+    path: z.string().optional().meta({
+        description: 'The absolute path of the program that gspot found, or of the `package.json` of an npm package.',
+    }),
     help: z.string().optional().meta({ description: 'How to install or fix the tool.' }),
     note: z.string().optional().meta({ description: 'A note about the tool, such as why gspot cannot use it.' }),
     minimumVersion: z.string().optional().meta({ description: 'The oldest version that gspot accepts.' }),

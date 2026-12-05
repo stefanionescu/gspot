@@ -1,8 +1,6 @@
 import { COMMAND_JSON_FIELDS } from '#docs/config/reference.ts';
-import type { JsonField, JsonTable } from '#docs/types/reference.ts';
 import { CLI_REFERENCE, formatNameList } from '@gspothq/cli/reference';
-
-type SectionLinks = Readonly<Record<string, string>>;
+import type { JsonField, JsonTable, SectionLinks } from '#docs/types/reference.ts';
 
 function getSectionAnchor(field: JsonField, links: SectionLinks): string | undefined {
     return field.fields.length === 0 ? undefined : links[field.name];
@@ -24,6 +22,7 @@ function buildJsonRows(command: string, fields: readonly JsonField[], links: Sec
         return {
             name: field.name,
             description: field.description,
+            optional: field.optional,
             href: anchor === undefined ? undefined : `#${anchor}`,
         };
     });

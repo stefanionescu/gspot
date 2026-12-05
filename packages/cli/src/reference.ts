@@ -6,9 +6,11 @@ import { describeCheck } from '#cli/engine/reference.ts';
 import { listChecksById } from '#cli/manifests/checks.ts';
 import { COMMAND_HELP } from '#cli/config/commands/help.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
+import { unwrapFieldSchema } from '#cli/settings/lookup.ts';
 import { GROUP_LABELS } from '#cli/config/commands/setup.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import type { FrozenLockfile } from '#cli/types/generation.ts';
+import { YARN_LOCKFILE } from '#cli/config/parsers/projects.ts';
 import { findMisePin, findPackagePin } from '#cli/tools/pins.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildCiReference } from '#cli/generation/builders/ci.ts';
@@ -25,15 +27,8 @@ import { buildFrozenInstallCommand } from '#cli/repository/projects/package-mana
 import { FROZEN_INSTALLS, YARN_BERRY_VERSION } from '#cli/config/repository/projects.ts';
 import { listRuleReferences, formatDetectionConditions } from '#cli/manifests/reference.ts';
 import type { JsonField, CliReference, CommandReference, ConfigurationReference } from '#cli/types/main.ts';
+import { GLOBAL_OPTIONS, YARN_BERRY_NOTE, YARN_CLASSIC_NOTE, PROGRAM_EXIT_CODES } from '#cli/config/main.ts';
 import { GITHUB_TOKEN_MESSAGE, MISE_MINIMUM_VERSION, CHECKSUM_MISMATCH_MESSAGE } from '#cli/config/tools/mise.ts';
-
-import {
-    YARN_LOCKFILE,
-    GLOBAL_OPTIONS,
-    YARN_BERRY_NOTE,
-    YARN_CLASSIC_NOTE,
-    PROGRAM_EXIT_CODES,
-} from '#cli/config/main.ts';
 
 // The docs site imports the CLI only through this file. package.json names it in `exports` under the condition
 // `gspot-source`, which only this repository sets, because the published package holds no source.
@@ -87,29 +82,23 @@ function buildConfigurationsReference(shipped: Configuration[]): ConfigurationRe
     }));
 }
 
-function unwrapFieldSchema(schema: z.ZodType): z.ZodType {
-    let inner = schema;
-    while (inner instanceof z.ZodOptional || inner instanceof z.ZodNullable || inner instanceof z.ZodReadonly)
-        inner = inner.unwrap() as z.ZodType;
-    return inner;
-}
-
 /**
 List the fields of a JSON object from its schema, each with the fields of the object or the list of objects that it
-holds. A field of a union of objects appears once, with the description of the first object that holds it.
+holds. A field of a union of objects appears once, with the description of the first object that holds it. A field is
+optional when its schema is, or when an object of the union lacks it.
 */
 function listJsonFields(schema: z.ZodType): JsonField[] {
     const inner = unwrapFieldSchema(schema);
     const value = inner instanceof z.ZodArray ? unwrapFieldSchema(inner.element as z.ZodType) : inner;
     const options = value instanceof z.ZodUnion ? (value.options as z.ZodType[]) : [value];
-    const fields = options.flatMap((option) =>
-        option instanceof z.ZodObject ? Object.entries<z.ZodType>(option.shape) : [],
-    );
+    const shapes = options.flatMap((option) => (option instanceof z.ZodObject ? [option.shape] : []));
+    const fields = shapes.flatMap((shape) => Object.entries<z.ZodType>(shape));
     return fields
         .filter(([name], index) => fields.findIndex(([other]) => other === name) === index)
         .map(([name, field]) => ({
             name,
             description: field.description ?? unwrapFieldSchema(field).description,
+            optional: shapes.some((shape) => !Object.hasOwn(shape, name) || shape[name] instanceof z.ZodOptional),
             fields: listJsonFields(field),
         }));
 }

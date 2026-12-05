@@ -38,25 +38,31 @@ function getSettingValueType(schema: z.ZodType, { isPath }: { isPath: boolean })
     return isPath ? 'path' : 'string';
 }
 
-function unwrapDefaults(schema: z.ZodType): z.ZodType {
+export function unwrapFieldSchema(schema: z.ZodType): z.ZodType {
     let inner = schema;
-    while (inner instanceof z.ZodOptional || inner instanceof z.ZodDefault || inner instanceof z.ZodPrefault)
+    while (
+        inner instanceof z.ZodOptional ||
+        inner instanceof z.ZodNullable ||
+        inner instanceof z.ZodReadonly ||
+        inner instanceof z.ZodDefault ||
+        inner instanceof z.ZodPrefault
+    )
         inner = inner.unwrap() as z.ZodType;
     return inner;
 }
 
 /**
-Unwrap a setting schema down to the schema of its value. Optional, default, and prefault layers fall away, and a pipe
-gives its schema side: the input of a transform, or the output of a preprocess. A union of a setting lists its plain
-value first and the other forms that a user may write after it, such as a table of the value with its reason, so the
-unwrap takes the first option.
+Unwrap a setting schema down to the schema of its value. Optional, nullable, readonly, default, and prefault layers fall
+away, and a pipe gives its schema side: the input of a transform, or the output of a preprocess. A union of a setting
+lists its plain value first and the other forms that a user may write after it, such as a table of the value with its
+reason, so the unwrap takes the first option.
 */
 export function unwrapSetting(schema: z.ZodType): z.ZodType {
-    let inner = unwrapDefaults(schema);
+    let inner = unwrapFieldSchema(schema);
     while (inner instanceof z.ZodPipe || inner instanceof z.ZodUnion) {
         let next = inner instanceof z.ZodUnion ? inner.options[0] : inner.out;
         if (inner instanceof z.ZodPipe && next instanceof z.ZodTransform) next = inner.in;
-        inner = unwrapDefaults(next as z.ZodType);
+        inner = unwrapFieldSchema(next as z.ZodType);
     }
     return inner;
 }
@@ -67,8 +73,8 @@ value it holds, or that describes the union itself. A pipe gives its input, so t
 table words the errors of its own rules.
 */
 export function unwrapSchemaPipes(schema: z.ZodType): z.ZodType {
-    let inner = unwrapDefaults(schema);
-    while (inner instanceof z.ZodPipe) inner = unwrapDefaults(inner.in as z.ZodType);
+    let inner = unwrapFieldSchema(schema);
+    while (inner instanceof z.ZodPipe) inner = unwrapFieldSchema(inner.in as z.ZodType);
     return inner;
 }
 
