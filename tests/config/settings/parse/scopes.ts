@@ -67,11 +67,11 @@ export const POSTGRES_SCOPE_SETTINGS = {
 } as const;
 export const PROJECT_CHOICES = {
     configurations: ['nextjs', 'javascript'],
-    removed_configurations: [],
+    removed_configurations: {},
     scope: [
-        { path: 'app', configurations: [], removed_configurations: ['nextjs'] },
-        { path: 'app/worker', configurations: ['nextjs'], removed_configurations: [] },
-        { path: 'required', configurations: [], removed_configurations: ['javascript'] },
+        { path: 'app', configurations: [], removed_configurations: { nextjs: 'The app scope serves no pages.' } },
+        { path: 'app/worker', configurations: ['nextjs'], removed_configurations: {} },
+        { path: 'required', configurations: [], removed_configurations: { javascript: 'The scope holds no scripts.' } },
     ],
 } as const;
 export const PROJECT_SCOPE_CASES = [

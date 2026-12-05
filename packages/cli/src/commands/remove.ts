@@ -9,12 +9,12 @@ import { buildAvailableSettings } from '#cli/settings/available.ts';
 import { validateReason } from '#cli/settings/validation/reasons.ts';
 import { listSettingsTables } from '#cli/settings/values/written.ts';
 import { SCOPE_OPTION, REASON_OPTION } from '#cli/config/commands/help.ts';
-import { REMOVAL_REASON_SUGGESTION } from '#cli/config/settings/validation.ts';
 import { listDetectedAdditions } from '#cli/repository/detection/proposals.ts';
 import { findRequirementChain, formatRequiredRemoval } from '#cli/manifests/select.ts';
 import type { ScopeFlags, RemoveOptions, CommandDefinition } from '#cli/types/commands.ts';
 import { formatCount, formatNameList, formatNameState } from '#cli/system/text/messages.ts';
 import { listWrittenSelections, selectConfigurationsForScope } from '#cli/settings/scopes.ts';
+import { REMOVED_CONFIGURATIONS, REMOVAL_REASON_SUGGESTION } from '#cli/config/settings/validation.ts';
 import { addScopeTable, removeUnknownKeys, removeUnselectedIgnores } from '#cli/settings/toml/edit.ts';
 
 import {
@@ -67,12 +67,12 @@ async function runRemoveCommand(options: RemoveOptions): Promise<CommandResult> 
     if (options.configurations.every((name) => !selected.includes(name))) {
         return buildUnchangedResult(`No change: ${formatNameState(options.configurations, 'not selected')}.`);
     }
-    const previous = scopeTable['removed_configurations'];
+    const previous = scopeTable[REMOVED_CONFIGURATIONS];
     const removed = options.configurations.filter((name) => selected.includes(name));
     const remaining = scopeSettings.configurations.filter((name) => !removed.includes(name));
     if (remaining.length > 0) scopeTable['configurations'] = remaining;
     else delete scopeTable['configurations'];
-    scopeTable['removed_configurations'] = {
+    scopeTable[REMOVED_CONFIGURATIONS] = {
         ...(isTable(previous) && previous),
         ...Object.fromEntries(removed.map((name) => [name, options.reason])),
     };

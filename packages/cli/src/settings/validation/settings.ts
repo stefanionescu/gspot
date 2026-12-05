@@ -30,13 +30,13 @@ function validateRemovedConfigurations(settings: Settings): SettingsError[] {
     const errors: SettingsError[] = [];
     for (const { table, scopePath, path } of listSettingsTables(settings)) {
         for (const name of table.configurations)
-            if (table.removed_configurations.includes(name))
+            if (Object.hasOwn(table.removed_configurations, name))
                 errors.push({
                     path: [...path, 'configurations'],
                     message: `${name} is both selected and removed. Keep it in only one list.`,
                 });
         const selected = selectConfigurationsForScope(settings, scopePath).map((configuration) => configuration.name);
-        for (const name of table.removed_configurations) {
+        for (const name of Object.keys(table.removed_configurations)) {
             const removedPath = [...path, REMOVED_CONFIGURATIONS, name];
             if (configurations.get(name)?.always_selected === true) {
                 errors.push({ path: removedPath, message: formatAlwaysOnMessage(name) });
@@ -86,9 +86,9 @@ export function validateSettings(settings: Settings, root: string, selecting: re
         ),
     ];
     const removed: WrittenConfiguration[] = [
-        ...settings.removed_configurations.map((name) => ({ name, path: [REMOVED_CONFIGURATIONS, name] })),
+        ...Object.keys(settings.removed_configurations).map((name) => ({ name, path: [REMOVED_CONFIGURATIONS, name] })),
         ...settings.scopes.values().flatMap((scope, scopeIndex) =>
-            scope.removed_configurations.map((name) => ({
+            Object.keys(scope.removed_configurations).map((name) => ({
                 name,
                 path: ['scope', scopeIndex, REMOVED_CONFIGURATIONS, name],
             })),

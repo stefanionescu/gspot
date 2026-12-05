@@ -6,11 +6,10 @@ import { commitAll } from '#tests/setup/system/git.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { readTree } from '#tests/setup/system/files.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
+import { listRemovedConfigurations } from '#cli/settings/scopes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { SCOPE_REMOVALS, EXCLUDED_CONFIGURATION_SETTINGS } from '#tests/config/commands/edits.ts';
-
-const API_LANGUAGE_REASON = 'The API uses another language.';
+import { SCOPE_REMOVALS, API_LANGUAGE_REASON, EXCLUDED_CONFIGURATION_SETTINGS } from '#tests/config/commands/edits.ts';
 
 test.each([...SCOPE_REMOVALS])('remove bash --scope $scope: $name', async ({ settings, files, scope, expected }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': settings, ...files });
@@ -28,6 +27,7 @@ test.each([...SCOPE_REMOVALS])('remove bash --scope $scope: $name', async ({ set
     expect(JSON.parse(result.stdout)).toMatchObject({ changed: true });
     const written = parseSettings(readFileSync(join(sandbox.path, SETTINGS_FILE), 'utf8'), sandbox.path);
     expect({ ...written, scopes: Object.fromEntries(written.scopes) }).toMatchObject(expected);
+    expect(listRemovedConfigurations(written)).toStrictEqual([{ name: 'bash', scope, reason: API_LANGUAGE_REASON }]);
 });
 
 test('remove refuses a dependency required by a parent configuration and leaves all files unchanged', async () => {

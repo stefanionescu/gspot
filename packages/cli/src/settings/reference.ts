@@ -94,8 +94,7 @@ function buildSettingNode(key: string, schema: z.ZodType, variants: SettingVaria
         kind,
         required: !defaultValue.success,
         description: schema.description ?? inner.description,
-        // A prefault value goes through the transforms, so the reference shows the value as gspot.toml writes it.
-        default: schema instanceof z.ZodPrefault ? schema.def.defaultValue : defaultValue.data,
+        default: defaultValue.data,
         reasoned: isReasoned,
         variantOf: metadata.variantOf,
         rootOnly: scope === undefined,

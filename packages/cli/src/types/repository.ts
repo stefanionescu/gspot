@@ -205,8 +205,8 @@ export type ConfigurationSelection = {
     repository: Repository;
     scopes: ReadonlyArray<{ path: string; configurations: Configuration[] }>;
     settings: {
-        removed_configurations: string[];
-        scopes: ReadonlyMap<string, { removed_configurations: string[] }>;
+        removed_configurations: Record<string, string>;
+        scopes: ReadonlyMap<string, { removed_configurations: Record<string, string> }>;
     };
 };
 

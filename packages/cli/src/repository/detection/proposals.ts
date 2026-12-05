@@ -152,10 +152,10 @@ export function listDetectedAdditions(
     ].flatMap(({ scopePath, names }) => {
         const selected = session.scopes.find((each) => each.path === scopePath)?.configurations ?? [];
         const removed = new Set([
-            ...session.settings.removed_configurations,
+            ...Object.keys(session.settings.removed_configurations),
             ...[...session.settings.scopes]
                 .filter(([ancestor]) => isInScope(scopePath, ancestor))
-                .flatMap(([, table]) => table.removed_configurations),
+                .flatMap(([, table]) => Object.keys(table.removed_configurations)),
         ]);
         const configurations = names.filter(
             (name) => !removed.has(name) && selected.every((configuration) => configuration.name !== name),

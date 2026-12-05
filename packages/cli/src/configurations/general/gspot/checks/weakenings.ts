@@ -56,7 +56,9 @@ function listConfigurationWeakenings(base: Settings, head: Settings, tracked: st
         if (kept === undefined && tracked.every((path) => !isInScope(path, scopePath))) return [];
         const removed = new Set([
             ...table.configurations.filter((name) => kept?.configurations.includes(name) !== true),
-            ...(kept?.removed_configurations ?? []).filter((name) => !table.removed_configurations.includes(name)),
+            ...(kept === undefined ? [] : Object.keys(kept.removed_configurations)).filter(
+                (name) => !Object.hasOwn(table.removed_configurations, name),
+            ),
         ]);
         const place = scopePath === '' ? '' : ` in ${scopePath}`;
         return [...removed].map((name) => ({

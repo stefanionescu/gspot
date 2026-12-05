@@ -21,13 +21,13 @@ test.each([...PROJECT_SCOPE_CASES])('scope $scope selects $name: $selected', ({ 
     const names = selectConfigurationsForScope(
         {
             configurations: [...PROJECT_CHOICES.configurations],
-            removed_configurations: [...PROJECT_CHOICES.removed_configurations],
+            removed_configurations: PROJECT_CHOICES.removed_configurations,
             scopes: new Map(
                 PROJECT_CHOICES.scope.map((choice) => [
                     choice.path,
                     {
                         configurations: [...choice.configurations],
-                        removed_configurations: [...choice.removed_configurations],
+                        removed_configurations: choice.removed_configurations,
                     },
                 ]),
             ),

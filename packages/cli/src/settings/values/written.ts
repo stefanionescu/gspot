@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { isInScope, compareScopeDepth } from '#cli/repository/scopes.ts';
+import { REMOVED_CONFIGURATIONS } from '#cli/config/settings/validation.ts';
 import { findSettingSchema, unwrapSettingSchema } from '#cli/settings/lookup.ts';
 
 import type {
@@ -62,7 +63,7 @@ export function findWrittenSetting(settings: Pick<Settings, 'written'>, key: str
 export function listWrittenKeys(settings: SettingsTable, availableSettings: AvailableSettings): string[] {
     const keys: string[] = [];
     const pending = Object.entries(settings.written).flatMap(([name, table]) => {
-        const fields = name !== 'removed_configurations' && isTable(table) ? Object.entries(table) : [];
+        const fields = name !== REMOVED_CONFIGURATIONS && isTable(table) ? Object.entries(table) : [];
         return availableSettings.settings.has(name)
             ? { key: name, value: table }
             : fields.map(([field, value]) => ({ key: `${name}.${field}`, value }));

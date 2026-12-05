@@ -99,18 +99,13 @@ test('remove names only removed configurations in a mixed request', async () => 
         'gspot.toml': buildSandboxSettings(['bash']),
         'source.sh': 'echo example\n',
     });
-    const result = await runGspot(sandbox.path, [
-        'remove',
-        'bash',
-        'python',
-        '--reason',
-        'The scripts moved to another repository.',
-    ]);
+    const reason = 'The scripts moved to another repository.';
+    const result = await runGspot(sandbox.path, ['remove', 'bash', 'python', '--reason', reason]);
     expect(result.code, result.stdout + result.stderr).toBe(0);
     expect(result.stdout.split('\n', 1)[0]).toBe('Removed bash. python is not selected.');
     const settings = parseSettings(readFileSync(join(sandbox.path, SETTINGS_FILE), 'utf8'), sandbox.path);
     expect(settings.configurations).toStrictEqual([]);
-    expect(settings.removed_configurations).toStrictEqual(['bash']);
+    expect(settings.removed_configurations).toStrictEqual({ bash: reason });
 });
 
 test('remove notes the package.json keys that stay after css goes, and bash adds no such note', async () => {

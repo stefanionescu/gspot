@@ -34,7 +34,7 @@ export function selectConfigurationsForScope(selected: SelectedConfigurations, s
     ];
     for (const table of tables) {
         for (const configuration of table.configurations) choices.add(configuration);
-        for (const removed of table.removed_configurations) choices.delete(removed);
+        for (const removed of Object.keys(table.removed_configurations)) choices.delete(removed);
     }
     return selectConfigurations([...choices]);
 }
@@ -98,14 +98,9 @@ export function listUnselectedIgnores(
 }
 
 export function listRemovedConfigurations(settings: Settings): RemovedConfiguration[] {
-    return [['', settings] as const, ...settings.scopes].flatMap(([scopePath, table]) => {
-        const reasons = table.written['removed_configurations'] as Record<string, string>;
-        return table.removed_configurations.map((name) => ({
-            name,
-            scope: scopePath,
-            reason: reasons[name] as string,
-        }));
-    });
+    return [['', settings] as const, ...settings.scopes].flatMap(([scopePath, table]) =>
+        Object.entries(table.removed_configurations).map(([name, reason]) => ({ name, scope: scopePath, reason })),
+    );
 }
 
 export function getRootScope(scopes: readonly Scope[]): Scope {

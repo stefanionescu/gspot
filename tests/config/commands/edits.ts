@@ -54,6 +54,7 @@ path = "api"
 `;
 
 // scope removals
+export const API_LANGUAGE_REASON = 'The API uses another language.';
 export const EXCLUDED_CONFIGURATION_SETTINGS = `configurations = ["typescript"]
 [rule_files]
 enabled = false
@@ -79,7 +80,7 @@ export const SCOPE_REMOVALS = [
         scope: 'api',
         expected: {
             configurations: ['markdown', 'bash'],
-            scopes: { api: { configurations: [], removed_configurations: ['bash'] } },
+            scopes: { api: { configurations: [] } },
         },
     },
     {
@@ -90,8 +91,8 @@ export const SCOPE_REMOVALS = [
         expected: {
             configurations: ['markdown'],
             scopes: {
-                api: { configurations: ['bash'], removed_configurations: [] },
-                'api/child': { configurations: ['python'], removed_configurations: ['bash'] },
+                api: { configurations: ['bash'] },
+                'api/child': { configurations: ['python'] },
             },
         },
     },

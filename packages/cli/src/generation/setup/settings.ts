@@ -14,8 +14,8 @@ import type { Repository, ProposedConfigurations } from '#cli/types/repository.t
 function buildSettingsTable(draft: SettingsDraft, repository: Repository): TomlTable {
     const selected = {
         configurations: draft.configurations,
-        removed_configurations: [],
-        scopes: new Map(draft.scopes.map((scope) => [scope.path, { ...scope, removed_configurations: [] }])),
+        removed_configurations: {},
+        scopes: new Map(draft.scopes.map((scope) => [scope.path, { ...scope, removed_configurations: {} }])),
     };
     const scopeConfigurations = listWrittenSelections(selected);
     const detected = buildDetectedTables(scopeConfigurations, { repository, scopes: draft.scopes });

@@ -20,6 +20,7 @@ import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { SETTINGS_PAGE_SENTENCE } from '#cli/config/settings/file.ts';
 import { formatUnknownSetting } from '#cli/settings/validation/keys.ts';
 import { RECORD_FIELDS, findSettingSchema } from '#cli/settings/lookup.ts';
+import { REMOVED_CONFIGURATIONS } from '#cli/config/settings/validation.ts';
 import { writeSettings, readSettingsFile } from '#cli/settings/toml/file.ts';
 import { formatNameList, formatNameState } from '#cli/system/text/messages.ts';
 import { listInstallNotes, formatApplyReport } from '#cli/generation/report.ts';
@@ -53,8 +54,7 @@ function assertSettingEditable(key: string, scopePath: string): void {
                 ? 'Use gspot ignore to add an ignore, or gspot unignore to remove one.'
                 : `Write [[${key}]] by hand in gspot.toml. Record lists have their own fields.`,
         );
-    if (['configurations', 'removed_configurations'].includes(key))
-        throw new GspotError('arguments', ADD_REMOVE_MESSAGE);
+    if (['configurations', REMOVED_CONFIGURATIONS].includes(key)) throw new GspotError('arguments', ADD_REMOVE_MESSAGE);
     if (scopePath !== '' && findSettingSchema(key) !== undefined && findSettingSchema(key, scopeSchema) === undefined)
         throw new GspotError('arguments', `${key} applies to the whole repository. Leave out --scope.`);
 }
@@ -167,7 +167,7 @@ export async function readConfigurationEditContext(
     const scopeSettings =
         scopePath === ''
             ? settings
-            : (settings.scopes.get(scopePath) ?? { configurations: [], removed_configurations: [] });
+            : (settings.scopes.get(scopePath) ?? { configurations: [], removed_configurations: {} });
     const selected = selectScope(scopePath, context.session.scopes).configurations.map(
         (configuration) => configuration.name,
     );

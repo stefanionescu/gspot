@@ -159,7 +159,7 @@ export function readTemplate(file: string, cwd: string): Template {
         file,
         text,
         configurations: result.data.configurations,
-        removed: result.data.removed_configurations,
+        removed: Object.keys(result.data.removed_configurations),
         ...splitTemplate(written),
     };
 }

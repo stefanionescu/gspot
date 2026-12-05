@@ -6,6 +6,7 @@ import { isTable, getRequired } from '#cli/system/tables.ts';
 import { formatNameState } from '#cli/system/text/messages.ts';
 import { selectConfigurations } from '#cli/manifests/select.ts';
 import { buildDetectedTables } from '#cli/settings/detected.ts';
+import { REMOVED_CONFIGURATIONS } from '#cli/config/settings/validation.ts';
 import type { ScopeFlags, CommandDefinition, ConfigurationsOptions } from '#cli/types/commands.ts';
 
 import {
@@ -16,11 +17,11 @@ import {
 } from '#cli/commands/edits.ts';
 
 function restoreConfigurations(table: TomlTable, added: string[]): void {
-    const previous = table['removed_configurations'];
+    const previous = table[REMOVED_CONFIGURATIONS];
     if (!isTable(previous)) return;
     const remaining = Object.entries(previous).filter(([name]) => !added.includes(name));
-    if (remaining.length === 0) delete table['removed_configurations'];
-    else table['removed_configurations'] = Object.fromEntries(remaining);
+    if (remaining.length === 0) Reflect.deleteProperty(table, REMOVED_CONFIGURATIONS);
+    else table[REMOVED_CONFIGURATIONS] = Object.fromEntries(remaining);
 }
 
 async function runAddCommand(options: ConfigurationsOptions): Promise<CommandResult> {
