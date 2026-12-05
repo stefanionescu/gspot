@@ -12,6 +12,7 @@ import { PYTHON_EXECUTABLE } from '#cli/config/tools/programs.ts';
 import type { RunCache, SpawnResult } from '#cli/types/system.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { GSPOT_PATHS, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
+import { formatExit, formatOutputTail } from '#cli/system/processes/run.ts';
 import { LINE_BREAK, GSPOT_FOLDER, MISE_PROGRAM } from '#cli/config/system.ts';
 import type { MiseTrust, MiseBinPaths, ToolLookupSession } from '#cli/types/tools.ts';
 
@@ -39,8 +40,8 @@ export function isMiseOnPath(cache: RunCache): boolean {
 }
 
 export function formatMiseFailure(subcommand: string, result: SpawnResult): string {
-    const detail = result.stderr.trim();
-    const failure = `mise ${subcommand} failed (exit ${String(result.code)})`;
+    const detail = formatOutputTail({ stdout: '', stderr: result.stderr }, '');
+    const failure = `mise ${subcommand} failed (${formatExit(result)})`;
     return detail === '' ? `${failure}.` : `${failure}: ${detail}`;
 }
 

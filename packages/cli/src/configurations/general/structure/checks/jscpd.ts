@@ -16,7 +16,7 @@ import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { listCoveredFiles } from '#cli/repository/files/selection.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
-import { formatOutputTail } from '#cli/engine/run/tool-runs/failures.ts';
+import { formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
 import { join, relative, isAbsolute, toNamespacedPath } from 'node:path';
 import { buildMissingFileStop } from '#cli/engine/run/tool-runs/check.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
@@ -82,7 +82,7 @@ async function checkJscpd(session: CheckSession, planned: PlannedCheck): Promise
         bytes = readBytes(workFolder.path, JSCPD_REPORT_FILE);
     } catch (error) {
         if (!hasErrorCode(error, 'ENOENT')) throw error;
-        throw new CheckStop('error', `The jscpd command wrote no report: ${formatOutputTail(result)}`, {
+        throw new CheckStop('error', `The jscpd command wrote no report: ${formatToolOutput(result)}`, {
             cause: error,
         });
     }

@@ -5,7 +5,6 @@ import { FENCE_GRAMMARS, type GRAMMAR_NAMES } from '#cli/config/parsers/code.ts'
 
 // credentials
 export const EMPTY_OUTPUT_MESSAGE = 'The command printed no output.';
-export const INSTALL_OUTPUT_LIMIT = 4000;
 export const LOCKFILE_URL_PASSWORD = /https?:\/\/[^\s"'/:]*:[^\s"'/]+@/iu;
 export const REDACTED = '[redacted]';
 export const URL_CREDENTIALS = /(https?:\/\/)[^\s/@]+@/giu;

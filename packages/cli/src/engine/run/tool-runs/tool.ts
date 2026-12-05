@@ -2,6 +2,7 @@ import { runTool } from '#cli/tools/run.ts';
 import { CheckStop } from '#cli/system/errors.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { dirname, basename, delimiter } from 'node:path';
+import { PROCESS_KILLED_LINE } from '#cli/config/engine.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { CheckSession } from '#cli/types/engine/run.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
@@ -11,8 +12,8 @@ import { readToolCommandPrefix } from '#cli/tools/programs/packages.ts';
 import { lookUpTool, findToolPath } from '#cli/tools/programs/inspect.ts';
 import type { ProcessFailure, ToolRunOptions } from '#cli/types/tools.ts';
 import { findPathKey, readEnvironmentVariable } from '#cli/system/environment.ts';
-import { PROCESS_KILLED_LINE, RAISE_TIMEOUT_MESSAGE } from '#cli/config/engine.ts';
-import { formatOutputTail, formatCommandFailure } from '#cli/engine/run/tool-runs/failures.ts';
+import { CANCELED_CHECK_NOTE, RAISE_TIMEOUT_MESSAGE } from '#cli/config/tools/programs.ts';
+import { formatToolOutput, formatCommandFailure } from '#cli/engine/run/tool-runs/failures.ts';
 import type { CheckTool, CheckToolOptions, ToolProcessResult } from '#cli/types/engine/tool-runs.ts';
 
 async function readCheckTool(
@@ -40,13 +41,13 @@ function findProcessFailure(
         exitCodes,
     }: { name: string; timeoutSeconds: number; exitCodes: readonly number[] | undefined },
 ): ProcessFailure | undefined {
-    if (result.end === 'canceled') return { status: 'canceled', note: `${name} was canceled.` };
+    if (result.end === 'canceled') return { status: 'canceled', note: CANCELED_CHECK_NOTE };
     if (result.end === 'timed-out')
         return {
             status: 'error',
             note: [
                 `${name} ran longer than tool_timeout_seconds (${String(timeoutSeconds)}s), so gspot stopped it. ${RAISE_TIMEOUT_MESSAGE}`,
-                ...formatOutputTail(result, '').split('\n'),
+                ...formatToolOutput(result, '').split('\n'),
             ]
                 .filter((line) => line !== '' && !PROCESS_KILLED_LINE.test(line))
                 .join('\n'),

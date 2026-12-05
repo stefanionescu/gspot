@@ -14,7 +14,7 @@ import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import type { OutputPaths } from '#cli/types/engine/tool-runs.ts';
 import { buildRootRelativePath } from '#cli/engine/outputs/paths.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
-import { formatOutputTail } from '#cli/engine/run/tool-runs/failures.ts';
+import { formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
 import { join, resolve, basename, relative, isAbsolute } from 'node:path';
 import { planSwiftBuild } from '#cli/configurations/language/swift/checks/cache.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
@@ -91,7 +91,7 @@ async function measurePackageCoverage(
     const { cwd } = paths;
     const tested = await runCheckTool(session, planned, plan.testArguments, { cwd });
     if (tested.code !== 0)
-        return parseFailedTests(planned, tested, { ...paths, message: formatOutputTail(tested, SWIFT_TESTS_MESSAGE) });
+        return parseFailedTests(planned, tested, { ...paths, message: formatToolOutput(tested, SWIFT_TESTS_MESSAGE) });
     const reported = await runCheckTool(session, planned, [...SWIFT_CODECOV_COMMAND, SCRATCH_PATH_FLAG, plan.scratch], {
         cwd,
         exitCodes: [],
@@ -118,7 +118,7 @@ async function measureXcodeCoverage(
     if (tested.code !== 0)
         return parseFailedTests(planned, tested, {
             ...paths,
-            message: `Cannot measure coverage because the test run exited ${String(tested.code)}: ${formatOutputTail(tested, TEST_RUNNER_MESSAGE)}`,
+            message: `Cannot measure coverage because the test run exited ${String(tested.code)}: ${formatToolOutput(tested, TEST_RUNNER_MESSAGE)}`,
         });
     const viewed = await runCheckTool(session, planned, [...XCCOV_COMMAND, bundle], { cwd, exitCodes: [] });
     return { ...parseToolOutput('xccov', viewed.stdout, xccovSchema), failures: [] };

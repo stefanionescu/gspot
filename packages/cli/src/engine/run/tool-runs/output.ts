@@ -15,7 +15,7 @@ import { parseOutput, OUTPUT_FORMATS } from '#cli/engine/outputs/formats.ts';
 import {
     formatCrash,
     isReportedCrash,
-    formatOutputTail,
+    formatToolOutput,
     buildUnexplainedFailure,
 } from '#cli/engine/run/tool-runs/failures.ts';
 import type {
@@ -54,7 +54,7 @@ function formatReportRefusal(
     refusal: string,
     options: { verbose?: boolean | undefined },
 ): string {
-    const tail = formatOutputTail({ stdout: '', stderr: result.stderr }, '', options);
+    const tail = formatToolOutput({ stdout: '', stderr: result.stderr }, '', options);
     if (tail === '') return refusal;
     const name = planned.tool?.name ?? planned.check.id;
     const opening =

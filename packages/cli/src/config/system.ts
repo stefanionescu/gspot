@@ -113,8 +113,10 @@ export const OVER_LIMIT_COMPLETION = {
 } as const;
 export const PATHEXT_DEFAULT = '.COM;.EXE;.BAT;.CMD';
 export const PROCESS_CLEANUP_MESSAGE = 'Tool execution and process cleanup failed.';
+export const STACK_FRAME_LINE = /^\s+at /u;
 export const STOP_GRACE_MILLISECONDS = 3000;
 export const STOP_POLL_MILLISECONDS = 20;
+export const TAIL_LINES = 20;
 export const TASKKILL_FLAGS = ['/T', '/F'] as const;
 export const TASKKILL_GONE_CODE = 128;
 export const TASKKILL_MISSING_MESSAGE = `Cannot stop the tool and its child processes: ${TASKKILL_PROGRAM} is not on PATH.`;

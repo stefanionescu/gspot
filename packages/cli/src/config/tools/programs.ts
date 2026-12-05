@@ -21,6 +21,7 @@ export const PROJECT_ENVIRONMENT_MESSAGE =
 export const PYTHON_EXECUTABLE = 'python';
 
 // tool processes
+export const RAISE_TIMEOUT_MESSAGE = 'Raise the limit with gspot set tool_timeout_seconds <seconds>.';
 export const TOOL_ENVIRONMENT = { NO_COLOR: '1', FORCE_COLOR: '0', PYTHONUTF8: '1' } as const;
 
 // tool states
@@ -41,5 +42,4 @@ export const DISTRIBUTION_SUFFIX = '.dist-info';
 export const NO_VERSION = 'No version is set for shim';
 export const PYTHON_LIBRARY_FOLDERS = ['lib', 'Lib'] as const;
 export const PYTHON_PACKAGES_FOLDER = 'site-packages';
-export const STACK_FRAME_LINE = /^\s+at /u;
 export const VERSION_FLAG = '--version';

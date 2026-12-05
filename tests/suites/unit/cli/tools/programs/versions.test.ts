@@ -44,7 +44,7 @@ test('a run keeps the version of an npm package, and reports a package that cann
     await fakeNpmPackage(sandbox.path, { name: 'broken', version: '5.0.1', toolArguments: ['--exit', '3'] });
     expect(await inspectTool(search, buildProgramPin('broken', '5.0.1', 'broken'))).toMatchObject({
         state: 'error',
-        note: 'The version command of broken exited 3.',
+        note: 'The version command of broken failed (exit 3).',
     });
 });
 

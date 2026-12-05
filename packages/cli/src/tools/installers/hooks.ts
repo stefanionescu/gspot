@@ -6,6 +6,7 @@ import { readHooks } from '#cli/repository/setup/read.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { writeHooksPath } from '#cli/repository/git/run.ts';
 import { VERSION_FLAG } from '#cli/config/tools/programs.ts';
+import { formatOutputTail } from '#cli/system/processes/run.ts';
 import { PRE_COMMIT_FILE } from '#cli/config/repository/setup.ts';
 import { LINE_BREAK, EXECUTABLE_BITS } from '#cli/config/system.ts';
 import type { Repository, RepositorySetup } from '#cli/types/repository.ts';
@@ -161,12 +162,9 @@ export async function readHookRunnerStatus(session: Session): Promise<HookStatus
         timeoutSeconds: session.settings.tool_timeout_seconds,
     });
     if (result.code === 0) return hooks;
-    const cause = result.stderr
-        .split('\n')
-        .map((line) => line.trim())
-        .find((line) => line !== '');
+    const cause = formatOutputTail({ stdout: '', stderr: result.stderr }, '');
     const install = buildInstallCommand(installCommand, cliPackage.name, cliPackage.version);
-    const reason = cause === undefined ? '' : `: ${cause.replace(/\.$/u, '')}`;
+    const reason = cause === '' ? '' : `: ${cause.replace(/\.$/u, '')}`;
     const failure = `${versionCommand.join(' ')} fails${reason}. Install gspot with: ${install}`;
     return { ...hooks, ready: false, lines: [failure], text: `${hooks.text}, but ${failure}` };
 }

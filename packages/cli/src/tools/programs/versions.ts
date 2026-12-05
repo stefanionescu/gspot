@@ -13,6 +13,7 @@ import { join, dirname, basename, relative } from 'node:path';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { normalizePythonName } from '#cli/parsers/projects/dependencies.ts';
+import { formatExit, formatOutputTail } from '#cli/system/processes/run.ts';
 import { readPackageJsonAt, readToolProjectPackage } from '#cli/tools/programs/packages.ts';
 import type { InspectedTool, ToolInspection, ParsedToolVersion } from '#cli/types/tools.ts';
 
@@ -20,7 +21,6 @@ import {
     NO_VERSION,
     VERSION_FLAG,
     NPM_BIN_FOLDER,
-    STACK_FRAME_LINE,
     DISTRIBUTION_SUFFIX,
     PYTHON_LIBRARY_FOLDERS,
     PYTHON_PACKAGES_FOLDER,
@@ -73,12 +73,9 @@ function findRunFailure(result: SpawnResult, tool: Tool, text: string): ParsedTo
         return { state: 'missing', note: text === '' ? `${tool.name} is not installed.` : text };
     if (text.includes(NO_VERSION)) return { state: 'missing', note: 'not installed' };
     if (result.code === 0) return undefined;
-    const exited = `The version command of ${tool.name} exited ${String(result.code)}`;
-    const detail = text
-        .split('\n')
-        .filter((line) => !STACK_FRAME_LINE.test(line))
-        .join('\n');
-    return { state: 'error', note: text === '' ? `${exited}.` : `${exited}: ${detail}` };
+    const failure = `The version command of ${tool.name} failed (${formatExit(result)})`;
+    const detail = formatOutputTail(result, '');
+    return { state: 'error', note: detail === '' ? `${failure}.` : `${failure}: ${detail}` };
 }
 
 function isBelowMinimum(found: string | undefined, minimum: string | undefined): boolean {

@@ -110,8 +110,6 @@ export const OUT_OF_MEMORY = /JavaScript heap out of memory|Reached heap limit/u
 export const OUT_OF_MEMORY_MESSAGE =
     'The tool ran out of memory. It most likely read build output or a bundle: keep that folder in .gitignore, or add an [[ignore]] with its paths.';
 export const PROCESS_KILLED_LINE = /^Command was killed with /u;
-export const RAISE_TIMEOUT_MESSAGE = 'Raise the limit with gspot set tool_timeout_seconds <seconds>.';
-export const TAIL_LINES = 20;
 
 // tool outputs
 export const EMPTY_FINDING_MESSAGE = 'The JSON report contains a finding without its mapped message.';

@@ -213,6 +213,17 @@ test('mise refuses a platform with no audited checksum and keeps the previous lo
     expect(await readFile(join(sandbox.path, GSPOT_PATHS.miseLockfile), 'utf8')).toBe('[tools]\n');
 });
 
+test('a mise lock that a signal stops names the signal in place of an exit code', async () => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['spelling']) });
+    const { install } = await openMiseInstall(sandbox.path);
+    using _commands = fakeCommands('mise', (command) =>
+        Promise.resolve(buildProcessResult(command[1] === 'lock' ? { code: 1, signal: 'SIGKILL' } : {})),
+    );
+    const { message } = await captureRejection(installMiseTools(install));
+    expect(message).toContain('failed (stopped by SIGKILL)');
+    expect(message).not.toContain('exit 1');
+});
+
 test('a GitHub limit named before the output is cut names the token, and not the network', async () => {
     using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? '/tools/mise' : undefined));
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['spelling']) });

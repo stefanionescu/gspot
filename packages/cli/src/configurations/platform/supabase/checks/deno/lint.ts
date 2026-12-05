@@ -6,7 +6,7 @@ import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { denoLintOutputSchema } from '#cli/schemas/configurations.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { DENO_LINT_NAME, DENO_LINT_COMMAND } from '#cli/config/configurations/supabase.ts';
-import { formatOutputTail, assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
+import { formatToolOutput, assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
 import { readSupabaseProjectFile } from '#cli/configurations/platform/supabase/checks/project-file.ts';
 
 import {
@@ -29,7 +29,7 @@ async function checkDenoLint(session: CheckSession, planned: PlannedCheck): Prom
         if (result.code !== 0 && result.stdout.trim() === '')
             throw new CheckStop(
                 'error',
-                formatOutputTail(result, `deno lint stopped with exit ${String(result.code)} and no report.`),
+                formatToolOutput(result, `deno lint stopped with exit ${String(result.code)} and no report.`),
             );
         const report = parseToolOutput(DENO_LINT_NAME, result.stdout, denoLintOutputSchema);
         const broken = report.errors.map((error) => ({

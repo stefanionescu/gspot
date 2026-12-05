@@ -2,13 +2,14 @@ import semver from 'semver';
 import { runTool } from '#cli/tools/run.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
+import { formatExit } from '#cli/system/processes/run.ts';
+import { runInstallStep } from '#cli/tools/installers/steps.ts';
 import { packageManagerSchema } from '#cli/schemas/repository.ts';
 import { TRAILING_PERIOD } from '#cli/config/settings/validation.ts';
 import { redactInstallOutput } from '#cli/tools/installers/credentials.ts';
-import { formatExit, runInstallStep } from '#cli/tools/installers/steps.ts';
-import { VERSION_FLAG, MISE_INSTALL_URL } from '#cli/config/tools/programs.ts';
 import type { Session, ToolInstall, ToolPackageManager } from '#cli/types/tools.ts';
 import { buildPackageManagerCommand } from '#cli/repository/projects/package-manager.ts';
+import { VERSION_FLAG, MISE_INSTALL_URL, RAISE_TIMEOUT_MESSAGE } from '#cli/config/tools/programs.ts';
 import { CI_NODE, RELEASE_AGE_VERSIONS, PACKAGE_MANAGER_UPGRADES } from '#cli/config/tools/installers.ts';
 import type { PackageManagerPin, PackageManagerCommand, ToolPackageManagerName } from '#cli/types/repository.ts';
 
@@ -17,7 +18,14 @@ Format a failed version read of the tool package manager. Only a package manager
 the repository gets the ways to provide one. A Yarn project gets no pin advice: its tool project runs npm, and an npm
 pin in its package.json replaces Yarn.
 */
-function formatVersionFailure(result: SpawnResult, name: ToolPackageManagerName, pin: PackageManagerPin): string {
+function formatVersionFailure(
+    result: SpawnResult,
+    name: ToolPackageManagerName,
+    pin: PackageManagerPin,
+    timeoutSeconds: number,
+): string {
+    if (result.end === 'timed-out')
+        return `Cannot determine the ${name} version for the tool project: ${name} ${VERSION_FLAG} ran longer than tool_timeout_seconds (${String(timeoutSeconds)}s), so gspot stopped it. ${RAISE_TIMEOUT_MESSAGE}`;
     if (result.end !== 'missing')
         return `Cannot determine the ${name} version for the tool project: ${name} ${VERSION_FLAG} failed (${formatExit(result)}).\n${redactInstallOutput(result, [])}`;
     const fix =
@@ -59,11 +67,9 @@ export async function readToolPackageManager(session: Session): Promise<ToolPack
     if (pin === undefined || name === undefined) return undefined;
     const command: PackageManagerCommand = name === pin.name ? pin : { name };
     if (command.version !== undefined) return { name, version: command.version, command };
-    const result = await runTool([name, VERSION_FLAG], {
-        cwd: session.toolsRoot,
-        timeoutSeconds: session.settings.tool_timeout_seconds,
-    });
-    if (result.code !== 0) throw new GspotError('install', formatVersionFailure(result, name, pin));
+    const timeoutSeconds = session.settings.tool_timeout_seconds;
+    const result = await runTool([name, VERSION_FLAG], { cwd: session.toolsRoot, timeoutSeconds });
+    if (result.code !== 0) throw new GspotError('install', formatVersionFailure(result, name, pin, timeoutSeconds));
     const parsed = packageManagerSchema.safeParse({ name, version: result.stdout.trim() });
     if (!parsed.success)
         throw new GspotError(

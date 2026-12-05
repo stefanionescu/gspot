@@ -1,4 +1,5 @@
 import { execa } from 'execa';
+import { stripVTControlCharacters } from 'node:util';
 import { setInterval, clearInterval } from 'node:timers';
 import { trackProcessTree } from '#cli/system/processes/stop.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
@@ -20,10 +21,12 @@ import type {
 } from '#cli/types/system.ts';
 import {
     UNSTOPPED,
+    TAIL_LINES,
     FAILED_CODE,
     MISSING_CODE,
     OUTPUT_LIMIT,
     PATH_SEPARATORS,
+    STACK_FRAME_LINE,
     UNSTARTED_COMPLETION,
     EMPTY_COMMAND_MESSAGE,
     OVER_LIMIT_COMPLETION,
@@ -245,4 +248,35 @@ export async function streamProcess(
     });
     const supervision = trackProcessTree(child, options);
     return finishProcess(child, supervision, started, readProcessOutput(child, options, readStdout));
+}
+
+/**
+Format how a process ended: its exit code, or the signal that stopped it.
+*/
+export function formatExit(result: Pick<SpawnResult, 'code' | 'signal'>): string {
+    return result.signal === undefined ? `exit ${String(result.code)}` : `stopped by ${result.signal}`;
+}
+
+/**
+Keep the last lines of each stream of a process, stderr first, without color codes, and without stack frames unless
+the run is verbose.
+*/
+export function formatOutputTail(
+    result: Pick<SpawnResult, 'stdout' | 'stderr'>,
+    emptyOutputText: string,
+    options: { verbose?: boolean | undefined } = {},
+): string {
+    const output = [result.stderr, result.stdout]
+        .map((stream) =>
+            stripVTControlCharacters(stream)
+                .split('\n')
+                .filter((line) => options.verbose === true || !STACK_FRAME_LINE.test(line))
+                .join('\n')
+                .trim()
+                .split('\n')
+                .slice(-TAIL_LINES)
+                .join('\n'),
+        )
+        .filter((stream) => stream !== '');
+    return output.length === 0 ? emptyOutputText : output.join('\n');
 }

@@ -3,14 +3,15 @@ import { testdir } from 'testdirs';
 import { existsSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { test, expect } from 'bun:test';
+import { TAIL_LINES } from '#cli/config/system.ts';
 import { createRunCache } from '#cli/system/cache.ts';
 import { copyFile, writeFile } from 'node:fs/promises';
 import type { GspotError } from '#cli/system/errors.ts';
 import { parseGitBlobs } from '#cli/repository/git/output.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
-import { readGitText, readGitLines } from '#cli/repository/git/run.ts';
 import { matchFields, captureRejection } from '#tests/setup/matchers.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
+import { readGitText, readGitLines, buildGitError } from '#cli/repository/git/run.ts';
 
 import {
     mergeAttributes,
@@ -120,6 +121,13 @@ test('in a hook, Git reads the hook index in its repository, a check copy and a 
     } finally {
         process.chdir(previous);
     }
+});
+
+test('a failed Git command keeps the last lines of its error output', () => {
+    const lines = Array.from({ length: 30 }, (_, index) => `error line ${String(index + 1)}`);
+    const error = buildGitError(['status'], { code: 128, stderr: `${lines.join('\n')}\n` });
+    expect(error).toMatchObject({ name: 'GspotError', code: 'git' });
+    expect(error.message).toBe(`Git status failed (exit 128): ${lines.slice(-TAIL_LINES).join('\n')}`);
 });
 
 test('a tracked .gitattributes that is missing from the working tree is refused, not read as empty', async () => {

@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { INSTALL_OUTPUT_LIMIT } from '#cli/config/tools/installers.ts';
+import { TAIL_LINES } from '#cli/config/system.ts';
 import { extractUrlPasswords, redactInstallOutput } from '#cli/tools/installers/credentials.ts';
 
 const REGISTRY_PASSWORDS = [
@@ -25,14 +25,20 @@ test('installation output hides the password in a registry URL', () => {
     ).toBe('GET https://[redacted]@registry.example.com/private-tool: 404');
 });
 
-test('installation output hides known passwords in raw, URL-encoded, and base64 form before it is shortened', () => {
+test('installation output keeps the last lines of each stream, with known passwords hidden in raw, URL-encoded, and base64 form', () => {
     const credential = 'synthetic-secret/with spaces';
-    const printed = [credential, encodeURIComponent(credential), Buffer.from(credential).toString('base64')];
+    const printed = [credential, encodeURIComponent(credential), Buffer.from(credential).toString('base64')].join(' ');
     const output = redactInstallOutput(
-        { stdout: 'Earlier output\n'.repeat(INSTALL_OUTPUT_LIMIT), stderr: `Missing tool: ${printed.join(' ')}` },
+        {
+            stdout: `${'Earlier output\n'.repeat(TAIL_LINES)}Fetched ${printed}\n`,
+            stderr: `${'Earlier error\n'.repeat(TAIL_LINES)}Missing tool: ${printed}\n`,
+        },
         [credential],
     );
-    expect(output).toStartWith('[Earlier output omitted]\n');
-    expect(output).toHaveLength(INSTALL_OUTPUT_LIMIT + '[Earlier output omitted]\n'.length);
-    expect(output).toEndWith('Missing tool: [redacted] [redacted] [redacted]');
+    expect(output.split('\n')).toStrictEqual([
+        ...Array.from({ length: TAIL_LINES - 1 }, () => 'Earlier error'),
+        'Missing tool: [redacted] [redacted] [redacted]',
+        ...Array.from({ length: TAIL_LINES - 1 }, () => 'Earlier output'),
+        'Fetched [redacted] [redacted] [redacted]',
+    ]);
 });

@@ -1,15 +1,13 @@
 import { CheckStop } from '#cli/system/errors.ts';
-import { stripVTControlCharacters } from 'node:util';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import type { Tool, Check } from '#cli/types/manifests.ts';
-import { STACK_FRAME_LINE } from '#cli/config/tools/programs.ts';
 import type { OutputCheck } from '#cli/types/engine/tool-runs.ts';
 import type { Finding, CheckFinding } from '#cli/types/engine/run.ts';
+import { formatExit, formatOutputTail } from '#cli/system/processes/run.ts';
 
 import {
-    TAIL_LINES,
     OUT_OF_MEMORY,
     MODULE_FAILURE,
     BROKEN_TOOL_ADVICE,
@@ -35,7 +33,7 @@ export function buildUnexplainedFailure(
 ): Finding {
     const emptyOutputText = `${tool.name} exited ${String(result.code)}`;
     let text: string;
-    if (file === undefined) text = formatOutputTail(result, emptyOutputText);
+    if (file === undefined) text = formatToolOutput(result, emptyOutputText);
     else {
         const output = result.stderr.trim() === '' ? result.stdout.trim() : result.stderr.trim();
         const header =
@@ -60,8 +58,8 @@ export function formatCrash(
     options: { verbose?: boolean | undefined },
 ): string {
     const failure = `${planned.tool?.name ?? planned.check.id} failed with exit ${String(result.code)}`;
-    const errors = options.verbose === true ? '' : formatOutputTail({ stdout: '', stderr: result.stderr }, '', options);
-    const detail = errors === '' ? formatOutputTail(result, '', options) : errors;
+    const errors = options.verbose === true ? '' : formatToolOutput({ stdout: '', stderr: result.stderr }, '', options);
+    const detail = errors === '' ? formatToolOutput(result, '', options) : errors;
     return detail === '' ? `${failure} and printed nothing.` : addInstallAdvice(`${failure}:\n${detail}`, result);
 }
 
@@ -71,33 +69,27 @@ export function isReportedCrash(check: Check, tool: Tool | undefined, result: Sp
     return pattern !== undefined && new RegExp(pattern, 'mu').test(`${result.stdout}\n${result.stderr}`);
 }
 
-export function formatOutputTail(
+/**
+Keep the end of the output of a tool, or name the memory limit when the tool ran out of memory.
+*/
+export function formatToolOutput(
     result: Pick<SpawnResult, 'stdout' | 'stderr'>,
     emptyOutputText = NO_ERROR_OUTPUT_MESSAGE,
     options: { verbose?: boolean | undefined } = {},
 ): string {
     if (OUT_OF_MEMORY.test(result.stderr) || OUT_OF_MEMORY.test(result.stdout)) return OUT_OF_MEMORY_MESSAGE;
-    const output = [result.stderr, result.stdout]
-        .map((stream) =>
-            stripVTControlCharacters(stream)
-                .split('\n')
-                .filter((line) => options.verbose === true || !STACK_FRAME_LINE.test(line))
-                .join('\n')
-                .trim()
-                .split('\n')
-                .slice(-TAIL_LINES)
-                .join('\n'),
-        )
-        .filter((stream) => stream !== '');
-    return output.length === 0 ? emptyOutputText : output.join('\n');
+    return formatOutputTail(result, emptyOutputText, options);
 }
 
-export function formatCommandFailure(name: string, result: Pick<SpawnResult, 'code' | 'stdout' | 'stderr'>): string {
-    return `The ${name} command failed (exit ${String(result.code)}): ${formatOutputTail(result)}`;
+export function formatCommandFailure(
+    name: string,
+    result: Pick<SpawnResult, 'code' | 'signal' | 'stdout' | 'stderr'>,
+): string {
+    return `The ${name} command failed (${formatExit(result)}): ${formatToolOutput(result)}`;
 }
 
 export function assertToolFindings(
-    result: Pick<SpawnResult, 'code' | 'stdout' | 'stderr'>,
+    result: Pick<SpawnResult, 'code' | 'signal' | 'stdout' | 'stderr'>,
     findings: CheckFinding[],
     toolName: string,
 ): CheckFinding[] {

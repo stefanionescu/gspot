@@ -5,7 +5,7 @@ import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { trivyImageOutputSchema } from '#cli/schemas/configurations.ts';
-import { formatOutputTail } from '#cli/engine/run/tool-runs/failures.ts';
+import { formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
 import type { ImageFinding } from '#cli/types/configurations/infrastructure.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { readComposeDocuments } from '#cli/configurations/infrastructure/docker/checks/compose.ts';
@@ -24,7 +24,7 @@ async function scanImage(session: CheckSession, planned: PlannedCheck, image: st
     });
     if (result.code !== 0 && result.code !== TRIVY_FINDINGS_EXIT_CODE) {
         const output = result.stderr.trim() === '' ? result : { stdout: '', stderr: result.stderr };
-        const detail = formatOutputTail(output, `exit ${String(result.code)}`);
+        const detail = formatToolOutput(output, `exit ${String(result.code)}`);
         throw new CheckStop('error', `Trivy could not scan ${image}: ${detail}`);
     }
     const report = parseToolOutput('Trivy', result.stdout, trivyImageOutputSchema);

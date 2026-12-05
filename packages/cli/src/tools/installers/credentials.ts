@@ -1,12 +1,12 @@
 import { unescape } from 'node:querystring';
 import { GspotError } from '#cli/system/errors.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
+import { formatOutputTail } from '#cli/system/processes/run.ts';
 
 import {
     REDACTED,
     URL_CREDENTIALS,
     EMPTY_OUTPUT_MESSAGE,
-    INSTALL_OUTPUT_LIMIT,
     LOCKFILE_URL_PASSWORD,
 } from '#cli/config/tools/installers.ts';
 
@@ -28,11 +28,10 @@ export function redactInstallOutput(result: Pick<SpawnResult, 'stdout' | 'stderr
     const secrets = [...new Set(credentials.filter((value) => value !== ''))]
         .flatMap((value) => [value, encodeURIComponent(value), Buffer.from(value).toString('base64')])
         .toSorted((left, right) => right.length - left.length);
-    let output = `${result.stdout}\n${result.stderr}`;
-    for (const secret of secrets) output = output.replaceAll(secret, () => REDACTED);
-    output = output.replace(URL_CREDENTIALS, (_url, scheme: string) => `${scheme}${REDACTED}@`).trim();
-    if (output === '') return EMPTY_OUTPUT_MESSAGE;
-    return output.length > INSTALL_OUTPUT_LIMIT
-        ? `[Earlier output omitted]\n${output.slice(-INSTALL_OUTPUT_LIMIT)}`
-        : output;
+    const redact = (stream: string) => {
+        let output = stream;
+        for (const secret of secrets) output = output.replaceAll(secret, () => REDACTED);
+        return output.replace(URL_CREDENTIALS, (_url, scheme: string) => `${scheme}${REDACTED}@`);
+    };
+    return formatOutputTail({ stdout: redact(result.stdout), stderr: redact(result.stderr) }, EMPTY_OUTPUT_MESSAGE);
 }

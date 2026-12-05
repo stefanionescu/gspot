@@ -13,7 +13,7 @@ import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { openFiles, walkFiles } from '#cli/system/files/open.ts';
 import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
 import type { SiteBuild } from '#cli/types/configurations/framework.ts';
-import { formatOutputTail } from '#cli/engine/run/tool-runs/failures.ts';
+import { formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
 import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { BUILD_RULE, BUILD_SCRIPT, UNBUILT_SITE_NOTE } from '#cli/config/configurations/site.ts';
@@ -41,7 +41,7 @@ async function runSiteBuild(session: CheckSession, planned: PlannedCheck, copyRo
             `The build output folder is a link: ${convertToPosixPath(relative(copyRoot, folder))}`,
         );
     const isBuilt = built?.isDirectory() === true;
-    const failure = result.code === 0 ? `It wrote no ${folderPath} folder.` : formatOutputTail(result);
+    const failure = result.code === 0 ? `It wrote no ${folderPath} folder.` : formatToolOutput(result);
     return { root: copyRoot, cwd, command, folder, built: isBuilt, failure };
 }
 

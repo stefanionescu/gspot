@@ -11,6 +11,7 @@ import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { FIXER_RESULTS } from '#tests/config/engine/run.ts';
 import { unlink, readFile, writeFile } from 'node:fs/promises';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
+import { CANCELED_CHECK_NOTE } from '#cli/config/tools/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { runChecks, buildCheckSession } from '#cli/engine/run/checks.ts';
@@ -86,7 +87,7 @@ test('a fixer canceled while it runs keeps its changed paths and cancels the lat
     expect(results[0]).toMatchObject({
         status: 'canceled',
         changed: ['source.txt'],
-        note: 'sandbox/fixer was canceled.',
+        note: CANCELED_CHECK_NOTE,
     });
     expect(results[1]?.status).toBe('canceled');
     await waitForExit(Number(await readFile(marker, 'utf8')));

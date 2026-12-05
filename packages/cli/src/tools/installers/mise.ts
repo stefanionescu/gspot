@@ -5,6 +5,7 @@ import { readHost } from '#cli/system/environment.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
+import { formatExit } from '#cli/system/processes/run.ts';
 import { miseLockfileSchema } from '#cli/schemas/tools.ts';
 import { formatCount } from '#cli/system/text/messages.ts';
 import { isTable, getRequired } from '#cli/system/tables.ts';
@@ -153,7 +154,7 @@ async function writeMiseLockfile(install: ToolInstall, project: GeneratedFile): 
     if (result.code !== 0)
         throw new GspotError(
             'install',
-            `The command ${MISE_LOCK_ARGUMENTS.join(' ')} failed (exit ${String(result.code)}):\n${output}${tokenAdvice}`,
+            `The command ${MISE_LOCK_ARGUMENTS.join(' ')} failed (${formatExit(result)}):\n${output}${tokenAdvice}`,
         );
     const content = writeChecksums(readFileSync(join(scratch.path, MISE_LOCKFILE), 'utf8'), pins, install.rerun);
     const missing = pins.filter((pin) => !isMiseLockfileFresh([pin], content));

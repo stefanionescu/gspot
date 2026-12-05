@@ -2,8 +2,8 @@ import { GspotError } from '#cli/system/errors.ts';
 import { GIT_PROGRAM } from '#cli/config/system.ts';
 import { decodeGitPaths } from '#cli/repository/git/output.ts';
 import { buildGitEnvironment } from '#cli/repository/git/environment.ts';
-import { runProcess, streamProcess } from '#cli/system/processes/run.ts';
 import type { SpawnResult, StdoutReader, CancelableSpawnOptions } from '#cli/types/system.ts';
+import { formatExit, runProcess, streamProcess, formatOutputTail } from '#cli/system/processes/run.ts';
 
 import {
     TRAILING_NEWLINE,
@@ -127,14 +127,15 @@ export async function readGitPaths(
 }
 
 /**
-Build the error of a failed Git command. When the caller gives advice, the advice comes first, and Git's reason starts
-on the next line.
+Build the error of a failed Git command. It ends with Git's reason, the last lines of its error output. The advice,
+when the caller gives one, stands on the line before the reason.
 */
 export function buildGitError(
     commandArguments: readonly string[],
-    result: Pick<SpawnResult, 'code' | 'stderr'>,
+    result: Pick<SpawnResult, 'code' | 'signal' | 'stderr'>,
     advice?: string,
 ): GspotError {
-    const reason = `Git ${commandArguments[0] ?? ''} failed (exit ${String(result.code)}): ${result.stderr.trim()}`;
+    const detail = formatOutputTail({ stdout: '', stderr: result.stderr }, '');
+    const reason = `Git ${commandArguments[0] ?? ''} failed (${formatExit(result)}): ${detail}`;
     return new GspotError('git', advice === undefined ? reason : `${advice}\n${reason}`);
 }
