@@ -233,12 +233,6 @@ const ruffSchema = z.strictObject({
         }),
 });
 
-function describeToolTables<Tables extends Record<string, z.ZodType>>(tables: Tables): Tables {
-    for (const [tool, schema] of Object.entries(tables))
-        z.globalRegistry.add(schema, { description: `Options that gspot writes to the ${tool} configuration.` });
-    return tables;
-}
-
 const toolTables = {
     eslint: eslintTableSchema.optional(),
     ruff: ruffSchema.optional(),
@@ -256,4 +250,11 @@ const toolTables = {
         .optional(),
 };
 
-export const toolsSchema = z.strictObject(describeToolTables(toolTables));
+export const toolsSchema = z.strictObject(
+    Object.fromEntries(
+        Object.entries<z.ZodType>(toolTables).map(([tool, schema]) => [
+            tool,
+            schema.meta({ description: `Options that gspot writes to the ${tool} configuration.` }),
+        ]),
+    ) as typeof toolTables,
+);

@@ -36,11 +36,12 @@ import {
 } from '#cli/config/settings/file.ts';
 
 function describeTables<Shape extends Record<string, z.ZodType>>(shape: Shape): Shape {
-    for (const [name, schema] of Object.entries(shape)) {
-        const description = TABLE_DESCRIPTIONS[name];
-        if (description !== undefined) z.globalRegistry.add(schema, { ...schema.meta(), description });
-    }
-    return shape;
+    return Object.fromEntries(
+        Object.entries(shape).map(([name, schema]) => {
+            const description = TABLE_DESCRIPTIONS[name];
+            return [name, description === undefined ? schema : schema.meta({ description })];
+        }),
+    ) as Shape;
 }
 
 export const ignoreSchema = z

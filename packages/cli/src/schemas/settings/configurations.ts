@@ -20,16 +20,14 @@ import {
 } from '#cli/schemas/settings/fields.ts';
 
 function describeConfigurationTables<Tables extends Record<string, z.ZodOptional<z.ZodType>>>(tables: Tables): Tables {
-    for (const [name, schema] of Object.entries(tables)) {
-        const description = TABLE_DESCRIPTIONS[name];
-        if (description !== undefined)
-            z.globalRegistry.add(schema, {
-                ...schema.meta(),
-                ...(schema.unwrap().meta()?.id === undefined && { id: name }),
-                description,
-            });
-    }
-    return tables;
+    return Object.fromEntries(
+        Object.entries(tables).map(([name, schema]) => {
+            const description = TABLE_DESCRIPTIONS[name];
+            if (description === undefined) return [name, schema];
+            const isNamed = schema.unwrap().meta()?.id !== undefined;
+            return [name, schema.meta({ ...(!isNamed && { id: name }), description })];
+        }),
+    ) as Tables;
 }
 
 const configurationTables = {
