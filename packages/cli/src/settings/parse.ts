@@ -9,7 +9,6 @@ import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
 import { validateSettings } from '#cli/settings/validation/settings.ts';
-import { COMMAND_CHECK_WHY, COMMAND_CHECK_HELP, COMMAND_CHECK_DEFAULTS } from '#cli/config/settings/file.ts';
 import { NUMBER_TEXT, TOML_QUOTES, BOOLEAN_WORDS, TOML_COMPOUND_START } from '#cli/config/settings/values.ts';
 
 import {
@@ -25,30 +24,6 @@ import type {
     SettingsFailure,
     ParsedSettingValue,
 } from '#cli/types/settings.ts';
-
-function normalizeCommandChecks(checks: ParsedSettings['command_check']): Settings['commandChecks'] {
-    return Object.fromEntries(
-        (checks ?? []).map((commandCheck) => {
-            const id = commandCheck.id;
-            const { paths, outputs, ...definition } = commandCheck;
-            return [
-                id,
-                {
-                    ...definition,
-                    ...(outputs !== undefined && {
-                        generator_outputs: outputs.map((path) => ({ kind: 'path' as const, path })),
-                    }),
-                    id,
-                    ...COMMAND_CHECK_DEFAULTS,
-                    summary: commandCheck.summary ?? `Runs the repository's own check ${id}.`,
-                    why: COMMAND_CHECK_WHY,
-                    help: commandCheck.help ?? COMMAND_CHECK_HELP,
-                    files: { ...structuredClone(COMMAND_CHECK_DEFAULTS.files), paths },
-                },
-            ];
-        }),
-    );
-}
 
 function parseInlineValue(text: string): unknown {
     try {
@@ -112,7 +87,7 @@ function buildSettings(parsed: ParsedSettings, written: TomlTable): Settings {
         format: { ...parsed.format },
         tools: { ...parsed.tools },
         ignore: parsed.ignore ?? [],
-        commandChecks: normalizeCommandChecks(commandChecks),
+        commandChecks: Object.fromEntries((commandChecks ?? []).map((check) => [check.id, check] as const)),
         scopes: new Map(
             scopes.map((scope, index) => [
                 stripTrailingSlashes(scope.path),

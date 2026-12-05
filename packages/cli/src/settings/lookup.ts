@@ -17,7 +17,7 @@ export const RECORD_FIELDS: Readonly<Record<string, readonly string[]>> = Object
             removed_configurations: true,
             test_files: true,
         }).shape,
-        command_check: commandCheckSchema.shape,
+        command_check: commandCheckSchema.in.shape,
         ignore: ignoreSchema.shape,
         import_rule: importRulesSchema.unwrap().element.shape,
         'format.override': formatSchema.shape.override.unwrap().element.shape,

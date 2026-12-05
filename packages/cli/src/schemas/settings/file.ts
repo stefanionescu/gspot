@@ -7,6 +7,7 @@ import { levelSchema } from '#cli/schemas/manifests/fields.ts';
 import { hooksSchema } from '#cli/schemas/settings/general.ts';
 import { limitsSchema } from '#cli/schemas/settings/limits.ts';
 import { commandCheckFields } from '#cli/schemas/manifests/checks.ts';
+import { checkFieldsSchema } from '#cli/schemas/manifests/manifest.ts';
 import { configurationTableSchemas } from '#cli/schemas/settings/configurations.ts';
 import { ciSchema, namingSchema, ruleFilesSchema, importRulesSchema } from '#cli/schemas/settings/tables.ts';
 
@@ -24,9 +25,11 @@ import {
     COMMAND_CHECK_ID,
     WEAKENINGS_CHECK,
     ALL_LEVEL_SUMMARY,
+    COMMAND_CHECK_WHY,
     GSPOT_FOLDER_PATH,
     SETTINGS_EXAMPLES,
     UNSAFE_CHARACTERS,
+    COMMAND_CHECK_HELP,
     TABLE_DESCRIPTIONS,
     SCOPE_PATH_MESSAGES,
     NO_CHECK_RULE_MESSAGE,
@@ -78,50 +81,64 @@ export const ignoreSchema = z
             });
     });
 
-export const commandCheckSchema = z.strictObject({
-    id: z
-        .string()
-        .regex(
-            COMMAND_CHECK_ID,
-            'Use a check ID without whitespace or commas, other than commit and push, which --only reads as stages.',
-        )
-        .meta({
-            description: 'The check ID that `--only` and `[[ignore]] check` use, which may not match a shipped check.',
+export const commandCheckSchema = z
+    .strictObject({
+        id: z
+            .string()
+            .regex(
+                COMMAND_CHECK_ID,
+                'Use a check ID without whitespace or commas, other than commit and push, which --only reads as stages.',
+            )
+            .meta({
+                description:
+                    'The check ID that `--only` and `[[ignore]] check` use, which may not match a shipped check.',
+            }),
+        command: commandCheckFields.command.unwrap().meta({
+            description: 'The executable and arguments to run on selected files.',
         }),
-    command: commandCheckFields.command.unwrap().meta({
-        description: 'The executable and arguments to run on selected files.',
-    }),
-    paths: nonemptyPathsSchema.meta({
-        description: 'The files the check reads, as repository-relative globs.',
-    }),
-    outputs: nonemptyPathsSchema.optional().meta({
-        description:
-            'The files that the command writes. With outputs, the check runs the command in a copy and reports each output that differs from the committed file.',
-    }),
-    stage: commandCheckFields.stage.exclude(['message']).meta({
-        description: 'The hook that runs this check: commit or push. A manual check runs only when you name it.',
-    }),
-    runs: z.enum(CHECK_RUNS).exclude(['history']).default('files').meta({
-        description:
-            'Which files the check reads: `files` reads the files of the run, `scope` reads every file of the root once one of them changes, and `once` reads every file of the repository. With `scope` or `once`, a deleted file that `paths` covers also runs the check.',
-    }),
-    summary: commandCheckFields.summary.meta({
-        description: 'A short description shown in check listings.',
-    }),
-    help: commandCheckFields.help.meta({
-        description: 'Instructions for resolving findings.',
-    }),
-    fix: commandCheckFields.fix.meta({
-        description: 'The executable and arguments that correct findings.',
-    }),
-    exit_codes: commandCheckFields.exit_codes.meta({
-        description:
-            'Nonzero statuses that mean findings from command and fix. Other nonzero statuses mean execution failure.',
-    }),
-    output: commandCheckFields.output.meta({
-        description: 'The parser and location patterns used to read findings.',
-    }),
-});
+        paths: nonemptyPathsSchema.meta({
+            description: 'The files the check reads, as repository-relative globs.',
+        }),
+        outputs: nonemptyPathsSchema.optional().meta({
+            description:
+                'The files that the command writes. With outputs, the check runs the command in a copy and reports each output that differs from the committed file.',
+        }),
+        stage: commandCheckFields.stage.exclude(['message']).meta({
+            description: 'The hook that runs this check: commit or push. A manual check runs only when you name it.',
+        }),
+        runs: z.enum(CHECK_RUNS).exclude(['history']).default('files').meta({
+            description:
+                'Which files the check reads: `files` reads the files of the run, `scope` reads every file of the root once one of them changes, and `once` reads every file of the repository. With `scope` or `once`, a deleted file that `paths` covers also runs the check.',
+        }),
+        summary: commandCheckFields.summary.meta({
+            description: 'A short description shown in check listings.',
+        }),
+        help: commandCheckFields.help.meta({
+            description: 'Instructions for resolving findings.',
+        }),
+        fix: commandCheckFields.fix.meta({
+            description: 'The executable and arguments that correct findings.',
+        }),
+        exit_codes: commandCheckFields.exit_codes.meta({
+            description:
+                'Nonzero statuses that mean findings from command and fix. Other nonzero statuses mean execution failure.',
+        }),
+        output: commandCheckFields.output.meta({
+            description: 'The parser and location patterns used to read findings.',
+        }),
+    })
+    .transform(({ id, paths, outputs, summary, help, ...check }) => ({
+        ...check,
+        id,
+        level: checkFieldsSchema.shape.level.parse(undefined),
+        summary: summary ?? `Runs the repository's own check ${id}.`,
+        why: COMMAND_CHECK_WHY,
+        help: help ?? COMMAND_CHECK_HELP,
+        files: checkFieldsSchema.shape.files.unwrap().parse({ paths, kinds: ['source', 'generated'] }),
+        ...(outputs !== undefined && {
+            generator_outputs: outputs.map((path) => ({ kind: 'path' as const, path })),
+        }),
+    }));
 
 const { structure: rootStructure, json: rootJson, ...scopeTables } = configurationTableSchemas;
 

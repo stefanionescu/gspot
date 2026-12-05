@@ -1,23 +1,7 @@
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
-import type { Check } from '#cli/types/manifests.ts';
 import { DOCS_PATHS } from '#cli/config/manifests.ts';
 
 // command checks
-export const COMMAND_CHECK_DEFAULTS = {
-    level: 'basic',
-    files: {
-        extensions: [],
-        filenames: [],
-        tags: [],
-        languages: false,
-        test_files: false,
-        prettier_plugins: false,
-        eslint_plugins: false,
-        kinds: ['source', 'generated'],
-    },
-} satisfies Pick<Check, 'level'> & {
-    files: Omit<NonNullable<Check['files']>, 'paths'>;
-};
 export const COMMAND_CHECK_HELP = 'Read the command output; this repository declares the check.';
 export const COMMAND_CHECK_WHY = 'This repository runs this command as one of its checks.';
 
