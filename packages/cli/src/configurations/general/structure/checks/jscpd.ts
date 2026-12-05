@@ -16,10 +16,9 @@ import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { listCoveredFiles } from '#cli/repository/files/selection.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
-import { formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
 import { join, relative, isAbsolute, toNamespacedPath } from 'node:path';
-import { buildMissingFileStop } from '#cli/engine/run/tool-runs/check.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
+import { formatToolOutput, buildMissingFileStop } from '#cli/engine/run/tool-runs/failures.ts';
 
 import {
     CLONE_RULE,

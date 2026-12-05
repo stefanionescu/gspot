@@ -217,7 +217,7 @@ test.skipIf(!hasLinuxDocker())(
             const broken = parseCheckReport(await spawnGspot(sandbox.path, command));
             expect(broken.code, broken.stdout + broken.stderr).toBe(2);
             expect(broken.report.checks).toMatchObject([
-                { status: 'error', note: expect.stringContaining('Trivy could not scan') as string },
+                { status: 'error', note: expect.stringContaining('trivy failed (exit ') as string },
             ]);
             await writeFile(configPath, configuration);
             await writeFile(join(sandbox.path, 'compose.yaml'), `services: {app: {image: "${tags[1]}"}}\n`);

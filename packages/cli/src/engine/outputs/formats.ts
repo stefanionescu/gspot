@@ -36,7 +36,7 @@ export const OUTPUT_FORMATS = {
         namesRules: (output) => (output.pattern ?? '').includes(RULE_GROUP),
     },
     grouped: {
-        parse: parseGroupedFindings,
+        parse: (output) => parseGroupedFindings(output).kept,
         namesFiles: (output) => (output.file_pattern ?? '').includes(FILE_GROUP),
         namesRules: (output) => (output.pattern ?? '').includes(RULE_GROUP),
     },

@@ -1,11 +1,10 @@
 import { join } from 'node:path';
-import { CheckStop } from '#cli/system/errors.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { trivyImageOutputSchema } from '#cli/schemas/configurations.ts';
-import { formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
+import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
 import type { ImageFinding } from '#cli/types/configurations/infrastructure.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { readComposeDocuments } from '#cli/configurations/infrastructure/docker/checks/compose.ts';
@@ -21,14 +20,10 @@ async function scanImage(session: CheckSession, planned: PlannedCheck, image: st
     const config = join(session.root, getConfigPath(session, planned, TRIVY_CONFIG_FILE));
     const result = await runCheckTool(session, planned, [...TRIVY_IMAGE_COMMAND, config, image], {
         cwd: session.root,
+        exitCodes: [TRIVY_FINDINGS_EXIT_CODE],
     });
-    if (result.code !== 0 && result.code !== TRIVY_FINDINGS_EXIT_CODE) {
-        const output = result.stderr.trim() === '' ? result : { stdout: '', stderr: result.stderr };
-        const detail = formatToolOutput(output, `exit ${String(result.code)}`);
-        throw new CheckStop('error', `Trivy could not scan ${image}: ${detail}`);
-    }
     const report = parseToolOutput('Trivy', result.stdout, trivyImageOutputSchema);
-    return (report.Results ?? []).flatMap((target) => [
+    const findings = (report.Results ?? []).flatMap((target) => [
         ...(target.Vulnerabilities ?? []).map((vulnerability) => ({
             rule: vulnerability.VulnerabilityID,
             message: `${image}: ${vulnerability.VulnerabilityID} (${vulnerability.PkgName})`,
@@ -38,6 +33,7 @@ async function scanImage(session: CheckSession, planned: PlannedCheck, image: st
             message: `${image}: ${secret.RuleID}: ${secret.Title}`,
         })),
     ]);
+    return assertToolFindings(result, findings, planned.tool?.name ?? planned.check.id);
 }
 
 async function checkTrivyImage(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {

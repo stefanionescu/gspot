@@ -27,12 +27,6 @@ export const NGINX_FAILURE_CASES = [
         ],
     })),
     {
-        name: 'an unavailable Docker daemon as missing',
-        stderr: 'Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?',
-        status: 'missing',
-        findings: [],
-    },
-    {
         name: 'a failed run without an emergency line as an error',
         stderr: 'nginx: [alert] could not open the error log file',
         status: 'error',

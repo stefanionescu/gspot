@@ -8,6 +8,7 @@ import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { findInstalledDependency } from '#cli/tools/programs/packages.ts';
 import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
+import { ROOT_FOLDER_NAME, PROJECT_DEPENDENCIES_MESSAGE } from '#cli/config/tools/programs.ts';
 
 import {
     EXPO_PACKAGE,
@@ -16,7 +17,6 @@ import {
     BLOCK_END_PREFIXES,
     PASSED_CHECKS_LINE,
     EXPO_DOCTOR_COMMAND,
-    UNINSTALLED_EXPO_MESSAGE,
 } from '#cli/config/configurations/framework.ts';
 
 function parseExpoDoctor(stdout: string): string[] {
@@ -39,11 +39,15 @@ function parseExpoDoctor(stdout: string): string[] {
 }
 
 async function checkExpoDoctor(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const path = joinScope(planned.scope.path, PACKAGE_JSON);
+    const scopePath = planned.scope.path;
+    const path = joinScope(scopePath, PACKAGE_JSON);
     if (findInstalledDependency(session.root, path, EXPO_PACKAGE) === undefined)
-        throw new CheckStop('missing', UNINSTALLED_EXPO_MESSAGE);
+        throw new CheckStop(
+            'missing',
+            PROJECT_DEPENDENCIES_MESSAGE.replace('{folder}', () => (scopePath === '' ? ROOT_FOLDER_NAME : scopePath)),
+        );
     const result = await runCheckTool(session, planned, EXPO_DOCTOR_COMMAND, {
-        cwd: join(session.root, planned.scope.path),
+        cwd: join(session.root, scopePath),
     });
     const findings = parseExpoDoctor(result.stdout).map((message) => ({
         file: path,
@@ -51,7 +55,7 @@ async function checkExpoDoctor(session: CheckSession, planned: PlannedCheck): Pr
         rule: FAILED_CHECK_RULE,
         message,
     }));
-    return assertToolFindings(result, findings, 'expo-doctor');
+    return assertToolFindings(result, findings, planned.tool?.name ?? planned.check.id);
 }
 
 export const EXPO_CHECKS: Readonly<Record<string, CheckCode>> = {

@@ -1,9 +1,8 @@
-import { CheckStop } from '#cli/system/errors.ts';
 import type { Tool } from '#cli/types/manifests.ts';
+import { RAN_STATUSES } from '#cli/config/engine.ts';
 import { getSessionTool } from '#cli/manifests/read.ts';
 import { lookUpTool } from '#cli/tools/programs/inspect.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import { RAN_STATUSES, MISSING_GENERATED_FILE_MESSAGE } from '#cli/config/engine.ts';
 import type { CheckCode, CheckResult, CheckSession, CommandLaunch } from '#cli/types/engine/run.ts';
 import type { CommandRun, CommandBatch, CommandCheckOptions } from '#cli/types/engine/tool-runs.ts';
 import { measureSpan, buildBaseResult, mergeCheckResults, restoreCommandPaths } from '#cli/engine/results.ts';
@@ -61,13 +60,6 @@ async function runCommands(
         addCommandLine(planned, tool, { commandLine, result, findings: parsed.findings }, state);
     }
     return buildCheckResult(planned, { base, state, commandArguments, start });
-}
-
-export function buildMissingFileStop(path: string): CheckStop {
-    return new CheckStop(
-        'error',
-        MISSING_GENERATED_FILE_MESSAGE.replace('<path>', () => path),
-    );
 }
 
 /**

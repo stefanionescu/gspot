@@ -100,7 +100,7 @@ export const FIXER_RESULTS = [
         exit_codes: [3],
         status: 'failed',
         after: 'partial',
-        note: 'sandbox/fixer exited 4',
+        note: 'failed (exit 4)',
     },
     {
         name: 'default failure with original bytes',
@@ -108,7 +108,7 @@ export const FIXER_RESULTS = [
         exit_codes: undefined,
         status: 'failed',
         after: 'original',
-        note: 'sandbox/fixer exited 3',
+        note: 'failed (exit 3)',
     },
 ] as const;
 
@@ -156,14 +156,14 @@ export const REGEX_OUTPUT_CASES = [
         title: 'regex output that names no real file on a failed run is a check error',
         check: LOCATED_CHECK,
         result: { ...FAILED_RUN, stdout: '2026-09-19T02: FATAL\n' },
-        expected: { note: 'tool failed with exit 1:\n2026-09-19T02: FATAL' },
+        expected: { note: 'tool failed (exit 1):\n2026-09-19T02: FATAL' },
     },
     {
         title: 'grouped output that names no real file on a failed run is a check error',
         check: GROUPED_CHECK,
         result: { ...FAILED_RUN, stdout: 'missing.ts:\n  1: A defect.' },
         expected: {
-            note: `tool failed with exit 1:
+            note: `tool failed (exit 1):
 missing.ts:
   1: A defect.`,
         },
@@ -172,7 +172,7 @@ missing.ts:
         title: 'a failed run that prints nothing is a check error',
         check: LOCATED_CHECK,
         result: FAILED_RUN,
-        expected: { note: 'tool failed with exit 1 and printed nothing.' },
+        expected: { note: 'tool failed (exit 1) and printed nothing.' },
     },
     {
         title: 'regex output with one real file on a failed run keeps every finding',

@@ -3,6 +3,7 @@ import { join, posix } from 'node:path';
 import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
+import { DOCKER_TOOL } from '#cli/config/engine.ts';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { readBytes } from '#cli/system/files/reads.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
@@ -11,7 +12,7 @@ import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
 import { parseNginxDirectives } from '#cli/parsers/formats/nginx.ts';
 import { listSourcePaths } from '#cli/repository/files/selection.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
-import { DOCKER_TOOL, DOCKER_DAEMON_NOTE } from '#cli/config/engine.ts';
+import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
 import type { Mount, NginxMounts } from '#cli/types/configurations/infrastructure.ts';
 import type { CheckCode, CheckFinding, CheckSession, BuiltInCheckResult } from '#cli/types/engine/run.ts';
 
@@ -30,7 +31,6 @@ import {
     NGINX_COPY_PREFIX,
     NGINX_MAIN_TARGET,
     NGINX_TEST_COMMAND,
-    DOCKER_DAEMON_ERROR,
     NGINX_VARIABLE_MARK,
     DOCKER_RUN_ARGUMENTS,
     NGINX_DUMP_FILE_LINE,
@@ -113,7 +113,10 @@ async function testNginxFile(
         mounts,
         image,
     );
-    const result = await runCheckTool(session, planned, [DOCKER_TOOL, ...commandArguments], { cwd: session.root });
+    const result = await runCheckTool(session, planned, [DOCKER_TOOL, ...commandArguments], {
+        cwd: session.root,
+        exitCodes: [1],
+    });
     if (result.code === 0) {
         const parsed = result.stdout
             .matchAll(NGINX_DUMP_FILE_LINE)
@@ -133,11 +136,11 @@ async function testNginxFile(
             }),
         };
     }
-    if (DOCKER_DAEMON_ERROR.test(result.stderr)) throw new CheckStop('missing', DOCKER_DAEMON_NOTE);
     const errorLine = result.stderr.split('\n').find((line) => line.includes(NGINX_EMERGENCY_MARK));
-    if (errorLine === undefined || result.code !== 1)
-        throw new CheckStop('error', `The nginx run failed (exit ${String(result.code)}): ${result.stderr.trim()}`);
-    return buildSyntaxResult(path, copies, errorLine);
+    const syntax: BuiltInCheckResult =
+        errorLine === undefined ? { findings: [], files: [] } : buildSyntaxResult(path, copies, errorLine);
+    assertToolFindings(result, syntax.findings, DOCKER_TOOL);
+    return syntax;
 }
 
 function buildNginxTestArguments(text: string, mounts: NginxMounts, image: string): string[] {

@@ -17,7 +17,7 @@ import type { CheckSession, CommandLaunch } from '#cli/types/engine/run.ts';
 import { findPathKey, readEnvironmentVariable } from '#cli/system/environment.ts';
 import { listCopyFiles, listCommandConfigs } from '#cli/engine/run/tool-runs/configs.ts';
 import { buildCommandLines, buildDashSafePath } from '#cli/engine/run/tool-runs/batches.ts';
-import { formatToolOutput, formatCommandFailure } from '#cli/engine/run/tool-runs/failures.ts';
+import { FILES_PLACEHOLDER, CANCELED_CHECK_NOTE, PROCESS_KILLED_LINE } from '#cli/config/engine.ts';
 import { listCopyPythonArguments, buildCopyPythonEnvironment } from '#cli/tools/python-environment.ts';
 
 import type {
@@ -27,11 +27,11 @@ import type {
     CommandCheckOptions,
 } from '#cli/types/engine/tool-runs.ts';
 import {
-    FILES_PLACEHOLDER,
-    CANCELED_CHECK_NOTE,
-    PROCESS_KILLED_LINE,
-    MISSING_GENERATED_FILE_MESSAGE,
-} from '#cli/config/engine.ts';
+    isUnlistedExit,
+    formatToolOutput,
+    buildMissingFileStop,
+    formatCommandFailure,
+} from '#cli/engine/run/tool-runs/failures.ts';
 import {
     expandCommand,
     isPackageFolderRun,
@@ -66,9 +66,7 @@ function findMissingConfig(
     const missing = listCommandConfigs(session, planned, command).find(
         (path) => (isGspotPath(path) ? files.read(path) : findText(session.cache, path)) === undefined,
     );
-    return missing === undefined
-        ? undefined
-        : { status: 'error', note: MISSING_GENERATED_FILE_MESSAGE.replace('<path>', () => missing) };
+    return missing === undefined ? undefined : { status: 'error', note: buildMissingFileStop(missing).message };
 }
 
 function findProcessFailure(
@@ -93,7 +91,7 @@ function findProcessFailure(
     if (result.end === 'missing')
         return { status: 'missing', note: `gspot could not start ${name}: ${result.stderr.trim()}` };
     if (result.end === 'failed') return { status: 'error', note: `${name} could not run: ${result.stderr.trim()}` };
-    if (exitCodes !== undefined && result.code !== 0 && !exitCodes.includes(result.code))
+    if (isUnlistedExit(result.code, exitCodes))
         return { status: 'error', note: formatCommandFailure(basename(name), result) };
     return undefined;
 }

@@ -22,8 +22,6 @@ export const EXPO_PACKAGE = 'expo';
 export const FAILED_CHECK_LINE = /^✖ (?<description>.+)$/u;
 export const FAILED_CHECK_RULE = 'failed-check';
 export const PASSED_CHECKS_LINE = /^\d+\/\d+ checks passed\./u;
-export const UNINSTALLED_EXPO_MESSAGE =
-    'Install the project dependencies of this scope; Expo Doctor reads an installed Expo project.';
 
 // nestjs generated config
 export const NESTJS_INJECTABLE_FILTER_PATHS = [
@@ -44,7 +42,6 @@ export const REACT_PACKAGE = 'react';
 export const REACT_VERSIONS_RULE = 'react-versions';
 
 // svelte checks
-export const FAILURE_LINE = /^\d+ FAILURE (?<message>".*")$/u;
 export const FINDING_LINE = /^\d+ (?<message>\{.*\})$/u;
 export const SVELTE_CHECK_COMMAND = [
     'svelte-check',

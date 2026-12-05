@@ -8,12 +8,12 @@ import { findCommandTool } from '#cli/manifests/tools.ts';
 import { readContents } from '#cli/system/files/reads.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
-import { isReportedCrash } from '#cli/engine/run/tool-runs/failures.ts';
 import { FIX_ROUNDS, FIX_CANCELED_MESSAGE } from '#cli/config/engine.ts';
 import { listConflictedPaths } from '#cli/repository/files/conflicts.ts';
 import { parseSource, detectGrammar } from '#cli/parsers/code/grammars.ts';
 import type { PlannedCheck, FixerPlannedCheck } from '#cli/types/engine/plan.ts';
 import type { PathBytes, SpawnResult, FileContents } from '#cli/types/system.ts';
+import { formatToolExit, isReportedCrash } from '#cli/engine/run/tool-runs/failures.ts';
 import { prepareCommandLaunch, runPooledToolProcess } from '#cli/engine/run/tool-runs/launch.ts';
 
 import type {
@@ -32,7 +32,7 @@ function findFixFailure(planned: PlannedCheck, result: SpawnResult): string | un
     if (!isReportedCrash(check, planned.tool, result) && (result.code === 0 || check.exit_codes !== undefined))
         return undefined;
     const detail = [result.stderr.trim(), result.stdout.trim()].filter(Boolean).join('\n');
-    return detail === '' ? `${planned.check.id} exited ${String(result.code)}` : detail;
+    return detail === '' ? formatToolExit(planned.tool?.name ?? planned.check.id, result) : detail;
 }
 
 function listPlannedPaths(planned: PlannedCheck): string[] {

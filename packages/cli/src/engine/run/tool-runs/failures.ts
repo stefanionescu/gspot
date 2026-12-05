@@ -1,10 +1,10 @@
 import { CheckStop } from '#cli/system/errors.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import type { Finding } from '#cli/types/engine/run.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import type { Tool, Check } from '#cli/types/manifests.ts';
 import type { OutputCheck } from '#cli/types/engine/tool-runs.ts';
-import type { Finding, CheckFinding } from '#cli/types/engine/run.ts';
 import { formatExit, formatOutputTail } from '#cli/system/processes/run.ts';
 
 import {
@@ -13,6 +13,7 @@ import {
     BROKEN_TOOL_ADVICE,
     OUT_OF_MEMORY_MESSAGE,
     NO_ERROR_OUTPUT_MESSAGE,
+    MISSING_GENERATED_FILE_MESSAGE,
 } from '#cli/config/engine.ts';
 
 /**
@@ -31,7 +32,7 @@ export function buildUnexplainedFailure(
     result: SpawnResult,
     file: string | undefined,
 ): Finding {
-    const emptyOutputText = `${tool.name} exited ${String(result.code)}`;
+    const emptyOutputText = formatToolExit(tool.name, result);
     let text: string;
     if (file === undefined) text = formatToolOutput(result, emptyOutputText);
     else {
@@ -57,14 +58,22 @@ export function formatCrash(
     result: SpawnResult,
     options: { verbose?: boolean | undefined },
 ): string {
-    const failure = `${planned.tool?.name ?? planned.check.id} failed with exit ${String(result.code)}`;
+    const failure = formatToolExit(planned.tool?.name ?? planned.check.id, result);
     const errors = options.verbose === true ? '' : formatToolOutput({ stdout: '', stderr: result.stderr }, '', options);
     const detail = errors === '' ? formatToolOutput(result, '', options) : errors;
     return detail === '' ? `${failure} and printed nothing.` : addInstallAdvice(`${failure}:\n${detail}`, result);
 }
 
+/**
+Tell whether a tool exited with a code that its list leaves out. Exit 0 is always expected, and a tool with no list may
+exit with any code.
+*/
+export function isUnlistedExit(code: number, exitCodes: readonly number[] | undefined): boolean {
+    return code !== 0 && exitCodes !== undefined && !exitCodes.includes(code);
+}
+
 export function isReportedCrash(check: Check, tool: Tool | undefined, result: SpawnResult): boolean {
-    if (result.code !== 0 && check.exit_codes !== undefined && !check.exit_codes.includes(result.code)) return true;
+    if (isUnlistedExit(result.code, check.exit_codes)) return true;
     const pattern = tool?.crash_pattern;
     return pattern !== undefined && new RegExp(pattern, 'mu').test(`${result.stdout}\n${result.stderr}`);
 }
@@ -81,19 +90,37 @@ export function formatToolOutput(
     return formatOutputTail(result, emptyOutputText, options);
 }
 
+/**
+Name a tool and how it ended. Each message about a tool that failed opens with this phrase.
+*/
+export function formatToolExit(name: string, result: Pick<SpawnResult, 'code' | 'signal'>): string {
+    return `${name} failed (${formatExit(result)})`;
+}
+
 export function formatCommandFailure(
     name: string,
     result: Pick<SpawnResult, 'code' | 'signal' | 'stdout' | 'stderr'>,
 ): string {
-    return `The ${name} command failed (${formatExit(result)}): ${formatToolOutput(result)}`;
+    return `${formatToolExit(name, result)}: ${formatToolOutput(result)}`;
 }
 
-export function assertToolFindings(
+/**
+Return the findings that a tool reported, or stop the check when the tool exited nonzero and they hold none, because the
+tool then failed instead of finding something.
+*/
+export function assertToolFindings<Found>(
     result: Pick<SpawnResult, 'code' | 'signal' | 'stdout' | 'stderr'>,
-    findings: CheckFinding[],
+    findings: Found[],
     toolName: string,
-): CheckFinding[] {
+): Found[] {
     if (result.code !== 0 && findings.length === 0)
         throw new CheckStop('error', formatCommandFailure(toolName, result));
     return findings;
+}
+
+export function buildMissingFileStop(path: string): CheckStop {
+    return new CheckStop(
+        'error',
+        MISSING_GENERATED_FILE_MESSAGE.replace('<path>', () => path),
+    );
 }

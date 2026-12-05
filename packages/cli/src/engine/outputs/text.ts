@@ -2,7 +2,6 @@ import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LINE_BREAK } from '#cli/config/system.ts';
 import type { Finding } from '#cli/types/engine/run.ts';
-import type { CheckOutput } from '#cli/types/manifests.ts';
 import type { ToolOutput } from '#cli/types/engine/tool-runs.ts';
 import { isInside, findCanonicalPath } from '#cli/system/paths.ts';
 import { FILE_LINK, LEADING_DOT_SLASH } from '#cli/config/engine.ts';
@@ -42,17 +41,12 @@ export function parseRegexFindings(output: ToolOutput): Finding[] {
     return new Map(findings.map((finding) => [JSON.stringify(finding), finding])).values().toArray();
 }
 
-export function hasOnlyOutsideLinks(output: CheckOutput, text: string, root: string): boolean {
-    const pattern = new RegExp(output.pattern as string, 'u');
-    const messages = text.split(LINE_BREAK).flatMap((line) => pattern.exec(line)?.groups?.['message'] ?? []);
-    return messages.length > 0 && messages.every((message) => !isLinkInRoot(message, root));
-}
-
 /**
 Read findings grouped under output file headings. A file link that leaves the repository root works on a Git host and
-not in a clone, so it reports nothing.
+not in a clone, so a finding that holds one reports nothing: the parse drops it, and returns it apart for the exit code
+of the run.
 */
-export function parseGroupedFindings(output: ToolOutput): Finding[] {
+export function parseGroupedFindings(output: ToolOutput): { kept: Finding[]; dropped: Finding[] } {
     const { check, output: format, text } = output;
     const filePattern = new RegExp(format.file_pattern as string, 'u');
     const pattern = new RegExp(format.pattern as string, 'u');
@@ -69,5 +63,6 @@ export function parseGroupedFindings(output: ToolOutput): Finding[] {
         const message = (groups['message'] ?? line).trim();
         findings.push(setMatchedFields({ check, file, message, fixable: false }, groups));
     }
-    return findings.filter(({ message }) => isLinkInRoot(message, output.root));
+    const kept = findings.filter(({ message }) => isLinkInRoot(message, output.root));
+    return { kept, dropped: findings.filter((finding) => !kept.includes(finding)) };
 }

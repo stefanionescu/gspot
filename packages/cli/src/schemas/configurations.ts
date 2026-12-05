@@ -11,8 +11,6 @@ export const svelteFindingSchema = z.object({
     code: z.union([z.string(), z.number()]).optional(),
 });
 
-export const failureMessageSchema = z.string();
-
 export const purgecssOutputSchema = z.object({ file: z.string().min(1), rejected: z.string().array() }).array();
 
 const cloneLocationSchema = z.object({

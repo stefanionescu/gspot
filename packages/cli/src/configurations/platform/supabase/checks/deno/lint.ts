@@ -1,12 +1,11 @@
 import { posix } from 'node:path';
-import { CheckStop } from '#cli/system/errors.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import { SYNTAX_RULE } from '#cli/config/configurations/shared.ts';
+import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { denoLintOutputSchema } from '#cli/schemas/configurations.ts';
+import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { DENO_LINT_NAME, DENO_LINT_COMMAND } from '#cli/config/configurations/supabase.ts';
-import { formatToolOutput, assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
 import { readSupabaseProjectFile } from '#cli/configurations/platform/supabase/checks/project-file.ts';
 
 import {
@@ -14,6 +13,20 @@ import {
     normalizeDenoPath,
     listFunctionEntrypoints,
 } from '#cli/configurations/platform/supabase/checks/deno/edge-functions.ts';
+
+function parseDenoLintFindings(root: string, stdout: string): CheckFinding[] {
+    const report = parseToolOutput(DENO_LINT_NAME, stdout, denoLintOutputSchema);
+    const broken = report.errors.map((error) =>
+        buildSyntaxFinding(normalizeDenoPath(root, error.file_path), { line: 1, text: error.message }),
+    );
+    const found = report.diagnostics.map((reported) => ({
+        file: normalizeDenoPath(root, reported.filename),
+        line: reported.range.start.line,
+        rule: reported.code,
+        message: reported.message,
+    }));
+    return [...broken, ...found];
+}
 
 async function checkDenoLint(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
     const findings: CheckFinding[] = [];
@@ -26,25 +39,10 @@ async function checkDenoLint(session: CheckSession, planned: PlannedCheck): Prom
             entrypoint,
             target: posix.dirname(entrypoint.path),
         });
-        if (result.code !== 0 && result.stdout.trim() === '')
-            throw new CheckStop(
-                'error',
-                formatToolOutput(result, `deno lint stopped with exit ${String(result.code)} and no report.`),
-            );
-        const report = parseToolOutput(DENO_LINT_NAME, result.stdout, denoLintOutputSchema);
-        const broken = report.errors.map((error) => ({
-            file: normalizeDenoPath(session.root, error.file_path),
-            line: 1,
-            rule: SYNTAX_RULE,
-            message: error.message,
-        }));
-        const found = report.diagnostics.map((reported) => ({
-            file: normalizeDenoPath(session.root, reported.filename),
-            line: reported.range.start.line,
-            rule: reported.code,
-            message: reported.message,
-        }));
-        findings.push(...assertToolFindings(result, [...broken, ...found], DENO_LINT_NAME));
+        // An error that stops deno lint before it lints exits nonzero with its text on stderr and no report.
+        const isReported = result.code === 0 || result.stdout.trim() !== '';
+        const found = isReported ? parseDenoLintFindings(session.root, result.stdout) : [];
+        findings.push(...assertToolFindings(result, found, DENO_LINT_NAME));
     }
     return findings;
 }

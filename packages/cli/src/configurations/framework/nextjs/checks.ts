@@ -1,6 +1,4 @@
 import { join } from 'node:path';
-import { CheckStop } from '#cli/system/errors.ts';
-import { stripVTControlCharacters } from 'node:util';
 import { createRunCache } from '#cli/system/cache.ts';
 import { runTsc } from '#cli/configurations/tsc/compiler.ts';
 import { restoreCommandPaths } from '#cli/engine/results.ts';
@@ -10,34 +8,18 @@ import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { TYPESCRIPT_TAG } from '#cli/config/configurations/shared.ts';
 import { readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
 import type { CheckCode, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
-
-import {
-    CAUSE_MARKS,
-    SHOWN_LINES,
-    MARKED_LINES,
-    CI_ENVIRONMENT,
-    NEXT_TYPEGEN_COMMAND,
-} from '#cli/config/configurations/nextjs.ts';
-
-function formatNextjsFailure(text: string): string {
-    const lines = stripVTControlCharacters(text).trim().split('\n');
-    const marked = lines.findIndex((line) => CAUSE_MARKS.some((mark) => line.includes(mark)));
-    const shown = marked === -1 ? lines.slice(-SHOWN_LINES) : lines.slice(marked, marked + MARKED_LINES);
-    return shown.join(' ').trim();
-}
+import { CI_ENVIRONMENT, NEXT_TYPEGEN_COMMAND } from '#cli/config/configurations/nextjs.ts';
 
 async function checkNextjsTsc(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
     const started = performance.now();
     using scratchFolder = await createCheckCopy(session, planned);
     const root = scratchFolder.path;
     const scratchSession = { ...session, root, cache: createRunCache(root) };
-    const generated = await runCheckTool(scratchSession, planned, NEXT_TYPEGEN_COMMAND, {
+    await runCheckTool(scratchSession, planned, NEXT_TYPEGEN_COMMAND, {
         cwd: join(root, planned.scope.path),
         env: CI_ENVIRONMENT,
+        exitCodes: [],
     });
-    const output = `${generated.stdout}${generated.stderr}`;
-    if (generated.code !== 0)
-        throw new CheckStop('error', `The next typegen command failed: ${formatNextjsFailure(output)}`);
     const result = await runTsc(
         scratchSession,
         planned,

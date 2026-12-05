@@ -1,33 +1,40 @@
 import type { Session } from '#cli/types/tools.ts';
 import { stripVTControlCharacters } from 'node:util';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
+import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { readSupabaseProjectFile } from '#cli/configurations/platform/supabase/checks/project-file.ts';
 
-import {
-    runDenoFunction,
-    normalizeDenoPath,
-    listFunctionEntrypoints,
-} from '#cli/configurations/platform/supabase/checks/deno/edge-functions.ts';
 import {
     DENO_LOCATION,
     DENO_CHECK_COMMAND,
     SUPABASE_CHECK_RULES,
     DENO_CHECK_EXPLANATIONS,
-    DENO_CHECK_FAILED_MESSAGE,
 } from '#cli/config/configurations/supabase.ts';
+import {
+    runDenoFunction,
+    normalizeDenoPath,
+    listFunctionEntrypoints,
+} from '#cli/configurations/platform/supabase/checks/deno/edge-functions.ts';
 
-function parseDenoCheckError(session: Session, entrypoint: string, stderr: string): CheckFinding {
+/**
+Read the type error that deno check printed first, at its location or else at the entrypoint. Output with no text holds
+no error.
+*/
+function parseDenoCheckFindings(session: Session, entrypoint: string, stderr: string): CheckFinding[] {
     const output = stripVTControlCharacters(stderr);
+    const first = output.split('\n').find((line) => line.trim() !== '');
+    if (first === undefined) return [];
     const place = DENO_LOCATION.exec(output)?.groups;
     const file = place?.['file'] === undefined ? entrypoint : normalizeDenoPath(session.root, place['file']);
-    const first = output.split('\n').find((line) => line.trim() !== '') ?? DENO_CHECK_FAILED_MESSAGE;
-    return {
-        file,
-        line: Number(place?.['line'] ?? 1),
-        rule: SUPABASE_CHECK_RULES.typeError,
-        message: first.trim(),
-    };
+    return [
+        {
+            file,
+            line: Number(place?.['line'] ?? 1),
+            rule: SUPABASE_CHECK_RULES.typeError,
+            message: first.trim(),
+        },
+    ];
 }
 
 async function checkDenoCheck(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
@@ -41,7 +48,9 @@ async function checkDenoCheck(session: CheckSession, planned: PlannedCheck): Pro
             entrypoint,
             target: entrypoint.path,
         });
-        if (result.code !== 0) findings.push(parseDenoCheckError(session, entrypoint.path, result.stderr));
+        if (result.code === 0) continue;
+        const errors = parseDenoCheckFindings(session, entrypoint.path, result.stderr);
+        findings.push(...assertToolFindings(result, errors, planned.tool?.name ?? planned.check.id));
     }
     return findings;
 }

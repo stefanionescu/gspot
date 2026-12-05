@@ -12,14 +12,14 @@ test('a crash note leads with the error output of the tool, and only --verbose a
     const result = buildProcessResult({ code: 2, stdout: '{"Results":[]}', stderr: 'scan log\nrequest refused\n' });
     const paths = { cwd: sandbox.path, root: sandbox.path };
     expect(parseCommandFindings({ check }, result, paths, {}).note).toBe(
-        `${check.id} failed with exit 2:\nscan log\nrequest refused`,
+        `${check.id} failed (exit 2):\nscan log\nrequest refused`,
     );
     expect(parseCommandFindings({ check }, result, paths, { verbose: true }).note).toBe(
-        `${check.id} failed with exit 2:\nscan log\nrequest refused\n{"Results":[]}`,
+        `${check.id} failed (exit 2):\nscan log\nrequest refused\n{"Results":[]}`,
     );
     const silent = buildProcessResult({ code: 2, stdout: 'Unexpected token in package.json', stderr: '' });
     expect(parseCommandFindings({ check }, silent, paths, {}).note).toBe(
-        `${check.id} failed with exit 2:\nUnexpected token in package.json`,
+        `${check.id} failed (exit 2):\nUnexpected token in package.json`,
     );
 });
 
@@ -48,7 +48,7 @@ test('astro check reads a TypeScript diagnostic from colored output, and its cra
         paths,
         {},
     );
-    expect(crashed).toStrictEqual({ note: 'astro/astro-check failed with exit 1:\nResult (1 file): \n- 1 error' });
+    expect(crashed).toStrictEqual({ note: 'astro/astro-check failed (exit 1):\nResult (1 file): \n- 1 error' });
 });
 
 test.each([

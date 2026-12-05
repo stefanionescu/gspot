@@ -59,9 +59,10 @@ test.each([...FIXER_RESULTS])(
         if (exitCodes !== undefined) planned.check = { ...planned.check, exit_codes: [...exitCodes] };
         const resultRun = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], selectCheckCode);
         const result = resultRun.results[0];
+        // The fixer runs the test program by its path, so its note names that path.
         expect({ status: result!.status, note: 'note' in result! ? result.note : undefined }).toStrictEqual({
             status,
-            note,
+            note: note === undefined ? undefined : `${process.execPath} ${note}`,
         });
         expect(await readFile(join(sandbox.path, 'source.txt'), 'utf8')).toBe(after);
         expect(result!.changed).toStrictEqual(after === 'original' ? [] : ['source.txt']);

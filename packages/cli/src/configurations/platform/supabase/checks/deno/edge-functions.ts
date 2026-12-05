@@ -95,5 +95,5 @@ export async function runDenoFunction(
         ...buildDenoJsonArguments(session.root, folder, run.entrypoint.importMap),
         join(session.root, run.target),
     ];
-    return runCheckTool(session, planned, command, { cwd: join(session.root, planned.scope.path) });
+    return runCheckTool(session, planned, command, { cwd: join(session.root, planned.scope.path), exitCodes: [1] });
 }

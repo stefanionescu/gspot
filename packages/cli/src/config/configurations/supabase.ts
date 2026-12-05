@@ -5,7 +5,6 @@ import { SYNTAX_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
 // A storage policy names a bucket by this column of storage.objects.
 export const BUCKET_COLUMN = 'bucket_id';
 export const DENO_CHECK_COMMAND = ['deno', 'check', '--quiet'] as const;
-export const DENO_CHECK_FAILED_MESSAGE = 'The deno check command failed.';
 export const DENO_IMPORT_MAP_FLAG = '--import-map';
 export const DENO_LINT_COMMAND = ['deno', 'lint', '--json'] as const;
 export const DENO_LINT_NAME = 'deno lint';

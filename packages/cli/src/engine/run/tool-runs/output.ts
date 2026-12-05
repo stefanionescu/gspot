@@ -8,16 +8,10 @@ import { convertToPosixPath } from '#cli/system/paths.ts';
 import type { Tool, Check } from '#cli/types/manifests.ts';
 import { CheckStop, GspotError } from '#cli/system/errors.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import { hasOnlyOutsideLinks } from '#cli/engine/outputs/text.ts';
+import { parseGroupedFindings } from '#cli/engine/outputs/text.ts';
 import type { Finding, CheckResult } from '#cli/types/engine/run.ts';
 import { parseOutput, OUTPUT_FORMATS } from '#cli/engine/outputs/formats.ts';
 
-import {
-    formatCrash,
-    isReportedCrash,
-    formatToolOutput,
-    buildUnexplainedFailure,
-} from '#cli/engine/run/tool-runs/failures.ts';
 import type {
     CommandRun,
     OutputCheck,
@@ -25,6 +19,13 @@ import type {
     ParsedFindings,
     CommandLineOutput,
 } from '#cli/types/engine/tool-runs.ts';
+import {
+    formatCrash,
+    formatToolExit,
+    isReportedCrash,
+    formatToolOutput,
+    buildUnexplainedFailure,
+} from '#cli/engine/run/tool-runs/failures.ts';
 
 function setFindingFiles(parsed: Finding[], file: string | undefined): void {
     if (file === undefined) return;
@@ -58,17 +59,29 @@ function formatReportRefusal(
     if (tail === '') return refusal;
     const name = planned.tool?.name ?? planned.check.id;
     const opening =
-        planned.check.output.format === 'json'
-            ? `${name} exited ${String(result.code)} without a JSON report:`
-            : refusal;
+        planned.check.output.format === 'json' ? `${formatToolExit(name, result)} without a JSON report:` : refusal;
     return `${opening}\n${tail}`;
 }
 
-export function clearOutsideLinkExit(check: Pick<Check, 'output'>, result: SpawnResult, root: string): SpawnResult {
-    const text = stripVTControlCharacters(`${result.stdout}\n${result.stderr}`);
-    const isCleared =
-        result.code !== 0 && check.output.format === 'grouped' && hasOnlyOutsideLinks(check.output, text, root);
-    return isCleared ? { ...result, code: 0 } : result;
+/**
+Clear the nonzero exit of a grouped run when the parse drops every finding it reported, because each holds a file link
+that leaves the repository root. The run then found nothing.
+*/
+export function clearOutsideLinkExit(
+    check: Pick<Check, 'id' | 'output'>,
+    result: SpawnResult,
+    root: string,
+): SpawnResult {
+    if (result.code === 0 || check.output.format !== 'grouped') return result;
+    const { kept, dropped } = parseGroupedFindings({
+        check: check.id,
+        output: check.output,
+        stdout: result.stdout,
+        text: stripVTControlCharacters(`${result.stdout}\n${result.stderr}`),
+        root,
+        cwd: root,
+    });
+    return kept.length === 0 && dropped.length > 0 ? { ...result, code: 0 } : result;
 }
 
 /**

@@ -15,7 +15,6 @@ export const CERTIFICATE_DIRECTIVES = {
     ssl_certificate: 'certificate',
     ssl_trusted_certificate: 'certificate',
 } as const;
-export const DOCKER_DAEMON_ERROR = /cannot connect to the docker daemon/iu;
 export const DOCKER_RUN_ARGUMENTS = ['run', '--rm'] as const;
 export const ERROR_LOCATION = / in (?<file>\/[^\n]+):(?<line>\d+)\s*$/u;
 export const HOST_PATTERNS = new Map([

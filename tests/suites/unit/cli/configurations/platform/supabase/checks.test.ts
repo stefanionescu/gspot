@@ -200,7 +200,7 @@ test("supabase/deno-lint fails with Deno's error text when Deno exits without a 
         ),
     );
     const error = await captureRejection(runSandboxCheck(session.root, 'supabase/deno-lint'));
-    expect(error.message).toBe('The project configuration is invalid.');
+    expect(error.message).toBe('deno lint failed (exit 1): The project configuration is invalid.');
 });
 
 test('a configured edge entrypoint and import map reach Deno, unless deno.json takes precedence', async () => {
@@ -279,6 +279,17 @@ test('Deno type errors use their location or the entrypoint', async () => {
             message: 'error: Module not found "./missing.ts".',
         },
     ]);
+});
+
+test('a deno check that crashes without a diagnostic stops with an error instead of a type error', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['supabase']),
+        'supabase/functions/greet/index.ts': 'export {};\n',
+    });
+    using deno = await prepareDenoSession(sandbox.path);
+    deno.run.mockResolvedValue(buildProcessResult({ code: 134, stderr: 'Deno has panicked.\n' }));
+    const error = await captureRejection(runSandboxCheck(sandbox.path, 'supabase/deno-check'));
+    expect(error).toMatchObject({ status: 'error', message: 'deno failed (exit 134): Deno has panicked.' });
 });
 
 test('a deno lint error entry becomes a syntax finding at its repository path', async () => {
