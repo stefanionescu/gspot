@@ -90,7 +90,7 @@ function listHookFolders(root: string, hooksPath: string, folder: string): Repos
 
 function listHookTools(root: string): RepositorySetup['hooks'] {
     const packageJson = readPackageJson(root, PACKAGE_JSON);
-    const isPackageHooks = packageJson !== undefined && Object.hasOwn(packageJson, SIMPLE_GIT_HOOKS_KEY);
+    const isPackageHooks = packageJson?.[SIMPLE_GIT_HOOKS_KEY] !== undefined;
     const hookNames = [
         ...LEFTHOOK_NAMES.flatMap((name) =>
             LEFTHOOK_EXTENSIONS.flatMap((extension) =>

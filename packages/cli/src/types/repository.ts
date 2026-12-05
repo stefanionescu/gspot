@@ -3,9 +3,9 @@ import type { Ignore } from 'ignore';
 import type { FILE_KINDS } from '#cli/config/manifests.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import type { CI_PROVIDERS } from '#cli/config/repository/setup.ts';
-import type { KeyPath, DependencyFile } from '#cli/types/parsers.ts';
 import type { SpawnResult, FileContents } from '#cli/types/system.ts';
 import type { PACKAGE_MANAGER_RUNNERS } from '#cli/config/repository/projects.ts';
+import type { KeyPath, PackageJson, DependencyFile } from '#cli/types/parsers.ts';
 import type { SETTINGS_FILE, CONFIGURATION_ORIGINS } from '#cli/config/repository/files.ts';
 
 import type {
@@ -15,7 +15,6 @@ import type {
     gitIndexFileSchema,
     packageManagerSchema,
     packageManagerPinSchema,
-    lintCommandPackageSchema,
 } from '#cli/schemas/repository.ts';
 
 export type ConfigurationOrigin = (typeof CONFIGURATION_ORIGINS)[number];
@@ -184,7 +183,7 @@ export type CommandSearch = Pick<LintCommandSearch, 'tools'> & {
 
 export type LintCommandPlace = { file: string; text: string; source: LintCommand['source'] };
 
-export type LintCommandPackage = { place: LintCommandPlace; manifest: z.infer<typeof lintCommandPackageSchema> };
+export type LintCommandPackage = { place: LintCommandPlace; manifest: PackageJson };
 
 export type RepositoryHooks = { hooksPath: string; hooks: RepositorySetup['hooks'] };
 

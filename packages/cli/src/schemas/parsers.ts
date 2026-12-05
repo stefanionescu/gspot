@@ -12,6 +12,12 @@ export const stringValuesSchema = configTableSchema.transform((table) =>
     ),
 );
 
+const stringListSchema = configTableSchema.transform((table) =>
+    Object.values(table)
+        .flat()
+        .filter((value) => typeof value === 'string'),
+);
+
 const workspacePackagesSchema = z.object({
     packages: stringsSchema,
 });
@@ -41,6 +47,10 @@ export const packageJsonSchema = z.looseObject({
     optionalDependencies: stringRecordSchema.optional(),
     scripts: stringValuesSchema.optional().catch(undefined),
     engines: stringRecordSchema.optional(),
+    'lint-staged': stringListSchema.optional().catch(undefined),
+    prettier: z.unknown().optional(),
+    // A malformed hook table reads as empty, so the key still shows that the project runs simple-git-hooks.
+    'simple-git-hooks': stringValuesSchema.optional().catch({}),
 });
 
 const dependencyGroupsSchema = z.record(z.string(), stringsSchema);

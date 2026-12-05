@@ -4,7 +4,6 @@ import { GIT_MODES } from '#cli/config/repository/files.ts';
 import { LINT_COMMAND_FIXES } from '#cli/config/repository/setup.ts';
 import { PACKAGE_MANAGERS } from '#cli/config/repository/projects.ts';
 import { PUSH_SKIP_REASONS } from '#cli/config/repository/revisions.ts';
-import { configTableSchema, stringValuesSchema } from '#cli/schemas/parsers.ts';
 
 export const gitFileSchema = z.object({
     mode: z.enum(GIT_MODES),
@@ -33,12 +32,6 @@ export const miseToolsSchema = z.looseObject({
     tools: z.record(z.string(), z.unknown()).default({}),
 });
 
-const stringListSchema = configTableSchema.transform((table) =>
-    Object.values(table)
-        .flat()
-        .filter((value) => typeof value === 'string'),
-);
-
 const preCommitHooksSchema = z
     .looseObject({
         id: z.string(),
@@ -50,13 +43,6 @@ const preCommitHooksSchema = z
 const preCommitReposSchema = z.looseObject({ hooks: preCommitHooksSchema.catch([]) }).array();
 
 export const preCommitConfigSchema = z.looseObject({ repos: preCommitReposSchema.catch([]) });
-
-export const lintCommandPackageSchema = z.looseObject({
-    scripts: stringValuesSchema.catch({}),
-    devDependencies: stringValuesSchema.catch({}),
-    'lint-staged': stringListSchema.catch([]),
-    'simple-git-hooks': stringValuesSchema.catch({}),
-});
 
 const lintCommandSourceSchema = z.enum(Object.keys(LINT_COMMAND_FIXES) as Array<keyof typeof LINT_COMMAND_FIXES>);
 

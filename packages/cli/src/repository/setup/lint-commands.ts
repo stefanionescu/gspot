@@ -2,18 +2,19 @@ import { posix } from 'node:path';
 import { isTable } from '#cli/system/tables.ts';
 import { isCiFile } from '#cli/repository/setup/read.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
+import { packageJsonSchema } from '#cli/schemas/parsers.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { YAML_EXTENSIONS } from '#cli/config/parsers/formats.ts';
 import { LINE_BREAK, MISE_PROGRAM } from '#cli/config/system.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
+import { preCommitConfigSchema } from '#cli/schemas/repository.ts';
 import { hasToolSection } from '#cli/repository/setup/conflicts.ts';
 import { parseSharedFile } from '#cli/parsers/formats/shared-files.ts';
 import { listFileTaskNames } from '#cli/repository/setup/mise-tasks.ts';
 import { findText, findReadableText } from '#cli/system/files/reads.ts';
 import { listCommandWords } from '#cli/repository/setup/command-words.ts';
 import { parseYamlFile, parseYamlDocuments } from '#cli/parsers/formats/yaml.ts';
-import { preCommitConfigSchema, lintCommandPackageSchema } from '#cli/schemas/repository.ts';
 
 import type {
     LintCommand,
@@ -164,15 +165,16 @@ function parseMiseTaskRows(place: LintCommandPlace, search: CommandSearch): Lint
 function readRootPackage(root: string): { text: string; manifest: LintCommandPackage['manifest'] } | undefined {
     const text = findText(root, PACKAGE_JSON);
     if (text === undefined) return undefined;
-    const manifest = tryParseFile(() => parseJsonFile(PACKAGE_JSON, text, lintCommandPackageSchema));
+    const manifest = tryParseFile(() => parseJsonFile(PACKAGE_JSON, text, packageJsonSchema));
     return manifest === undefined ? undefined : { text, manifest };
 }
 
 function readDependencyRows({ root, pins }: LintCommandSearch): LintCommand[] {
     const rootPackage = readRootPackage(root);
-    if (rootPackage === undefined) return [];
-    const { text, manifest } = rootPackage;
-    return Object.entries(manifest.devDependencies).flatMap(([name, version]) => {
+    const devDependencies = rootPackage?.manifest.devDependencies;
+    if (rootPackage === undefined || devDependencies === undefined) return [];
+    const { text } = rootPackage;
+    return Object.entries(devDependencies).flatMap(([name, version]) => {
         const shipped = pins[name];
         if (shipped === undefined) return [];
         return [
@@ -215,9 +217,11 @@ function readPlaces({ root, files }: Pick<LintCommandSearch, 'root' | 'files'>):
 
 function listPackageRows({ place, manifest }: LintCommandPackage, search: CommandSearch): LintCommand[] {
     const hook = { ...place, source: 'hook' } as const;
+    const { scripts } = manifest;
+    const hooks = manifest[SIMPLE_GIT_HOOKS_KEY];
     return [
-        ...Object.values(manifest.scripts).flatMap((command) => buildRow(place, command, search)),
-        ...Object.values(manifest[SIMPLE_GIT_HOOKS_KEY]).flatMap((command) => buildRow(hook, command, search)),
+        ...(scripts === undefined ? [] : Object.values(scripts)).flatMap((command) => buildRow(place, command, search)),
+        ...(hooks === undefined ? [] : Object.values(hooks)).flatMap((command) => buildRow(hook, command, search)),
     ];
 }
 
@@ -234,14 +238,15 @@ because a row there fails a commit, and gspot cannot tell what such a tool forma
 export function listOtherFormatScripts(input: Pick<LintCommandSearch, 'root' | 'files' | 'tools'>): LintCommand[] {
     const { root, tools } = input;
     const rootPackage = readRootPackage(root);
-    if (rootPackage === undefined) return [];
-    const { text, manifest } = rootPackage;
+    const scripts = rootPackage?.manifest.scripts;
+    if (rootPackage === undefined || scripts === undefined) return [];
+    const { text } = rootPackage;
     const search = {
         tools,
-        scripts: new Map(Object.entries(manifest.scripts)),
+        scripts: new Map(Object.entries(scripts)),
         miseTasks: readMiseTasks(readPlaces(input)),
     };
-    return Object.entries(manifest.scripts)
+    return Object.entries(scripts)
         .filter(([name, command]) => FORMAT_SCRIPT.test(name) && findCalledTool(command, search) === undefined)
         .map(([name, command]) => ({
             file: PACKAGE_JSON,
@@ -276,15 +281,17 @@ export function listLintCommands(input: LintCommandSearch): LintCommand[] {
     const packages = places
         .filter(({ source }) => source === 'script')
         .flatMap((place) => {
-            const manifest = tryParseFile(() => parseJsonFile(place.file, place.text, lintCommandPackageSchema));
+            const manifest = tryParseFile(() => parseJsonFile(place.file, place.text, packageJsonSchema));
             return manifest === undefined ? [] : [{ place, manifest }];
         });
-    const scripts = new Map(packages.flatMap(({ manifest }) => Object.entries(manifest.scripts)));
+    const scripts = new Map(
+        packages.flatMap(({ manifest }) => (manifest.scripts === undefined ? [] : Object.entries(manifest.scripts))),
+    );
     const search = { ...input, scripts, miseTasks: readMiseTasks(places) };
     const staged = [
         ...packages.flatMap(({ place, manifest }) => {
             const keyLine = findLine(place.text, `"${LINT_STAGED_KEY}"`);
-            return manifest[LINT_STAGED_KEY].flatMap((command) =>
+            return (manifest[LINT_STAGED_KEY] ?? []).flatMap((command) =>
                 buildRow({ ...place, source: 'lint-staged' }, command, search).map((row) => ({
                     ...row,
                     line: findLine(place.text, row.command, keyLine),

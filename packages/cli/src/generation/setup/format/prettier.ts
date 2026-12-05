@@ -14,6 +14,7 @@ import { convertToGlob } from '#cli/repository/files/gitignore.ts';
 import { joinScope, listOwnFiles } from '#cli/repository/scopes.ts';
 import { prettierSettingsSchema } from '#cli/schemas/generation.ts';
 import { FORMAT_CONFIGURATION } from '#cli/config/settings/detected.ts';
+import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { tryParseFile, parseFileFields } from '#cli/parsers/validation.ts';
 import type { TomlTable, ScopeConfigurations } from '#cli/types/settings.ts';
 import { readEditorconfig } from '#cli/generation/setup/format/editorconfig.ts';
@@ -59,8 +60,7 @@ function convertPrettierFormat(options: PrettierStyle): TomlTable {
 }
 
 function readPackagePrettier(root: string, path: string): unknown {
-    const text = findText(root, path);
-    return text === undefined ? undefined : tryParseFile(() => parseJsonFile(path, text)['prettier']);
+    return tryParseFile(() => readPackageJson(root, path))?.prettier;
 }
 
 function hasCode(repository: Repository): boolean {
