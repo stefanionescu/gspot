@@ -8,8 +8,9 @@ import { compareText } from '#cli/system/text/order.ts';
 import type { TypeScriptProject } from '#cli/types/parsers.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
+import { writeScopeTsconfig } from '#cli/configurations/tsc/scope-tsconfig.ts';
+import { listEnforcedTsconfigOptions } from '#cli/configurations/tsc/options.ts';
 import type { CheckResult, PlannedCheck, CheckSession } from '#cli/types/engine.ts';
-import { writeScopeTsconfig, listEnforcedTsconfigOptions } from '#cli/configurations/tsc/scope-tsconfig.ts';
 
 import {
     TSBUILDINFO_FLAG,

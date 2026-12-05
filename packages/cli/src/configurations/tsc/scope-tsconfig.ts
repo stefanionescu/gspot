@@ -1,26 +1,15 @@
 import type { Session } from '#cli/types/tools.ts';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import type { Scope } from '#cli/types/settings.ts';
 import { join, dirname, relative } from 'node:path';
 import { listOwnFiles } from '#cli/repository/scopes.ts';
-import { listIgnoredRules } from '#cli/settings/tables.ts';
-import type { Level, Scope } from '#cli/types/settings.ts';
-import type { Configuration } from '#cli/types/manifests.ts';
 import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
 import type { TypeScriptProject } from '#cli/types/parsers.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { requireTypescript } from '#cli/system/package/typescript.ts';
-import { NESTJS_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { extractExtension, convertToPosixPath } from '#cli/system/paths.ts';
-
-import {
-    TYPESCRIPT_TAG,
-    COMPILER_OPTIONS,
-    TYPESCRIPT_DEFAULTS,
-    TSCONFIG_COPY_FOLDER,
-    DEFAULT_LEVEL_OPTIONS,
-    NESTJS_COMPILER_OPTIONS,
-    TYPESCRIPT_TSCONFIG_CHECK,
-} from '#cli/config/configurations/shared.ts';
+import { listEnforcedTsconfigOptions } from '#cli/configurations/tsc/options.ts';
+import { TYPESCRIPT_TAG, TYPESCRIPT_DEFAULTS, TSCONFIG_COPY_FOLDER } from '#cli/config/configurations/shared.ts';
 
 function buildTsconfig(
     session: Session,
@@ -94,22 +83,6 @@ export function readAuthoredTypes(
         files: found.flatMap(({ path }) => (path === undefined ? [] : [convertToPosixPath(relative(folder, path))])),
         types: found.filter(({ path }) => path === undefined).map(({ entry }) => entry),
     };
-}
-
-export function selectRequiredTsconfigOptions(level: Level, configurations: Configuration[]): Record<string, boolean> {
-    const options: Record<string, boolean> = { ...(level === 'all' ? COMPILER_OPTIONS : DEFAULT_LEVEL_OPTIONS) };
-    if (configurations.some((configuration) => configuration.name === NESTJS_CONFIGURATION))
-        Object.assign(options, NESTJS_COMPILER_OPTIONS);
-    return options;
-}
-
-export function listEnforcedTsconfigOptions(level: Level, scope: Scope): Record<string, boolean> {
-    const ignored = listIgnoredRules(scope, TYPESCRIPT_TSCONFIG_CHECK);
-    return Object.fromEntries(
-        Object.entries(selectRequiredTsconfigOptions(level, scope.configurations)).filter(
-            ([name]) => !ignored.includes(name),
-        ),
-    );
 }
 
 /**

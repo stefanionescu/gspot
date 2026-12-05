@@ -7,8 +7,8 @@ import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { claimProjectCheck } from '#cli/configurations/tsc/compiler.ts';
 import type { TsconfigProject } from '#cli/types/configurations/language.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
+import { selectRequiredTsconfigOptions } from '#cli/configurations/tsc/options.ts';
 import { readTsconfig, readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
-import { selectRequiredTsconfigOptions } from '#cli/configurations/tsc/scope-tsconfig.ts';
 import { TYPESCRIPT_TAG, PARENT_TSCONFIG_SKIP } from '#cli/config/configurations/shared.ts';
 
 import {
