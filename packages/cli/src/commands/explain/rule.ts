@@ -1,15 +1,16 @@
 import type { Check } from '#cli/types/manifests.ts';
+import { PATH_PLACEHOLDER } from '#cli/config/engine.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
 import { RULE_TABLES } from '#cli/config/settings/tables.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { WEAKENINGS_CHECK } from '#cli/config/settings/file.ts';
-import { LINT_RULE_LABELS } from '#cli/config/commands/lookup.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
 import type { Session, RuleExplanation } from '#cli/types/tools.ts';
 import type { Explanation, LintRuleExplanation } from '#cli/types/commands.ts';
 import { listRuleSettings, formatRuleSettingCommands } from '#cli/settings/rules.ts';
 import { findRuleCheck, readListedRuleExplanation } from '#cli/configurations/lint-rules.ts';
 import { findRuleTool, hasRuleExplanations, buildUnknownRuleError } from '#cli/engine/outputs/rules.ts';
+import { LINT_RULE_LABELS, IGNORE_PATHS_LABEL, IGNORE_REASON_LINE } from '#cli/config/commands/lookup.ts';
 
 function formatRuleOptions(check: Check, identifier: string): string | undefined {
     if (!hasRuleExplanations(check, selectCheckCode(check), identifier)) return undefined;
@@ -34,9 +35,9 @@ function formatLintRuleLines(facts: LintRuleExplanation): string[] {
         ...(facts.explanation === null ? [] : ['', facts.explanation]),
         ...pageLines,
         '',
-        'Ignore it only with a reason your team accepts.',
+        IGNORE_REASON_LINE,
         `Ignore it everywhere: ${facts.turnOff.everywhere}`,
-        ...(facts.turnOff.paths === null ? [] : [`Ignore it for some paths: ${facts.turnOff.paths}`]),
+        ...(facts.turnOff.paths === null ? [] : [`${IGNORE_PATHS_LABEL}: ${facts.turnOff.paths}`]),
         ...(facts.changeOptions === null ? [] : [`Change its options: ${facts.changeOptions}`]),
     ];
 }
@@ -90,7 +91,11 @@ export async function explainLintRule(
             paths:
                 found.check.id === WEAKENINGS_CHECK
                     ? null
-                    : formatIgnoreCommand('ignore', { check: found.check.id, rule: identifier, paths: ['<path>'] }),
+                    : formatIgnoreCommand('ignore', {
+                          check: found.check.id,
+                          rule: identifier,
+                          paths: [PATH_PLACEHOLDER],
+                      }),
         },
         changeOptions: formatRuleOptions(found.check, identifier) ?? null,
     };

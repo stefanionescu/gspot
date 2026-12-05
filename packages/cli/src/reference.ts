@@ -15,7 +15,6 @@ import { formatRerunMessage } from '#cli/tools/installers/steps.ts';
 import { MINIMUM_NODE_VERSION } from '#cli/system/package/runtime.ts';
 import { RELEASE_AGE_VERSIONS } from '#cli/config/tools/installers.ts';
 import { SETTINGS_BY_CONFIGURATION } from '#cli/settings/available.ts';
-import { GLOBAL_OPTIONS, PROGRAM_EXIT_CODES } from '#cli/config/main.ts';
 import { buildSetupReference } from '#cli/repository/projects/runner.ts';
 import { HOOK_PROGRAM_MISSING } from '#cli/config/generation/builders.ts';
 import { LEVEL_SUMMARY, ALL_LEVEL_SUMMARY } from '#cli/config/settings/file.ts';
@@ -25,6 +24,14 @@ import { FROZEN_INSTALLS, YARN_BERRY_VERSION } from '#cli/config/repository/proj
 import { listRuleReferences, formatDetectionConditions } from '#cli/manifests/reference.ts';
 import type { CliReference, CommandReference, ConfigurationReference } from '#cli/types/main.ts';
 import { GITHUB_TOKEN_MESSAGE, MISE_MINIMUM_VERSION, CHECKSUM_MISMATCH_MESSAGE } from '#cli/config/tools/mise.ts';
+
+import {
+    YARN_LOCKFILE,
+    GLOBAL_OPTIONS,
+    YARN_BERRY_NOTE,
+    YARN_CLASSIC_NOTE,
+    PROGRAM_EXIT_CODES,
+} from '#cli/config/main.ts';
 
 // The docs site imports the CLI only through this file. package.json names it in `exports` under the condition
 // `gspot-source`, which only this repository sets, because the published package holds no source.
@@ -78,7 +85,7 @@ function buildConfigurationsReference(shipped: Configuration[]): ConfigurationRe
     }));
 }
 
-const YARN_BERRY_INSTALL_COMMAND = buildFrozenInstallCommand('yarn.lock', YARN_BERRY_VERSION).join(' ');
+const YARN_BERRY_INSTALL_COMMAND = buildFrozenInstallCommand(YARN_LOCKFILE, YARN_BERRY_VERSION).join(' ');
 
 /**
 Read the public facts that the documentation shows. This opens no repository and starts no tool.
@@ -120,12 +127,12 @@ function readCliReference(): CliReference {
         allLevelTools: [...new Set(checks.flatMap(({ tools }) => tools))]
             .filter((tool) => !minimumLevelTools.has(tool))
             .toSorted(compareText),
-        yarnClassicInstall: buildFrozenInstallCommand('yarn.lock', undefined).join(' '),
+        yarnClassicInstall: buildFrozenInstallCommand(YARN_LOCKFILE, undefined).join(' '),
         cloneInstalls: [
-            { lockfile: 'yarn.lock', note: 'Yarn 2 or later', command: YARN_BERRY_INSTALL_COMMAND },
+            { lockfile: YARN_LOCKFILE, note: YARN_BERRY_NOTE, command: YARN_BERRY_INSTALL_COMMAND },
             ...(Object.keys(FROZEN_INSTALLS) as FrozenLockfile[]).map((lockfile) => ({
                 lockfile,
-                note: lockfile === 'yarn.lock' ? 'Yarn 1' : undefined,
+                note: lockfile === YARN_LOCKFILE ? YARN_CLASSIC_NOTE : undefined,
                 command: buildFrozenInstallCommand(lockfile, undefined).join(' '),
             })),
         ],

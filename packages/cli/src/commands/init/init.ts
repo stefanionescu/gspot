@@ -26,6 +26,7 @@ import {
     INIT_STOPPED_MESSAGE,
     FROM_CONFLICT_MESSAGE,
     SETTINGS_EXIST_MESSAGE,
+    EMPTY_CONFIGURATIONS_MESSAGE,
 } from '#cli/config/commands/setup.ts';
 
 async function installInitTools(
@@ -73,7 +74,7 @@ export const INIT_COMMAND: CommandDefinition<[], InitFlags, InitOptions> = {
     name: 'init',
     options: [
         { flags: FROM_OPTION },
-        { flags: CONFIGURATIONS_OPTION, list: 'Name at least one configuration.' },
+        { flags: CONFIGURATIONS_OPTION, list: EMPTY_CONFIGURATIONS_MESSAGE },
         { flags: LEVEL_OPTION, choices: LEVELS },
     ],
     parse: ({ flags: { from, configurations, level }, cwd }) => {

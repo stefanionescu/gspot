@@ -1,7 +1,9 @@
 import { styleText } from 'node:util';
 import { LINE_BREAK } from '#cli/config/system.ts';
+import { CHECK_STATUSES } from '#cli/config/engine.ts';
 import { CODE_MARK } from '#cli/config/commands/help.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
+import type { ReportOptions } from '#cli/types/commands.ts';
 import { formatCheckStatus } from '#cli/engine/plan/checks.ts';
 import { EVERY_CHECK } from '#cli/config/configurations/gspot.ts';
 import { formatCount, formatSeconds } from '#cli/system/text/messages.ts';
@@ -11,6 +13,8 @@ import type { Finding, RunReport, CheckResult, CheckStatus } from '#cli/types/en
 
 import {
     FIX_LABEL,
+    HELP_LABEL,
+    NOTE_LABEL,
     RERUN_LABEL,
     FIX_SENTENCE,
     SENTENCE_END,
@@ -37,9 +41,11 @@ function formatLocation(finding: Finding): string {
     return `${finding.file}${line}${column}  `;
 }
 
-function formatFinding(finding: Finding, { verbose }: { verbose: boolean }): string[] {
+function formatFinding(finding: Finding, { verbose }: ReportOptions): string[] {
     const rule =
-        finding.rule === undefined || finding.rule === finding.check || Object.hasOwn(CHECK_STATUS_COLORS, finding.rule)
+        finding.rule === undefined ||
+        finding.rule === finding.check ||
+        (CHECK_STATUSES as readonly string[]).includes(finding.rule)
             ? ''
             : `${styleText('cyan', finding.rule, { stream: process.stdout })}  `;
     const lines = [
@@ -72,7 +78,7 @@ function formatHelpLines(
                 ? command
                 : `gspot explain ${quoteArgument(result.check)} <rule>`;
         const text = `${help} Details: ${explain}`.trim();
-        return `  ${styleText('dim', 'help:', { stream: process.stdout })} ${text}`;
+        return `  ${styleText('dim', HELP_LABEL, { stream: process.stdout })} ${text}`;
     });
 }
 
@@ -83,7 +89,7 @@ function formatCheckTail(result: CheckResult): string {
         : `${formatCount(result.fileCount, 'file')}  ${formatSeconds(result.duration)}`;
 }
 
-function formatFindings(result: CheckResult, { verbose }: { verbose: boolean }): string[] {
+function formatFindings(result: CheckResult, { verbose }: ReportOptions): string[] {
     const { findings } = result;
     const shown = verbose ? findings : findings.slice(0, FINDINGS_SHOWN);
     const lines = shown.flatMap((finding) => formatFinding(finding, { verbose }));
@@ -93,7 +99,7 @@ function formatFindings(result: CheckResult, { verbose }: { verbose: boolean }):
         lines.push(`  ${styleText('dim', message, { stream: process.stdout })}`);
     }
     if (result.note !== undefined && !NOTE_STATUSES.has(result.status))
-        lines.push(`  ${styleText('dim', 'note:', { stream: process.stdout })} ${result.note}`);
+        lines.push(`  ${styleText('dim', NOTE_LABEL, { stream: process.stdout })} ${result.note}`);
     return [...lines, ...formatHelpLines(shown, result)];
 }
 
@@ -110,7 +116,7 @@ function formatVerboseLines({ command, stack }: CheckResult): string[] {
     return [`  ${shown}`, ...lines];
 }
 
-function formatCheck(result: CheckResult, { verbose }: { verbose: boolean }): string[] {
+function formatCheck(result: CheckResult, { verbose }: ReportOptions): string[] {
     const lines = [formatReportLine(result, formatCheckTail(result))];
     if (verbose) lines.push(...formatVerboseLines(result));
     if (['failed', 'error', 'canceled'].includes(result.status)) lines.push(...formatFindings(result, { verbose }));
@@ -121,7 +127,7 @@ function formatCheck(result: CheckResult, { verbose }: { verbose: boolean }): st
     return lines;
 }
 
-function formatIgnores(report: RunReport, { verbose }: { verbose: boolean }): string[] {
+function formatIgnores(report: RunReport, { verbose }: ReportOptions): string[] {
     if (report.ignores.length === 0) return [];
     if (!verbose) return [`ignores    ${String(report.ignores.length)} (printed with --verbose)`];
     return report.ignores.map((ignore) => {
@@ -203,7 +209,7 @@ export function formatRunReport(
         verbose,
         canceled = false,
         startCommand,
-    }: { verbose: boolean; canceled?: boolean; startCommand?: string | undefined },
+    }: ReportOptions & { canceled?: boolean; startCommand?: string | undefined },
 ): string {
     const checks = report.checks.filter(
         (check) => verbose || (check.status !== 'passed' && check.status !== 'skipped'),

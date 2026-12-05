@@ -13,7 +13,10 @@ import { planChecks, buildCheckState, formatCheckStatus } from '#cli/engine/plan
 import { isIgnoredFile, listCheckedFiles, buildCheckedFileMatcher } from '#cli/engine/plan/files.ts';
 
 import {
+    CHECKS_HEADING,
+    IGNORES_HEADING,
     UNCHECKED_REASON,
+    COVERING_IGNORES,
     MARK_GENERATED_MESSAGE,
     BINARY_ELIGIBLE_MESSAGE,
     MISSING_SETTINGS_MESSAGE,
@@ -42,7 +45,8 @@ function formatRemedy(session: Session, file: TrackedFile, planned: PlannedCheck
         )
         .map((ignore) => formatIgnoreCommand('unignore', ignore, { root: session.root, cwd }));
     if (undos.length === 0) return MARK_GENERATED_MESSAGE;
-    const ignores = undos.length === 1 ? 'An ignore in gspot.toml covers' : 'Ignores in gspot.toml cover';
+    const [one, many] = COVERING_IGNORES;
+    const ignores = undos.length === 1 ? one : many;
     return `${ignores} this file. To check it, run ${formatNameList(undos)}.`;
 }
 
@@ -99,8 +103,8 @@ function formatPathExplanation(explanation: PathExplanation): string {
         '',
         ...(explanation.unchecked === null ? [] : [explanation.unchecked]),
         ...(explanation.configurations.length === 0 ? [] : [`Checked by: ${explanation.configurations.join(', ')}`]),
-        ...(checks.length === 0 ? [] : ['Checks:', ...checks]),
-        ...(ignores.length === 0 ? [] : ['Ignores:', ...ignores]),
+        ...(checks.length === 0 ? [] : [CHECKS_HEADING, ...checks]),
+        ...(ignores.length === 0 ? [] : [IGNORES_HEADING, ...ignores]),
         ...(explanation.remedy === null ? [] : ['', `To change this: ${explanation.remedy}`]),
     ];
     return `${lines.join('\n')}\n`;

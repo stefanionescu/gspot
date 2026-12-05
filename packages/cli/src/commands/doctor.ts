@@ -25,11 +25,13 @@ import type { CiState, DoctorTool, DoctorReport, DoctorStates, CommandDefinition
 import { MISE_INSTALL_URL, AVAILABLE_TOOL_STATES, PROJECT_ENVIRONMENT_MESSAGE } from '#cli/config/tools/programs.ts';
 
 import {
+    NO_CI_TEXT,
     LABEL_WIDTH,
     VERSION_GAP,
     CI_OFF_NOTES,
     CI_FILE_SUFFIXES,
     TOOL_STATE_COLORS,
+    INSTALL_TOOLS_MESSAGE,
 } from '#cli/config/commands/lookup.ts';
 
 function formatToolVersion(tool: ToolInspection): string {
@@ -117,7 +119,7 @@ async function readCiState(session: Session): Promise<CiState & { text: string }
         session.root,
         session.repository.files.map((file) => file.path),
     );
-    return { enabled: false, provider, file: null, text: provider === null ? 'none' : CI_OFF_NOTES[provider] };
+    return { enabled: false, provider, file: null, text: provider === null ? NO_CI_TEXT : CI_OFF_NOTES[provider] };
 }
 
 function listMissingEnvironments(session: Session): string[] {
@@ -144,9 +146,7 @@ function listInstallLines(programs: DoctorTool[], states: DoctorStates): string[
             : [
                   `mise is not on PATH. Install mise (${MISE_INSTALL_URL}), or install these tools yourself: ${withoutMise.join(', ')}.`,
               ]),
-        ...(installable.length === withoutMise.length
-            ? []
-            : ['Run gspot install to install the missing or outdated tools.']),
+        ...(installable.length === withoutMise.length ? [] : [INSTALL_TOOLS_MESSAGE]),
     ];
 }
 

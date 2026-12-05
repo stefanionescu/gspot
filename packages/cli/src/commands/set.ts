@@ -15,11 +15,11 @@ import { WEAKENINGS_CHECK } from '#cli/config/settings/file.ts';
 import { joinSettingPaths } from '#cli/settings/values/paths.ts';
 import { isSettingEmpty } from '#cli/settings/values/written.ts';
 import { isWeakening } from '#cli/settings/validation/reasons.ts';
-import { SCOPE_OPTION, REASON_OPTION } from '#cli/config/commands/help.ts';
 import { readListedRuleExplanation } from '#cli/configurations/lint-rules.ts';
 import type { Setting, TomlTable, InheritedSetting, ParsedSettingValue } from '#cli/types/settings.ts';
 import { writeSettingsEdit, selectSettingToEdit, readSettingsEditContext } from '#cli/commands/edits.ts';
 import { getSettingValue, findSettingDefault, formatSettingSource } from '#cli/settings/values/inherit.ts';
+import { SCOPE_OPTION, REASON_OPTION, VALUES_ARGUMENT, SETTING_ARGUMENT } from '#cli/config/commands/help.ts';
 import { REASON_IGNORE_RULES, ENTRY_REASON_MESSAGE, PREVIOUS_VALUE_LENGTH } from '#cli/config/commands/edits.ts';
 
 import type {
@@ -139,7 +139,7 @@ async function runSetCommand(options: SetOptions): Promise<CommandResult> {
 
 export const SET_COMMAND: CommandDefinition<[string, string[]], ReasonFlags, Omit<SetOptions, 'root'>> = {
     name: 'set',
-    arguments: [{ term: '<setting>' }, { term: '<values...>' }],
+    arguments: [{ term: SETTING_ARGUMENT }, { term: VALUES_ARGUMENT }],
     options: [{ flags: REASON_OPTION }, { flags: SCOPE_OPTION }],
     checksPin: true,
     dashValues: true,

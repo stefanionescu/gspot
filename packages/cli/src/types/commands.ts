@@ -5,13 +5,14 @@ import type { CHECK_INPUT_HOOKS } from '#cli/config/commands/check.ts';
 import type { CarryoverRow, InitPlanning } from '#cli/types/generation.ts';
 import type { RunCache, CommandResult, CanceledCommandJson } from '#cli/types/system.ts';
 import type { RunReport, StageFilter, RunSelection, SessionOptions } from '#cli/types/engine.ts';
-import type { UntrackedFiles, PushedRevisions, RepositoryListing } from '#cli/types/repository.ts';
+import type { PushRevision, UntrackedFiles, PushedRevisions, RepositoryListing } from '#cli/types/repository.ts';
 
 import type {
     Level,
     Setting,
     Settings,
     TomlTable,
+    IgnoreRecord,
     SettingsFile,
     InheritedSetting,
     ParsedSettingValue,
@@ -38,6 +39,8 @@ import type {
 
 export type ArgumentDefinition = { term: string; choices?: readonly string[]; defaultValue?: string };
 
+type RawInput<Arguments, Flags> = { arguments: Arguments; flags: Flags; cwd: string };
+
 export type OptionDefinition = {
     flags: string;
     choices?: readonly string[];
@@ -49,7 +52,7 @@ export type OptionDefinition = {
 export type CommandDefinition<
     Arguments extends readonly unknown[] = readonly unknown[],
     Flags = object,
-    Input = { arguments: Arguments; flags: Flags; cwd: string },
+    Input = RawInput<Arguments, Flags>,
 > = {
     name: keyof typeof COMMAND_HELP;
     arguments?: readonly ArgumentDefinition[];
@@ -66,7 +69,7 @@ export type CommandDefinition<
     Begin the report of the command, and return the function that ends it.
     */
     report?(): (() => void) | undefined;
-    parse?(raw: { arguments: Arguments; flags: Flags; cwd: string }): Input;
+    parse?(raw: RawInput<Arguments, Flags>): Input;
     run(input: Input & ToolFolders): Promise<CommandResult<object>>;
 };
 
@@ -76,16 +79,11 @@ export type ScopeFlags = { scope?: string | undefined };
 
 export type ReasonFlags = ScopeFlags & { reason?: string | undefined };
 
-export type IgnoreFlags = { reason: string; rule?: string | undefined; paths?: string[] | undefined };
+export type IgnoreFlags = Pick<IgnoreRecord, 'reason' | 'rule' | 'paths'>;
 
 export type InitFlags = { from?: string; configurations?: string[]; level?: Level };
 
-export type IgnoreOptions = ToolFolders & {
-    check?: string | undefined;
-    paths?: string[] | undefined;
-    rule?: string | undefined;
-    reason: string;
-};
+export type IgnoreOptions = ToolFolders & Pick<IgnoreRecord, 'check' | 'paths' | 'rule' | 'reason'>;
 
 export type InstallCommandJson = z.infer<typeof installReportSchema>;
 
@@ -148,6 +146,8 @@ export type PushReport = z.infer<typeof pushReportSchema>;
 
 type PushInput = { stdin: string; remote?: string };
 
+export type RevisionCheck = { revision: PushRevision; cleanHead: CleanHead | undefined };
+
 export type RevisionCheckResult = CommandResult<RunReport> | { skipped: PushedRevisions['skipped'][number]['reason'] };
 
 export type CheckOptions = {
@@ -177,6 +177,8 @@ export type RevisionSource = {
 
 type CheckHook = (typeof CHECK_INPUT_HOOKS)[number];
 
+export type ReportOptions = Pick<CheckOptions, 'verbose'>;
+
 export type CheckFlags = {
     only?: string[];
     skip?: string[];
@@ -198,6 +200,8 @@ export type DoctorTool = z.infer<typeof doctorToolSchema>;
 export type DoctorReport = z.infer<typeof doctorReportSchema>;
 
 export type CiState = z.infer<typeof ciStateSchema>;
+
+export type ExplainOptions = ToolFolders & { subject: string; rule: string | undefined; verbose: boolean };
 
 export type Explanation = { subject: string; text: string } & (
     | { kind: 'check'; facts: CheckExplanation }

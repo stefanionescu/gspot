@@ -8,12 +8,18 @@ import { buildEmptyRunReport } from '#cli/engine/run/report.ts';
 import { readTreeStatus } from '#cli/repository/revisions/changes.ts';
 import type { CheckOptions, CheckCommandJson } from '#cli/types/commands.ts';
 import { writeIndexTree, listUnstagedSetupPaths } from '#cli/repository/revisions/files.ts';
-import { STAGE_SETUP_MESSAGE, UNSTAGED_TOOLS_NOTE, NOTHING_STAGED_MESSAGE } from '#cli/config/commands/check.ts';
+
+import {
+    UNSTAGED_STATE,
+    STAGE_SETUP_MESSAGE,
+    UNSTAGED_TOOLS_NOTE,
+    NOTHING_STAGED_MESSAGE,
+} from '#cli/config/commands/check.ts';
 
 async function assertSetupStaged(root: string, cancelSignal: AbortSignal): Promise<void> {
     const unstaged = await listUnstagedSetupPaths(root, cancelSignal);
     if (unstaged.length > 0)
-        throw new GspotError('git', `${formatNameState(unstaged, 'not staged')}. ${STAGE_SETUP_MESSAGE}`);
+        throw new GspotError('git', `${formatNameState(unstaged, UNSTAGED_STATE)}. ${STAGE_SETUP_MESSAGE}`);
 }
 
 export async function runStagedCheck(

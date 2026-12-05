@@ -1,9 +1,10 @@
 import type { FixReport } from '#cli/types/engine.ts';
 import { printWarning } from '#cli/system/terminal.ts';
 import { formatCount } from '#cli/system/text/messages.ts';
+import type { ReportOptions } from '#cli/types/commands.ts';
 import { FIXER_ERROR_PREFIX, UNCHANGED_FIX_MESSAGE } from '#cli/config/commands/check.ts';
 
-export function printFailedFixers(fixes: FixReport, { verbose }: { verbose: boolean }): void {
+export function printFailedFixers(fixes: FixReport, { verbose }: ReportOptions): void {
     for (const result of fixes.results) {
         if (result.status !== 'failed') continue;
         const note = result.note;

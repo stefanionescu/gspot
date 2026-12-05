@@ -23,7 +23,10 @@ import {
     SCOPES_NAMED,
     LIST_ARGUMENT,
     REASON_HEADER,
+    REMOVED_HEADING,
+    SELECTED_HEADING,
     REASON_CONDITIONS,
+    AVAILABLE_HEADING,
 } from '#cli/config/commands/lookup.ts';
 
 function formatScopeGroup(scopes: readonly string[]): string {
@@ -118,17 +121,17 @@ function buildConfigurationsResult(session: Session): CommandResult {
         .filter((configuration) => !names.has(configuration.name))
         .map((configuration) => ({ name: configuration.name, description: configuration.description }))
         .toArray();
-    const lines = ['selected'];
+    const lines = [SELECTED_HEADING];
     for (const configuration of selected) {
         lines.push(`  ${configuration.name}`);
         const groups = Map.groupBy(configuration.checks, ({ check }) => check);
         for (const [name, checks] of groups) lines.push(`    ${name}  ${formatCheckStates(checks)}`);
     }
     const removed = listRemovedConfigurations(session.settings);
-    if (removed.length > 0) lines.push('', 'removed');
+    if (removed.length > 0) lines.push('', REMOVED_HEADING);
     for (const { name, scope, reason } of removed)
         lines.push(['', name, ...(scope === '' ? [] : [`scope ${scope}`]), reason].join('  '));
-    lines.push('', 'available');
+    lines.push('', AVAILABLE_HEADING);
     for (const configuration of available) lines.push(`  ${configuration.name}  ${configuration.description}`);
     return {
         text: `${lines.join('\n')}\n`,

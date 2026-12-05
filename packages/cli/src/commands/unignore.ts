@@ -1,13 +1,14 @@
 import { GspotError } from '#cli/system/errors.ts';
+import { PATH_PLACEHOLDER } from '#cli/config/engine.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import type { IgnoreRecord } from '#cli/types/settings.ts';
 import { assertCheckExists } from '#cli/manifests/checks.ts';
 import { buildArgumentPaths } from '#cli/settings/values/paths.ts';
-import { RULE_OPTION, PATHS_OPTION } from '#cli/config/commands/help.ts';
 import { formatCount, formatNameList } from '#cli/system/text/messages.ts';
 import { removeIgnores, formatIgnoreCommand } from '#cli/settings/ignores.ts';
-import { NO_CHECK_IGNORE_TEXTS, RULE_WITHOUT_CHECK_MESSAGE } from '#cli/config/commands/edits.ts';
+import { RULE_OPTION, PATHS_OPTION, CHECK_ARGUMENT } from '#cli/config/commands/help.ts';
 import type { IgnoreFlags, IgnoreTarget, IgnoreOptions, CommandDefinition } from '#cli/types/commands.ts';
+import { CHECK_PLACEHOLDER, NO_CHECK_IGNORE_TEXTS, RULE_WITHOUT_CHECK_MESSAGE } from '#cli/config/commands/edits.ts';
 import { readEditContext, writeSettingsEdit, formatIgnoreSubject, buildUnchangedResult } from '#cli/commands/edits.ts';
 
 function formatIgnoreTarget(options: Pick<IgnoreOptions, 'check' | 'rule' | 'paths'>): IgnoreTarget {
@@ -61,7 +62,7 @@ export const UNIGNORE_COMMAND: CommandDefinition<
     Omit<IgnoreOptions, 'root' | 'reason'>
 > = {
     name: 'unignore',
-    arguments: [{ term: '[check]' }],
+    arguments: [{ term: CHECK_ARGUMENT }],
     options: [{ flags: RULE_OPTION }, { flags: PATHS_OPTION, repeats: true }],
     checksPin: true,
     parse: ({ arguments: commandArguments, flags: { rule, paths }, cwd }) => {
@@ -70,7 +71,7 @@ export const UNIGNORE_COMMAND: CommandDefinition<
         if (check === undefined && paths === undefined)
             throw new GspotError(
                 'arguments',
-                `Name what to remove: run ${formatIgnoreCommand('unignore', { check: '<check>' })}, or ${formatIgnoreCommand('unignore', { paths: ['<path>'] })}.`,
+                `Name what to remove: run ${formatIgnoreCommand('unignore', { check: CHECK_PLACEHOLDER })}, or ${formatIgnoreCommand('unignore', { paths: [PATH_PLACEHOLDER] })}.`,
             );
         return { cwd, check, rule, paths };
     },

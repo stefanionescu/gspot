@@ -28,13 +28,6 @@ import { RECORD_FIELDS, findSettingSchema, isRootOnlySetting } from '#cli/settin
 import type { Scope, Settings, SettingMatch, AvailableSettings } from '#cli/types/settings.ts';
 import { assertConfigurationsExist, assertConfigurationsEditable } from '#cli/manifests/select.ts';
 
-import {
-    MANAGED_KEYS_NOTE,
-    ADD_REMOVE_MESSAGE,
-    FIX_INSTALL_MESSAGE,
-    REPAIRED_FILES_MESSAGE,
-    UNCHANGED_SETTINGS_MESSAGE,
-} from '#cli/config/commands/edits.ts';
 import type {
     EditContext,
     SettingsEditReport,
@@ -43,13 +36,22 @@ import type {
     SettingsEditOptions,
     ConfigurationsOptions,
 } from '#cli/types/commands.ts';
+import {
+    MANAGED_KEYS_NOTE,
+    ADD_REMOVE_MESSAGE,
+    SCOPE_ROOT_MESSAGE,
+    FIX_INSTALL_MESSAGE,
+    REPAIRED_FILES_MESSAGE,
+    IGNORE_UNIGNORE_MESSAGE,
+    UNCHANGED_SETTINGS_MESSAGE,
+} from '#cli/config/commands/edits.ts';
 
 function assertSettingEditable(key: string, scopePath: string): void {
     if (Object.hasOwn(RECORD_FIELDS, key))
         throw new GspotError(
             'arguments',
             key === 'ignore'
-                ? 'Use gspot ignore to add an ignore, or gspot unignore to remove one.'
+                ? IGNORE_UNIGNORE_MESSAGE
                 : `Write [[${key}]] by hand in gspot.toml. Record lists have their own fields.`,
         );
     if (['configurations', REMOVED_CONFIGURATIONS].includes(key)) throw new GspotError('arguments', ADD_REMOVE_MESSAGE);
@@ -136,7 +138,7 @@ export async function readSettingsEditContext(
     selecting?: readonly string[],
 ): Promise<SettingsEditContext> {
     if (scopePath?.startsWith('.') === true && relative(root, cwd) !== '')
-        throw new GspotError('arguments', '--scope takes the path from the repository root, such as services/b.');
+        throw new GspotError('arguments', SCOPE_ROOT_MESSAGE);
     const context = await readEditContext(root, selecting);
     const { file, settings, cache, listing } = context;
     const session = await openSession(root, { settings, cache, listing });

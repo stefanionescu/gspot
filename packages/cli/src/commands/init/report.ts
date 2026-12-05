@@ -9,7 +9,9 @@ import {
     HOOKS_LABEL,
     GROUP_LABELS,
     LEAVES_LABEL,
+    SCOPES_LABEL,
     ANY_FILE_GLOB,
+    NOTHING_FOUND,
     REPLACES_LABEL,
     AGENT_FILES_LABEL,
     NOT_CHECKED_LABEL,
@@ -29,8 +31,8 @@ function formatDetectionRow(label: string, names: string[]): string | undefined 
 
 function formatDetectedScopes(summary: DetectionSummary): string | undefined {
     const paths = summary.scopes.filter((scope) => scope.path !== '').map((scope) => scope.path);
-    if (summary.scopes.length <= 1) return formatDetectionRow('scopes', paths);
-    return formatDetectionRow('scopes', [...paths, PROJECT_FILE_NOTE]);
+    if (summary.scopes.length <= 1) return formatDetectionRow(SCOPES_LABEL, paths);
+    return formatDetectionRow(SCOPES_LABEL, [...paths, PROJECT_FILE_NOTE]);
 }
 
 function formatDetectedTools(summary: DetectionSummary): Array<string | undefined> {
@@ -41,8 +43,8 @@ function formatDetectedTools(summary: DetectionSummary): Array<string | undefine
     });
     const lint = repositorySetup.lintFolders.map((folder) => `${folder}/`);
     return [
-        formatDetectionRow(HOOKS_LABEL, hooks.length === 0 ? ['none'] : hooks),
-        formatDetectionRow(CI_LABEL, repositorySetup.ci.length === 0 ? ['none'] : repositorySetup.ci),
+        formatDetectionRow(HOOKS_LABEL, hooks.length === 0 ? [NOTHING_FOUND] : hooks),
+        formatDetectionRow(CI_LABEL, repositorySetup.ci.length === 0 ? [NOTHING_FOUND] : repositorySetup.ci),
         formatDetectionRow(AGENT_FILES_LABEL, [
             ...repositorySetup.agentFiles,
             ...repositorySetup.ruleFolders.map((folder) => `${folder}/`),

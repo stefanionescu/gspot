@@ -14,6 +14,12 @@ import type { Explanation, ConfigurationExplanation } from '#cli/types/commands.
 import {
     TOOL_PINS,
     DETECTED_BY,
+    FILES_LABEL,
+    REQUIRES_LABEL,
+    SETTINGS_LABEL,
+    EXCLUSIONS_LABEL,
+    REPOSITORY_PLACE,
+    RULE_FILES_LABEL,
     TEST_FILES_MESSAGE,
     ESLINT_FILES_MESSAGE,
     LANGUAGE_FILES_MESSAGE,
@@ -32,7 +38,7 @@ function listConfigurationRemovals(session: Session | undefined, name: string): 
 
 function formatRemovals(removed: ConfigurationExplanation['removed']): string[] {
     return removed.map(({ scope, reason, command }) => {
-        const where = scope === '' ? 'in this repository' : `in scope ${scope}`;
+        const where = scope === '' ? REPOSITORY_PLACE : `in scope ${scope}`;
         return `Removed ${where}: ${reason}  (undo: ${command})`;
     });
 }
@@ -62,20 +68,23 @@ export function explainConfiguration(session: Session | undefined, name: string)
             label: DETECTED_BY,
             values: detection.conditions.map((condition) => condition.replaceAll(CODE_MARK, '')),
         },
-        { label: 'Exclusions', values: detection.exclusions.map((condition) => condition.replaceAll(CODE_MARK, '')) },
-        { label: 'Files', values: [...files.extensions, ...files.filenames, ...files.paths, ...files.tags] },
-        { label: 'Files', values: files.languages ? [LANGUAGE_FILES_MESSAGE] : [] },
-        { label: 'Files', values: files.test_files ? [TEST_FILES_MESSAGE] : [] },
-        { label: 'Files', values: files.prettier_plugins ? [PRETTIER_FILES_MESSAGE] : [] },
-        { label: 'Files', values: files.eslint_plugins ? [ESLINT_FILES_MESSAGE] : [] },
-        { label: 'Requires', values: facts.requires },
+        {
+            label: EXCLUSIONS_LABEL,
+            values: detection.exclusions.map((condition) => condition.replaceAll(CODE_MARK, '')),
+        },
+        { label: FILES_LABEL, values: [...files.extensions, ...files.filenames, ...files.paths, ...files.tags] },
+        { label: FILES_LABEL, values: files.languages ? [LANGUAGE_FILES_MESSAGE] : [] },
+        { label: FILES_LABEL, values: files.test_files ? [TEST_FILES_MESSAGE] : [] },
+        { label: FILES_LABEL, values: files.prettier_plugins ? [PRETTIER_FILES_MESSAGE] : [] },
+        { label: FILES_LABEL, values: files.eslint_plugins ? [ESLINT_FILES_MESSAGE] : [] },
+        { label: REQUIRES_LABEL, values: facts.requires },
         { label: TOOL_PINS, values: facts.tools },
         ...checkStageSchema.options.map((stage) => ({
             label: `Checks at ${stage}`,
             values: facts.checks.filter((check) => check.stage === stage).map((check) => check.check),
         })),
-        { label: 'Settings', values: facts.settingNames },
-        { label: 'Rule files', values: facts.ruleFiles },
+        { label: SETTINGS_LABEL, values: facts.settingNames },
+        { label: RULE_FILES_LABEL, values: facts.ruleFiles },
     ];
     const lines = [
         `${facts.title} (${facts.group} configuration)`,

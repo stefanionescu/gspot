@@ -8,10 +8,10 @@ import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import type { Finding, RunReport } from '#cli/types/engine.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildInstallCommand } from '#cli/repository/projects/runner.ts';
-import { RAN_STATUSES, INCOMPLETE_STATUSES } from '#cli/config/engine.ts';
 import { findToolName, listDistinctTools } from '#cli/manifests/tools.ts';
 import { MISE_NODE_PIN_COMMAND } from '#cli/config/repository/projects.ts';
 import { formatInitPlan, listCarryoverLines } from '#cli/generation/setup/report.ts';
+import { RAN_STATUSES, PATH_PLACEHOLDER, INCOMPLETE_STATUSES } from '#cli/config/engine.ts';
 import type { ScanInput, ScanReport, ScanSection, ScanCategory } from '#cli/types/commands.ts';
 
 import {
@@ -127,7 +127,7 @@ function formatRuleRows(rules: ScanCategory['rules']): string[] {
         ...rules.map((each) => `${[each.check, each.rule].join(' ').trimEnd()}  ${formatCount(each.count, 'finding')}`),
         rule !== '' && found !== undefined && canIgnoreRule(found, selectCheckCode(found))
             ? `To leave a rule out: ${formatIgnoreCommand('ignore', { check, rule })}`
-            : `To leave files out: ${formatIgnoreCommand('ignore', { check, paths: ['<path>'] })}`,
+            : `To leave files out: ${formatIgnoreCommand('ignore', { check, paths: [PATH_PLACEHOLDER] })}`,
     ];
 }
 

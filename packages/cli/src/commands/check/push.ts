@@ -3,11 +3,11 @@ import type { CommandResult } from '#cli/types/system.ts';
 import { runTreeCheck } from '#cli/commands/check/tree.ts';
 import { copyRevision } from '#cli/engine/copies/revision.ts';
 import { readHead } from '#cli/repository/revisions/files.ts';
+import type { PushedRevisions } from '#cli/types/repository.ts';
 import { readTreeStatus } from '#cli/repository/revisions/changes.ts';
-import type { PushRevision, PushedRevisions } from '#cli/types/repository.ts';
 import { NO_PENDING_REFS, EMPTY_PUSH_MESSAGE } from '#cli/config/commands/check.ts';
 import { findPushSkipReason, readPushedRevisions } from '#cli/repository/revisions/push.ts';
-import type { CleanHead, PushReport, CheckOptions, RevisionCheckResult } from '#cli/types/commands.ts';
+import type { CleanHead, PushReport, CheckOptions, RevisionCheck, RevisionCheckResult } from '#cli/types/commands.ts';
 
 async function readCleanHead(
     root: string,
@@ -25,7 +25,7 @@ async function checkRevisionTree(
     root: string,
     options: CheckOptions,
     cancelSignal: AbortSignal,
-    { revision, cleanHead }: { revision: PushRevision; cleanHead: CleanHead | undefined },
+    { revision, cleanHead }: RevisionCheck,
 ): Promise<RevisionCheckResult> {
     const { hash: commit, base, paths, commits, range, shallow } = revision;
     const selection = { content: 'commit', reference: commit, base, paths, commits, range, shallow } as const;
@@ -46,7 +46,7 @@ async function runRevisionCheck(
     root: string,
     options: CheckOptions,
     cancelSignal: AbortSignal,
-    checked: { revision: PushRevision; cleanHead: CleanHead | undefined },
+    checked: RevisionCheck,
 ): Promise<RevisionCheckResult | undefined> {
     try {
         const skipped = await findPushSkipReason(root, checked.revision, cancelSignal);

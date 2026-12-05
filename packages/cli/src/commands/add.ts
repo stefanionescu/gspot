@@ -1,11 +1,12 @@
 import { getRequired } from '#cli/system/maps.ts';
 import type { CommandResult } from '#cli/types/system.ts';
-import { SCOPE_OPTION } from '#cli/config/commands/help.ts';
 import { formatNameState } from '#cli/system/text/messages.ts';
 import { selectConfigurations } from '#cli/manifests/select.ts';
 import { buildDetectedTables } from '#cli/configurations/detected.ts';
 import { overlayTable, removeTableKeys } from '#cli/settings/toml/edit.ts';
 import { REMOVED_CONFIGURATIONS } from '#cli/config/settings/validation.ts';
+import { ADDED_ACTION, SELECTED_STATE } from '#cli/config/commands/edits.ts';
+import { SCOPE_OPTION, CONFIGURATIONS_ARGUMENT } from '#cli/config/commands/help.ts';
 import type { ScopeFlags, CommandDefinition, ConfigurationsOptions } from '#cli/types/commands.ts';
 
 import {
@@ -19,7 +20,7 @@ async function runAddCommand(options: ConfigurationsOptions): Promise<CommandRes
     const context = await readConfigurationEditContext(options, options.configurations);
     const { scopePath, scopeTable, scopeSettings, selected } = context;
     if (options.configurations.every((name) => selected.includes(name))) {
-        return buildUnchangedResult(`No change: ${formatNameState(options.configurations, 'already selected')}.`);
+        return buildUnchangedResult(`No change: ${formatNameState(options.configurations, SELECTED_STATE)}.`);
     }
     const scopeConfigurations = scopeSettings.configurations;
     const list = [...scopeConfigurations];
@@ -37,18 +38,18 @@ async function runAddCommand(options: ConfigurationsOptions): Promise<CommandRes
     const where = scopePath === '' ? '' : ` to scope ${scopePath}`;
     const unchanged = options.configurations.filter((name) => selected.includes(name));
     const summary = formatConfigurationChange({
-        action: 'Added',
+        action: ADDED_ACTION,
         changed: added,
         where,
         unchanged,
-        state: 'already selected',
+        state: SELECTED_STATE,
     });
     return await writeSettingsEdit(context, { summary });
 }
 
 export const ADD_COMMAND: CommandDefinition<[string[]], ScopeFlags, Omit<ConfigurationsOptions, 'root'>> = {
     name: 'add',
-    arguments: [{ term: '<configuration...>' }],
+    arguments: [{ term: CONFIGURATIONS_ARGUMENT }],
     options: [{ flags: SCOPE_OPTION }],
     checksPin: true,
     parse: ({ arguments: commandArguments, flags: { scope: scopePath }, cwd }) => {

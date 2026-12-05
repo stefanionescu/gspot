@@ -1,5 +1,10 @@
 import { VERSION_FLAG } from '#cli/config/tools/programs.ts';
 
+// clone installs
+export const YARN_BERRY_NOTE = 'Yarn 2 or later';
+export const YARN_CLASSIC_NOTE = 'Yarn 1';
+export const YARN_LOCKFILE = 'yarn.lock';
+
 // commander errors
 export const ALLOWED_CHOICES = /^Allowed choices are (.+)\.$/u;
 export const COMMANDER_ERROR_PREFIX = 'error: ';

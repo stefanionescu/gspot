@@ -1,4 +1,15 @@
+import { LIST_ARGUMENT } from '#cli/config/commands/lookup.ts';
 import { FIX_FLAG, BASE_FLAG, HOOK_FLAG, ONLY_FLAG, STAGED_FLAG } from '#cli/config/engine.ts';
+
+// arguments
+export const CHECK_ARGUMENT = '[check]';
+export const CONFIGURATIONS_ARGUMENT = '<configuration...>';
+export const KEYS_ARGUMENT = '[items...]';
+export const PATHS_ARGUMENT = '[paths...]';
+export const RULE_ARGUMENT = '[rule]';
+export const SETTING_ARGUMENT = '<setting>';
+export const SUBJECT_ARGUMENT = '<subject>';
+export const VALUES_ARGUMENT = '<values...>';
 
 // options
 export const BASE_OPTION = `${BASE_FLAG} <ref>` as const;
@@ -73,7 +84,8 @@ export const COMMAND_HELP = {
         description:
             'Run the checks and print each finding with its file and message, and its line and lint rule when the tool reports them.\n\nWithout options, gspot runs the commit and push checks on the working tree. Checks of commit messages run in the commit-msg hook. Some slow checks run only when you name them with --only; gspot explain names their stage.',
         arguments: {
-            '[paths...]': 'Files or folders to check, relative to the current folder (default: the whole repository)',
+            [PATHS_ARGUMENT]:
+                'Files or folders to check, relative to the current folder (default: the whole repository)',
         },
         options: {
             [ONLY_OPTION]:
@@ -100,7 +112,7 @@ export const COMMAND_HELP = {
         description:
             'Select configurations in gspot.toml, then write the generated files again. gspot also turns on the configurations that these need. gspot.toml lists only the names you typed.\n\nTo find the configurations that new code needs, run `gspot check --only gspot/detected-configurations`. It prints the `gspot add` line to run for each scope.\n\nRun `gspot install` next when the configurations need new tools.',
         arguments: {
-            '<configuration...>': 'Configuration names, such as pytest. Run `gspot list` to see them',
+            [CONFIGURATIONS_ARGUMENT]: 'Configuration names, such as pytest. Run `gspot list` to see them',
         },
         options: {
             [SCOPE_OPTION]: SCOPE_HELP,
@@ -117,7 +129,7 @@ export const COMMAND_HELP = {
         description:
             'Remove configurations, then write the generated files again. gspot.toml keeps your reason, so gspot does not suggest them again. `gspot add` undoes it.\n\nOnce no scope selects a configuration, remove also deletes the ignores of its checks.\n\ngspot refuses to remove a configuration that another selected configuration needs.',
         arguments: {
-            '<configuration...>': 'Names from gspot list',
+            [CONFIGURATIONS_ARGUMENT]: 'Names from gspot list',
         },
         options: {
             [SCOPE_OPTION]: SCOPE_HELP,
@@ -135,8 +147,9 @@ export const COMMAND_HELP = {
         description:
             'Change one setting in gspot.toml, then write the generated files again. gspot checks the value first.\n\nFor a list, give every item, because gspot replaces the whole list. To remove single items, run `gspot unset <setting> <items...>`. For a setting that holds a table, such as tools.eslint.rules, give one TOML inline table, and gspot adds its keys. spelling.allowed_words takes its words and one --reason instead.\n\nFor an ignore, run `gspot ignore \'<check>\' --reason "<why>"`. Write other records, such as [[command_check]], by hand.',
         arguments: {
-            '<setting>': 'The setting name, such as limits.max_file_lines. Run `gspot list settings` to see them',
-            '<values...>': 'The new value: every item of a list, or the table keys to add',
+            [SETTING_ARGUMENT]:
+                'The setting name, such as limits.max_file_lines. Run `gspot list settings` to see them',
+            [VALUES_ARGUMENT]: 'The new value: every item of a list, or the table keys to add',
         },
         options: {
             [REASON_OPTION]: 'Why you change it. A value weaker than the shipped default needs one',
@@ -154,8 +167,8 @@ export const COMMAND_HELP = {
         description:
             'Remove your value of a setting from gspot.toml, then write the generated files again. The root value or the default applies again.\n\nGive items to remove only those items from a list, or only those keys from a table.',
         arguments: {
-            '<setting>': 'The setting name, such as naming.banned_words',
-            '[items...]': 'List items or table keys to remove (default: the whole value)',
+            [SETTING_ARGUMENT]: 'The setting name, such as naming.banned_words',
+            [KEYS_ARGUMENT]: 'List items or table keys to remove (default: the whole value)',
         },
         options: {
             [SCOPE_OPTION]: SCOPE_HELP,
@@ -172,7 +185,7 @@ export const COMMAND_HELP = {
         description:
             'Ignore a check, or one of its lint rules, everywhere or for some paths. Without a check, no check but the secret scans reads these paths.\n\ngspot writes the ignore and your reason to gspot.toml, then writes the generated files again. Each report counts the ignores. `gspot check --verbose` prints them with their reasons.',
         arguments: {
-            '[check]':
+            [CHECK_ARGUMENT]:
                 'The check, such as python/ruff. Leave it out to skip the --paths files in every check but the secret scans',
         },
         options: {
@@ -194,7 +207,7 @@ export const COMMAND_HELP = {
         description:
             'Remove the ignores of a check from gspot.toml, then write the generated files again.\n\nWith --rule, remove only the ignores of that lint rule. With --paths, take those paths out of the ignores. An ignore without paths covers every path, so --paths cannot narrow it. unignore keeps that ignore and says so.',
         arguments: {
-            '[check]':
+            [CHECK_ARGUMENT]:
                 'The check, such as python/ruff. Leave it out and pass --paths to change the ignores that name no check',
         },
         options: {
@@ -213,7 +226,7 @@ export const COMMAND_HELP = {
         description:
             'List the selected and the available configurations, with the state of each check in each scope. `gspot list settings` lists each setting, its value, and where the value comes from.',
         arguments: {
-            '[configurations|settings]': 'What to list',
+            [LIST_ARGUMENT]: 'What to list',
         },
         options: {},
         exitCodes: [
@@ -227,9 +240,9 @@ export const COMMAND_HELP = {
         group: 'Look up:',
         description: 'Explain one thing: what it means, its state in this repository, and the commands that change it.',
         arguments: {
-            '<subject>':
+            [SUBJECT_ARGUMENT]:
                 'A check (python/ruff), a configuration (python), a setting (limits.max_file_lines), or a file (./src/app.ts)',
-            '[rule]': 'A lint rule of the named check, such as E501 for python/ruff',
+            [RULE_ARGUMENT]: 'A lint rule of the named check, such as E501 for python/ruff',
         },
         options: {},
         exitCodes: [

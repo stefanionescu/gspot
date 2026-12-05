@@ -8,6 +8,7 @@ export const TOOLS_INSTALLED_MESSAGE = 'No change: every generated file is up to
 export const TOOLS_MISSING_MESSAGE = 'Some tools are still missing.';
 
 // init
+export const EMPTY_CONFIGURATIONS_MESSAGE = 'Name at least one configuration.';
 export const FROM_CONFLICT_MESSAGE =
     '--from takes the configurations of its file. Leave out --configurations, or edit a copy of the file.';
 export const INIT_STOPPED_MESSAGE = `${INSTALLATION_STOPPED_MESSAGE} Init wrote gspot.toml and the generated files, and deleted the configs that they replace. The tools and the Git hooks are not installed. Run gspot install to finish the setup. To go back instead, restore the files that git status lists as changed or deleted, and delete the new ones.`;
@@ -38,10 +39,12 @@ export const HOOKS_LABEL = 'existing hooks';
 export const LEAVES_LABEL = 'gspot leaves';
 export const LINT_FOLDERS_LABEL = 'lint folders';
 export const LINT_SETUP_MESSAGE = 'may hold old lint scripts; gspot leaves it';
+export const NOTHING_FOUND = 'none';
 export const NOT_CHECKED_LABEL = 'not checked';
 export const OWN_HOOKS = 'your own';
 export const PROJECT_FILE_NOTE = 'a project file in each';
 export const REPLACES_LABEL = 'gspot replaces';
+export const SCOPES_LABEL = 'scopes';
 export const UNCHECKED_FILES_SHOWN = 5;
 
 // scan

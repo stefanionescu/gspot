@@ -9,10 +9,17 @@ import { buildSettingsFromTable } from '#cli/settings/parse.ts';
 import { isWeakening } from '#cli/settings/validation/reasons.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
 import { isSettingUnread, listSettingReaders } from '#cli/engine/plan/skips.ts';
-import { NOT_SET, REASON_HELP, REASON_OPTION_TEXT } from '#cli/config/commands/lookup.ts';
 import type { Explanation, SettingScope, ExplainedSetting } from '#cli/types/commands.ts';
 import { RECORD_FIELDS, findNamingParent, findSettingSchema, isRootOnlySetting } from '#cli/settings/lookup.ts';
 import { findSetting, getSettingValue, findSettingDefault, formatSettingSource } from '#cli/settings/values/inherit.ts';
+
+import {
+    NOT_SET,
+    REASON_HELP,
+    REASON_OPTION_TEXT,
+    SHIPPED_VALUES_LINE,
+    REQUIRED_REASON_TEXT,
+} from '#cli/config/commands/lookup.ts';
 
 function formatSettingScope(key: string, setting: Setting, scopeSetting: SettingScope): string[] {
     const { scopePath, shipped, inherited } = scopeSetting;
@@ -40,7 +47,7 @@ function formatReasonLines(setting: Setting, { shipped, inherited }: SettingScop
 }
 
 function formatReasonOption(setting: Setting): string {
-    if (setting.reason_values === true) return ' --reason "<why>"';
+    if (setting.reason_values === true) return REQUIRED_REASON_TEXT;
     return setting.reason_for === undefined ? '' : REASON_OPTION_TEXT;
 }
 
@@ -75,7 +82,7 @@ function readShippedSetting(key: string): ExplainedSetting | undefined {
             '',
             match.setting.description.replaceAll(CODE_MARK, ''),
             ...ownership,
-            'No gspot.toml here: these are the shipped values',
+            SHIPPED_VALUES_LINE,
             ...formatSettingScope(key, match.setting, scopeSetting),
             '',
         ].join('\n'),

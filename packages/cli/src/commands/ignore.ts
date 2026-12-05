@@ -17,9 +17,9 @@ import { validateReason } from '#cli/settings/validation/reasons.ts';
 import { listCheckIds, assertCheckExists } from '#cli/manifests/checks.ts';
 import { buildPathMatcher, stripGlobExclusion } from '#cli/system/patterns.ts';
 import { assertCheckSelected, listWrittenSelections } from '#cli/settings/scopes.ts';
-import { RULE_OPTION, PATHS_OPTION, REASON_OPTION } from '#cli/config/commands/help.ts';
 import { findRuleCheck, readListedRuleExplanation } from '#cli/configurations/lint-rules.ts';
 import { readEditContext, writeSettingsEdit, formatIgnoreSubject } from '#cli/commands/edits.ts';
+import { RULE_OPTION, PATHS_OPTION, REASON_OPTION, CHECK_ARGUMENT } from '#cli/config/commands/help.ts';
 import type { EditContext, IgnoreFlags, IgnoreOptions, CommandDefinition } from '#cli/types/commands.ts';
 
 function formatIgnoreSummary(options: IgnoreOptions, paths: string[] | undefined): string {
@@ -97,7 +97,7 @@ async function runIgnoreCommand(options: IgnoreOptions): Promise<CommandResult> 
 
 export const IGNORE_COMMAND: CommandDefinition<[string | undefined], IgnoreFlags, Omit<IgnoreOptions, 'root'>> = {
     name: 'ignore',
-    arguments: [{ term: '[check]' }],
+    arguments: [{ term: CHECK_ARGUMENT }],
     options: [{ flags: REASON_OPTION, required: true }, { flags: RULE_OPTION }, { flags: PATHS_OPTION, repeats: true }],
     checksPin: true,
     parse: ({ arguments: commandArguments, flags: { reason, rule, paths }, cwd }) => {

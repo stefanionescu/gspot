@@ -1,8 +1,8 @@
 import { GspotError } from '#cli/system/errors.ts';
 import type { CommandResult } from '#cli/types/system.ts';
-import { SCOPE_OPTION } from '#cli/config/commands/help.ts';
 import { formatNameList, formatNameState } from '#cli/system/text/messages.ts';
 import { removeKey, removeFromList, removeTableKeys } from '#cli/settings/toml/edit.ts';
+import { SCOPE_OPTION, KEYS_ARGUMENT, SETTING_ARGUMENT } from '#cli/config/commands/help.ts';
 import { writeSettingsEdit, selectSettingToEdit, readSettingsEditContext } from '#cli/commands/edits.ts';
 import type { ScopeFlags, UnsetOptions, CommandDefinition, SettingsEditOptions } from '#cli/types/commands.ts';
 
@@ -41,7 +41,7 @@ async function runUnsetCommand(options: UnsetOptions): Promise<CommandResult> {
 
 export const UNSET_COMMAND: CommandDefinition<[string, string[]], ScopeFlags, Omit<UnsetOptions, 'root'>> = {
     name: 'unset',
-    arguments: [{ term: '<setting>' }, { term: '[items...]' }],
+    arguments: [{ term: SETTING_ARGUMENT }, { term: KEYS_ARGUMENT }],
     options: [{ flags: SCOPE_OPTION }],
     checksPin: true,
     dashValues: true,

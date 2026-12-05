@@ -17,14 +17,16 @@ import { runCancelableCommand } from '#cli/system/processes/signals.ts';
 import { FIX_FLAG, BASE_FLAG, STAGED_FLAG } from '#cli/config/engine.ts';
 import { constants, accessSync, existsSync, realpathSync } from 'node:fs';
 import { beginCheckReport, formatAnnotations } from '#cli/commands/check/annotations.ts';
-import { BASE_OPTION, HOOK_OPTION, ONLY_OPTION, SKIP_OPTION } from '#cli/config/commands/help.ts';
 import type { CheckFlags, CheckOptions, CheckCommandJson, CommandDefinition } from '#cli/types/commands.ts';
+import { BASE_OPTION, HOOK_OPTION, ONLY_OPTION, SKIP_OPTION, PATHS_ARGUMENT } from '#cli/config/commands/help.ts';
 
 import {
     CHECK_STAGES,
     CHECK_INPUT_HOOKS,
     PUSH_STDIN_MESSAGE,
+    STAGED_FIX_MESSAGE,
     COMMIT_FILE_MESSAGE,
+    STAGED_BASE_MESSAGE,
     EMPTY_CHECKS_MESSAGE,
     HOOK_REFUSAL_REASONS,
     CHECK_STOPPED_MESSAGE,
@@ -49,13 +51,8 @@ function assertHookFlags(flags: CheckFlags, hook: NonNullable<CheckFlags['hook']
 
 function assertStagedFlags(options: CheckOptions, flags: CheckFlags): void {
     if (!options.staged) return;
-    if (options.fix)
-        throw new GspotError(
-            'arguments',
-            `--fix cannot run with ${STAGED_FLAG}: fixers change the working tree, not the staged files. Run gspot check --fix, then stage them with git add -p.`,
-        );
-    if (flags.base !== undefined)
-        throw new GspotError('arguments', `${BASE_FLAG} cannot run with ${STAGED_FLAG}. Choose one file selection.`);
+    if (options.fix) throw new GspotError('arguments', STAGED_FIX_MESSAGE);
+    if (flags.base !== undefined) throw new GspotError('arguments', STAGED_BASE_MESSAGE);
 }
 
 function assertCheckSelection(options: CheckOptions, flags: CheckFlags): void {
@@ -150,7 +147,7 @@ async function runCheckCommand({
 
 export const CHECK_COMMAND: CommandDefinition<[string[]], CheckFlags, CheckOptions> = {
     name: 'check',
-    arguments: [{ term: '[paths...]' }],
+    arguments: [{ term: PATHS_ARGUMENT }],
     options: [
         { flags: ONLY_OPTION, list: EMPTY_CHECKS_MESSAGE },
         { flags: SKIP_OPTION, list: EMPTY_CHECKS_MESSAGE },

@@ -6,6 +6,7 @@ import { readEnvironmentVariable } from '#cli/system/environment.ts';
 import {
     ANNOTATION_ESCAPES,
     GITHUB_ANNOTATION_LIMIT,
+    GITHUB_ACTIONS_VARIABLE,
     ANNOTATION_MESSAGE_CHARACTERS,
     ANNOTATION_PROPERTY_CHARACTERS,
 } from '#cli/config/commands/check.ts';
@@ -16,7 +17,7 @@ The annotations print after the report, once workflow commands run again. The es
 property or from starting a second command.
 */
 export function formatAnnotations(json: CheckCommandJson): string[] {
-    if (readEnvironmentVariable('GITHUB_ACTIONS') !== 'true' || 'error' in json) return [];
+    if (readEnvironmentVariable(GITHUB_ACTIONS_VARIABLE) !== 'true' || 'error' in json) return [];
     const reports = 'revisions' in json ? json.revisions.map(({ report }) => report) : [json];
     const findings = reports.flatMap(({ checks }) => checks.flatMap((check) => check.findings));
     return findings.slice(0, GITHUB_ANNOTATION_LIMIT).map((finding) => {
@@ -45,7 +46,7 @@ export function formatAnnotations(json: CheckCommandJson): string[] {
 Stop GitHub workflow command parsing until the check's output has finished.
 */
 export function beginCheckReport(): (() => void) | undefined {
-    if (readEnvironmentVariable('GITHUB_ACTIONS') !== 'true') return undefined;
+    if (readEnvironmentVariable(GITHUB_ACTIONS_VARIABLE) !== 'true') return undefined;
     const token = randomUUID();
     print(`::stop-commands::${token}`);
     return () => {

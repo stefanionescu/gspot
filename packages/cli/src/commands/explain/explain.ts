@@ -14,8 +14,9 @@ import { formatSimilarNames } from '#cli/system/text/messages.ts';
 import { listConfigurationsOffering } from '#cli/settings/available.ts';
 import { formatUnknownSetting } from '#cli/settings/validation/keys.ts';
 import { listInheritedSettings } from '#cli/settings/values/inherit.ts';
-import type { Explanation, CommandDefinition } from '#cli/types/commands.ts';
 import { explainConfiguration } from '#cli/commands/explain/configuration.ts';
+import { RULE_ARGUMENT, SUBJECT_ARGUMENT } from '#cli/config/commands/help.ts';
+import type { Explanation, ExplainOptions, CommandDefinition } from '#cli/types/commands.ts';
 
 function formatUnknownSubject(session: Session | undefined, subject: string): string {
     if (listConfigurationsOffering(subject).length > 0)
@@ -31,13 +32,7 @@ function formatUnknownSubject(session: Session | undefined, subject: string): st
     return `There is no check, lint rule, configuration, setting, or file called ${subject}. Give a check (python/ruff), a lint rule (python/ruff E501), a configuration (python), a setting (limits.max_file_lines), or a file (./src/app.ts).${similar}`;
 }
 
-async function runExplainCommand(input: {
-    subject: string;
-    rule: string | undefined;
-    verbose: boolean;
-    cwd: string;
-    root: string;
-}): Promise<CommandResult> {
+async function runExplainCommand(input: ExplainOptions): Promise<CommandResult> {
     const { subject, rule, verbose, cwd, root } = input;
 
     const session = findText(root, SETTINGS_FILE) === undefined ? undefined : await openSession(root);
@@ -56,7 +51,10 @@ async function runExplainCommand(input: {
     };
 }
 
-function explainSubject(session: Session | undefined, { subject, cwd }: { subject: string; cwd: string }): Explanation {
+function explainSubject(
+    session: Session | undefined,
+    { subject, cwd }: Pick<ExplainOptions, 'subject' | 'cwd'>,
+): Explanation {
     const file = explainPath(session, subject, cwd);
     if (file !== undefined && subject.startsWith('.')) return file;
     const explanation =
@@ -71,10 +69,10 @@ function explainSubject(session: Session | undefined, { subject, cwd }: { subjec
 export const EXPLAIN_COMMAND: CommandDefinition<
     [string, string | undefined],
     { verbose?: true },
-    { subject: string; rule: string | undefined; verbose: boolean; cwd: string }
+    Omit<ExplainOptions, 'root'>
 > = {
     name: 'explain',
-    arguments: [{ term: '<subject>' }, { term: '[rule]' }],
+    arguments: [{ term: SUBJECT_ARGUMENT }, { term: RULE_ARGUMENT }],
     parse: ({ arguments: commandArguments, flags: { verbose }, cwd }) => {
         const [subject, rule] = commandArguments;
         return { subject, rule, verbose: verbose === true, cwd };

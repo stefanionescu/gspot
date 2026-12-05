@@ -2,10 +2,10 @@ import { OPERATING_SYSTEMS } from '#cli/config/system.ts';
 import { canIgnoreRule } from '#cli/engine/outputs/rules.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { WEAKENINGS_CHECK } from '#cli/config/settings/file.ts';
-import { SETTING_ONLY_PLACEHOLDER } from '#cli/config/engine.ts';
 import { findToolName, findCommandTool } from '#cli/manifests/tools.ts';
 import type { CheckCode, CheckDescription } from '#cli/types/engine.ts';
 import type { Tool, Check, Configuration } from '#cli/types/manifests.ts';
+import { PATH_PLACEHOLDER, SETTING_ONLY_PLACEHOLDER } from '#cli/config/engine.ts';
 
 function listCheckSystems(check: Check, tool: Tool | undefined): string[] | undefined {
     const limits = tool?.builds ?? check.operating_systems;
@@ -48,7 +48,7 @@ export function describeCheck(
             paths:
                 check.id === WEAKENINGS_CHECK
                     ? null
-                    : formatIgnoreCommand('ignore', { check: check.id, paths: ['<path>'] }),
+                    : formatIgnoreCommand('ignore', { check: check.id, paths: [PATH_PLACEHOLDER] }),
             rule: formatRuleIgnore(check, explanations),
         },
         suppression: tool?.suppression,

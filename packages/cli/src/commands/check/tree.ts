@@ -15,8 +15,9 @@ import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { isInFolder, buildArgumentPath } from '#cli/system/paths.ts';
 import { readChangedPaths } from '#cli/repository/revisions/changes.ts';
 import { listCheckIds, assertCheckExists } from '#cli/manifests/checks.ts';
-import type { CheckOptions, RevisionSource } from '#cli/types/commands.ts';
 import { formatFixes, printFailedFixers } from '#cli/commands/check/fixes.ts';
+import { CHECK_LIST_SYNTAX, MISSING_HOOKS_MESSAGE } from '#cli/config/commands/check.ts';
+import type { CheckOptions, ReportOptions, RevisionSource } from '#cli/types/commands.ts';
 import type { RunReport, RunResult, RunOptions, RunSelection } from '#cli/types/engine.ts';
 
 function listMatchingFiles(session: Session, cwd: string, path: string, files: string[]): string[] {
@@ -24,7 +25,7 @@ function listMatchingFiles(session: Session, cwd: string, path: string, files: s
     const matches = files.filter((file) => isInFolder(file, selector));
     if (matches.length > 0) return matches;
     const isCheck = listCheckIds(Object.values(session.settings.commandChecks)).includes(path);
-    const listSyntax = isCheck ? ' To name two checks, write --only a,b.' : '';
+    const listSyntax = isCheck ? CHECK_LIST_SYNTAX : '';
     throw new GspotError('arguments', `Path ${path} matches no repository files.${listSyntax}`);
 }
 
@@ -90,14 +91,14 @@ async function warnMissingHooks(session: Session, revision: RevisionSource | und
     if (revision?.selection.content === 'commit') return;
     const hooks = await readHookStatus(session, { root: session.toolsRoot });
     if (hooks.ready) return;
-    const lines = hooks.lines ?? ['The Git hooks are not installed in this clone. Run gspot install.'];
+    const lines = hooks.lines ?? [MISSING_HOOKS_MESSAGE];
     for (const line of lines) printWarning(line);
 }
 
 function formatTreeReport(
     session: Session,
     { report, fixes }: RunResult,
-    { verbose, canceled }: { verbose: boolean; canceled: boolean },
+    { verbose, canceled }: ReportOptions & { canceled: boolean },
 ): string {
     const { name, command } = session.startRunner;
     // mise exec puts gspot on the PATH of this run only, so finding it there says nothing about the terminal of the user.

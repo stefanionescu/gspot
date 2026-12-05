@@ -4,11 +4,12 @@ import { GSPOT_REMOVE } from '#cli/config/manifests.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { formatNameState } from '#cli/system/text/messages.ts';
 import { validateReason } from '#cli/settings/validation/reasons.ts';
-import { SCOPE_OPTION, REASON_OPTION } from '#cli/config/commands/help.ts';
 import { listDetectedAdditions } from '#cli/repository/detection/proposals.ts';
+import { REMOVED_ACTION, UNSELECTED_STATE } from '#cli/config/commands/edits.ts';
 import { removeFromList, removeUnreadSettings } from '#cli/settings/toml/edit.ts';
 import { findRequirementChain, formatRequiredRemoval } from '#cli/manifests/select.ts';
 import type { ScopeFlags, RemoveOptions, CommandDefinition } from '#cli/types/commands.ts';
+import { SCOPE_OPTION, REASON_OPTION, CONFIGURATIONS_ARGUMENT } from '#cli/config/commands/help.ts';
 import { REMOVED_CONFIGURATIONS, REMOVAL_REASON_SUGGESTION } from '#cli/config/settings/validation.ts';
 
 import {
@@ -37,7 +38,7 @@ async function runRemoveCommand(options: RemoveOptions): Promise<CommandResult> 
     const kept = selected.filter((name) => !options.configurations.includes(name));
     assertRemovable(options.configurations, kept);
     if (options.configurations.every((name) => !selected.includes(name))) {
-        return buildUnchangedResult(`No change: ${formatNameState(options.configurations, 'not selected')}.`);
+        return buildUnchangedResult(`No change: ${formatNameState(options.configurations, UNSELECTED_STATE)}.`);
     }
     const previous = scopeTable[REMOVED_CONFIGURATIONS];
     const removed = options.configurations.filter((name) => selected.includes(name));
@@ -49,18 +50,23 @@ async function runRemoveCommand(options: RemoveOptions): Promise<CommandResult> 
     const where = scopePath === '' ? '' : ` from scope ${scopePath}`;
     const unchanged = options.configurations.filter((name) => !selected.includes(name));
     const summary =
-        formatConfigurationChange({ action: 'Removed', changed: removed, where, unchanged, state: 'not selected' }) +
-        removeUnreadSettings(file.table, scopePath);
+        formatConfigurationChange({
+            action: REMOVED_ACTION,
+            changed: removed,
+            where,
+            unchanged,
+            state: UNSELECTED_STATE,
+        }) + removeUnreadSettings(file.table, scopePath);
     return writeSettingsEdit(context, { summary });
 }
 
 export const REMOVE_COMMAND: CommandDefinition<
     [string[]],
-    ScopeFlags & { reason: string },
+    ScopeFlags & Pick<RemoveOptions, 'reason'>,
     Omit<RemoveOptions, 'root'>
 > = {
     name: 'remove',
-    arguments: [{ term: '<configuration...>' }],
+    arguments: [{ term: CONFIGURATIONS_ARGUMENT }],
     options: [{ flags: REASON_OPTION, required: true }, { flags: SCOPE_OPTION }],
     checksPin: true,
     parse: ({ arguments: commandArguments, flags: { reason, scope: scopePath }, cwd }) => {

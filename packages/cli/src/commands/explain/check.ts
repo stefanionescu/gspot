@@ -11,7 +11,17 @@ import { selectRuleFiles } from '#cli/generation/builders/rules.ts';
 import type { Check, Configuration } from '#cli/types/manifests.ts';
 import { SETTINGS_BY_CONFIGURATION } from '#cli/settings/available.ts';
 import type { CheckIgnore, Explanation, CheckExplanation } from '#cli/types/commands.ts';
-import { REPOSITORY_COMMAND, RUN_IN_COPY_MESSAGE, SELECTED_YES_MESSAGE } from '#cli/config/commands/lookup.ts';
+
+import {
+    ALL_PATHS_TEXT,
+    IGNORE_RULE_LABEL,
+    REPOSITORY_COMMAND,
+    IGNORE_PATHS_LABEL,
+    IGNORE_REASON_LINE,
+    RUN_IN_COPY_MESSAGE,
+    SELECTED_YES_MESSAGE,
+    REPOSITORY_IGNORES_HEADING,
+} from '#cli/config/commands/lookup.ts';
 
 function listCheckIgnores(session: Session | undefined, checkId: string, cwd: string): CheckIgnore[] {
     if (session === undefined) return [];
@@ -26,7 +36,7 @@ function listCheckIgnores(session: Session | undefined, checkId: string, cwd: st
 }
 
 function formatCheckIgnore(ignore: CheckIgnore): string {
-    const paths = ignore.paths === undefined ? 'everywhere' : `in ${ignore.paths.join(', ')}`;
+    const paths = ignore.paths === undefined ? ALL_PATHS_TEXT : `in ${ignore.paths.join(', ')}`;
     const target = ignore.rule === undefined ? paths : `rule ${ignore.rule} ${paths}`;
     return `  ${target}: ${ignore.reason}  (undo: ${ignore.command})`;
 }
@@ -42,7 +52,7 @@ function formatRepositoryUse(facts: CheckExplanation): string[] {
                 : `Selected in this repository: no (gspot add ${String(facts.configuration)})`,
         );
     if (facts.ignores.length > 0)
-        lines.push('Ignored in this repository:', ...facts.ignores.map((ignore) => formatCheckIgnore(ignore)));
+        lines.push(REPOSITORY_IGNORES_HEADING, ...facts.ignores.map((ignore) => formatCheckIgnore(ignore)));
     return lines;
 }
 
@@ -58,10 +68,10 @@ function formatCheckExplanation(facts: CheckExplanation): string {
         ...(facts.condition?.setting === undefined ? [] : [`Required setting: ${facts.condition.setting}`]),
         ...Object.entries(minVersions).map(([name, version]) => `Needs ${name} ${version} or newer.`),
         '',
-        'Ignore it only with a reason your team accepts.',
+        IGNORE_REASON_LINE,
         ...[
-            { label: 'Ignore it for some paths', command: facts.turnOff.paths },
-            { label: 'Ignore one of its lint rules', command: facts.turnOff.rule },
+            { label: IGNORE_PATHS_LABEL, command: facts.turnOff.paths },
+            { label: IGNORE_RULE_LABEL, command: facts.turnOff.rule },
         ].flatMap(({ label, command }) => (command === null ? [] : [`${label}: ${command}`])),
         ...(facts.runInCopy === true ? [RUN_IN_COPY_MESSAGE] : []),
         ...(settings.length === 0

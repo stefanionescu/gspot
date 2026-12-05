@@ -1,14 +1,23 @@
 import { WEAKENING_RULES } from '#cli/config/configurations/gspot.ts';
 
+// configuration changes
+export const ADDED_ACTION = 'Added';
+export const REMOVED_ACTION = 'Removed';
+export const SELECTED_STATE = 'already selected';
+export const UNSELECTED_STATE = 'not selected';
+
 // edit results
 export const ADD_REMOVE_MESSAGE = 'Use gspot add or gspot remove to change configurations.';
 export const FIX_INSTALL_MESSAGE = 'Fix that, then run gspot install.';
+export const IGNORE_UNIGNORE_MESSAGE = 'Use gspot ignore to add an ignore, or gspot unignore to remove one.';
 export const MANAGED_KEYS_NOTE =
     'Keys that gspot no longer manages stay in your files. Review your shared tool configs after you remove a configuration.';
 export const REPAIRED_FILES_MESSAGE = 'gspot.toml already says this.';
+export const SCOPE_ROOT_MESSAGE = '--scope takes the path from the repository root, such as services/b.';
 export const UNCHANGED_SETTINGS_MESSAGE = 'No change: gspot.toml already says this.';
 
 // ignore
+export const CHECK_PLACEHOLDER = '<check>';
 export const IGNORE_CHECK_MESSAGE = 'Run gspot ignore \'<check>\' --reason "<why>".';
 
 // set values
