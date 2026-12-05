@@ -1,9 +1,10 @@
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import { buildRelativePath } from '#cli/system/paths.ts';
 import type { GeneratedFile } from '#cli/types/tools.ts';
 import { joinScopeGlob } from '#cli/repository/scopes.ts';
+import { join, dirname, basename } from 'node:path/posix';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
-import { join, dirname, basename, relative } from 'node:path/posix';
 import { assertRunningRuleOptions } from '#cli/configurations/rule-options.ts';
 import { convertToGlobs, listPlannedIgnoreSections } from '#cli/configurations/ignores.ts';
 import { buildPlannedEslintFile } from '#cli/configurations/language/javascript/eslint/plan.ts';
@@ -71,10 +72,10 @@ function buildConfigurationFiles(
         const body = `export default [\n${blockTexts.join(',\n')},\n];\n`;
         return {
             importName: buildImportName(configuration.name) + CONFIGURATION_BLOCKS_SUFFIX,
-            module: relative(folder, path),
+            module: buildRelativePath(folder, path),
             file: {
                 path,
-                content: serializeImports(fileWriter, relative(dirname(path), folder)) + body,
+                content: serializeImports(fileWriter, buildRelativePath(dirname(path), folder)) + body,
             },
         };
     });

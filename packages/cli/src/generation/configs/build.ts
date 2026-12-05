@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { remember } from '#cli/system/cache.ts';
+import { join, dirname } from 'node:path/posix';
 import { GspotError } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import type { Config } from '#cli/types/manifests.ts';
-import { join, dirname, relative } from 'node:path/posix';
+import { buildRelativePath } from '#cli/system/paths.ts';
 import { buildAssetPath } from '#cli/system/package/assets.ts';
 import { CONFIG_BUILDERS } from '#cli/configurations/registry.ts';
 import { formatHeader } from '#cli/generation/builders/header.ts';
@@ -29,7 +30,7 @@ function replaceReferences(
     for (const reference of config.references) {
         const mapped = targets?.get(join(dirname(config.target), reference));
         if (mapped !== undefined)
-            text = text.replaceAll(`'${reference}'`, () => `'${relative(dirname(targetPath), mapped)}'`);
+            text = text.replaceAll(`'${reference}'`, () => `'${buildRelativePath(dirname(targetPath), mapped)}'`);
     }
     return text;
 }

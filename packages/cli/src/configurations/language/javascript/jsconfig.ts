@@ -1,12 +1,12 @@
+import { join, dirname } from 'node:path';
 import { getTable } from '#cli/settings/tables.ts';
 import { findValueAt } from '#cli/system/tables.ts';
-import { join, dirname, relative } from 'node:path';
 import { listOwnFiles } from '#cli/repository/scopes.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import type { ParsedTsconfig } from '#cli/types/parsers.ts';
 import { readTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { STANDALONE_OPTIONS } from '#cli/config/configurations/shared.ts';
-import { extractExtension, convertToPosixPath } from '#cli/system/paths.ts';
+import { extractExtension, buildRelativePath } from '#cli/system/paths.ts';
 import { JSCONFIG_FILE, TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { GLOB_EXCLUSION, DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
 import { convertToGlobs, removeExclusionIgnores } from '#cli/configurations/ignores.ts';
@@ -44,7 +44,7 @@ function buildExtendedExclude(
               const excludedPath = CONFIG_FOLDER_TEMPLATE.test(text)
                   ? join(dirname(paths.owner), text.replace(CONFIG_FOLDER_TEMPLATE, ''))
                   : join(dirname(declaring.file), text);
-              return convertToPosixPath(relative(generatedFolder, excludedPath));
+              return buildRelativePath(generatedFolder, excludedPath);
           })
         : [];
     return [...paths.ignoredGlobs, ...inherited];
@@ -57,10 +57,9 @@ function listTrackedDeclarationFiles(planned: PlannedConfig, authored: ParsedTsc
     return authored.fileNames
         .filter(
             (path) =>
-                DECLARATION_EXTENSIONS.includes(extractExtension(path)) &&
-                tracked.has(convertToPosixPath(relative(root, path))),
+                DECLARATION_EXTENSIONS.includes(extractExtension(path)) && tracked.has(buildRelativePath(root, path)),
         )
-        .map((path) => convertToPosixPath(relative(generatedFolder, path)));
+        .map((path) => buildRelativePath(generatedFolder, path));
 }
 
 function hasExtensionlessSources(planned: PlannedConfig, importStyle: string): boolean {
@@ -92,8 +91,8 @@ function buildJsconfigFile(planned: PlannedConfig): string {
             (section) => planned.level !== 'all' || section.key !== 'build',
         ),
     );
-    const rootPrefix = `${convertToPosixPath(relative(dirname(target), '.'))}/`;
-    const scopePrefix = `${convertToPosixPath(relative(dirname(target), scopePath))}/`;
+    const rootPrefix = `${buildRelativePath(dirname(target), '.')}/`;
+    const scopePrefix = `${buildRelativePath(dirname(target), scopePath)}/`;
     const excluded = [...new Set([...ignoredGlobs, ...JAVASCRIPT_IGNORED_GLOBS])]
         .filter((path) => !GLOB_EXCLUSION.test(path))
         .flatMap((path) => {

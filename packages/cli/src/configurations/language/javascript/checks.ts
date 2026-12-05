@@ -20,8 +20,8 @@ import { PRIVATE_FILE, DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
 import { TSC_UNFORMATTED_OUTPUT } from '#cli/config/configurations/shared.ts';
 import { readAuthoredTypes } from '#cli/configurations/tsc/scope-tsconfig.ts';
 import type { CheckCode, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
-import { isInside, extractExtension, convertToPosixPath } from '#cli/system/paths.ts';
 import { runCommandCheck, buildMissingFileStop } from '#cli/engine/run/tool-runs/check.ts';
+import { isInside, extractExtension, buildRelativePath, convertToPosixPath } from '#cli/system/paths.ts';
 import { JSCONFIG_TSBUILDINFO, JAVASCRIPT_TSC_COMMAND } from '#cli/config/configurations/javascript/projects.ts';
 import { buildBaseResult, mergeCheckResults, keepListedFindings, restoreCommandPaths } from '#cli/engine/results.ts';
 
@@ -86,7 +86,7 @@ async function checkJavascriptTsc(session: CheckSession, planned: PlannedCheck):
             files: [
                 ...project.fileNames.map((path) => {
                     const copied = join(folder.path, relative(session.root, path));
-                    return convertToPosixPath(relative(dirname(generatedPath), copied));
+                    return buildRelativePath(dirname(generatedPath), copied);
                 }),
                 ...files,
             ],

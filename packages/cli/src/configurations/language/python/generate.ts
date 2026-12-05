@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
-import { relative } from 'node:path/posix';
 import { stringify } from '@decimalturn/toml-patch';
 import type { Pyproject } from '#cli/types/parsers.ts';
+import { buildRelativePath } from '#cli/system/paths.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { pyprojectSchema } from '#cli/schemas/parsers.ts';
 import { UV_LOCKFILE } from '#cli/config/parsers/projects.ts';
@@ -80,7 +80,7 @@ function buildRuntimeTypeOptions(planned: PlannedConfig): Record<string, unknown
 }
 
 function buildBasedpyrightFile(planned: PlannedConfig): string {
-    const root = posix.relative(posix.dirname(planned.targetPath), '.');
+    const root = buildRelativePath(posix.dirname(planned.targetPath), '.');
     const pythonScopePath = posix.join(root, planned.scope.path);
     const pythonVenv = planned.session.repository.files.some(
         (file) => file.path === joinScope(planned.scope.path, UV_LOCKFILE),
@@ -114,7 +114,7 @@ function buildBasedpyrightFile(planned: PlannedConfig): string {
 
 function buildRuffFile(planned: PlannedConfig): string {
     const format = selectFormat(planned.scope.settings, PYTHON_FILES);
-    const root = posix.relative(posix.dirname(planned.targetPath), '.');
+    const root = buildRelativePath(posix.dirname(planned.targetPath), '.');
     const pythonScopePath = posix.join(root, planned.scope.path);
     const ruffRules = planned.scope.configurations.flatMap((configuration) => [
         ...configuration.ruff.basic,
@@ -133,7 +133,8 @@ function buildRuffFile(planned: PlannedConfig): string {
             : paths.map((path) => ({ path, rule })),
     );
     for (const { path, rule } of pathRules) {
-        const target = `${pythonScopePath}/${relative(planned.scope.path, path)}`;
+        // A settings path may escape a glob character with `\`, which a Windows path function reads as a separator.
+        const target = `${pythonScopePath}/${posix.relative(planned.scope.path, path)}`;
         byPath.set(target, [...(byPath.get(target) ?? []), rule]);
     }
     const written = getTable(planned.scope.settings, 'tools.ruff').rules;

@@ -15,6 +15,13 @@ export function convertToPosixPath(path: string): string {
     return sep === '/' ? path : path.split(sep).join('/');
 }
 
+/**
+Build the path from a folder to a path with `/` separators on every platform, from native paths or paths with `/`.
+*/
+export function buildRelativePath(from: string, to: string): string {
+    return convertToPosixPath(relative(from, to));
+}
+
 export function isInside(local: string): boolean {
     return !(local === '..' || isAbsolute(local) || local.startsWith('../') || local.startsWith(`..${sep}`));
 }
@@ -23,7 +30,7 @@ export function isInside(local: string): boolean {
 Name a path by its path from the root when it sits inside the root, and by its absolute path when it sits outside.
 */
 export function labelPath(root: string, path: string): string {
-    const local = convertToPosixPath(relative(root, path));
+    const local = buildRelativePath(root, path);
     return local === '' || !isInside(local) ? path : local;
 }
 
@@ -32,7 +39,7 @@ Resolve a path argument from the working folder, relative to the root. The refus
 the argument: a flag such as --paths, or Path for a positional argument.
 */
 export function buildArgumentPath(root: string, cwd: string, subject: string, argument = 'Path'): string {
-    const path = convertToPosixPath(relative(root, resolve(cwd, subject)));
+    const path = buildRelativePath(root, resolve(cwd, subject));
     if (!isInside(path)) throw new GspotError('arguments', `${argument} ${subject} is outside this repository.`);
     return path;
 }
@@ -96,8 +103,7 @@ export function findEnclosingFolder(path: string, folders: ReadonlySet<string>):
 }
 
 export function buildModuleSpecifier(fromFile: string, toFile: string): string {
-    const folder = posix.dirname(fromFile);
-    const relativePath = posix.relative(folder, toFile);
+    const relativePath = buildRelativePath(posix.dirname(fromFile), toFile);
     return relativePath.startsWith('../') ? relativePath : `./${relativePath}`;
 }
 
