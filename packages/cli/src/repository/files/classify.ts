@@ -1,11 +1,11 @@
 import { posix } from 'node:path';
 import { isInScope } from '#cli/repository/scopes.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { tagFile } from '#cli/repository/files/tags.ts';
 import { extractExtension } from '#cli/system/paths.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
+import { findReadableText } from '#cli/system/files/reads.ts';
 import { listPointerPatterns } from '#cli/manifests/configs.ts';
 import { stripBlock } from '#cli/parsers/formats/managed-blocks.ts';
 import { MARKERS, GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
@@ -78,7 +78,8 @@ function findGeneratedKind(path: string, prefix: Buffer): FileClassification | u
 function classifyManagedDocument(root: string, file: ListedFile, prefix: Buffer): FileClassification {
     if (file.isSymlink || !file.path.endsWith(MARKDOWN_EXTENSION) || !prefix.includes(MARKERS.markdown.start))
         return SOURCE_KIND;
-    const text = readText(root, file.path);
+    const text = findReadableText(root, file.path);
+    if (text === undefined) return SOURCE_KIND;
     const authored = stripBlock(text, file.path);
     return authored === text || authored.trim() !== ''
         ? SOURCE_KIND

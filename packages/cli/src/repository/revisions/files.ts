@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { existsSync, copyFileSync } from 'node:fs';
 import { getRequired } from '#cli/system/tables.ts';
+import { decodeUtf8File } from '#cli/system/files/reads.ts';
 import type { GitFile, Revision } from '#cli/types/repository.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { gitFileSchema, gitIndexFileSchema } from '#cli/schemas/repository.ts';
@@ -78,7 +79,7 @@ export async function readCommittedTexts(
         },
     );
     if (result.code !== 0) throw buildGitError(GIT_BLOBS_ARGUMENTS, result, UNREADABLE_BLOBS_MESSAGE);
-    return new Map(files.map((file) => [file.path, getRequired(blobs, file.hash, 'blob').toString('utf8')]));
+    return new Map(files.map((file) => [file.path, decodeUtf8File(file.path, getRequired(blobs, file.hash, 'blob'))]));
 }
 
 /**

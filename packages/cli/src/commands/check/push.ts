@@ -16,8 +16,8 @@ async function readCleanHead(
 ): Promise<CleanHead | undefined> {
     const head = await readHead(root, cancelSignal);
     if (head === undefined || pushed.revisions.every(({ hash }) => hash !== head)) return undefined;
-    const { hasStagedChanges, unstaged, untracked } = await readTreeStatus(root, cancelSignal);
-    const isClean = !hasStagedChanges && unstaged.length === 0 && untracked.paths.length === 0;
+    const { hasStagedChanges, hasUnstagedChanges, untracked } = await readTreeStatus(root, cancelSignal);
+    const isClean = !hasStagedChanges && !hasUnstagedChanges && untracked.paths.length === 0;
     return isClean ? { hash: head, untracked } : undefined;
 }
 

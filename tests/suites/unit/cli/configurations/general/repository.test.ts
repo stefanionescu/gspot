@@ -170,6 +170,17 @@ test('an invalid UTF-8 file gets one encoding finding, and an oversized file get
     ]);
 });
 
+test('a package.json that is not UTF-8 gets an encoding finding instead of stopping the session', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([]),
+        'package.json': Buffer.from('{ "name": "\u{E9}" }\n', 'latin1'),
+    });
+    runGitStep(sandbox.path, ['add', '-A']);
+    expect(await runSandboxCheck(sandbox.path, 'repository/encoding')).toMatchObject([
+        { file: 'package.json', line: 1, rule: 'encoding' },
+    ]);
+});
+
 test('large files use the size limit of their owning scope', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], {

@@ -22,14 +22,26 @@ function readFilePrefix(path: string, limit: number): Buffer {
     }
 }
 
-function decodeCachedText(source: string | RunCache, path: string, label: string): string {
-    const bytes = readBytes(source, path);
+function decodeCachedText(source: string | RunCache, bytes: Buffer, label: string): string {
     if (typeof source === 'string') return decodeUtf8File(label, bytes);
     const held = source.texts.get(bytes);
     if (held !== undefined) return held;
     const text = decodeUtf8File(label, bytes);
     source.texts.set(bytes, text);
     return text;
+}
+
+function findBytes(source: string | RunCache, path: string, label: string): Buffer | undefined {
+    try {
+        return readBytes(source, path);
+    } catch (error) {
+        if (hasErrorCode(error, 'ENOENT')) return undefined;
+        if (hasErrorCode(error, 'EACCES') || hasErrorCode(error, 'EPERM') || hasErrorCode(error, 'EISDIR'))
+            throw new GspotError('filesystem', `${label} could not be read. Check the file and its permissions.`, {
+                cause: error,
+            });
+        throw error;
+    }
 }
 
 /**
@@ -64,16 +76,17 @@ export function readContents(sourceRoot: string, paths: string[]): PathBytes {
 }
 
 export function findText(source: string | RunCache, path: string, label = path): string | undefined {
-    try {
-        return decodeCachedText(source, path, label);
-    } catch (error) {
-        if (hasErrorCode(error, 'ENOENT')) return undefined;
-        if (hasErrorCode(error, 'EACCES') || hasErrorCode(error, 'EPERM') || hasErrorCode(error, 'EISDIR'))
-            throw new GspotError('filesystem', `${label} could not be read. Check the file and its permissions.`, {
-                cause: error,
-            });
-        throw error;
-    }
+    const bytes = findBytes(source, path, label);
+    return bytes === undefined ? undefined : decodeCachedText(source, bytes, label);
+}
+
+/**
+Find the text of a file that gspot reads and never writes back. Bytes that are not UTF-8 give no text, as a missing
+file does: the caller treats the file as unparsed, and `repository/encoding` reports it.
+*/
+export function findReadableText(source: string | RunCache, path: string): string | undefined {
+    const bytes = findBytes(source, path, path);
+    return bytes === undefined ? undefined : decodeUtf8(bytes);
 }
 
 /**

@@ -1,5 +1,4 @@
 import { GspotError } from '#cli/system/errors.ts';
-import { decodeUtf8 } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { HASH_PATTERN } from '#cli/config/repository/git.ts';
 import { decodeGitPath } from '#cli/repository/git/output.ts';
@@ -135,7 +134,7 @@ export async function readTreeStatus(root: string, cancelSignal?: AbortSignal): 
     const listPaths = (column: number): string[] =>
         tracked
             .filter((record) => record[column] !== UNCHANGED_STATUS)
-            .map((record) => decodeUtf8(Buffer.from(record.slice(STATUS_PATH_START), 'latin1')))
+            .map((record) => decodeGitPath(record.slice(STATUS_PATH_START)))
             .filter((path) => path !== undefined);
     const unreadablePaths: string[] = [];
     const untracked = records
@@ -147,6 +146,7 @@ export async function readTreeStatus(root: string, cancelSignal?: AbortSignal): 
         unstaged: listPaths(1),
         untracked: { paths: untracked, unreadablePaths },
         hasStagedChanges: tracked.some((record) => record[0] !== UNCHANGED_STATUS),
+        hasUnstagedChanges: tracked.some((record) => record[1] !== UNCHANGED_STATUS),
     };
 }
 

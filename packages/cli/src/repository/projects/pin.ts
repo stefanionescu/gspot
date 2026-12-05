@@ -4,7 +4,6 @@ import { isTable } from '#cli/system/tables.ts';
 import type { Files } from '#cli/types/system.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { createRunCache } from '#cli/system/cache.ts';
-import { findText } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
@@ -14,6 +13,7 @@ import { miseToolsSchema } from '#cli/schemas/repository.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { modify, applyEdits } from 'jsonc-parser/lib/esm/main.js';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
+import { findText, decodeUtf8File } from '#cli/system/files/reads.ts';
 import { readLockedVersions } from '#cli/parsers/projects/lockfiles.ts';
 import { NODE_PROGRAM, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 import { readCliSpecifier, selectStartRunner, buildInstallCommand } from '#cli/repository/projects/runner.ts';
@@ -74,7 +74,7 @@ Node.js of the system.
 */
 export function writeMisePin(writer: Files): void {
     const tools = writer.read(MISE_CONFIG_FILE);
-    const text = tools?.bytes.toString('utf8') ?? '';
+    const text = tools === undefined ? '' : decodeUtf8File(MISE_CONFIG_FILE, tools.bytes);
     const document = parseTomlFile(MISE_CONFIG_FILE, text, miseToolsSchema);
     const pin = { version: cliPackage.version, ...GSPOT_MISE_OPTIONS };
     const node = hasNodePin(document.tools) ? {} : { [NODE_PROGRAM]: SETUP_NODE_VERSION };
@@ -120,6 +120,6 @@ Pin this gspot in the devDependencies of the package.json that init found.
 export function writePackagePin(writer: Files): void {
     const manifest = writer.read(PACKAGE_JSON);
     if (manifest === undefined) throw new Error(`${PACKAGE_JSON} is missing.`);
-    const bytes = Buffer.from(addPackagePin(manifest.bytes.toString('utf8')));
+    const bytes = Buffer.from(addPackagePin(decodeUtf8File(PACKAGE_JSON, manifest.bytes)));
     writer.write(PACKAGE_JSON, { ...manifest, bytes });
 }

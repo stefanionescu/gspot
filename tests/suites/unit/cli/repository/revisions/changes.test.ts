@@ -20,6 +20,7 @@ test('the status of an unborn index lists its staged, unstaged, and untracked pa
         unstaged: [],
         untracked: { paths: ['notes.txt'], unreadablePaths: [] },
         hasStagedChanges: true,
+        hasUnstagedChanges: false,
     });
     await writeFile(join(sandbox.path, 'source.ts'), 'export const answer = 42;\n');
     const { unstaged } = await readTreeStatus(sandbox.path);

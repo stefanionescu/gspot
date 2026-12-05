@@ -1,10 +1,10 @@
 import { posix } from 'node:path';
-import { findText } from '#cli/system/files/reads.ts';
 import { extractExtension } from '#cli/system/paths.ts';
 import { formatCount } from '#cli/system/text/messages.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { DependencyFile } from '#cli/types/parsers.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
+import { findReadableText } from '#cli/system/files/reads.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { isInScope, joinScopeGlob } from '#cli/repository/scopes.ts';
@@ -72,7 +72,7 @@ function findContentEvidence(
         const isTarget = buildPathMatcher([joinScopeGlob(contents.scopePath, path)]);
         const file = contents.files.find((each) => {
             if (!isTarget(each.path)) return false;
-            const text = findText(root, each.path);
+            const text = findReadableText(root, each.path);
             return text !== undefined && new RegExp(pattern, 'u').test(text);
         });
         if (file !== undefined) return { evidence: file.path };

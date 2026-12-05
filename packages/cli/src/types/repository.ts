@@ -263,6 +263,7 @@ export type TreeStatus = {
     unstaged: string[];
     untracked: UntrackedFiles;
     hasStagedChanges: boolean;
+    hasUnstagedChanges: boolean;
 };
 
 type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };

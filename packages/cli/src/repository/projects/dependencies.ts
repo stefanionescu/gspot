@@ -1,10 +1,10 @@
 import { posix } from 'node:path';
 import type { RunCache } from '#cli/types/system.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { DependencyFile } from '#cli/types/parsers.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
+import { findReadableText } from '#cli/system/files/reads.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { isInInstalledFolder, listEnclosingFolders } from '#cli/system/paths.ts';
@@ -28,8 +28,8 @@ async function readDependencyFile(cache: RunCache, file: TrackedFile): Promise<D
         ? parseRequirements
         : DEPENDENCY_FILE_PARSERS.get(posix.basename(file.path));
     if (parse === undefined) return undefined;
-    const text = readText(cache, file.path);
-    return await tryParseFile(() => parse(file.path, text));
+    const text = findReadableText(cache, file.path);
+    return text === undefined ? undefined : await tryParseFile(() => parse(file.path, text));
 }
 
 /**

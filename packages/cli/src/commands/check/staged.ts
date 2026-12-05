@@ -36,7 +36,7 @@ export async function runStagedCheck(
         unstagedChanges: stagedPaths.filter((path) => unstagedPaths.has(path)).length,
     } as const;
     // A check can read any tracked file, so checks run in place only when the disk holds the staged bytes of every one.
-    if (unstaged.length === 0)
+    if (!status.hasUnstagedChanges)
         return await runTreeCheck(root, options, cancelSignal, {
             session: { toolsRoot: root, untracked: { paths: [], unreadablePaths: untracked.unreadablePaths } },
             started,

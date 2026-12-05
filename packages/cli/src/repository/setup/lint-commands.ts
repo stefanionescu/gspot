@@ -1,6 +1,5 @@
 import { posix } from 'node:path';
 import { isTable } from '#cli/system/tables.ts';
-import { findText } from '#cli/system/files/reads.ts';
 import { isCiFile } from '#cli/repository/setup/read.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
@@ -8,6 +7,7 @@ import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { LINE_BREAK, MISE_PROGRAM } from '#cli/config/system.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { listFileTaskNames } from '#cli/repository/setup/mise-tasks.ts';
+import { findText, findReadableText } from '#cli/system/files/reads.ts';
 import { listCommandWords } from '#cli/repository/setup/command-words.ts';
 import { parseYamlFile, parseYamlDocuments } from '#cli/parsers/formats/yaml.ts';
 import { hasToolSection, parseSharedFile } from '#cli/repository/setup/conflicts.ts';
@@ -195,7 +195,7 @@ function readOverlappingToolRows({ root, files, tools }: LintCommandSearch): Lin
             .filter((file) => tracked.has(file))
             .map((file) => ({ ...settings, file, line: 1, command: file, tool: name })),
         ...sections.flatMap(([file, table]) => {
-            const text = tracked.has(file) ? findText(root, file) : undefined;
+            const text = tracked.has(file) ? findReadableText(root, file) : undefined;
             return text === undefined || !hasToolSection(text, file, { table })
                 ? []
                 : [{ ...settings, file, line: findLine(text, `[${table}`), command: `[${table}]`, tool: name }];
@@ -207,7 +207,7 @@ function readPlaces({ root, files }: Pick<LintCommandSearch, 'root' | 'files'>):
     const paths = files.filter((file) => file.kind === 'source' && !isGspotPath(file.path));
     return paths.flatMap(({ path: file }) => {
         const source = isCiFile(file) ? ('ci' as const) : COMMAND_FILES.find(({ path }) => path.test(file))?.source;
-        const text = source === undefined ? undefined : findText(root, file);
+        const text = source === undefined ? undefined : findReadableText(root, file);
         return source === undefined || text === undefined ? [] : [{ file, text, source }];
     });
 }

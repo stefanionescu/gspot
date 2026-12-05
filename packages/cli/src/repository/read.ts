@@ -9,10 +9,10 @@ import { SWIFT_EXTENSION } from '#cli/config/parsers/code.ts';
 import { gitIndexFileSchema } from '#cli/schemas/repository.ts';
 import { classifyFile } from '#cli/repository/files/classify.ts';
 import { parseListingLine } from '#cli/repository/git/output.ts';
-import { readText, readBytes } from '#cli/system/files/reads.ts';
 import { listTrackedFiles } from '#cli/repository/files/tracked.ts';
 import { parsePathAttributes } from '#cli/repository/git/attributes.ts';
 import { detectScopeFolders } from '#cli/repository/detection/scopes.ts';
+import { readBytes, findReadableText } from '#cli/system/files/reads.ts';
 import { runGit, readGitFlag, readGitPaths } from '#cli/repository/git/run.ts';
 import { readDependencyFiles } from '#cli/repository/projects/dependencies.ts';
 
@@ -85,8 +85,8 @@ export async function readRepository(
     for (const listedFile of listing.files) {
         const file = classifyFile(root, listedFile, { generatedPaths, attributes });
         if (!listedFile.isSymlink && file.kind === 'source' && file.path.endsWith(SWIFT_EXTENSION)) {
-            const tags = await detectSwiftTags(file.path, readText(cache, file.path));
-            file.tags.push(...tags);
+            const text = findReadableText(cache, file.path);
+            if (text !== undefined) file.tags.push(...(await detectSwiftTags(file.path, text)));
         }
         tracked.push(file);
     }

@@ -14,7 +14,7 @@ import { isInScope, joinScope } from '#cli/repository/scopes.ts';
 import { workspaceGlobsSchema } from '#cli/schemas/repository.ts';
 import { join, posix, dirname, resolve, relative } from 'node:path';
 import { DRIVE_LETTER, FOLDER_CONTENTS } from '#cli/config/system.ts';
-import { readText, findContainedPath } from '#cli/system/files/reads.ts';
+import { findReadableText, findContainedPath } from '#cli/system/files/reads.ts';
 import { PnpmTool, RushTool, LernaTool, InvalidMonorepoError } from '@manypkg/tools';
 import { listMatchingPaths, assertInsideFolder } from '#cli/system/files/folders.ts';
 import { listSourceFiles, readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
@@ -74,25 +74,22 @@ function listWorkspacePackages(
         {
             file: PNPM_WORKSPACE_FILE,
             isRoot: () => PnpmTool.isMonorepoRootSync(root),
-            list: () =>
-                expandWorkspaceGlobs(
-                    root,
-                    workspaceFolder,
-                    parseYamlFile(PNPM_WORKSPACE_FILE, readText(root, PNPM_WORKSPACE_FILE), workspaceGlobsSchema)
-                        .packages ?? [],
-                ),
+            list: () => {
+                const text = findReadableText(root, PNPM_WORKSPACE_FILE);
+                if (text === undefined) return [];
+                const globs = parseYamlFile(PNPM_WORKSPACE_FILE, text, workspaceGlobsSchema).packages ?? [];
+                return expandWorkspaceGlobs(root, workspaceFolder, globs);
+            },
         },
         {
             file: LERNA_FILE,
             isRoot: () => LernaTool.isMonorepoRootSync(root),
-            list: () =>
-                expandWorkspaceGlobs(
-                    root,
-                    workspaceFolder,
-                    parseJsonFile(LERNA_FILE, readText(root, LERNA_FILE), workspaceGlobsSchema).packages ?? [
-                        'packages/*',
-                    ],
-                ),
+            list: () => {
+                const text = findReadableText(root, LERNA_FILE);
+                if (text === undefined) return [];
+                const globs = parseJsonFile(LERNA_FILE, text, workspaceGlobsSchema).packages ?? ['packages/*'];
+                return expandWorkspaceGlobs(root, workspaceFolder, globs);
+            },
         },
         {
             file: RUSH_FILE,
