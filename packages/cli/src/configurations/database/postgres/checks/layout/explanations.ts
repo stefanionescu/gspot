@@ -182,9 +182,17 @@ export const SECTION_EXPLANATIONS = {
     },
     [SECTION_RULES.rowSecurity]: {
         description:
-            'Row Level Security turns on row level security for every table first, then holds the policies. The lines that turn it on, and the policies of each role, keep the order in which the migration creates the tables.',
+            'Row Level Security turns on row level security for every table first, then holds the policies. The policies of each role keep the order in which the migration creates the tables.',
         why: 'A reader then sees at once which tables are protected, and finds the policies of a table where its creation order puts them.',
-        fix: 'Move the `ENABLE ROW LEVEL SECURITY` lines above the first policy, and order both by table.',
+        fix: 'Move the `ENABLE ROW LEVEL SECURITY` lines above the first policy, and order the policies of each role by table.',
         example: '`ENABLE ROW LEVEL SECURITY` after a `CREATE POLICY` reports `row-security-order`.',
+    },
+    [SECTION_RULES.rowSecurityLength]: {
+        description:
+            'Each run of the `ALTER TABLE` lines of row level security, the lines that no blank line or comment splits, is sorted by length, shortest first. `ENABLE`, `DISABLE`, `FORCE`, and `NO FORCE` lines each form their own runs.',
+        why: 'A run sorted by length reads as one block, and a missing or repeated table stands out.',
+        fix: 'Run `gspot check --fix`, which sorts the run by length, shortest first.',
+        example:
+            '`ALTER TABLE app.orders ENABLE ROW LEVEL SECURITY;` above `ALTER TABLE app.items ENABLE ROW LEVEL SECURITY;` reports `row-security-length` on the second line.',
     },
 } as const satisfies RuleExplanations;

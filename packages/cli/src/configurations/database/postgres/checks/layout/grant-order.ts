@@ -12,15 +12,18 @@ import { buildMigrationLayout } from '#cli/configurations/database/postgres/chec
 import { GRANT_ORDER_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 
 import {
+    listRuns,
+    listRunEdits,
+    listShorterStatements,
+} from '#cli/configurations/database/postgres/checks/layout/runs.ts';
+import {
     readParsedMigrations,
     buildStatementFinding,
     listUnfrozenMigrations,
 } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import {
-    RUN_GAP,
     GRANT_GROUPS,
     GRANTS_SECTION,
-    WHITESPACE_RUN,
     PRIVILEGE_ORDER,
     GRANT_RUN_MESSAGE,
     GRANT_KIND_GROUPS,
@@ -116,49 +119,18 @@ function listColumnFindings(
     });
 }
 
-/**
-Measure a statement as one line: its text with each run of whitespace written as one space.
-*/
-function measureStatement(text: string, statement: SqlStatement): number {
-    return text.slice(statement.start, statement.end).replaceAll(WHITESPACE_RUN, ' ').length;
-}
-
 function selectRunGroup(statement: SqlStatement): number | undefined {
     const group = selectGroup(statement);
     return group === undefined || GRANT_GROUPS[group]?.startsWith('function') !== true ? undefined : group;
 }
 
-/**
-List the runs of function revokes and of function grants: statements of one of the two groups with only a line break
-between neighbors. A blank line or a comment ends a run.
-*/
-function listGrantRuns(text: string, statements: readonly SqlStatement[]): SqlStatement[][] {
-    const runs: SqlStatement[][] = [];
-    for (const [index, statement] of statements.entries()) {
-        const group = selectRunGroup(statement);
-        if (group === undefined) continue;
-        const previous = statements[index - 1];
-        const run = runs.at(-1);
-        const isNeighbor = previous !== undefined && run?.at(-1) === previous && selectRunGroup(previous) === group;
-        if (isNeighbor && RUN_GAP.test(text.slice(previous.end, statement.start))) run.push(statement);
-        else runs.push([statement]);
-    }
-    return runs;
-}
-
 function listLengthFindings(migration: Migration, statements: readonly SqlStatement[]): CheckFinding[] {
-    return listGrantRuns(migration.text, statements).flatMap((run) =>
-        run.flatMap((statement, index) => {
-            const previous = run[index - 1];
-            if (previous === undefined) return [];
-            if (measureStatement(migration.text, statement) >= measureStatement(migration.text, previous)) return [];
-            const kind = statement.kind === 'GrantStmt' && statement.fields.is_grant === true ? 'GRANT' : 'REVOKE';
-            const message = `Sort this run of ${kind} statements by length, shortest first.`;
-            return [
-                { ...buildStatementFinding(migration, statement, GRANT_ORDER_RULES.length, message), fixable: true },
-            ];
-        }),
-    );
+    const runs = listRuns(migration.text, statements, selectRunGroup);
+    return listShorterStatements(migration.text, runs).map((statement) => {
+        const kind = statement.kind === 'GrantStmt' && statement.fields.is_grant === true ? 'GRANT' : 'REVOKE';
+        const message = `Sort this run of ${kind} statements by length, shortest first.`;
+        return { ...buildStatementFinding(migration, statement, GRANT_ORDER_RULES.length, message), fixable: true };
+    });
 }
 
 /**
@@ -185,34 +157,18 @@ async function checkGrantOrder(session: Session, planned: PlannedCheck): Promise
 }
 
 /**
-List the edits that sort each run of revokes and grants by length, shortest first. The text between the members of a
-run, a semicolon and a line break, stays as it is.
+List the edits that sort each run of revokes and grants by length, shortest first.
 */
-function listRunEdits(migration: Migration): LayoutEdit[] {
-    const { text } = migration;
-    return listGrantRuns(text, listGrantStatements(migration)).flatMap((run) => {
-        const [first, second] = run;
-        const last = run.at(-1);
-        if (first === undefined || second === undefined || last === undefined) return [];
-        const order = run.toSorted((one, other) => measureStatement(text, one) - measureStatement(text, other));
-        if (order.every((statement, index) => statement === run[index])) return [];
-        const gap = text.slice(first.end, second.start);
-        const form = order.map((statement) => text.slice(statement.start, statement.end)).join(gap);
-        return [
-            {
-                rule: GRANT_ORDER_RULES.length,
-                message: GRANT_RUN_MESSAGE,
-                range: { start: first.start, end: last.end },
-                form,
-            },
-        ];
-    });
+function listGrantRunEdits(migration: Migration): LayoutEdit[] {
+    const statements = listGrantStatements(migration);
+    const runs = listRuns(migration.text, statements, selectRunGroup);
+    return listRunEdits(migration.text, runs, GRANT_ORDER_RULES.length, GRANT_RUN_MESSAGE);
 }
 
 export const POSTGRES_GRANT_ORDER_CHECKS: Readonly<Record<string, CheckCode>> = {
     'postgres/grant-order': {
         check: checkGrantOrder,
-        fix: (session, planned) => fixLayoutEdits(session, planned, [listRunEdits], 'reordered'),
+        fix: (session, planned) => fixLayoutEdits(session, planned, [listGrantRunEdits], 'reordered'),
         explanations: GRANT_ORDER_EXPLANATIONS,
     },
 };

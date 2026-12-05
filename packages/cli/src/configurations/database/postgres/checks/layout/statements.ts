@@ -4,7 +4,13 @@ import type { SqlStatement } from '#cli/types/parsers.ts';
 import type { CheckFinding } from '#cli/types/engine/run.ts';
 import { walkSqlNodes, listNodeFields } from '#cli/parsers/code/sql.ts';
 import { buildStatementFinding } from '#cli/configurations/database/postgres/checks/migrations.ts';
+import { buildMigrationLayout } from '#cli/configurations/database/postgres/checks/layout/banners.ts';
 
+import {
+    listRuns,
+    listRunEdits,
+    listShorterStatements,
+} from '#cli/configurations/database/postgres/checks/layout/runs.ts';
 import {
     splitName,
     getRoleName,
@@ -13,8 +19,8 @@ import {
 } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import type {
     Migration,
+    LayoutEdit,
     TableCalls,
-    SecuredTable,
     SecurityOrder,
     CheckFunction,
     MigrationLayout,
@@ -25,6 +31,7 @@ import {
     ROW_SECURITY_SECTION,
     ROW_SECURITY_SUBTYPES,
     CHECK_FUNCTIONS_SECTION,
+    ROW_SECURITY_RUN_MESSAGE,
     ROW_SECURITY_FIRST_MESSAGE,
 } from '#cli/config/configurations/postgres/sections.ts';
 
@@ -107,57 +114,90 @@ function listAlterationFindings(migration: Migration, created: ReadonlySet<strin
     });
 }
 
-function getSecuredTable(statement: SqlStatement): SecuredTable | undefined {
-    if (statement.kind === 'AlterTableStmt')
-        return { table: qualifyRelation(statement.fields.relation), roles: undefined };
-    if (statement.kind !== 'CreatePolicyStmt' && statement.kind !== 'AlterPolicyStmt') return undefined;
-    const roles = listNodeFields(statement.fields.roles, 'RoleSpec').map((role) => getRoleName(role));
-    return { table: qualifyRelation(statement.fields.table), roles: roles.join(',') };
-}
-
-function listSecurityMessages(secured: SecuredTable, state: SecurityOrder): string[] {
-    const { table, roles } = secured;
-    const key = roles ?? '';
-    const rank = state.order.indexOf(table);
-    const reached = state.reached.get(key) ?? -1;
-    const messages = [
-        ...(roles === undefined && state.isAfterPolicy ? [ROW_SECURITY_FIRST_MESSAGE] : []),
-        ...(rank !== -1 && rank < reached ? [TABLE_ORDER_MESSAGE] : []),
-    ];
-    state.reached.set(key, Math.max(reached, rank));
-    state.isAfterPolicy ||= roles !== undefined;
-    return messages;
+/**
+List the messages of a statement of Row Level Security, and record in `state` the furthest table that the policies of
+its roles have reached. An `ALTER TABLE` line keeps no table order, because its run sorts by length.
+*/
+function listSecurityMessages(statement: SqlStatement, state: SecurityOrder): string[] {
+    if (statement.kind === 'AlterTableStmt') return state.isAfterPolicy ? [ROW_SECURITY_FIRST_MESSAGE] : [];
+    if (statement.kind !== 'CreatePolicyStmt' && statement.kind !== 'AlterPolicyStmt') return [];
+    const roles = listNodeFields(statement.fields.roles, 'RoleSpec')
+        .map((role) => getRoleName(role))
+        .join(',');
+    const rank = state.order.indexOf(qualifyRelation(statement.fields.table));
+    const reached = state.reached.get(roles) ?? -1;
+    state.reached.set(roles, Math.max(reached, rank));
+    state.isAfterPolicy = true;
+    return rank !== -1 && rank < reached ? [TABLE_ORDER_MESSAGE] : [];
 }
 
 /**
-Report row level security turned on after a policy, and tables that leave the order in which the migration creates
-them. The lines that turn on row level security keep that order, and so do the policies of each role.
+Report row level security turned on after a policy, and a policy that leaves the order in which the migration creates
+the tables. The policies of each role keep that order.
 */
-function listRowSecurityFindings(migration: Migration, layout: MigrationLayout, order: string[]): CheckFinding[] {
+function listRowSecurityFindings(
+    migration: Migration,
+    statements: readonly SqlStatement[],
+    order: string[],
+): CheckFinding[] {
     const state: SecurityOrder = { order, reached: new Map(), isAfterPolicy: false };
-    return layout.sections
-        .filter(({ name }) => name === ROW_SECURITY_SECTION)
-        .flatMap((section) => section.statements)
-        .flatMap((statement) => {
-            const secured = getSecuredTable(statement);
-            if (secured === undefined) return [];
-            return listSecurityMessages(secured, state).map((message) =>
-                buildStatementFinding(migration, statement, SECTION_RULES.rowSecurity, message),
-            );
-        });
+    return statements.flatMap((statement) =>
+        listSecurityMessages(statement, state).map((message) =>
+            buildStatementFinding(migration, statement, SECTION_RULES.rowSecurity, message),
+        ),
+    );
+}
+
+/**
+Select the key of the run that a statement of Row Level Security joins: the one subtype that its commands hold, so that
+`ENABLE`, `DISABLE`, `FORCE`, and `NO FORCE` lines each form their own runs. A statement with two subtypes, or of
+another kind, joins no run.
+*/
+function selectRowSecuritySubtype(statement: SqlStatement): string | undefined {
+    if (statement.kind !== 'AlterTableStmt') return undefined;
+    const subtypes = new Set(listNodeFields(statement.fields.cmds, 'AlterTableCmd').map(({ subtype }) => subtype));
+    const [subtype] = subtypes;
+    return subtypes.size === 1 && ROW_SECURITY_SUBTYPES.has(subtype ?? '') ? subtype : undefined;
+}
+
+/**
+List the statements of the Row Level Security sections of a migration, in file order.
+*/
+function listRowSecurityStatements(layout: MigrationLayout): SqlStatement[] {
+    return layout.sections.filter(({ name }) => name === ROW_SECURITY_SECTION).flatMap(({ statements }) => statements);
+}
+
+function listLengthFindings(migration: Migration, statements: readonly SqlStatement[]): CheckFinding[] {
+    const runs = listRuns(migration.text, statements, selectRowSecuritySubtype);
+    return listShorterStatements(migration.text, runs).map((statement) => ({
+        ...buildStatementFinding(migration, statement, SECTION_RULES.rowSecurityLength, ROW_SECURITY_RUN_MESSAGE),
+        fixable: true,
+    }));
+}
+
+/**
+List the edits that sort each run of the `ALTER TABLE` lines of row level security by length, shortest first.
+*/
+export function listRowSecurityEdits(migration: Migration): LayoutEdit[] {
+    const statements = listRowSecurityStatements(buildMigrationLayout(migration));
+    const runs = listRuns(migration.text, statements, selectRowSecuritySubtype);
+    return listRunEdits(migration.text, runs, SECTION_RULES.rowSecurityLength, ROW_SECURITY_RUN_MESSAGE);
 }
 
 /**
 Report the statements inside the sections of a migration that break its layout: a check function that no table calls,
-a change to a table that the migration creates, and row level security out of order.
+a change to a table that the migration creates, row level security out of order, and a run of its lines out of length
+order.
 */
 export function listStatementFindings(migration: Migration, layout: MigrationLayout): CheckFinding[] {
     const order = migration.statements.flatMap((statement) =>
         statement.kind === 'CreateStmt' ? [qualifyRelation(statement.fields.relation)] : [],
     );
+    const rowSecurity = listRowSecurityStatements(layout);
     return [
         ...listCheckFunctionFindings(migration, layout),
         ...listAlterationFindings(migration, new Set(order)),
-        ...listRowSecurityFindings(migration, layout, order),
+        ...listRowSecurityFindings(migration, rowSecurity, order),
+        ...listLengthFindings(migration, rowSecurity),
     ];
 }

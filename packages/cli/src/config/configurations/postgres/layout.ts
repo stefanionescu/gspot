@@ -42,8 +42,6 @@ export const GRANTS_SECTION = 'Grants';
 export const PRIVILEGE_ORDER = ['select', 'insert', 'update', 'delete', 'truncate', 'references', 'trigger'] as const;
 export const PRIVILEGE_ORDER_MESSAGE =
     'Grant the privileges of a table in the order SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER.';
-// Two statements of a run have only their semicolon and a line break between them.
-export const RUN_GAP = /^;[ \t]*\r?\n[ \t]*$/u;
 export const TABLE_GRANT_KINDS: ReadonlySet<string> = new Set(['OBJECT_TABLE', 'OBJECT_SEQUENCE']);
 export const WHITESPACE_RUN = /\s+/gu;
 
@@ -84,6 +82,10 @@ export const CLOSING_BRACKETS: ReadonlySet<string> = new Set([')', ']']);
 export const OPENING_BRACKETS: ReadonlySet<string> = new Set(['(', '[']);
 // A character that covers a token, such as a string, so that the white space and the brackets in it do not count.
 export const TOKEN_COVER = '_';
+
+// statement runs
+// Two statements of a run have only their semicolon and a line break between them.
+export const RUN_GAP = /^;[ \t]*\r?\n[ \t]*$/u;
 
 // statement-layout check
 // A CASE nests the words up to its END, so that an AND or OR inside it joins no condition of a CHECK.

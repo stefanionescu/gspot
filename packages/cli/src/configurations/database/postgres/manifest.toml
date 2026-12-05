@@ -161,12 +161,12 @@ why = "A function that resolves names through the caller's search path runs the 
 [[check]]
 example = "A migration that puts its Indexes section above its Internal functions reports `section-order`. Move the Indexes section, with its banner, below the Trigger functions and RPC functions sections."
 files = { paths = ["{setting:postgres.migrations_folder}/**/*.sql"] }
-help = "Put each statement under the banner of its section, and keep the sections in the order that `gspot explain postgres/sections section-order` lists."
+help = "Put each statement under the banner of its section, and keep the sections in the order that `gspot explain postgres/sections section-order` lists. Run `gspot check --fix --only postgres/sections` to sort each run of the `ALTER TABLE` lines of row level security by length."
 level = "all"
 name = "sections"
 runs = "scope"
 stage = "commit"
-summary = "Checks that each migration after the frozen ones puts its statements under section banners, in the fixed order of the sections."
+summary = "Checks that each migration after the frozen ones puts its statements under section banners, in the fixed order of the sections. It also checks that the migration sorts each run of the `ALTER TABLE` lines of row level security by length."
 why = "Migrations that keep one layout let a reader find the tables, functions, and grants of any file at once, and the order lets each section read only what the sections above it create."
 
 [[check]]

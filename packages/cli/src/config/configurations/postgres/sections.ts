@@ -74,6 +74,7 @@ export const PREAMBLE_MESSAGE =
     'Put this statement under the banner of its section. Only SET statements come before the first banner.';
 export const PREAMBLE_STATEMENTS: ReadonlySet<string> = new Set(['VariableSetStmt']);
 export const ROW_SECURITY_FIRST_MESSAGE = 'Enable row level security on every table before the first policy.';
+export const ROW_SECURITY_RUN_MESSAGE = 'Sort this run of ROW LEVEL SECURITY statements by length, shortest first.';
 export const ROW_SECURITY_SECTION = 'Row Level Security';
 export const ROW_SECURITY_SUBTYPES: ReadonlySet<string> = new Set([
     'AT_EnableRowSecurity',
@@ -93,6 +94,7 @@ export const SECTION_RULES = {
     checkFunction: 'check-function',
     alteration: 'table-alteration',
     rowSecurity: 'row-security-order',
+    rowSecurityLength: 'row-security-length',
 } as const;
 export const SECTION_TOPIC_SEPARATOR = ': ';
 // The sections that hold each kind of statement whose section its kind alone decides.

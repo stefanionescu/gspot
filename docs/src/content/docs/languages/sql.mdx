@@ -171,7 +171,9 @@ topics that sit next to each other. A title in another case, such as `tables`, d
 
 Each statement sits in the section of its kind, and only `SET` statements come before the first banner. A migration
 never alters a table that it creates, except to turn on row level security, and Row Level Security turns it on for
-every table before the first policy.
+every table before the first policy. Row Level Security sorts each run of the `ALTER TABLE` lines of row level security
+by length, shortest first. `ENABLE`, `DISABLE`, `FORCE`, and `NO FORCE` lines each form their own runs. A blank line or
+a comment ends a run.
 
 `postgres/grant-order` orders the Grants section as schema grants, table grants, function revokes, then function
 grants. It also checks privileges in the order `SELECT`, `INSERT`, `UPDATE`, `DELETE`, granted columns in the order of
@@ -216,9 +218,10 @@ inside a string, such as the text of `COMMENT ON` or a string of a function body
 gspot set postgres.comment_width 120
 ```
 
-`gspot check --fix` sorts the runs of revokes and grants, lays out the lists, statements, and comments, and splits a
-grant on several objects. It writes a migration only when its statements stay the same, and it keeps the CRLF line
-ends of a file that has them. The other layout rules only report, because moving a statement to another section can leave behind the comment that explains it.
+`gspot check --fix` sorts the runs of revokes, grants, and the `ALTER TABLE` lines of row level security, lays out the
+lists, statements, and comments, and splits a grant on several objects. It writes a migration only when its statements
+stay the same, and it keeps the CRLF line ends of a file that has them. The other layout rules only report, because
+moving a statement to another section can leave behind the comment that explains it.
 
 ## Old settings and ignores
 

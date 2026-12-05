@@ -1,9 +1,20 @@
+import { join } from 'node:path';
 import { test, expect } from 'bun:test';
+import { readFile } from 'node:fs/promises';
+import { openSession } from '#cli/engine/session.ts';
+import { runChecks } from '#cli/engine/run/checks.ts';
+import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { SECTION_CASES, TITLE_CASE_SAMPLE } from '#tests/config/configurations/database/postgres/sections.ts';
 
+import {
+    SECTION_CASES,
+    TITLE_CASE_SAMPLE,
+    ROW_SECURITY_RUN_SQL,
+    ROW_SECURITY_SORTED_SQL,
+    ROW_SECURITY_SUBTYPES_SQL,
+} from '#tests/config/configurations/database/postgres/sections.ts';
 import {
     CHECKED_TABLE_SQL,
     DATABASE_CALL_SQL,
@@ -22,6 +33,8 @@ test.each([
     { name: 'check functions that a table needs, directly or through another one', sql: CHECKED_TABLE_SQL },
     { name: 'a check function that a table calls with the name of its database', sql: DATABASE_CALL_SQL },
     { name: 'the policies of each role in the order of their tables', sql: ROLE_POLICIES_SQL },
+    { name: 'row level security lines by length, out of table order', sql: ROW_SECURITY_SORTED_SQL },
+    { name: 'an ENABLE line above a shorter FORCE line, which starts its own run', sql: ROW_SECURITY_SUBTYPES_SQL },
 ])('sections passes $name', async ({ sql }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': SETTINGS, 'migrations/1_layout.sql': sql });
     expect(await runSandboxCheck(sandbox.path, 'postgres/sections')).toStrictEqual([]);
@@ -47,6 +60,17 @@ test('sections tells how to write a title that names a section in another case',
     expect(findings.map(({ rule, message }) => ({ rule, message }))).toStrictEqual([
         { rule: 'section-banner', message: TITLE_CASE_SAMPLE.message },
     ]);
+});
+
+test('sections sorts each run of row level security lines by length with --fix', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': SETTINGS,
+        'migrations/1_layout.sql': ROW_SECURITY_RUN_SQL,
+    });
+    const options = buildRunOptions({ only: ['postgres/sections'] });
+    const fixed = await runChecks(await openSession(sandbox.path), { ...options, fix: true });
+    expect(fixed.fixes?.results).toMatchObject([{ status: 'changed', changed: ['migrations/1_layout.sql'] }]);
+    expect(await readFile(join(sandbox.path, 'migrations/1_layout.sql'), 'utf8')).toBe(ROW_SECURITY_SORTED_SQL);
 });
 
 test('sections skips the frozen migrations', async () => {

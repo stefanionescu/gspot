@@ -1,5 +1,29 @@
 import { BANNER_LINE } from '#tests/config/configurations/database/postgres/migration-samples.ts';
 
+const ROW_SECURITY_TABLES_SQL = `${BANNER_LINE}
+-- Tables
+${BANNER_LINE}
+
+CREATE TABLE app.orders (id uuid);
+CREATE TABLE app.items (id uuid);
+CREATE TABLE app.shopper (id uuid);
+
+${BANNER_LINE}
+-- Row Level Security
+${BANNER_LINE}
+
+`;
+export const ROW_SECURITY_RUN_SQL = `${ROW_SECURITY_TABLES_SQL}ALTER TABLE app.orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.shopper ENABLE ROW LEVEL SECURITY;
+`;
+export const ROW_SECURITY_SORTED_SQL = `${ROW_SECURITY_TABLES_SQL}ALTER TABLE app.items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.shopper ENABLE ROW LEVEL SECURITY;
+`;
+export const ROW_SECURITY_SUBTYPES_SQL = `${ROW_SECURITY_TABLES_SQL}ALTER TABLE app.orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.items FORCE ROW LEVEL SECURITY;
+`;
 export const SECTION_CASES = [
     {
         name: 'a banner line of another width',
@@ -218,12 +242,15 @@ ${BANNER_LINE}
 -- Row Level Security
 ${BANNER_LINE}
 
-ALTER TABLE app.alpha ENABLE ROW LEVEL SECURITY;
-ALTER TABLE app.beta ENABLE ROW LEVEL SECURITY;
 CREATE POLICY reader_can_read_beta ON app.beta FOR SELECT TO reader USING (true);
 CREATE POLICY reader_can_read_alpha ON app.alpha FOR SELECT TO reader USING (true);
 `,
         findings: [{ rule: 'row-security-order', text: 'reader_can_read_alpha' }],
+    },
+    {
+        name: 'a line that turns on row level security shorter than the line above it',
+        sql: ROW_SECURITY_RUN_SQL,
+        findings: [{ rule: 'row-security-length', text: 'ALTER TABLE app.items' }],
     },
     {
         name: 'a migration without banners',

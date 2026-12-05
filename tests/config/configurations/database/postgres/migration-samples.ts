@@ -28,9 +28,6 @@ ${BANNER_LINE}
 -- Row Level Security
 ${BANNER_LINE}
 
-ALTER TABLE app.alpha ENABLE ROW LEVEL SECURITY;
-ALTER TABLE app.beta ENABLE ROW LEVEL SECURITY;
-
 CREATE POLICY editor_can_manage_alpha ON app.alpha FOR ALL TO editor USING (true);
 CREATE POLICY editor_can_manage_beta ON app.beta FOR ALL TO editor USING (true);
 

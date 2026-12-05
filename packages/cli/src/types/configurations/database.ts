@@ -152,11 +152,7 @@ export type TableCalls = { qualified: Set<string>; bare: Set<string> };
 
 export type CheckFunction = { statement: SqlStatement; qualified: string; name: string };
 
-// A policy carries the roles of its TO, and a line that turns on row level security carries none.
-export type SecuredTable = { table: string; roles: string | undefined };
-
-// The furthest table that the lines turning on row level security, under the empty key, and the policies of each role
-// have reached in the order of the tables.
+// The furthest table that the policies of each role have reached in the order of the tables.
 export type SecurityOrder = { order: string[]; reached: Map<string, number>; isAfterPolicy: boolean };
 
 // A grant on several objects, split at its object list: the text through ON and the kind, the targets, and the rest.

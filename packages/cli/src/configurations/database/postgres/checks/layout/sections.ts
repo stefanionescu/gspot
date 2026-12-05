@@ -8,8 +8,8 @@ import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
 import { TRIGGER_RETURN_TYPES } from '#cli/config/configurations/postgres/schema.ts';
+import { fixLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import { buildMigrationLayout } from '#cli/configurations/database/postgres/checks/layout/banners.ts';
-import { listStatementFindings } from '#cli/configurations/database/postgres/checks/layout/statements.ts';
 import { SECTION_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 import type { Sections, Migration, MigrationLayout, MigrationSection } from '#cli/types/configurations/database.ts';
 
@@ -18,6 +18,10 @@ import {
     qualifyNameList,
     qualifyRelation,
 } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import {
+    listRowSecurityEdits,
+    listStatementFindings,
+} from '#cli/configurations/database/postgres/checks/layout/statements.ts';
 import {
     readParsedMigrations,
     buildStatementFinding,
@@ -199,5 +203,9 @@ async function checkSections(session: Session, planned: PlannedCheck): Promise<C
 }
 
 export const POSTGRES_SECTIONS_CHECKS: Readonly<Record<string, CheckCode>> = {
-    'postgres/sections': { check: checkSections, explanations: SECTION_EXPLANATIONS },
+    'postgres/sections': {
+        check: checkSections,
+        fix: (session, planned) => fixLayoutEdits(session, planned, [listRowSecurityEdits], 'reordered'),
+        explanations: SECTION_EXPLANATIONS,
+    },
 };
