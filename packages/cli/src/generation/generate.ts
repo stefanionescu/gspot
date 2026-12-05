@@ -39,7 +39,7 @@ function addWorkflow(session: Session, generated: Generation): void {
     const { settings, scopes } = session;
     if (settings.ci?.enabled !== true) return;
     // CI runs gspot and the package managers with the Node.js that mise.toml pins, so that it runs what the developers
-    // run, or else with the one that gspot is tested with.
+    // run. When mise.toml pins none, CI runs them with the Node.js that gspot is tested with.
     const version = readMisePin(session.root, NODE_PROGRAM);
     const node = version === undefined ? CI_NODE : `${NODE_PROGRAM}@${version}`;
     generated.files.push(

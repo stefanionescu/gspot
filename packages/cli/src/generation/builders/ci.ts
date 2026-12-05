@@ -126,7 +126,7 @@ function buildJob(
 
 /**
 Give each job its check command, which starts with gspotCheck. The lint job compares with the base. The tests job takes
-the name of the checks it runs, and runs every suite in full, because a test reads files that no list of extensions
+the name of the checks it runs. It runs every suite in full, because a test reads files that no list of extensions
 names, such as templates and fixtures.
 */
 function buildJobCommands(testChecks: readonly string[], gspotCheck: string): Record<string, JobCommand> {
