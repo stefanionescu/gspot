@@ -20,7 +20,7 @@ import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
 import { readRepositorySetup } from '#cli/repository/setup/read.ts';
 import { listSelectedConfigurations } from '#cli/settings/scopes.ts';
 import { buildStartRunner } from '#cli/repository/projects/runner.ts';
-import { openSession, listSessionFiles } from '#cli/engine/session.ts';
+import { openSession, listVerifiedFiles } from '#cli/engine/session.ts';
 import { readCarryover } from '#cli/generation/setup/carryover/read.ts';
 import { listCrlfIndexPaths } from '#cli/repository/revisions/files.ts';
 import { readPrettierScripts } from '#cli/generation/setup/format/prettier.ts';
@@ -94,7 +94,7 @@ the Swift grammar names `rerun`, the command of the caller that downloads it aga
 export async function planInit(root: string, options: InitOptions, rerun: string): Promise<InitPlanning> {
     const cache = createRunCache(root);
     const defaults = { tool_timeout_seconds: rootSettingSchemas.tool_timeout_seconds.parse(undefined) };
-    const listing = await listSessionFiles(cache, { settings: defaults }, rerun);
+    const listing = await listVerifiedFiles(cache, { settings: defaults }, rerun);
     const repository = await readRepository(cache, listing, { generatedPaths: [], scopes: [] });
     const proposed = selectProposedConfigurations({ repository, options });
     const repositorySetup = await readRepositorySetup(cache, repository);

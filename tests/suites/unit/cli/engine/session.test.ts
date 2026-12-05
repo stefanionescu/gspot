@@ -1,13 +1,10 @@
 import { testdir } from 'testdirs';
 import { test, spyOn, expect } from 'bun:test';
-import { createRunCache } from '#cli/system/cache.ts';
+import { openSession } from '#cli/engine/session.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { listAlwaysSelected } from '#cli/manifests/select.ts';
-import { buildSettingsFromTable } from '#cli/settings/parse.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { openSession, listSessionFiles } from '#cli/engine/session.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
@@ -40,6 +37,6 @@ test('a session lists a Swift file without reading the Swift grammar that the sh
             preconnect: fetch.preconnect,
         }),
     );
-    await listSessionFiles(createRunCache(sandbox.path), { settings: buildSettingsFromTable({}) }, GSPOT_INSTALL);
+    await openSession(sandbox.path);
     expect(request).not.toHaveBeenCalled();
 });

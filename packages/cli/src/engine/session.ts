@@ -79,7 +79,7 @@ async function readSessionRepository({
     unreadablePaths: string[] | undefined;
     cancelSignal: AbortSignal | undefined;
 }): Promise<Repository> {
-    const listed = listing ?? (await listSessionFiles(cache, { untracked, settings, cancelSignal }, GSPOT_INSTALL));
+    const listed = listing ?? (await listSessionFiles(cache, { untracked, settings, cancelSignal }));
     const selected = new Map(
         listWrittenSelections(settings).map(({ scopePath, configurations }) => [scopePath, configurations]),
     );
@@ -110,23 +110,37 @@ function selectPackageManagers(
 /**
 Tell whether a listing holds a Swift file, which the read of the repository parses with the Swift grammar.
 */
-export function hasSwiftFile(listing: RepositoryListing): boolean {
+function hasSwiftFile(listing: RepositoryListing): boolean {
     return listing.files.some(({ path }) => detectGrammar({ path, tags: [] }) === 'swift');
 }
 
 /**
-List the files of the repository. A read of the repository parses each Swift file, so a listing with a Swift file
-downloads the Swift grammar when the shared folder lacks it. Install tests the SHA-256 value of a grammar that the
-folder holds before it opens its session, so the listing does not read it. A failed verification of that grammar names
-`rerun`, the command that downloads it again.
+List the files of the repository for a session. A read of the repository parses each Swift file, so a listing with a
+Swift file downloads the Swift grammar when the shared folder lacks it. Install, init, and scan test the SHA-256 value
+of a grammar that the folder holds through `listVerifiedFiles`, so this listing does not read it.
 */
-export async function listSessionFiles(
+async function listSessionFiles(
     cache: RunCache,
     { untracked, ...session }: Pick<SessionOptions, 'untracked'> & DownloadSession,
-    rerun: string,
 ): Promise<RepositoryListing> {
     const listing = await listRepositoryFiles(cache, untracked);
-    if (hasSwiftFile(listing) && !existsSync(buildGrammarPath('swift'))) await downloadGrammar('swift', session, rerun);
+    if (hasSwiftFile(listing) && !existsSync(buildGrammarPath('swift')))
+        await downloadGrammar('swift', session, GSPOT_INSTALL);
+    return listing;
+}
+
+/**
+List the files of the repository for install, init, and scan, which repair a damaged Swift grammar before the read of
+the repository stops on it. When the listing holds a Swift file, download the grammar unless the shared folder holds it
+with its SHA-256 value. A failed verification names `rerun`, the command that downloads it again.
+*/
+export async function listVerifiedFiles(
+    cache: RunCache,
+    session: DownloadSession,
+    rerun: string,
+): Promise<RepositoryListing> {
+    const listing = await listRepositoryFiles(cache);
+    if (hasSwiftFile(listing)) await downloadGrammar('swift', session, rerun);
     return listing;
 }
 

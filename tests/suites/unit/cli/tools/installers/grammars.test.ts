@@ -1,13 +1,14 @@
 import { join } from 'node:path';
 import { testdir } from 'testdirs';
-import { existsSync } from 'node:fs';
 import { test, spyOn, expect } from 'bun:test';
+import { existsSync, readFileSync } from 'node:fs';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { planInit } from '#cli/generation/setup/planner.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
 import { installGrammars } from '#cli/tools/installers/grammars.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { SHARED_GRAMMARS } from '#tests/setup/runner/run-folder.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { serveGrammar, buildSandboxToolInstall } from '#tests/setup/cli/tools.ts';
@@ -27,6 +28,20 @@ test.each([
     );
     await read(sandbox.path);
     expect(existsSync(join(cache.path, 'gspot/grammars/swift.wasm'))).toBe(true);
+});
+
+test('gspot init replaces a damaged Swift grammar before it reads a Swift file', async () => {
+    // The read of the repository parses a Swift file that holds a tag word, such as SwiftUI.
+    await using sandbox = await createGitSandbox({ 'App.swift': 'import SwiftUI\n' });
+    await using cache = await testdir({ 'gspot/grammars/swift.wasm': 'other bytes' });
+    using _environment = overrideEnvironment({ XDG_CACHE_HOME: cache.path });
+    using _request = spyOn(globalThis, 'fetch').mockImplementation(
+        Object.assign(serveGrammar, { preconnect: fetch.preconnect }),
+    );
+    await planInit(sandbox.path, {}, GSPOT_INSTALL);
+    expect(readFileSync(join(cache.path, 'gspot/grammars/swift.wasm'))).toStrictEqual(
+        readFileSync(join(SHARED_GRAMMARS, 'swift.wasm')),
+    );
 });
 
 test('install downloads the grammars of the repository once, and refuses other bytes', async () => {
