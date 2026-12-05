@@ -9,6 +9,7 @@ import type { Repository } from '#cli/types/repository.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { findTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
+import { TYPESCRIPT_TAG } from '#cli/config/configurations/shared.ts';
 import { requireTypescript } from '#cli/system/package/typescript.ts';
 import type { DetectedTableBuilder } from '#cli/types/configurations/shared.ts';
 import { listProjectDependencyNames } from '#cli/repository/projects/dependencies.ts';
@@ -44,7 +45,7 @@ function detectImportExtension(
 }
 
 function hasTsImports(repository: Repository, scopePath: string, cache: RunCache): boolean {
-    const extensions = listTaggedExtensions('typescript');
+    const extensions = listTaggedExtensions(TYPESCRIPT_TAG);
     return repository.files.some(
         (file) =>
             file.kind === 'source' &&

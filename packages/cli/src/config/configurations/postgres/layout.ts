@@ -100,22 +100,15 @@ export const CHECK_STATEMENTS: ReadonlySet<string> = new Set([
     'CreateDomainStmt',
     'CreateStmt',
 ]);
-export const CLAUSE_WORD = /[a-z_][\w$]*/giu;
 // The words that join the conditions of a CHECK, BETWEEN, whose AND joins no condition, and the words of CASE_DEPTHS.
 export const CONDITION_WORD = /\b(?:AND|OR|BETWEEN|CASE|END)\b/giu;
 export const GRANT_LAYOUT_MESSAGES = {
     broken: 'Start each privilege of this grant on its own line, flush left, with ON and the roles on the last line.',
     joined: 'Write this grant on one line, which fits within the print width.',
 } as const;
-export const GRANT_TARGET_MESSAGE = 'Write one statement for each object of this grant.';
 export const GRANT_ON = /\bON\b/iu;
+export const GRANT_TARGET_MESSAGE = 'Write one statement for each object of this grant.';
 export const GRANTEE_START = /\b(?:TO|FROM)\b/iu;
-export const TOP_COMMA = /,\s*/gu;
-// Two rows of VALUES have a comma and white space between them.
-export const ROW_GAP = /^\s*,\s*$/u;
-export const VALUES_LAYOUT_MESSAGE =
-    'Start VALUES on its own line, with one row per line flush left, and break a long row one value per line.';
-export const VALUES_WORD = /\bVALUES\b/iu;
 const POLICY_LAYOUT_MESSAGE =
     'Put each clause of this policy on its own line, flush left, with FOR and TO on one line.';
 export const STATEMENT_COMMENT_MESSAGE =
@@ -129,6 +122,7 @@ export const STATEMENT_LAYOUT_RULES = {
     trigger: 'trigger-layout',
     values: 'values-layout',
 } as const;
+export const TOP_COMMA = /,\s*/gu;
 const TRIGGER_LAYOUT_MESSAGE = 'Put each clause of this trigger on its own line, flush left.';
 // The words that start a clause on its own line, with the group of each. A word of the group of the clause before it
 // continues that clause, as TO continues FOR in a policy, and INITIALLY continues DEFERRABLE in a trigger.
@@ -158,3 +152,6 @@ export const STATEMENT_CLAUSES: Readonly<
         },
     },
 };
+export const VALUES_LAYOUT_MESSAGE =
+    'Start VALUES on its own line, with one row per line flush left, and break a long row one value per line.';
+export const VALUES_WORD = /\bVALUES\b/iu;

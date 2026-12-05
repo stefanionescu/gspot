@@ -221,7 +221,6 @@ export const SPECIAL_NAME = new RegExp(
     String.raw`(?<![\w$.])(?:${PLPGSQL_SPECIAL_NAMES.filter((name) => !name.startsWith('TG_')).join('|')}|TG_\w+)(?![\w$])`,
     'giu',
 );
-export const WORD = /[a-z_][\w$]*/giu;
 
 // sqlfluff check
 // The words that may stand between the start of a join and its ROWS FROM, where SQLFluff anchors AM08.

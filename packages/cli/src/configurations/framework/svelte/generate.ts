@@ -1,10 +1,11 @@
-import { TYPESCRIPT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import type { EslintBlockBuilder } from '#cli/types/configurations/javascript.ts';
 import { SVELTE_FILES, SVELTE_RULES } from '#cli/config/configurations/framework.ts';
+import { isTypedScope } from '#cli/configurations/language/javascript/eslint/scopes.ts';
+import { SVELTE_ESLINT_PARSER, TYPESCRIPT_ESLINT_PARSER } from '#cli/config/configurations/shared.ts';
 
 export const SVELTE_BLOCK_BUILDERS: Readonly<Record<string, EslintBlockBuilder>> = {
     svelte: (scope) => {
-        const isTyped = scope.settings.configurations.includes(TYPESCRIPT_CONFIGURATION);
+        const isTyped = isTypedScope(scope);
         return [
             {
                 fields: {},
@@ -19,10 +20,7 @@ export const SVELTE_BLOCK_BUILDERS: Readonly<Record<string, EslintBlockBuilder>>
                 calls: [
                     {
                         name: 'setComponentParser',
-                        args: [
-                            { package: 'svelte-eslint-parser' },
-                            ...(isTyped ? [{ package: 'typescript-eslint', path: 'parser' }] : []),
-                        ],
+                        args: [SVELTE_ESLINT_PARSER, ...(isTyped ? [TYPESCRIPT_ESLINT_PARSER] : [])],
                     },
                 ],
             },

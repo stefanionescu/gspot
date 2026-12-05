@@ -1,16 +1,16 @@
 import { posix } from 'node:path';
 import type { Node } from 'web-tree-sitter';
 import type { Session } from '#cli/types/tools.ts';
-import type { SourceTree } from '#cli/types/parsers.ts';
 import type { ImportRule } from '#cli/types/settings.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import type { CheckFinding } from '#cli/types/engine/run.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { PACKAGE_SWIFT } from '#cli/config/parsers/projects.ts';
-import { isPrivateSwiftDeclaration } from '#cli/parsers/code/swift.ts';
 import { IMPORT_RULE_CATEGORY } from '#cli/config/configurations/shared.ts';
+import type { SourceTree, GrammarSourceFiles } from '#cli/types/parsers.ts';
 import { detectGrammar, visitParsedSources } from '#cli/parsers/code/grammars.ts';
+import { listSwiftSources, isPrivateSwiftDeclaration } from '#cli/parsers/code/swift.ts';
 import type { RuleLookup, SwiftDeclarations } from '#cli/types/configurations/structure.ts';
 import { formatRefusedImport } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
 
@@ -23,16 +23,16 @@ import {
     IMPORT_RULE_CHECK_RULES,
 } from '#cli/config/configurations/structure.ts';
 
-function listRuleSwiftFiles(files: TrackedFile[], lookup: RuleLookup): Array<{ path: string; grammar: 'swift' }> {
-    return files
-        .filter(
+function listRuleSwiftFiles(files: TrackedFile[], lookup: RuleLookup): GrammarSourceFiles<'swift'>['files'] {
+    return listSwiftSources(
+        files.filter(
             (file) =>
                 file.kind === 'source' &&
                 detectGrammar(file) === 'swift' &&
                 posix.basename(file.path) !== PACKAGE_SWIFT &&
                 lookup.findOwner(file.path) !== undefined,
-        )
-        .map(({ path }) => ({ path, grammar: 'swift' }));
+        ),
+    );
 }
 
 function addToSet(table: Map<string, Set<string>>, key: string, value: string): void {

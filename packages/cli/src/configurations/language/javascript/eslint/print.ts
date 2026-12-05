@@ -5,6 +5,11 @@ import type { RunCache } from '#cli/types/system.ts';
 import { joinScopeGlob } from '#cli/repository/scopes.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 
+import {
+    VUE_ESLINT_PARSER,
+    SVELTE_ESLINT_PARSER,
+    TYPESCRIPT_ESLINT_PARSER,
+} from '#cli/config/configurations/shared.ts';
 import type {
     ListCounts,
     EslintReference,
@@ -138,11 +143,8 @@ function serializeFilePattern(
         writer,
         'buildComponentMatcher',
         value.component === 'vue'
-            ? [serializeReference(writer, { package: 'vue-eslint-parser' })]
-            : [
-                  serializeReference(writer, { package: 'svelte-eslint-parser' }),
-                  serializeReference(writer, { package: 'typescript-eslint', path: 'parser' }),
-              ],
+            ? [serializeReference(writer, VUE_ESLINT_PARSER)]
+            : [serializeReference(writer, SVELTE_ESLINT_PARSER), serializeReference(writer, TYPESCRIPT_ESLINT_PARSER)],
     );
 }
 

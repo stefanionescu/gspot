@@ -3,8 +3,8 @@ import { LINE_BREAK } from '#cli/config/system.ts';
 import type { Session } from '#cli/types/tools.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { visitParsedSources } from '#cli/parsers/code/grammars.ts';
-import { listSwiftCallArguments } from '#cli/parsers/code/swift.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
+import { listSwiftSources, listSwiftCallArguments } from '#cli/parsers/code/swift.ts';
 
 import {
     XCTEST_PREFIX,
@@ -52,7 +52,7 @@ function listUnexplainedSkips(syntaxRoot: Node, lines: string[]): Node[] {
 }
 
 async function checkSkipReasons(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const files = planned.files.map((file) => ({ path: file.path, grammar: 'swift' as const }));
+    const files = listSwiftSources(planned.files);
     const findings: CheckFinding[] = [];
     await visitParsedSources({ cache: session.cache, resources: session.resources, files }, (source) => {
         const skipped = listUnexplainedSkips(source.rootNode, source.text.split(LINE_BREAK));

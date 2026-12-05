@@ -1,10 +1,11 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { Scope, Settings } from '#cli/types/settings.ts';
+import { JAVASCRIPT_TAG } from '#cli/config/configurations/shared.ts';
 import { CODE_LANGUAGES } from '#cli/config/configurations/javascript/projects.ts';
 import { ENVIRONMENT_RULES } from '#cli/config/configurations/javascript/rules.ts';
 import { getRuleLimit } from '#cli/configurations/language/javascript/eslint/blocks/limits.ts';
-import type { EslintRuleBlock, PlannedEslintFile } from '#cli/types/configurations/javascript.ts';
 import { buildScopeOverrideBlocks } from '#cli/configurations/language/javascript/eslint/scopes.ts';
+import type { CodeLanguage, EslintRuleBlock, PlannedEslintFile } from '#cli/types/configurations/javascript.ts';
 
 import {
     splitGlobs,
@@ -20,7 +21,7 @@ import {
 
 function buildTrivialRules(
     scope: Scope,
-    language: (typeof CODE_LANGUAGES)[number],
+    language: CodeLanguage,
     reexports: Settings['structure']['reexports'],
 ): Record<string, unknown> {
     const tables = scope.configurations.map(({ eslint }) => eslint);
@@ -94,7 +95,7 @@ export function buildTrivialRuleBlocks(planned: Pick<PlannedEslintFile, 'session
                 ...splitGlobs(
                     languages.flatMap((language) =>
                         language === 'javascript'
-                            ? [buildExtensionGlob('javascript'), ...buildNodePatterns(nodeFiles, scope.path)]
+                            ? [buildExtensionGlob(JAVASCRIPT_TAG), ...buildNodePatterns(nodeFiles, scope.path)]
                             : buildExtensionGlob(...TYPED_LANGUAGES),
                     ),
                 ),

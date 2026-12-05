@@ -72,7 +72,6 @@ export const PRETTIER_MARKDOWN_OVERRIDE = {
     files: ['*.md', '*.mdx'],
     options: { embeddedLanguageFormatting: 'off' },
 } as const;
-export const SHFMT_CONFIGURATION = 'bash';
 // shfmt reads these keys, and no other tool does. They sit under [*] because shell scripts may have no extension.
 export const SHFMT_EDITORCONFIG_OPTIONS = { switch_case_indent: true, simplify: true } as const;
 export const UNREPRESENTABLE_SELECTOR = /[\r\n]|[!+?*@]\(/u;

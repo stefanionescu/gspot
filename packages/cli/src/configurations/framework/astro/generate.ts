@@ -1,6 +1,6 @@
-import { TYPESCRIPT_CONFIGURATION } from '#cli/config/settings/detected.ts';
-import { ASTRO_FILES, ASTRO_SCRIPT_FILES } from '#cli/config/configurations/shared.ts';
+import { isTypedScope } from '#cli/configurations/language/javascript/eslint/scopes.ts';
 import { ASTRO_RULES, ASTRO_TYPED_RULES, ASTRO_RULE_OPTIONS } from '#cli/config/configurations/framework.ts';
+import { ASTRO_FILES, ASTRO_SCRIPT_FILES, TYPESCRIPT_ESLINT_PARSER } from '#cli/config/configurations/shared.ts';
 import type { EslintScope, EslintBlockBuilder, ConfigurationBlocks } from '#cli/types/configurations/javascript.ts';
 
 function buildAstroBlocks(scope: Pick<EslintScope, 'settings'>): ConfigurationBlocks {
@@ -21,7 +21,7 @@ function buildAstroBlocks(scope: Pick<EslintScope, 'settings'>): ConfigurationBl
             ],
         },
     ];
-    if (scope.settings.configurations.includes(TYPESCRIPT_CONFIGURATION)) {
+    if (isTypedScope(scope)) {
         blocks.push(
             {
                 fields: {
@@ -32,7 +32,7 @@ function buildAstroBlocks(scope: Pick<EslintScope, 'settings'>): ConfigurationBl
                         parserOptions: { project: true, projectService: false, extraFileExtensions: ['.astro'] },
                     },
                 },
-                calls: [{ name: 'setScriptParser', args: [{ package: 'typescript-eslint', path: 'parser' }] }],
+                calls: [{ name: 'setScriptParser', args: [TYPESCRIPT_ESLINT_PARSER] }],
             },
             {
                 fields: { files: ASTRO_SCRIPT_FILES },

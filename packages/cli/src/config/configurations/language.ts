@@ -88,7 +88,7 @@ export const YAML_MESSAGES = {
     version: 'Quote this value to preserve its trailing zero.',
     comments:
         'Move this comment above the key. Only a version comment after a uses value pinned to a full commit is allowed.',
-};
+} as const;
 export const YAML_REQUIRED_NAMES = new Set([
     'action.yaml',
     'analysis_options.yaml',

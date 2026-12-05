@@ -42,6 +42,7 @@ import {
     DEPENDENCY_RULES,
     DOWNLOAD_PROTOCOLS,
     LOCKFILE_KEY_SUFFIX,
+    LOCKFILE_WITHOUT_PEERS,
     LOCKFILE_UPDATE_COMMANDS,
     UNBUNDLED_PACKAGE_MANAGERS,
 } from '#cli/config/configurations/dependencies.ts';
@@ -224,8 +225,8 @@ function checkStaleLockfile(session: Session, planned: PlannedCheck): CheckFindi
     const packageJsonPath = posix.join(folder, PACKAGE_JSON);
     const found = findNearestLockfile(session.cache, folder, IMPORTER_LOCKFILES);
     if (found === undefined) return [];
-    // A pnpm importer lists no peer dependencies, so neither side counts them.
-    const listDependencies = found.lockfile === 'pnpm-lock.yaml' ? listInstalledDependencies : listAllDependencies;
+    const listDependencies =
+        found.lockfile === LOCKFILE_WITHOUT_PEERS ? listInstalledDependencies : listAllDependencies;
     const manifest = readPackageJson(session.cache, packageJsonPath);
     if (manifest === undefined) return [];
     const specifiers = listSpecifiers(listDependencies(manifest));

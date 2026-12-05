@@ -1,3 +1,4 @@
+import { LIST_COMMA } from '#cli/config/parsers/code.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { maskSqlTokens, findNodeFields } from '#cli/parsers/code/sql.ts';
@@ -5,18 +6,17 @@ import type { LayoutFormat, InsertedRows } from '#cli/types/configurations/postg
 import { getLineIndent } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 
 import {
-    canLayOut,
-    splitEntries,
-    maskNestedText,
-    listTopParentheses,
-} from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
-import {
-    ROW_GAP,
     TOKEN_COVER,
     VALUES_WORD,
     VALUES_LAYOUT_MESSAGE,
     STATEMENT_LAYOUT_RULES,
 } from '#cli/config/configurations/postgres/layout.ts';
+import {
+    canLayOut,
+    splitEntries,
+    maskNestedText,
+    listTopParentheses,
+} from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 
 /**
 List the brackets of the rows after VALUES: those with only a comma and white space between neighbors.
@@ -25,7 +25,7 @@ function listRowBrackets(covered: string, at: number): Array<[number, number]> {
     const pairs = listTopParentheses(covered).filter(([open]) => open > at);
     return pairs.filter(([open], index) => {
         const previous = pairs[index - 1];
-        return previous === undefined || ROW_GAP.test(covered.slice(previous[1] + 1, open));
+        return previous === undefined || LIST_COMMA.test(covered.slice(previous[1] + 1, open));
     });
 }
 

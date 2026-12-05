@@ -6,10 +6,10 @@ import type { CheckFinding } from '#cli/types/engine/run.ts';
 import type { Files, TextRange } from '#cli/types/system.ts';
 import type { FENCE_GRAMMARS } from '#cli/config/parsers/code.ts';
 import type { ScriptSyntax, ParsedTsconfig } from '#cli/types/parsers.ts';
-import type { DOCSTRING_STYLES } from '#cli/config/configurations/shared.ts';
+import type { DOCSTRING_STYLES } from '#cli/config/configurations/python.ts';
 import type { xccovSchema, deptrySchema } from '#cli/schemas/configurations.ts';
 
-export type LayoutFinding = { line: number; rule: string; message: string };
+export type LayoutFinding = Pick<CheckFinding, 'line' | 'rule' | 'message'>;
 
 export type ScriptFile = ScriptSyntax & {
     path: string;
@@ -70,7 +70,7 @@ export type MarkdownlintFormatterInput = { results: unknown; logMessage: (messag
 
 export type TsconfigProject = { path: string; parsed: ParsedTsconfig };
 
-export type YamlFinding = { offset: number; rule: string; message: string };
+export type YamlFinding = Pick<CheckFinding, 'rule' | 'message'> & { offset: number };
 
 export type YamlAnchorToken = Pick<CST.SourceToken, 'offset' | 'source'>;
 

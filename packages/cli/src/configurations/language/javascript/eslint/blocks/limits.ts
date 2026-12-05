@@ -3,20 +3,25 @@ import { getRequired } from '#cli/system/maps.ts';
 import type { ScopeSettings } from '#cli/types/settings.ts';
 import { getLimit, getTable } from '#cli/settings/tables.ts';
 import { LIMIT_RULES_BY_CHECK } from '#cli/manifests/limits.ts';
-import { ASTRO_SCRIPT_FILES } from '#cli/config/configurations/shared.ts';
 import { ESLINT_CHECK } from '#cli/config/configurations/javascript/eslint.ts';
 import { ASTRO_EXTENSION, COMPONENT_EXTENSION } from '#cli/config/parsers/code.ts';
+import { JAVASCRIPT_TAG, ASTRO_SCRIPT_FILES } from '#cli/config/configurations/shared.ts';
 import { buildScopeOverrideBlocks } from '#cli/configurations/language/javascript/eslint/scopes.ts';
 import { COMPONENT_OFF_RULES, ESLINT_LIMIT_OPTIONS } from '#cli/config/configurations/javascript/blocks.ts';
-import type { EslintRuleBlock, PlannedEslintFile, EslintLanguageRules } from '#cli/types/configurations/javascript.ts';
 
 import {
     splitGlobs,
     buildNodePatterns,
     buildExtensionGlob,
 } from '#cli/configurations/language/javascript/eslint/files.ts';
+import type {
+    CodeLanguage,
+    EslintRuleBlock,
+    PlannedEslintFile,
+    EslintLanguageRules,
+} from '#cli/types/configurations/javascript.ts';
 
-function buildLimitRules(scopeSettings: ScopeSettings, language: 'typescript' | 'javascript'): Record<string, unknown> {
+function buildLimitRules(scopeSettings: ScopeSettings, language: CodeLanguage): Record<string, unknown> {
     return Object.fromEntries(
         Object.entries(ESLINT_LIMIT_OPTIONS).map(([rule, options]): [string, unknown] => {
             const maximum = getRuleLimit(scopeSettings, rule, language);
@@ -68,7 +73,7 @@ export function buildLimitRuleBlocks(
         read: ({ settings }) => buildScopeLimitRules(settings),
         build: ({ scope, parent, value }) => {
             const inherited = buildScopeLimitRules((parent ?? planned.scope).settings);
-            const javascriptFiles = [buildExtensionGlob('javascript'), ...buildNodePatterns(nodeFiles, scope.path)];
+            const javascriptFiles = [buildExtensionGlob(JAVASCRIPT_TAG), ...buildNodePatterns(nodeFiles, scope.path)];
             const code = Object.entries(value.code).filter(
                 ([rule, options]) => !isDeepStrictEqual(options, inherited.code[rule]),
             );

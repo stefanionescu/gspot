@@ -8,9 +8,9 @@ import {
     BASH_TOKEN_FORMS,
     SEQUENCE_COMMAND,
     DOWNLOAD_COMMANDS,
+    BASH_COMMAND_NODES,
     DELEGATING_COMMANDS,
     INTERPRETER_COMMANDS,
-    INLINE_ASSIGNMENT_NODES,
     PROGRAM_PREFIX_ARGUMENT,
 } from '#cli/config/parsers/code.ts';
 
@@ -25,7 +25,7 @@ function listIfsWrites(syntaxRoot: Node): Node[] {
         if (SAVED_IFS.test(assignment.childForFieldName('value')?.text ?? '')) return true;
         return (
             assignment.childForFieldName('name')?.text === IFS_VARIABLE &&
-            !INLINE_ASSIGNMENT_NODES.includes((assignment.parent as Node).type as 'command') &&
+            !BASH_COMMAND_NODES.has((assignment.parent as Node).type) &&
             isScriptLevel(assignment)
         );
     });

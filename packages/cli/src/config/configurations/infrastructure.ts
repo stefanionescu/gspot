@@ -18,5 +18,5 @@ export const OWASP_CREDENTIAL_RULES = [
     'no-api-keys-in-url',
     'no-credentials-in-url',
     'no-http-basic',
-];
+] as const;
 export const OWASP_RULESET = '@stoplight/spectral-owasp-ruleset';

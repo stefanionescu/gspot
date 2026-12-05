@@ -37,6 +37,9 @@ export const RUNTIME_EMBEDS = [
 ] as const;
 export const RUNTIME_EMBED_RULE = 'runtime-embed';
 
+// main function
+export const MAIN_FUNCTION = 'main';
+
 // safety check
 export const ALL_LEVEL_FORMS: ReadonlySet<BashForm> = new Set([
     'function-keyword',
@@ -131,7 +134,6 @@ export const LIBRARY_FLOW_MESSAGE =
     'A sourced library is declarative at the top level; this line runs when it is loaded.';
 export const LIBRARY_MAIN_MESSAGE = 'A sourced library defines no main.';
 export const MAIN_CALL = 'main "$@"';
-export const MAIN_FUNCTION = 'main';
 export const MAIN_FUNCTION_MESSAGE = 'An executable defines exactly one main function.';
 const SET_COMMAND = 'set ';
 export const OPTION_COMMANDS = [SET_COMMAND, 'shopt '] as const;

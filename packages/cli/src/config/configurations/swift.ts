@@ -1,3 +1,5 @@
+import type { CheckFinding } from '#cli/types/engine/run.ts';
+
 // build cache
 export const BUILD_LOCK = 'build.lock';
 export const BUILD_LOCK_WAIT_MILLISECONDS = 250;
@@ -121,11 +123,11 @@ export const SWIFT_SECURITY_RULES = {
     defaults: 'secret-in-userdefaults',
     plist: 'secret-in-plist',
     sqlInterpolation: 'sql-interpolation',
-};
+} as const;
 export const SQL_INTERPOLATION_FINDING = {
     rule: SWIFT_SECURITY_RULES.sqlInterpolation,
     message: 'Write `?` in the SQL text, and pass the value with a `sqlite3_bind` function.',
-};
+} as const;
 export const SWIFT_SECRET_FINDINGS = {
     log: {
         rule: SWIFT_SECURITY_RULES.log,
@@ -139,12 +141,12 @@ export const SWIFT_SECRET_FINDINGS = {
         rule: SWIFT_SECURITY_RULES.plist,
         message: 'Info.plist ships this secret unencrypted in the app. Read it from the Keychain.',
     },
-};
+} as const;
 const WEAK_HASH = {
     rule: SWIFT_SECURITY_RULES.weakHash,
     message: 'MD5 and SHA-1 are broken. Use SHA-256 or stronger from CryptoKit.',
-};
-export const UNSAFE_SWIFT_NAMES: ReadonlyMap<string, { rule: string; message: string }> = new Map([
+} as const;
+export const UNSAFE_SWIFT_NAMES: ReadonlyMap<string, Pick<CheckFinding, 'rule' | 'message'>> = new Map([
     [
         'kSecAttrAccessibleAlways',
         {

@@ -7,6 +7,7 @@ import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { formatCount } from '#cli/system/text/messages.ts';
 import type { ParsedLanguage } from '#cli/types/parsers.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
+import { BASH_COMMAND_NODES } from '#cli/config/parsers/code.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import type { ParsedSource, TrivialFunction } from '#cli/types/configurations/structure.ts';
 import { visitQueriedSources } from '#cli/configurations/general/structure/checks/parsed-sources.ts';
@@ -26,7 +27,6 @@ import {
     BARE_NAME_NODES,
     FORWARDING_NODES,
     TYPE_ALIAS_NODES,
-    BASH_COMMAND_NODES,
     PYTHON_EXPORT_LIST,
     LANGUAGE_NAME_NODES,
     SWIFT_ACCESSOR_NODES,

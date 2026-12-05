@@ -1,6 +1,7 @@
 import { isInFolder } from '#cli/system/paths.ts';
 import { joinScopeGlob } from '#cli/repository/scopes.ts';
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
+import { JAVASCRIPT_TAG, TYPESCRIPT_TAG } from '#cli/config/configurations/shared.ts';
 import { listCodePatterns } from '#cli/configurations/language/javascript/sources.ts';
 import { LEADING_NEGATED_EXTGLOB } from '#cli/config/configurations/javascript/eslint.ts';
 import { CODE_LANGUAGES, COMPONENT_CONFIGURATIONS } from '#cli/config/configurations/javascript/projects.ts';
@@ -43,8 +44,8 @@ export function buildFilePatterns(groups: EslintFileGroups): EslintFiles {
     const isCovered = buildPathMatcher([source, ...components]);
     const node = nodeFiles.filter((path) => !isCovered(path)).map((path) => escapeGlob(path));
     const code = [source, ...components, ...node];
-    const typescript = buildExtensionGlob('typescript');
-    const javascript = buildExtensionGlob('javascript');
+    const typescript = buildExtensionGlob(TYPESCRIPT_TAG);
+    const javascript = buildExtensionGlob(JAVASCRIPT_TAG);
     return {
         code,
         typescript: [typescript],

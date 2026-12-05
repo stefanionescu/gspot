@@ -1,5 +1,6 @@
 import type { TextRange } from '#cli/types/system.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
+import { SQL_WORD } from '#cli/config/configurations/shared.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { getLineIndent } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import type { SplitGrant, LayoutFormat, StatementClauses } from '#cli/types/configurations/postgres.ts';
@@ -12,7 +13,6 @@ import {
 import {
     GRANT_ON,
     TOP_COMMA,
-    CLAUSE_WORD,
     GRANTEE_START,
     STATEMENT_CLAUSES,
     GRANT_TARGET_MESSAGE,
@@ -27,7 +27,7 @@ unless its group is the group of the clause before it.
 function listClauseStarts(top: string, starters: StatementClauses['starters']): number[] {
     const starts: number[] = [];
     let group: string | undefined;
-    for (const { index, 0: word } of top.matchAll(CLAUSE_WORD)) {
+    for (const { index, 0: word } of top.matchAll(SQL_WORD)) {
         const next = starters[word.toUpperCase()];
         if (next !== undefined && next !== group) starts.push(index);
         group = next ?? group;

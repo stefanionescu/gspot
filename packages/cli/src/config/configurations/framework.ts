@@ -80,3 +80,7 @@ export const VUE_RULES = {
     'vue/no-template-target-blank': 'error',
 } as const;
 export const VUE_SCOPE_RULES = { 'vue/require-default-prop': 'off' } as const;
+export const VUE_TYPED_RULES = {
+    'vue/define-props-declaration': 'error',
+    'vue/define-emits-declaration': 'error',
+} as const;

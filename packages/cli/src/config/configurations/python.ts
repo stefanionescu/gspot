@@ -128,6 +128,7 @@ export const NON_WORD_RUN = /[^a-z\d]+/gu;
 export const PLACEHOLDERS = new Set(['todo', 'docstring', 'tbd', 'fixme', 'description', 'summary']);
 
 // pydoclint check
+export const DOCSTRING_STYLES = ['google', 'numpy', 'sphinx'] as const;
 export const GOOGLE_DOCSTRING =
     /^[ \t]*(?:Args|Arguments|Keyword Args|Keyword Arguments|Attributes|Returns|Yields|Raises):[ \t]*$/mu;
 export const NUMPY_DOCSTRING = /^[ \t]*Parameters[ \t]*\r?\n[ \t]*-{3,}[ \t]*$/mu;

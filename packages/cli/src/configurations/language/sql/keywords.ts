@@ -10,13 +10,12 @@ import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { parseSqlFile, maskSqlTokens } from '#cli/parsers/code/sql.ts';
 import { listPlacedQueries } from '#cli/parsers/code/placed-queries.ts';
 import type { PlacedQuery, BodyStatement } from '#cli/types/parsers.ts';
-import { POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { KEYWORD_EXPLANATIONS } from '#cli/configurations/language/sql/explanations.ts';
+import { SQL_WORD, POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
 import { parsePlpgsql, findFunctionBody, readFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 
 import {
-    WORD,
     KEYWORD_CALL,
     SPECIAL_NAME,
     BRACKET_GAPS,
@@ -61,7 +60,7 @@ variable.
 function listBodyEdits(body: BodyStatement, placed: readonly PlacedQuery[], names: ReadonlySet<string>): LayoutEdit[] {
     const masked = maskSqlTokens(body.text, ' ');
     return masked
-        .matchAll(WORD)
+        .matchAll(SQL_WORD)
         .flatMap(({ index, 0: word }) => {
             const at = body.start + index;
             const lower = word.toLowerCase();

@@ -10,6 +10,7 @@ export const BASH_BRANCH_NODES: readonly string[] = [
     'for_statement',
     'c_style_for_statement',
 ];
+export const BASH_COMMAND_NODES: ReadonlySet<string> = new Set(['command', 'declaration_command']);
 export const BASH_COMPOUND_NODES: readonly string[] = [
     'if_statement',
     'while_statement',
@@ -52,7 +53,6 @@ export const DELEGATING_COMMANDS: ReadonlySet<string> = new Set([
 export const DOWNLOAD_COMMANDS: ReadonlySet<string> = new Set(['curl', 'wget']);
 export const FORWARDED_ARGUMENTS: ReadonlySet<string> = new Set(['"$@"', '"$*"']);
 export const IFS_VARIABLE = 'IFS';
-export const INLINE_ASSIGNMENT_NODES = ['command', 'declaration_command'] as const;
 export const INTERPRETER_COMMANDS: ReadonlySet<string> = new Set(['sh', 'bash', 'dash', 'ash', 'zsh']);
 export const PROGRAM_PREFIX_ARGUMENT = /^(?:-|[A-Za-z_]\w*=)/u;
 export const SAVED_IFS = /\$\{?IFS\}?/u;
@@ -195,7 +195,7 @@ export const ASSIGNMENT_TARGET = /^[^:=]*(?::=|=)/u;
 export const DISCARDED_QUERY_SHIFT = 'PERFORM'.length - 'SELECT'.length;
 // The keyword that turns an expression of a body into a statement that a SQL linter reads.
 export const EXPRESSION_SELECT = 'SELECT ';
-// The comma between two expressions of one list, such as the arguments of a RAISE.
+// The comma between two expressions of one list, such as the arguments of a RAISE or the rows of a VALUES.
 export const LIST_COMMA = /^\s*,\s*$/u;
 export const NOT_WHITE_SPACE = /\S/u;
 // How the PL/pgSQL parser reads the text of an expression.

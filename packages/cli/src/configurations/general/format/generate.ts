@@ -11,6 +11,7 @@ import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
 import { listSettingsTables } from '#cli/settings/values/written.ts';
 import { DEFAULT_QUOTES } from '#cli/config/configurations/shared.ts';
+import { BASH_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import type { ScopeFormat, WrittenFormat, FormatOverride } from '#cli/types/configurations/general.ts';
 import { escapeGlob, isGlobExclusion, stripGlobExclusion, includeFolderContents } from '#cli/system/patterns.ts';
@@ -23,7 +24,6 @@ import {
 } from '#cli/configurations/ignores.ts';
 import {
     PRETTIER_CHECK,
-    SHFMT_CONFIGURATION,
     EDITORCONFIG_ROOT_LINE,
     UNREPRESENTABLE_SELECTOR,
     PRETTIER_MARKDOWN_OVERRIDE,
@@ -105,7 +105,7 @@ function buildPluginsOption(plugins: PrettierPlugin[]): { plugins?: string[] } {
 function buildEditorconfigFile(planned: PlannedConfig): string {
     const { format } = planned.scope.settings.tables;
     const settings = planned.session.settings;
-    const hasBash = isConfigurationSelected(planned.session.scopes, SHFMT_CONFIGURATION);
+    const hasBash = isConfigurationSelected(planned.session.scopes, BASH_CONFIGURATION);
     const sections = [
         {
             path: '*',

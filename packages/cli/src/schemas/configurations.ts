@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DOCSTRING_STYLES } from '#cli/config/configurations/shared.ts';
+import { DOCSTRING_STYLES } from '#cli/config/configurations/python.ts';
 
 export const svelteFindingSchema = z.object({
     filename: z.string().min(1),

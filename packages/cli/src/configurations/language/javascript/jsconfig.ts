@@ -6,12 +6,12 @@ import { isGlobExclusion } from '#cli/system/patterns.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import type { ParsedTsconfig } from '#cli/types/parsers.ts';
 import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
-import { STANDALONE_OPTIONS } from '#cli/config/configurations/shared.ts';
 import { extractExtension, buildRelativePath } from '#cli/system/paths.ts';
 import { JSCONFIG_FILE, TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { readTsconfig, findTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { convertToGlobs, removeExclusionIgnores } from '#cli/configurations/ignores.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
+import { JAVASCRIPT_TAG, STANDALONE_OPTIONS } from '#cli/config/configurations/shared.ts';
 
 import {
     JAVASCRIPT_OPTIONS,
@@ -68,7 +68,7 @@ function hasExtensionlessSources(planned: PlannedConfig, importStyle: string): b
     return (
         importStyle === 'extensionless' &&
         listOwnFiles(repository.files, scopes, planned.scope.path).some(
-            (file) => file.kind === 'source' && file.tags.includes('javascript'),
+            (file) => file.kind === 'source' && file.tags.includes(JAVASCRIPT_TAG),
         )
     );
 }

@@ -19,6 +19,8 @@ export const LOCKFILE_UPDATE_COMMANDS = {
     'package-lock.json': 'npm install',
     'pnpm-lock.yaml': 'pnpm install',
 } as const;
+// A pnpm importer lists no peer dependencies, so neither side of the stale-lockfile comparison counts them.
+export const LOCKFILE_WITHOUT_PEERS = 'pnpm-lock.yaml';
 export const NPM_TOOL_PREFIX = 'npm:';
 export const UNBUNDLED_PACKAGE_MANAGERS: readonly string[] = ['pnpm', 'yarn', 'bun'];
 

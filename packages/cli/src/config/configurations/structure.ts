@@ -120,7 +120,6 @@ export const NON_WORD_CHARACTERS = /\W/gu;
 
 // trivial-functions check
 export const BARE_NAME_NODES = new Set(['identifier', 'simple_identifier', 'attribute', 'navigation_expression']);
-export const BASH_COMMAND_NODES: ReadonlySet<string> = new Set(['command', 'declaration_command']);
 export const COUNTED_FUNCTION_NODES = new Set([
     'function_definition',
     'function_declaration',

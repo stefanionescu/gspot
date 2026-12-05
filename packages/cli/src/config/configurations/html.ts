@@ -1,4 +1,16 @@
-// checks
+// generated config
+export const HTML_VALIDATE_EXTENDS = ['html-validate:recommended'] as const;
+export const HTML_VALIDATE_RULES: Readonly<Record<string, unknown>> = {
+    'doctype-style': 'off',
+    'void-style': 'off',
+    'attr-quotes': 'off',
+    'attr-case': 'off',
+    'element-case': 'off',
+    'no-trailing-whitespace': 'off',
+    'require-sri': ['error', { target: 'crossorigin' }],
+};
+
+// inline-scripts check
 export const ACTIVE_DOCUMENT_TYPES = new Set(['text/html', 'application/xhtml+xml', 'image/svg+xml']);
 export const DOCUMENT_URL_ATTRIBUTES: ReadonlyMap<string, readonly string[]> = new Map([
     ['a', ['href', 'xlink:href']],
@@ -39,15 +51,3 @@ export const RELATIVE_URL_BASE = 'https://example.invalid';
 export const SCRIPT_SCHEMES = new Set(['javascript:', 'vbscript:']);
 export const SURROUNDING_QUOTES = /^["']|["']$/gu;
 export const URL_ATTRIBUTES = new Set(['href', 'xlink:href', 'src', 'action', 'formaction', 'data', 'background']);
-
-// generated config
-export const HTML_VALIDATE_EXTENDS = ['html-validate:recommended'] as const;
-export const HTML_VALIDATE_RULES: Readonly<Record<string, unknown>> = {
-    'doctype-style': 'off',
-    'void-style': 'off',
-    'attr-quotes': 'off',
-    'attr-case': 'off',
-    'element-case': 'off',
-    'no-trailing-whitespace': 'off',
-    'require-sri': ['error', { target: 'crossorigin' }],
-};

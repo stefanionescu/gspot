@@ -8,11 +8,21 @@ export const BASH_SOURCE_COMMANDS = new Set(['source', '.']);
 // deno
 export const DENO_CONFIG_FILES = ['deno.json', 'deno.jsonc'] as const;
 
+// eslint parsers
+export const SVELTE_ESLINT_PARSER = { package: 'svelte-eslint-parser' } as const;
+export const TYPESCRIPT_ESLINT_PARSER = { package: 'typescript-eslint', path: 'parser' } as const;
+export const VUE_ESLINT_PARSER = { package: 'vue-eslint-parser' } as const;
+
 // eslint settings
 export const ESLINT_SETTINGS_TABLE = 'tools.eslint';
 
 // exclude flag
 export const EXCLUDE_FLAG = '--exclude';
+
+// file tags
+export const ASTRO_TAG = 'astro';
+export const JAVASCRIPT_TAG = 'javascript';
+export const TYPESCRIPT_TAG = 'typescript';
 
 // format defaults
 export const DEFAULT_QUOTES = { prettier: 'single', ruff: 'double' } as const;
@@ -63,9 +73,6 @@ export const IMPORT_RULE_CATEGORY = 'rule "';
 // node scripts
 export const NODE_SHEBANG_TAG = `${SHEBANG_TAG}node`;
 
-// python docstrings
-export const DOCSTRING_STYLES = ['google', 'numpy', 'sphinx'] as const;
-
 // python packages
 export const PYTHON_PACKAGE_FILE = '__init__.py';
 
@@ -73,6 +80,9 @@ export const PYTHON_PACKAGE_FILE = '__init__.py';
 // gspot reads SQL with the Postgres parser, so only a file in one of these dialects parses as written.
 export const POSTGRES_PARSER_DIALECTS: ReadonlySet<string> = new Set(['postgres']);
 export const SQL_EXTENSION = '.sql';
+
+// sql words
+export const SQL_WORD = /[a-z_][\w$]*/giu;
 
 // storage buckets
 export const BUCKETS_TABLE = 'storage.buckets';
@@ -120,5 +130,4 @@ export const MISSING_MODULE_RULE = 'TS2307';
 export const PARENT_TSCONFIG_SKIP = 'The tsconfig of a parent folder covers this project, and gspot checks it there.';
 export const QUOTED_MODULE = /'(?<name>[^']+)'/u;
 export const TSCONFIG_COPY_FOLDER = `${GSPOT_PATHS.configurations}/typescript`;
-export const TYPESCRIPT_TAG = 'typescript';
 export const TYPESCRIPT_TSCONFIG_CHECK = 'typescript/tsconfig';

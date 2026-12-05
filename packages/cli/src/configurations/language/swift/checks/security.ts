@@ -2,8 +2,8 @@ import type { Node } from 'web-tree-sitter';
 import type { Session } from '#cli/types/tools.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { visitParsedSources } from '#cli/parsers/code/grammars.ts';
-import { listSwiftCallArguments } from '#cli/parsers/code/swift.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
+import { listSwiftSources, listSwiftCallArguments } from '#cli/parsers/code/swift.ts';
 import { SWIFT_SECURITY_EXPLANATIONS } from '#cli/configurations/language/swift/explanations.ts';
 
 import {
@@ -61,7 +61,10 @@ function isSecretDefault(call: Node, defaults: Set<string>): boolean {
     );
 }
 
-function listSecretNodes(syntaxRoot: Node, source: string): Array<readonly [Node, { rule: string; message: string }]> {
+function listSecretNodes(
+    syntaxRoot: Node,
+    source: string,
+): Array<readonly [Node, Pick<CheckFinding, 'rule' | 'message'>]> {
     const defaults = new Set(source.matchAll(USER_DEFAULTS_DECLARATION).map((declaration) => declaration[1] ?? ''));
     return syntaxRoot.descendantsOfType('call_expression').flatMap((call) => {
         if (isSecretLog(call)) return [[call, SWIFT_SECRET_FINDINGS.log] as const];
@@ -73,7 +76,7 @@ function listSecretNodes(syntaxRoot: Node, source: string): Array<readonly [Node
     });
 }
 
-function listInterpolatedQueries(syntaxRoot: Node): Array<readonly [Node, { rule: string; message: string }]> {
+function listInterpolatedQueries(syntaxRoot: Node): Array<readonly [Node, Pick<CheckFinding, 'rule' | 'message'>]> {
     return syntaxRoot
         .descendantsOfType('call_expression')
         .flatMap((call) =>
@@ -89,7 +92,7 @@ function listInterpolatedQueries(syntaxRoot: Node): Array<readonly [Node, { rule
 }
 
 async function checkSwiftSecurity(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const files = planned.files.map((file) => ({ path: file.path, grammar: 'swift' as const }));
+    const files = listSwiftSources(planned.files);
     const findings: CheckFinding[] = [];
     await visitParsedSources({ cache: session.cache, resources: session.resources, files }, (source) => {
         const names = source.rootNode

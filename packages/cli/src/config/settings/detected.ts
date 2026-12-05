@@ -7,6 +7,7 @@ export const OPENNEXT_TYPE_DEFAULTS = {
 
 // configuration names
 export const ASTRO_CONFIGURATION = 'astro';
+export const BASH_CONFIGURATION = 'bash';
 export const CLOUDFLARE_CONFIGURATION = 'cloudflare';
 export const FASTAPI_CONFIGURATION = 'fastapi';
 export const FORMAT_CONFIGURATION = 'format';

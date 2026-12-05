@@ -1,6 +1,6 @@
 import type { FenceParser, GrammarFenceParser } from '#cli/types/configurations/language.ts';
 
-// checks
+// fences check
 export const ANGLE_PLACEHOLDER = /<[A-Za-z][\w-]*>/gu;
 export const CAMEL_CASE_BOUNDARY = /(?<first>[a-z])(?<next>[A-Z])/gu;
 export const ELLIPSIS_ARGUMENTS = '(...)';
