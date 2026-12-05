@@ -94,3 +94,11 @@ export function listConflictingConfigs(
     const located = { inventory, projectFolders: new Set(['.', ...listProjectFolders(inventory, selected)]) };
     return selected.flatMap((configuration) => listConfigurationConflicts(root, configuration, located));
 }
+
+/**
+Find the config of a tool in the root folder that the tool reads first. The conflicting configs follow the order of the
+`replace` list of the tool, which is the order in which the tool picks a file, and then its `replace_key` files.
+*/
+export function findRootConfig(configs: readonly ConflictingConfig[], tool: string): ConflictingConfig | undefined {
+    return configs.find((config) => config.tool === tool && !config.path.includes('/'));
+}

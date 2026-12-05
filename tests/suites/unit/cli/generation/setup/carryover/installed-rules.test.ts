@@ -1,6 +1,7 @@
 import { test, expect } from 'bun:test';
 import { planInit } from '#cli/generation/setup/planner.ts';
 import { GSPOT_SCAN, GSPOT_PATHS } from '#cli/config/manifests.ts';
+import { getConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { convertRule } from '#cli/generation/setup/carryover/rules.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -132,5 +133,22 @@ test('scan names each other config of a tool, which the tool does not read besid
         ['eslint.config.mjs', [expect.stringContaining('print')]],
         ['.eslintrc.yml', [expect.stringContaining('eslint reads eslint.config.mjs instead')]],
         ['.eslintrc.json', [expect.stringContaining('eslint reads eslint.config.mjs instead')]],
+    ]);
+});
+
+test('scan points Stylelint at the config that gspot writes for the scope of the sample', async () => {
+    // site.css gives the root a Stylelint config, and Tailwind gives the app scope a Stylelint config of its own.
+    await using sandbox = await createGitSandbox({
+        '.stylelintrc.json': '{"rules":{}}\n',
+        'app/main.css': 'a { color: red; }\n',
+        'app/package.json': '{"devDependencies":{"tailwindcss":"4.1.0"}}\n',
+        'site.css': 'a { color: red; }\n',
+    });
+    const planning = await planInit(sandbox.path, {}, GSPOT_SCAN);
+    expect(await readUserRules(planning)).toMatchObject([
+        {
+            sample: 'app/main.css',
+            definition: { gspotArguments: ['--config', getConfigPath(planning.session, 'stylelint', 'app')] },
+        },
     ]);
 });

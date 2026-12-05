@@ -217,7 +217,7 @@ export type PrintedRules = {
     hasSeverity: boolean;
 };
 
-export type ConflictSearch = { tools: Set<string>; managedKeys: ManagedKeys[]; prettierScripts: PrettierScripts };
+export type ConflictSearch = { tools: Set<string>; managedKeys: ManagedKeys[]; formatSources: FormatSources };
 
 export type ConflictingConfigs = {
     changed: InitFileRow[];

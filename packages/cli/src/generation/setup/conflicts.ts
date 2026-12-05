@@ -4,10 +4,10 @@ import { writePlans } from '#cli/repository/files/writes.ts';
 import { isSameContents } from '#cli/system/files/bounded.ts';
 import type { Files, FileContents } from '#cli/types/system.ts';
 import { DROPPED_LINE_SETTINGS } from '#cli/config/generation/setup.ts';
-import { parsePrettierFile } from '#cli/generation/setup/format/prettier.ts';
 import { readHead, listCommittedPaths } from '#cli/repository/revisions/files.ts';
+import { isUnreadablePrettierConfig } from '#cli/generation/setup/format/prettier.ts';
 import type { WritePlan, ManagedKeys, RepositorySetup, ConflictingConfig } from '#cli/types/repository.ts';
-import type { InitPlan, ConflictSearch, PrettierScripts, ConflictingConfigs } from '#cli/types/generation.ts';
+import type { InitPlan, FormatSources, ConflictSearch, ConflictingConfigs } from '#cli/types/generation.ts';
 
 function isEditedInPlace(config: ConflictingConfig, fileEdits: ManagedKeys[]): boolean {
     return fileEdits.some(
@@ -18,7 +18,7 @@ function isEditedInPlace(config: ConflictingConfig, fileEdits: ManagedKeys[]): b
 function addConflictingConfig(
     file: ConflictingConfig,
     conflicts: ConflictingConfigs,
-    prettierScripts: PrettierScripts,
+    formatSources: FormatSources,
 ): void {
     const { tool, path, shared, table, key } = file;
     if (shared) {
@@ -32,7 +32,7 @@ function addConflictingConfig(
     conflicts.deleted.push({
         path,
         tool,
-        unreadablePrettier: tool === 'prettier' && parsePrettierFile(path, text, prettierScripts) === undefined,
+        unreadablePrettier: tool === 'prettier' && isUnreadablePrettierConfig(path, text, formatSources),
         dropsLineEndings: DROPPED_LINE_SETTINGS.test(text),
     });
 }
@@ -40,7 +40,7 @@ function addConflictingConfig(
 export function readConflictingConfigs(
     root: string,
     repositorySetup: RepositorySetup,
-    { tools, managedKeys, prettierScripts }: ConflictSearch,
+    { tools, managedKeys, formatSources }: ConflictSearch,
 ): ConflictingConfigs {
     const conflicts: ConflictingConfigs = { reviewed: new Map(), deleted: [], kept: [], changed: [] };
     const owned = repositorySetup.conflictingConfigs.filter(({ tool }) => tools.has(tool));
@@ -58,7 +58,7 @@ export function readConflictingConfigs(
     }
     for (const file of owned) {
         if (file.shared && isEditedInPlace(file, managedKeys)) continue;
-        addConflictingConfig(file, conflicts, prettierScripts);
+        addConflictingConfig(file, conflicts, formatSources);
     }
     return conflicts;
 }

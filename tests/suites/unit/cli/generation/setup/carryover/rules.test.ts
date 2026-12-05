@@ -54,9 +54,10 @@ test('init asks for no reason for a markdownlint rule that markdownlint retired'
     expect(plan.carryover.find(({ path }) => path === '.markdownlint.json')).toMatchObject({ covered: 1, reasons: [] });
 });
 
-test('init compares the rules that the commitlint of the repository prints', async () => {
+test('init compares the printed commitlint rules for .commitlintrc.yaml, which commitlint reads before .commitlintrc.yml', async () => {
     await using sandbox = await createGitSandbox({
-        '.commitlintrc.json': '{}\n',
+        '.commitlintrc.yaml': '{}\n',
+        '.commitlintrc.yml': '{}\n',
         '.gitignore': 'node_modules\n',
         'README.md': '# Example\n',
     });
@@ -81,7 +82,7 @@ test('init compares the rules that the commitlint of the repository prints', asy
     expect(settings['tools']).toStrictEqual({
         commitlint: { rules: { 'subject-case': ['always', 'lower-case'] } },
     });
-    expect(plan.carryover.find(({ path }) => path === '.commitlintrc.json')).toMatchObject({
+    expect(plan.carryover.find(({ path }) => path === '.commitlintrc.yaml')).toMatchObject({
         covered: 1,
         carried: ['subject-case', 'ignore body-leading-blank', 'ignore header-max-length'],
         reasons: [],

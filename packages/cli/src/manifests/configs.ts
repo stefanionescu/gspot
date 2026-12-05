@@ -1,10 +1,25 @@
 import { posix } from 'node:path';
-import type { Config, ConfigTargets } from '#cli/types/manifests.ts';
+import type { Config, ConfigTargets, Configuration } from '#cli/types/manifests.ts';
 
 export function extractConfigName(file: string): string {
     const name = posix.basename(file);
     const dot = name.indexOf('.');
     return dot === -1 ? name : name.slice(0, dot);
+}
+
+/**
+List the configs that `{config_file:<name>}` names, each with the configuration that writes it, in the order of the
+configurations.
+*/
+export function listNamedConfigs(
+    configurations: readonly Configuration[],
+    name: string,
+): Array<{ config: Config; configuration: string }> {
+    return configurations.flatMap((configuration) =>
+        configuration.configs
+            .filter((config) => extractConfigName(config.file) === name)
+            .map((config) => ({ config, configuration: configuration.name })),
+    );
 }
 
 export function getConfigTarget(scopePath: string, config: Config, configs: ConfigTargets): string {

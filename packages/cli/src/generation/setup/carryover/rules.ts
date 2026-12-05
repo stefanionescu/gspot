@@ -11,11 +11,11 @@ import { parseYamlFile } from '#cli/parsers/formats/yaml.ts';
 import { toolsSchema } from '#cli/schemas/settings/tools.ts';
 import { buildConfigs } from '#cli/generation/configs/build.ts';
 import { printedRulesSchema } from '#cli/schemas/generation.ts';
-import type { ConflictingConfig } from '#cli/types/repository.ts';
+import { findRootConfig } from '#cli/repository/setup/conflicts.ts';
 import { MARKDOWNLINT_RULE_ID } from '#cli/config/settings/tables.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
+import { getConfigTarget, listNamedConfigs } from '#cli/manifests/configs.ts';
 import { listRepositoryExecutablePaths } from '#cli/tools/programs/locate.ts';
-import { getConfigTarget, extractConfigName } from '#cli/manifests/configs.ts';
 import { buildCarriedIgnore } from '#cli/generation/setup/carryover/ignore-files.ts';
 import { MARKDOWNLINT_PRETTIER_DISABLED } from '#cli/config/configurations/markdown.ts';
 
@@ -105,24 +105,17 @@ function buildToolCarryover(input: ToolCarryoverInput): CarryoverSection {
 }
 
 /**
-Find the config of a tool in the root folder that the tool reads first. The conflicting configs follow the order of the
-`replace` list of the tool, which is the order in which the tool picks a file, and then its `replace_key` files.
-*/
-export function findRootConfig(configs: readonly ConflictingConfig[], tool: string): ConflictingConfig | undefined {
-    return configs.find((config) => config.tool === tool && !config.path.includes('/'));
-}
-
-/**
 Find where gspot writes the config that `{config_file:<name>}` names, for the files of a scope.
 
 @throws Error when no selected configuration writes the config, because the caller reads it only for a selected tool.
 */
 export function findConfigTarget(session: Session, scopePath: string, name: string): string {
-    const config = session.scopes
-        .flatMap(({ configurations }) => configurations.flatMap(({ configs }) => configs))
-        .find((each) => extractConfigName(each.file) === name);
-    if (config === undefined) throw new Error(`No selected configuration writes the ${name} config.`);
-    return getConfigTarget(scopePath, config, buildConfigs(session));
+    const [named] = listNamedConfigs(
+        session.scopes.flatMap(({ configurations }) => configurations),
+        name,
+    );
+    if (named === undefined) throw new Error(`No selected configuration writes the ${name} config.`);
+    return getConfigTarget(scopePath, named.config, buildConfigs(session));
 }
 
 export function convertRule(value: unknown, { hasSeverity }: { hasSeverity: boolean }): RuleState {

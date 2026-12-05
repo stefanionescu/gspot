@@ -117,7 +117,7 @@ export async function planInit(root: string, options: InitOptions, rerun: string
     const conflicts = readConflictingConfigs(root, repositorySetup, {
         tools,
         managedKeys: generated.managedKeys,
-        prettierScripts,
+        formatSources,
     });
     const lintSearch = { root, files: repository.files, ...listReplacedTools(session.toolConfigurations) };
     const planning: InitScan = {

@@ -1,23 +1,13 @@
 import { GspotError } from '#cli/system/errors.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
-import type { Config } from '#cli/types/manifests.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { listGeneratedPaths } from '#cli/repository/files/classify.ts';
 import type { CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 import { formatUnselectedConfiguration } from '#cli/manifests/select.ts';
-import { getConfigTarget, extractConfigName } from '#cli/manifests/configs.ts';
+import { getConfigTarget, listNamedConfigs } from '#cli/manifests/configs.ts';
 import { CONFIG_PLACEHOLDER, POINTER_PLACEHOLDER } from '#cli/config/engine.ts';
-
-function listConfigs(planned: PlannedCheck): Array<{ config: Config; configuration: string }> {
-    const own = planned.scope.configurations.filter((configuration) =>
-        configuration.checks.some((check) => check.id === planned.check.id),
-    );
-    return [...own, ...readConfigurations().values()].flatMap(({ name, configs }) =>
-        configs.map((config) => ({ config, configuration: name })),
-    );
-}
 
 export function selectPointerPath(session: CheckSession, scopePath: string, name: string): string {
     const path = joinScope(scopePath, name);
@@ -26,7 +16,10 @@ export function selectPointerPath(session: CheckSession, scopePath: string, name
 }
 
 export function getConfigPath(session: CheckSession, planned: PlannedCheck, name: string): string {
-    const matches = listConfigs(planned).filter(({ config }) => extractConfigName(config.file) === name);
+    const own = planned.scope.configurations.filter((configuration) =>
+        configuration.checks.some((check) => check.id === planned.check.id),
+    );
+    const matches = listNamedConfigs([...own, ...readConfigurations().values()], name);
     const [first] = matches;
     if (first === undefined)
         throw new GspotError(

@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { muteOutput } from '#cli/system/terminal.ts';
 import { findText } from '#cli/system/files/reads.ts';
 import { getShippedTool } from '#cli/manifests/read.ts';
+import { extractParentFolder } from '#cli/system/paths.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { parseYamlFile } from '#cli/parsers/formats/yaml.ts';
@@ -186,6 +187,19 @@ export function parsePrettierFile(path: string, text: string, scripts: PrettierS
     return tryParseFile(() =>
         parseFileFields(path, format === undefined ? {} : parsers[format](path, text), prettierSettingsSchema),
     );
+}
+
+/**
+Tell whether init cannot read a Prettier config that it replaces. `readFormatSources` parses the configs in the folder
+of each scope and keeps each one that parses, so a config there that the sources lack does not parse. It skips the
+ignore file, which holds no settings. A config in another folder is parsed here, and init loads no script config there.
+*/
+export function isUnreadablePrettierConfig(path: string, text: string, formatSources: FormatSources): boolean {
+    if (IGNORE_FILE_NAME.test(path)) return false;
+    const sources = formatSources.prettier.get(extractParentFolder(path));
+    return sources === undefined
+        ? parsePrettierFile(path, text, new Map<string, PrettierOptions>()) === undefined
+        : sources.every((source) => source.path !== path);
 }
 
 export function readScopeFormat(
