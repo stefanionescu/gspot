@@ -13,7 +13,7 @@ message = "Pass a selector, such as useCartStore((state) => state.items), so the
 selector = "CallExpression[callee.name=/^use[A-Z]\\w*Store$/][arguments.length=0], Program:has(ImportDeclaration[source.value='zustand'] > ImportSpecifier[imported.name='useStore']) CallExpression[callee.name='useStore'][arguments.length=1]"
 
 [[eslint.selectors]]
+files = ["{setting:zustand.store_files}"]
 level = "all"
 message = "Create the store inside a factory that a provider owns, not at module level."
-paths_setting = "zustand.store_files"
 selector = ":matches(Program > VariableDeclaration, Program > ExportNamedDeclaration > VariableDeclaration) > VariableDeclarator > CallExpression[callee.name=/^(create|createStore)$/]"

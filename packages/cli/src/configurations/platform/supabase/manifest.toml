@@ -47,8 +47,8 @@ message = "An interpolated value enters raw PostgREST filter syntax. Escape it f
 selector = 'CallExpression[callee.property.name="textSearch"]:not(:has(ObjectExpression > Property[key.name="type"][value.value=/^(?:plain|phrase|websearch)$/])) > TemplateLiteral.arguments:nth-child(2)[expressions.length>0]'
 
 [[eslint.selectors]]
+files = ["{setting:supabase.functions_folder}/**"]
 message = "Browsers refuse a wildcard origin on a request with credentials. List the allowed origins."
-paths_setting = "supabase.functions_folder"
 selector = 'ObjectExpression:has(> Property[key.value="Access-Control-Allow-Origin"][value.value="*"]):has(> Property[key.value="Access-Control-Allow-Credentials"][value.value="true"])'
 
 [[check]]

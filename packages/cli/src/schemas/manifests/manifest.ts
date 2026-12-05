@@ -45,7 +45,6 @@ const selectorSchema = z.strictObject({
     selector: z.string().min(1),
     message: z.string().min(1),
     files: z.string().min(1).array().min(1).optional(),
-    paths_setting: z.string().min(1).optional(),
     dependencies: stringsSchema,
 });
 

@@ -1,9 +1,9 @@
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { readText } from '#cli/system/files/reads.ts';
-import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { listMatchingLines } from '#cli/system/text/positions.ts';
+import { escapeGlob, buildPathMatcher } from '#cli/system/patterns.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 
 import {
@@ -15,7 +15,7 @@ import {
 function checkServiceRoleKey(session: Session, planned: PlannedCheck): CheckFinding[] {
     const folder = getTable(planned.scope.settings, 'supabase').functions_folder;
     const tests = planned.scope.settings.test_files;
-    const isAllowed = buildPathMatcher([`${folder}/**`, ...tests]);
+    const isAllowed = buildPathMatcher([`${escapeGlob(folder)}/**`, ...tests]);
     const files = planned.files.filter((file) => !isAllowed(file.path));
     return files.flatMap((file) =>
         listMatchingLines(readText(session.cache, file.path), (text) =>

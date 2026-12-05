@@ -14,16 +14,19 @@ function buildCoverageMatcher(
     const isTestFile = buildPathMatcher(table.test_files ? settings.test_files : []);
     const defaults: Array<Configuration['files']> = [];
     const settingPatterns = table.paths.flatMap((path) => {
-        const name = path.matchAll(SETTING_PLACEHOLDER).toArray()[0]?.groups?.['name'];
-        if (name === undefined) return [];
-        const value = settings.valuesByKey[name];
-        if (typeof value === 'string') return [path.replace(SETTING_PLACEHOLDER, () => escapeGlob(value))];
+        const names = path
+            .matchAll(SETTING_PLACEHOLDER)
+            .map((placeholder) => placeholder.groups?.['name'] ?? '')
+            .toArray();
+        const unset = new Set(
+            names.filter((name) => settings.valuesByKey[name] === undefined).map((name) => name.split('.', 1)[0]),
+        );
         defaults.push(
             ...configurations
-                .filter((configuration) => configuration.name === name.split('.', 1)[0])
+                .filter((configuration) => unset.has(configuration.name))
                 .map((configuration) => configuration.files),
         );
-        return [];
+        return names.length === 0 ? [] : fillSettingGlobs(path, settings.valuesByKey);
     });
     const isSettingPath = buildPathMatcher(settingPatterns);
     const owners = addPluginExtensions(
@@ -42,6 +45,21 @@ function buildCoverageMatcher(
         const scopeFile = { ...file, path: scopePath === '' ? file.path : file.path.slice(scopePath.length + 1) };
         return isTestFile(file.path) || isSettingPath(file.path) || matches.some((match) => match(scopeFile));
     };
+}
+
+/**
+Fill each {setting:<name>} placeholder of a glob from the setting of that name, escaped as a glob. A placeholder that is
+the whole glob takes the globs of a list setting. A glob that names a setting without a value fills nothing.
+*/
+export function fillSettingGlobs(glob: string, valuesByKey: Readonly<Record<string, unknown>>): string[] {
+    const placeholders = glob.matchAll(SETTING_PLACEHOLDER).toArray();
+    const values = placeholders.map((placeholder) => valuesByKey[placeholder.groups?.['name'] ?? '']);
+    const list = placeholders[0]?.[0] === glob ? values[0] : undefined;
+    if (Array.isArray(list)) return list.filter((value): value is string => typeof value === 'string');
+    if (values.some((value) => typeof value !== 'string')) return [];
+    return [
+        glob.replaceAll(SETTING_PLACEHOLDER, (_placeholder, name: string) => escapeGlob(valuesByKey[name] as string)),
+    ];
 }
 
 export function addPluginExtensions(

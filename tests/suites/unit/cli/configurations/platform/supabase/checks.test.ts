@@ -105,6 +105,16 @@ test('service role keys are refused in component and module clients and allowed 
     expect(findings.map(({ file }) => file)).toStrictEqual(['client.mts', 'client.vue']);
 });
 
+test('service role keys are allowed in a functions folder whose name holds glob characters', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['supabase'], { tables: '[supabase]\nfunctions_folder = "fn[1]"\n' }),
+        'fn[1]/allowed.ts': 'export const key = process.env.SUPABASE_SERVICE_ROLE_KEY;\n',
+        'fn1/client.ts': 'export const key = process.env.SUPABASE_SERVICE_ROLE_KEY;\n',
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'supabase/service-role-key');
+    expect(findings.map(({ file }) => file)).toStrictEqual(['fn1/client.ts']);
+});
+
 test('a secret Supabase key is refused in client files', async () => {
     const settings = buildSandboxSettings(['supabase'], {
         tables: 'test_files = ["qa/**"]\n[supabase]\nfunctions_folder = "server"\n[[scope]]\npath = "apps/web"\nconfigurations = ["supabase"]\n[scope.supabase]\nfunctions_folder = "server"\n',

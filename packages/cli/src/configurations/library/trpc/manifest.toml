@@ -9,6 +9,6 @@ title = "tRPC"
 dependencies = ["@trpc/server", "@trpc/client"]
 
 [[eslint.selectors]]
+files = ["{setting:trpc.router_files}"]
 message = "Give the procedure an input schema before its resolver, even when the input is nothing."
-paths_setting = "trpc.router_files"
 selector = "CallExpression[callee.property.name=/^(query|mutation|subscription)$/]:matches([callee.object.name=/Procedure$/], [callee.object.property.name='procedure'], [callee.object.callee.property.name=/^(use|meta|output|concat)$/]):not(:has(CallExpression[callee.property.name='input']))"

@@ -4,13 +4,14 @@ import { hasErrorCode } from '#cli/system/errors.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
 import { readBytes } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { RuleExplanations } from '#cli/types/tools.ts';
 import { createCheckCopy } from '#cli/engine/copies/files.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { listMatchingPaths } from '#cli/system/files/folders.ts';
 import type { Substitutions } from '#cli/types/engine/tool-runs.ts';
+import { fillSettingGlobs } from '#cli/repository/files/selection.ts';
+import { escapeGlob, buildPathMatcher } from '#cli/system/patterns.ts';
 import type { CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { buildCommandSubstitutions } from '#cli/engine/run/tool-runs/check.ts';
 import type { GeneratorRun, GeneratorOutput } from '#cli/types/configurations/shared.ts';
@@ -97,12 +98,16 @@ function listGeneratorOutputs(
     const named: string[] = [];
     const generatorOutputs = (planned.check.generator_outputs ?? []).flatMap((output): GeneratorOutput[] => {
         const { kind, path: pattern } = output;
-        const isNamed = kind === 'pattern' && pattern.includes('{setting:');
-        const replaced = replacePlaceholders(session, planned, pattern, substitutions);
-        const path = isNamed ? stripScopePrefix(replaced, planned.scope.path) : replaced;
-        if (path === '') return [];
-        if (isNamed) named.push(path);
-        return [{ kind, path }];
+        if (kind !== 'pattern') {
+            const path = replacePlaceholders(session, planned, pattern, substitutions);
+            return path === '' ? [] : [{ kind, path }];
+        }
+        const isNamed = pattern.includes('{setting:');
+        const paths = fillSettingGlobs(pattern, planned.scope.settings.valuesByKey).map((glob) =>
+            isNamed ? stripScopePrefix(glob, escapeGlob(planned.scope.path)) : glob,
+        );
+        if (isNamed) named.push(...paths);
+        return paths.map((path) => ({ kind, path }));
     });
     return { listed: generatorOutputs, named };
 }

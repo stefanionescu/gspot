@@ -1,6 +1,6 @@
 import type { Session } from '#cli/types/tools.ts';
-import { escapeGlob } from '#cli/system/patterns.ts';
 import type { Level, Scope } from '#cli/types/settings.ts';
+import { fillSettingGlobs } from '#cli/repository/files/selection.ts';
 import { listProjectDependencyNames } from '#cli/repository/projects/dependencies.ts';
 import type { SelectorBlock, SelectorPaths } from '#cli/types/configurations/javascript.ts';
 import { listNestedScopeGlobs } from '#cli/configurations/language/javascript/eslint/scopes.ts';
@@ -43,16 +43,13 @@ export function buildSelectorBlocks(
             );
         const applied = new Map(declarations.map((declaration) => [declaration.selector, declaration]))
             .values()
-            .map((declaration): SelectorPaths => {
-                const { selector, message, files, paths_setting: setting } = declaration;
-                if (setting === undefined) return { selector, message, ...(files !== undefined && { files }) };
-                const value = scope.settings.valuesByKey[setting] as string | string[] | undefined;
-                return {
-                    selector,
-                    message,
-                    files: typeof value === 'string' ? [`${escapeGlob(value)}/**`] : (value ?? []),
-                };
-            })
+            .map(({ selector, message, files }): SelectorPaths => ({
+                selector,
+                message,
+                ...(files !== undefined && {
+                    files: files.flatMap((glob) => fillSettingGlobs(glob, scope.settings.valuesByKey)),
+                }),
+            }))
             .filter(({ files }) => files === undefined || files.length > 0)
             .toArray();
         return {
