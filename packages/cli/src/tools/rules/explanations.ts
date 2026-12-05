@@ -14,6 +14,7 @@ import { rootSettingSchemas } from '#cli/schemas/settings/file.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { findRulePage, isUnlistedRule } from '#cli/tools/rules/pages.ts';
+import { formatExit, formatOutputTail } from '#cli/system/processes/run.ts';
 import { readPackageRule, readMarkdownlintRule } from '#cli/tools/rules/packages.ts';
 import { ruffRuleSchema, valeRuleSchema, ruffRuleListSchema } from '#cli/schemas/tools.ts';
 import { listExecutablePaths, listRepositoryExecutablePaths } from '#cli/tools/programs/locate.ts';
@@ -123,9 +124,16 @@ async function readRuffRule(
 /**
 Read the codes of every rule that the installed Ruff knows. A rule prefix selects Ruff rules only when one of these codes
 starts with it.
+
+@throws GspotError when Ruff is not installed, or when `ruff rule --all` does not exit 0.
 */
 export async function readRuffRuleCodes(root: string, timeoutSeconds: number): Promise<string[]> {
     const result = await runRuffRule(root, '--all', timeoutSeconds);
+    if (result.end !== 'exited' || result.code !== 0) {
+        const failure = `ruff rule --all failed (${formatExit(result)})`;
+        const detail = formatOutputTail({ stdout: '', stderr: result.stderr }, '');
+        throw new GspotError('tool', detail === '' ? `${failure}.` : `${failure}: ${detail}`);
+    }
     return parseToolOutput('Ruff', result.stdout, ruffRuleListSchema).map(({ code }) => code);
 }
 

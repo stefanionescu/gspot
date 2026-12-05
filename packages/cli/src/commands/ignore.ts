@@ -39,7 +39,7 @@ async function assertDocumentedRule(session: Session, { check, rule }: { check: 
     if (findToolName(check) === 'ruff' && RUFF_RULE_PREFIX.test(rule)) {
         const codes = await readRuffRuleCodes(session.root, session.settings.tool_timeout_seconds);
         if (codes.some((each) => each.startsWith(rule))) return;
-        throw buildUnknownRuleError(rule, check.id);
+        throw buildUnknownRuleError(rule, check.id, `Leave out --rule to ignore every rule of ${check.id}.`);
     }
     // A value that names no rule of a check with fingerprints is the fingerprint of one finding.
     if (hasFingerprints(check, code)) return;

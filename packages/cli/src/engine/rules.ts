@@ -73,8 +73,12 @@ export function hasRuleExplanations(check: Check, code: CheckCode | undefined, r
     return tool !== undefined && canReadRuleExplanations(tool, rule);
 }
 
-export function buildUnknownRuleError(rule: string, checkId: string): GspotError {
-    return new GspotError('arguments', `gspot does not know rule ${rule} of ${checkId}.`);
+/**
+Build the refusal of a rule that gspot does not know. The advice, when the caller gives one, follows the refusal.
+*/
+export function buildUnknownRuleError(rule: string, checkId: string, advice?: string): GspotError {
+    const refusal = `gspot does not know rule ${rule} of ${checkId}.`;
+    return new GspotError('arguments', advice === undefined ? refusal : `${refusal} ${advice}`);
 }
 
 export function formatExplainCommand(
