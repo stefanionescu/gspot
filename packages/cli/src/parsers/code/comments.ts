@@ -131,12 +131,15 @@ function dropOverlappingComments(comments: SourceComment[]): SourceComment[] {
 }
 
 /**
-Read the block comments of a style, and each // comment that starts a line. Where two of them overlap, parseComments
-keeps the one that starts first.
+Read the block comments of a style, and each // comment that starts a line. A // comment ends at its line end, so a /*
+inside it opens no block comment: the grammar reads the style with every /* of these lines blanked. The rest of each
+line stays, as a block comment that holds the line can end in it. Where a block comment holds a // comment,
+parseComments keeps the block comment, which starts first.
 */
 async function parseStyleComments({ grammar, source }: ComponentBlock, cache?: ParseCache): Promise<SourceComment[]> {
-    const blocks = await parseGrammarComments(grammar, source, { cache });
     const lines = listMatchedComments(source, source, STYLE_LINE_COMMENT).filter(({ standalone }) => standalone);
+    const masked = replaceRanges(source, source.replaceAll('/*', '  '), lines);
+    const blocks = await parseGrammarComments(grammar, source, { source: masked, cache });
     return [...blocks, ...lines];
 }
 

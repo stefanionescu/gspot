@@ -57,6 +57,17 @@ const title = 'Note';
 `,
         line: 6,
     },
+    {
+        path: 'Opener.vue',
+        source: `<style lang="scss">
+$accent: #ggg;
+// see /* here
+/* stylelint-disable-next-line color-no-invalid-hex */
+.note { border-color: #hhh; }
+</style>
+`,
+        line: 4,
+    },
 ] as const;
 export const CONDITIONAL_SUPPRESSION = {
     path: 'emails/reminder.html',

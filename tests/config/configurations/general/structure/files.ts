@@ -126,12 +126,13 @@ const title = 'Page';
 
 <style lang="scss">
 $x: 1;
-// After a variable.
+// After a variable. See /* here.
 @use "sass:math";
 // After a use rule.
 @mixin bold { font-weight: bold; }
 // After a mixin.
-/* A block comment. */
+/* A block comment
+   on two lines. */
 .icon { background: url(//cdn.example.com/icon.png); }
 .note::before { content: "// x"; }
 </style>
