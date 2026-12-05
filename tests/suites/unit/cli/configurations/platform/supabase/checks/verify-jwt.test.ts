@@ -16,11 +16,8 @@ test('supabase/verify-jwt reports verify_jwt = false without a comment on its li
 
 test.each([...UNEXPLAINED_VERIFY_JWT_FORMS])(
     'supabase/verify-jwt reports verify_jwt = false with $name',
-    async ({ config, line }) => {
-        await using sandbox = await createGitSandbox({
-            'gspot.toml': buildSandboxSettings(['supabase']),
-            'supabase/config.toml': config,
-        });
+    async ({ files, line }) => {
+        await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['supabase']), ...files });
         expect(await runSandboxCheck(sandbox.path, 'supabase/verify-jwt')).toMatchObject([
             { rule: 'verify-jwt', line },
         ]);
