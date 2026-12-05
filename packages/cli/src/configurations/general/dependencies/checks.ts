@@ -4,7 +4,6 @@ import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
-import { MISE_FILES } from '#cli/config/repository/files.ts';
 import { miseToolsSchema } from '#cli/schemas/repository.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { findText, readText } from '#cli/system/files/reads.ts';
@@ -13,8 +12,10 @@ import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { importerSectionsSchema } from '#cli/schemas/parsers.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { getMiseToolVersion } from '#cli/repository/projects/pin.ts';
+import { escapeGlob, buildPathMatcher } from '#cli/system/patterns.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { isWorkspaceMember } from '#cli/repository/projects/workspaces.ts';
+import { MISE_FILES, MISE_CONFIG_GLOB } from '#cli/config/repository/files.ts';
 import { findWrittenPackageManager } from '#cli/repository/projects/package-manager.ts';
 import { readPackageJson, listAllDependencies, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 
@@ -102,14 +103,24 @@ function listForeignLockfiles(files: PlannedCheck['files']): CheckFinding[] {
         .toArray();
 }
 
+/**
+Find the pin of a tool in the mise files of the scope folder and of the folders above it, nearest folder first. A conf.d
+file has no fixed name, so the conf.d files of the scope folder come from planned.files.
+*/
 function findMiseFilePin(
     session: Session,
-    folder: string,
+    planned: PlannedCheck,
     tool: string,
 ): { pin: { path: string; version: string } | undefined; findings: CheckFinding[] } {
     const findings: CheckFinding[] = [];
     let pin: { path: string; version: string } | undefined;
-    const paths = listEnclosingFolders(folder).flatMap((base) => MISE_FILES.map((file) => posix.join(base, file)));
+    const folder = planned.scope.path;
+    const isConfigFile = buildPathMatcher([posix.join(escapeGlob(folder), MISE_CONFIG_GLOB)]);
+    const configFiles = planned.files.map(({ path }) => path).filter((path) => isConfigFile(path));
+    const paths = listEnclosingFolders(folder).flatMap((base) => [
+        ...MISE_FILES.map((file) => posix.join(base, file)),
+        ...(base === folder ? configFiles : []),
+    ]);
     for (const path of paths) {
         const text = findText(session.cache, path);
         if (text === undefined) continue;
@@ -147,7 +158,8 @@ function compareSpecifiers(
     return [...changed, ...removed];
 }
 
-function listMissingPins(session: Session, folder: string): CheckFinding[] {
+function listMissingPins(session: Session, planned: PlannedCheck): CheckFinding[] {
+    const folder = planned.scope.path;
     const packageJsonPath = posix.join(folder, PACKAGE_JSON);
     return LOCKFILES.filter(
         ({ file, packageManager }) =>
@@ -155,7 +167,7 @@ function listMissingPins(session: Session, folder: string): CheckFinding[] {
             findText(session.cache, posix.join(folder, file)) !== undefined &&
             findText(session.cache, packageJsonPath) !== undefined,
     ).map(({ packageManager }) => {
-        const { pin } = findMiseFilePin(session, folder, packageManager);
+        const { pin } = findMiseFilePin(session, planned, packageManager);
         const version = semver.valid(pin?.version) ?? '<version>';
         return {
             file: packageJsonPath,
@@ -193,12 +205,11 @@ function readComparedPin(session: Session, packageJsonPath: string): { name: str
 }
 
 function checkPackageManagerPin(session: Session, planned: PlannedCheck): CheckFinding[] {
-    const folder = planned.scope.path;
-    const packageJsonPath = posix.join(folder, PACKAGE_JSON);
+    const packageJsonPath = posix.join(planned.scope.path, PACKAGE_JSON);
     const writtenPin = readComparedPin(session, packageJsonPath);
-    if (writtenPin === undefined) return listMissingPins(session, folder);
+    if (writtenPin === undefined) return listMissingPins(session, planned);
     const { name, version } = writtenPin;
-    const { pin, findings } = findMiseFilePin(session, folder, name);
+    const { pin, findings } = findMiseFilePin(session, planned, name);
     if (pin === undefined || pin.version === version) return findings;
     return [
         ...findings,

@@ -21,7 +21,6 @@ export const DOCS_RULES = {
     missingPath: 'missing-path',
 } as const;
 export const FILE_EXTENSION = /\.[a-z0-9]+$/iu;
-export const MISE_CONFIG_GLOB = '.mise/conf.d/*.toml';
 export const MISE_RUN = 'mise run ';
 export const PATH_CHARACTERS = /^[\w./-]+$/u;
 export const PATH_TOKEN_SKIPS = [/^\.\.?\/?$/u, /^\d+\/\d+$/u, /^\//u] as const;

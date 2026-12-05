@@ -4,8 +4,8 @@ import { remember } from '#cli/system/cache.ts';
 import type { RunCache, PathBytes } from '#cli/types/system.ts';
 import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
 import { isInside, splitSystemPath } from '#cli/system/paths.ts';
-import { FILE_ENCODING_MESSAGE, MISSING_TRACKED_FILE_MESSAGE } from '#cli/config/system.ts';
 import { openSync, readSync, closeSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
+import { MISSING_PATH_CODES, FILE_ENCODING_MESSAGE, MISSING_TRACKED_FILE_MESSAGE } from '#cli/config/system.ts';
 
 const UTF8_FILES = Symbol('utf8 files');
 
@@ -38,7 +38,7 @@ function findBytes(source: string | RunCache, path: string, label: string): Buff
     try {
         return readBytes(source, path);
     } catch (error) {
-        if (hasErrorCode(error, 'ENOENT')) return undefined;
+        if ([...MISSING_PATH_CODES].some((code) => hasErrorCode(error, code))) return undefined;
         if (hasErrorCode(error, 'EACCES') || hasErrorCode(error, 'EPERM') || hasErrorCode(error, 'EISDIR'))
             throw new GspotError('filesystem', `${label} could not be read. Check the file and its permissions.`, {
                 cause: error,

@@ -85,7 +85,7 @@ why = "A frozen install in CI stops when package.json and the lockfile disagree,
 
 [[check]]
 example = "A `packageManager` of `bun@1.4.2` while `mise.toml` pins `bun = \"1.4.3\"` reports `package-manager-pin`. Write one version in both."
-files = { filenames = ["package.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", ".mise.local.toml", "mise.local.toml", ".mise.toml", "mise.toml", "**/mise/config.toml", "**/.mise/config.toml", "**/.config/mise.toml", "**/.config/mise/config.toml"], kinds = ["source", "generated"] }
+files = { filenames = ["package.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", ".mise.local.toml", "mise.local.toml", ".mise.toml", "mise.toml", "**/mise/config.toml", "**/.mise/config.toml", "**/.config/mise.toml", "**/.config/mise/config.toml", "**/.mise/conf.d/*.toml"], kinds = ["source", "generated"] }
 help = "Write the same version of the package manager in package.json and in mise.toml, and name the package manager of a pnpm, Yarn, or Bun project in packageManager or devEngines.packageManager."
 name = "package-manager-pin"
 rules = ["DEPENDENCIES.md"]

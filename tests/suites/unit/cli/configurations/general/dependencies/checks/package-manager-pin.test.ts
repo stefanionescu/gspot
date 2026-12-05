@@ -55,6 +55,18 @@ test('package-manager-pin uses the highest-precedence mise file in a folder', as
     expect(await runSandboxCheck(sandbox.path, 'dependencies/package-manager-pin')).toStrictEqual([]);
 });
 
+test('package-manager-pin reads the pin of a mise conf.d file', async () => {
+    await using sandbox = await createGitSandbox({
+        'package.json': JSON.stringify({ name: 'shop', private: true, packageManager: 'bun@0.0.0-test.1' }),
+        '.mise/conf.d/tools.toml': BUN_PIN_SETTINGS,
+        'gspot.toml': buildSandboxSettings(['javascript']),
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'dependencies/package-manager-pin');
+    expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([
+        { file: 'package.json', rule: 'package-manager-pin' },
+    ]);
+});
+
 test('package-manager-pin reports malformed mise syntax and still reads other mise files', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript']),

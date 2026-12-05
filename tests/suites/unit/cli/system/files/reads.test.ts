@@ -31,6 +31,7 @@ test('reads tell a missing optional file, required bytes, and invalid UTF-8 apar
     expect(() => readText(createRunCache(sandbox.path), 'source.txt')).toThrow(failure);
     await writeFile(target, 'valid café\n');
     expect(readText(sandbox.path, 'source.txt')).toBe('valid café\n');
+    expect(findText(sandbox.path, 'source.txt/inner.txt')).toBeUndefined();
     expect(readBytes(createRunCache(sandbox.path), 'source.txt', { limit: 5 })).toStrictEqual(Buffer.from('valid'));
     await rm(target);
     await mkdir(target);

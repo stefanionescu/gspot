@@ -7,6 +7,7 @@ import { readGitPaths } from '#cli/repository/git/run.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import { openJsonFile } from '#cli/parsers/formats/json.ts';
+import { MISE_FILES } from '#cli/config/repository/files.ts';
 import { miseToolsSchema } from '#cli/schemas/repository.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { openTomlFile } from '#cli/parsers/formats/toml/edit.ts';
@@ -18,8 +19,15 @@ import { GIT_COMMITTED_PATHS_ARGUMENTS } from '#cli/config/repository/revisions.
 import { GSPOT_MISE_TOOL, GSPOT_MISE_OPTIONS, SETUP_NODE_VERSION } from '#cli/config/repository/projects.ts';
 import { readCliSpecifier, selectStartRunner, buildInstallCommand } from '#cli/repository/projects/runner.ts';
 
+/**
+Read the tools of the first mise file that the root holds, in the order of MISE_FILES.
+*/
 export function readMiseTools(root: string): Record<string, unknown> {
-    return parseTomlFile(MISE_CONFIG_FILE, findText(root, MISE_CONFIG_FILE) ?? '', miseToolsSchema).tools;
+    for (const file of MISE_FILES) {
+        const text = findText(root, file);
+        if (text !== undefined) return parseTomlFile(file, text, miseToolsSchema).tools;
+    }
+    return {};
 }
 
 /**

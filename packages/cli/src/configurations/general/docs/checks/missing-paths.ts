@@ -24,10 +24,10 @@ import { buildGitignoreMatcher } from '#cli/repository/files/gitignore.ts';
 import { getScalarSetting } from '#cli/engine/run/tool-runs/placeholders.ts';
 import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
 import type { PathIndex, TaskNames } from '#cli/types/configurations/general.ts';
-import { MISE_FILES, SETTING_PLACEHOLDER } from '#cli/config/repository/files.ts';
 import { includeParentFolders, listEnclosingFolders } from '#cli/system/paths.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { MISSING_PATH_EXPLANATIONS } from '#cli/configurations/general/docs/explanations.ts';
+import { MISE_FILES, MISE_CONFIG_GLOB, SETTING_PLACEHOLDER } from '#cli/config/repository/files.ts';
 
 import {
     BUN_RUN,
@@ -40,7 +40,6 @@ import {
     FILE_EXTENSION,
     PATH_CHARACTERS,
     TITLE_ATTRIBUTE,
-    MISE_CONFIG_GLOB,
     PATH_TOKEN_SKIPS,
     REMOTE_ARGUMENTS,
     TOKEN_SEPARATORS,

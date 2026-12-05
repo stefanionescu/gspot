@@ -264,6 +264,7 @@ export const GIT_MODES = [
 ] as const;
 
 // mise config files
+export const MISE_CONFIG_GLOB = '.mise/conf.d/*.toml';
 export const MISE_FILES = [
     '.mise.local.toml',
     'mise.local.toml',
