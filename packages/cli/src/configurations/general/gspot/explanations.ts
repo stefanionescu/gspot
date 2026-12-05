@@ -111,7 +111,7 @@ export const UNMATCHED_PATH_EXPLANATIONS = {
     [GSPOT_RULES.unselectedCheck]: {
         description: 'Each `[[ignore]]` record names a check whose configuration a scope selects, or no check.',
         why: 'An ignore of a check that never runs hides nothing and misleads the next reader.',
-        fix: 'Remove the record with `gspot unignore <check>`, or select the configuration of the check with `gspot add`.',
+        fix: "Remove the record with `gspot unignore '<check>'`, or select the configuration of the check with `gspot add`.",
         example: 'An ignore of `python/ruff` while no scope selects `python` reports `unselected-check`.',
     },
 } as const satisfies RuleExplanations;

@@ -5,6 +5,7 @@ import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { readSettingsText } from '#cli/settings/toml/file.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
+import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { listSettingsTables } from '#cli/settings/values/written.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
@@ -112,7 +113,7 @@ function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFin
         message: formatUnselectedConfiguration(
             `${check} under [[ignore]]`,
             configuration,
-            `Run gspot unignore ${check}, or gspot add ${configuration}.`,
+            `Run ${formatIgnoreCommand('unignore', { check })}, or gspot add ${configuration}.`,
         ),
     }));
     return [

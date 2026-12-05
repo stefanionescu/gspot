@@ -9,7 +9,7 @@ export const REPAIRED_FILES_MESSAGE = 'gspot.toml already says this.';
 export const UNCHANGED_SETTINGS_MESSAGE = 'No change: gspot.toml already says this.';
 
 // ignore
-export const IGNORE_CHECK_MESSAGE = 'Run gspot ignore <check> --reason "<why>".';
+export const IGNORE_CHECK_MESSAGE = 'Run gspot ignore \'<check>\' --reason "<why>".';
 
 // set values
 export const ENTRY_REASON_MESSAGE =

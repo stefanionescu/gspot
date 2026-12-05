@@ -89,7 +89,7 @@ export const commitlintSchema = z
         rules: commitlintRulesSchema.default({}).meta({
             configurations: ['commits'],
             description:
-                'Options for active commitlint rules, by rule name: an always/never condition and an optional value, without a severity; the level decides which rules run. Ignore a finding with `gspot ignore commits/commitlint --rule <rule> --reason "<why>"`.',
+                'Options for active commitlint rules, by rule name: an always/never condition and an optional value, without a severity; the level decides which rules run. Ignore a finding with `gspot ignore commits/commitlint --rule \'<rule>\' --reason "<why>"`.',
         }),
     })
     .optional();

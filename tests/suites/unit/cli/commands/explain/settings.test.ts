@@ -198,7 +198,7 @@ test('explain reads a shipped default before init and prints plain command examp
     expect(text.stdout).toContain('No gspot.toml here: these are the shipped values\n');
     const rules = await runGspot(sandbox.path, ['explain', 'tools.eslint.rules']);
     expect(rules.code, rules.stdout + rules.stderr).toBe(0);
-    expect(rules.stdout).toContain('gspot ignore javascript/eslint --rule <rule> --reason "<why>"');
+    expect(rules.stdout).toContain('gspot ignore javascript/eslint --rule \'<rule>\' --reason "<why>"');
     expect(rules.stdout).not.toContain('`');
 });
 

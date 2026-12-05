@@ -133,7 +133,7 @@ export const COMMAND_HELP = {
         summary: 'Write one setting to gspot.toml, and rewrite the files that read it',
         group: 'Change gspot.toml:',
         description:
-            'Change one setting in gspot.toml, then write the generated files again. gspot checks the value first.\n\nFor a list, give every item, because gspot replaces the whole list. To remove single items, run `gspot unset <setting> <items...>`. For a setting that holds a table, such as tools.eslint.rules, give one TOML inline table, and gspot adds its keys. spelling.allowed_words takes its words and one --reason instead.\n\nFor an ignore, run `gspot ignore <check> --reason "<why>"`. Write other records, such as [[command_check]], by hand.',
+            'Change one setting in gspot.toml, then write the generated files again. gspot checks the value first.\n\nFor a list, give every item, because gspot replaces the whole list. To remove single items, run `gspot unset <setting> <items...>`. For a setting that holds a table, such as tools.eslint.rules, give one TOML inline table, and gspot adds its keys. spelling.allowed_words takes its words and one --reason instead.\n\nFor an ignore, run `gspot ignore \'<check>\' --reason "<why>"`. Write other records, such as [[command_check]], by hand.',
         arguments: {
             '<setting>': 'The setting name, such as limits.max_file_lines. Run `gspot list settings` to see them',
             '<values...>': 'The new value: every item of a list, or the table keys to add',

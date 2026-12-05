@@ -7,7 +7,7 @@ export const GITLEAKS_IGNORE_FILE = '.gitleaksignore';
 export const GITLEAKS_IGNORE_FINDING = {
     file: '',
     message: `Gitleaks drops the secrets that ${GITLEAKS_IGNORE_FILE} lists, and the file gives no reason for them.`,
-    help: `Rotate each real key. For each sample key in ${GITLEAKS_IGNORE_FILE}, run gspot ignore <check> --rule <gitleaks-rule-id> --paths "<path>" --reason "<why>" once with secrets/gitleaks-staged and once with secrets/gitleaks-pushed. Then delete ${GITLEAKS_IGNORE_FILE}.`,
+    help: `Rotate each real key. For each sample key in ${GITLEAKS_IGNORE_FILE}, run gspot ignore '<check>' --rule '<gitleaks-rule-id>' --paths '<path>' --reason "<why>" once with secrets/gitleaks-staged and once with secrets/gitleaks-pushed. Then delete ${GITLEAKS_IGNORE_FILE}.`,
     fixable: false,
 } as const;
 export const GITLEAKS_LOG_FLAG = '--log-opts';
