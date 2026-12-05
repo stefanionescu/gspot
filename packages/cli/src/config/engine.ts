@@ -6,6 +6,10 @@ import { STAGES, GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { SETTINGS_FILE, SETTING_PLACEHOLDER } from '#cli/config/repository/files.ts';
 import { PACKAGE_JSON, TSCONFIG_FILE, PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 
+// check descriptions
+// A tool that runs with one of these arguments reads no suppression comment.
+export const COMMENT_BLIND_ARGUMENTS: ReadonlySet<string> = new Set(['--no-inline-config', 'format']);
+
 // check flags
 export const BASE_FLAG = '--base';
 export const FIX_FLAG = '--fix';

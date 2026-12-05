@@ -5,7 +5,7 @@ import { WEAKENINGS_CHECK } from '#cli/config/settings/file.ts';
 import { findToolName, findCommandTool } from '#cli/manifests/tools.ts';
 import type { CheckCode, CheckDescription } from '#cli/types/engine.ts';
 import type { Tool, Check, Configuration } from '#cli/types/manifests.ts';
-import { PATH_PLACEHOLDER, SETTING_ONLY_PLACEHOLDER } from '#cli/config/engine.ts';
+import { PATH_PLACEHOLDER, COMMENT_BLIND_ARGUMENTS, SETTING_ONLY_PLACEHOLDER } from '#cli/config/engine.ts';
 
 function listCheckSystems(check: Check, tool: Tool | undefined): string[] | undefined {
     const limits = tool?.builds ?? check.operating_systems;
@@ -14,6 +14,11 @@ function listCheckSystems(check: Check, tool: Tool | undefined): string[] | unde
         : OPERATING_SYSTEMS.filter(
               ({ name }) => (check.operating_systems?.includes(name) ?? true) && (tool?.builds?.includes(name) ?? true),
           ).map(({ label }) => label);
+}
+
+function findCheckSuppression(check: Check, tool: Tool | undefined): Tool['suppression'] {
+    const isCommentBlind = check.command?.some((argument) => COMMENT_BLIND_ARGUMENTS.has(argument)) === true;
+    return isCommentBlind ? undefined : tool?.suppression;
 }
 
 function formatRuleIgnore(check: Check, explanations: CheckCode['explanations']): string | undefined {
@@ -51,7 +56,7 @@ export function describeCheck(
                     : formatIgnoreCommand('ignore', { check: check.id, paths: [PATH_PLACEHOLDER] }),
             rule: formatRuleIgnore(check, explanations),
         },
-        suppression: tool?.suppression,
+        suppression: findCheckSuppression(check, tool),
         crashPattern: tool?.crash_pattern,
     };
 }

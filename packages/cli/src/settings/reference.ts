@@ -6,6 +6,7 @@ import { compareText } from '#cli/system/text/order.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
+import { SHIPPED_DEFAULT_OWNER } from '#cli/config/settings/values.ts';
 import { scopeSchema, settingsSchema } from '#cli/schemas/settings/file.ts';
 import { ROOT_SETTINGS, SETTINGS_BY_CONFIGURATION } from '#cli/settings/available.ts';
 import type { SettingVariant, SettingReference, AcceptedSettingValues } from '#cli/types/settings.ts';
@@ -54,7 +55,7 @@ function childSchemas(schema: z.ZodType): Array<[string, z.ZodType]> {
 function listSettingVariants(configurations: Configuration[]): SettingVariant[] {
     const variants: SettingVariant[] = [];
     const ownedSettings = [
-        ...ROOT_SETTINGS.map((setting) => ({ setting, owner: 'gspot' })),
+        ...ROOT_SETTINGS.map((setting) => ({ setting, owner: SHIPPED_DEFAULT_OWNER })),
         ...configurations.flatMap((configuration) =>
             (SETTINGS_BY_CONFIGURATION.get(configuration.name) ?? []).map((setting) => ({
                 setting,

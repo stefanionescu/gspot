@@ -23,7 +23,6 @@ import {
     REFUSED_FORM_LABEL,
     SUPPRESSIONS_CHECK,
     MINOR_HEADING_LEVEL,
-    COMMENT_BLIND_ARGUMENTS,
     SUBSECTION_HEADING_LEVEL,
     SUPPRESSION_FORMS_HEADING,
     REFUSED_SUPPRESSION_MESSAGE,
@@ -63,16 +62,12 @@ function formatSuppressionComment(suppression: Suppression | undefined): string 
 }
 
 function formatTurnOff(reference: CliReference['checks'][number]): string {
-    const { check, turnOff, suppression } = reference;
+    const { turnOff, suppression } = reference;
     const commands = [
         ...(turnOff.paths === null ? [] : [turnOff.paths]),
         ...(turnOff.rule === undefined ? [] : [turnOff.rule]),
     ];
-    const comment =
-        check.command?.some((argument) => COMMENT_BLIND_ARGUMENTS.has(argument)) === true
-            ? ''
-            : formatSuppressionComment(suppression);
-    return `\`\`\`text\n${commands.join('\n')}\n\`\`\`${comment}`;
+    return `\`\`\`text\n${commands.join('\n')}\n\`\`\`${formatSuppressionComment(suppression)}`;
 }
 
 function formatRuleTable(reference: CliReference['checks'][number]): string {

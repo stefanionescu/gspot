@@ -20,7 +20,6 @@ export const CHECK_RUN_LABELS = {
     files: '',
     history: '',
 } as const;
-export const COMMENT_BLIND_ARGUMENTS = new Set(['--no-inline-config', 'format']);
 export const REFUSED_FORM_LABEL = 'Refused; use `gspot ignore`';
 export const REFUSED_SUPPRESSION_MESSAGE = '\n\nA suppression comment is refused; use `gspot ignore`.';
 export const SUPPRESSIONS_CHECK = 'gspot/suppressions';
