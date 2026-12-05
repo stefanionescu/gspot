@@ -1,6 +1,7 @@
 import { DOCS_PATHS } from '#cli/config/manifests.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { SQL_FILES } from '#cli/config/configurations/sql.ts';
+import { PYTHON_EXTENSIONS } from '#cli/config/parsers/code.ts';
 import { GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
 import { SWIFT_FILES } from '#cli/config/configurations/swift/linters.ts';
 import { RUFF_CHECK, PYTHON_FILES } from '#cli/config/configurations/python.ts';
@@ -104,6 +105,7 @@ export const MARKDOWNLINT_RETIRED_RULES: ReadonlySet<string> = new Set([
 ]);
 export const MARKDOWNLINT_RUNNER_FILE = /cli2/u;
 export const PRETTIER_EXCLUDE_KEY = 'excludeFiles';
+export const PYRIGHT_CHECKED_FILES = PYTHON_EXTENSIONS.map((extension) => `**/*${extension}`);
 export const PYRIGHT_TABLES = ['basedpyright', 'pyright'] as const;
 export const RUFF_CHECK_IDS = [RUFF_CHECK, 'python/ruff-format'] as const;
 export const RUFF_FORMAT_KEYS = ['line-length', 'indent-width'] as const;
