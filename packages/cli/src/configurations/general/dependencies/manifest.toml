@@ -32,17 +32,17 @@ target = "syncpack.json"
 tool = "syncpack"
 
 [[check]]
+command = ["osv-scanner", "scan", "source", "--config", "{config_file:osv-scanner}", "--format", "json", "--allow-no-lockfiles", "{files:prefix=--lockfile=:}"]
 example = "A locked package version named in an OSV advisory reports a finding. Upgrade to a fixed version, and update the lockfile."
 files = { filenames = ["bun.lock", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock", "go.mod", "Cargo.lock", "Gemfile.lock", "gems.locked", "requirements.txt", "Pipfile.lock", "poetry.lock", "pdm.lock", "pylock.toml", "uv.lock", "pom.xml", "gradle.lockfile", "buildscript-gradle.lockfile", "conan.lock", "pubspec.lock", "mix.lock", "cabal.project.freeze", "stack.yaml.lock", "composer.lock", "renv.lock", "packages.config", "packages.lock.json", "*.deps.json"], paths = ["**/gradle/verification-metadata.xml"], kinds = ["source", "generated"] }
+help = "Upgrade the package to a fixed version that the finding names, and update the lockfile."
 large_files = true
 name = "osv-scanner"
 needs = ["network"]
+output = { format = "osv-scanner" }
 rules = ["DEPENDENCIES.md"]
 runs = "once"
 stage = "push"
-command = ["osv-scanner", "scan", "source", "--config", "{config_file:osv-scanner}", "--format", "json", "--allow-no-lockfiles", "{files:prefix=--lockfile=:}"]
-help = "Upgrade the package to a fixed version that the finding names, and update the lockfile."
-output = { format = "osv-scanner" }
 summary = "Looks up every locked dependency in the Open Source Vulnerabilities (OSV) advisory database."
 why = "A locked version with an advisory ships a vulnerability that attackers can look up."
 

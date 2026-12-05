@@ -6,8 +6,8 @@ title = "Translations"
 [detect]
 dependencies = ["next-intl", "react-i18next", "i18next", "react-intl", "@lingui/core"]
 
-[rules."NEXT-INTL.md"]
-dependencies = ["next-intl"]
+[rules]
+"NEXT-INTL.md" = { dependencies = ["next-intl"] }
 
 [[tool]]
 kind = "package"
@@ -17,26 +17,13 @@ rule_prefix = "i18next"
 version = "6.1.5"
 
 [eslint]
-required_tools = ["eslint-plugin-i18next"]
 all_level_rules = ["i18next/no-literal-string"]
+required_tools = ["eslint-plugin-i18next"]
 
 [[eslint.rules_off]]
 files = ["**/i18n/request.{js,ts}"]
 reason = "next-intl reads the default export of its request configuration file."
 rules = ["import-x/no-default-export"]
-
-[[check]]
-example = "When the base locale defines `welcome` and another lacks it, the check reports the missing key. Add the translation with the same placeholders."
-help = "Correct the message, or add the missing key to the locale."
-name = "messages"
-runs = "scope"
-stage = "push"
-summary = "Checks the next-intl JSON/ICU files under `translations.messages_folder`: each message parses, none stays empty, and each locale holds all keys of the base, and holds no key the base lacks."
-why = "next-intl loads one locale at a time, so only a comparison with the base finds a missing key."
-
-[check.when]
-dependencies = ["next-intl"]
-setting = "translations.messages_folder"
 
 [[eslint.selectors]]
 dependencies = ["next-intl"]
@@ -47,3 +34,13 @@ selector = "ImportDeclaration[source.value='next/link']"
 dependencies = ["next-intl"]
 message = "Use the navigation helpers of your next-intl module, so that they keep the locale."
 selector = "ImportDeclaration[source.value='next/navigation'] > ImportSpecifier[imported.name=/^(?:redirect|useRouter|usePathname)$/]"
+
+[[check]]
+example = "When the base locale defines `welcome` and another lacks it, the check reports the missing key. Add the translation with the same placeholders."
+help = "Correct the message, or add the missing key to the locale."
+name = "messages"
+runs = "scope"
+stage = "push"
+summary = "Checks the next-intl JSON/ICU files under `translations.messages_folder`: each message parses, none stays empty, and each locale holds all keys of the base, and holds no key the base lacks."
+when = { dependencies = ["next-intl"], setting = "translations.messages_folder" }
+why = "next-intl loads one locale at a time, so only a comparison with the base finds a missing key."

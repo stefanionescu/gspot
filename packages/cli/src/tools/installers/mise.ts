@@ -180,10 +180,7 @@ function fillVersionChecksums(version: Record<string, unknown>, pin: MiseToolPin
         const system = name.slice(MISE_PLATFORM_PREFIX.length);
         const checksum = pin.checksums[system];
         if (checksum === undefined)
-            throw new GspotError(
-                'install',
-                `mise lock omitted a checksum for ${pin.name} on ${system}. Add an audited installer checksum before retrying.`,
-            );
+            throw new Error(`The pin of ${pin.name} has no audited checksum for ${system}, which mise lock locked.`);
         platform['checksum'] = checksum;
     }
 }

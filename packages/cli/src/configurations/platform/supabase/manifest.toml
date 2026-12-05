@@ -76,7 +76,6 @@ example = "Client code that reads a Supabase service-role key reports a finding.
 files = { tags = ["javascript", "typescript", "vue", "svelte", "astro", "swift", "python"], extensions = [".kt", ".dart"] }
 help = "Move code to edge functions or tests."
 name = "service-role-key"
-runs = "files"
 stage = "commit"
 summary = "Checks that only edge functions and test files name a secret or service role key."
 why = "Secret and service role keys bypass row-level security, so a client bundle that holds either exposes privileged database access."

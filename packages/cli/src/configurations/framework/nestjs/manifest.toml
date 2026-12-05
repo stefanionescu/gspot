@@ -21,8 +21,8 @@ rule_prefix = "@darraghor/nestjs-typed"
 version = "7.5.8"
 
 [eslint]
-required_tools = ["@darraghor/eslint-plugin-nestjs-typed"]
 all_level_rules = ["@darraghor/nestjs-typed/api-operation-summary-description-capitalized"]
+required_tools = ["@darraghor/eslint-plugin-nestjs-typed"]
 
 [[eslint.forwarding_files]]
 files = ["**/*.module.ts"]
@@ -44,5 +44,5 @@ selector = "Decorator[expression.callee.name=/^(Res|Response)$/]:not(:has(Proper
 
 [[eslint.rules_off]]
 files = ["**/*.ts"]
-rules = ["@eslint-react/no-forward-ref"]
 reason = "Nest forwardRef resolves module references and is unrelated to React refs."
+rules = ["@eslint-react/no-forward-ref"]

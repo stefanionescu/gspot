@@ -93,11 +93,85 @@ version = "0.25.1"
 name = "vulture"
 pypi = "vulture"
 version = "2.16"
-
-[[tool.when]]
-level = "all"
+when = [{ level = "all" }]
 
 [ruff]
+all = [
+    "ANN",
+    "B008",
+    "B009",
+    "B010",
+    "B018",
+    "B028",
+    "B905",
+    "C9",
+    "D",
+    "D204",
+    "D212",
+    "D214",
+    "D215",
+    "D400",
+    "D401",
+    "D402",
+    "D404",
+    "D405",
+    "D406",
+    "D407",
+    "D408",
+    "D409",
+    "D410",
+    "D411",
+    "D413",
+    "D415",
+    "D416",
+    "E5",
+    "E74",
+    "EM",
+    "ERA",
+    "FBT",
+    "I",
+    "ICN",
+    "INP",
+    "N",
+    "PLC",
+    "PLR09",
+    "PLR1704",
+    "PLR1711",
+    "PLR172",
+    "PLR173",
+    "PLR200",
+    "PLR5",
+    "PLW0602",
+    "PLW0603",
+    "PLW16",
+    "PLW29",
+    "PTH",
+    "RET504",
+    "RET505",
+    "RET506",
+    "RET507",
+    "RET508",
+    "RUF001",
+    "RUF002",
+    "RUF003",
+    "RUF012",
+    "RUF046",
+    "RUF059",
+    "S105",
+    "S106",
+    "S107",
+    "SIM108",
+    "SIM114",
+    "SIM116",
+    "SIM117",
+    "SIM3",
+    "SLF",
+    "SLOT",
+    "TC",
+    "TID251",
+    "TID252",
+    "TRY",
+]
 basic = [
     "A",
     "ARG",
@@ -244,82 +318,6 @@ basic = [
     "W",
     "YTT",
 ]
-all = [
-    "ANN",
-    "B008",
-    "B009",
-    "B010",
-    "B018",
-    "B028",
-    "B905",
-    "C9",
-    "D",
-    "D204",
-    "D212",
-    "D214",
-    "D215",
-    "D400",
-    "D401",
-    "D402",
-    "D404",
-    "D405",
-    "D406",
-    "D407",
-    "D408",
-    "D409",
-    "D410",
-    "D411",
-    "D413",
-    "D415",
-    "D416",
-    "E5",
-    "E74",
-    "EM",
-    "ERA",
-    "FBT",
-    "I",
-    "ICN",
-    "INP",
-    "N",
-    "PLC",
-    "PLR09",
-    "PLR1704",
-    "PLR1711",
-    "PLR172",
-    "PLR173",
-    "PLR200",
-    "PLR5",
-    "PLW0602",
-    "PLW0603",
-    "PLW16",
-    "PLW29",
-    "PTH",
-    "RET504",
-    "RET505",
-    "RET506",
-    "RET507",
-    "RET508",
-    "RUF001",
-    "RUF002",
-    "RUF003",
-    "RUF012",
-    "RUF046",
-    "RUF059",
-    "S105",
-    "S106",
-    "S107",
-    "SIM108",
-    "SIM114",
-    "SIM116",
-    "SIM117",
-    "SIM3",
-    "SLF",
-    "SLOT",
-    "TC",
-    "TID251",
-    "TID252",
-    "TRY",
-]
 
 [[config_file]]
 per_scope = true
@@ -340,8 +338,8 @@ exit_codes = [1]
 files = { extensions = [".py", ".pyi"] }
 fix = ["ruff", "check", "--no-cache", "--fix", "--quiet", "{files}"]
 help = "Run the `fix:` command that the report prints for the rules that fix themselves."
-limits = { "C901" = "max_cyclomatic_complexity", "PLR0915" = "max_function_statements", "PLR0913" = "max_function_parameters", "PLR0912" = "max_function_branches", "PLR0911" = "max_function_returns" }
 limit_languages = ["python"]
+limits = { "C901" = "max_cyclomatic_complexity", "PLR0915" = "max_function_statements", "PLR0913" = "max_function_parameters", "PLR0912" = "max_function_branches", "PLR0911" = "max_function_returns" }
 name = "ruff"
 output = { format = "json", fields = { file = "filename", line = "location.row", column = "location.column", rule = "code", message = "message", fixable = "fix.applicability" } }
 stage = "commit"
@@ -428,8 +426,8 @@ example = "A Python function over `limits.python.max_function_lines` reports `fu
 files = { extensions = [".py"] }
 help = "Split the function by responsibility, or raise `limits.python.max_function_lines` with a reason."
 level = "all"
-limits = ["max_function_lines"]
 limit_languages = ["python"]
+limits = ["max_function_lines"]
 name = "function-size"
 stage = "commit"
 summary = "Checks the code line count of each Python function against `limits.python.max_function_lines`."

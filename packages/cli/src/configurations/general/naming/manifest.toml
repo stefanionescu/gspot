@@ -41,29 +41,29 @@ allowed_names = ["toJSON", "toString", "valueOf", "GET", "POST", "PUT", "PATCH",
 allowed_phrases = ["package manager", "news"]
 
 [[naming.path_containers]]
-open = "__"
+category = "folders"
 close = "__"
-category = "folders"
+open = "__"
 
 [[naming.path_containers]]
-open = "["
-close = "]"
 category = "path_parameters"
+close = "]"
+open = "["
 
 [[naming.path_containers]]
-open = "("
+category = "folders"
 close = ")"
-category = "folders"
+open = "("
 
 [[naming.path_containers]]
+category = "folders"
+close = ""
 open = "@"
-close = ""
-category = "folders"
 
 [[naming.path_containers]]
-open = "_"
-close = ""
 category = "folders"
+close = ""
+open = "_"
 
 [naming.lists]
 
@@ -260,15 +260,15 @@ cases = ["snake"]
 cases = ["snake"]
 
 [[naming.exception]]
-paths = ["**"]
-categories = ["variables", "parameters"]
 allowed_names = ["_"]
+categories = ["variables", "parameters"]
+paths = ["**"]
 reason = "An underscore marks a discarded binding."
 
 [[naming.exception]]
-paths = ["**/.githooks/**", "**/.gspot/hooks/**", "**/.husky/**", "**/hooks/**"]
-categories = ["files"]
 allowed_names = ["pre-commit", "pre-push", "commit-msg", "post-checkout", "post-merge", "pre-rebase", "prepare-commit-msg"]
+categories = ["files"]
+paths = ["**/.githooks/**", "**/.gspot/hooks/**", "**/.husky/**", "**/hooks/**"]
 reason = "git names its hooks."
 
 [[naming.exception]]
@@ -291,15 +291,15 @@ paths = ["**"]
 reason = "The Swift compiler reads the top-level code of a package from main.swift."
 
 [[naming.exception]]
-paths = ["**/e2e/**"]
-categories = ["folders", "files"]
 allow_digits = true
+categories = ["folders", "files"]
+paths = ["**/e2e/**"]
 reason = "The folder name e2e holds a digit."
 
 [[naming.exception]]
-paths = ["**/migrations/**"]
-categories = ["folders", "files"]
 allow_digits = true
+categories = ["folders", "files"]
+paths = ["**/migrations/**"]
 reason = "Migration tools name their folders and files with timestamps."
 
 [[naming.exception]]

@@ -18,9 +18,6 @@ name = "@stoplight/spectral-owasp-ruleset"
 npm = "@stoplight/spectral-owasp-ruleset"
 version = "2.0.1"
 
-[[tool]]
-name = "ajv"
-
 [[config_file]]
 target = "spectral.yml"
 tool = "spectral"

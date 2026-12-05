@@ -34,10 +34,10 @@ version_command = ["pytest", "--version", "--version"]
 version_pattern = "pytest-cov-(\\d+(?:\\.\\d+)+)"
 
 [[config_file]]
+check = "pytest/tests"
 per_scope = true
 target = "coveragerc"
 tool = "pytest-cov"
-check = "pytest/tests"
 
 [ruff]
 all = ["PT001", "PT002", "PT003", "PT006", "PT007", "PT018", "PT019", "PT022", "PT023", "PT026"]

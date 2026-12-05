@@ -11,7 +11,6 @@ example = "A tracked `notes/big.txt` over `repository.max_file_kilobytes` report
 files = { paths = ["**"], kinds = ["source", "generated", "vendored", "binary"] }
 help = "Track the file with Git LFS, classify it as generated or vendored in .gitattributes, or raise repository.max_file_kilobytes with a reason."
 name = "large-files"
-runs = "files"
 stage = "commit"
 summary = "Checks that each tracked file over the size limit goes through Git LFS or has a reason."
 why = "A large file in plain Git history stays in every clone forever."
@@ -22,8 +21,8 @@ help = "Add the reported file or folder to .gitignore and remove it from the ind
 name = "local-files"
 runs = "once"
 stage = "commit"
-symlink_files = true
 summary = "Reports a tracked file at a path that a configuration keeps out of Git, and each tracked symbolic link that leaves the repository."
+symlink_files = true
 why = "Machine-local values and installed packages belong outside shared Git history."
 
 [[check]]
@@ -31,7 +30,6 @@ example = "A line `<<<<<<< HEAD` left in a file reports `conflict-marker`. Resol
 files = { paths = ["**"], kinds = ["source", "generated", "vendored", "binary"] }
 help = "Keep the side of the conflict that you want, and delete the marker lines."
 name = "conflict-markers"
-runs = "files"
 stage = "commit"
 summary = "Reports each line of a tracked text file that a Git merge conflict leaves behind."
 why = "A file with conflict markers holds both sides of a merge, and a fixer can turn the markers into content that passes."
@@ -42,7 +40,6 @@ example = "A tracked Latin-1 notes.md reports encoding. Save the file as UTF-8."
 files = { paths = ["**"], kinds = ["source", "generated", "vendored", "binary"] }
 help = "Save the reported file as UTF-8."
 name = "encoding"
-runs = "files"
 stage = "commit"
 summary = "Checks that tracked text files use UTF-8."
 why = "A text check reads the wrong characters in a file that is not UTF-8."

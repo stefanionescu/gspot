@@ -8,7 +8,6 @@ title = "Agents"
 [rules]
 "ACCESSIBILITY.md" = { filenames = ["*.html", "*.tsx", "*.jsx", "*.vue", "*.svelte", "*.astro", "*.swift"] }
 "CI.md" = { filenames = ["**/.github/workflows/*.{yml,yaml}", ".gitlab-ci.yml"] }
-
 "HTTP.md" = { dependencies = ["express", "fastify", "hono", "koa", "@nestjs/core", "next", "@sveltejs/kit", "fastapi", "flask", "django", "starlette", "aiohttp", "vapor"] }
 "LOGGING.md" = { dependencies = ["pino", "winston", "bunyan", "structlog", "loguru", "express", "fastify", "hono", "koa", "@nestjs/core", "fastapi", "flask", "django", "vapor"] }
 
@@ -18,7 +17,6 @@ files = { filenames = ["AGENTS.md"] }
 help = "Move the rules into the AGENTS.md at the root of the repository, and delete this file."
 name = "nested-files"
 rules = ["WORKING.md"]
-runs = "files"
 stage = "commit"
 summary = "Reports each tracked `AGENTS.md` outside the repository root."
 why = "An agent reads the root file, and a second file splits the rules so that one drifts from the other."

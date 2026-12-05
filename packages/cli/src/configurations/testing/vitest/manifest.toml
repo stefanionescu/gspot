@@ -6,8 +6,8 @@ requires = ["javascript"]
 title = "Vitest"
 
 [detect]
-filenames = ["vitest.config.*", "vitest.workspace.*"]
 dependencies = ["vitest"]
+filenames = ["vitest.config.*", "vitest.workspace.*"]
 
 [files]
 paths = ["**/vitest.config.*", "**/vitest.workspace.*", "**/vite.config.*"]
@@ -19,12 +19,8 @@ prefixes = ["vitest"]
 min_version = "2.0.0"
 name = "vitest"
 npm = "vitest"
+suppression = { marker = "\\b(?:v8|c8|istanbul) ignore\\b", reason = "(?: -- |: )(?<reason>\\S.*)", example = "/* v8 ignore next -- reason: only a full disk reaches this branch */" }
 system = true
-
-[tool.suppression]
-marker = "\\b(?:v8|c8|istanbul) ignore\\b"
-reason = "(?: -- |: )(?<reason>\\S.*)"
-example = "/* v8 ignore next -- reason: only a full disk reaches this branch */"
 
 [[tool]]
 kind = "package"
@@ -40,8 +36,8 @@ npm = "@vitest/coverage-v8"
 system = true
 
 [eslint]
-required_tools = ["@vitest/eslint-plugin"]
 all_level_rules = ["vitest/prefer-strict-equal"]
+required_tools = ["@vitest/eslint-plugin"]
 
 [[check]]
 command = ["vitest", "run", "--passWithNoTests", "--coverage", "--coverage.reporter=text-summary", "--coverage.thresholds.lines={setting:coverage.min_line_percent}", "--coverage.thresholds.branches={setting:coverage.min_branch_percent}", "--coverage.thresholds.functions={setting:coverage.min_function_percent}", "--coverage.thresholds.statements={setting:coverage.min_statement_percent}"]
@@ -52,12 +48,9 @@ files = { paths = ["**"], kinds = ["source", "generated", "vendored", "binary"] 
 help = "Fix each failed test, and add tests for the code that the report marks uncovered. Lower a minimum under `coverage` only with a reason."
 name = "tests"
 needs = ["project-code"]
+output = { format = "regex", pattern = "^(?:ERROR: (?=Coverage for )| FAIL  (?<file>\\S+) (?:> |(?=\\[)))(?<message>.+)$" }
 runs = "scope"
 stage = "push"
 summary = "Runs Vitest with coverage, and fails on a failed test or when lines, branches, functions, or statements fall under their minimums."
 tool = ["vitest", "@vitest/coverage-v8"]
 why = "A coverage minimum keeps new code from arriving untested."
-
-[check.output]
-format = "regex"
-pattern = "^(?:ERROR: (?=Coverage for )| FAIL  (?<file>\\S+) (?:> |(?=\\[)))(?<message>.+)$"

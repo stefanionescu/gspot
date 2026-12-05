@@ -48,8 +48,8 @@ npm = "prettier-plugin-astro"
 version = "1.1.1"
 
 [tool.prettier]
-module = "dist/index.js"
 extensions = [".astro"]
+module = "dist/index.js"
 
 [[tool.prettier.overrides]]
 files = "*.astro"
@@ -58,8 +58,8 @@ files = "*.astro"
 parser = "astro"
 
 [eslint]
-required_tools = ["eslint-plugin-astro", "eslint-plugin-jsx-a11y-x"]
 all_level_rules = ["astro/no-unused-css-selector", "astro/prefer-class-list-directive", "astro/prefer-object-class-list", "astro/prefer-split-class-list"]
+required_tools = ["eslint-plugin-astro", "eslint-plugin-jsx-a11y-x"]
 
 [[eslint.client_environment]]
 allowed_names = ["NODE_ENV", "SITE", "ASSETS_PREFIX"]
@@ -70,27 +70,22 @@ public_prefixes = ["PUBLIC_"]
 files = ["**/*.astro", "**/*.astro/*.ts", "**/*.astro/*.js"]
 reason = "A component is markup, never a file that only forwards: a script that only imports a module is how Astro bundles client code, and Astro reads the props of a component from the Props type in its own frontmatter."
 
+[[eslint.rules_off]]
+files = ["**/*.astro"]
+reason = "Astro compiles each component to a default export."
+rules = ["import-x/no-default-export"]
+
 [[check]]
 command = ["astro-check", "astro", "check", "--minimumSeverity", "warning", "--minimumFailingSeverity", "warning"]
 cwd = "scope"
 example = "A component whose frontmatter holds `const count: number = 'three';` reports `ts(2322)`. Give the value the declared type, such as `const count: number = 3;`."
 exit_codes = [1]
+files = { extensions = [".astro"] }
 help = "Fix the first error `astro check` prints; later errors often come from the same mistake."
 name = "astro-check"
 needs = ["project-code"]
+output = { format = "regex", pattern = "^(?<file>[^:\\s][^:]*):(?<line>\\d+):(?<column>\\d+) - (?:error|warning) (?<rule>[a-z-]+\\(\\d+\\)): (?<message>.*)$" }
 runs = "scope"
 stage = "push"
 summary = "Runs astro check over the scope: the type errors and warnings of every Astro component."
 why = "tsc cannot parse a component file, so a type error inside one ships unless `astro check` catches it."
-
-[check.files]
-extensions = [".astro"]
-
-[check.output]
-format = "regex"
-pattern = "^(?<file>[^:\\s][^:]*):(?<line>\\d+):(?<column>\\d+) - (?:error|warning) (?<rule>[a-z-]+\\(\\d+\\)): (?<message>.*)$"
-
-[[eslint.rules_off]]
-files = ["**/*.astro"]
-reason = "Astro compiles each component to a default export."
-rules = ["import-x/no-default-export"]

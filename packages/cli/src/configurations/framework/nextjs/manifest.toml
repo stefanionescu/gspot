@@ -54,8 +54,8 @@ rule_prefix = "@next/next"
 version = "16.4.2"
 
 [eslint]
-required_tools = ["@next/eslint-plugin-next"]
 all_level_rules = ["@next/next/next-script-for-ga", "@next/next/no-img-element", "@next/next/no-page-custom-font"]
+required_tools = ["@next/eslint-plugin-next"]
 
 [[eslint.rules_off]]
 files = ["**/app/**/{page,layout,default,template,loading,error,global-error,not-found,sitemap,robots,manifest,icon,apple-icon,opengraph-image,twitter-image}.*", "**/pages/**/*.{js,jsx,ts,tsx}", "**/{middleware,proxy}.{js,ts}"]

@@ -64,10 +64,10 @@ example = "A new table without row-level security reports a finding. Add `ALTER 
 files = { paths = ["{setting:postgres.migrations_folder}/**/*.sql"] }
 help = "Enable row-level security on the table, name the roles of each policy, wrap identity calls in `(select ...)`, say why a policy is `USING (true)`, and set `security_invoker = true` on client views."
 name = "row-level-security"
-when = { setting = "postgres.client_schemas" }
 runs = "scope"
 stage = "commit"
 summary = "Checks that client tables turn on row-level security, client views keep it, and policies name their roles and explain `USING (true)`."
+when = { setting = "postgres.client_schemas" }
 why = "A client that reaches the schema reads and writes every row of a table without row security."
 
 [[check]]
@@ -105,8 +105,8 @@ example = "A PL/pgSQL function of 140 code lines reports `function-lines`. Move 
 files = { paths = ["{setting:postgres.migrations_folder}/**/*.sql"] }
 help = "Split the function into helper functions or a view, or raise the named `limits.sql` setting with a reason."
 level = "all"
-limits = ["max_function_lines", "max_function_statements", "max_block_nesting", "max_function_parameters"]
 limit_languages = ["sql"]
+limits = ["max_function_lines", "max_function_statements", "max_block_nesting", "max_function_parameters"]
 name = "function-size"
 runs = "scope"
 stage = "commit"
@@ -118,8 +118,8 @@ example = "A one-line `app.double(p int)` that only `app.total()` calls reports 
 files = { paths = ["{setting:postgres.migrations_folder}/**/*.sql"] }
 help = "Move the code into its one caller and drop the function, or lower `limits.sql.trivial_function_lines` with a reason."
 level = "all"
-limits = ["trivial_function_lines"]
 limit_languages = ["sql"]
+limits = ["trivial_function_lines"]
 name = "trivial-functions"
 runs = "scope"
 stage = "commit"

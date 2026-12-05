@@ -22,8 +22,8 @@ npm = "expo-doctor"
 version = "1.21.5"
 
 [eslint]
-required_tools = ["eslint-plugin-expo"]
 all_level_rules = ["expo/prefer-box-shadow"]
+required_tools = ["eslint-plugin-expo"]
 
 [[eslint.client_environment]]
 files = ["**/*.{js,jsx,ts,tsx}", "!**/*+api.{js,ts}", "!**/*.config.{js,cjs,mjs,ts}", "!**/scripts/**"]

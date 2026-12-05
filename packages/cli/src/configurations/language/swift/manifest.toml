@@ -14,8 +14,8 @@ extensions = [".swift"]
 filenames = ["Package.swift", "Package.resolved", "*.xctestplan"]
 
 [rules]
-"SWIFTUI.md" = { tags = ["swift-import:SwiftUI"] }
 "SWIFT-TESTS.md" = { tags = ["swift-test", "swift-test-target"] }
+"SWIFTUI.md" = { tags = ["swift-import:SwiftUI"] }
 "UIKIT.md" = { tags = ["swift-import:UIKit"] }
 
 [[tool]]
@@ -32,12 +32,12 @@ version = "0.65.1"
 [[tool]]
 builds = ["macos", "linux"]
 min_version = "0.54.0"
+mise = { name = "swiftformat", options = { no_app = true, rename_exe = "swiftformat" }, checksums = { "linux-x64" = "sha256:599eb5d2d8cf43e1128e79cd72f3bc2fec1b3189c3ac7593fbe732f2568fed36", "linux-arm64" = "sha256:6b53c985b3849be0c9544bf93a378c12aaa761a7225f05f0b9948f827dd7db52", "macos-x64" = "sha256:95ea62625d0b898a7af870293311ae6f09e4a3147ecd900593687e4b9ab2fd98", "macos-arm64" = "sha256:95ea62625d0b898a7af870293311ae6f09e4a3147ecd900593687e4b9ab2fd98", "windows-x64" = "sha256:95ea62625d0b898a7af870293311ae6f09e4a3147ecd900593687e4b9ab2fd98" } }
 name = "swiftformat"
 off = { always = ["trailingClosures", "initCoderUnavailable", "redundantInternal", "redundantPublic"], basic = ["hoistPatternLet", "modifierOrder", "redundantClosure", "redundantExtensionACL", "redundantFileprivate", "redundantGet", "redundantInit", "redundantLet", "redundantLetError", "redundantNilInit", "redundantObjc", "redundantRawValues", "redundantReturn", "strongOutlets", "strongifiedSelf", "typeSugar", "void", "redundantSelf", "wrapEnumCases", "andOperator", "anyObjectProtocol", "applicationMain", "assertionFailures", "conditionalAssignment", "consistentSwitchCaseSpacing", "docCommentsBeforeModifiers", "emptyExtensions", "enumNamespaces", "environmentEntry", "extensionAccessControl", "fileHeader", "fileMacro", "genericExtensions", "headerFileName", "hoistAwait", "hoistTry", "modifiersOnSameLine", "noForceTryInTests", "noForceUnwrapInTests", "opaqueGenericParameters", "preferForLoop", "preferKeyPath", "redundantAsync", "redundantEmptyView", "redundantEquatable", "redundantMemberwiseInit", "redundantOptionalBinding", "redundantSendable", "redundantStaticSelf", "redundantSwiftTestingSuite", "redundantThrows", "redundantType", "redundantTypedThrows", "redundantVariable", "redundantViewBuilder", "simplifyGenericConstraints", "sortTypealiases", "swiftTestingTestCaseNames", "wrapFunctionBodies", "wrapPropertyBodies", "wrapSingleLineComments", "yodaConditions"] }
 replace = [".swiftformat"]
 suppression = { marker = "\\bswiftformat:disable\\b", reason = " - (?<reason>\\S.*)", example = "// swiftformat:disable:next redundantSelf - reason: the closure needs self" }
 version = "0.64.0"
-mise = { name = "swiftformat", options = { no_app = true, rename_exe = "swiftformat" }, checksums = { "linux-x64" = "sha256:599eb5d2d8cf43e1128e79cd72f3bc2fec1b3189c3ac7593fbe732f2568fed36", "linux-arm64" = "sha256:6b53c985b3849be0c9544bf93a378c12aaa761a7225f05f0b9948f827dd7db52", "macos-x64" = "sha256:95ea62625d0b898a7af870293311ae6f09e4a3147ecd900593687e4b9ab2fd98", "macos-arm64" = "sha256:95ea62625d0b898a7af870293311ae6f09e4a3147ecd900593687e4b9ab2fd98", "windows-x64" = "sha256:95ea62625d0b898a7af870293311ae6f09e4a3147ecd900593687e4b9ab2fd98" } }
 
 [[tool]]
 builds = ["macos"]
@@ -88,8 +88,8 @@ example = "`value as! NSString` reports `force_cast`. Use `as?` and handle the f
 files = { extensions = [".swift"] }
 fix = ["swiftlint", "lint", "--fix", "--quiet", "--no-cache", "{files}"]
 help = "Run the `fix:` command that the report prints for the rules that fix themselves."
-limits = { "file_length" = "max_file_lines", "function_parameter_count" = "max_function_parameters", "function_body_length" = "max_function_lines", "type_body_length" = "max_type_lines", "closure_body_length" = "max_closure_lines", "cyclomatic_complexity" = "max_cyclomatic_complexity" }
 limit_languages = ["swift"]
+limits = { "file_length" = "max_file_lines", "function_parameter_count" = "max_function_parameters", "function_body_length" = "max_function_lines", "type_body_length" = "max_type_lines", "closure_body_length" = "max_closure_lines", "cyclomatic_complexity" = "max_cyclomatic_complexity" }
 name = "swiftlint"
 output = { format = "json", fields = { file = "file", line = "line", column = "character", rule = "rule_id", message = "reason" } }
 stage = "commit"

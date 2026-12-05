@@ -187,7 +187,6 @@ export const manifestSchema = z
                 conditionSchema
                     .pick({
                         dependencies: true,
-                        absent_dependencies: true,
                         filenames: true,
                         tags: true,
                         runtimes: true,

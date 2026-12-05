@@ -1,4 +1,4 @@
-import { stringify as stringifyYaml } from 'yaml';
+import { stringify } from 'yaml';
 import { listOwnFiles } from '#cli/repository/scopes.ts';
 import { buildFilenameMatcher } from '#cli/system/patterns.ts';
 import { listDisabledRules } from '#cli/configurations/rule-options.ts';
@@ -15,7 +15,7 @@ import {
 function buildSpectralFile(planned: PlannedConfig): string {
     const off = listDisabledRules(planned);
 
-    return stringifyYaml({
+    return stringify({
         extends: ['spectral:oas', [OWASP_RULESET, 'off']],
         rules: {
             ...Object.fromEntries(OWASP_CREDENTIAL_RULES.map((name) => [`${OWASP_AUTHENTICATION_GROUP}${name}`, true])),

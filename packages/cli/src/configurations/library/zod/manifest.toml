@@ -16,5 +16,5 @@ rule_prefix = "zod"
 version = "5.2.0"
 
 [eslint]
-required_tools = ["eslint-plugin-zod"]
 all_level_rules = ["zod/consistent-import", "zod/consistent-schema-var-name", "zod/require-error-message", "zod/prefer-meta-last", "zod/prefer-strict-object"]
+required_tools = ["eslint-plugin-zod"]

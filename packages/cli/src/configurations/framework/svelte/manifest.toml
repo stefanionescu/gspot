@@ -36,12 +36,8 @@ version = "1.9.0"
 [[tool]]
 name = "svelte-check"
 npm = "svelte-check"
+suppression = { marker = "^<!--\\s*svelte-ignore\\b", reason = " - (?<reason>\\S.*)", example = "<!-- svelte-ignore a11y_autofocus - reason: the dialog opens with the search field in focus -->" }
 version = "4.7.7"
-
-[tool.suppression]
-marker = "^<!--\\s*svelte-ignore\\b"
-reason = " - (?<reason>\\S.*)"
-example = "<!-- svelte-ignore a11y_autofocus - reason: the dialog opens with the search field in focus -->"
 
 [[tool]]
 kind = "package"
@@ -50,15 +46,21 @@ npm = "prettier-plugin-svelte"
 version = "4.1.1"
 
 [tool.prettier]
-module = "plugin.js"
 extensions = [".svelte"]
+module = "plugin.js"
 
 [eslint]
-required_tools = ["eslint-plugin-svelte", "svelte-eslint-parser"]
 all_level_rules = ["svelte/no-useless-mustaches", "svelte/prefer-const", "svelte/require-event-dispatcher-types"]
+required_tools = ["eslint-plugin-svelte", "svelte-eslint-parser"]
+
+[[eslint.rules_off]]
+files = ["**/*.svelte"]
+reason = "Svelte compiles each component to a default export."
+rules = ["import-x/no-default-export"]
 
 [[check]]
 example = "A component containing `<img src={source} />` reports `a11y_missing_attribute`. Give the image a text alternative, such as `<img src={source} alt={caption} />`."
+files = { extensions = [".svelte"] }
 help = "Fix each warning and error svelte-check prints; both fail the check."
 instead_of = "typescript/tsc"
 name = "svelte-check"
@@ -68,11 +70,3 @@ stage = "push"
 summary = "Runs svelte-check over the scope for compiler and accessibility warnings, and the types of every component and TypeScript file."
 tool = "svelte-check"
 why = "tsc cannot parse a component file, and the Svelte compiler warns about markup that no browser reports."
-
-[check.files]
-extensions = [".svelte"]
-
-[[eslint.rules_off]]
-files = ["**/*.svelte"]
-reason = "Svelte compiles each component to a default export."
-rules = ["import-x/no-default-export"]

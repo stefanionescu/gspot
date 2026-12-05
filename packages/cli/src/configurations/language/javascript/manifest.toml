@@ -18,16 +18,10 @@ tags = ["shebang:node"]
 [shared_prefixes]
 prefixes = ["jsconfig", "eslint", "playwright"]
 
-[rules."PLAYWRIGHT.md"]
-dependencies = ["@playwright/test"]
-filenames = ["playwright.config.*"]
-
-[rules."DENO.md"]
-filenames = ["deno.json", "deno.jsonc", "**/supabase/config.toml"]
-runtimes = ["deno"]
-
-[rules."COMPONENTS.md"]
-dependencies = ["astro", "svelte", "vue", "react"]
+[rules]
+"COMPONENTS.md" = { dependencies = ["astro", "svelte", "vue", "react"] }
+"DENO.md" = { filenames = ["deno.json", "deno.jsonc", "**/supabase/config.toml"], runtimes = ["deno"] }
+"PLAYWRIGHT.md" = { dependencies = ["@playwright/test"], filenames = ["playwright.config.*"] }
 
 [[naming.exception]]
 categories = ["parameters", "variables"]
@@ -50,16 +44,8 @@ name = "eslint"
 npm = "eslint"
 replace = ["eslint.config.js", "eslint.config.mjs", "eslint.config.cjs", "eslint.config.ts", "eslint.config.mts", "eslint.config.cts", ".eslintrc.js", ".eslintrc.cjs", ".eslintrc.yaml", ".eslintrc.yml", ".eslintrc.json", ".eslintrc", ".eslintignore"]
 rule_url = "https://eslint.org/docs/latest/rules/{rule}"
+suppression = { marker = "^(?:/\\*\\s*eslint-disable(?:-next-line|-line)?|//\\s*eslint-disable-(?:next-)?line)(?=\\s|$)(?<rules>[\\s\\S]*)", reason = " -- (?<reason>\\S.*)", example = "// eslint-disable-next-line no-console -- reason: the command prints its result", separator = "\\s--", all_rules = "^$", limit_rules = "(?:^|[\\s,])(?:complexity|max-lines|max-lines-per-function|max-statements|max-params|max-depth|max-nested-callbacks)(?=$|[\\s,])" }
 version = "10.13.0"
-
-
-[tool.suppression]
-marker = "^(?:/\\*\\s*eslint-disable(?:-next-line|-line)?|//\\s*eslint-disable-(?:next-)?line)(?=\\s|$)(?<rules>[\\s\\S]*)"
-reason = " -- (?<reason>\\S.*)"
-example = "// eslint-disable-next-line no-console -- reason: the command prints its result"
-separator = "\\s--"
-all_rules = "^$"
-limit_rules = "(?:^|[\\s,])(?:complexity|max-lines|max-lines-per-function|max-statements|max-params|max-depth|max-nested-callbacks)(?=$|[\\s,])"
 
 [[tool.replace_key]]
 file = "package.json"
@@ -68,18 +54,11 @@ key = "eslintConfig"
 [[tool]]
 name = "biome"
 npm = "@biomejs/biome"
-version = "2.6.3"
 rule_prefix = "lint/complexity"
 rule_url = "https://biomejs.dev/linter/rules/no-excessive-cognitive-complexity/javascript/#{rule}"
-
-[tool.suppression]
-marker = "^(?://|/\\*|<!--)\\s*biome-ignore(?:-all|-start|-end)?(?=\\s|$)"
-reason = ":\\s*(?<reason>\\S.*)"
-example = "// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: reason"
-forbidden = true
-
-[[tool.when]]
-level = "all"
+suppression = { marker = "^(?://|/\\*|<!--)\\s*biome-ignore(?:-all|-start|-end)?(?=\\s|$)", reason = ":\\s*(?<reason>\\S.*)", example = "// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: reason", forbidden = true }
+version = "2.6.3"
+when = [{ level = "all" }]
 
 [[tool]]
 kind = "package"
@@ -91,8 +70,8 @@ version = "10.0.1"
 kind = "package"
 name = "@gspothq/eslint-plugin"
 npm = "@gspothq/eslint-plugin"
-version = "0.3.2"
 rule_prefix = "gspot"
+version = "0.3.2"
 
 [[tool]]
 kind = "package"
@@ -156,15 +135,7 @@ name = "eslint-plugin-boundaries"
 npm = "eslint-plugin-boundaries"
 rule_prefix = "boundaries"
 version = "7.2.1"
-
-[[tool.when]]
-setting = "import_rule"
-
-[[tool.when]]
-level = "all"
-
-[[tool.when]]
-setting = "trpc.server_files"
+when = [{ setting = "import_rule" }, { level = "all" }, { setting = "trpc.server_files" }]
 
 [[tool]]
 kind = "package"
@@ -195,18 +166,14 @@ version = "6.41.0"
 name = "tsc"
 npm = "typescript"
 output = { format = "regex", pattern = "^(?<file>[^(]+)\\((?<line>\\d+),(?<column>\\d+)\\): error (?<rule>TS\\d+): (?<message>.*)$" }
+suppression = { marker = "@ts-(?:ignore|expect-error|nocheck)\\b", reason = "@ts-(?:ignore|expect-error|nocheck):?\\s+(?<reason>\\S.*)", example = "// @ts-expect-error reason: the library types omit this overload" }
 system = true
 version = "5.9.3"
 version_command = ["--version"]
 
-[tool.suppression]
-marker = "@ts-(?:ignore|expect-error|nocheck)\\b"
-reason = "@ts-(?:ignore|expect-error|nocheck):?\\s+(?<reason>\\S.*)"
-example = "// @ts-expect-error reason: the library types omit this overload"
-
 [eslint]
-required_tools = ["@eslint/js", "@gspothq/eslint-plugin", "eslint-plugin-unicorn", "eslint-plugin-security", "eslint-plugin-perfectionist", "eslint-plugin-n", "eslint-plugin-jsdoc", "eslint-plugin-regexp", "eslint-plugin-import-x", "eslint-import-resolver-typescript", "eslint-plugin-boundaries", "eslint-plugin-package-json", "eslint-config-prettier", "globals"]
 all_level_rules = ["no-labels", "no-new", "no-nested-ternary", "default-case-last", "import-x/first", "import-x/newline-after-import", "perfectionist/sort-imports", "perfectionist/sort-named-imports", "perfectionist/sort-exports", "perfectionist/sort-named-exports", "complexity", "jsdoc/no-types", "jsdoc/match-name", "jsdoc/informative-docs", "jsdoc/tag-lines", "max-depth", "max-lines", "max-lines-per-function", "max-nested-callbacks", "max-params", "max-statements", "n/no-process-exit", "n/prefer-global/buffer", "n/prefer-global/console", "n/prefer-global/process", "n/prefer-global/url", "n/prefer-global/url-search-params", "n/prefer-promises/dns", "n/prefer-promises/fs", "no-param-reassign", "package-json/repository-shorthand", "package-json/require-attribution", "package-json/require-description", "package-json/require-exports", "package-json/require-name", "package-json/require-repository", "package-json/require-sideEffects", "package-json/require-version", "package-json/sort-collections", "unicorn/no-process-exit", "package-json/require-packageManager", "import-x/no-default-export", "import-x/no-mutable-exports", "import-x/no-relative-packages", "package-json/scripts-name-casing", "unicorn/consistent-boolean-name", "unicorn/no-for-each", "unicorn/no-negated-condition", "unicorn/prefer-at", "unicorn/prefer-default-parameters", "unicorn/prefer-event-target", "unicorn/prefer-number-properties", "no-implicit-coercion", "no-lonely-if", "object-shorthand", "operator-assignment", "prefer-object-has-own", "prefer-template", "radix", "unicorn/consistent-destructuring", "unicorn/no-repeated-call-wrappers", "unicorn/no-unused-properties", "unicorn/no-useless-coercion"]
+required_tools = ["@eslint/js", "@gspothq/eslint-plugin", "eslint-plugin-unicorn", "eslint-plugin-security", "eslint-plugin-perfectionist", "eslint-plugin-n", "eslint-plugin-jsdoc", "eslint-plugin-regexp", "eslint-plugin-import-x", "eslint-import-resolver-typescript", "eslint-plugin-boundaries", "eslint-plugin-package-json", "eslint-config-prettier", "globals"]
 
 [[eslint.client_environment]]
 dependencies = ["vite"]
@@ -217,156 +184,6 @@ public_prefixes = ["VITE_"]
 files = ["**/*.config.*"]
 reason = "A tool reads the default export of its config file, which the file builds when it loads."
 rules = ["import-x/no-default-export", "unicorn/no-top-level-side-effects"]
-
-[[config_file]]
-target = "eslint/eslint.mjs"
-tool = "eslint"
-
-[config_file.pointer]
-body = "export { default } from {target_module};\n"
-note = "Run gspot install before you use ESLint in your editor. https://generativespotting.com/use/editors/"
-path = "eslint.config.mjs"
-
-[[config_file]]
-check = "javascript/tsc"
-per_scope = true
-target = "jsconfig.json"
-tool = "tsc"
-
-[[config_file]]
-target = "biome.json"
-per_scope = true
-tool = "biome"
-check = "javascript/biome"
-
-[[config_file]]
-target = "knip.json"
-tool = "knip"
-
-[[config_file]]
-source = "eslint-functions.ts"
-target = "eslint/functions.mjs"
-tool = "eslint"
-
-[[config_file]]
-source = "eslint-fixes.ts"
-target = "eslint/fixes.mjs"
-tool = "eslint"
-
-[[config_file]]
-source = "eslint-import-cycles.ts"
-target = "eslint/import-cycles.mjs"
-tool = "eslint"
-
-[[check]]
-command = ["eslint", "--max-warnings", "0", "--no-warn-ignored", "--config", "{config_file:eslint}", "--format", "json", "{files}"]
-example = "The declaration `const unused = 1;` reports no-unused-vars. Delete the variable."
-exit_codes = [1]
-fix = ["eslint", "--fix", "--config", "{config_file:eslint}", "{files}"]
-help = "Run the `fix:` command that the report prints for the rules that fix themselves, then read each remaining line; `gspot explain javascript/eslint <rule>` links the rule documentation."
-limits = { "max-lines" = "max_file_lines", "max-lines-per-function" = "max_function_lines", "max-params" = "max_function_parameters", "max-statements" = "max_function_statements", "max-depth" = "max_block_nesting", "max-nested-callbacks" = "max_callback_nesting", "complexity" = "max_cyclomatic_complexity", "gspot/no-trivial-files" = "max_index_exports", "gspot/no-trivial-functions" = "trivial_function_statements" }
-limit_languages = ["javascript", "typescript"]
-name = "eslint"
-needs = ["dependencies"]
-rules = ["JAVASCRIPT.md", "TYPESCRIPT.md", "WORKING.md", "NAMING.md", "TESTING.md", "ERRORS.md", "COMMENTS.md"]
-stage = "commit"
-summary = "Runs the shipped ESLint rules on JavaScript, TypeScript, component files, and package.json."
-tool = ["eslint", "node"]
-why = "ESLint catches mistakes that the runtime accepts: unused code, unsafe patterns, and functions that only forward."
-
-[check.files]
-eslint_plugins = true
-extensions = [".js", ".jsx", ".mjs", ".cjs"]
-filenames = ["package.json"]
-tags = ["shebang:node"]
-
-[check.output]
-children = ["messages"]
-format = "json"
-
-[check.output.fields]
-column = "column"
-file = "filePath"
-fixable = "fix"
-line = "line"
-message = "message"
-rule = "ruleId"
-
-[[check]]
-command = ["eslint", "--max-warnings", "0", "--no-warn-ignored", "--no-inline-config", "--config", "{config_file:import-cycles}", "--format", "json", "{files}"]
-example = "`a.ts` imports `b.ts`, and `b.ts` imports `a.ts`: `import-x/no-cycle` reports each import. Move the shared code to a third module."
-exit_codes = [1]
-help = "Move the code that both files share to a module that imports neither of them."
-name = "import-cycles"
-rules = ["JAVASCRIPT.md"]
-stage = "push"
-summary = "Reports import cycles between modules."
-tool = ["eslint", "node"]
-why = "A cycle makes the start order of a module depend on which file loads first."
-
-[check.files]
-eslint_plugins = true
-extensions = [".js", ".jsx", ".mjs", ".cjs"]
-
-[check.output]
-children = ["messages"]
-format = "json"
-
-[check.output.fields]
-column = "column"
-file = "filePath"
-fixable = "fix"
-line = "line"
-message = "message"
-rule = "ruleId"
-
-[[check]]
-cwd = "scope"
-example = "Passing a number to a JSDoc `string` parameter reports a type error. Pass a string, or fix the JSDoc."
-help = "Add or fix the JSDoc type that the error names."
-name = "tsc"
-needs = ["dependencies"]
-runs = "scope"
-stage = "push"
-summary = "Type-checks plain JavaScript through its JSDoc comments."
-tool = "tsc"
-why = "A wrong call in JavaScript crashes at run time, and written types let the checker catch it first."
-
-[check.files]
-extensions = [".js", ".mjs", ".cjs", ".jsx"]
-
-[[check]]
-command = ["knip", "--config", "{config_file:knip}", "--no-progress", "--reporter", "json", "{workspace:--workspace}"]
-cwd = "root"
-example = "An export that no entry point uses reports a finding. Remove it, or list a dynamically loaded file in `javascript.entry_files`."
-help = "Import the file from the code or test that uses it. Delete it when nothing will. For a file that a tool loads by path, add it to `javascript.entry_files`."
-name = "knip"
-needs = ["dependencies", "project-code"]
-rules = ["WORKING.md"]
-runs = "scope"
-stage = "push"
-summary = "Finds files, exports, and dependencies nothing uses."
-when = { filenames = ["package.json"] }
-why = "Code that nothing uses still gets read, maintained, and shipped."
-
-[check.output]
-format = "knip"
-
-[[check]]
-command = ["biome", "lint", "--config-path", "{config_file:biome}", "--reporter=rdjson", "--max-diagnostics=none", "--only=complexity/noExcessiveCognitiveComplexity", "{files}"]
-example = "Nested conditions raise the cognitive score. Move each independent task into its own function."
-exit_codes = [1]
-files = { extensions = [".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".astro", ".vue", ".svelte"], tags = ["shebang:node"] }
-help = "Separate the tasks in the reported function to reduce its cognitive complexity."
-level = "all"
-limits = { "complexity/noExcessiveCognitiveComplexity" = "max_cognitive_complexity" }
-limit_languages = ["javascript", "typescript"]
-name = "biome"
-rules = ["SUPPRESSIONS.md", "WORKING.md"]
-stage = "commit"
-summary = "Checks the cognitive complexity of each function against `limits.javascript.max_cognitive_complexity` and `limits.typescript.max_cognitive_complexity`."
-why = "Nested control flow makes a function harder to follow and change."
-output = { format = "json", list = "diagnostics", fields = { file = "location.path", line = "location.range.start.line", column = "location.range.start.column", rule = "code.value", message = "message" } }
 
 [[eslint.selectors]]
 message = "Use a label only on a loop or switch statement. Remove this label."
@@ -459,3 +276,119 @@ selector = 'CallExpression[callee.object.name="jwt"][callee.property.name="decod
 [[eslint.selectors]]
 message = "Interpolation in execSync() or exec() allows command injection. Use execFileSync() or execFile() with an argument array."
 selector = 'CallExpression[callee.name=/^(?:execSync|exec)$/] > TemplateLiteral.arguments:first-child[expressions.length>0]'
+
+[[config_file]]
+target = "eslint/eslint.mjs"
+tool = "eslint"
+
+[config_file.pointer]
+body = "export { default } from {target_module};\n"
+note = "Run gspot install before you use ESLint in your editor. https://generativespotting.com/use/editors/"
+path = "eslint.config.mjs"
+
+[[config_file]]
+check = "javascript/tsc"
+per_scope = true
+target = "jsconfig.json"
+tool = "tsc"
+
+[[config_file]]
+check = "javascript/biome"
+per_scope = true
+target = "biome.json"
+tool = "biome"
+
+[[config_file]]
+target = "knip.json"
+tool = "knip"
+
+[[config_file]]
+source = "eslint-functions.ts"
+target = "eslint/functions.mjs"
+tool = "eslint"
+
+[[config_file]]
+source = "eslint-fixes.ts"
+target = "eslint/fixes.mjs"
+tool = "eslint"
+
+[[config_file]]
+source = "eslint-import-cycles.ts"
+target = "eslint/import-cycles.mjs"
+tool = "eslint"
+
+[[check]]
+command = ["eslint", "--max-warnings", "0", "--no-warn-ignored", "--config", "{config_file:eslint}", "--format", "json", "{files}"]
+example = "The declaration `const unused = 1;` reports no-unused-vars. Delete the variable."
+exit_codes = [1]
+files = { eslint_plugins = true, extensions = [".js", ".jsx", ".mjs", ".cjs"], filenames = ["package.json"], tags = ["shebang:node"] }
+fix = ["eslint", "--fix", "--config", "{config_file:eslint}", "{files}"]
+help = "Run the `fix:` command that the report prints for the rules that fix themselves, then read each remaining line; `gspot explain javascript/eslint <rule>` links the rule documentation."
+limit_languages = ["javascript", "typescript"]
+limits = { "max-lines" = "max_file_lines", "max-lines-per-function" = "max_function_lines", "max-params" = "max_function_parameters", "max-statements" = "max_function_statements", "max-depth" = "max_block_nesting", "max-nested-callbacks" = "max_callback_nesting", "complexity" = "max_cyclomatic_complexity", "gspot/no-trivial-files" = "max_index_exports", "gspot/no-trivial-functions" = "trivial_function_statements" }
+name = "eslint"
+needs = ["dependencies"]
+output = { children = ["messages"], format = "json", fields = { column = "column", file = "filePath", fixable = "fix", line = "line", message = "message", rule = "ruleId" } }
+rules = ["JAVASCRIPT.md", "TYPESCRIPT.md", "WORKING.md", "NAMING.md", "TESTING.md", "ERRORS.md", "COMMENTS.md"]
+stage = "commit"
+summary = "Runs the shipped ESLint rules on JavaScript, TypeScript, component files, and package.json."
+tool = ["eslint", "node"]
+why = "ESLint catches mistakes that the runtime accepts: unused code, unsafe patterns, and functions that only forward."
+
+[[check]]
+command = ["eslint", "--max-warnings", "0", "--no-warn-ignored", "--no-inline-config", "--config", "{config_file:import-cycles}", "--format", "json", "{files}"]
+example = "`a.ts` imports `b.ts`, and `b.ts` imports `a.ts`: `import-x/no-cycle` reports each import. Move the shared code to a third module."
+exit_codes = [1]
+files = { eslint_plugins = true, extensions = [".js", ".jsx", ".mjs", ".cjs"] }
+help = "Move the code that both files share to a module that imports neither of them."
+name = "import-cycles"
+output = { children = ["messages"], format = "json", fields = { column = "column", file = "filePath", fixable = "fix", line = "line", message = "message", rule = "ruleId" } }
+rules = ["JAVASCRIPT.md"]
+stage = "push"
+summary = "Reports import cycles between modules."
+tool = ["eslint", "node"]
+why = "A cycle makes the start order of a module depend on which file loads first."
+
+[[check]]
+cwd = "scope"
+example = "Passing a number to a JSDoc `string` parameter reports a type error. Pass a string, or fix the JSDoc."
+files = { extensions = [".js", ".mjs", ".cjs", ".jsx"] }
+help = "Add or fix the JSDoc type that the error names."
+name = "tsc"
+needs = ["dependencies"]
+runs = "scope"
+stage = "push"
+summary = "Type-checks plain JavaScript through its JSDoc comments."
+tool = "tsc"
+why = "A wrong call in JavaScript crashes at run time, and written types let the checker catch it first."
+
+[[check]]
+command = ["knip", "--config", "{config_file:knip}", "--no-progress", "--reporter", "json", "{workspace:--workspace}"]
+cwd = "root"
+example = "An export that no entry point uses reports a finding. Remove it, or list a dynamically loaded file in `javascript.entry_files`."
+help = "Import the file from the code or test that uses it. Delete it when nothing will. For a file that a tool loads by path, add it to `javascript.entry_files`."
+name = "knip"
+needs = ["dependencies", "project-code"]
+output = { format = "knip" }
+rules = ["WORKING.md"]
+runs = "scope"
+stage = "push"
+summary = "Finds files, exports, and dependencies nothing uses."
+when = { filenames = ["package.json"] }
+why = "Code that nothing uses still gets read, maintained, and shipped."
+
+[[check]]
+command = ["biome", "lint", "--config-path", "{config_file:biome}", "--reporter=rdjson", "--max-diagnostics=none", "--only=complexity/noExcessiveCognitiveComplexity", "{files}"]
+example = "Nested conditions raise the cognitive score. Move each independent task into its own function."
+exit_codes = [1]
+files = { extensions = [".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".astro", ".vue", ".svelte"], tags = ["shebang:node"] }
+help = "Separate the tasks in the reported function to reduce its cognitive complexity."
+level = "all"
+limit_languages = ["javascript", "typescript"]
+limits = { "complexity/noExcessiveCognitiveComplexity" = "max_cognitive_complexity" }
+name = "biome"
+output = { format = "json", list = "diagnostics", fields = { file = "location.path", line = "location.range.start.line", column = "location.range.start.column", rule = "code.value", message = "message" } }
+rules = ["SUPPRESSIONS.md", "WORKING.md"]
+stage = "commit"
+summary = "Checks the cognitive complexity of each function against `limits.javascript.max_cognitive_complexity` and `limits.typescript.max_cognitive_complexity`."
+why = "Nested control flow makes a function harder to follow and change."

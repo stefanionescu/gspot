@@ -1,9 +1,96 @@
+import { posix } from 'node:path';
 import { test, expect } from 'bun:test';
+import { isDeepStrictEqual } from 'node:util';
+import { isTable } from '#cli/system/tables.ts';
 import { matchFields } from '#tests/setup/matchers.ts';
 import type { GspotError } from '#cli/system/errors.ts';
-import { parseConfigurations } from '#cli/manifests/read.ts';
+import { compareText } from '#cli/system/text/order.ts';
+import { MISE_PLATFORMS } from '#cli/config/tools/mise.ts';
+import { listDistinctTools } from '#cli/manifests/tools.ts';
+import type { KeyPath, TomlBlock } from '#cli/types/parsers.ts';
+import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { buildConfiguration } from '#tests/setup/cli/manifests.ts';
+import { manifestSchema } from '#cli/schemas/manifests/manifest.ts';
+import type { Tool, ManifestSource } from '#cli/types/manifests.ts';
+import { listAssets, readAssetText } from '#cli/system/package/assets.ts';
+import { MANIFEST_FILE, CONFIGURATIONS_FOLDER } from '#cli/config/manifests.ts';
+import { readConfigurations, parseConfigurations } from '#cli/manifests/read.ts';
+import { isTomlKind, parseTomlDocument } from '#cli/parsers/formats/toml/syntax.ts';
 import { CONFIGURATION_TABLE, EXAMPLE_MANIFEST_FOLDER, MANIFEST_INVARIANT_CASES } from '#tests/config/manifests.ts';
+
+function listShippedManifests(): ManifestSource[] {
+    return listAssets(`${CONFIGURATIONS_FOLDER}/`)
+        .filter((path) => posix.basename(path) === MANIFEST_FILE)
+        .map((path) => ({ folder: posix.dirname(path), text: readAssetText(path) }));
+}
+
+function listUnsortedRecords(text: string): string[] {
+    const { cst } = parseTomlDocument(text);
+    const records: Array<{ name: string; blocks: readonly TomlBlock[] }> = [
+        { name: '', blocks: cst },
+        ...cst.flatMap((block) =>
+            isTomlKind(block, 'Table') || isTomlKind(block, 'TableArray')
+                ? [{ name: block.key.item.value.join('.'), blocks: block.items }]
+                : [],
+        ),
+    ];
+    return records
+        .filter(({ blocks }) => {
+            const keys = blocks.flatMap((block) => (isTomlKind(block, 'KeyValue') ? [block.key.value.join('.')] : []));
+            return !isDeepStrictEqual(keys, keys.toSorted(compareText));
+        })
+        .map(({ name }) => `[${name}]`);
+}
+
+/**
+Read the fields of a manifest as the reader passes them to the manifest schema, with the configuration name and group
+of its folder.
+*/
+function readManifestFields({ folder, text }: ManifestSource): Record<string, unknown> {
+    const fields = parseTomlFile(posix.join(folder, MANIFEST_FILE), text);
+    const configuration = isTable(fields['configuration']) ? fields['configuration'] : {};
+    return {
+        ...fields,
+        folder,
+        configuration: { ...configuration, name: posix.basename(folder), group: posix.basename(posix.dirname(folder)) },
+    };
+}
+
+/**
+List the copies of a value that each leave out one field, with the path of that field.
+*/
+function listOmissions(value: unknown, path: KeyPath = []): Array<{ path: KeyPath; value: unknown }> {
+    if (Array.isArray(value)) {
+        const elements: unknown[] = value;
+        return elements.flatMap((element, index) =>
+            listOmissions(element, [...path, index]).map((omission) => ({
+                path: omission.path,
+                value: elements.with(index, omission.value),
+            })),
+        );
+    }
+    if (!isTable(value)) return [];
+    return Object.entries(value).flatMap(([key, child]) => [
+        { path: [...path, key], value: Object.fromEntries(Object.entries(value).filter(([name]) => name !== key)) },
+        ...listOmissions(child, [...path, key]).map((omission) => ({
+            path: omission.path,
+            value: { ...value, [key]: omission.value },
+        })),
+    ]);
+}
+
+/**
+List the platforms of the systems that a tool builds on where its mise pin has no checksum.
+*/
+function listMissingChecksums({ name, builds, installers: { mise } }: Tool): string[] {
+    if (mise === undefined) return [];
+    const platforms = MISE_PLATFORMS.filter(
+        (platform) => builds?.some((system) => platform.startsWith(`${system}-`)) ?? true,
+    );
+    return platforms
+        .filter((platform) => mise.checksums[platform] === undefined)
+        .map((platform) => `${name} ${platform}`);
+}
 
 test('a manifest without [detect] takes the matchers of [files]', () => {
     const tables = '[files]\nfilenames = ["native.project"]\npaths = ["source/**"]\n';
@@ -56,4 +143,29 @@ test('a manifest with invalid TOML names its file and line', () => {
 test('a reference to an undeclared tool names the missing tool', () => {
     const manifests = [{ folder: EXAMPLE_MANIFEST_FOLDER, text: `${CONFIGURATION_TABLE}[[tool]]\nname = "absent"\n` }];
     expect(() => parseConfigurations(manifests)).toThrow(/\babsent\b/u);
+});
+
+test('each record of a shipped manifest lists its keys in name order', () => {
+    const unsorted = listShippedManifests().flatMap(({ folder, text }) =>
+        listUnsortedRecords(text).map((record) => `${folder} ${record}`),
+    );
+    expect(unsorted).toStrictEqual([]);
+});
+
+test('no field of a shipped manifest holds the value that the reader falls back to', () => {
+    const repeatedDefaults = listShippedManifests().flatMap((manifest) => {
+        const fields = readManifestFields(manifest);
+        const parsed = manifestSchema.parse(fields);
+        return listOmissions(fields)
+            .filter(({ value }) => isDeepStrictEqual(manifestSchema.safeParse(value).data, parsed))
+            .map(({ path }) => `${manifest.folder} ${path.join('.')}`);
+    });
+    expect(repeatedDefaults).toStrictEqual([]);
+});
+
+test('each mise pin has a checksum for every platform of the systems that its tool builds on', () => {
+    const missing = listDistinctTools(readConfigurations().values().toArray()).flatMap((tool) =>
+        listMissingChecksums(tool),
+    );
+    expect(missing).toStrictEqual([]);
 });

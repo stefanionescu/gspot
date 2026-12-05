@@ -13,12 +13,8 @@ test_files = true
 
 [[tool]]
 name = "jest"
+suppression = { marker = "\\b(?:v8|c8|istanbul) ignore\\b", reason = "(?: -- |: )(?<reason>\\S.*)", example = "/* v8 ignore next -- reason: only a full disk reaches this branch */" }
 system = true
-
-[tool.suppression]
-marker = "\\b(?:v8|c8|istanbul) ignore\\b"
-reason = "(?: -- |: )(?<reason>\\S.*)"
-example = "/* v8 ignore next -- reason: only a full disk reaches this branch */"
 
 [[tool]]
 kind = "package"
@@ -28,8 +24,8 @@ rule_prefix = "jest"
 version = "29.17.0"
 
 [eslint]
-required_tools = ["eslint-plugin-jest"]
 all_level_rules = ["jest/prefer-strict-equal"]
+required_tools = ["eslint-plugin-jest"]
 
 [[check]]
 command = ["jest", "--ci", "--rootDir={root}/{scope}", "--coverage", "--coverageReporters=text-summary", "--coverageThreshold={\"global\":{\"lines\":{setting:coverage.min_line_percent},\"branches\":{setting:coverage.min_branch_percent},\"functions\":{setting:coverage.min_function_percent},\"statements\":{setting:coverage.min_statement_percent}}}"]
@@ -41,11 +37,8 @@ files = { paths = ["**"], kinds = ["source", "generated", "vendored", "binary"] 
 help = "Fix each failed test, and add tests for the code that the report marks uncovered. Lower a minimum under `coverage` only with a reason."
 name = "tests"
 needs = ["project-code"]
+output = { format = "regex", pattern = "^(?:Jest: \"global\" |  (?=● (?!Console$)))(?<message>coverage threshold for .+ not met: .+|● .+)$" }
 runs = "scope"
 stage = "push"
 summary = "Runs Jest with coverage, and fails on a failed test or when lines, branches, functions, or statements fall under their minimums."
 why = "A coverage minimum keeps new code from arriving untested."
-
-[check.output]
-format = "regex"
-pattern = "^(?:Jest: \"global\" |  (?=● (?!Console$)))(?<message>coverage threshold for .+ not met: .+|● .+)$"

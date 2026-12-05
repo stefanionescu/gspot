@@ -1,7 +1,6 @@
-ignored_paths = ["**/.wrangler/**"]
-
 allowed_words = ["Cloudflare"]
 generated = ["worker-configuration.d.ts", "cloudflare-env.d.ts"]
+ignored_paths = ["**/.wrangler/**"]
 
 [configuration]
 description = "Cloudflare Pages and Workers: valid headers and redirects files and current binding types. Level all adds security rules for worker code."
@@ -39,6 +38,7 @@ runs = "scope"
 stage = "commit"
 summary = "Checks that `_headers` holds only blocks of a path followed by indented name-value lines, and that the `/*` block sets X-Content-Type-Options, Referrer-Policy, and X-Frame-Options or a CSP frame-ancestors."
 why = "Cloudflare skips a line it cannot read, and a static site has no server code to set these protections, so a typo or a missing line silently drops a security header."
+
 [[check]]
 example = "The `_redirects` line `/old /new 999` reports an unsupported redirect status. For a permanent redirect, change it to `/old /new 301`."
 files = { filenames = ["_redirects"] }

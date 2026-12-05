@@ -8,8 +8,8 @@ title = "Drizzle"
 [detect]
 dependencies = ["drizzle-orm"]
 
-[rules."DRIZZLE.md"]
-dependencies = ["pg", "postgres", "@neondatabase/serverless"]
+[rules]
+"DRIZZLE.md" = { dependencies = ["pg", "postgres", "@neondatabase/serverless"] }
 
 [[tool]]
 kind = "package"
@@ -36,6 +36,7 @@ required_tools = ["eslint-plugin-drizzle"]
 [[check]]
 command = ["drizzle-kit", "generate"]
 example = "A schema change with no new migration reports drift. Run `drizzle-kit generate`, review the migration, and commit it."
+files = { paths = ["drizzle.config.ts", "drizzle.config.js", "drizzle.config.mts", "drizzle.config.mjs", "drizzle.config.cts", "drizzle.config.cjs"] }
 help = "Run `drizzle-kit generate` and commit the migration."
 name = "stale-migrations"
 needs = ["project-code"]
@@ -46,6 +47,3 @@ why = "A schema change with no migration works only on the machine that pushed i
 
 [[check.generator_outputs]]
 pattern = "**/*"
-
-[check.files]
-paths = ["drizzle.config.ts", "drizzle.config.js", "drizzle.config.mts", "drizzle.config.mjs", "drizzle.config.cts", "drizzle.config.cjs"]
