@@ -5,11 +5,10 @@ import { join, resolve, relative, isAbsolute } from 'node:path';
 import { GSPOT_FOLDER, PRIVATE_FILE } from '#cli/config/system.ts';
 import { isInside, convertToPosixPath } from '#cli/system/paths.ts';
 import { requireTypescript } from '#cli/system/package/typescript.ts';
-import { readTsconfig, listSourceFiles } from '#cli/parsers/projects/tsconfig.ts';
 import type { TypeScriptReferenceCopy } from '#cli/types/configurations/shared.ts';
+import { readTsconfig, getPathsBase, listSourceFiles } from '#cli/parsers/projects/tsconfig.ts';
 
 import {
-    PATHS_BASE_OPTION,
     TSC_REFERENCE_BUNDLE,
     TSCONFIG_TSBUILDINFO,
     TSC_CONFIG_INPUT_PATHS,
@@ -24,21 +23,27 @@ function convertToCopyPath(value: unknown, copy: TypeScriptReferenceCopy): unkno
         : value;
 }
 
+function buildCopyPaths(
+    options: ParsedTsconfig['options'],
+    copy: TypeScriptReferenceCopy,
+): Record<string, unknown[]> | undefined {
+    if (options.paths === undefined) return undefined;
+    const base = getPathsBase(options);
+    return Object.fromEntries(
+        Object.entries(options.paths).map(([name, aliases]) => [
+            name,
+            aliases.map((alias) => convertToCopyPath(resolve(base, alias), copy)),
+        ]),
+    );
+}
+
 function buildReferenceTsconfig(
     copy: TypeScriptReferenceCopy & { path: string; config: ParsedTsconfig },
 ): Record<string, unknown> {
     const ts = requireTypescript();
     const { root, copyRoot, path, config } = copy;
     const output = join(copyRoot, GSPOT_FOLDER, TSC_REFERENCE_OUTPUT_FOLDER, relative(root, path));
-    const base = (config.options.baseUrl ?? config.options[PATHS_BASE_OPTION]) as string;
-    const paths =
-        config.options.paths === undefined
-            ? undefined
-            : Object.fromEntries(
-                  Object.entries(config.options.paths).map(([name, aliases]) => {
-                      return [name, aliases.map((alias) => convertToCopyPath(resolve(base, alias), copy))];
-                  }),
-              );
+    const paths = buildCopyPaths(config.options, copy);
     return {
         ...config.raw,
         ...Object.fromEntries(TSC_CONFIG_INPUT_PATHS.map((name) => [name, convertToCopyPath(config.raw[name], copy)])),
@@ -68,8 +73,9 @@ export function writeReferenceProjects(copy: TypeScriptReferenceCopy): void {
     const configurations = new Map([
         ...projects,
         ...projects.values().flatMap((config) =>
-            config.extendedTsconfigFiles.map((path) => {
-                return [path, readTsconfig(root, path, cache) as ParsedTsconfig] as const;
+            config.extendedTsconfigFiles.flatMap((path) => {
+                const extended = readTsconfig(root, path, cache);
+                return extended === undefined ? [] : [[path, extended] as const];
             }),
         ),
     ]);

@@ -14,6 +14,7 @@ import { isInside, convertToPosixPath, listEnclosingFolders } from '#cli/system/
 import {
     TSCONFIG_FILE,
     TS_NO_FILES_CODE,
+    PATHS_BASE_OPTION,
     TS_EMPTY_FILES_CODE,
     TS_UNKNOWN_VALUE_CODE,
     MISSING_EXTENDED_CONFIG,
@@ -179,7 +180,7 @@ export function readTsconfig(root: string, path: string, cache: RunCache): Parse
 
 /**
 Resolve a tsconfig like readTsconfig, and treat a tsconfig that fails to load as absent. typescript/tsconfig reports
-that file in its scope, so a template that extends an uninstalled package stops no command.
+that file in its scope, so the caller goes on without it.
 */
 export function findTsconfig(root: string, path: string, cache: RunCache): ParsedTsconfig | undefined {
     try {
@@ -188,6 +189,16 @@ export function findTsconfig(root: string, path: string, cache: RunCache): Parse
         if (error instanceof GspotError && error.code === 'configuration') return undefined;
         throw error;
     }
+}
+
+/**
+Get the folder that the targets of `paths` start from: `baseUrl` when the tsconfig sets it, and otherwise the folder of
+the tsconfig that sets `paths`, which TypeScript records whenever `paths` is set.
+*/
+export function getPathsBase(options: ts.CompilerOptions): string {
+    const base = options.baseUrl ?? options[PATHS_BASE_OPTION];
+    if (typeof base !== 'string') throw new TypeError('TypeScript recorded no folder for the paths of a tsconfig.');
+    return base;
 }
 
 export function readTsconfigProject(

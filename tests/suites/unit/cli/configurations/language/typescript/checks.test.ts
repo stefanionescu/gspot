@@ -188,7 +188,12 @@ test('a template tsconfig that extends an uninstalled package is an unreadable f
         'templates/app/src/main.ts': 'export const app = 1;\n',
     });
     const findings = await runSandboxCheck(sandbox.path, 'typescript/tsconfig');
-    expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([
-        { file: 'templates/app/tsconfig.json', rule: 'unreadable' },
+    expect(findings.map(({ file, rule, message }) => ({ file, rule, message }))).toStrictEqual([
+        {
+            file: 'templates/app/tsconfig.json',
+            rule: 'unreadable',
+            message:
+                'templates/app/tsconfig.json extends @tsconfig/svelte/tsconfig.json, which is not installed. Install the project dependencies, then run the command again.',
+        },
     ]);
 });

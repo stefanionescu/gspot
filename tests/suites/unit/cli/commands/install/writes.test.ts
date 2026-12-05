@@ -151,3 +151,18 @@ test('an ignore of every path skips the check and keeps its configured tool and 
     expect(settled.unchanged.filter((path) => path === '.prettierignore')).toStrictEqual(['.prettierignore']);
     expect({ written: settled.written, deleted: settled.deleted }).toStrictEqual({ written: [], deleted: [] });
 });
+
+test('install writes the configs of a scope whose tsconfig extends an uninstalled package', async () => {
+    using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['javascript']),
+        'package.json': '{"private":true,"type":"module"}\n',
+        'tsconfig.json': '{"extends":"@tsconfig/node22/tsconfig.json"}\n',
+        'source.js': 'export const value = 1;\n',
+    });
+    const installed = await runGspot(sandbox.path, ['install', '--json']);
+    expect(installed.code, installed.stdout + installed.stderr).toBe(0);
+    const { written } = installOutputSchema.parse(JSON.parse(installed.stdout));
+    expect(written).toContain(getManifestTarget('javascript', 'jsconfig.json'));
+    expect(written).toContain(getManifestTarget('javascript', 'eslint/eslint.mjs'));
+});

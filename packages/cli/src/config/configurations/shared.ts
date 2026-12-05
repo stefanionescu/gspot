@@ -93,7 +93,6 @@ export const COMPILER_OPTIONS = {
     noPropertyAccessFromIndexSignature: true,
 } as const;
 export const NESTJS_COMPILER_OPTIONS = { experimentalDecorators: true, emitDecoratorMetadata: true } as const;
-export const PATHS_BASE_OPTION = 'pathsBasePath';
 export const STANDALONE_OPTIONS = {
     target: 'ES2022',
     module: 'NodeNext',

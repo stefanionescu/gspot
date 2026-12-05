@@ -157,22 +157,6 @@ test('init keeps root Docker and GitHub configurations beside an app scope', asy
     expect(parsed.scopes.keys().toArray()).toContain('app');
 });
 
-test('init names an uninstalled tsconfig extension and the dependency install step', async () => {
-    using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
-    await using sandbox = await createGitSandbox({
-        'package.json': '{"name":"example-app","private":true}',
-        'tsconfig.json': '{"extends":"@tsconfig/node22/tsconfig.json"}',
-        'index.ts': 'export const port = 8080;\n',
-    });
-    const result = await runGspot(sandbox.path, ['init', '--json']);
-    expect(result.code, result.stdout + result.stderr).toBe(2);
-    expect(JSON.parse(result.stdout)).toMatchObject({
-        error: 'configuration',
-        message:
-            'tsconfig.json extends @tsconfig/node22/tsconfig.json, which is not installed. Install the project dependencies, then run the command again.',
-    });
-});
-
 test('init in a workspace whose root package.json holds only tools writes what the detection check expects', async () => {
     using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
     await using sandbox = await createGitSandbox({

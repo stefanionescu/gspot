@@ -1,12 +1,11 @@
 import { isTable } from '#cli/system/tables.ts';
+import { join, resolve, relative } from 'node:path';
 import type { RunCache } from '#cli/types/system.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
-import { join, dirname, resolve, relative } from 'node:path';
-import { readTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
-import { PATHS_BASE_OPTION } from '#cli/config/configurations/shared.ts';
 import { PACKAGE_JSON, TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
+import { findTsconfig, getPathsBase } from '#cli/parsers/projects/tsconfig.ts';
 import { IMPORT_CONDITIONS, LOCAL_PATH_PREFIX } from '#cli/config/configurations/javascript/projects.ts';
 
 function findImportTarget(target: unknown): string | undefined {
@@ -35,19 +34,16 @@ export function readPackageAliases(root: string, prefix: string): Record<string,
 }
 
 /**
-Resolve package imports and TypeScript paths for one scope. TypeScript paths win.
+Resolve package imports and TypeScript paths for one scope. TypeScript paths win, and a tsconfig that fails to load
+adds none.
 */
 export function readScopeAliases(root: string, scopePath: string, cache: RunCache): Record<string, string> {
     const prefix = joinScope(scopePath, '');
     const aliases = readPackageAliases(root, prefix);
-    const path = join(root, prefix, TSCONFIG_FILE);
-    const config = readTsconfig(root, path, cache);
-    if (config === undefined) return aliases;
-    const options = config.options;
-    const paths = options.paths === undefined ? [] : Object.entries(options.paths);
-    const inheritedBase = options[PATHS_BASE_OPTION];
-    const base = options.baseUrl ?? (typeof inheritedBase === 'string' ? inheritedBase : dirname(path));
-    for (const [pattern, targets] of paths) {
+    const config = findTsconfig(root, join(root, prefix, TSCONFIG_FILE), cache);
+    if (config?.options.paths === undefined) return aliases;
+    const base = getPathsBase(config.options);
+    for (const [pattern, targets] of Object.entries(config.options.paths)) {
         const target = targets[0];
         if (target === undefined) continue;
         const alias = convertToPosixPath(relative(root, resolve(base, target)));

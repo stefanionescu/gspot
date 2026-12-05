@@ -67,6 +67,7 @@ export const SWIFTPM_TARGET_FOLDERS: Readonly<Record<string, readonly string[]>>
 
 // tsconfig
 export const MISSING_EXTENDED_CONFIG = /^File '([^']+)' not found\.$/u;
+export const PATHS_BASE_OPTION = 'pathsBasePath';
 export const TS_EMPTY_FILES_CODE = 18_002;
 export const TS_NO_FILES_CODE = 18_003;
 export const TS_UNKNOWN_VALUE_CODE = 6046;

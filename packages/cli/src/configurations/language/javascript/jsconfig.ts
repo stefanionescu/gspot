@@ -4,7 +4,7 @@ import { findValueAt } from '#cli/system/tables.ts';
 import { listOwnFiles } from '#cli/repository/scopes.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import type { ParsedTsconfig } from '#cli/types/parsers.ts';
-import { readTsconfig } from '#cli/parsers/projects/tsconfig.ts';
+import { findTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { STANDALONE_OPTIONS } from '#cli/config/configurations/shared.ts';
 import { extractExtension, buildRelativePath } from '#cli/system/paths.ts';
 import { JSCONFIG_FILE, TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
@@ -32,7 +32,7 @@ function buildExtendedExclude(
     const declaring = chain
         .map((file) => ({
             file,
-            exclude: findValueAt(file === paths.owner ? authored.raw : readTsconfig(root, file, cache)?.raw, [
+            exclude: findValueAt(file === paths.owner ? authored.raw : findTsconfig(root, file, cache)?.raw, [
                 'exclude',
             ]),
         }))
@@ -99,9 +99,9 @@ function buildJsconfigFile(planned: PlannedConfig): string {
             if (path.startsWith('**/')) return [`${scopePrefix}${path}`];
             return scopePath === '' || path.startsWith(`${scopePath}/`) ? [`${rootPrefix}${path}`] : [];
         });
-    const jsconfigOwner = readTsconfig(root, join(root, scopePath, JSCONFIG_FILE), cache);
+    const jsconfigOwner = findTsconfig(root, join(root, scopePath, JSCONFIG_FILE), cache);
     const owner = jsconfigOwner === undefined ? TSCONFIG_FILE : JSCONFIG_FILE;
-    const authored = jsconfigOwner ?? readTsconfig(root, join(root, scopePath, owner), cache);
+    const authored = jsconfigOwner ?? findTsconfig(root, join(root, scopePath, owner), cache);
     const compilerOptions: Record<string, unknown> = {
         ...JAVASCRIPT_OPTIONS,
         jsx: STANDALONE_OPTIONS.jsx,
