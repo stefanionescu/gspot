@@ -2,8 +2,8 @@ import { posix } from 'node:path';
 import { LINE_BREAK } from '#cli/config/system.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import type { RunCache } from '#cli/types/system.ts';
-import { findText } from '#cli/system/files/reads.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
+import { findReadableText } from '#cli/system/files/reads.ts';
 import { listSwiftMemberCalls } from '#cli/parsers/code/swift.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { pipfileSchema, pyprojectSchema, packageJsonSchema } from '#cli/schemas/parsers.ts';
@@ -179,8 +179,11 @@ export function listAllDependencies<Value>(manifest: DependencySections<Value>):
     return { ...listInstalledDependencies(manifest), ...manifest.peerDependencies };
 }
 
+/**
+A package.json that is not UTF-8 reads as absent, as a missing file does, and `repository/encoding` reports it.
+*/
 export function readPackageJson(source: string | RunCache, path: string, label = path): PackageJson | undefined {
-    const text = findText(source, path, label);
+    const text = findReadableText(source, path, label);
     return text === undefined ? undefined : parseJsonFile(label, text, packageJsonSchema);
 }
 

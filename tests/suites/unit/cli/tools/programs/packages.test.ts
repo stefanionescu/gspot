@@ -6,7 +6,7 @@ import { matchFields } from '#tests/setup/matchers.ts';
 import type { GspotError } from '#cli/system/errors.ts';
 import { buildProgramPin } from '#tests/setup/cli/tools.ts';
 import { findProgram } from '#cli/system/processes/programs.ts';
-import { MALFORMED_PACKAGES, UNREADABLE_PACKAGES } from '#tests/config/tools/programs.ts';
+import { MALFORMED_PACKAGES, UNREADABLE_PACKAGE } from '#tests/config/tools/programs.ts';
 import { readToolCommandPrefix, findInstalledDependency } from '#cli/tools/programs/packages.ts';
 
 test('an installed dependency version is found when exports hide its package manifest', async () => {
@@ -37,15 +37,12 @@ test('a malformed package.json of a dependency installed outside the repository 
     );
 });
 
-test.each([...UNREADABLE_PACKAGES])(
-    'an installed package.json that is $name is named by its path from the repository root',
-    async ({ files, error }) => {
-        await using sandbox = await testdir(files);
-        expect(() => findInstalledDependency(sandbox.path, 'package.json', 'teller')).toThrow(
-            matchFields<GspotError>({ name: 'GspotError', message: error }),
-        );
-    },
-);
+test('an installed package.json that is a folder is named by its path from the repository root', async () => {
+    await using sandbox = await testdir(UNREADABLE_PACKAGE.files);
+    expect(() => findInstalledDependency(sandbox.path, 'package.json', 'teller')).toThrow(
+        matchFields<GspotError>({ name: 'GspotError', message: UNREADABLE_PACKAGE.error }),
+    );
+});
 
 test.each([
     { bin: 'cli.js', script: 'cli.js' },

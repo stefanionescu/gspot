@@ -84,8 +84,8 @@ export function findText(source: string | RunCache, path: string, label = path):
 Find the text of a file that gspot reads and never writes back. Bytes that are not UTF-8 give no text, as a missing
 file does: the caller treats the file as unparsed, and `repository/encoding` reports it.
 */
-export function findReadableText(source: string | RunCache, path: string): string | undefined {
-    const bytes = findBytes(source, path, path);
+export function findReadableText(source: string | RunCache, path: string, label = path): string | undefined {
+    const bytes = findBytes(source, path, label);
     return bytes === undefined ? undefined : decodeUtf8(bytes);
 }
 
