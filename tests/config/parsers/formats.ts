@@ -1,6 +1,21 @@
 import { MARKERS } from '#cli/config/parsers/formats.ts';
 import { GROUPED_PBXPROJ } from '#tests/config/setup/configurations.ts';
 
+// json edits
+export const JSON_KEY_REMOVAL = {
+    text: `{
+  "files": ["dist"],
+  "stylelint": {
+    "extends": "./.stylelintrc.yml"
+  }
+}
+`,
+    removed: `{
+  "files": ["dist"]
+}
+`,
+} as const;
+
 // lockfiles
 export const LOCKED_VERSION_CASES = [
     {

@@ -1,6 +1,7 @@
 import { test, expect } from 'bun:test';
 import { matchFields } from '#tests/setup/matchers.ts';
 import type { GspotError } from '#cli/system/errors.ts';
+import { JSON_KEY_REMOVAL } from '#tests/config/parsers/formats.ts';
 import { openJsonFile, parseJsonFile } from '#cli/parsers/formats/json.ts';
 
 test('a JSON syntax error names its line and column in package.json', () => {
@@ -18,4 +19,10 @@ test('a JSON file may begin with one byte order mark', () => {
     const file = openJsonFile('example.json', '\u{FEFF}{"name":"project"}');
     file.set(['name'], 'renamed');
     expect(file.getText()).toBe('\u{FEFF}{"name":"renamed"}');
+});
+
+test('removing a JSON key leaves the one-line array before it as written', () => {
+    const file = openJsonFile('package.json', JSON_KEY_REMOVAL.text);
+    file.set(['stylelint'], undefined);
+    expect(file.getText()).toBe(JSON_KEY_REMOVAL.removed);
 });

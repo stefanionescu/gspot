@@ -60,9 +60,10 @@ export function parseJsonPositions(text: string): (keys: KeyPath) => TextPositio
 }
 
 /**
-Open a JSON text for edits that keep its form. An edit takes the indent of the text and puts each new key on its own
-line. A new key goes in order among the keys of its object when they are sorted, and last when they are not. An object
-that an edit creates goes last in its parent.
+Open a JSON text for edits that keep its form. An edit that sets a value takes the indent of the text and puts each new
+key on its own line. A new key goes in order among the keys of its object when they are sorted, and last when they are
+not. An object that an edit creates goes last in its parent. A removal is not formatted, because the formatter rewrites
+the whole lines around it and spreads a one-line array or object there.
 */
 export function openJsonFile(path: string, text: string): EditableFile {
     const indent = JSON_INDENT_PATTERN.exec(text)?.[0] ?? DEFAULT_JSON_INDENT;
@@ -78,7 +79,7 @@ export function openJsonFile(path: string, text: string): EditableFile {
             const name = keys.at(-1);
             const hasParent = isTable(findValueAt(document, keys.slice(0, -1)));
             const edits = modify(source, [...keys], value, {
-                formattingOptions,
+                ...(value !== undefined && { formattingOptions }),
                 ...(hasParent &&
                     typeof name === 'string' && {
                         getInsertionIndex: (properties: string[]) => findInsertionIndex(properties, name),
