@@ -58,11 +58,12 @@ function parseWords(values: string[], setting: Setting): ParsedSettingValue {
 }
 
 /**
-Reads a settings file that the schema refuses without the paths that the schema issues name, so one unknown or
-renamed key costs that key and the rest still parses. Issues of one list arrive in index order, so the removal runs
-from the last issue to the first and no index moves before its turn.
+Remove from the written table the paths that the schema issues name, so one unknown or renamed key costs that key and
+the rest still parses. The removal edits `written` in place, and the settings keep that table, so no reader of the
+written values meets a refused one. Issues of one list arrive in index order, so the removal runs from the last issue
+to the first and no index moves before its turn.
 */
-function parseWithoutRefusedPaths(written: TomlTable, issues: readonly z.core.$ZodIssue[]) {
+function removeRefusedPaths(written: TomlTable, issues: readonly z.core.$ZodIssue[]): void {
     const refused = issues.flatMap((issue) =>
         issue.code === 'unrecognized_keys' ? issue.keys.map((key) => [...issue.path, key]) : [issue.path],
     );
@@ -75,7 +76,6 @@ function parseWithoutRefusedPaths(written: TomlTable, issues: readonly z.core.$Z
         if (Array.isArray(parent) && typeof key === 'number') parent.splice(key, 1);
         else if (isTable(parent) && typeof key === 'string') Reflect.deleteProperty(parent, key);
     }
-    return settingsSchema.safeParse(written);
 }
 
 function buildSettings(parsed: ParsedSettings, written: TomlTable): Settings {
@@ -144,7 +144,10 @@ shipped defaults.
 */
 export function parseAcceptedSettings(text: string): Settings {
     const written = parseTomlFile(SETTINGS_FILE, text);
-    const strict = settingsSchema.safeParse(written);
-    const parsed = strict.success ? strict : parseWithoutRefusedPaths(written, strict.error.issues);
+    let parsed = settingsSchema.safeParse(written);
+    if (!parsed.success) {
+        removeRefusedPaths(written, parsed.error.issues);
+        parsed = settingsSchema.safeParse(written);
+    }
     return parsed.success ? buildSettings(parsed.data, written) : buildSettingsFromTable({});
 }

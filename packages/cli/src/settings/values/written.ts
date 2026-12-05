@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { isInScope, compareScopeDepth } from '#cli/repository/scopes.ts';
+import { unwrapSetting, findSettingSchema } from '#cli/settings/lookup.ts';
 import { REMOVED_CONFIGURATIONS } from '#cli/config/settings/validation.ts';
-import { findSettingSchema, unwrapSettingSchema } from '#cli/settings/lookup.ts';
 
 import type {
     Settings,
@@ -19,9 +19,8 @@ function isKeyGroup(
     value: unknown,
 ): value is Record<string, unknown> {
     if (availableSettings.settings.has(key) || !isTable(value)) return false;
-    let schema = findSettingSchema(key);
-    if (schema !== undefined) schema = unwrapSettingSchema(schema);
-    return schema instanceof z.ZodObject;
+    const schema = findSettingSchema(key);
+    return schema !== undefined && unwrapSetting(schema) instanceof z.ZodObject;
 }
 
 export function isReasonedValue(value: unknown): value is ReasonedValue<unknown> {

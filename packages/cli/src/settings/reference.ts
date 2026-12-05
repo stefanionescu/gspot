@@ -8,8 +8,8 @@ import type { Configuration } from '#cli/types/manifests.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { scopeSchema, settingsSchema } from '#cli/schemas/settings/file.ts';
 import { ROOT_SETTINGS, SETTINGS_BY_CONFIGURATION } from '#cli/settings/available.ts';
-import { extractKeyName, findSettingSchema, unwrapSchemaPipes } from '#cli/settings/lookup.ts';
 import type { SettingVariant, SettingReference, AcceptedSettingValues } from '#cli/types/settings.ts';
+import { unwrapSetting, extractKeyName, findSettingSchema, unwrapSchemaPipes } from '#cli/settings/lookup.ts';
 
 import {
     HIDDEN_FACT_KEYS,
@@ -43,10 +43,10 @@ function buildAcceptedValues(schema: z.ZodType): AcceptedSettingValues {
 }
 
 function childSchemas(schema: z.ZodType): Array<[string, z.ZodType]> {
-    let inner = unwrapSchemaPipes(schema);
-    if (inner instanceof z.ZodArray) inner = unwrapSchemaPipes(inner.element as z.ZodType);
+    let inner = unwrapSetting(schema);
+    if (inner instanceof z.ZodArray) inner = unwrapSetting(inner.element as z.ZodType);
     if (inner instanceof z.ZodObject) return Object.entries<z.ZodType>(inner.shape);
-    return inner instanceof z.ZodRecord && unwrapSchemaPipes(inner.valueType as z.ZodType) instanceof z.ZodObject
+    return inner instanceof z.ZodRecord && unwrapSetting(inner.valueType as z.ZodType) instanceof z.ZodObject
         ? [[SETTING_NAME_PLACEHOLDER, inner.valueType as z.ZodType]]
         : [];
 }

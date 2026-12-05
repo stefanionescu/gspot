@@ -7,9 +7,18 @@ import { stripTrailingSlashes } from '#cli/system/paths.ts';
 import { FIRST_READ } from '#cli/config/settings/validation.ts';
 import { listSettingsTables } from '#cli/settings/values/written.ts';
 import { listRuleFiles, readConfigurations } from '#cli/manifests/read.ts';
+import { scopeSchema, settingsSchema } from '#cli/schemas/settings/file.ts';
 import { formatCodeList, formatSimilarNames } from '#cli/system/text/messages.ts';
-import type { Settings, SettingsError, SettingsTable } from '#cli/types/settings.ts';
-import { joinScopeSelector, isRuleFileExcluded } from '#cli/settings/values/paths.ts';
+import { mapSettingPaths, joinScopeSelector, isRuleFileExcluded } from '#cli/settings/values/paths.ts';
+
+import type {
+    Settings,
+    PathVisitor,
+    SettingsError,
+    SettingsTable,
+    SettingLocation,
+    WrittenScopeTable,
+} from '#cli/types/settings.ts';
 
 function readPathStats(files: Files, path: string): ReturnType<Files['findStats']> | Error {
     try {
@@ -28,6 +37,20 @@ function listPluginRecords(table: SettingsTable, path: KeyPath) {
             location: [...path, 'tools', tool, 'plugins', index],
         })),
     );
+}
+
+function listFilePaths({ table, scopePath }: WrittenScopeTable) {
+    const paths: Array<{ value: string; location: SettingLocation }> = [];
+    const visit: PathVisitor = (value, location, role) => {
+        if (role === 'file') paths.push({ value, location });
+        return value;
+    };
+    const written = Object.entries(table.written).filter(([key]) => key !== 'scope');
+    mapSettingPaths(scopePath === '' ? settingsSchema : scopeSchema, Object.fromEntries(written), visit, {
+        keys: [],
+        names: [],
+    });
+    return paths;
 }
 
 export function validateScopePaths(root: string, settings: Settings): SettingsError[] {
@@ -52,20 +75,11 @@ export function validateScopePaths(root: string, settings: Settings): SettingsEr
 
 export function validateRuleFilePaths(root: string, settings: Settings): SettingsError[] {
     const files = openFiles(root);
-    return listSettingsTables(settings).flatMap(({ table, scopePath, path }) => {
-        const ruleFiles = table.security?.semgrep_rules;
-        const paths = [
-            ...listPluginRecords(table, path).flatMap(({ plugin: { path: value }, location }) =>
-                value === undefined ? [] : [{ value, key: 'path', path: [...location, 'path'] }],
-            ),
-            ...(ruleFiles ?? []).map((value, index) => ({
-                value,
-                key: 'semgrep_rules',
-                path: [...path, 'security', 'semgrep_rules', index],
-            })),
-        ];
-        return paths.flatMap(({ value, key, path }) => {
-            const stats = readPathStats(files, joinScopeSelector(value, scopePath));
+    return listSettingsTables(settings).flatMap((settingsTable) =>
+        listFilePaths(settingsTable).flatMap(({ value, location: { keys, names } }) => {
+            const path = [...settingsTable.path, ...keys];
+            const key = String(names.at(-1));
+            const stats = readPathStats(files, joinScopeSelector(value, settingsTable.scopePath));
             if (stats instanceof Error)
                 return [
                     {
@@ -80,8 +94,8 @@ export function validateRuleFilePaths(root: string, settings: Settings): Setting
                     message: `${value} names no file. Point ${key} at a file, relative to its table.`,
                 },
             ];
-        });
-    });
+        }),
+    );
 }
 
 /**

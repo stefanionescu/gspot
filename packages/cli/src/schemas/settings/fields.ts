@@ -124,6 +124,8 @@ export const relativePathSchema = z
 
 export const destinationPathSchema = relativePathSchema.meta({ path_role: 'destination' });
 
+export const filePathSchema = relativePathSchema.meta({ path_role: 'file' });
+
 const relativePathsSchema = relativePathSchema.array();
 
 export const nonemptyPathsSchema = relativePathsSchema.min(1);

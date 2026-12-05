@@ -6,7 +6,7 @@ import { isTable, getRequired } from '#cli/system/tables.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { nonemptyStringSchema } from '#cli/schemas/manifests/fields.ts';
 import { listRuleSettings, formatRuleSettingRefusal } from '#cli/settings/rules.ts';
-import { allowReasonedValue, relativePathSchema, nonemptyStringsSchema } from '#cli/schemas/settings/fields.ts';
+import { filePathSchema, allowReasonedValue, nonemptyStringsSchema } from '#cli/schemas/settings/fields.ts';
 
 import {
     RULE_TABLES,
@@ -117,7 +117,7 @@ export const eslintRulesSchema = buildRuleTableSchema(
 
 const pluginSourceSchema = z
     .strictObject({
-        path: relativePathSchema
+        path: filePathSchema
             .refine((path) => ESLINT_PLUGIN_MODULE.test(path), 'Name a .js or .mjs module.')
             .optional()
             .meta({

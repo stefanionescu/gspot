@@ -73,7 +73,7 @@ function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFin
             // removes the whole record.
             const isUnselected =
                 location.keys[0] === 'ignore' && unselected.some(({ index }) => index === location.keys[1]);
-            if (role === 'source' && !isUnselected)
+            if ((role === 'source' || role === 'file') && !isUnselected)
                 sources.push({ pattern, selector, location, isRule: location.keys[0] === 'import_rule' });
             return pattern;
         };

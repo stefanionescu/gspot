@@ -5,9 +5,9 @@ import { isTable } from '#cli/system/tables.ts';
 import { GLOB_EXCLUDE } from '#cli/config/system.ts';
 import { isInScope } from '#cli/repository/scopes.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { findSettingSchema } from '#cli/settings/lookup.ts';
 import { isReasonedValue } from '#cli/settings/values/written.ts';
 import type { PathVisitor, SettingLocation } from '#cli/types/settings.ts';
+import { findSettingSchema, unwrapSchemaPipes } from '#cli/settings/lookup.ts';
 import { buildArgumentPath, stripTrailingSlashes } from '#cli/system/paths.ts';
 import { escapeGlob, isGlobExclusion, stripGlobExclusion } from '#cli/system/patterns.ts';
 import { GLOB_BRACKETS, RECORD_PATHS_KEY, REASONED_VALUE_KEY } from '#cli/config/settings/values.ts';
@@ -63,13 +63,10 @@ export function mapSettingPaths(
     visit: PathVisitor,
     location: SettingLocation,
 ): unknown {
-    let input = schema;
-    while (input instanceof z.ZodPipe) input = input.in as z.ZodType;
+    const input = unwrapSchemaPipes(schema);
     const role = input.meta()?.path_role;
     if (typeof value === 'string' && role !== undefined) return visit(value, location, role);
-    return input instanceof z.ZodOptional || input instanceof z.ZodDefault || input instanceof z.ZodPrefault
-        ? mapSettingPaths(input.unwrap() as z.ZodType, value, visit, location)
-        : mapNestedPaths(input, value, visit, location);
+    return mapNestedPaths(input, value, visit, location);
 }
 
 export function joinScopeSelector(path: string, scopePath: string): string {

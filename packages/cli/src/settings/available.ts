@@ -10,7 +10,7 @@ import { rootSettingSchemas } from '#cli/schemas/settings/file.ts';
 import { importRulesSchema } from '#cli/schemas/settings/tables.ts';
 import { TABLE_KEY_SEGMENTS } from '#cli/config/settings/validation.ts';
 import type { Level, Setting, AvailableSettings } from '#cli/types/settings.ts';
-import { extractKeyName, getSettingType, unwrapSettingSchema } from '#cli/settings/lookup.ts';
+import { unwrapSetting, extractKeyName, getSettingType } from '#cli/settings/lookup.ts';
 import { tableSettingSchemas, configurationTableSchemas } from '#cli/schemas/settings/configurations.ts';
 import { OVERRIDING_GROUPS, LANGUAGE_GROUP_TABLES, SHIPPED_DEFAULT_ORIGIN } from '#cli/config/settings/values.ts';
 
@@ -118,7 +118,7 @@ function buildSettingsByConfiguration(): Map<string, Setting[]> {
         )
             return;
         addSchemaSettings(settings, schema, name);
-        const inner = unwrapSettingSchema(schema);
+        const inner = unwrapSetting(schema);
         if (inner instanceof z.ZodObject)
             for (const [field, child] of Object.entries(inner.shape))
                 addSettings(child as z.ZodType, `${name}.${field}`);

@@ -5,15 +5,8 @@ import type { KeyPath, TomlSyntax } from '#cli/types/parsers.ts';
 import { TRAILING_PERIOD } from '#cli/config/settings/validation.ts';
 import type { Setting, SettingsError } from '#cli/types/settings.ts';
 import { formatUnknownSetting } from '#cli/settings/validation/keys.ts';
+import { findSchemaAt, RECORD_FIELDS, unwrapSetting, getSettingType } from '#cli/settings/lookup.ts';
 import { RECORD_PATHS_MESSAGE, NO_CHECK_PATHS_MESSAGE, SETTINGS_PAGE_SENTENCE } from '#cli/config/settings/file.ts';
-
-import {
-    findSchemaAt,
-    RECORD_FIELDS,
-    getSettingType,
-    unwrapSchemaPipes,
-    unwrapSettingInput,
-} from '#cli/settings/lookup.ts';
 
 function formatValueAdvice(
     schema: z.ZodType | undefined,
@@ -22,7 +15,7 @@ function formatValueAdvice(
 ): string {
     const issue = error.issues.find((issue) => issue.code === 'invalid_value');
     if (issue !== undefined) return formatNameList(issue.values.map(String), 'disjunction');
-    const inner = schema === undefined ? undefined : unwrapSettingInput(schema);
+    const inner = schema === undefined ? undefined : unwrapSetting(schema);
     if (inner instanceof z.ZodNumber) return `a whole number of ${String(inner.minValue ?? 0)} or more`;
     if (inner instanceof z.ZodBoolean) return 'true or false';
     const description = setting.description.replace(TRAILING_PERIOD, '');
@@ -43,7 +36,7 @@ function formatEmptyIgnorePaths(issue: z.core.$ZodIssue, path: KeyPath, syntax: 
 
 function listSchemaKeys(segments: KeyPath): string[] {
     const schema = findSchemaAt(segments);
-    const table = schema === undefined ? undefined : unwrapSchemaPipes(schema);
+    const table = schema === undefined ? undefined : unwrapSetting(schema);
     const [record, , ...scopeFields] = segments;
     const fields = record === 'scope' ? scopeFields : segments;
     const prefix = fields.filter((segment) => typeof segment === 'string').join('.');
@@ -68,7 +61,7 @@ function formatFileValueError(schema: z.ZodType | undefined, issue: z.core.$ZodI
     if (schema === undefined || issue.message.startsWith('needs ')) return issue.message;
     const validation = schema.safeParse(value);
     if (validation.success) return issue.message;
-    const inner = unwrapSettingInput(schema);
+    const inner = unwrapSetting(schema);
     const setting = {
         name: issue.path.map(String).join('.'),
         type: getSettingType(schema).type,

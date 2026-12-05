@@ -21,7 +21,7 @@ export const RELATIVE_PATH_PATTERN = new RegExp(
 );
 
 // setting metadata
-export const PATH_ROLES = ['source', 'destination', 'build'] as const;
+export const PATH_ROLES = ['source', 'destination', 'build', 'file'] as const;
 export const SETTING_TYPES = ['number', 'string', 'path', 'boolean', 'list', 'table'] as const;
 
 // setting origins

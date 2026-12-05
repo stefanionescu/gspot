@@ -1,7 +1,12 @@
 import { z } from 'zod';
 import { nonemptyStringSchema } from '#cli/schemas/manifests/fields.ts';
-import { allowReasonedValue, relativePathSchema, nonemptyPathsSchema } from '#cli/schemas/settings/fields.ts';
 
+import {
+    filePathSchema,
+    allowReasonedValue,
+    relativePathSchema,
+    nonemptyPathsSchema,
+} from '#cli/schemas/settings/fields.ts';
 import {
     commitlintSchema,
     eslintRulesSchema,
@@ -195,7 +200,7 @@ export const toolConfigurationSchemas = {
         .optional(),
     security: z
         .strictObject({
-            semgrep_rules: relativePathSchema
+            semgrep_rules: filePathSchema
                 .array()
                 .default([])
                 .meta({

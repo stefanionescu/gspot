@@ -13,7 +13,7 @@ import { parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
 import type { TomlTable, IgnoreRecord } from '#cli/types/settings.ts';
 import type { ProposedConfigurations } from '#cli/types/repository.ts';
 import type { Template, LeftOutSetting } from '#cli/types/generation.ts';
-import { findSettingSchema, unwrapSchemaPipes } from '#cli/settings/lookup.ts';
+import { unwrapSetting, findSettingSchema } from '#cli/settings/lookup.ts';
 import { LOCAL_RECORDS, UNREAD_SETTING_NOTE } from '#cli/config/generation/setup.ts';
 import { setKey, removeUnknownKeys, removeUnselectedIgnores } from '#cli/settings/toml/edit.ts';
 import { formatSettingsIssue, formatSettingsErrors } from '#cli/settings/validation/messages.ts';
@@ -24,9 +24,7 @@ function listSettingValues(table: TomlTable, prefix: string): Array<{ key: strin
         const key = prefix === '' ? name : `${prefix}.${name}`;
         const schema = findSettingSchema(key);
         const isSettingsTable =
-            schema !== undefined &&
-            unwrapSchemaPipes(schema) instanceof z.ZodObject &&
-            schema.meta()?.reasoned !== true;
+            schema !== undefined && unwrapSetting(schema) instanceof z.ZodObject && schema.meta()?.reasoned !== true;
         return isTable(value) && isSettingsTable ? listSettingValues(value, key) : [{ key, value }];
     });
 }

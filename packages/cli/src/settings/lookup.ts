@@ -38,26 +38,37 @@ function getSettingValueType(schema: z.ZodType, { isPath }: { isPath: boolean })
     return isPath ? 'path' : 'string';
 }
 
-export function unwrapSettingInput(schema: z.ZodType): z.ZodType {
-    let inner = unwrapSettingSchema(schema);
-    while (inner instanceof z.ZodPipe || inner instanceof z.ZodUnion) {
-        let next = inner instanceof z.ZodUnion ? inner.options[0] : inner.out;
-        if (inner instanceof z.ZodPipe && next instanceof z.ZodTransform) next = inner.in;
-        inner = unwrapSettingSchema(next as z.ZodType);
-    }
-    return inner;
-}
-
-export function unwrapSettingSchema(schema: z.ZodType): z.ZodType {
+function unwrapDefaults(schema: z.ZodType): z.ZodType {
     let inner = schema;
     while (inner instanceof z.ZodOptional || inner instanceof z.ZodDefault || inner instanceof z.ZodPrefault)
         inner = inner.unwrap() as z.ZodType;
     return inner;
 }
 
+/**
+Unwrap a setting schema down to the schema of its value. Optional, default, and prefault layers fall away, and a pipe
+gives its schema side: the input of a transform, or the output of a preprocess. A union of a setting lists its plain
+value first and the other forms that a user may write after it, such as a table of the value with its reason, so the
+unwrap takes the first option.
+*/
+export function unwrapSetting(schema: z.ZodType): z.ZodType {
+    let inner = unwrapDefaults(schema);
+    while (inner instanceof z.ZodPipe || inner instanceof z.ZodUnion) {
+        let next = inner instanceof z.ZodUnion ? inner.options[0] : inner.out;
+        if (inner instanceof z.ZodPipe && next instanceof z.ZodTransform) next = inner.in;
+        inner = unwrapDefaults(next as z.ZodType);
+    }
+    return inner;
+}
+
+/**
+Unwrap a setting schema as a user writes it and keep its union, for a walk that picks the option by the key or the
+value it holds, or that describes the union itself. A pipe gives its input, so the walk stops at a preprocess: a rule
+table words the errors of its own rules.
+*/
 export function unwrapSchemaPipes(schema: z.ZodType): z.ZodType {
-    let inner = unwrapSettingSchema(schema);
-    while (inner instanceof z.ZodPipe) inner = unwrapSettingSchema(inner.in as z.ZodType);
+    let inner = unwrapDefaults(schema);
+    while (inner instanceof z.ZodPipe) inner = unwrapDefaults(inner.in as z.ZodType);
     return inner;
 }
 
@@ -90,7 +101,7 @@ export function findChildSchema(schema: z.ZodType | undefined, segment: KeyPath[
 }
 
 export function getSettingType(schema: z.ZodType): Pick<Setting, 'type' | 'path_role'> {
-    const inner = unwrapSettingInput(schema);
+    const inner = unwrapSetting(schema);
     const metadata = schema.meta() ?? inner.meta();
     const elementRole = inner instanceof z.ZodArray ? (inner.element as z.ZodType).meta()?.path_role : undefined;
     const role = metadata?.path_role ?? elementRole;

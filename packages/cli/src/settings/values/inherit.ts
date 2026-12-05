@@ -5,7 +5,7 @@ import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { commandSchema } from '#cli/schemas/manifests/checks.ts';
 import { joinSettingPaths } from '#cli/settings/values/paths.ts';
 import { NAMING_LANGUAGE_CATEGORIES } from '#cli/config/settings/tables.ts';
-import { extractKeyName, findSettingSchema, unwrapSettingSchema } from '#cli/settings/lookup.ts';
+import { unwrapSetting, extractKeyName, findSettingSchema } from '#cli/settings/lookup.ts';
 import { listWrittenKeys, findWrittenSetting, listApplicableTables } from '#cli/settings/values/written.ts';
 
 import {
@@ -120,10 +120,7 @@ of tables, and single values replace.
 */
 export function mergeValue(setting: Setting, inherited: unknown, found: unknown): unknown {
     let schema = findSettingSchema(setting.name);
-    if (schema !== undefined) schema = unwrapSettingSchema(schema);
-    if (schema instanceof z.ZodUnion)
-        schema = schema.options.find((option) => option instanceof z.ZodArray || option === commandSchema) as
-            z.ZodType | undefined;
+    if (schema !== undefined) schema = unwrapSetting(schema);
     if (
         schema !== commandSchema &&
         schema instanceof z.ZodArray &&
