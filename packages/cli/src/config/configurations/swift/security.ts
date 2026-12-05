@@ -98,7 +98,10 @@ const WEAK_HASH = {
     rule: SWIFT_SECURITY_RULES.weakHash,
     message: 'MD5 and SHA-1 are broken. Use SHA-256 or stronger from CryptoKit.',
 } as const;
-export const UNSAFE_SWIFT_NAMES: ReadonlyMap<string, Pick<CheckFinding, 'rule' | 'message'>> = new Map([
+export const UNSAFE_SWIFT_NAMES: ReadonlyMap<string, Pick<CheckFinding, 'rule' | 'message'>> = new Map<
+    string,
+    Pick<CheckFinding, 'rule' | 'message'>
+>([
     [
         'kSecAttrAccessibleAlways',
         {

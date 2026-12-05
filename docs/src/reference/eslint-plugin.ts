@@ -132,7 +132,7 @@ export function buildPluginPages(): Map<string, ReferencePage> {
         rules: TOPICS[topic].toSorted((left, right) => compareText(left.name, right.name)),
     }));
     const readme = readFileSync(new URL('../../../packages/eslint-plugin/README.md', import.meta.url), 'utf8');
-    const magicNumbers = topics.find(({ rules }) => rules.includes(noMagicNumbers));
+    const magicNumbers = topics.find(({ rules }) => rules.some(({ name }) => name === noMagicNumbers.name));
     if (magicNumbers === undefined) throw new Error(`No topic holds the plugin rule ${noMagicNumbers.name}.`);
     const magicNumbersLink = `[\`${PLUGIN_PREFIX}/${noMagicNumbers.name}\`](${DOCS_ROUTES.eslintPlugin}${magicNumbers.topic}/#${noMagicNumbers.name})`;
     const requirements = `Requires Node.js \`${pluginPackage.engines.node}\` and ESLint \`${pluginPackage.peerDependencies.eslint}\`. The optional rule ${magicNumbersLink} needs \`@typescript-eslint/eslint-plugin\` \`${pluginPackage.peerDependencies['@typescript-eslint/eslint-plugin']}\`.`;

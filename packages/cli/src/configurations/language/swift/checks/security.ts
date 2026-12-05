@@ -65,14 +65,16 @@ function listSecretNodes(
     source: string,
 ): Array<readonly [Node, Pick<CheckFinding, 'rule' | 'message'>]> {
     const defaults = new Set(source.matchAll(USER_DEFAULTS_DECLARATION).map((declaration) => declaration[1] ?? ''));
-    return syntaxRoot.descendantsOfType('call_expression').flatMap((call) => {
-        if (isSecretLog(call)) return [[call, SWIFT_SECRET_FINDINGS.log] as const];
-        if (isSecretDefault(call, defaults)) return [[call, SWIFT_SECRET_FINDINGS.defaults] as const];
-        const isPlistRead = PLIST_READ_EXPRESSION.test(call.firstNamedChild?.text ?? '');
-        return isPlistRead && listCallValues(call).some((value) => SECRET_PLIST_KEY.test(value.text))
-            ? [[call, SWIFT_SECRET_FINDINGS.plist] as const]
-            : [];
-    });
+    return syntaxRoot
+        .descendantsOfType('call_expression')
+        .flatMap((call): Array<readonly [Node, Pick<CheckFinding, 'rule' | 'message'>]> => {
+            if (isSecretLog(call)) return [[call, SWIFT_SECRET_FINDINGS.log] as const];
+            if (isSecretDefault(call, defaults)) return [[call, SWIFT_SECRET_FINDINGS.defaults] as const];
+            const isPlistRead = PLIST_READ_EXPRESSION.test(call.firstNamedChild?.text ?? '');
+            return isPlistRead && listCallValues(call).some((value) => SECRET_PLIST_KEY.test(value.text))
+                ? [[call, SWIFT_SECRET_FINDINGS.plist] as const]
+                : [];
+        });
 }
 
 function listInterpolatedQueries(syntaxRoot: Node): Array<readonly [Node, Pick<CheckFinding, 'rule' | 'message'>]> {

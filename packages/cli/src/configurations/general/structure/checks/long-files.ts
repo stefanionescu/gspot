@@ -1,5 +1,6 @@
 import { getLimit } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
+import type { GrammarName } from '#cli/types/parsers.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import { detectGrammar } from '#cli/parsers/code/grammars.ts';
@@ -12,7 +13,7 @@ async function checkLongFiles(session: Session, planned: PlannedCheck): Promise<
     const sources = listCheckedFiles(planned).flatMap((file) => {
         const detected = file.tags.includes('sql') ? 'sql' : detectGrammar(file);
         // A component takes the TypeScript limit, which the ESLint limit rules apply to the rest of its code.
-        const language = COMPONENT_EXTENSION.test(file.path) ? 'typescript' : detected;
+        const language: GrammarName | 'sql' | undefined = COMPONENT_EXTENSION.test(file.path) ? 'typescript' : detected;
         return language === undefined
             ? []
             : [{ file, language, limit: getLimit(planned.scope.settings, 'max_file_lines', language) }];

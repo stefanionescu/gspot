@@ -21,7 +21,7 @@ function findRepositoryRoot(): string | undefined {
 List the paths of the program on the search path that sit outside the repository of the current folder. On Windows the
 program search starts in that folder, and a committed program there can run in place of the installed one.
 */
-export function listProgramPaths(name: string, searchPath?: string): string[] {
+export function listProgramPaths(name: string, searchPath?: string): readonly string[] {
     const paths = which.sync(name, { all: true, nothrow: true, path: searchPath }) ?? [];
     const root = findRepositoryRoot();
     if (root === undefined) return paths;
