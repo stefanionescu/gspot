@@ -224,7 +224,7 @@ export type RuleExplanationOptions = {
 
 export type ToolLookupSession = Pick<
     Session,
-    'root' | 'scopes' | 'toolCache' | 'toolsRoot' | 'settings' | 'repository' | 'toolConfigurations'
+    'root' | 'toolCache' | 'toolsRoot' | 'settings' | 'repository' | 'toolConfigurations'
 > &
     Pick<ToolSearch, 'runsVersionCommand'>;
 
