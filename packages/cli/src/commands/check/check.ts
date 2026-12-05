@@ -162,7 +162,7 @@ export const CHECK_COMMAND: CommandDefinition<[string[]], CheckFlags, CheckOptio
         { flags: STAGED_FLAG },
         { flags: BASE_OPTION },
         { flags: FIX_FLAG },
-        { flags: HOOK_OPTION, choices: CHECK_INPUT_HOOKS, hidden: true },
+        { flags: HOOK_OPTION, choices: CHECK_INPUT_HOOKS },
     ],
     parse: ({ arguments: commandArguments, flags, cwd }) => {
         const [paths] = commandArguments;

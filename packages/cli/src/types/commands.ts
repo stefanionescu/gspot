@@ -45,7 +45,6 @@ export type OptionDefinition = {
     flags: string;
     choices?: readonly string[];
     required?: boolean;
-    hidden?: boolean;
     list?: string;
     repeats?: true;
 };

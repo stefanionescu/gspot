@@ -155,13 +155,12 @@ function buildArgument({ term, choices, defaultValue }: ArgumentDefinition, desc
 }
 
 function buildOption(
-    { flags, choices, required, hidden, list, repeats }: OptionDefinition,
+    { flags, choices, required, list, repeats }: OptionDefinition,
     description: string | undefined,
 ): Option {
     const option = new Option(flags, description);
     if (choices !== undefined) option.choices(choices);
     if (required === true) option.makeOptionMandatory();
-    if (hidden === true) option.hideHelp();
     if (list !== undefined)
         option.argParser((value: string, previous: string[] | undefined) => {
             const names = value

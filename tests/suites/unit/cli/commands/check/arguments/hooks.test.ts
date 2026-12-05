@@ -3,9 +3,17 @@ import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { runGitStep } from '#tests/setup/system/git.ts';
+import { HOOK_OPTION } from '#cli/config/commands/help.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+
+test('gspot check --help lists --hook', async () => {
+    await using sandbox = await testdir();
+    const help = await runGspot(sandbox.path, ['check', '--help']);
+    expect(help.code).toBe(0);
+    expect(help.stdout).toContain(HOOK_OPTION);
+});
 
 test('the commit-msg selector keeps the message stage, reads the file after --, and reads the staged settings', async () => {
     await using sandbox = await createGitSandbox({

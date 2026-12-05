@@ -82,6 +82,8 @@ export const COMMAND_HELP = {
             [STAGED_FLAG]: 'Check the files as you staged them. The pre-commit hook adds --only commit',
             [BASE_OPTION]: 'Check the files changed since this branch, tag, or commit',
             [FIX_FLAG]: 'Run the fixers, then run the checks on the fixed files',
+            [HOOK_OPTION]:
+                'Check what Git passes to this hook. The commit-msg hook passes the commit message file after --, and the pre-push hook passes its remote after -- and the pushed refs on standard input',
             '--verbose': 'Also print the passed and skipped checks, each command, and each ignore',
         },
         exitCodes: [
