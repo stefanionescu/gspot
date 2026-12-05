@@ -3,7 +3,11 @@ import { parse } from '@decimalturn/toml-patch';
 import type { RuffConfig } from '#tests/types/configurations.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { getManifestTarget, buildGeneratedFile } from '#tests/setup/cli/generated-files.ts';
-import { EXCLUSION_IGNORE_KINDS_TABLES } from '#tests/config/configurations/language/python.ts';
+
+import {
+    EVERY_CHECK_IGNORE_TABLES,
+    EXCLUSION_IGNORE_KINDS_TABLES,
+} from '#tests/config/configurations/language/python.ts';
 
 async function buildRuffIgnore(tables: string): Promise<string[]> {
     const ruff = parse(
@@ -90,9 +94,7 @@ test('an ignore with a ! path stays out of the Ruff per-file-ignores and exclude
 test('Ruff excludes the path of an ignore that names no check once', async () => {
     const ruff = parse(
         await buildGeneratedFile(
-            buildSandboxSettings(['python'], {
-                tables: '[[ignore]]\npaths = ["legacy/"]\nreason = "The legacy code stays as it is."\n',
-            }),
+            buildSandboxSettings(['python'], { tables: EVERY_CHECK_IGNORE_TABLES }),
             getManifestTarget('python', 'ruff.toml'),
             { 'example.py': 'value = 1\n', 'legacy/old.py': 'VALUE = 1\n' },
         ),

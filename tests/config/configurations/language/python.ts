@@ -25,6 +25,12 @@ export const NESTED_DOCSTRING_FUNCTION = `def outer():
     return inner() + 1
 `;
 
+// ignores of every check
+export const EVERY_CHECK_IGNORE_TABLES = `[[ignore]]
+paths = ["legacy/"]
+reason = "The legacy code stays as it is."
+`;
+
 // ignores with exclusions
 export const EXCLUSION_IGNORE_KINDS_TABLES = `[[ignore]]
 paths = ["exclusions/lib/**", "!exclusions/lib/keep.py"]
