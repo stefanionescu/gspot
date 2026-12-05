@@ -17,7 +17,7 @@ import {
     OTHER_CONFIG_MESSAGE,
 } from '#cli/config/generation/setup.ts';
 
-function readPluginPrefix(rule: string): string {
+function extractPluginPrefix(rule: string): string {
     return rule.slice(0, rule.lastIndexOf('/') + 1);
 }
 
@@ -103,10 +103,10 @@ export async function compareInstalledRules(root: string, reads: RuleRead[]): Pr
             if (user === undefined || shipped === undefined)
                 return { ...CARRYOVER_ROW_START, path, tool, dropped: [NOT_COMPARED_MESSAGE] };
             const compared = compareRules({ check, user, lookup: (rule) => shipped.get(rule) });
-            const prefixes = new Set(shipped.keys().map(readPluginPrefix));
+            const prefixes = new Set(shipped.keys().map(extractPluginPrefix));
             const added = Map.groupBy(
                 compared.added,
-                (rule) => rule.includes('/') && !prefixes.has(readPluginPrefix(rule)),
+                (rule) => rule.includes('/') && !prefixes.has(extractPluginPrefix(rule)),
             );
             return {
                 ...CARRYOVER_ROW_START,

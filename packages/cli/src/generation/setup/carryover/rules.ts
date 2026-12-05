@@ -4,16 +4,17 @@ import { isTable } from '#cli/system/tables.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { findText } from '#cli/system/files/reads.ts';
-import { tryParseFile } from '#cli/parsers/validation.ts';
+import { extractExtension } from '#cli/system/paths.ts';
 import { configTableSchema } from '#cli/schemas/parsers.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
-import { parseYamlFile } from '#cli/parsers/formats/yaml.ts';
 import { toolsSchema } from '#cli/schemas/settings/tools.ts';
 import { buildConfigs } from '#cli/generation/configs/build.ts';
 import { printedRulesSchema } from '#cli/schemas/generation.ts';
 import { findRootConfig } from '#cli/repository/setup/conflicts.ts';
 import { MARKDOWNLINT_RULE_ID } from '#cli/config/settings/tables.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
+import { parseSharedFile } from '#cli/parsers/formats/shared-files.ts';
+import { tryParseFile, parseFileFields } from '#cli/parsers/validation.ts';
 import { getConfigTarget, listNamedConfigs } from '#cli/manifests/configs.ts';
 import { listRepositoryExecutablePaths } from '#cli/tools/programs/locate.ts';
 import { buildCarriedIgnore } from '#cli/generation/setup/carryover/ignore-files.ts';
@@ -68,8 +69,10 @@ function splitMarkdownlintTable(path: string, table: Record<string, unknown>): M
 function readMarkdownlintFile(root: string, path: string): MarkdownlintConfig | undefined {
     // markdownlint-cli2 runs a script config, which init does not run, so the table names it unread.
     if (SCRIPT_CONFIG_FILE.test(path)) return undefined;
-    const parse = path.includes('.json') ? parseJsonFile : parseYamlFile;
-    const table = tryParseFile(() => parse(path, findText(root, path) ?? '', configTableSchema));
+    const text = findText(root, path) ?? '';
+    const table = tryParseFile(() =>
+        parseFileFields(path, parseSharedFile(path, text, extractExtension(path)), configTableSchema),
+    );
     return table === undefined
         ? { path, rules: {}, dropped: [UNREADABLE_CONFIG_MESSAGE] }
         : splitMarkdownlintTable(path, table);
