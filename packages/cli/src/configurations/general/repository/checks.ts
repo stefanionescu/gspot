@@ -1,13 +1,12 @@
-import { isUtf8 } from 'node:buffer';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { hasErrorCode } from '#cli/system/errors.ts';
-import { readBytes } from '#cli/system/files/reads.ts';
 import { BYTES_PER_KILOBYTE } from '#cli/config/system.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { getMaxFileBytes } from '#cli/engine/plan/files.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { lstatSync, readlinkSync, realpathSync } from 'node:fs';
+import { readBytes, isUtf8File } from '#cli/system/files/reads.ts';
 import { isInside, extractParentFolder } from '#cli/system/paths.ts';
 import { selectScope, selectScopePath } from '#cli/repository/scopes.ts';
 import { listConflictMarkerLines } from '#cli/repository/files/conflicts.ts';
@@ -132,7 +131,7 @@ function checkEncoding(session: Session, planned: PlannedCheck): CheckFinding[] 
                     file.tags.includes('text') &&
                     !file.tags.includes('symlink') &&
                     file.size <= getMaxFileBytes(session.scopes, file.path) &&
-                    !isUtf8(readBytes(session.cache, file.path)),
+                    !isUtf8File(session.cache, file.path),
             )
             .map((file) => ({
                 file: file.path,

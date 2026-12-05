@@ -1,6 +1,5 @@
-import { isUtf8 } from 'node:buffer';
 import type { Check } from '#cli/types/manifests.ts';
-import { readBytes } from '#cli/system/files/reads.ts';
+import { isUtf8File } from '#cli/system/files/reads.ts';
 import type { Finding } from '#cli/types/engine/run.ts';
 import { BYTES_PER_KILOBYTE } from '#cli/config/system.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
@@ -108,14 +107,6 @@ function listDeletedTriggers(planned: PlannedScope, scopeCheck: ScopeCheck, scop
     ).files.map((file) => file.path);
 }
 
-function isReadableFile(session: Pick<SessionBase, 'scopes' | 'cache'>, check: Check, file: TrackedFile): boolean {
-    if (check.binary_files === true) return true;
-    if (check.large_files !== true && file.size > getMaxFileBytes(session.scopes, file.path)) return false;
-    if (!file.tags.includes('text') || file.tags.includes('symlink')) return true;
-    file.isUtf8 ??= isUtf8(readBytes(session.cache, file.path));
-    return file.isUtf8;
-}
-
 function listToolFiles(
     planned: PlannedScope,
     scopeCheck: ScopeCheck,
@@ -144,6 +135,20 @@ function addNarrowedLinks(
 
 export function getMaxFileBytes(scopes: Scope[], path: string): number {
     return getTable(selectScope(path, scopes).settings, 'repository').max_file_kilobytes * BYTES_PER_KILOBYTE;
+}
+
+/**
+Tell whether a check reads a file. A check skips a file over `repository.max_file_kilobytes`, unless it reads large
+files, and a text file that is not UTF-8. A check that reads binary files reads every file.
+*/
+export function isReadableFile(
+    session: Pick<SessionBase, 'scopes' | 'cache'>,
+    check: Check,
+    file: TrackedFile,
+): boolean {
+    if (check.binary_files === true) return true;
+    if (check.large_files !== true && file.size > getMaxFileBytes(session.scopes, file.path)) return false;
+    return !file.tags.includes('text') || file.tags.includes('symlink') || isUtf8File(session.cache, file.path);
 }
 
 /**

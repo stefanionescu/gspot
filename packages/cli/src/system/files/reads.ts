@@ -1,10 +1,13 @@
 import { isUtf8 } from 'node:buffer';
 import { join, relative } from 'node:path';
+import { remember } from '#cli/system/cache.ts';
 import type { RunCache, PathBytes } from '#cli/types/system.ts';
 import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
 import { isInside, splitSystemPath } from '#cli/system/paths.ts';
 import { FILE_ENCODING_MESSAGE, MISSING_TRACKED_FILE_MESSAGE } from '#cli/config/system.ts';
 import { openSync, readSync, closeSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
+
+const UTF8_FILES = Symbol('utf8 files');
 
 function readFilePrefix(path: string, limit: number): Buffer {
     const buffer = Buffer.alloc(limit);
@@ -134,4 +137,11 @@ export function decodeUtf8File(path: string, bytes: Buffer, message = FILE_ENCOD
             message.replace('{path}', () => path),
         );
     return text;
+}
+
+/**
+Tell whether the bytes of a file are UTF-8. The run cache keeps the answer, so a run tests each file once.
+*/
+export function isUtf8File(cache: RunCache, path: string): boolean {
+    return remember(cache, UTF8_FILES, path, () => isUtf8(readBytes(cache, path)));
 }

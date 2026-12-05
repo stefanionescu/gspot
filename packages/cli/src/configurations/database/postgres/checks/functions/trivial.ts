@@ -2,6 +2,7 @@ import { getLimit } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import { escapeRegExp } from '#cli/system/patterns.ts';
+import { isReadableFile } from '#cli/engine/plan/files.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
 import type { Migration } from '#cli/types/configurations/database.ts';
@@ -18,11 +19,11 @@ import {
 } from '#cli/configurations/database/postgres/checks/migrations.ts';
 
 /**
-Read the texts where a function may be called: every source file of the repository, so that `.rpc('name')` in app
-code counts. In the migrations, the header of each CREATE FUNCTION and the statements that only manage a function are
-blanked, because a name there calls nothing.
+Read the texts where a function may be called: every source file of the repository that the check reads, so that
+`.rpc('name')` in app code counts. In the migrations, the header of each CREATE FUNCTION and the statements that only
+manage a function are blanked, because a name there calls nothing.
 */
-function readCallerTexts(session: Session, migrations: Migration[]): string[] {
+function readCallerTexts(session: Session, planned: PlannedCheck, migrations: Migration[]): string[] {
     const migrationPaths = new Set(migrations.map(({ path }) => path));
     const blanked = migrations.map(({ text, statements }) => {
         const ranges = statements.flatMap((statement) => {
@@ -33,7 +34,12 @@ function readCallerTexts(session: Session, migrations: Migration[]): string[] {
         return replaceRanges(text, blankText(text), ranges);
     });
     const sources = session.repository.files
-        .filter(({ path, kind, isUtf8 }) => kind === 'source' && isUtf8 !== false && !migrationPaths.has(path))
+        .filter(
+            (file) =>
+                file.kind === 'source' &&
+                !migrationPaths.has(file.path) &&
+                isReadableFile(session, planned.check, file),
+        )
         .map(({ path }) => readText(session.cache, path));
     return [...blanked, ...sources];
 }
@@ -62,7 +68,7 @@ async function checkTrivialFunctions(session: Session, planned: PlannedCheck): P
     );
     const migrations = await readParsedMigrations(session, planned);
     const named = small.map((routine) => ({ routine, bareName: splitName(routine.name)[1].toLowerCase() }));
-    const places = countPlaces(readCallerTexts(session, migrations), [
+    const places = countPlaces(readCallerTexts(session, planned, migrations), [
         ...new Set(named.map(({ bareName }) => bareName)),
     ]);
     return named
