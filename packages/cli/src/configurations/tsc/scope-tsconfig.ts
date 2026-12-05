@@ -28,16 +28,11 @@ function buildTsconfig(
     file: string,
     authored: TypeScriptProject | undefined,
 ): Record<string, unknown> {
-    const ts = requireTypescript();
-    const { root, toolsRoot } = session;
-    const projectRoots =
-        ts.getEffectiveTypeRoots(
-            {},
-            {
-                getCurrentDirectory: () =>
-                    join(toolsRoot, authored === undefined ? scope.path : relative(root, dirname(authored.path))),
-            },
-        ) ?? [];
+    const { root } = session;
+    const projectRoots = listTypeRoots(
+        session,
+        authored === undefined ? scope.path : relative(root, dirname(authored.path)),
+    );
     const folder = dirname(file);
     const typeRoots = projectRoots.map((path) => convertToPosixPath(relative(folder, path)));
     if (authored !== undefined) {
@@ -69,6 +64,15 @@ function buildTsconfig(
             include: components.map((component) => convertToPosixPath(relative(folder, join(root, component.path)))),
         }),
     };
+}
+
+/**
+List the type roots that TypeScript finds from a folder of the user's repository. They lie in the tree that holds the
+installed packages, because the hook checks a revision in a copy that holds none.
+*/
+export function listTypeRoots(session: Pick<Session, 'toolsRoot'>, folder: string): string[] {
+    const ts = requireTypescript();
+    return ts.getEffectiveTypeRoots({}, { getCurrentDirectory: () => join(session.toolsRoot, folder) }) ?? [];
 }
 
 /**

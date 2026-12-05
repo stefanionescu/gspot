@@ -48,5 +48,4 @@ export const COMPONENT_CONFIGURATIONS = ['vue', 'svelte'] as const;
 export const MISE_TASKS_GLOB = `{${MISE_TASK_FOLDERS.join(',')}}/**`;
 
 // tsc check
-export const JAVASCRIPT_TSC_COMMAND = ['tsc', '-p'] as const;
 export const JSCONFIG_TSBUILDINFO = 'jsconfig.check.tsbuildinfo';

@@ -12,26 +12,24 @@ import { JSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { readTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
-import { requireTypescript } from '#cli/system/package/typescript.ts';
 import { addTsbuildinfoFlag } from '#cli/configurations/tsc/compiler.ts';
 import { listCompilerFiles } from '#cli/configurations/tsc/references.ts';
 import { createCopy, createCheckCopy } from '#cli/engine/copies/files.ts';
 import { PRIVATE_FILE, DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
 import { buildMissingFileStop } from '#cli/engine/run/tool-runs/failures.ts';
-import { TSC_UNFORMATTED_OUTPUT } from '#cli/config/configurations/shared.ts';
-import { readAuthoredTypes } from '#cli/configurations/tsc/scope-tsconfig.ts';
+import { JSCONFIG_TSBUILDINFO } from '#cli/config/configurations/javascript/projects.ts';
+import { listTypeRoots, readAuthoredTypes } from '#cli/configurations/tsc/scope-tsconfig.ts';
 import type { CheckCode, CheckResult, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 import { buildBaseResult, mergeCheckResults, keepListedFindings } from '#cli/engine/results.ts';
+import { TSC_PROJECT_COMMAND, TSC_UNFORMATTED_OUTPUT } from '#cli/config/configurations/shared.ts';
 import { isInside, extractExtension, buildRelativePath, convertToPosixPath } from '#cli/system/paths.ts';
-import { JSCONFIG_TSBUILDINFO, JAVASCRIPT_TSC_COMMAND } from '#cli/config/configurations/javascript/projects.ts';
 
 function buildScopeCompilerProject(
     session: Session,
     scopePath: string,
     config: ParsedTsconfig,
 ): Pick<ParsedTsconfig, 'fileNames' | 'options'> {
-    const ts = requireTypescript();
-    const { root, repository, scopes } = session;
+    const { root, toolsRoot, repository, scopes } = session;
     const sources = repository.files.filter((file) => file.kind === 'source');
     const files = new Set(
         listOwnFiles(sources, scopes, scopePath).map((file) => convertToPosixPath(join(root, file.path))),
@@ -42,12 +40,9 @@ function buildScopeCompilerProject(
         ),
         options: {
             ...config.options,
-            typeRoots: (
-                ts.getEffectiveTypeRoots(
-                    { ...config.options, configFilePath: join(root, scopePath, JSCONFIG_FILE) },
-                    {},
-                ) ?? []
-            ).filter((path) => isInside(relative(root, path))),
+            ...(config.options.typeRoots === undefined && {
+                typeRoots: listTypeRoots(session, scopePath).filter((path) => isInside(relative(toolsRoot, path))),
+            }),
         },
     };
 }
@@ -77,7 +72,7 @@ async function checkJavascriptTsc(session: CheckSession, planned: PlannedCheck):
             ...generated.raw,
             compilerOptions: {
                 ...generated.raw.compilerOptions,
-                typeRoots: project.options.typeRoots?.map((path) => join(folder.path, relative(session.root, path))),
+                ...(generated.options.typeRoots === undefined && { typeRoots: project.options.typeRoots }),
                 ...(types !== undefined && { types }),
             },
             files: [
@@ -91,7 +86,7 @@ async function checkJavascriptTsc(session: CheckSession, planned: PlannedCheck):
             exclude: [],
         }),
     );
-    const command = [...JAVASCRIPT_TSC_COMMAND, generatedPath, ...TSC_UNFORMATTED_OUTPUT];
+    const command = [...TSC_PROJECT_COMMAND, generatedPath, ...TSC_UNFORMATTED_OUTPUT];
     addTsbuildinfoFlag(command, project.options, folder.path, JSCONFIG_TSBUILDINFO);
     return await runCommandCheck(session, planned, { command, root: folder.path });
 }

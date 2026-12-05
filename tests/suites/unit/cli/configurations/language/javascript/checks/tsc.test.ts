@@ -196,6 +196,21 @@ test('javascript/tsc excludes type roots inherited from folders above the reposi
     expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([{ file: 'source.js', rule: 'TS2304' }]);
 });
 
+test('javascript/tsc of a copy reads the @types packages that the working tree installed', async () => {
+    await using working = await createGitSandbox({
+        'node_modules/@types/domain/index.d.ts': 'declare const accepted: number;\n',
+    });
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['javascript']),
+        'source.js': 'export const total = accepted;\n',
+    });
+    await linkTypescript(join(working.path, 'node_modules'));
+    await applyGeneratedFiles(sandbox.path);
+    const session = await openSession(sandbox.path, { toolsRoot: working.path });
+    const { report } = await runChecks(session, buildRunOptions({ only: ['javascript/tsc'] }));
+    expect(report.checks).toMatchObject([{ status: 'passed', findings: [] }]);
+});
+
 test('a scope whose jsconfig lists no JavaScript file passes with nothing to compile', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript'], {
