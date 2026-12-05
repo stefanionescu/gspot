@@ -33,6 +33,7 @@ export const ESLINT_SCRIPT_RUNS = {
     files: {
         Jenkinsfile: `node {
     sh 'npx eslint .'
+    // sh 'npx eslint .'
 }
 `,
         '.husky/pre-commit': 'npm test # eslint .\n',

@@ -39,7 +39,7 @@ test('lint commands: a lefthook.jsonc and a .config/mise.toml that run ESLint co
     );
 });
 
-test('lint commands: a Jenkinsfile step counts, and a command after a comment in a hook does not', async () => {
+test('lint commands: a Jenkinsfile step counts, and a commented step or command does not', async () => {
     await using sandbox = await createGitSandbox(ESLINT_SCRIPT_RUNS.files);
     const rows = await listRows(sandbox.path);
     expect(rows.map(({ file, line, source, tool }) => [file, line, source, tool])).toStrictEqual(

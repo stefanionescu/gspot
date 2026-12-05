@@ -37,6 +37,7 @@ import {
     HOOK_ID_SEPARATOR,
     OVERLAPPING_TOOLS,
     LINT_COMMAND_FIXES,
+    SLASH_COMMENT_LINE,
     SIMPLE_GIT_HOOKS_KEY,
     OTHER_FORMATTER_MESSAGE,
 } from '#cli/config/repository/setup.ts';
@@ -113,7 +114,10 @@ function parsePreCommitRows(place: LintCommandPlace, search: CommandSearch): Lin
 }
 
 function parseLineRows(place: LintCommandPlace, search: CommandSearch): LintCommand[] {
-    return place.text.split(LINE_BREAK).flatMap((line) => buildRow(place, line, search));
+    return place.text
+        .split(LINE_BREAK)
+        .filter((line) => !SLASH_COMMENT_LINE.test(line))
+        .flatMap((line) => buildRow(place, line, search));
 }
 
 /**

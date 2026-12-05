@@ -152,6 +152,7 @@ export const PRE_COMMIT_TOOL = 'pre-commit';
 export const PYGREP_LANGUAGE = 'pygrep';
 export const RUNNER_NAMES: readonly string[] = [...PACKAGE_MANAGERS, MISE_PROGRAM];
 export const RUN_WORD = 'run';
+export const SLASH_COMMENT_LINE = /^\s*\/\//u;
 export const TASK_AFTER_RUN = 2;
 
 // mise tasks
