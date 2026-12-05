@@ -156,6 +156,7 @@ dialect = "duckdb"
 path = "warehouse/child"
 `,
 } as const;
+export const WILDCARD_SELECT_SQL = 'SELECT * FROM orders;\n';
 
 // squawk migrations
 export const SQUAWK_CHILD_MIGRATION_PATH = 'transactional/child/supabase/migrations/0001_initial.sql';

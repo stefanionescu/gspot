@@ -51,6 +51,7 @@ export const IMPORT_STYLE_CASES = [
         expected: undefined,
     },
 ] as const;
+export const SUFFIXED_NODE_SCRIPT = 'import { library } from "./library.mjs";\nexport { library };\n';
 
 // jsdoc
 export const ROOT_PARAMETERS = `/**

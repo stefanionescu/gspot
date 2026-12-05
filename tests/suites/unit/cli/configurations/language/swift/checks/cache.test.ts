@@ -18,9 +18,9 @@ import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { rm, open, mkdir, symlink, readFile, writeFile } from 'node:fs/promises';
 import { prepareSwiftCheck, redirectCacheFolder } from '#tests/setup/cli/swift.ts';
-import { SWIFT_PROJECT_SELECTION_CASES } from '#tests/config/configurations/language/swift.ts';
 import { getBuiltInCheck, runSandboxCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { planSwiftBuild, acquireBuildLock } from '#cli/configurations/language/swift/checks/cache.ts';
+import { UNUSED_PROPERTY_SOURCE, SWIFT_PROJECT_SELECTION_CASES } from '#tests/config/configurations/language/swift.ts';
 
 import {
     SWIFT_PACKAGE,
@@ -223,7 +223,7 @@ test('Periphery build side effects stay in its source copy and findings name the
     await using sandbox = await createGitSandbox({});
 
     await using prepared = await prepareSwiftCheck(sandbox, 'swift/periphery', {
-        'Main.swift': 'let unused = 1\n',
+        'Main.swift': UNUSED_PROPERTY_SOURCE,
     });
 
     const input = prepared.planned;
@@ -241,7 +241,7 @@ test('Periphery build side effects stay in its source copy and findings name the
     expect(await getBuiltInCheck('swift/periphery')(prepared.session, input)).toMatchObject([
         { file: 'Main.swift', line: 1, column: 5, rule: 'unused' },
     ]);
-    expect(sources).toStrictEqual(['let unused = 1\n', 'let unused = 1\n']);
+    expect(sources).toStrictEqual([UNUSED_PROPERTY_SOURCE, UNUSED_PROPERTY_SOURCE]);
     expect(existsSync(join(sandbox.path, 'Package.resolved'))).toBe(false);
 });
 

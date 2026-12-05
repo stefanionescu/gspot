@@ -87,7 +87,7 @@ test('a new branch compares with the remote default without losing unpushed comm
 
     commitAll(sandbox.path);
     runGitStep(sandbox.path, ['commit', '--allow-empty', '-qm', 'Published']);
-    const published = readHeadCommit(sandbox.path);
+    const published = readHeadCommit(sandbox.path)!;
     runGitStep(sandbox.path, ['update-ref', 'refs/remotes/origin/main', published]);
     runGitStep(sandbox.path, ['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main']);
     runGitStep(sandbox.path, ['checkout', '-qb', 'topic']);
@@ -95,7 +95,7 @@ test('a new branch compares with the remote default without losing unpushed comm
     const compared = await readDefaultRef(sandbox.path, 'HEAD');
     expect(compared).toBe('refs/remotes/origin/main');
     const { commits } = await readChangedPaths(sandbox.path, compared);
-    expect(commits).toStrictEqual([readHeadCommit(sandbox.path)]);
+    expect(commits).toStrictEqual([readHeadCommit(sandbox.path)!]);
 });
 
 test('a branch comparison includes untracked files but excludes ignored files', async () => {

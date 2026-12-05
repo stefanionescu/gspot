@@ -1,5 +1,6 @@
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { GUIDE } from '#tests/config/integration/general.ts';
+import { VALE_STYLES_PATH } from '#cli/config/tools/vale.ts';
+import { GUIDE } from '#tests/config/integration/languages.ts';
 import { TYPO, README, LICENSE } from '#tests/config/setup/configurations.ts';
 
 // prose file types
@@ -331,4 +332,8 @@ Avoid vale's and ajv's.
 `;
 
 // vale install
+export const STRAY_STYLE_PATH = `${VALE_STYLES_PATH}/Google/legacy.yml`;
+export const AUTHORED_VALE_FILES = {
+    files: { 'authored.txt': 'keep\n', [STRAY_STYLE_PATH]: 'stray style bytes\n' },
+} as const;
 export const GOOGLE_RULE_PATH = `${GSPOT_PATHS.valePackages}/Google/Passive.yml`;

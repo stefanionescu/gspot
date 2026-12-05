@@ -8,6 +8,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { FIXED_TEXT, UNREPORTED_TEXT } from '#tests/config/commands/check.ts';
 
 const FIXABLE_CHECK = stringify({
     command_check: [
@@ -16,7 +17,7 @@ const FIXABLE_CHECK = stringify({
             stage: 'commit',
             paths: ['*.txt'],
             command: buildProgramCommand('fakes/tool', '--line', 'broken.txt', '--exit', '1'),
-            fix: buildProgramCommand('fakes/tool', '--text', 'fixed\n', '{files}'),
+            fix: buildProgramCommand('fakes/tool', '--text', FIXED_TEXT, '{files}'),
             output: { format: 'regex', pattern: '(?<file>.+)', fixable: 'broken' },
         },
     ],
@@ -49,7 +50,7 @@ test('a fixable finding prints the fix command of its check, and that command ch
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], { tables: FIXABLE_CHECK }),
         'broken.txt': 'input\n',
-        'other.txt': 'input\n',
+        'other.txt': UNREPORTED_TEXT,
     });
     runGitStep(sandbox.path, ['add', '-A']);
     const printed = await runGspot(sandbox.path, ['check', '--staged']);
@@ -57,8 +58,8 @@ test('a fixable finding prints the fix command of its check, and that command ch
     expect(printed.stdout).toContain(`  fix: ${command}\n`);
     const parsed = await parseBashScript(command);
     await runGspot(sandbox.path, parsed.commands[0]!.arguments as string[]);
-    expect(await readFile(join(sandbox.path, 'broken.txt'), 'utf8')).toBe('fixed\n');
-    expect(await readFile(join(sandbox.path, 'other.txt'), 'utf8')).toBe('input\n');
+    expect(await readFile(join(sandbox.path, 'broken.txt'), 'utf8')).toBe(FIXED_TEXT);
+    expect(await readFile(join(sandbox.path, 'other.txt'), 'utf8')).toBe(UNREPORTED_TEXT);
 });
 
 test('a fixable finding in a file with merge-conflict markers prints no fix command', async () => {

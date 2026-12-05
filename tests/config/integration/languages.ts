@@ -158,6 +158,7 @@ configurations = []
 export const HOOKS_OFF_SETTINGS = '[hooks]\nenabled = false\n';
 export const UNQUOTED_FINDING_PREFIX = '  scripts/b.sh:2:6  SC2086  ';
 export const UNQUOTED_SCRIPT = '#!/usr/bin/env bash\necho $1\n';
+export const UNSTAGED_CORRECTION = 'corrected working tree\n';
 
 // html
 export const AUTOPLAY_PAGE = `<!doctype html>
@@ -194,6 +195,10 @@ export const HTML_SANDBOX = {
 export const UNCLOSED_SEQUENCE = 'invalid: [\n';
 
 // markdown
+export const GUIDE = `# The guide
+
+The worker retries the request three times. Each retry waits one second.
+`;
 export const MARKDOWN_FILES = {
     'root.md': `# Root
 

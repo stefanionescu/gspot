@@ -8,9 +8,9 @@ import type { GspotError } from '#cli/system/errors.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { parse as parseToml } from '@decimalturn/toml-patch';
-import { TWO_SPACE_JSON_KEY } from '#tests/config/repository/files.ts';
 import { stat, chmod, unlink, readFile, writeFile } from 'node:fs/promises';
 import { STYLELINT_PACKAGE_JSON } from '#tests/config/setup/configurations.ts';
+import { AUTHORED_EDIT, UNCLOSED_TABLE, TWO_SPACE_JSON_KEY } from '#tests/config/repository/files.ts';
 
 import {
     planBlock,
@@ -97,7 +97,7 @@ test('a managed key that a two-space JSON file lacks goes on its own line at tha
 });
 
 test('managed TOML keys refuse a malformed file, create missing tables, and write back an edited managed value', async () => {
-    await using sandbox = await testdir({ 'broken.toml': '[tasks\n' });
+    await using sandbox = await testdir({ 'broken.toml': UNCLOSED_TABLE });
 
     const writer = openFiles(sandbox.path);
     const changes = [{ key: ['tasks', 'gspot:check', 'run'], value: GSPOT_CHECK }];
@@ -108,7 +108,7 @@ test('managed TOML keys refuse a malformed file, create missing tables, and writ
             message: expect.stringContaining('broken.toml') as string,
         }),
     );
-    expect(await readFile(join(sandbox.path, 'broken.toml'), 'utf8')).toBe('[tasks\n');
+    expect(await readFile(join(sandbox.path, 'broken.toml'), 'utf8')).toBe(UNCLOSED_TABLE);
     writePlans(writer, [planManagedKeys(writer, 'mise.toml', changes)]);
     const installed = await readFile(join(sandbox.path, 'mise.toml'), 'utf8');
     expect(parseToml(installed)).toStrictEqual({ tasks: { 'gspot:check': { run: GSPOT_CHECK } } });
@@ -233,7 +233,7 @@ test.each(['edited', 'deleted'])('a reviewed authored file that was %s is not re
     const writer = openFiles(sandbox.path);
     const previous = writer.read('authored.txt');
     await (change === 'edited'
-        ? writeFile(join(sandbox.path, 'authored.txt'), 'new edit\n')
+        ? writeFile(join(sandbox.path, 'authored.txt'), AUTHORED_EDIT)
         : unlink(join(sandbox.path, 'authored.txt')));
     const plans = planReplacements(writer, [
         { path: 'authored.txt', previous, next: { bytes: Buffer.from('generated\n'), mode: 0o644 } },
@@ -241,5 +241,5 @@ test.each(['edited', 'deleted'])('a reviewed authored file that was %s is not re
     expect(() => {
         writePlans(writer, plans);
     }).toThrow(AUTHORED_REFUSAL);
-    expect(writer.read('authored.txt')?.bytes.toString('utf8')).toBe(change === 'edited' ? 'new edit\n' : undefined);
+    expect(writer.read('authored.txt')?.bytes.toString('utf8')).toBe(change === 'edited' ? AUTHORED_EDIT : undefined);
 });

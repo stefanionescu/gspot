@@ -5,7 +5,6 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { compareText } from '#cli/system/text/order.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
-import { GUIDE } from '#tests/config/integration/general.ts';
 import { runCommand } from '#tests/setup/system/processes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
@@ -14,6 +13,7 @@ import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 import {
+    GUIDE,
     MDX_FILES,
     MARKDOWN_FILES,
     TITLED_DOCUMENT,

@@ -3,11 +3,16 @@ import { test, expect } from 'bun:test';
 import { rm, writeFile } from 'node:fs/promises';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { COMPILER_SOURCE } from '#tests/config/integration/general.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { buildSandboxChanges, writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
-import { JSCONFIG_SANDBOX, KNIP_FOLDER_FILES, OWN_TYPESCRIPT_RESULTS } from '#tests/config/integration/javascript.ts';
+
+import {
+    COMPILER_SOURCE,
+    JSCONFIG_SANDBOX,
+    KNIP_FOLDER_FILES,
+    OWN_TYPESCRIPT_RESULTS,
+} from '#tests/config/integration/javascript.ts';
 
 const installedSandbox = createSharedSandbox(JSCONFIG_SANDBOX);
 

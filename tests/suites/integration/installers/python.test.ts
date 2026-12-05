@@ -17,12 +17,12 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { createPythonProject } from '#tests/setup/sandboxes/projects/python.ts';
 import { readToolProjectFiles, buildVenvExecutablePath } from '#tests/setup/cli/tools.ts';
 import { REGISTRY_HOST, AUTHENTICATION_REQUIRED_MESSAGE } from '#tests/config/setup/runner.ts';
-import { UV_RELEASE_CUTOFF_LINE, PYTHON_INDEX_CREDENTIALS } from '#tests/config/integration/python.ts';
 
-const ZIP_FILE_OPTIONS = {
-    regular: { os: 3, attrs: 0o10_0644 * 0x1_00_00 },
-    executable: { os: 3, attrs: 0o10_0755 * 0x1_00_00 },
-} as const;
+import {
+    ZIP_FILE_OPTIONS,
+    UV_RELEASE_CUTOFF_LINE,
+    PYTHON_INDEX_CREDENTIALS,
+} from '#tests/config/integration/python.ts';
 
 const resources = new AsyncDisposableStack();
 

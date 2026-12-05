@@ -7,10 +7,10 @@ import * as installers from '#cli/tools/installers/install.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { CLEAN_BASH_SCRIPT } from '#tests/config/setup/languages.ts';
-import { EMPTY_TOOL_INSTALL } from '#tests/config/setup/sandboxes.ts';
 import { readdir, symlink, readFile, writeFile } from 'node:fs/promises';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runGspot, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
+import { AUTHORED_TEXT, EMPTY_TOOL_INSTALL } from '#tests/config/setup/sandboxes.ts';
 
 const UNCOMMITTED_FORMAT_CASES = ['unborn Git', 'untracked', 'staged changes', 'unstaged changes'].map((state) => ({
     path: '.prettierrc',
@@ -55,7 +55,7 @@ test('init in a repository that already has gspot.toml exits 2 and changes nothi
 
 test('a linked .gspot folder stops init, and nothing outside changes', async () => {
     using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
-    await using sandbox = await testdir({ 'project/entry.sh': 'echo example\n', 'outside/sentinel': 'authored\n' });
+    await using sandbox = await testdir({ 'project/entry.sh': 'echo example\n', 'outside/sentinel': AUTHORED_TEXT });
     const project = join(sandbox.path, 'project');
     runGitStep(project, ['init', '--quiet']);
     const outside = join(sandbox.path, 'outside');
@@ -63,7 +63,7 @@ test('a linked .gspot folder stops init, and nothing outside changes', async () 
     const refused = await runGspot(project, ['init', '--configurations', 'bash', '--json']);
     expect(refused.code, refused.stdout + refused.stderr).toBe(2);
     expect(JSON.parse(refused.stdout)).toMatchObject({ error: 'filesystem' });
-    expect(await readFile(join(outside, 'sentinel'), 'utf8')).toBe('authored\n');
+    expect(await readFile(join(outside, 'sentinel'), 'utf8')).toBe(AUTHORED_TEXT);
     expect(await readdir(outside)).toStrictEqual(['sentinel']);
 });
 

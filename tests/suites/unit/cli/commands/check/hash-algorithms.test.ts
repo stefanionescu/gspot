@@ -27,7 +27,7 @@ async function runChangeChecks(format: 'sha1' | 'sha256'): Promise<unknown> {
         await runGspot(sandbox.path, ['check', '--only', 'sandbox/report', '--staged', '--json']),
     );
     runGitStep(sandbox.path, ['commit', '-qm', 'change']);
-    const head = readHeadCommit(sandbox.path);
+    const head = readHeadCommit(sandbox.path)!;
     runGitStep(sandbox.path, ['update-ref', 'refs/remotes/origin/main', base]);
     const pushed = await runGspot(
         sandbox.path,

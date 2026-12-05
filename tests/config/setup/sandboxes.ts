@@ -1,3 +1,6 @@
+// authored files
+export const AUTHORED_TEXT = 'authored\n';
+
 // node modules
 export const IGNORE_ALL_PATTERN = '*\n';
 

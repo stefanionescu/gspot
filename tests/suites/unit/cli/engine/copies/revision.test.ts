@@ -14,7 +14,15 @@ import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
 import { createGitSandbox, prepareNestedRepository } from '#tests/setup/sandboxes/repositories.ts';
 import { mkdir, readdir, symlink, copyFile, readFile, readlink, writeFile } from 'node:fs/promises';
-import { GIT_HOOK_REPORT, SELECTED_SOURCE, LOWERCASE_SELECT_SQL } from '#tests/config/engine/run.ts';
+
+import {
+    LFS_POINTER,
+    STAGED_BLOB,
+    GIT_HOOK_REPORT,
+    LINE_FEED_NOTES,
+    SELECTED_SOURCE,
+    LOWERCASE_SELECT_SQL,
+} from '#tests/config/engine/run.ts';
 
 test('a revision copy of the top level holds a nested folder and the repository around it', async () => {
     await using sandbox = await createGitSandbox({});
@@ -40,14 +48,14 @@ test.each(['index', 'commit'] as const)('a %s copy keeps gitlinks without readin
     runGitStep(sandbox.path, ['init']);
     runGitStep(sandbox.path, ['add', '.']);
     runGitStep(sandbox.path, ['commit', '-qm', 'Source']);
-    const commitId = readHeadCommit(sandbox.path);
+    const commitId = readHeadCommit(sandbox.path)!;
     const path = 'vendor/external project';
     runGitStep(sandbox.path, ['update-index', '--add', '--cacheinfo', `160000,${commitId},${path}`]);
     runGitStep(sandbox.path, ['commit', '-qm', 'Gitlink']);
     await mkdir(join(sandbox.path, 'vendor'));
     await symlink(outside.path, join(sandbox.path, path), 'dir');
     const expected = runGitStep(sandbox.path, ['write-tree']);
-    const source = kind === 'index' ? { kind } : { kind, hash: readHeadCommit(sandbox.path) };
+    const source = kind === 'index' ? { kind } : { kind, hash: readHeadCommit(sandbox.path)! };
     using copy = await copyRevision(sandbox.path, source);
     expect(copy.tree).toBe(expected);
     expect(await readdir(join(copy.path, path))).toStrictEqual([]);
@@ -109,10 +117,10 @@ test('a shallow index copy reads newly staged blobs and preserves its shallow hi
     commitAll(origin);
     runGitStep(origin, ['commit', '--allow-empty', '-qm', 'Second']);
     runGitStep(sandbox.path, ['clone', '--quiet', '--depth', '1', pathToFileURL(origin).href, checkout]);
-    await writeFile(join(checkout, 'new.txt'), 'new staged blob\n');
+    await writeFile(join(checkout, 'new.txt'), STAGED_BLOB);
     runGitStep(checkout, ['add', 'new.txt']);
     using copy = await copyRevision(checkout, { kind: 'index' });
-    expect(await readFile(join(copy.path, 'new.txt'), 'utf8')).toBe('new staged blob\n');
+    expect(await readFile(join(copy.path, 'new.txt'), 'utf8')).toBe(STAGED_BLOB);
     expect(runGitStep(copy.path, ['rev-list', '--count', 'HEAD'])).toBe('1');
 });
 
@@ -142,15 +150,15 @@ test.skipIf(isWindows)('a revision copy keeps a committed link', async () => {
 test('a copy runs no global Git filter or line conversion, and its checks read the attributes of the revision', async () => {
     await using sandbox = await createGitSandbox({
         '.gitattributes': 'large.bin filter=lfs\n',
-        'large.bin': 'pointer\n',
-        'notes.txt': 'one\ntwo\n',
+        'large.bin': LFS_POINTER,
+        'notes.txt': LINE_FEED_NOTES,
         'settings/global': '[filter "lfs"]\n\tsmudge = false\n\trequired = true\n[core]\n\tautocrlf = true\n',
     });
     commitAll(sandbox.path);
     using _environment = overrideEnvironment({ GIT_CONFIG_GLOBAL: join(sandbox.path, 'settings/global') });
     using copy = await copyRevision(sandbox.path, { kind: 'index' });
-    expect(await readFile(join(copy.path, 'large.bin'), 'utf8')).toBe('pointer\n');
-    expect(await readFile(join(copy.path, 'notes.txt'), 'utf8')).toBe('one\ntwo\n');
+    expect(await readFile(join(copy.path, 'large.bin'), 'utf8')).toBe(LFS_POINTER);
+    expect(await readFile(join(copy.path, 'notes.txt'), 'utf8')).toBe(LINE_FEED_NOTES);
     expect(runGitStep(copy.path, ['check-attr', 'filter', 'large.bin'])).toContain('lfs');
 });
 

@@ -23,7 +23,7 @@ test('a pre-push check in a shallow clone refuses commits/commitlint-pushed and 
     runGitStep(source, ['commit', '-qm', 'chore: initialize']);
     await writeFile(join(source, 'source.sh'), 'echo selected\n');
     runGitStep(source, ['commit', '-qam', 'feat: select source']);
-    const selected = readHeadCommit(source);
+    const selected = readHeadCommit(source)!;
     runGitStep(sandbox.path, ['clone', '--depth=1', pathToFileURL(source).href, 'checkout']);
     const checkout = join(sandbox.path, 'checkout');
     const command = ['check', '--hook', 'pre-push', '--json', '--only', 'commits/commitlint-pushed'];

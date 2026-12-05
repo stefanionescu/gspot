@@ -12,6 +12,7 @@ import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { createCopyFolder } from '#cli/engine/copies/folders.ts';
+import { AUTHORED_TEXT } from '#tests/config/setup/sandboxes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
@@ -56,7 +57,7 @@ test('a run with no check copy writes nothing to the repository', async () => {
 });
 
 test('copies stay ignored until the last copy removes their shared folder', async () => {
-    await using sandbox = await createGitSandbox({ 'source.txt': 'authored\n' }, { commit: true });
+    await using sandbox = await createGitSandbox({ 'source.txt': AUTHORED_TEXT }, { commit: true });
     const first = createCopyFolder(sandbox.path);
     const second = createCopyFolder(sandbox.path);
     const folder = join(sandbox.path, '.gspot-copies');
@@ -66,7 +67,7 @@ test('copies stay ignored until the last copy removes their shared folder', asyn
     expect(existsSync(second.path)).toBe(true);
     second[Symbol.dispose]();
     expect(existsSync(folder)).toBe(false);
-    expect(readFileSync(join(sandbox.path, 'source.txt'), 'utf8')).toBe('authored\n');
+    expect(readFileSync(join(sandbox.path, 'source.txt'), 'utf8')).toBe(AUTHORED_TEXT);
 });
 
 test('a new copy removes exited owners and keeps live owners and unknown folders', async () => {

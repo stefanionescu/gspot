@@ -16,7 +16,9 @@ import {
     MEMBERS_MIGRATION_PATH,
 } from '#tests/config/setup/sandboxes.ts';
 
-export async function readPushWorkingTree(root: string): Promise<{ head: string; settings: string; changed: string }> {
+export async function readPushWorkingTree(
+    root: string,
+): Promise<{ head: string | undefined; settings: string; changed: string }> {
     return {
         head: readHeadCommit(root),
         settings: await readFile(join(root, SETTINGS_FILE), 'utf8'),

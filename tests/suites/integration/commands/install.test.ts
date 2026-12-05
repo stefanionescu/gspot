@@ -6,12 +6,13 @@ import { join, dirname, delimiter } from 'node:path';
 import { readFile, writeFile } from 'node:fs/promises';
 import cliPackage from '#cli-package' with { type: 'json' };
 import type { GithubWorkflow } from '#tests/types/setup.ts';
-import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
+import { runCommand } from '#tests/setup/system/processes.ts';
 import { readEnvironmentVariable } from '#cli/system/environment.ts';
 import { spawnGspot, runGspotStep } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { buildMiseFolderEnvironment } from '#tests/setup/system/environment.ts';
-import { runCommand, runBlockingCommand } from '#tests/setup/system/processes.ts';
+import { DRAFT_NOTES, UNSTAGED_PLANS } from '#tests/config/integration/general.ts';
+import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
 
 test.each([true, false])(
     'init, install, and check keep the staged index, the unstaged edits, and HEAD (has commits: %p)',
@@ -21,20 +22,19 @@ test.each([true, false])(
         if (hasCommits) commitAll(sandbox.path);
         await writeFile(join(sandbox.path, 'plans.txt'), 'staged\n');
         runGitStep(sandbox.path, ['add', 'plans.txt']);
-        await writeFile(join(sandbox.path, 'plans.txt'), 'unstaged\n');
-        await writeFile(join(sandbox.path, 'notes.txt'), 'draft\n');
+        await writeFile(join(sandbox.path, 'plans.txt'), UNSTAGED_PLANS);
+        await writeFile(join(sandbox.path, 'notes.txt'), DRAFT_NOTES);
         const staged = runGitStep(sandbox.path, ['diff', '--cached', '--binary']);
-        const head = runBlockingCommand(['git', 'rev-parse', '--verify', 'HEAD'], { cwd: sandbox.path, env: {} });
+        const head = readHeadCommit(sandbox.path);
         const initialized = await spawnGspot(sandbox.path, ['init', '--json', '--configurations', 'gspot']);
         expect(initialized.code, initialized.stdout + initialized.stderr).toBe(0);
         await runGspotStep({ root: sandbox.path, run: spawnGspot }, ['install']);
         const checked = await spawnGspot(sandbox.path, ['check', '--json']);
         expect(checked.code, checked.stdout + checked.stderr).toBe(0);
-        expect(await readFile(join(sandbox.path, 'plans.txt'), 'utf8')).toBe('unstaged\n');
-        expect(await readFile(join(sandbox.path, 'notes.txt'), 'utf8')).toBe('draft\n');
+        expect(await readFile(join(sandbox.path, 'plans.txt'), 'utf8')).toBe(UNSTAGED_PLANS);
+        expect(await readFile(join(sandbox.path, 'notes.txt'), 'utf8')).toBe(DRAFT_NOTES);
         expect(runGitStep(sandbox.path, ['diff', '--cached', '--binary'])).toBe(staged);
-        const after = runBlockingCommand(['git', 'rev-parse', '--verify', 'HEAD'], { cwd: sandbox.path, env: {} });
-        expect({ code: after.code, stdout: after.stdout }).toStrictEqual({ code: head.code, stdout: head.stdout });
+        expect(readHeadCommit(sandbox.path)).toBe(head);
     },
 );
 

@@ -55,7 +55,7 @@ test('a pushed commit that changes gspot.toml checks every file of that commit',
     );
     runGitStep(sandbox.path, ['add', 'gspot.toml', 'changed.sh']);
     runGitStep(sandbox.path, ['commit', '-qm', 'full pushed tree']);
-    const pushedCommit = readHeadCommit(sandbox.path);
+    const pushedCommit = readHeadCommit(sandbox.path)!;
     const all = await runGspot(
         sandbox.path,
         ['check', '--hook', 'pre-push', '--only', 'project/bash-syntax', '--json', '--', 'origin', 'unused'],

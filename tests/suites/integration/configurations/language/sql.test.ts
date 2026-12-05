@@ -18,6 +18,7 @@ import {
     FILLING_QUERIES_SQL,
     BODY_QUERY_FINDINGS,
     SQL_FUNCTION_SOURCE,
+    WILDCARD_SELECT_SQL,
     BODY_EXPRESSIONS_SQL,
     CORRELATED_LATERAL_SQL,
     BODY_EXPRESSION_FINDINGS,
@@ -90,7 +91,7 @@ test('SQLFluff marks only the findings that its fixer corrects, and --fix rewrit
         files: {
             'gspot.toml': buildSandboxSettings(['sql'], { tables: '[sql]\ndialect = "postgres"\n' }),
             'keywords.sql': 'select id from user_accounts;\n',
-            'wildcard.sql': 'SELECT * FROM orders;\n',
+            'wildcard.sql': WILDCARD_SELECT_SQL,
         },
     });
     const failed = parseCheckReport(await spawnGspot(root, ['check', '--only', 'sql/sqlfluff', '--json']));
@@ -106,7 +107,7 @@ test('SQLFluff marks only the findings that its fixer corrects, and --fix rewrit
     expect(fixed.code, fixed.stdout + fixed.stderr).toBe(1);
     expect(listFindingRows(fixed.report)).toStrictEqual([{ file: 'wildcard.sql', line: 1, rule: 'AM04' }]);
     expect(await readFile(join(root, 'keywords.sql'), 'utf8')).toBe('SELECT id FROM user_accounts;\n');
-    expect(await readFile(join(root, 'wildcard.sql'), 'utf8')).toBe('SELECT * FROM orders;\n');
+    expect(await readFile(join(root, 'wildcard.sql'), 'utf8')).toBe(WILDCARD_SELECT_SQL);
 });
 
 test('SQLFluff reads the SQL inside a Postgres function body, without a fix and without the reference rules', async () => {

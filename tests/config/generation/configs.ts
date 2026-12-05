@@ -242,3 +242,4 @@ export const EDITED_STYLELINT_PACKAGE = `{
   "stylelint": {"rules":{"property-no-unknown":null}}
 }
 `;
+export const PRESERVED_MISE_LOCKFILE = 'version = 1\n';

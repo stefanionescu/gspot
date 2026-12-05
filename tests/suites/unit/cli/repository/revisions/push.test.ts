@@ -97,7 +97,7 @@ test('a new branch pushed while another branch is checked out compares with its 
     runGitStep(sandbox.path, ['remote', 'add', 'origin', 'unused']);
     runGitStep(sandbox.path, ['checkout', '-qb', 'side']);
     runGitStep(sandbox.path, ['commit', '--allow-empty', '-qm', 'Side']);
-    const side = readHeadCommit(sandbox.path);
+    const side = readHeadCommit(sandbox.path)!;
     runGitStep(sandbox.path, ['checkout', '-q', '-']);
     runGitStep(sandbox.path, ['commit', '--allow-empty', '-qm', 'Ahead']);
     runGitStep(sandbox.path, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
@@ -112,7 +112,7 @@ test('a new orphan branch that is checked out compares with its own root commit'
     runGitStep(sandbox.path, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
     runGitStep(sandbox.path, ['checkout', '-q', '--orphan', 'pages']);
     runGitStep(sandbox.path, ['commit', '-qm', 'Pages']);
-    const orphan = readHeadCommit(sandbox.path);
+    const orphan = readHeadCommit(sandbox.path)!;
     const protocol = `refs/heads/pages ${orphan} refs/heads/pages ${'0'.repeat(orphan.length)}\n`;
     const pushed = await readPushedRevisions(sandbox.path, protocol, 'origin');
     expect(pushed.revisions[0]?.base).toBe(orphan);
@@ -120,7 +120,7 @@ test('a new orphan branch that is checked out compares with its own root commit'
 
 test('a push refuses to rewrite the default branch, and needs its remote tip in the clone', async () => {
     await using sandbox = await createGitSandbox({ 'source.ts': 'export {};\n' }, { commit: true });
-    const first = readHeadCommit(sandbox.path);
+    const first = readHeadCommit(sandbox.path)!;
     await writeFile(join(sandbox.path, 'source.ts'), 'export const remote = true;\n');
     const remote = commitAll(sandbox.path);
     runGitStep(sandbox.path, ['reset', '-q', '--hard', first]);
@@ -181,5 +181,5 @@ test('a branch without an upstream pushes the commits that the remote default br
     runGitStep(sandbox.path, ['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main']);
     runGitStep(sandbox.path, ['checkout', '-qb', 'topic']);
     runGitStep(sandbox.path, ['commit', '--allow-empty', '-qm', 'Unpublished']);
-    expect(await readSelectedCommits(sandbox.path, undefined)).toStrictEqual([readHeadCommit(sandbox.path)]);
+    expect(await readSelectedCommits(sandbox.path, undefined)).toStrictEqual([readHeadCommit(sandbox.path)!]);
 });

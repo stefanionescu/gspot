@@ -112,7 +112,7 @@ test.skipIf(isWindows)(
         const first = commitAll(sandbox.path);
         await writeFile(join(sandbox.path, 'source.sh'), 'echo second\n');
         runGitStep(sandbox.path, ['commit', '-qam', 'feat: second']);
-        const second = readHeadCommit(sandbox.path);
+        const second = readHeadCommit(sandbox.path)!;
         await writeFile(join(sandbox.path, 'source.sh'), 'echo edited\n');
         const marker = join(sandbox.path, 'started.json');
         await using binaries = await testdir();

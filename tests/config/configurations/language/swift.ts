@@ -57,6 +57,7 @@ swift = { xcode_project = "Choice.xcworkspace", xcode_scheme = "App" }
         argument: 'Choice.xcworkspace',
     },
 ] as const;
+export const UNUSED_PROPERTY_SOURCE = 'let unused = 1\n';
 
 // swift skip reasons
 export const SKIP_REASON_CASES = [

@@ -4,8 +4,10 @@ import * as filesystem from 'node:fs';
 import { test, spyOn, expect } from 'bun:test';
 import { openFiles } from '#cli/system/files/open.ts';
 import type { GspotError } from '#cli/system/errors.ts';
+import { REPLACEMENT_TEXT } from '#tests/config/system.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
+import { AUTHORED_TEXT } from '#tests/config/setup/sandboxes.ts';
 import { link, stat, symlink, readFile } from 'node:fs/promises';
 
 test.skipIf(isWindows)(
@@ -115,10 +117,10 @@ test.skipIf(isWindows)('createPrivateFolder sets the folder mode', async () => {
 });
 
 test('writing one hard link replaces its path and keeps the peer bytes', async () => {
-    await using sandbox = await testdir({ 'peer.txt': 'authored\n' });
+    await using sandbox = await testdir({ 'peer.txt': AUTHORED_TEXT });
     await link(join(sandbox.path, 'peer.txt'), join(sandbox.path, 'chosen.txt'));
     const files = openFiles(sandbox.path);
-    files.write('chosen.txt', { bytes: Buffer.from('replacement\n'), mode: 0o644 });
-    expect(await readFile(join(sandbox.path, 'chosen.txt'), 'utf8')).toBe('replacement\n');
-    expect(await readFile(join(sandbox.path, 'peer.txt'), 'utf8')).toBe('authored\n');
+    files.write('chosen.txt', { bytes: Buffer.from(REPLACEMENT_TEXT), mode: 0o644 });
+    expect(await readFile(join(sandbox.path, 'chosen.txt'), 'utf8')).toBe(REPLACEMENT_TEXT);
+    expect(await readFile(join(sandbox.path, 'peer.txt'), 'utf8')).toBe(AUTHORED_TEXT);
 });

@@ -3,6 +3,7 @@ import { test, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
 import { createRunCache } from '#cli/system/cache.ts';
 import type { GspotError } from '#cli/system/errors.ts';
+import { VALID_UTF8_TEXT } from '#tests/config/system.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { rm, mkdir, symlink, writeFile } from 'node:fs/promises';
 import { findText, readText, readBytes } from '#cli/system/files/reads.ts';
@@ -29,8 +30,8 @@ test('reads tell a missing optional file, required bytes, and invalid UTF-8 apar
     const failure = matchFields<GspotError>({ name: 'GspotError', code: 'filesystem' });
     expect(() => readText(sandbox.path, 'source.txt')).toThrow(failure);
     expect(() => readText(createRunCache(sandbox.path), 'source.txt')).toThrow(failure);
-    await writeFile(target, 'valid café\n');
-    expect(readText(sandbox.path, 'source.txt')).toBe('valid café\n');
+    await writeFile(target, VALID_UTF8_TEXT);
+    expect(readText(sandbox.path, 'source.txt')).toBe(VALID_UTF8_TEXT);
     expect(findText(sandbox.path, 'source.txt/inner.txt')).toBeUndefined();
     expect(readBytes(createRunCache(sandbox.path), 'source.txt', { limit: 5 })).toStrictEqual(Buffer.from('valid'));
     await rm(target);

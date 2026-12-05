@@ -65,7 +65,7 @@ test('a revision lists the entries of its tree, with SHA-1 and SHA-256 hashes', 
                 path,
             ]);
         runGitStep(sandbox.path, ['commit', '--quiet', '--message', 'init']);
-        const head = readHeadCommit(sandbox.path);
+        const head = readHeadCommit(sandbox.path)!;
         expect(hash).toHaveLength(hashLength);
         expect(await listRevisionFiles(sandbox.path, { kind: 'commit', hash: head })).toStrictEqual(entries);
     }

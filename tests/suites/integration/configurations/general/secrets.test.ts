@@ -167,7 +167,7 @@ test('secrets/gitleaks-pushed drops a finding only when an ignore names its exac
     await writeFile(join(sandbox.path, 'gspot.toml'), settings + stringify({ ignore: [identityIgnore] }));
     runGitStep(sandbox.path, ['add', 'gspot.toml']);
     runGitStep(sandbox.path, ['commit', '-qm', 'docs: review historical token']);
-    const reviewedRevision = readHeadCommit(sandbox.path);
+    const reviewedRevision = readHeadCommit(sandbox.path)!;
     const reviewed = await spawnGspot(
         sandbox.path,
         command,
@@ -198,7 +198,7 @@ test('secrets/gitleaks-pushed drops a finding only when an ignore names its exac
     );
     runGitStep(sandbox.path, ['add', 'gspot.toml']);
     runGitStep(sandbox.path, ['commit', '-qm', 'docs: review other historical token']);
-    const acceptedRevision = readHeadCommit(sandbox.path);
+    const acceptedRevision = readHeadCommit(sandbox.path)!;
     const accepted = await spawnGspot(
         sandbox.path,
         command,

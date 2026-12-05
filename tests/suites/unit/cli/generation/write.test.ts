@@ -18,8 +18,8 @@ import { HOOKS_CHANGED_NOTE } from '#cli/config/generation/files.ts';
 import { listStaleLockfiles } from '#cli/tools/installers/projects.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { EDITED_STYLELINT_PACKAGE } from '#tests/config/generation/configs.ts';
 import { STYLELINT_PACKAGE_JSON } from '#tests/config/setup/configurations.ts';
+import { PRESERVED_MISE_LOCKFILE, EDITED_STYLELINT_PACKAGE } from '#tests/config/generation/configs.ts';
 
 test('removing css drops its managed stylelint field and keeps authored fields byte for byte', async () => {
     const project = {
@@ -85,7 +85,7 @@ test('removing css drops its managed stylelint field and keeps authored fields b
 test('writing a mise project preserves its lockfile and asks for an install after a changed hook', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], { tables: '[hooks]\nenabled = true\n' }),
-        '.gspot/mise.lock': 'version = 1\n',
+        '.gspot/mise.lock': PRESERVED_MISE_LOCKFILE,
     });
     const session = await openSession(sandbox.path);
     const writer = openFiles(sandbox.path);
@@ -98,7 +98,7 @@ test('writing a mise project preserves its lockfile and asks for an install afte
         managedKeys: [],
     };
     const report = await writeGeneratedFiles(session, output, writer);
-    expect(await readFile(join(sandbox.path, '.gspot/mise.lock'), 'utf8')).toBe('version = 1\n');
+    expect(await readFile(join(sandbox.path, '.gspot/mise.lock'), 'utf8')).toBe(PRESERVED_MISE_LOCKFILE);
     expect(await listInstallNotes(session, output, report)).toContain(HOOKS_CHANGED_NOTE);
     runGitStep(sandbox.path, ['config', 'core.hooksPath', '.gspot/hooks']);
     output.files[1]!.content = '#!/bin/sh\nexit 1\n';

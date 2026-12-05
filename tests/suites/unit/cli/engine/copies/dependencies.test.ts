@@ -5,13 +5,13 @@ import { test, spyOn, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
-import { VALUE_ONE_LINE } from '#tests/config/engine/run.ts';
 import { copyRevision } from '#cli/engine/copies/revision.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { DEPENDENCY_REVISION_NOTE } from '#cli/config/engine.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { copyDependencies } from '#cli/engine/copies/dependencies.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { BUILT_MODULE, VALUE_ONE_LINE } from '#tests/config/engine/run.ts';
 import { lstat, mkdir, unlink, symlink, readFile, realpath, writeFile } from 'node:fs/promises';
 
 test('an index copy links installed packages and redirects workspace links into the copy', async () => {
@@ -257,11 +257,11 @@ test('an index copy clones the ignored build output that a package.json names in
     await using sandbox = await createGitSandbox({
         'package.json': '{"name":"lib","files":["dist"]}',
         '.gitignore': 'dist/\n',
-        'dist/index.js': 'export const built = 1;\n',
+        'dist/index.js': BUILT_MODULE,
     });
     runGitStep(sandbox.path, ['add', '.']);
     using copy = await copyRevision(sandbox.path, { kind: 'index' });
-    expect(await readFile(join(copy.path, 'dist/index.js'), 'utf8')).toBe('export const built = 1;\n');
+    expect(await readFile(join(copy.path, 'dist/index.js'), 'utf8')).toBe(BUILT_MODULE);
     await writeFile(join(sandbox.path, 'package.json'), '{"name":"lib"}');
     runGitStep(sandbox.path, ['add', 'package.json']);
     using withoutFiles = await copyRevision(sandbox.path, { kind: 'index' });

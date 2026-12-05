@@ -74,7 +74,7 @@ test('gspot/weakenings reports a skip that names the revision it compares with w
     const unborn = await runChecks(await openSession(sandbox.path), buildRunOptions({ only }));
     runGitStep(sandbox.path, ['add', 'a.md']);
     runGitStep(sandbox.path, ['commit', '-qm', 'before gspot']);
-    const base = readHeadCommit(sandbox.path);
+    const base = readHeadCommit(sandbox.path)!;
     const uncommitted = await runChecks(await openSession(sandbox.path), buildRunOptions({ only }));
     commitAll(sandbox.path, 'add gspot');
     const selection = { content: 'working-tree', reference: base, base } as const;

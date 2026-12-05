@@ -4,7 +4,13 @@ import { writeFile } from 'node:fs/promises';
 import { testdir, createFileTree } from 'testdirs';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
-import { HOST_MODULE, IMPORT_CASES, IMPORT_FILES } from '#tests/config/configurations/language/javascript/plugins.ts';
+
+import {
+    HOST_MODULE,
+    IMPORT_CASES,
+    IMPORT_FILES,
+    SUFFIXED_NODE_SCRIPT,
+} from '#tests/config/configurations/language/javascript/plugins.ts';
 
 test('a bundler scope drops only code suffixes, and its Node scripts keep every suffix', async () => {
     await using sandbox = await testdir({
@@ -24,8 +30,7 @@ test('a bundler scope drops only code suffixes, and its Node scripts keep every 
     const rules = ['n/file-extension-in-import'];
     const bundled =
         'import "./styles.css";\nimport data from "./data.json" with { type: "json" };\nimport { value } from "./value";\nexport { data, value };\n';
-    const script = 'import { library } from "./library.mjs";\nexport { library };\n';
-    await createFileTree(sandbox.path, { 'app/source.js': bundled, 'app/tool.mjs': script });
+    await createFileTree(sandbox.path, { 'app/source.js': bundled, 'app/tool.mjs': SUFFIXED_NODE_SCRIPT });
     expect(await listLintFindings(eslint, sandbox.path, ['app/source.js', 'app/tool.mjs'], rules)).toStrictEqual([]);
     const [fixed] = await eslint.lintText('import { value } from "./value.js";\nexport { value };\n', {
         filePath: 'app/source.js',
@@ -34,7 +39,7 @@ test('a bundler scope drops only code suffixes, and its Node scripts keep every 
     const [kept] = await eslint.lintText('import { library } from "./library";\nexport { library };\n', {
         filePath: 'app/tool.mjs',
     });
-    expect(kept?.output).toBe('import { library } from "./library.mjs";\nexport { library };\n');
+    expect(kept?.output).toBe(SUFFIXED_NODE_SCRIPT);
 });
 
 test('Supabase functions and a scope with deno.json ask for the real .ts extension', async () => {

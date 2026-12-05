@@ -18,7 +18,13 @@ import { GSPOT_PATHS, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { buildReportingCheck, buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { runGspot, spawnGspot, runGspotStep, parseCheckReport } from '#tests/setup/cli/commands.ts';
-import { UNQUOTED_SCRIPT, HOOKS_OFF_SETTINGS, UNQUOTED_FINDING_PREFIX } from '#tests/config/integration/languages.ts';
+
+import {
+    UNQUOTED_SCRIPT,
+    HOOKS_OFF_SETTINGS,
+    UNSTAGED_CORRECTION,
+    UNQUOTED_FINDING_PREFIX,
+} from '#tests/config/integration/languages.ts';
 
 async function assertCloneHooks(source: string, environment: Record<string, string>): Promise<void> {
     await using cloneRoot = await createGitSandbox({});
@@ -171,11 +177,11 @@ test('a hook ignores a nested gspot.toml and checks the index at the Git root', 
     const formatted = await spawnGspot(project, ['check', '--only', 'toml/taplo', '--fix']);
     expect(formatted.code, formatted.stdout + formatted.stderr).toBe(0);
     runGitStep(sandbox.path, ['add', '-A']);
-    await writeFile(join(sandbox.path, 'source.txt'), 'corrected working tree\n');
+    await writeFile(join(sandbox.path, 'source.txt'), UNSTAGED_CORRECTION);
     const rejected = await runCommand(['git', 'hook', 'run', 'pre-commit'], { cwd: sandbox.path, env: {} });
     expect(rejected.code, rejected.stdout + rejected.stderr).toBe(1);
     expect((rejected.stdout + rejected.stderr).split('\n')).toContain('  source.txt:1  Indexed defect');
-    expect(await readFile(join(sandbox.path, 'source.txt'), 'utf8')).toBe('corrected working tree\n');
+    expect(await readFile(join(sandbox.path, 'source.txt'), 'utf8')).toBe(UNSTAGED_CORRECTION);
     runGitStep(sandbox.path, ['add', 'source.txt']);
     const corrected = await runCommand(['git', 'hook', 'run', 'pre-commit'], { cwd: sandbox.path, env: {} });
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);

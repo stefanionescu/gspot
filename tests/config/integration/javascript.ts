@@ -56,6 +56,7 @@ test("adds positive values", () => { expect(total([2, -1, 3])).toBe(5); });
 export const CORRECTED_MATH_TEST_SOURCE = `${MATH_TEST_SOURCE}test("triples an integer", () => { expect(triple(2)).toBe(6); });\n`;
 
 // tsc
+export const COMPILER_SOURCE = 'export const value = missing;\n';
 export const JSCONFIG_SANDBOX = { configurations: ['javascript'], level: 'all', files: BASE_INSTALLED_FILES } as const;
 export const KNIP_FOLDER_FILES = {
     'package.json': '{"name":"root","private":true,"type":"module","main":"index.js"}',

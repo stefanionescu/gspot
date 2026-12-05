@@ -3,6 +3,7 @@ import { stat, chmod } from 'node:fs/promises';
 import { EXECUTABLE_BITS } from '#cli/config/system.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { runBlockingCommand } from '#tests/setup/system/processes.ts';
+import { GIT_HEAD_ARGUMENTS } from '#cli/config/repository/revisions.ts';
 
 /**
 Write the content of the file `source` into the index under `path`, once at each stage, through
@@ -26,14 +27,21 @@ export function runGitStep(
     return result.stdout.trim();
 }
 
-export function readHeadCommit(cwd: string): string {
-    return runGitStep(cwd, ['rev-parse', 'HEAD']);
+/**
+Read the commit that `HEAD` names, or `undefined` when `HEAD` names a branch with no commit, for which Git exits with
+code 1.
+*/
+export function readHeadCommit(cwd: string): string | undefined {
+    const result = runBlockingCommand(['git', ...GIT_HEAD_ARGUMENTS], { cwd, env: {} });
+    if (result.code === 0) return result.stdout.trim();
+    if (result.code !== 1) throw new Error(`Git ${GIT_HEAD_ARGUMENTS.join(' ')} failed: ${result.stderr}`);
+    return undefined;
 }
 
 export function commitAll(cwd: string, message = 'init'): string {
     runGitStep(cwd, ['add', '-A']);
     runGitStep(cwd, ['commit', '-qm', message]);
-    return readHeadCommit(cwd);
+    return readHeadCommit(cwd)!;
 }
 
 /**

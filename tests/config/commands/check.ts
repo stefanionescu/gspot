@@ -13,6 +13,10 @@ export const SIGNAL_EXITS = [
     { operation: 'checkout-index', signal: 'SIGTERM', exitCode: 143 },
 ] as const;
 
+// check fixes
+export const FIXED_TEXT = 'fixed\n';
+export const UNREPORTED_TEXT = 'input\n';
+
 // check refusals
 const INVALID_UTF8_BYTE = 0xff;
 const LINE_FEED_BYTE = 0x0a;

@@ -32,6 +32,7 @@ export const BATCH_IGNORE = {
 export const PYVENV_HOME = 'home = /usr/bin\n';
 
 // copy dependencies
+export const BUILT_MODULE = 'export const built = 1;\n';
 export const VALUE_ONE_LINE = 'export const value = 1;';
 
 // crash output
@@ -220,8 +221,11 @@ export const GIT_HOOK_REPORT = {
     indexKept: true,
     workingBytes: 'working\n',
 } as const;
+export const LFS_POINTER = 'pointer\n';
+export const LINE_FEED_NOTES = 'one\ntwo\n';
 export const LOWERCASE_SELECT_SQL = 'select 1;\n';
 export const SELECTED_SOURCE = 'selected source';
+export const STAGED_BLOB = 'new staged blob\n';
 
 // scope runs
 export const CHILD_SCOPE_SETTINGS = {

@@ -1,6 +1,6 @@
+import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
-import { join, dirname } from 'node:path';
 import { createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
@@ -15,14 +15,14 @@ import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
-import { PROSE_SANDBOX, GOOGLE_RULE_PATH } from '#tests/config/integration/prose.ts';
 import { PREVIOUS_BYTES, VALE_PACKAGES_INI } from '#tests/config/setup/configurations.ts';
 
-const STRAY_STYLE_PATH = `${dirname(GSPOT_PATHS.valeConfig)}/styles/Google/legacy.yml`;
-
-const AUTHORED_VALE_FILES = {
-    files: { 'authored.txt': 'keep\n', [STRAY_STYLE_PATH]: 'stray style bytes\n' },
-} as const;
+import {
+    PROSE_SANDBOX,
+    GOOGLE_RULE_PATH,
+    STRAY_STYLE_PATH,
+    AUTHORED_VALE_FILES,
+} from '#tests/config/integration/prose.ts';
 
 const installedSandbox = createSharedSandbox(PROSE_SANDBOX);
 
@@ -51,7 +51,7 @@ test('a Vale reinstall for new package releases deletes a package gspot no longe
     expect({
         authored: await readFile(join(sandbox.root, 'authored.txt'), 'utf8'),
         stray: existsSync(join(sandbox.root, STRAY_STYLE_PATH)),
-    }).toStrictEqual({ authored: 'keep\n', stray: false });
+    }).toStrictEqual({ authored: AUTHORED_VALE_FILES.files['authored.txt'], stray: false });
 });
 
 test('a Vale reinstall for new package releases replaces an edited package and keeps the authored files', async () => {

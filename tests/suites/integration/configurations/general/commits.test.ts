@@ -105,7 +105,7 @@ describe('a repository with the commit hooks installed', () => {
         await writeFile(join(root, 'more.md'), '# More\n');
         runGitStep(root, ['add', '-A']);
         runGitStep(root, ['commit', '-qm', 'Pushed past the hook.', '--no-verify']);
-        const pushed = readHeadCommit(root);
+        const pushed = readHeadCommit(root)!;
         const range = parseCheckReport(await spawnGspot(root, command));
         expect(range.code, range.stdout + range.stderr).toBe(1);
         const { findings } = range.report.checks[0]!;
@@ -115,7 +115,7 @@ describe('a repository with the commit hooks installed', () => {
 
     test('the pre-push check reads every pushed commit message, even when the trees are equal', async () => {
         const { root } = installedSandbox();
-        const base = readHeadCommit(root);
+        const base = readHeadCommit(root)!;
         const tree = runGitStep(root, ['rev-parse', 'HEAD^{tree}']);
         const good = runGitStep(root, ['commit-tree', tree, '-p', base, '-m', 'docs: reviewed']);
         const bad = runGitStep(root, ['commit-tree', tree, '-p', base, '-m', 'Bad message.']);

@@ -123,6 +123,10 @@ reason = "The copies stay as their upstream wrote them."
     findings: [{ file: 'copies/kept.sh' }],
 } as const;
 
+// install command
+export const DRAFT_NOTES = 'draft\n';
+export const UNSTAGED_PLANS = 'unstaged\n';
+
 // installed files
 export const BASE_INSTALLED_FILES = {
     '.gitignore': 'node_modules/\n',
@@ -145,12 +149,6 @@ version = "1.0.0"
 dependencies = []
 `,
 } as const;
-
-// markdown
-export const GUIDE = `# The guide
-
-The worker retries the request three times. Each retry waits one second.
-`;
 
 // npm installer
 export const NPM_PROJECT_FILES = {
@@ -329,6 +327,3 @@ export const SPELLING_SANDBOX = {
     level: 'all',
     files: BASE_INSTALLED_FILES,
 } as const;
-
-// tsc
-export const COMPILER_SOURCE = 'export const value = missing;\n';
