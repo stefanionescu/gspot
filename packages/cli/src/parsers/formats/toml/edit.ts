@@ -127,7 +127,7 @@ export function buildPatchedToml(
     format: Parameters<typeof patch>[2],
 ): string {
     const patched = patch(previous.document.toTomlString, values, format);
-    // toml-patch writes one line end throughout, the one of the text it edits, so the lines added here take it too.
+    // toml-patch takes the line end of the first line break in the text it edits, so the lines added here take it too.
     const lineEnd = detectLineEnd(patched);
     const reparsed = parseTomlSyntax(patched, values);
     const kept = new Set(reparsed.pathNodes.map(({ kind, path }) => JSON.stringify([kind, ...path])));
