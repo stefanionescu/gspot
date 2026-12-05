@@ -152,7 +152,7 @@ function listPendingFixes({
 }: {
     checks: FixerPlannedCheck[];
     results: Map<number, FixResult>;
-    fixedContents: Map<number, PathBytes | undefined>;
+    fixedContents: Map<number, PathBytes>;
     after: PathBytes;
 }): Array<{ check: FixerPlannedCheck; index: number }> {
     return checks.flatMap((check, index) => {
@@ -166,26 +166,25 @@ function listPendingFixes({
 
 async function runFixerRounds(session: CheckSession, checks: FixerPlannedCheck[], paths: string[]): Promise<FixRounds> {
     const results = new Map<number, FixResult>();
-    let firstBefore: PathBytes | undefined;
+    const before = readContents(session.root, paths);
     let after: PathBytes = new Map();
-    const fixedContents = new Map<number, PathBytes | undefined>();
+    const fixedContents = new Map<number, PathBytes>();
     let pending = checks.map((check, index) => ({ check, index }));
     for (let round = 0; round < FIX_ROUNDS && pending.length > 0; round += 1) {
-        const before = readContents(session.root, paths);
-        firstBefore ??= before;
         const groups = Map.groupBy(pending, ({ check }) => check.check.id).values();
         for (const group of groups) {
             const fixed = await Promise.all(group.map(({ check }) => runFixer(session, check)));
             for (const [position, { index }] of group.entries()) {
                 const { result, contents } = fixed[position] as FixRun;
                 results.set(index, mergeFixResults(results.get(index), result));
-                fixedContents.set(index, contents);
+                // A rerun reads only the files that changed, so the other files keep the bytes of the fixer's last run.
+                fixedContents.set(index, new Map([...(fixedContents.get(index) ?? []), ...(contents ?? [])]));
             }
         }
         after = readContents(session.root, paths);
         pending = listPendingFixes({ checks, results, fixedContents, after });
     }
-    return { results: results.values().toArray(), before: firstBefore ?? after, after };
+    return { results: results.values().toArray(), before, after };
 }
 
 async function isBrokenByFix(file: TrackedFile, before: PathBytes, after: PathBytes): Promise<boolean> {
