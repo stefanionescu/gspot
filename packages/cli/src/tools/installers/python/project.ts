@@ -152,11 +152,12 @@ export async function installPythonTools(
 }
 
 /**
-List the scope folders that hold a tracked `uv.lock` and `pyproject.toml`. An untracked lockfile does not count, so
-every clone syncs the same projects.
+List the scope folders whose `uv.lock` and `pyproject.toml` are on disk and in the Git index, so every clone syncs the
+same projects. When the index is empty, each file on disk that Git does not ignore counts instead.
 */
 export function listLockedPythonProjects(session: Pick<ToolInstall['session'], 'repository' | 'scopes'>): string[] {
-    const tracked = new Set(listTrackedPaths(session.repository));
+    const { repository } = session;
+    const tracked = new Set(listTrackedPaths(repository).filter((path) => repository.paths.has(path)));
     return session.scopes
         .map((scope) => scope.path)
         .filter(

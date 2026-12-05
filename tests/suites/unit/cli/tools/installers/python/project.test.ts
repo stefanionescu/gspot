@@ -3,8 +3,8 @@ import { test, spyOn, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
 import { listPackagePins } from '#cli/tools/pins.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { readFile, writeFile } from 'node:fs/promises';
 import { runGitStep } from '#tests/setup/system/git.ts';
+import { rm, readFile, writeFile } from 'node:fs/promises';
 import { captureRejection } from '#tests/setup/matchers.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildSandboxToolInstall } from '#tests/setup/cli/tools.ts';
@@ -71,13 +71,17 @@ test('install syncs each project that has a uv lockfile, and only those', async 
     expect(lines).toStrictEqual(['installed the Python environment of the repository root']);
 });
 
-test('install syncs no project whose uv lockfile Git does not track', async () => {
+test.each([
+    { name: 'Git does not track', staged: ['pyproject.toml'], deleted: [] },
+    { name: 'Git tracks but the user deleted', staged: ['pyproject.toml', 'uv.lock'], deleted: ['uv.lock'] },
+])('install syncs no project whose uv lockfile $name', async ({ staged, deleted }) => {
     await using sandbox = await createGitSandbox({
         ...PYTHON_INSTALL_FILES,
         'pyproject.toml': '[project]\nname = "root"\nversion = "1.0.0"\n',
         'uv.lock': 'version = 1\n',
     });
-    runGitStep(sandbox.path, ['add', 'pyproject.toml']);
+    runGitStep(sandbox.path, ['add', ...staged]);
+    await Promise.all(deleted.map((path) => rm(join(sandbox.path, path))));
     using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? null : undefined));
     using _boundary = fakeCommands('project-uv', () => Promise.resolve(buildProcessResult()));
     const install = await buildSandboxToolInstall(await openSession(sandbox.path));
