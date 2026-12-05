@@ -1,7 +1,7 @@
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
+import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { RUN_GAP } from '#cli/config/configurations/postgres/layout.ts';
-import type { LayoutEdit } from '#cli/types/configurations/database.ts';
 
 /**
 Measure a statement as one line: its text with each run of whitespace written as one space.

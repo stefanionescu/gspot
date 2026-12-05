@@ -4,10 +4,11 @@ import { openFiles } from '#cli/system/files/open.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { readText, decodeUtf8 } from '#cli/system/files/reads.ts';
+import { applyLayoutEdits } from '#cli/configurations/text-edits.ts';
+import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { parseSqlFile, maskSqlTokens } from '#cli/parsers/code/sql.ts';
 import { listPlacedQueries } from '#cli/parsers/code/placed-queries.ts';
 import type { PlacedQuery, BodyStatement } from '#cli/types/parsers.ts';
-import type { KeywordEdit } from '#cli/types/configurations/language.ts';
 import { POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { KEYWORD_EXPLANATIONS } from '#cli/configurations/language/sql/explanations.ts';
@@ -24,7 +25,7 @@ import {
     PLPGSQL_KEYWORDS,
 } from '#cli/config/configurations/sql.ts';
 
-function buildEdit(rule: keyof typeof KEYWORD_RULES, start: number, written: string, form: string): KeywordEdit[] {
+function buildEdit(rule: keyof typeof KEYWORD_RULES, start: number, written: string, form: string): LayoutEdit[] {
     if (written === form) return [];
     const range = { start, end: start + written.length };
     return [{ rule: KEYWORD_RULES[rule], message: KEYWORD_MESSAGES[rule], range, form }];
@@ -35,7 +36,7 @@ List the edits of SQL text whose strings and comments are blank, at an offset of
 as a function call before a bracket, such as ANY, stands in upper case with one space before the bracket, and ARRAY with
 none. A PL/pgSQL name such as NEW stands in upper case or in lower case.
 */
-function listCodeEdits(masked: string, offset: number): KeywordEdit[] {
+function listCodeEdits(masked: string, offset: number): LayoutEdit[] {
     const calls = masked
         .matchAll(KEYWORD_CALL)
         .flatMap(({ index, 1: word = '', 2: gap = '' }) => [
@@ -55,7 +56,7 @@ List the edits of the PL/pgSQL words of a body that no placed query holds: the k
 stand in upper case. A word beside a dot is part of a name, and a word that names a variable of the function is that
 variable.
 */
-function listBodyEdits(body: BodyStatement, placed: readonly PlacedQuery[], names: ReadonlySet<string>): KeywordEdit[] {
+function listBodyEdits(body: BodyStatement, placed: readonly PlacedQuery[], names: ReadonlySet<string>): LayoutEdit[] {
     const masked = maskSqlTokens(body.text, ' ');
     return masked
         .matchAll(WORD)
@@ -78,7 +79,7 @@ function listBodyEdits(body: BodyStatement, placed: readonly PlacedQuery[], name
 List the edits of a SQL file: those of its statements, and those of each body of a function or of a DO block between dollar quotes. Two
 edits of one place, as for a NOT that is a PL/pgSQL keyword and stands before a bracket, count once.
 */
-async function listFileEdits(text: string, cache: RunCache): Promise<KeywordEdit[]> {
+async function listFileEdits(text: string, cache: RunCache): Promise<LayoutEdit[]> {
     const { statements } = await parseSqlFile(text, cache);
     const edits = listCodeEdits(maskSqlTokens(text, ' '), 0);
     for (const statement of statements) {
@@ -115,9 +116,9 @@ async function checkKeywords(session: CheckSession, planned: PlannedCheck): Prom
 }
 
 /**
-Write each edit into its file, from the last edit up so that the offsets of the edits above stay true. The fix reads
-the file as it is now, because an earlier fix of the same run may have written it. An edit changes the case of a
-keyword or a name, or the space before a bracket, neither of which Postgres reads.
+Write the edits of each file into it. The fix reads the file as it is now, because an earlier fix of the same run may
+have written it. An edit changes the case of a keyword or a name, or the space before a bracket, neither of which
+Postgres reads.
 */
 async function fixKeywords(session: CheckSession, planned: PlannedCheck): Promise<string[]> {
     if (!POSTGRES_PARSER_DIALECTS.has(getTable(planned.scope.settings, 'sql').dialect)) return [];
@@ -127,11 +128,7 @@ async function fixKeywords(session: CheckSession, planned: PlannedCheck): Promis
             const contents = files.read(path);
             const text = contents === undefined ? undefined : decodeUtf8(contents.bytes);
             if (contents === undefined || text === undefined) return [];
-            const edits = await listFileEdits(text, session.cache);
-            let written = text;
-            const lastFirst = edits.toSorted((one, other) => other.range.start - one.range.start);
-            for (const { range, form } of lastFirst)
-                written = `${written.slice(0, range.start)}${form}${written.slice(range.end)}`;
+            const written = applyLayoutEdits(text, await listFileEdits(text, session.cache));
             if (written === text) return [];
             files.write(path, { bytes: Buffer.from(written), mode: contents.mode });
             return [path];

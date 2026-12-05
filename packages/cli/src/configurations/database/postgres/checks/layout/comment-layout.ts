@@ -5,8 +5,9 @@ import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import type { CheckCode } from '#cli/types/engine/run.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
+import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
+import type { Migration, Paragraph, SourceLine, CommentLine } from '#cli/types/configurations/database.ts';
 import { COMMENT_LAYOUT_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
-import type { Migration, Paragraph, LayoutEdit, SourceLine, CommentLine } from '#cli/types/configurations/database.ts';
 
 import {
     fixLayoutEdits,

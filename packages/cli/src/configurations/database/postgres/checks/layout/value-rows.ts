@@ -1,7 +1,8 @@
 import type { SqlStatement } from '#cli/types/parsers.ts';
+import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { maskSqlTokens, findNodeFields } from '#cli/parsers/code/sql.ts';
+import type { LayoutFormat, InsertedRows } from '#cli/types/configurations/database.ts';
 import { getLineIndent } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
-import type { LayoutEdit, LayoutFormat, InsertedRows } from '#cli/types/configurations/database.ts';
 
 import {
     canLayOut,

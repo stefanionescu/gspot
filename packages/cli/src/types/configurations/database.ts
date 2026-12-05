@@ -1,5 +1,6 @@
 import type { TextRange } from '#cli/types/system.ts';
 import type { CheckFinding } from '#cli/types/engine/run.ts';
+import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import type { STATEMENT_CLAUSES } from '#cli/config/configurations/postgres/layout.ts';
 import type { MIGRATION_SECTIONS } from '#cli/config/configurations/postgres/sections.ts';
 import type { Node, RenameStmt, AlterTableCmd, AlterObjectSchemaStmt } from '@pgsql/types';
@@ -136,10 +137,6 @@ export type StatementClauses = (typeof STATEMENT_CLAUSES)[string];
 
 // The print width of SQL files, and the text of one indent step.
 export type LayoutFormat = { width: number; unit: string };
-
-// A change that a layout fix makes: the rule it serves, its message, the range of the migration text that it replaces,
-// and the text that it writes there.
-export type LayoutEdit = { rule: string; message: string; range: TextRange; form: string };
 
 // A finding of a layout check: an edit, or a fault at a range of the migration text that no edit fixes.
 export type LayoutFinding = Omit<LayoutEdit, 'form'> & Partial<Pick<LayoutEdit, 'form'>>;

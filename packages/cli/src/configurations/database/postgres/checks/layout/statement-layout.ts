@@ -1,9 +1,10 @@
 import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import type { CheckCode } from '#cli/types/engine/run.ts';
+import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { canLayOut } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 import { listValuesEdits } from '#cli/configurations/database/postgres/checks/layout/value-rows.ts';
+import type { Migration, LayoutFormat, LayoutFinding } from '#cli/types/configurations/database.ts';
 import { listCheckEdits } from '#cli/configurations/database/postgres/checks/layout/check-constraints.ts';
-import type { Migration, LayoutEdit, LayoutFormat, LayoutFinding } from '#cli/types/configurations/database.ts';
 import { STATEMENT_LAYOUT_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 
 import {

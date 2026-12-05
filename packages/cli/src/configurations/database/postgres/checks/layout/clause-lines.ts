@@ -1,7 +1,8 @@
 import type { TextRange } from '#cli/types/system.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
+import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { getLineIndent } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
-import type { SplitGrant, LayoutEdit, LayoutFormat, StatementClauses } from '#cli/types/configurations/database.ts';
+import type { SplitGrant, LayoutFormat, StatementClauses } from '#cli/types/configurations/database.ts';
 
 import {
     joinSqlText,

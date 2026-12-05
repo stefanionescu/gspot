@@ -7,19 +7,15 @@ import { SQL_FILES } from '#cli/config/configurations/sql.ts';
 import { isAcceptedFinding } from '#cli/engine/plan/files.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { listIgnores, selectFormat } from '#cli/settings/tables.ts';
+import { applyLayoutEdits } from '#cli/configurations/text-edits.ts';
+import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import type { CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import type { SqlFile, SqlStatement, SqlNodeFields } from '#cli/types/parsers.ts';
 import { POSITION_KEYS, LONE_LINE_FEED } from '#cli/config/configurations/postgres/layout.ts';
 import { parseSqlFile, listSqlTokens, findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
+import type { Migration, LayoutFormat, LayoutFinding, RewriteCompare } from '#cli/types/configurations/database.ts';
 
-import type {
-    Migration,
-    LayoutEdit,
-    LayoutFormat,
-    LayoutFinding,
-    RewriteCompare,
-} from '#cli/types/configurations/database.ts';
 import {
     extractForwardText,
     readParsedMigrations,
@@ -113,20 +109,6 @@ async function rewriteMigration(
     const written = rewritten.split('\n').join(lineEnd);
     files.write(migration.path, { bytes: Buffer.from(written + source.slice(forward.length)), mode: contents.mode });
     return true;
-}
-
-/**
-Write the edits of a layout fix into a text, from the last edit up so that the offsets of the edits above stay true.
-*/
-function applyLayoutEdits(text: string, edits: readonly LayoutEdit[]): string {
-    let written = text;
-    // An edit that replaces text goes before an insertion at the same offset, so that the insertion keeps its place.
-    const lastFirst = edits.toSorted(
-        (one, other) => other.range.start - one.range.start || other.range.end - one.range.end,
-    );
-    for (const { range, form } of lastFirst)
-        written = `${written.slice(0, range.start)}${form}${written.slice(range.end)}`;
-    return written;
 }
 
 export function getLayoutFormat(planned: PlannedCheck): LayoutFormat {

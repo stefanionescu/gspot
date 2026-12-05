@@ -2,6 +2,7 @@ import type { Node } from '@pgsql/types';
 import { escapeRegExp } from '#cli/system/patterns.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import type { CheckFinding } from '#cli/types/engine/run.ts';
+import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { walkSqlNodes, listNodeFields } from '#cli/parsers/code/sql.ts';
 import { buildStatementFinding } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildMigrationLayout } from '#cli/configurations/database/postgres/checks/layout/banners.ts';
@@ -11,20 +12,19 @@ import {
     listRunEdits,
     listShorterStatements,
 } from '#cli/configurations/database/postgres/checks/layout/runs.ts';
+import type {
+    Migration,
+    TableCalls,
+    SecurityOrder,
+    CheckFunction,
+    MigrationLayout,
+} from '#cli/types/configurations/database.ts';
 import {
     splitName,
     getRoleName,
     qualifyNameList,
     qualifyRelation,
 } from '#cli/configurations/database/postgres/checks/schema/names.ts';
-import type {
-    Migration,
-    LayoutEdit,
-    TableCalls,
-    SecurityOrder,
-    CheckFunction,
-    MigrationLayout,
-} from '#cli/types/configurations/database.ts';
 import {
     SECTION_RULES,
     TABLE_ORDER_MESSAGE,

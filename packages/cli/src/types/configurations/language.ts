@@ -84,7 +84,3 @@ export type RowsFromClause = { start: number; close: number; alias: string; stat
 // the placed queries leave blank, such as an INTO target, the select lists that fill variables, outside brackets, and
 // the expressions that the copy writes behind a SELECT of its own.
 export type CopiedBodies = { starts: number[]; gaps: TextRange[]; selects: TextRange[]; expressions: TextRange[] };
-
-// A change that sql/keywords asks for: its rule and message, the range of the file that it replaces, and the text that
-// it writes there.
-export type KeywordEdit = { rule: string; message: string; range: TextRange; form: string };

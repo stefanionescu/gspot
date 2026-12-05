@@ -1,5 +1,5 @@
-import type { RunCache } from '#cli/types/system.ts';
 import type { Level, Scope } from '#cli/types/settings.ts';
+import type { RunCache, TextRange } from '#cli/types/system.ts';
 import type { Session, GeneratedFile } from '#cli/types/tools.ts';
 import type { Substitutions } from '#cli/types/engine/tool-runs.ts';
 import type { Check, Config, Configuration } from '#cli/types/manifests.ts';
@@ -52,3 +52,7 @@ export type GeneratorOutput = NonNullable<Check['generator_outputs']>[number];
 export type SqlStatementVisitors<Result, Arguments extends unknown[] = []> = {
     [Kind in keyof SqlNodeFields]?: (statement: SqlStatement<Kind>, ...readerArguments: Arguments) => Result;
 };
+
+// A change that a fix of SQL text makes: the rule it serves, its message, the range of the text that it replaces, and
+// the text that it writes there.
+export type LayoutEdit = { rule: string; message: string; range: TextRange; form: string };
