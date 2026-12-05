@@ -117,10 +117,10 @@ function parseLineRows(place: LintCommandPlace, search: CommandSearch): LintComm
 }
 
 /**
-Tell whether a hook or CI file holds shell lines instead of a document. A hook folder holds scripts, and a CI file
-without an extension, such as a Jenkinsfile, holds steps that gspot reads line by line.
+Tell whether a hook or CI file holds lines of commands instead of a document. A hook folder holds shell files, and a CI
+file without an extension, such as a Jenkinsfile, holds steps that gspot reads line by line.
 */
-function isScriptFile(file: string): boolean {
+function isLineFile(file: string): boolean {
     return HOOK_FOLDER_PATH.test(file) || posix.extname(file) === '';
 }
 
@@ -255,7 +255,7 @@ user, so the init plan names them instead.
 export function listUnparsedCiFiles(input: Pick<LintCommandSearch, 'root' | 'files'>): string[] {
     return readPlaces(input)
         .filter(
-            (place) => place.source === 'ci' && !isScriptFile(place.file) && parseCommandDocuments(place) === undefined,
+            (place) => place.source === 'ci' && !isLineFile(place.file) && parseCommandDocuments(place) === undefined,
         )
         .map(({ file }) => file);
 }
@@ -305,9 +305,7 @@ export function listLintCommands(input: LintCommandSearch): LintCommand[] {
         ...preCommit,
         ...places
             .filter(({ source }) => source === 'hook' || source === 'ci')
-            .flatMap((place) =>
-                isScriptFile(place.file) ? parseLineRows(place, wide) : parseDocumentRows(place, wide),
-            ),
+            .flatMap((place) => (isLineFile(place.file) ? parseLineRows(place, wide) : parseDocumentRows(place, wide))),
         ...places.filter(({ source }) => source === 'mise-task').flatMap((place) => parseMiseTaskRows(place, wide)),
         ...readDependencyRows(input),
         ...readOverlappingToolRows(input),
