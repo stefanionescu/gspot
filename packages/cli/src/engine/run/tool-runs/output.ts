@@ -1,5 +1,4 @@
 import { statSync } from 'node:fs';
-import { CheckStop } from '#cli/system/errors.ts';
 import { measureSpan } from '#cli/engine/results.ts';
 import { stripVTControlCharacters } from 'node:util';
 import { join, relative, isAbsolute } from 'node:path';
@@ -7,6 +6,7 @@ import type { SpawnResult } from '#cli/types/system.ts';
 import { FILE_PLACEHOLDER } from '#cli/config/engine.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import type { Tool, Check } from '#cli/types/manifests.ts';
+import { CheckStop, GspotError } from '#cli/system/errors.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { hasOnlyOutsideLinks } from '#cli/engine/outputs/text.ts';
 import type { Finding, CheckResult } from '#cli/types/engine/run.ts';
@@ -107,7 +107,8 @@ export function parseCommandFindings(
             ? { note: formatCrash(planned, result, options) }
             : { findings: parsed };
     } catch (error) {
-        if (error instanceof CheckStop) return { note: formatReportRefusal(planned, result, error.message, options) };
+        if (error instanceof CheckStop || (error instanceof GspotError && error.code === 'tool'))
+            return { note: formatReportRefusal(planned, result, error.message, options) };
         throw error;
     }
 }

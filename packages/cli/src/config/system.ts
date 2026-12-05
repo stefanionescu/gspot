@@ -149,6 +149,7 @@ export const TERMINAL_CONTROL_CHARACTERS = /[^\P{Cc}\t\n]|\p{Cf}/gu;
 
 // text messages
 export const LIST_LIMIT = 8;
+export const MESSAGE_END = /[.:]$/u;
 export const SIMILAR_NAME_LIMIT = 3;
 export const TYPO_FRACTION = 3;
 export const TYPO_MIN = 1;

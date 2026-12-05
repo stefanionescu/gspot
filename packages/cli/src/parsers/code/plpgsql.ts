@@ -271,12 +271,11 @@ export function parsePlpgsql(text: string, cache: RunCache): Promise<PlpgsqlFunc
         try {
             result = await parsePlPgSQL(text);
         } catch (error) {
-            // The parser throws a plain Error for a body that Postgres refuses.
-            if (!(error instanceof Error)) throw error;
+            // The parser throws a plain Error for a body that Postgres refuses, and a subclass for a fault.
+            if (!(error instanceof Error) || error.constructor !== Error) throw error;
             return undefined;
         }
-        const parsed = plpgsqlResultSchema.safeParse(result);
-        const [parsedFunction] = parsed.success ? parsed.data.plpgsql_funcs : [];
+        const [parsedFunction] = plpgsqlResultSchema.parse(result).plpgsql_funcs;
         if (parsedFunction === undefined) return undefined;
         const { datums, action } = parsedFunction.PLpgSQL_function;
         const names = datums.map((datum) => readDatumNames(datum)[0] ?? '');

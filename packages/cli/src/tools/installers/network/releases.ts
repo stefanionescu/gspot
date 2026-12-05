@@ -1,7 +1,6 @@
 import { GspotError } from '#cli/system/errors.ts';
-import { tryParseFile } from '#cli/parsers/validation.ts';
 import { MILLISECONDS_PER_DAY } from '#cli/config/system.ts';
-import { parseJsonFile } from '#cli/parsers/formats/json.ts';
+import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { npmReleaseSchema, pypiReleaseSchema } from '#cli/schemas/tools.ts';
 import { findPackageRegistry } from '#cli/tools/installers/npm/lockfiles.ts';
 import type { PackagePins, ToolInstall, ToolRelease } from '#cli/types/tools.ts';
@@ -37,17 +36,29 @@ async function readReleasePage(install: ToolInstall, release: ToolRelease) {
     }
 }
 
+/**
+Parse the publish time of a release from its registry page. A page that is not the JSON of a registry gives no lookup,
+and a page that does not list the release gives a lookup without a time.
+*/
+function parseReleasePage(release: ToolRelease, text: string): { published: string | undefined } | undefined {
+    try {
+        return {
+            published:
+                release.kind === 'npm'
+                    ? parseToolOutput(release.url, text, npmReleaseSchema).time[release.version]
+                    : parseToolOutput(release.url, text, pypiReleaseSchema).urls[0]?.upload_time_iso_8601,
+        };
+    } catch (error) {
+        if (error instanceof GspotError) return undefined;
+        throw error;
+    }
+}
+
 async function readReleaseState(install: ToolInstall, release: ToolRelease): Promise<'absent' | 'held' | undefined> {
     const page = await readReleasePage(install, release);
     if (page === undefined) return undefined;
     if (!page.ok) return page.status === NOT_FOUND_STATUS ? 'absent' : undefined;
-    const text = page.bytes.toString('utf8');
-    const lookup = tryParseFile(() => ({
-        published:
-            release.kind === 'npm'
-                ? parseJsonFile(release.url, text, npmReleaseSchema).time[release.version]
-                : parseJsonFile(release.url, text, pypiReleaseSchema).urls[0]?.upload_time_iso_8601,
-    }));
+    const lookup = parseReleasePage(release, page.bytes.toString('utf8'));
     if (lookup === undefined) return undefined;
     if (lookup.published === undefined) return 'absent';
     const oldest = Date.now() - install.releaseAgeDays * MILLISECONDS_PER_DAY;

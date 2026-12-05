@@ -2,8 +2,8 @@ import { testdir } from 'testdirs';
 import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { join, win32, resolve } from 'node:path';
-import type { CheckStop } from '#cli/system/errors.ts';
 import { matchFields } from '#tests/setup/matchers.ts';
+import type { GspotError } from '#cli/system/errors.ts';
 import { BASE_CHECK } from '#tests/config/engine/run.ts';
 import { MISSING_RULE_HELP } from '#cli/config/engine.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
@@ -202,7 +202,7 @@ test('a fixed regex message needs an explicit fixable pattern to offer a fix', (
 });
 
 test.each(CHECK_OUTPUTS.flatMap(({ format, inputs }) => inputs.map((input) => ({ format, input }))))(
-    'the $format format refuses $input output as an error of the check, and keeps the output out of the error',
+    'the $format format refuses $input output as a tool error, and keeps the output out of the error',
     ({ format, input }) => {
         const check = { id: 'sandbox/output', runs: 'files' as const, output: { format } };
         const stdout = input === 'shape' ? '[{"unexpected":true}]' : 'not the output of any tool {\n';
@@ -212,7 +212,7 @@ test.each(CHECK_OUTPUTS.flatMap(({ format, inputs }) => inputs.map((input) => ({
         } catch (error) {
             stop = error;
         }
-        expect(stop).toMatchObject(matchFields<CheckStop>({ name: 'CheckStop', status: 'error' }));
-        expect((stop as CheckStop).message).not.toContain(stdout.trim());
+        expect(stop).toMatchObject(matchFields<GspotError>({ name: 'GspotError', code: 'tool' }));
+        expect((stop as GspotError).message).not.toContain(stdout.trim());
     },
 );

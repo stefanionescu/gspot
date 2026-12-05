@@ -1,7 +1,7 @@
-import { CheckStop } from '#cli/system/errors.ts';
 import { LINE_BREAK } from '#cli/config/system.ts';
 import { findValueAt } from '#cli/system/tables.ts';
 import type { Finding } from '#cli/types/engine/run.ts';
+import { CheckStop, GspotError } from '#cli/system/errors.ts';
 import type { ToolOutput } from '#cli/types/engine/tool-runs.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 
@@ -101,7 +101,7 @@ export function parseJsonFindings(output: ToolOutput): Finding[] {
     try {
         parsed = parseToolOutput('JSON', stdout.slice(start));
     } catch (error) {
-        if (!(error instanceof CheckStop)) throw error;
+        if (!(error instanceof GspotError)) throw error;
         throw buildJsonSyntaxError(stdout, error);
     }
     return assertReportArray(parsed, format.list).flatMap((element) =>

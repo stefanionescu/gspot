@@ -2,6 +2,8 @@ import { posix } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { createRunCache } from '#cli/system/cache.ts';
+import { matchFields } from '#tests/setup/matchers.ts';
+import type { GspotError } from '#cli/system/errors.ts';
 import { LOCKED_VERSION_CASES } from '#tests/config/parsers/formats.ts';
 import { readLockedVersions, findLockedPackageLine } from '#cli/parsers/projects/lockfiles.ts';
 
@@ -44,6 +46,13 @@ test.each([...LOCKED_VERSION_CASES])(
         );
     },
 );
+
+test('a pnpm lockfile that is not valid YAML gives a parse error of one line', async () => {
+    await using sandbox = await testdir({ 'pnpm-lock.yaml': 'importers:\n  .: {dependencies: [}\n' });
+    expect(() => readLockedVersions(createRunCache(sandbox.path), '')).toThrow(
+        matchFields<GspotError>({ code: 'parse', message: expect.not.stringContaining('\n') as string }),
+    );
+});
 
 test.each(PACKAGE_LINE_CASES)('the line of a locked package is $name', ({ text, expected }) => {
     expect(findLockedPackageLine(text, 'strict', '1.0.0')).toBe(expected);

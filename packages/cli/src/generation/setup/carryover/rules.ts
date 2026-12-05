@@ -11,6 +11,7 @@ import { toolsSchema } from '#cli/schemas/settings/tools.ts';
 import { buildConfigs } from '#cli/generation/configs/build.ts';
 import { printedRulesSchema } from '#cli/schemas/generation.ts';
 import { MARKDOWNLINT_RULE_ID } from '#cli/config/settings/tables.ts';
+import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { listRepositoryExecutablePaths } from '#cli/tools/programs/locate.ts';
 import { MARKDOWNLINT_PRETTIER_DISABLED } from '#cli/config/configurations/markdown.ts';
 
@@ -134,7 +135,7 @@ export async function readPrintedRules(input: PrintedRules): Promise<RuleTable |
     const printed = await runTool([program, ...commandArguments], { cwd: root, timeoutSeconds: PRINT_TIMEOUT_SECONDS });
     if (printed.code !== 0) return undefined;
     try {
-        const { rules } = parseJsonFile(tool, printed.stdout, printedRulesSchema);
+        const { rules } = parseToolOutput(tool, printed.stdout, printedRulesSchema);
         return new Map(Object.entries(rules).map(([rule, value]) => [rule, convertRule(value, { hasSeverity })]));
     } catch (error) {
         if (error instanceof GspotError) return undefined;

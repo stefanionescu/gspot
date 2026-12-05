@@ -5,6 +5,7 @@ import { findValueAt } from '#cli/system/tables.ts';
 import { readFileSync, realpathSync } from 'node:fs';
 import { findText } from '#cli/system/files/reads.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import { tryParseFile } from '#cli/parsers/validation.ts';
 import type { RuleExplanation } from '#cli/types/tools.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { join, dirname, resolve, relative } from 'node:path';
@@ -106,10 +107,20 @@ function getRuleMetadata(rule: unknown, page: string | undefined): RuleExplanati
     return docs;
 }
 
-export function readMarkdownlintRule(root: string, identifier: string): RuleExplanation | undefined {
+function readInstalledMarkdownlintRules(root: string) {
     const path = findInstalledToolPath(root, 'markdownlint', MARKDOWNLINT_RULE_SCHEMA);
     if (path === undefined) throw new GspotError('tool', 'Markdownlint is not installed. Run gspot install.');
-    const ruleTable = parseJsonFile('markdownlint rule catalog', readFileSync(path, 'utf8'), installedRulesSchema);
+    const ruleTable = tryParseFile(() => parseJsonFile(path, readFileSync(path, 'utf8'), installedRulesSchema));
+    if (ruleTable === undefined)
+        throw new GspotError(
+            'tool',
+            'gspot cannot read the markdownlint rules in .gspot/node_modules. Run gspot install.',
+        );
+    return ruleTable;
+}
+
+export function readMarkdownlintRule(root: string, identifier: string): RuleExplanation | undefined {
+    const ruleTable = readInstalledMarkdownlintRules(root);
     const match = MARKDOWNLINT_RULE_DESCRIPTION.exec(ruleTable.properties[identifier]?.description ?? '');
     const description = match?.[1];
     const url = match?.[2];

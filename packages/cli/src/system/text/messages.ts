@@ -1,6 +1,8 @@
 import {
     TYPO_MIN,
     LIST_LIMIT,
+    LINE_BREAK,
+    MESSAGE_END,
     TYPO_FRACTION,
     SIMILAR_NAME_LIMIT,
     MILLISECONDS_PER_SECOND,
@@ -67,6 +69,14 @@ export function formatNameState(
 
 export function formatCount(count: number, noun: string): string {
     return `${String(count)} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+/**
+Take the first line of an error message from a library, without its closing period or colon, so that a sentence of
+gspot can follow it on the same line.
+*/
+export function formatFirstLine(message: string): string {
+    return message.split(LINE_BREAK, 1).join('').replace(MESSAGE_END, '');
 }
 
 export function formatSeconds(milliseconds: number): string {

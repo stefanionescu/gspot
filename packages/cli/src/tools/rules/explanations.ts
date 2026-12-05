@@ -7,10 +7,10 @@ import { createRunCache } from '#cli/system/cache.ts';
 import { findText } from '#cli/system/files/reads.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { parseYamlFile } from '#cli/parsers/formats/yaml.ts';
 import { hasValePackages } from '#cli/tools/installers/vale.ts';
 import { rootSettingSchemas } from '#cli/schemas/settings/file.ts';
+import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { ruffRuleSchema, valeRuleSchema } from '#cli/schemas/tools.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { findRulePage, isUnlistedRule } from '#cli/tools/rules/pages.ts';
@@ -100,7 +100,7 @@ async function readRuffRule(
     const result = await runTool([path, 'rule', identifier, '--output-format', 'json'], { cwd: root, timeoutSeconds });
     if (result.end !== 'exited') return { fix: help };
     if (result.code !== 0) return undefined;
-    const rule = parseJsonFile('ruff rule output', result.stdout, ruffRuleSchema);
+    const rule = parseToolOutput('Ruff', result.stdout, ruffRuleSchema);
     return {
         description: rule.summary.replaceAll(
             RUFF_SUMMARY_FIELD,
