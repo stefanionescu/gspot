@@ -1,14 +1,14 @@
 import { createRequire } from 'node:module';
-import { statSync, readdirSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { compareText } from '#cli/system/text/order.ts';
 import { CLI_PACKAGE_JSON } from '#cli/config/system.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
+import { statSync, readdirSync, readFileSync } from 'node:fs';
 
 const packageFolder = dirname(createRequire(import.meta.url).resolve(CLI_PACKAGE_JSON));
 
-export function buildAssetPath(path: string): string {
-    return join(packageFolder, path);
+export function readAssetText(path: string): string {
+    return readFileSync(join(packageFolder, path), 'utf8');
 }
 
 export function listAssets(prefix: string): string[] {

@@ -23,7 +23,7 @@ const PLACEHOLDER_RULES = readConfigurations()
     .values()
     .flatMap((configuration) =>
         listRuleFiles(configuration)
-            .filter(({ source }) => readFileSync(assets.buildAssetPath(source), 'utf8').includes('{setting:'))
+            .filter(({ source }) => assets.readAssetText(source).includes('{setting:'))
             .map(({ path }) => ({ configuration: configuration.name, path })),
     )
     .toArray();
@@ -43,7 +43,7 @@ async function selectGuideContents(text: string, level: Level): Promise<string[]
         rules: {},
     };
     using _list = spyOn(assets, 'listAssets').mockReturnValue([`${configuration.folder}/rules/GUIDE.md`]);
-    using _read = spyOn(assets, 'buildAssetPath').mockImplementation((path) => path);
+    using _read = spyOn(assets, 'readAssetText').mockImplementation((path) => readFileSync(path, 'utf8'));
     const scopes = [{ ...session.scopes[0]!, configurations: [configuration] }];
     return selectRuleFiles({ ...session, scopes }).map(({ content }) => content);
 }

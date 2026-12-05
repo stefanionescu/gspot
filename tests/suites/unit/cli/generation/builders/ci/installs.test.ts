@@ -21,7 +21,7 @@ test('CI installs each lockfile with its own package manager and pin, and runs n
         'web/package.json': '{"packageManager":"pnpm@10.30.0"}',
         'web/pnpm-lock.yaml': "lockfileVersion: '9.0'\n",
     });
-    expect(listProjectInstallLines(await openSession(sandbox.path))).toStrictEqual([
+    expect(listProjectInstallLines(await openSession(sandbox.path), CI_NODE)).toStrictEqual([
         `mise exec ${CI_NODE} npm@11.10.1 -- npm ci`,
         `mise exec ${CI_NODE} uv@${String(uv)} -- uv sync --locked`,
         `(cd web && mise exec ${CI_NODE} pnpm@10.30.0 -- pnpm install --frozen-lockfile)`,
@@ -34,7 +34,7 @@ test('a Next.js scope without a lockfile gets no setup line', async () => {
         'gspot.toml': buildSandboxSettings([], { scopes: [{ path: 'web', configurations: ['nextjs'] }] }),
         'web/package.json': '{}',
     });
-    expect(listProjectInstallLines(await openSession(sandbox.path))).toStrictEqual([]);
+    expect(listProjectInstallLines(await openSession(sandbox.path), CI_NODE)).toStrictEqual([]);
 });
 
 test('a Next.js scope without a lockfile writes its route types after the install of the workspace that lists it', async () => {
@@ -51,7 +51,7 @@ test('a Next.js scope without a lockfile writes its route types after the instal
         'apps/web/package.json': '{}',
         'site/package.json': '{}',
     });
-    expect(listProjectInstallLines(await openSession(sandbox.path))).toStrictEqual([
+    expect(listProjectInstallLines(await openSession(sandbox.path), CI_NODE)).toStrictEqual([
         `mise exec ${CI_NODE} pnpm@10.30.0 -- pnpm install --frozen-lockfile`,
         `(cd apps/web && mise exec ${CI_NODE} pnpm@10.30.0 -- pnpm exec next typegen)`,
     ]);
@@ -74,7 +74,7 @@ test('a uv lockfile covers no Next.js scope, in the scope or above it', async ()
         'services/uv.lock': 'version = 1\n',
         'services/web/package.json': '{}',
     });
-    expect(listProjectInstallLines(await openSession(sandbox.path))).toStrictEqual([
+    expect(listProjectInstallLines(await openSession(sandbox.path), CI_NODE)).toStrictEqual([
         `mise exec ${CI_NODE} pnpm@10.30.0 -- pnpm install --frozen-lockfile`,
         `(cd apps/web && mise exec ${CI_NODE} uv@${String(uv)} -- uv sync --locked)`,
         `(cd apps/web && mise exec ${CI_NODE} pnpm@10.30.0 -- pnpm exec next typegen)`,
@@ -92,7 +92,7 @@ test('a Yarn workspace writes the route types of its Next.js package with yarn e
         'yarn.lock': '__metadata:\n  version: 8\n',
         'apps/web/package.json': '{}',
     });
-    expect(listProjectInstallLines(await openSession(sandbox.path))).toStrictEqual([
+    expect(listProjectInstallLines(await openSession(sandbox.path), CI_NODE)).toStrictEqual([
         `mise exec ${CI_NODE} yarn@4.5.0 -- yarn install --immutable`,
         `(cd apps/web && mise exec ${CI_NODE} yarn@4.5.0 -- yarn exec -- next typegen)`,
     ]);
@@ -107,7 +107,7 @@ test('a Bun workspace writes the route types of its Next.js package with bun x -
         'bun.lock': '{"lockfileVersion":1}\n',
         'apps/web/package.json': '{}',
     });
-    expect(listProjectInstallLines(await openSession(sandbox.path))).toStrictEqual([
+    expect(listProjectInstallLines(await openSession(sandbox.path), CI_NODE)).toStrictEqual([
         'bun install --frozen-lockfile',
         '(cd apps/web && bun x --no-install next typegen)',
     ]);
@@ -123,7 +123,7 @@ test('a nested workspace covers its Next.js package when it also lists a package
         'tools/site/package.json': '{}',
         'shared/package.json': '{}',
     });
-    expect(listProjectInstallLines(await openSession(sandbox.path))).toStrictEqual([
+    expect(listProjectInstallLines(await openSession(sandbox.path), CI_NODE)).toStrictEqual([
         '(cd tools && npm ci)',
         '(cd tools/site && npm exec --no -- next typegen)',
     ]);
@@ -137,7 +137,7 @@ test('CI reads no local program version: npm runs bare, and an unpinned pnpm sta
         'web/package.json': '{}',
         'web/pnpm-lock.yaml': "lockfileVersion: '9.0'\n",
     });
-    expect(listProjectInstallLines(await openSession(sandbox.path))).toStrictEqual([
+    expect(listProjectInstallLines(await openSession(sandbox.path), CI_NODE)).toStrictEqual([
         'npm ci',
         '(cd web && pnpm install --frozen-lockfile)',
     ]);

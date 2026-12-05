@@ -65,7 +65,6 @@ export const CI_STEP_NAMES = {
     test: 'Test',
     gspot: 'Install gspot',
 } as const;
-export const CI_TESTS_JOB_NAME = 'tests';
 export const CI_TIMEOUT_MINUTES = 60;
 export const GITHUB_EVENT_BASES = {
     pull_request: 'github.event.pull_request.base.sha',

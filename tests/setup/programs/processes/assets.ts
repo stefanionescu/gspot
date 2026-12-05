@@ -1,5 +1,4 @@
-import { readFileSync } from 'node:fs';
-import { listAssets, buildAssetPath } from '#cli/system/package/assets.ts';
+import { listAssets, readAssetText } from '#cli/system/package/assets.ts';
 
-const text = readFileSync(buildAssetPath('src/configurations/language/bash/manifest.toml'), 'utf8');
+const text = readAssetText('src/configurations/language/bash/manifest.toml');
 process.stdout.write(`${JSON.stringify({ text, files: listAssets('src/configurations') })}\n`);

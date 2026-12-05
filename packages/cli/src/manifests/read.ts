@@ -1,12 +1,11 @@
 import { posix } from 'node:path';
-import { readFileSync } from 'node:fs';
 import { isTable } from '#cli/system/tables.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { formatZodIssue } from '#cli/parsers/validation.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { manifestSchema } from '#cli/schemas/manifests/manifest.ts';
 import { getTool, findTool, findToolName } from '#cli/manifests/tools.ts';
-import { listAssets, buildAssetPath } from '#cli/system/package/assets.ts';
+import { listAssets, readAssetText } from '#cli/system/package/assets.ts';
 import type { Tool, ShippedRule, Configuration, ManifestSource, ParsedManifest } from '#cli/types/manifests.ts';
 import { RULES_FOLDER, MANIFEST_FILE, CONFIGURATIONS_FOLDER, DEFAULT_OUTPUT_FORMAT } from '#cli/config/manifests.ts';
 
@@ -78,7 +77,7 @@ export function readConfigurations(): ReadonlyMap<string, Configuration> {
             .filter((path) => path.endsWith(`/${MANIFEST_FILE}`))
             .map((path) => ({
                 folder: path.slice(0, -`/${MANIFEST_FILE}`.length),
-                text: readFileSync(buildAssetPath(path), 'utf8'),
+                text: readAssetText(path),
             })),
     );
     shipped.configurations = configurations;

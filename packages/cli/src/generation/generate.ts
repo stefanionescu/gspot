@@ -1,15 +1,17 @@
-import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { findText } from '#cli/system/files/reads.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { RuleFile } from '#cli/types/generation.ts';
+import { CI_NODE } from '#cli/config/tools/installers.ts';
 import { buildToolProjects } from '#cli/tools/projects.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import type { ConfigTargets } from '#cli/types/manifests.ts';
+import { readMisePin } from '#cli/repository/projects/pin.ts';
 import { listHookNames } from '#cli/tools/installers/hooks.ts';
 import type { Session, Generation } from '#cli/types/tools.ts';
 import { buildConfigs } from '#cli/generation/configs/build.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
+import { GSPOT_FOLDER, NODE_PROGRAM } from '#cli/config/system.ts';
 import { buildHookFiles } from '#cli/generation/builders/hooks.ts';
 import { selectRuleFiles } from '#cli/generation/builders/rules.ts';
 import { listWrittenPaths } from '#cli/generation/configs/paths.ts';
@@ -22,7 +24,6 @@ import { hasTopHeading, buildAgentsBlock } from '#cli/generation/builders/agents
 import { buildBunScannerEdits } from '#cli/configurations/general/dependencies/bunfig.ts';
 
 import {
-    readCiNode,
     listTestChecks,
     buildGithubWorkflow,
     buildGitlabWorkflow,
@@ -38,13 +39,17 @@ import {
 function addWorkflow(session: Session, generated: Generation): void {
     const { settings, scopes } = session;
     if (settings.ci?.enabled !== true) return;
+    // CI runs gspot and the package managers with the Node.js that mise.toml pins, so that it runs what the developers
+    // run, or else with the one that gspot is tested with.
+    const version = readMisePin(session.root, NODE_PROGRAM);
+    const node = version === undefined ? CI_NODE : `${NODE_PROGRAM}@${version}`;
     generated.files.push(
         (settings.ci.provider === 'github' ? buildGithubWorkflow : buildGitlabWorkflow)({
             version: cliPackage.version,
-            node: readCiNode(session.root),
+            node,
             packageManager: session.packageManager,
             setupCommand: settings.ci.setup_command,
-            projectInstall: settings.ci.setup_command === undefined ? listProjectInstallLines(session) : [],
+            projectInstall: settings.ci.setup_command === undefined ? listProjectInstallLines(session, node) : [],
             operatingSystems: isConfigurationSelected(scopes, SWIFT_CONFIGURATION) ? ['linux', 'macos'] : ['linux'],
             testChecks: listTestChecks(session),
         }),

@@ -4,6 +4,7 @@ import { GspotError } from '#cli/system/errors.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_CHECK } from '#cli/config/manifests.ts';
 import type { Pipeline } from '#cli/types/generation.ts';
+import { CI_NODE } from '#cli/config/tools/installers.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -124,4 +125,16 @@ test('the GitHub workflow pins each action to a full commit and names its versio
     expect(lines).toHaveLength(actions.length);
     for (const line of lines)
         expect(line).toMatch(/^\s+(?:- )?uses: [\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+(?:\.\d+)*$/u);
+});
+
+test('a repository without a Node.js pin in mise.toml runs the CI checks under mise exec with the Node.js that gspot is tested with', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([], { tables: '[ci]\nenabled = true\n' }),
+    });
+    const { jobs } = parse(
+        buildGeneratedFiles(await openSession(sandbox.path)).files.find(
+            ({ path }) => path === '.github/workflows/gspot.yml',
+        )!.content,
+    ) as GithubWorkflow;
+    expect(jobs['lint']?.steps.at(-1)?.run).toStartWith(`mise exec ${CI_NODE} `);
 });

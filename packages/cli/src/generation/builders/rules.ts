@@ -1,11 +1,10 @@
-import { readFileSync } from 'node:fs';
 import type { Session } from '#cli/types/tools.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { listRuleFiles } from '#cli/manifests/read.ts';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import type { Level, Scope } from '#cli/types/settings.ts';
 import type { SourcePosition } from '#cli/types/parsers.ts';
-import { buildAssetPath } from '#cli/system/package/assets.ts';
+import { readAssetText } from '#cli/system/package/assets.ts';
 import { isRuleFileExcluded } from '#cli/settings/values/paths.ts';
 import { listSelectedConfigurations } from '#cli/settings/scopes.ts';
 import { SETTING_PLACEHOLDER } from '#cli/config/repository/files.ts';
@@ -25,17 +24,25 @@ function buildLevelCut(
     return { start: marker.start, end: marker.end + (isBlankAround ? BLANK_LINE.length : 1) };
 }
 
-function buildLevelRuleText(text: string, level: Level): string {
+/**
+Cut the sections of a rule file that only level all keeps, or only their markers at level all. A cut that leaves no
+heading below the title gives no text, so that the rule file stays out.
+*/
+function buildLevelRuleText(text: string, level: Level): string | undefined {
     let through = 0;
     const output: string[] = [];
-    for (const { start, end, marker } of parseHeadingSections(text)) {
-        if (marker === undefined || start < through) continue;
+    const keptDepths: number[] = [];
+    for (const { start, end, depth, marker } of parseHeadingSections(text)) {
+        if (start < through) continue;
+        if (marker === undefined || level === 'all') keptDepths.push(depth);
+        if (marker === undefined) continue;
         const cut = buildLevelCut(text, { start, end }, marker, level);
         output.push(text.slice(through, cut.start));
         through = cut.end;
     }
     output.push(text.slice(through));
-    return `${output.join('').trimEnd()}\n`;
+    const content = `${output.join('').trimEnd()}\n`;
+    return content === text || keptDepths.some((depth) => depth > 1) ? content : undefined;
 }
 
 function parseHeadingSections(text: string): RuleSection[] {
@@ -111,9 +118,8 @@ export function selectRuleFiles(session: Pick<Session, 'settings' | 'scopes' | '
         const scopes = scopeRules.filter(({ rules }) => rules.has(path)).map(({ scope }) => scope);
         const [owner] = scopes;
         if (owner === undefined) continue;
-        const text = readFileSync(buildAssetPath(source), 'utf8');
-        const content = buildLevelRuleText(text, level);
-        if (content !== text && parseHeadingSections(content).every((section) => section.depth <= 1)) continue;
+        const content = buildLevelRuleText(readAssetText(source), level);
+        if (content === undefined) continue;
         selected.push({
             path,
             target: `${GSPOT_PATHS.rules}/${path}`,

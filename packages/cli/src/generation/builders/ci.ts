@@ -1,13 +1,10 @@
 import { getUvPin } from '#cli/tools/pins.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { getRequired } from '#cli/system/tables.ts';
-import { NODE_PROGRAM } from '#cli/config/system.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
-import { CI_NODE } from '#cli/config/tools/installers.ts';
 import { findEnclosingFolder } from '#cli/system/paths.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { YAML_FORMAT } from '#cli/config/parsers/formats.ts';
-import { readMisePin } from '#cli/repository/projects/pin.ts';
 import { STRICT_MODE } from '#cli/config/configurations/bash.ts';
 import { formatHeader } from '#cli/generation/builders/header.ts';
 import type { Session, GeneratedFile } from '#cli/types/tools.ts';
@@ -43,7 +40,6 @@ import {
     GITLAB_BASE_LINE,
     GITLAB_VARIABLES,
     CI_BASE_ARGUMENTS,
-    CI_TESTS_JOB_NAME,
     GITLAB_MISE_IMAGE,
     CI_TIMEOUT_MINUTES,
     GITHUB_CONCURRENCY,
@@ -129,8 +125,9 @@ function buildJob(
 }
 
 /**
-Give each job its check command, which starts with gspotCheck. The lint job compares with the base. The tests job runs
-every suite in full, because a test reads files that no list of extensions names, such as templates and fixtures.
+Give each job its check command, which starts with gspotCheck. The lint job compares with the base. The tests job takes
+the name of the checks it runs, and runs every suite in full, because a test reads files that no list of extensions
+names, such as templates and fixtures.
 */
 function buildJobCommands(testChecks: readonly string[], gspotCheck: string): Record<string, JobCommand> {
     const lint = `${gspotCheck} ${CI_BASE_ARGUMENTS}`;
@@ -138,7 +135,7 @@ function buildJobCommands(testChecks: readonly string[], gspotCheck: string): Re
     const checks = testChecks.join(',');
     return {
         [CI_JOB_NAME]: { command: `${lint} --skip ${checks}`, isComparingBase: true },
-        [CI_TESTS_JOB_NAME]: { command: `${gspotCheck} --only ${checks}`, isComparingBase: false },
+        [TEST_CHECK_NAME]: { command: `${gspotCheck} --only ${checks}`, isComparingBase: false },
     };
 }
 
@@ -215,15 +212,6 @@ function buildGithubWorkflowExample(setup: SetupReference, commands: readonly Jo
         ...commands.map((jobCommand) => buildCheckStep(jobCommand, jobCommand.command)),
     ];
     return formatGithubWorkflow({ gspot: buildGithubJob(CI_PINS.githubRunners.linux.label, steps) });
-}
-
-/**
-Select the Node.js that CI runs gspot and the package managers with: the one that mise.toml pins, so CI runs what the
-developers run, or the one that gspot is tested with when mise.toml pins none.
-*/
-export function readCiNode(root: string): string {
-    const version = readMisePin(root, NODE_PROGRAM);
-    return version === undefined ? CI_NODE : `${NODE_PROGRAM}@${version}`;
 }
 
 /**
@@ -306,10 +294,11 @@ List the commands that install the locked dependencies of each scope, then the C
 A setup command runs with the package manager of the JavaScript install that covers its scope, so that it finds the
 installed packages. That install comes from a JavaScript lockfile of the scope, or else of the nearest enclosing scope
 with one, when the workspace there lists the scope.
+
+@param node the Node.js tool of the workflow, which mise runs a pinned package manager with.
 */
-export function listProjectInstallLines(session: Session): string[] {
+export function listProjectInstallLines(session: Session, node: string): string[] {
     const tracked = new Set(session.repository.files.map((file) => file.path));
-    const node = readCiNode(session.root);
     const scopes = session.scopes.map(({ path: scopePath, configurations }) => ({
         scopePath,
         setup: configurations.flatMap((configuration) => configuration.ci_setup),

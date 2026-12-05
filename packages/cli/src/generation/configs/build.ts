@@ -1,14 +1,13 @@
-import { readFileSync } from 'node:fs';
 import { remember } from '#cli/system/cache.ts';
 import { join, dirname } from 'node:path/posix';
 import { GspotError } from '#cli/system/errors.ts';
-import type { Session } from '#cli/types/tools.ts';
 import type { Config } from '#cli/types/manifests.ts';
 import { buildRelativePath } from '#cli/system/paths.ts';
 import { getConfigTarget } from '#cli/manifests/configs.ts';
-import { buildAssetPath } from '#cli/system/package/assets.ts';
+import { readAssetText } from '#cli/system/package/assets.ts';
 import { CONFIG_BUILDERS } from '#cli/configurations/registry.ts';
 import { formatHeader } from '#cli/generation/builders/header.ts';
+import type { Session, GeneratedFile } from '#cli/types/tools.ts';
 import { listOwnedConfigs } from '#cli/generation/configs/owned.ts';
 import { requireTypescript } from '#cli/system/package/typescript.ts';
 import type { ConfigGeneration } from '#cli/types/engine/tool-runs.ts';
@@ -164,6 +163,10 @@ function buildScopeConfigs(session: Session): ConfigGeneration {
     return { files: state.files.values().toArray(), targets: state.targets, failures: state.failures };
 }
 
+function prependHeader({ path, content }: GeneratedFile): GeneratedFile {
+    return { path, content: `${formatHeader(path)}${content.trimEnd()}\n` };
+}
+
 function buildConfigFile(
     owned: OwnedSourceFile,
     targetPath: string,
@@ -181,7 +184,7 @@ function buildConfigFile(
     let built: ReturnType<ConfigBuilder>;
     if (builder === undefined) {
         const source = config.source;
-        const shipped = readFileSync(buildAssetPath(`${planned.configuration.folder}/${source}`), 'utf8');
+        const shipped = readAssetText(`${planned.configuration.folder}/${source}`);
         const ts = source.endsWith(TS_EXTENSION) ? requireTypescript() : undefined;
         built =
             ts === undefined
@@ -193,11 +196,8 @@ function buildConfigFile(
     const { content, companions } = typeof built === 'string' ? { content: built, companions: [] } : built;
     const source = replaceReferences(content, config, targetPath, generated.targets.get(planned.scope.path));
     return {
-        file: { path: targetPath, content: `${formatHeader(targetPath)}${source.trimEnd()}\n` },
-        companions: companions.map((companion) => ({
-            path: companion.path,
-            content: `${formatHeader(companion.path)}${companion.content.trimEnd()}\n`,
-        })),
+        file: prependHeader({ path: targetPath, content: source }),
+        companions: companions.map((companion) => prependHeader(companion)),
     };
 }
 
