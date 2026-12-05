@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 import type { RunCache, PathBytes } from '#cli/types/system.ts';
 import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
 import { isInside, splitSystemPath } from '#cli/system/paths.ts';
-import { MISSING_TRACKED_FILE_MESSAGE } from '#cli/config/system.ts';
+import { FILE_ENCODING_MESSAGE, MISSING_TRACKED_FILE_MESSAGE } from '#cli/config/system.ts';
 import { openSync, readSync, closeSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 
 function readFilePrefix(path: string, limit: number): Buffer {
@@ -123,9 +123,15 @@ export function decodeUtf8(bytes: Buffer): string | undefined {
     return isUtf8(bytes) ? bytes.toString('utf8') : undefined;
 }
 
-export function decodeUtf8File(path: string, bytes: Buffer): string {
+/**
+Decode the bytes of a file as UTF-8, and refuse other bytes with `message`, which names the file at `{path}`.
+*/
+export function decodeUtf8File(path: string, bytes: Buffer, message = FILE_ENCODING_MESSAGE): string {
     const text = decodeUtf8(bytes);
     if (text === undefined)
-        throw new GspotError('filesystem', `${path} is not UTF-8 text. Save it as UTF-8, then run the command again.`);
+        throw new GspotError(
+            'filesystem',
+            message.replace('{path}', () => path),
+        );
     return text;
 }

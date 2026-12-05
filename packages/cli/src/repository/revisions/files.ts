@@ -21,6 +21,7 @@ import {
     GIT_WRITE_TREE_ARGUMENTS,
     UNREADABLE_BLOBS_MESSAGE,
     GIT_SETUP_FILES_ARGUMENTS,
+    COMMITTED_ENCODING_MESSAGE,
     GIT_LINE_ENDINGS_ARGUMENTS,
     UNREADABLE_ENTRIES_MESSAGE,
     UNREADABLE_HISTORY_MESSAGE,
@@ -79,7 +80,12 @@ export async function readCommittedTexts(
         },
     );
     if (result.code !== 0) throw buildGitError(GIT_BLOBS_ARGUMENTS, result, UNREADABLE_BLOBS_MESSAGE);
-    return new Map(files.map((file) => [file.path, decodeUtf8File(file.path, getRequired(blobs, file.hash, 'blob'))]));
+    return new Map(
+        files.map((file) => [
+            file.path,
+            decodeUtf8File(file.path, getRequired(blobs, file.hash, 'blob'), COMMITTED_ENCODING_MESSAGE),
+        ]),
+    );
 }
 
 /**

@@ -95,4 +95,8 @@ export const HASH_FORMATS = [
     { format: 'sha256', hashLength: SHA256.length },
 ] as const;
 export const INDEX_PATH = 'folder/a\n"é.sql';
+export const NON_UTF8_COMMITTED_FILE = {
+    files: { 'legacy.sql': new Uint8Array([0x63, 0x61, 0x66, 0xe9]) },
+    error: 'The committed text of legacy.sql is not UTF-8. Commit the file as UTF-8.',
+} as const;
 export const NTFS_PROTECTION_OFF = ['-c', 'core.protectNTFS=false'] as const;

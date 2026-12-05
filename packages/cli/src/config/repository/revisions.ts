@@ -93,6 +93,7 @@ export const GIT_UPDATE_INDEX_ARGUMENTS = ['update-index', '-z', '--index-info']
 export const RAW_BLOB_ATTRIBUTES = '* -text -filter -ident -working-tree-encoding\n';
 
 // revision files
+export const COMMITTED_ENCODING_MESSAGE = 'The committed text of {path} is not UTF-8. Commit the file as UTF-8.';
 export const CRLF_INDEX_LINE = /^i\/(?:crlf|mixed)\s/u;
 export const GIT_BLOBS_ARGUMENTS = ['cat-file', '--batch'] as const;
 const NAME_ONLY_FLAG = '--name-only';

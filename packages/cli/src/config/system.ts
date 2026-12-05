@@ -50,6 +50,7 @@ export const EXECUTABLE_LAYOUTS = {
         environmentSuffix: '',
     },
 } as const;
+export const FILE_ENCODING_MESSAGE = '{path} is not UTF-8 text. Save it as UTF-8, then run the command again.';
 export const LEADING_SLASH = /^\//u;
 export const LINK_REFUSAL = 'is a link. gspot does not write through links.';
 export const MISSING_PATH_CODES: ReadonlySet<string> = new Set(['ENOENT', 'ENOTDIR']);

@@ -6,9 +6,14 @@ import { captureRejection } from '#tests/setup/matchers.ts';
 import { symlink, readFile, writeFile } from 'node:fs/promises';
 import { UNREADABLE_HISTORY_MESSAGE } from '#cli/config/repository/revisions.ts';
 import { commitAll, runGitStep, stageUnmergedFile } from '#tests/setup/system/git.ts';
-import { INDEX_PATH, HASH_FORMATS, NTFS_PROTECTION_OFF } from '#tests/config/repository/git.ts';
 import { createGitSandbox, prepareNestedRepository } from '#tests/setup/sandboxes/repositories.ts';
 
+import {
+    INDEX_PATH,
+    HASH_FORMATS,
+    NTFS_PROTECTION_OFF,
+    NON_UTF8_COMMITTED_FILE,
+} from '#tests/config/repository/git.ts';
 import {
     readHead,
     writeIndexTree,
@@ -109,4 +114,11 @@ test('committed texts leave out a link even when its path is asked for', async (
         new Map([['target.txt', 'linked text\n']]),
     );
     expect(await readCommittedTexts(sandbox.path, (path) => path === 'link', head)).toStrictEqual(new Map());
+});
+
+test('a committed text that is not UTF-8 is refused with its path and the advice to commit it as UTF-8', async () => {
+    await using sandbox = await createGitSandbox(NON_UTF8_COMMITTED_FILE.files);
+    const head = commitAll(sandbox.path);
+    const error = await captureRejection(readCommittedTexts(sandbox.path, () => true, head));
+    expect(error).toMatchObject({ name: 'GspotError', code: 'filesystem', message: NON_UTF8_COMMITTED_FILE.error });
 });
