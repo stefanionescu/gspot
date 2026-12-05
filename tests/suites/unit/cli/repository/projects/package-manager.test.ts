@@ -2,6 +2,7 @@ import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
+import { TRACKED_SOURCE } from '#tests/config/repository/files.ts';
 import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
 import { readTestRepository } from '#tests/setup/cli/repository.ts';
 import { IGNORED_LOCKFILE } from '#tests/config/repository/projects.ts';
@@ -60,7 +61,7 @@ test.each([...PACKAGE_MANAGER_PIN_CASES])(
     async (_, files, expected) => {
         await using sandbox = await createGitSandbox(files);
 
-        const { name, version } = detectPackageManager(sandbox.path, []);
+        const { name, version } = detectPackageManager(sandbox.path, [], []);
         expect([name, version]).toStrictEqual(expected.split('@'));
     },
 );
@@ -70,7 +71,7 @@ test.each([...REFUSED_PACKAGE_MANAGER_PINS])(
     async ({ written, field, packageJson }) => {
         await using sandbox = await createGitSandbox({ 'package.json': packageJson });
 
-        const error = await captureRejection(Promise.try(() => detectPackageManager(sandbox.path, [])));
+        const error = await captureRejection(Promise.try(() => detectPackageManager(sandbox.path, [], [])));
         expect(error).toMatchObject({ name: 'GspotError', code: 'install' });
         expect(error.message).toContain(`"${written}"`);
         expect(error.message).toContain(field);
@@ -83,31 +84,32 @@ test('a tracked lockfile beside a later nested package selects its manager', asy
         'web/package.json': '{"private":true}',
         'web/pnpm-lock.yaml': 'lockfileVersion: "9.0"\n',
     });
+    const files = ['web/package.json', 'apps/admin/package.json'].map((path) => ({ path, ...TRACKED_SOURCE }));
     const trackedPaths = ['web/package.json', 'web/pnpm-lock.yaml', 'apps/admin/package.json'];
-    expect(detectPackageManager(sandbox.path, trackedPaths)).toStrictEqual({ name: 'pnpm' });
+    expect(detectPackageManager(sandbox.path, trackedPaths, files)).toStrictEqual({ name: 'pnpm' });
 });
 
 test('a tracked lockfile selects its manager, and an ignored lockfile beside it does not', async () => {
     await using sandbox = await createGitSandbox(IGNORED_LOCKFILE.files);
     commitAll(sandbox.path);
-    const trackedPaths = listTrackedPaths(await readTestRepository(sandbox.path));
-    expect(detectPackageManager(sandbox.path, trackedPaths)).toStrictEqual(IGNORED_LOCKFILE.packageManager);
+    const repository = await readTestRepository(sandbox.path);
+    expect(detectPackageManager(sandbox.path, listTrackedPaths(repository), repository.files)).toStrictEqual(
+        IGNORED_LOCKFILE.packageManager,
+    );
 });
 
 test('with no pin and no lockfile, the package manager is npm', async () => {
     await using sandbox = await testdir({ 'package.json': '{"private":true}' });
-    expect(detectPackageManager(sandbox.path, [])).toStrictEqual({ name: 'npm' });
+    expect(detectPackageManager(sandbox.path, [], [])).toStrictEqual({ name: 'npm' });
 });
 
-test('the nested package nearest the root selects the package manager, in any order of the tracked paths', async () => {
+test('the nested package nearest the root selects the package manager, in any order of the files', async () => {
     await using sandbox = await testdir({
         'apps/web/package.json': '{"private":true,"packageManager":"npm@99.0.0"}',
         'other/package.json': '{"private":true,"packageManager":"npm@11.19.0"}',
     });
-    expect(detectPackageManager(sandbox.path, ['other/package.json', 'apps/web/package.json'])).toMatchObject({
-        name: 'npm',
-        version: '11.19.0',
-    });
+    const files = ['other/package.json', 'apps/web/package.json'].map((path) => ({ path, ...TRACKED_SOURCE }));
+    expect(detectPackageManager(sandbox.path, [], files)).toMatchObject({ name: 'npm', version: '11.19.0' });
 });
 
 test('a yarn.lock installs with --immutable from Yarn 2 on, and another lockfile ignores the version', () => {

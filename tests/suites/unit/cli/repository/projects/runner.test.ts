@@ -1,7 +1,7 @@
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
-import { OPTIONAL_CLI_PIN } from '#tests/config/repository/projects.ts';
 import { readCliSpecifier, selectStartRunner } from '#cli/repository/projects/runner.ts';
+import { OPTIONAL_CLI_PIN, NESTED_LOCKFILE_RUNNER } from '#tests/config/repository/projects.ts';
 
 test('the pnpm install of gspot names the workspace root, because pnpm refuses a plain add there', async () => {
     const packageJson = JSON.stringify({
@@ -29,4 +29,10 @@ test('a Bun project starts gspot with bun x --no-install', async () => {
         'bun.lock': '{"lockfileVersion":1}\n',
     });
     expect(selectStartRunner(project.path, ['bun.lock', 'package.json']).command).toBe('bun x --no-install gspot');
+});
+
+test('the start runner reads the root package alone, so a tracked lockfile of a nested package leaves it on npm', async () => {
+    await using sandbox = await testdir(NESTED_LOCKFILE_RUNNER.files);
+    const trackedPaths = Object.keys(NESTED_LOCKFILE_RUNNER.files);
+    expect(selectStartRunner(sandbox.path, trackedPaths).name).toBe(NESTED_LOCKFILE_RUNNER.runner);
 });

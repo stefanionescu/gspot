@@ -41,14 +41,14 @@ function hasProjectDependency(folders: ToolFolders, name: string): boolean {
 }
 
 function buildProjectInstallHelp(folders: ToolFolders, name: string): string {
-    const { root, cwd } = folders;
+    const { root, cwd, repository } = folders;
     if (hasProjectDependency(folders, name)) {
         const scopePath = relative(root, cwd);
         return PROJECT_DEPENDENCIES_MESSAGE.replace('{folder}', () =>
             scopePath === '' ? ROOT_FOLDER_NAME : scopePath,
         );
     }
-    const packageManager = detectPackageManager(root, listTrackedPaths(folders.repository));
+    const packageManager = detectPackageManager(root, listTrackedPaths(repository), repository.files);
     const installCommand = selectInstallCommand(packageManager.name, cwd);
     return `Run ${buildInstallCommand(installCommand, name)}.`;
 }

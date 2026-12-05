@@ -59,7 +59,7 @@ function choosePin(
         manifest !== undefined &&
         (Object.keys(listInstalledDependencies(manifest)).length > 0 ||
             repository.files.some(({ tags }) => CODE_LANGUAGES.some((tag) => tags.includes(tag))));
-    const runner = hasManifest ? detectPackageManager(root, listTrackedPaths(repository)).name : 'mise';
+    const runner = hasManifest ? detectPackageManager(root, listTrackedPaths(repository), []).name : 'mise';
     return { startRunner: buildStartRunner(runner, root), pinPath: hasManifest ? PACKAGE_JSON : MISE_CONFIG_FILE };
 }
 

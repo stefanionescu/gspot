@@ -50,8 +50,12 @@ export function buildStartRunner(name: StartRunner['name'], root: string): Start
     return { name, command, hasBinFolder: PACKAGE_MANAGER_RUNNERS[name].hasBinFolder, installCommand };
 }
 
+/**
+Select the runner that starts gspot. The pin sits in the root package.json, so only the package manager of the root
+package counts, and a lockfile of a nested package does not.
+*/
 export function selectStartRunner(root: string, trackedPaths: string[]): StartRunner {
-    const name = readCliSpecifier(root) === undefined ? 'mise' : detectPackageManager(root, trackedPaths).name;
+    const name = readCliSpecifier(root) === undefined ? 'mise' : detectPackageManager(root, trackedPaths, []).name;
     return buildStartRunner(name, root);
 }
 

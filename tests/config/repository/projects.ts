@@ -148,6 +148,14 @@ export const SIMPLE_GIT_HOOKS_PACKAGES = [
 ];
 
 // start runner
+export const NESTED_LOCKFILE_RUNNER = {
+    files: {
+        'package.json': '{"devDependencies":{"@gspothq/cli":"0.0.0-test"}}',
+        'web/package.json': '{"private":true}',
+        'web/pnpm-lock.yaml': "lockfileVersion: '9.0'\n",
+    },
+    runner: 'npm',
+} as const;
 export const OPTIONAL_CLI_PIN = {
     files: { 'package.json': '{"optionalDependencies":{"@gspothq/cli":"0.0.0-test"}}' },
     specifier: '0.0.0-test',
