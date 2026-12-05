@@ -1,6 +1,7 @@
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
 import { isInScope, joinScopeGlob } from '#cli/repository/scopes.ts';
 import { listCodePatterns } from '#cli/configurations/language/javascript/sources.ts';
+import { LEADING_NEGATED_EXTGLOB } from '#cli/config/configurations/javascript/eslint.ts';
 import { CODE_LANGUAGES, COMPONENT_CONFIGURATIONS } from '#cli/config/configurations/javascript/projects.ts';
 
 import type {
@@ -80,6 +81,14 @@ export function splitGlobs(patterns: string[]): PathExpressions {
     };
 }
 
+/**
+ESLint reads every leading `!` of a files entry as a negation, also the `!` that opens an extglob such as
+`!(scripts)/**`. The first segment of such a glob goes inside `@(` and `)`, which ESLint reads as that extglob.
+*/
+export function convertToEslintGlob(glob: string): string {
+    return glob.replace(LEADING_NEGATED_EXTGLOB, '@($&)');
+}
+
 export function buildScopeFiles(
     files: NonNullable<EslintBlockFields['files']>,
     scopePath: string,
@@ -89,7 +98,7 @@ export function buildScopeFiles(
         paths.map((path) => [
             ...(Array.isArray(file) ? file : [file]),
             joinScopeGlob(scopePath, '**/*'),
-            ...(Array.isArray(path) ? path : [path]),
+            ...(Array.isArray(path) ? path : [path]).map((glob) => convertToEslintGlob(glob)),
         ]),
     );
 }

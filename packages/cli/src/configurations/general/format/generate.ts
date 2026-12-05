@@ -162,9 +162,10 @@ function buildPrettierFile(planned: PlannedConfig): string {
 function buildPrettierignoreFile(planned: PlannedConfig): string {
     const ordered = listPlannedIgnoreSections(planned, PRETTIER_CHECK).map((section) => ({
         ...section,
+        // Prettier reads every leading ! of .prettierignore as a negation, !( included.
         patterns: [
-            ...section.patterns.filter((pattern) => !isGlobExclusion(pattern)).toSorted(compareText),
-            ...section.patterns.filter((pattern) => isGlobExclusion(pattern)).toSorted(compareText),
+            ...section.patterns.filter((pattern) => !pattern.startsWith('!')).toSorted(compareText),
+            ...section.patterns.filter((pattern) => pattern.startsWith('!')).toSorted(compareText),
         ],
     }));
     const lines = keepFirstPatterns(ordered).flatMap(({ title, patterns }) =>

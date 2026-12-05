@@ -7,6 +7,7 @@ import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { assertRunningRuleOptions } from '#cli/configurations/rule-options.ts';
 import { convertToGlobs, listPlannedIgnoreSections } from '#cli/configurations/ignores.ts';
+import { convertToEslintGlob } from '#cli/configurations/language/javascript/eslint/files.ts';
 import { buildPlannedEslintFile } from '#cli/configurations/language/javascript/eslint/plan.ts';
 import type { ConfigOutput, ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { buildBoundaryBlocks } from '#cli/configurations/language/javascript/eslint/blocks/boundaries.ts';
@@ -96,7 +97,7 @@ function serializeExport(blockTexts: string[], blockWriter: EslintFileWriter): s
     if (blockWriter.ruleOptions.length === 0) return `export default ${blocks};\n`;
     blockWriter.functions.add('setRuleOptions');
     const ruleOptions = blockWriter.ruleOptions.map((options) => ({
-        paths: options.includes.map((path) => [joinScopeGlob(options.scopePath, '**/*'), path]),
+        paths: options.includes.map((path) => [joinScopeGlob(options.scopePath, '**/*'), convertToEslintGlob(path)]),
         ignores: options.excludes,
         rules: options.rules,
     }));

@@ -1,12 +1,10 @@
 import { GspotError } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { GLOB_EXCLUSION } from '#cli/config/system.ts';
 import { findToolName } from '#cli/manifests/tools.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
 import { mergeIgnore } from '#cli/settings/toml/edit.ts';
 import type { CommandResult } from '#cli/types/system.ts';
-import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
 import { ignoreSchema } from '#cli/schemas/settings/file.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
@@ -18,6 +16,7 @@ import { buildArgumentPaths } from '#cli/settings/values/paths.ts';
 import { IGNORE_CHECK_MESSAGE } from '#cli/config/commands/edits.ts';
 import { validateReason } from '#cli/settings/validation/reasons.ts';
 import { listCheckIds, assertCheckExists } from '#cli/manifests/checks.ts';
+import { buildPathMatcher, stripGlobExclusion } from '#cli/system/patterns.ts';
 import { assertCheckSelected, listWrittenSelections } from '#cli/settings/scopes.ts';
 import { RULE_OPTION, PATHS_OPTION, REASON_OPTION } from '#cli/config/commands/help.ts';
 import { findRuleCheck, readListedRuleExplanation } from '#cli/configurations/lint-rules.ts';
@@ -55,7 +54,7 @@ function assertNoCheckPaths(context: EditContext, paths: string[]): void {
 
 function assertSelectorsMatch(context: EditContext, selectors: string[]): void {
     for (const selector of selectors) {
-        const path = selector.replace(GLOB_EXCLUSION, '');
+        const path = stripGlobExclusion(selector);
         const isMatched = buildPathMatcher([path]);
         if (
             context.listing.files.every(

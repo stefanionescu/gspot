@@ -46,3 +46,6 @@ export const SHARED_LIST_SUFFIX = 'List';
 // config plan
 export const BOUNDARY_FOLDERS_CONSTANT = 'importBoundaryFolders';
 export const DEFAULT_PROJECT_FILES = ['**/*.config.{ts,mts,cts}', '**/scripts/*.ts'] as const;
+
+// file patterns
+export const LEADING_NEGATED_EXTGLOB = /^!\([^/]*/u;

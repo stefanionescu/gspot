@@ -1,4 +1,4 @@
-import { GLOB_EXCLUSION } from '#cli/config/system.ts';
+import { isGlobExclusion } from '#cli/system/patterns.ts';
 import type { ScopeSettings } from '#cli/types/settings.ts';
 import { convertToGlob } from '#cli/repository/files/gitignore.ts';
 import type { IgnoreSection, PlannedConfig } from '#cli/types/configurations/shared.ts';
@@ -21,7 +21,7 @@ export function listPlannedIgnoreSections(planned: PlannedConfig, checkId: strin
 Tell whether the paths of an [[ignore]] record put a file back. An extglob such as !(generated)/** puts none back.
 */
 export function hasExclusionPath(paths: readonly string[]): boolean {
-    return paths.some((path) => GLOB_EXCLUSION.test(path));
+    return paths.some((path) => isGlobExclusion(path));
 }
 
 /**
@@ -47,8 +47,8 @@ export function keepFirstPatterns(sections: IgnoreSection[]): IgnoreSection[] {
 
 export function convertToGlobs(sections: IgnoreSection[]): string[] {
     const patterns = sections.flatMap((section) => [
-        ...section.patterns.filter((pattern) => !GLOB_EXCLUSION.test(pattern)),
-        ...section.patterns.filter((pattern) => GLOB_EXCLUSION.test(pattern)),
+        ...section.patterns.filter((pattern) => !isGlobExclusion(pattern)),
+        ...section.patterns.filter((pattern) => isGlobExclusion(pattern)),
     ]);
     return [...new Set(patterns.map((pattern) => convertToGlob(pattern, '')))];
 }

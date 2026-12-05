@@ -1,6 +1,4 @@
 import type { Session } from '#cli/types/tools.ts';
-import { GLOB_EXCLUSION } from '#cli/config/system.ts';
-import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { includeParentFolders } from '#cli/system/paths.ts';
 import { findSettingLine } from '#cli/settings/toml/text.ts';
 import { isTable, findValueAt } from '#cli/system/tables.ts';
@@ -13,6 +11,7 @@ import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { formatUnselectedConfiguration } from '#cli/manifests/select.ts';
 import type { PathVisitor, SettingLocation } from '#cli/types/settings.ts';
 import { scopeSchema, settingsSchema } from '#cli/schemas/settings/file.ts';
+import { buildPathMatcher, stripGlobExclusion } from '#cli/system/patterns.ts';
 import { mapSettingPaths, joinScopeSelector } from '#cli/settings/values/paths.ts';
 import { listWrittenSelections, listUnselectedIgnores } from '#cli/settings/scopes.ts';
 import { buildRuleLookup } from '#cli/configurations/general/structure/checks/rule-lookup.ts';
@@ -25,7 +24,7 @@ Name the scope-relative form of a pattern that starts at the repository root. Th
 matches a tracked path from the root, so a pattern with a plain typo keeps the short message.
 */
 function formatScopeHelp(pattern: string, scopePath: string, repositoryPaths: readonly string[]): string {
-    const fromRoot = pattern.replace(GLOB_EXCLUSION, '');
+    const fromRoot = stripGlobExclusion(pattern);
     if (scopePath === '' || !fromRoot.startsWith(`${scopePath}/`)) return '';
     const isMatched = buildPathMatcher([fromRoot]);
     if (!repositoryPaths.some((repositoryPath) => isMatched(repositoryPath))) return '';
@@ -85,7 +84,7 @@ function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFin
         });
         // An import rule owns files, not folders, and its paths skip names that start with a dot, as in its lookup.
         const isUnmatched = ({ selector, isRule }: (typeof sources)[number]): boolean => {
-            const isMatched = buildPathMatcher([selector.replace(GLOB_EXCLUSION, '')], { dot: !isRule });
+            const isMatched = buildPathMatcher([stripGlobExclusion(selector)], { dot: !isRule });
             const paths = isRule ? trackedPaths : repositoryPaths;
             return paths.every((path) => !isMatched(path));
         };

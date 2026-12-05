@@ -74,3 +74,18 @@ test('check --fix removes an unused disable comment and leaves the doc comment a
 
     expect(await readFile(path, 'utf8'), fixed.stdout + fixed.stderr).toBe(JAVASCRIPT_MODULE);
 });
+
+test('ESLint applies an override with paths !(scripts)/** to the files outside scripts only', async () => {
+    const looseModule = JAVASCRIPT_MODULE.replace('Number.isNaN(value)', 'value == null || Number.isNaN(value)');
+    await assertCheckSample(eslintSandbox(), {
+        check: 'javascript/eslint',
+        apply: true,
+        settings: `[[tools.eslint.override]]
+paths = ["!(scripts)/**"]
+rules = { eqeqeq = ["smart"] }
+`,
+        files: { 'src/missing.js': looseModule, 'scripts/missing.js': looseModule },
+        expected: { file: 'scripts/missing.js', line: 10, rule: 'eqeqeq' },
+        corrected: { files: { 'scripts/missing.js': JAVASCRIPT_MODULE } },
+    });
+});

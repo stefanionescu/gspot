@@ -7,15 +7,9 @@ import type { GitignoreMatcher } from '#cli/types/repository.ts';
 import { runGit, buildGitError } from '#cli/repository/git/run.ts';
 import { isInside, extractParentFolder } from '#cli/system/paths.ts';
 import { joinScope, compareScopeDepth } from '#cli/repository/scopes.ts';
+import { isGlobExclusion, stripGlobExclusion } from '#cli/system/patterns.ts';
+import { LINE_BREAK, GLOB_EXCLUDE, LEADING_SLASH, TRAILING_SLASH, FOLDER_CONTENTS } from '#cli/config/system.ts';
 
-import {
-    LINE_BREAK,
-    GLOB_EXCLUDE,
-    LEADING_SLASH,
-    GLOB_EXCLUSION,
-    TRAILING_SLASH,
-    FOLDER_CONTENTS,
-} from '#cli/config/system.ts';
 import {
     GITIGNORE_FILE,
     ANY_FOLDER_PREFIX,
@@ -69,8 +63,8 @@ Convert an ignore pattern of a file in a folder into a glob from the repository 
 leading ! stays an exclusion.
 */
 export function convertToGlob(pattern: string, folder: string): string {
-    const exclusion = GLOB_EXCLUSION.test(pattern) ? GLOB_EXCLUDE : '';
-    const path = pattern.slice(exclusion.length);
+    const exclusion = isGlobExclusion(pattern) ? GLOB_EXCLUDE : '';
+    const path = stripGlobExclusion(pattern);
     const body = path.replace(LEADING_SLASH, '').replace(TRAILING_SLASH, '');
     const contents = TRAILING_SLASH.test(path) ? FOLDER_CONTENTS : '';
     const glob = isAnchoredPattern(path) ? `${body}${contents}` : `${ANY_FOLDER_PREFIX}${body}${contents}`;
