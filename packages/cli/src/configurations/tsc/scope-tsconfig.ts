@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import type { Scope } from '#cli/types/settings.ts';
 import { join, dirname, relative } from 'node:path';
 import { listOwnFiles } from '#cli/repository/scopes.ts';
+import type { TrackedFile } from '#cli/types/repository.ts';
 import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
 import type { TypeScriptProject } from '#cli/types/parsers.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
@@ -36,11 +37,7 @@ function buildTsconfig(
         };
     }
     const ownFiles = listOwnFiles(session.repository.files, session.scopes, scope.path);
-    const scopeFiles = ownFiles.filter(
-        (ownFile) =>
-            ownFile.tags.includes(TYPESCRIPT_TAG) || DECLARATION_EXTENSIONS.includes(extractExtension(ownFile.path)),
-    );
-    const sources = scopeFiles.filter((scopeFile) => scopeFile.kind === 'source');
+    const sources = listTypeScriptFiles(ownFiles).filter((ownFile) => ownFile.kind === 'source');
     const components = ownFiles.filter((ownFile) => ownFile.kind === 'source' && ownFile.tags.includes('svelte'));
     return {
         compilerOptions: {
@@ -65,6 +62,15 @@ export function listTypeRoots(session: Pick<Session, 'toolsRoot'>, folder: strin
 }
 
 /**
+List the TypeScript files among `files`, with the declaration files, which carry no `typescript` tag.
+*/
+export function listTypeScriptFiles(files: TrackedFile[]): TrackedFile[] {
+    return files.filter(
+        (file) => file.tags.includes(TYPESCRIPT_TAG) || DECLARATION_EXTENSIONS.includes(extractExtension(file.path)),
+    );
+}
+
+/**
 Resolve each `types` entry from the folder of the authored project, because TypeScript looks from the generated
 config, and the packages that the project installed are out of reach from there.
 */
@@ -86,7 +92,8 @@ export function readAuthoredTypes(
 }
 
 /**
-Write the tsconfig of a scope below `folder`.
+Write the tsconfig of a scope below `folder`. With a `project`, the tsconfig extends that project and lists the
+project's files; with none, it lists the scope's TypeScript, declaration, and Svelte component files.
 
 @returns the path of the written file.
 */

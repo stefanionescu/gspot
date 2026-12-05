@@ -37,4 +37,15 @@ export const SVELTE_PROJECTS = [
         extends: 'app/tsconfig.json',
         include: null,
     },
+    {
+        name: 'scoped declaration file outside the root tsconfig',
+        scope: 'app',
+        configurations: ['svelte'],
+        files: {
+            'tsconfig.json': JSON.stringify({ include: ['scripts'] }),
+            'app/src/app.d.ts': 'declare namespace App {}\n',
+        },
+        extends: null,
+        include: ['app/Component.svelte'],
+    },
 ] as const;
