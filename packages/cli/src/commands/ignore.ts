@@ -72,9 +72,8 @@ function assertSelectorsMatch(context: EditContext, selectors: string[]): void {
 Read each --paths value from the current folder, then check the ignore that the arguments describe. A path that leaves
 the current folder for another part of the repository is valid.
 */
-function buildIgnorePaths(context: EditContext, options: IgnoreOptions): string[] | undefined {
-    assertNoCheckPaths(context, options.paths ?? []);
-    const paths = buildArgumentPaths(context.root, options.cwd, options.paths);
+function buildIgnorePaths(options: IgnoreOptions): string[] | undefined {
+    const paths = buildArgumentPaths(options.root, options.cwd, options.paths);
     const { check, rule, reason } = options;
     const valid = ignoreSchema.safeParse({ check, rule, paths, reason });
     if (!valid.success)
@@ -86,9 +85,10 @@ function buildIgnorePaths(context: EditContext, options: IgnoreOptions): string[
 }
 
 async function runIgnoreCommand(options: IgnoreOptions): Promise<CommandResult> {
+    const paths = buildIgnorePaths(options);
     const context = await readEditContext(options.root);
     const { root, file, settings, cache, listing } = context;
-    const paths = buildIgnorePaths(context, options);
+    assertNoCheckPaths(context, options.paths ?? []);
     if (options.check !== undefined) {
         assertCheckExists(options.check, settings.commandChecks);
         assertCheckSelected(listWrittenSelections(settings), options.check);

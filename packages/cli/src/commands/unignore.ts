@@ -28,13 +28,11 @@ function listEverywhereNotes(check: string | undefined, everywhere: IgnoreRecord
 }
 
 async function runUnignoreCommand(options: Omit<IgnoreOptions, 'reason'>): Promise<CommandResult> {
+    const paths = buildArgumentPaths(options.root, options.cwd, options.paths);
     const context = await readEditContext(options.root);
     const { file, settings } = context;
     if (options.check !== undefined) assertCheckExists(options.check, settings.commandChecks);
-    const { deleted, changedIgnores, removedPaths, everywhere } = removeIgnores(file.table, {
-        ...options,
-        paths: buildArgumentPaths(context.root, options.cwd, options.paths),
-    });
+    const { deleted, changedIgnores, removedPaths, everywhere } = removeIgnores(file.table, { ...options, paths });
     const notes = listEverywhereNotes(options.check, everywhere);
     const target = formatIgnoreTarget(options);
     if (deleted + changedIgnores === 0)

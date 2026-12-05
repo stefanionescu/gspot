@@ -160,10 +160,10 @@ export async function readConfigurationEditContext(
         selected: string[];
     }
 > {
-    const context = await readSettingsEditContext(options, selecting);
-    const { settings, scopePath } = context;
     assertConfigurationsExist(options.configurations);
     assertConfigurationsEditable(options.configurations);
+    const context = await readSettingsEditContext(options, selecting);
+    const { settings, scopePath } = context;
     const scopeSettings =
         scopePath === ''
             ? settings

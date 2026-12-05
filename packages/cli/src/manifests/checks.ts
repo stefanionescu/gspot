@@ -25,7 +25,7 @@ export function readShippedChecks(): ReadonlyMap<string, ConfigurationCheck> {
 /**
 List the ids of the checks that gspot ships, then of the command checks of the user's repository.
 
-@param commandChecks undefined when the user's repository has no settings file.
+@param commandChecks undefined lists only the checks that gspot ships.
 */
 export function listCheckIds(commandChecks: Readonly<Record<string, Check>> | undefined): string[] {
     return [...readShippedChecks().keys(), ...(commandChecks === undefined ? [] : Object.keys(commandChecks))];
