@@ -1,5 +1,4 @@
 import { join } from 'node:path';
-import { existsSync } from 'node:fs';
 import { GspotError } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
@@ -11,7 +10,6 @@ import { compareText } from '#cli/system/text/order.ts';
 import { rewriteProgress } from '#cli/system/terminal.ts';
 import type { RunResult } from '#cli/types/engine/run.ts';
 import type { CommandResult } from '#cli/types/system.ts';
-import { LOCKFILES } from '#cli/config/parsers/projects.ts';
 import { printProgress } from '#cli/engine/run/progress.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { measureFolder } from '#cli/system/files/folders.ts';
@@ -26,13 +24,11 @@ import { runCancelableCommand } from '#cli/system/processes/signals.ts';
 import { planInit, writeInitFiles } from '#cli/generation/setup/planner.ts';
 import type { ScanReport, CommandDefinition } from '#cli/types/commands.ts';
 import { formatScanText, buildScanReport } from '#cli/commands/scan/report.ts';
-import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
 import { readUserRules, compareInstalledRules } from '#cli/generation/setup/carryover/installed-rules.ts';
 
 import {
     SCAN_LEFT_OUT_NEEDS,
     SCAN_STOPPED_MESSAGE,
-    SCAN_LOCKFILE_MESSAGE,
     SCAN_NO_FILES_MESSAGE,
     SCAN_SETTINGS_MESSAGE,
 } from '#cli/config/commands/setup.ts';
@@ -41,18 +37,6 @@ function listCodeRunners(session: Session): string[] {
     const checks = session.scopes.flatMap((scope) => scope.configurations.flatMap(({ checks }) => checks));
     const running = checks.filter(({ needs }) => needs?.some((need) => SCAN_LEFT_OUT_NEEDS.has(need)) === true);
     return [...new Set(running.map(({ id }) => id))].toSorted(compareText);
-}
-
-/**
-Name the lockfile that selects another package manager in the repository than in the copy. The copy holds the staged
-files only, so a lockfile that Git does not track is missing there, and init reads it.
-*/
-function listUnstagedLockfileNotes(root: string, copyRoot: string): string[] {
-    if (detectPackageManager(root, []).name === detectPackageManager(copyRoot, []).name) return [];
-    return LOCKFILES.filter((row) => 'configuration' in row && row.configuration === 'javascript')
-        .filter(({ file }) => existsSync(join(root, file)) && !existsSync(join(copyRoot, file)))
-        .slice(0, 1)
-        .map(({ file }) => SCAN_LOCKFILE_MESSAGE.replace('<lockfile>', () => file));
 }
 
 async function runEveryCheck(session: Session, skip: string[]): Promise<RunResult> {
@@ -95,8 +79,7 @@ async function runScanCommand(root: string, cancelSignal: AbortSignal): Promise<
     const { report } = await runEveryCheck(session, leftOut);
     const toolBytes = measureFolder(join(copy.root, GSPOT_FOLDER));
     const ruleRows = await compareInstalledRules(copy.root, userRules);
-    const built = buildScanReport({ planning, session, report, toolBytes, ruleRows, leftOut });
-    const scan = { ...built, notRun: [...built.notRun, ...listUnstagedLockfileNotes(root, copy.root)] };
+    const scan = buildScanReport({ planning, session, report, toolBytes, ruleRows, leftOut });
     return { text: formatScanText(scan), json: scan, exitCode: 0 };
 }
 

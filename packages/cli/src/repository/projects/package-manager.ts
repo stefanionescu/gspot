@@ -1,17 +1,23 @@
 import semver from 'semver';
-import { existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { posix } from 'node:path';
 import { GspotError } from '#cli/system/errors.ts';
 import { NPM_PROGRAM } from '#cli/config/system.ts';
 import { getRequired } from '#cli/system/tables.ts';
-import { compareText } from '#cli/system/text/order.ts';
 import type { PackageJson } from '#cli/types/parsers.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
+import { extractParentFolder } from '#cli/system/paths.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { packageManagerPinSchema } from '#cli/schemas/repository.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
+import { joinScope, compareScopeDepth } from '#cli/repository/scopes.ts';
 import { LOCKFILES, PACKAGE_JSON, LOCKFILE_ROWS } from '#cli/config/parsers/projects.ts';
 
+import type {
+    PackageManagerPin,
+    PackageManagerField,
+    PackageManagerCommand,
+    WrittenPackageManager,
+} from '#cli/types/repository.ts';
 import {
     FROZEN_INSTALLS,
     PACKAGE_MANAGERS,
@@ -19,20 +25,13 @@ import {
     YARN_BERRY_INSTALL,
     PACKAGE_MANAGER_HASH_SUFFIX,
 } from '#cli/config/repository/projects.ts';
-import type {
-    PackageManagerPin,
-    PackageManagerField,
-    PackageManagerCommand,
-    WrittenPackageManager,
-    ToolPackageManagerName,
-} from '#cli/types/repository.ts';
 
 function buildPackageManagerField({ name, version, field, written }: WrittenPackageManager): PackageManagerField {
     const parsed = packageManagerPinSchema.safeParse({ name, version });
     if (!parsed.success)
         throw new GspotError(
             'install',
-            `package.json: ${field} is "${written}"; gspot supports ${PACKAGE_MANAGERS.join(', ')} with an exact version, such as pnpm@9.0.0. Change the field.`,
+            `package.json: ${field} is "${written}"; gspot supports ${PACKAGE_MANAGERS.join(', ')}. Change the field to one of them, such as pnpm@9.0.0.`,
         );
     return { ...parsed.data, written, field };
 }
@@ -47,19 +46,28 @@ function parsePackageManagerField(written: string): WrittenPackageManager {
     return { name: verbatim.length === 0 ? name : undefined, version, field: 'packageManager', written };
 }
 
+/**
+Read the package manager of the first package that names one, nearest the root first: the root, then each folder with a
+tracked package.json. A package names one with the pin of its package.json, else with a tracked lockfile beside it. A
+lockfile that Git does not track stays out, so every clone reads the same package manager.
+*/
 function readFirstPackageManager(
     root: string,
-    packageJsonPaths: string[],
+    trackedPaths: string[],
 ): PackageManagerField | { name: PackageManagerPin['name']; version?: undefined } {
-    for (const path of packageJsonPaths) {
-        const packageJson = tryParseFile(() => readPackageJson(root, path));
+    const tracked = new Set(trackedPaths);
+    const packageFolders = trackedPaths
+        .filter((path) => posix.basename(path) === PACKAGE_JSON && !isGspotPath(path))
+        .map((path) => extractParentFolder(path));
+    const folders = new Set(['', ...packageFolders.toSorted(compareScopeDepth)]);
+    for (const folder of folders) {
+        const packageJson = tryParseFile(() => readPackageJson(root, joinScope(folder, PACKAGE_JSON)));
         const pin = packageJson === undefined ? undefined : findPackageManagerPin(packageJson);
         if (pin !== undefined) return pin;
         const lockfile = LOCKFILES.filter((row) => 'configuration' in row && row.configuration === 'javascript').find(
-            ({ file }) => existsSync(join(root, dirname(path), file)),
+            ({ file }) => tracked.has(joinScope(folder, file)),
         );
-        const name = lockfile?.packageManager;
-        if (name !== undefined) return { name };
+        if (lockfile !== undefined) return { name: lockfile.packageManager };
     }
     return { name: NPM_PROGRAM, version: undefined };
 }
@@ -89,13 +97,7 @@ export function findPackageManagerPin(packageJson: PackageJson): PackageManagerF
 }
 
 export function detectPackageManager(root: string, trackedPaths: string[]): PackageManagerPin {
-    const packageJsonPaths = [
-        PACKAGE_JSON,
-        ...trackedPaths
-            .filter((path) => path.endsWith(`/${PACKAGE_JSON}`) && !isGspotPath(path))
-            .toSorted((left, right) => compareText(left, right)),
-    ];
-    const selected = readFirstPackageManager(root, packageJsonPaths);
+    const selected = readFirstPackageManager(root, trackedPaths);
     if (selected.version !== undefined) {
         const { name, version, written, field } = selected;
         if (semver.valid(version) === null)
@@ -106,13 +108,6 @@ export function detectPackageManager(root: string, trackedPaths: string[]): Pack
         return { name, version };
     }
     return { name: selected.name };
-}
-
-/**
-Select the package manager of the tool project. Yarn gives npm.
-*/
-export function selectToolPackageManager(name: PackageManagerPin['name']): ToolPackageManagerName {
-    return name === 'yarn' ? NPM_PROGRAM : name;
 }
 
 export function buildPackageManagerCommand(

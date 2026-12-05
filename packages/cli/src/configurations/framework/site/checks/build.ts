@@ -11,6 +11,7 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { findContainedPath } from '#cli/system/files/reads.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { openFiles, walkFiles } from '#cli/system/files/open.ts';
+import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
 import type { SiteBuild } from '#cli/types/configurations/framework.ts';
 import { formatOutputTail } from '#cli/engine/run/tool-runs/failures.ts';
 import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
@@ -21,17 +22,16 @@ const SITE_BUILDS = Symbol('site builds');
 
 const BUILT_FILES = Symbol('built files');
 
-// The build script runs with the package manager of the repository when the settings name no command.
-function detectBuildCommand(repository: CheckSession['repository']): string[] {
-    const sources = repository.files.filter((file) => file.kind === 'source').map((file) => file.path);
-    return [detectPackageManager(repository.root, sources).name, ...BUILD_SCRIPT];
-}
-
 async function runSiteBuild(session: CheckSession, planned: PlannedCheck, copyRoot: string): Promise<SiteBuild> {
     const site = getTable(planned.scope.settings, 'site');
     const folderPath = site.build_folder;
     const cwd = join(copyRoot, planned.scope.path);
-    const command = site.build_command ?? detectBuildCommand(session.repository);
+    const { repository } = session;
+    // The build script runs with the package manager of the repository when the settings name no command.
+    const command = site.build_command ?? [
+        detectPackageManager(repository.root, listTrackedPaths(repository)).name,
+        ...BUILD_SCRIPT,
+    ];
     const result = await runCheckTool(session, planned, command, { cwd });
     const folder = join(copyRoot, folderPath);
     const built = result.code === 0 ? lstatSync(folder, { throwIfNoEntry: false }) : undefined;

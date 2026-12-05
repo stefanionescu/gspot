@@ -8,6 +8,7 @@ import { readToolBinPaths } from '#cli/tools/programs/mise.ts';
 import { findProgram } from '#cli/system/processes/programs.ts';
 import { findMisePin, findPackagePin } from '#cli/tools/pins.ts';
 import { GSPOT_FOLDER, MISE_PROGRAM } from '#cli/config/system.ts';
+import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
 import { listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
 import { readToolVersion, classifyToolVersion } from '#cli/tools/programs/versions.ts';
@@ -47,7 +48,8 @@ function buildProjectInstallHelp(folders: ToolFolders, name: string): string {
             scopePath === '' ? ROOT_FOLDER_NAME : scopePath,
         );
     }
-    const installCommand = selectInstallCommand(detectPackageManager(root, []).name, cwd);
+    const packageManager = detectPackageManager(root, listTrackedPaths(folders.repository));
+    const installCommand = selectInstallCommand(packageManager.name, cwd);
     return `Run ${buildInstallCommand(installCommand, name)}.`;
 }
 
@@ -234,7 +236,7 @@ export async function inspectTool(search: ToolSearch, tool: Tool): Promise<ToolI
     const inspected = buildInspectedTool(search, tool);
     const inspection = await (tool.kind === 'package' ? inspectPackage(inspected) : inspectExecutable(inspected));
     if (inspection.state === 'ok') return inspection;
-    const folders = { root: search.root, cwd: search.cwd ?? search.root };
+    const folders = { root: search.root, cwd: search.cwd ?? search.root, repository: search.repository };
     return { ...inspection, help: buildInstallHelp(tool, inspection, folders) };
 }
 

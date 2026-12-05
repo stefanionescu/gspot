@@ -6,7 +6,7 @@ import { captureRejection } from '#tests/setup/matchers.ts';
 import { symlink, readFile, writeFile } from 'node:fs/promises';
 import { UNREADABLE_HISTORY_MESSAGE } from '#cli/config/repository/revisions.ts';
 import { commitAll, runGitStep, stageUnmergedFile } from '#tests/setup/system/git.ts';
-import { INDEX_PATH, HASH_FORMATS, NTFS_PROTECTION_OFF } from '#tests/config/repository.ts';
+import { INDEX_PATH, HASH_FORMATS, NTFS_PROTECTION_OFF } from '#tests/config/repository/git.ts';
 import { createGitSandbox, prepareNestedRepository } from '#tests/setup/sandboxes/repositories.ts';
 
 import {

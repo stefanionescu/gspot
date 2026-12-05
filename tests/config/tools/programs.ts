@@ -46,6 +46,14 @@ export const SYSTEM_PLUGIN_REPORTS = [
 
 // program inspection
 const ROOT_PACKAGE = { 'package.json': '{"private":true}' };
+export const NESTED_LOCKFILE_HELP = {
+    files: {
+        'apps/web/package.json': '{"private":true}',
+        'apps/web/pnpm-lock.yaml': "lockfileVersion: '9.0'\n",
+    },
+    folder: 'apps/web',
+    help: 'Run pnpm add --save-dev --save-exact vitest.',
+} as const;
 export const OUTDATED_TOOL = { name: 'teller', kind: 'program', system: true, min_version: '2.0.0' } as const;
 export const OUTDATED_TOOL_CASES = [
     {

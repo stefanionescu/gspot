@@ -50,8 +50,8 @@ export function buildStartRunner(name: StartRunner['name'], root: string): Start
     return { name, command, hasBinFolder: PACKAGE_MANAGER_RUNNERS[name].hasBinFolder, installCommand };
 }
 
-export function selectStartRunner(root: string): StartRunner {
-    const name = readCliSpecifier(root) === undefined ? 'mise' : detectPackageManager(root, []).name;
+export function selectStartRunner(root: string, trackedPaths: string[]): StartRunner {
+    const name = readCliSpecifier(root) === undefined ? 'mise' : detectPackageManager(root, trackedPaths).name;
     return buildStartRunner(name, root);
 }
 

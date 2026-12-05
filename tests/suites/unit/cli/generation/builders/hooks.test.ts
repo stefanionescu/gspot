@@ -48,7 +48,7 @@ test.each(START_COMMANDS)(
                 }),
             );
         const files = buildHookFiles(
-            selectStartRunner(root),
+            selectStartRunner(root, []),
             HOOK_CASES.map(([name]) => name),
             { hasLfsFiles: false },
         );
@@ -102,7 +102,7 @@ test.each(START_COMMANDS.filter(({ manager }) => manager !== 'yarn'))(
                     devDependencies: { '@gspothq/cli': '0.0.0-test' },
                 }),
             );
-        const hook = buildHookFiles(selectStartRunner(sandbox.path), ['pre-commit'], { hasLfsFiles: false })[0]!;
+        const hook = buildHookFiles(selectStartRunner(sandbox.path, []), ['pre-commit'], { hasLfsFiles: false })[0]!;
         const path = join(sandbox.path, 'pre-commit');
         await writeFile(path, hook.content);
         const searchPath = join(sandbox.path, "empty 'quoted' $(untouched)");
@@ -125,7 +125,7 @@ test.each(START_COMMANDS.filter(({ manager }) => manager !== 'mise'))(
         await using sandbox = await createGitSandbox({
             'package.json': JSON.stringify({ packageManager, devDependencies: { '@gspothq/cli': '0.0.0-test' } }),
         });
-        const hook = buildHookFiles(selectStartRunner(sandbox.path), ['pre-commit'], { hasLfsFiles: false })[0]!;
+        const hook = buildHookFiles(selectStartRunner(sandbox.path, []), ['pre-commit'], { hasLfsFiles: false })[0]!;
         const path = join(sandbox.path, 'pre-commit');
         await writeFile(path, hook.content);
         const log = join(sandbox.path, 'calls.jsonl');
@@ -147,7 +147,7 @@ test("a yarn hook in a Plug'n'Play project starts gspot without node_modules", a
         'package.json': JSON.stringify({ packageManager, devDependencies: { '@gspothq/cli': '0.0.0-test' } }),
         '.pnp.cjs': '',
     });
-    const hook = buildHookFiles(selectStartRunner(sandbox.path), ['pre-commit'], { hasLfsFiles: false })[0]!;
+    const hook = buildHookFiles(selectStartRunner(sandbox.path, []), ['pre-commit'], { hasLfsFiles: false })[0]!;
     const path = join(sandbox.path, 'pre-commit');
     await writeFile(path, hook.content);
     const log = join(sandbox.path, 'calls.jsonl');
@@ -240,8 +240,8 @@ test('with Git LFS, a pre-push hook whose checks fail uploads nothing', async ()
 
 test.each(['pre-push', 'post-merge'])('%s exits before reading input when git-lfs is absent', async (name) => {
     await using sandbox = await testdir();
-    const hook = buildHookFiles(selectStartRunner(sandbox.path), ['pre-push'], { hasLfsFiles: true }).find(({ path }) =>
-        path.endsWith(`/${name}`),
+    const hook = buildHookFiles(selectStartRunner(sandbox.path, []), ['pre-push'], { hasLfsFiles: true }).find(
+        ({ path }) => path.endsWith(`/${name}`),
     )!;
     await createFileTree(sandbox.path, { [hook.path]: hook.content });
     const path = join(sandbox.path, hook.path);

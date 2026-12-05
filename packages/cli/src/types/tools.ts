@@ -102,6 +102,7 @@ export type ToolInspection = z.infer<typeof toolInspectionSchema>;
 export type ToolSearch = {
     settings: Pick<Settings, 'tool_timeout_seconds'>;
     root: string;
+    repository: Pick<Repository, 'index' | 'files'>;
     toolsRoot?: string;
     cwd?: string;
     miseBinPaths?: string[];
@@ -109,7 +110,7 @@ export type ToolSearch = {
     runsVersionCommand?: boolean;
 };
 
-export type ToolFolders = { root: string; cwd: string };
+export type ToolFolders = Pick<ToolSearch, 'root' | 'repository'> & { cwd: string };
 
 export type MiseBinPaths = { folders: string[]; failure?: string | undefined };
 
@@ -230,7 +231,7 @@ export type RuleExplanationOptions = {
 
 export type ToolLookupSession = Pick<
     Session,
-    'root' | 'scopes' | 'toolCache' | 'toolsRoot' | 'settings' | 'toolConfigurations'
+    'root' | 'scopes' | 'toolCache' | 'toolsRoot' | 'settings' | 'repository' | 'toolConfigurations'
 > &
     Pick<ToolSearch, 'runsVersionCommand'>;
 

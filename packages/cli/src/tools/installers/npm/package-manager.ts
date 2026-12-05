@@ -8,9 +8,9 @@ import { redactInstallOutput } from '#cli/tools/installers/credentials.ts';
 import { formatExit, runInstallStep } from '#cli/tools/installers/steps.ts';
 import { VERSION_FLAG, MISE_INSTALL_URL } from '#cli/config/tools/programs.ts';
 import type { Session, ToolInstall, ToolPackageManager } from '#cli/types/tools.ts';
+import { buildPackageManagerCommand } from '#cli/repository/projects/package-manager.ts';
 import { CI_NODE, RELEASE_AGE_VERSIONS, PACKAGE_MANAGER_UPGRADES } from '#cli/config/tools/installers.ts';
 import type { PackageManagerPin, PackageManagerCommand, ToolPackageManagerName } from '#cli/types/repository.ts';
-import { selectToolPackageManager, buildPackageManagerCommand } from '#cli/repository/projects/package-manager.ts';
 
 /**
 Format a failed version read of the tool package manager. Only a package manager that gspot cannot start from outside
@@ -55,9 +55,8 @@ Read the package manager of the tool project and its version. A session without 
 version, and without a pin the package manager prints it.
 */
 export async function readToolPackageManager(session: Session): Promise<ToolPackageManager | undefined> {
-    const pin = session.packageManager;
-    if (pin === undefined) return undefined;
-    const name = selectToolPackageManager(pin.name);
+    const { packageManager: pin, toolPackageManager: name } = session;
+    if (pin === undefined || name === undefined) return undefined;
     const command: PackageManagerCommand = name === pin.name ? pin : { name };
     if (command.version !== undefined) return { name, version: command.version, command };
     const result = await runTool([name, VERSION_FLAG], {

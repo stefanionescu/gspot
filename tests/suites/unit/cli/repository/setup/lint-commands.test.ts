@@ -3,7 +3,7 @@ import type { LintCommand } from '#cli/types/repository.ts';
 import { readTestRepository } from '#tests/setup/cli/repository.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { listLintCommands, listOtherFormatScripts } from '#cli/repository/setup/lint-commands.ts';
-import { DEFAULT_TASK_RUNS, ESLINT_CONFIG_RUNS, ESLINT_SCRIPT_RUNS } from '#tests/config/repository.ts';
+import { DEFAULT_TASK_RUNS, ESLINT_CONFIG_RUNS, ESLINT_SCRIPT_RUNS } from '#tests/config/repository/projects.ts';
 
 async function listRows(root: string): Promise<LintCommand[]> {
     const { files } = await readTestRepository(root);

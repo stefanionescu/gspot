@@ -46,7 +46,6 @@ export const UNCHECKED_FILES_SHOWN = 5;
 
 // scan
 export const SCAN_LEFT_OUT_NEEDS = new Set(['build', 'project-code']);
-export const SCAN_LOCKFILE_MESSAGE = 'Stage <lockfile>, so the scan picks the same package manager as init.';
 export const SCAN_NO_FILES_MESSAGE =
     'gspot scan checks a copy of the tracked files, and this repository tracks none. Stage your files with git add, then run gspot scan again.';
 export const SCAN_SETTINGS_MESSAGE =

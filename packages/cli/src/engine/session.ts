@@ -1,3 +1,4 @@
+import { NPM_PROGRAM } from '#cli/config/system.ts';
 import { listPackagePins } from '#cli/tools/pins.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { createRunCache } from '#cli/system/cache.ts';
@@ -11,6 +12,7 @@ import { readSettingsText } from '#cli/settings/toml/file.ts';
 import type { Scope, Settings } from '#cli/types/settings.ts';
 import { listEnabledChecks } from '#cli/engine/plan/checks.ts';
 import type { SessionOptions } from '#cli/types/engine/plan.ts';
+import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
 import { downloadGrammar } from '#cli/tools/installers/grammars.ts';
 import { pinProjectTypescript } from '#cli/tools/typescript-pin.ts';
@@ -18,10 +20,10 @@ import { selectToolConfigurations } from '#cli/engine/plan/tools.ts';
 import { selectStartRunner } from '#cli/repository/projects/runner.ts';
 import { readRepository, listRepositoryFiles } from '#cli/repository/read.ts';
 import type { Session, SessionBase, DownloadSession } from '#cli/types/tools.ts';
+import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
 import { listConfigurationGeneratedPaths } from '#cli/repository/files/classify.ts';
 import { listWrittenSelections, selectConfigurationsForScope } from '#cli/settings/scopes.ts';
 import type { Repository, UntrackedFiles, RepositoryListing } from '#cli/types/repository.ts';
-import { detectPackageManager, selectToolPackageManager } from '#cli/repository/projects/package-manager.ts';
 
 function buildScopes(settings: Settings, repository: Repository): Scope[] {
     const { scopeFolders } = repository;
@@ -79,9 +81,9 @@ function selectPackageManagers(
 ): Pick<Session, 'packageManager' | 'toolPackageManager'> {
     if (Object.keys(listPackagePins(toolConfigurations).npm).length === 0)
         return { packageManager: undefined, toolPackageManager: undefined };
-    const sources = base.repository.files.filter((file) => file.kind === 'source').map((file) => file.path);
-    const packageManager = detectPackageManager(base.root, sources);
-    return { packageManager, toolPackageManager: selectToolPackageManager(packageManager.name) };
+    const packageManager = detectPackageManager(base.root, listTrackedPaths(base.repository));
+    // Yarn cannot hold back new releases, so the tools of a Yarn repository install with npm.
+    return { packageManager, toolPackageManager: packageManager.name === 'yarn' ? NPM_PROGRAM : packageManager.name };
 }
 
 /**
@@ -110,7 +112,7 @@ export async function openSession(
         unreadablePaths,
         resources = [],
         cancelSignal,
-        startRunner = selectStartRunner(root),
+        startRunner,
     }: SessionOptions = {},
 ): Promise<Session> {
     const repository = await readSessionRepository({
@@ -129,7 +131,7 @@ export async function openSession(
         cancelSignal,
         root,
         toolsRoot,
-        startRunner,
+        startRunner: startRunner ?? selectStartRunner(root, listTrackedPaths(repository)),
         settings,
         repository,
         scopes,

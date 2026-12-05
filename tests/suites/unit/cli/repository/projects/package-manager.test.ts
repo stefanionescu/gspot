@@ -1,6 +1,10 @@
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
+import { commitAll } from '#tests/setup/system/git.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
+import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
+import { readTestRepository } from '#tests/setup/cli/repository.ts';
+import { IGNORED_LOCKFILE } from '#tests/config/repository/projects.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { detectPackageManager, buildFrozenInstallCommand } from '#cli/repository/projects/package-manager.ts';
 
@@ -73,15 +77,21 @@ test.each([...REFUSED_PACKAGE_MANAGER_PINS])(
     },
 );
 
-test('a lockfile beside a later nested package selects its manager', async () => {
+test('a tracked lockfile beside a later nested package selects its manager', async () => {
     await using sandbox = await testdir({
         'apps/admin/package.json': '{"private":true}',
         'web/package.json': '{"private":true}',
         'web/pnpm-lock.yaml': 'lockfileVersion: "9.0"\n',
     });
-    expect(detectPackageManager(sandbox.path, ['web/package.json', 'apps/admin/package.json'])).toStrictEqual({
-        name: 'pnpm',
-    });
+    const trackedPaths = ['web/package.json', 'web/pnpm-lock.yaml', 'apps/admin/package.json'];
+    expect(detectPackageManager(sandbox.path, trackedPaths)).toStrictEqual({ name: 'pnpm' });
+});
+
+test('a tracked lockfile selects its manager, and an ignored lockfile beside it does not', async () => {
+    await using sandbox = await createGitSandbox(IGNORED_LOCKFILE.files);
+    commitAll(sandbox.path);
+    const trackedPaths = listTrackedPaths(await readTestRepository(sandbox.path));
+    expect(detectPackageManager(sandbox.path, trackedPaths)).toStrictEqual(IGNORED_LOCKFILE.packageManager);
 });
 
 test('with no pin and no lockfile, the package manager is npm', async () => {
@@ -89,10 +99,10 @@ test('with no pin and no lockfile, the package manager is npm', async () => {
     expect(detectPackageManager(sandbox.path, [])).toStrictEqual({ name: 'npm' });
 });
 
-test('the first nested package by name selects the package manager, in any order of the tracked paths', async () => {
+test('the nested package nearest the root selects the package manager, in any order of the tracked paths', async () => {
     await using sandbox = await testdir({
-        'apps/web/package.json': '{"private":true,"packageManager":"npm@11.19.0"}',
-        'other/package.json': '{"private":true,"packageManager":"npm@99.0.0"}',
+        'apps/web/package.json': '{"private":true,"packageManager":"npm@99.0.0"}',
+        'other/package.json': '{"private":true,"packageManager":"npm@11.19.0"}',
     });
     expect(detectPackageManager(sandbox.path, ['other/package.json', 'apps/web/package.json'])).toMatchObject({
         name: 'npm',

@@ -4,9 +4,9 @@ import { createRunCache } from '#cli/system/cache.ts';
 import { symlink, writeFile } from 'node:fs/promises';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
-import { PROJECT_FILE_FOLDERS } from '#tests/config/repository.ts';
 import { readTestRepository } from '#tests/setup/cli/repository.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { PROJECT_FILE_FOLDERS } from '#tests/config/repository/projects.ts';
 import { readDependencyFiles } from '#cli/repository/projects/dependencies.ts';
 import { findProjectFolder, detectScopeFolders } from '#cli/repository/detection/scopes.ts';
 

@@ -11,7 +11,7 @@ import { readTestRepository } from '#tests/setup/cli/repository.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { chmod, mkdir, unlink, symlink, writeFile } from 'node:fs/promises';
 import { readHooks, readRepositorySetup } from '#cli/repository/setup/read.ts';
-import { LINKED_RUFF_SECTION, SIMPLE_GIT_HOOKS_PACKAGES } from '#tests/config/repository.ts';
+import { LINKED_RUFF_SECTION, SIMPLE_GIT_HOOKS_PACKAGES } from '#tests/config/repository/projects.ts';
 
 test('tool discovery finds nested config files and skips root .gspot and vendored folders', async () => {
     await using sandbox = await createGitSandbox({

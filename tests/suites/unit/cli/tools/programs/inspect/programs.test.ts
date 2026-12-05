@@ -5,16 +5,19 @@ import { getTool } from '#cli/manifests/tools.ts';
 import { testdir, createFileTree } from 'testdirs';
 import type { Tool } from '#cli/types/manifests.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import { commitAll } from '#tests/setup/system/git.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { packageJsonSchema } from '#cli/schemas/parsers.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { unlink, symlink, readFile } from 'node:fs/promises';
+import { readTestRepository } from '#tests/setup/cli/repository.ts';
 import { fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { linkTypescript } from '#tests/setup/sandboxes/node-modules.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
+import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { inspectTool, formatUnavailableNote } from '#cli/tools/programs/inspect.ts';
 import { fakeNpmPackage, buildProgramPin, buildToolSearch, buildVenvExecutablePath } from '#tests/setup/cli/tools.ts';
 
@@ -24,6 +27,7 @@ import {
     PROJECT_TOOL_HELP,
     MALFORMED_PACKAGES,
     OUTDATED_TOOL_CASES,
+    NESTED_LOCKFILE_HELP,
 } from '#tests/config/tools/programs.ts';
 
 test('tool inspection finds the project compiler, and the repository compiler from a copy', async () => {
@@ -206,6 +210,17 @@ test('a project tool names the install command of its package manager, or the mi
         }),
     );
     expect(Object.fromEntries(helps)).toStrictEqual(PROJECT_TOOL_HELP.helps);
+});
+
+test('a project tool names the package manager of the tracked lockfile in a nested project', async () => {
+    const tool = getTool(readConfigurations().values(), 'vitest');
+    using _which = fakeExecutableLookup(null);
+    await using sandbox = await createGitSandbox(NESTED_LOCKFILE_HELP.files);
+    commitAll(sandbox.path);
+    const repository = await readTestRepository(sandbox.path);
+    const cwd = join(sandbox.path, NESTED_LOCKFILE_HELP.folder);
+    const { help } = await inspectTool(buildToolSearch(sandbox.path, { cwd, repository }), tool);
+    expect(help).toBe(NESTED_LOCKFILE_HELP.help);
 });
 
 test.each([...OUTDATED_TOOL_CASES])(

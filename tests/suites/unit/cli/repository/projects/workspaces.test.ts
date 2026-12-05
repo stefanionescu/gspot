@@ -5,9 +5,9 @@ import { createRunCache } from '#cli/system/cache.ts';
 import { symlink, writeFile } from 'node:fs/promises';
 import { compareText } from '#cli/system/text/order.ts';
 import { captureRejection } from '#tests/setup/matchers.ts';
-import { WORKSPACE_FILE_CASES } from '#tests/config/repository.ts';
 import { UNCLOSED_PACKAGES } from '#tests/config/setup/languages.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { WORKSPACE_FILE_CASES } from '#tests/config/repository/projects.ts';
 import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
 
 const INACTIVE_LERNA_FILES = {

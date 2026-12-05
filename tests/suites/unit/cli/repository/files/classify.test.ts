@@ -11,9 +11,9 @@ import { classifyFile } from '#cli/repository/files/classify.ts';
 import { readTestRepository } from '#tests/setup/cli/repository.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { SHEBANGS, GENERATED_PATH_CASES } from '#tests/config/repository.ts';
 import { readRepository, listRepositoryFiles } from '#cli/repository/read.ts';
 import { detectConfigurations } from '#cli/repository/detection/configurations.ts';
+import { SHEBANGS, GENERATED_PATH_CASES } from '#tests/config/repository/files.ts';
 
 test('a license text is vendored, and a source file named like one stays source', async () => {
     await using sandbox = await createGitSandbox({

@@ -69,6 +69,7 @@ export function buildProgramPin(name: string, version: string, npmPackage?: stri
 export function buildToolSearch(root: string, fields: Partial<ToolSearch> = {}): ToolSearch {
     return {
         root,
+        repository: { index: [], files: [] },
         settings: { tool_timeout_seconds: rootSettingSchemas.tool_timeout_seconds.parse(undefined) },
         ...fields,
     };

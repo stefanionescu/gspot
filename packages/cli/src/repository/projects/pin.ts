@@ -103,7 +103,9 @@ export function findGspotPinMismatch(root: string): string | undefined {
     if (pin !== undefined && misePin !== undefined && pin !== misePin)
         return `${PACKAGE_JSON} pins gspot ${pin} and ${MISE_CONFIG_FILE} pins gspot ${misePin}. Keep one pin, set it to ${cliPackage.version}, then run gspot install.`;
     if (pin === undefined || pin === cliPackage.version) return undefined;
-    const install = buildInstallCommand(selectStartRunner(root).installCommand, cliPackage.name, pin);
+    // main.ts runs this check before a command reads the index, so it knows no tracked lockfile: it names the package
+    // manager that package.json pins, or npm.
+    const install = buildInstallCommand(selectStartRunner(root, []).installCommand, cliPackage.name, pin);
     return `This repository pins gspot ${pin}; this is gspot ${cliPackage.version}. Run ${install}.`;
 }
 

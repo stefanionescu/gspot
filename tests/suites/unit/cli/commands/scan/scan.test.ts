@@ -130,18 +130,6 @@ test('scan links the Python environment of the repository into its copy', async 
     );
 });
 
-test('scan names a lockfile that Git does not track, because init picks its package manager and the scan cannot', async () => {
-    await using sandbox = await createGitSandbox({
-        'package.json': '{"name":"example","private":true,"type":"module"}\n',
-        'src/a.js': 'export const value = 1;\n',
-    });
-    commitAll(sandbox.path);
-    await writeFile(join(sandbox.path, 'bun.lock'), '{"lockfileVersion":1,"workspaces":{},"packages":{}}\n');
-    const report = await runScan(sandbox.path);
-    expect(report.nextSteps[0]).toStartWith('npm install');
-    expect(report.notRun).toContain('Stage bun.lock, so the scan picks the same package manager as init.');
-});
-
 test('scan reads the hooks of the repository, and not the hooks of its copy', async () => {
     await using sandbox = await createGitSandbox({
         '.husky/pre-commit': 'npm test\n',
