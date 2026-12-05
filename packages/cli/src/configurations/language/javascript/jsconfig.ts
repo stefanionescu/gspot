@@ -2,13 +2,14 @@ import { join, dirname } from 'node:path';
 import { getTable } from '#cli/settings/tables.ts';
 import { findValueAt } from '#cli/system/tables.ts';
 import { listOwnFiles } from '#cli/repository/scopes.ts';
+import { isGlobExclusion } from '#cli/system/patterns.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import type { ParsedTsconfig } from '#cli/types/parsers.ts';
+import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
 import { findTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { STANDALONE_OPTIONS } from '#cli/config/configurations/shared.ts';
 import { extractExtension, buildRelativePath } from '#cli/system/paths.ts';
 import { JSCONFIG_FILE, TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
-import { GLOB_EXCLUSION, DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
 import { convertToGlobs, removeExclusionIgnores } from '#cli/configurations/ignores.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 
@@ -94,7 +95,7 @@ function buildJsconfigFile(planned: PlannedConfig): string {
     const rootPrefix = `${buildRelativePath(dirname(target), '.')}/`;
     const scopePrefix = `${buildRelativePath(dirname(target), scopePath)}/`;
     const excluded = [...new Set([...ignoredGlobs, ...JAVASCRIPT_IGNORED_GLOBS])]
-        .filter((path) => !GLOB_EXCLUSION.test(path))
+        .filter((path) => !isGlobExclusion(path))
         .flatMap((path) => {
             if (path.startsWith('**/')) return [`${scopePrefix}${path}`];
             return scopePath === '' || path.startsWith(`${scopePath}/`) ? [`${rootPrefix}${path}`] : [];

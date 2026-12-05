@@ -10,9 +10,9 @@ import type { PrettierPlugin } from '#cli/types/engine/plan.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
 import { listSettingsTables } from '#cli/settings/values/written.ts';
 import { DEFAULT_QUOTES } from '#cli/config/configurations/shared.ts';
-import { escapeGlob, includeFolderContents } from '#cli/system/patterns.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import type { ScopeFormat, WrittenFormat, FormatOverride } from '#cli/types/configurations/general.ts';
+import { escapeGlob, isGlobExclusion, stripGlobExclusion, includeFolderContents } from '#cli/system/patterns.ts';
 import { keepFirstPatterns, commentSectionTitle, listPlannedIgnoreSections } from '#cli/configurations/ignores.ts';
 
 import {
@@ -26,7 +26,7 @@ import {
 } from '#cli/config/configurations/general.ts';
 
 function buildSectionPath(pattern: string, scopePath: string): string {
-    if (pattern.startsWith('!') || UNREPRESENTABLE_SELECTOR.test(pattern))
+    if (isGlobExclusion(pattern) || UNREPRESENTABLE_SELECTOR.test(pattern))
         throw new GspotError(
             'settings',
             `EditorConfig cannot represent selector ${JSON.stringify(pattern)}. Keep this override in a \`[[format.override]]\` record with a selector that EditorConfig can read.`,
@@ -83,8 +83,8 @@ function buildPrettierOptions(format: ScopeFormat['format']): Record<string, unk
 function listFormatOverrides(settings: Settings): FormatOverride[] {
     return listScopeFormats(settings).map(({ scopePath, paths, format }) => {
         const included = includeFolderContents(paths);
-        const files = included.filter((path) => !path.startsWith('!'));
-        const excludeFiles = included.filter((path) => path.startsWith('!')).map((path) => path.slice(1));
+        const files = included.filter((path) => !isGlobExclusion(path));
+        const excludeFiles = included.filter((path) => isGlobExclusion(path)).map((path) => stripGlobExclusion(path));
         if (scopePath !== '') excludeFiles.push(`!${escapeGlob(scopePath)}/**`);
         return { files, excludeFiles, options: buildPrettierOptions(format) };
     });
@@ -163,8 +163,8 @@ function buildPrettierignoreFile(planned: PlannedConfig): string {
     const ordered = listPlannedIgnoreSections(planned, PRETTIER_CHECK).map((section) => ({
         ...section,
         patterns: [
-            ...section.patterns.filter((pattern) => !pattern.startsWith('!')).toSorted(compareText),
-            ...section.patterns.filter((pattern) => pattern.startsWith('!')).toSorted(compareText),
+            ...section.patterns.filter((pattern) => !isGlobExclusion(pattern)).toSorted(compareText),
+            ...section.patterns.filter((pattern) => isGlobExclusion(pattern)).toSorted(compareText),
         ],
     }));
     const lines = keepFirstPatterns(ordered).flatMap(({ title, patterns }) =>

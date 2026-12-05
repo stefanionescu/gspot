@@ -3,7 +3,8 @@ import picomatch from 'picomatch';
 import { globSync } from 'tinyglobby';
 import { GspotError } from '#cli/system/errors.ts';
 import { statSync, lstatSync, readdirSync } from 'node:fs';
-import { DRIVE_LETTER, GLOB_EXCLUDE, PARENT_SEGMENT } from '#cli/config/system.ts';
+import { DRIVE_LETTER, PARENT_SEGMENT } from '#cli/config/system.ts';
+import { isGlobExclusion, stripGlobExclusion } from '#cli/system/patterns.ts';
 
 function hasSymlinkPrefix(folder: string, pattern: string): boolean {
     const { base } = picomatch.scan(pattern);
@@ -16,17 +17,17 @@ function hasSymlinkPrefix(folder: string, pattern: string): boolean {
 }
 
 function assertInsideFolder(pattern: string): void {
-    const bare = pattern.startsWith(GLOB_EXCLUDE) ? pattern.slice(1) : pattern;
+    const bare = stripGlobExclusion(pattern);
     if (bare.startsWith('/') || DRIVE_LETTER.test(bare) || PARENT_SEGMENT.test(bare))
         throw new GspotError('filesystem', `A path pattern cannot leave its folder: ${pattern}`);
 }
 
 export function listMatchingPaths(folder: string, patterns: string[]): string[] {
     for (const pattern of patterns) assertInsideFolder(pattern);
-    const positive = patterns.filter(
-        (pattern) => !pattern.startsWith(GLOB_EXCLUDE) && !hasSymlinkPrefix(folder, pattern),
-    );
-    const excluded = patterns.filter((pattern) => pattern.startsWith(GLOB_EXCLUDE)).map((pattern) => pattern.slice(1));
+    const positive = patterns.filter((pattern) => !isGlobExclusion(pattern) && !hasSymlinkPrefix(folder, pattern));
+    const excluded = patterns
+        .filter((pattern) => isGlobExclusion(pattern))
+        .map((pattern) => stripGlobExclusion(pattern));
     return globSync(positive, {
         cwd: folder,
         dot: true,

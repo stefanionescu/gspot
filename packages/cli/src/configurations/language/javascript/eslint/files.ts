@@ -1,7 +1,6 @@
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
 import { isInScope, joinScopeGlob } from '#cli/repository/scopes.ts';
 import { listCodePatterns } from '#cli/configurations/language/javascript/sources.ts';
-import { escapeGlob, buildPathMatcher, includeFolderContents } from '#cli/system/patterns.ts';
 import { CODE_LANGUAGES, COMPONENT_CONFIGURATIONS } from '#cli/config/configurations/javascript/projects.ts';
 
 import type {
@@ -10,6 +9,13 @@ import type {
     EslintFileGroups,
     EslintBlockFields,
 } from '#cli/types/configurations/javascript.ts';
+import {
+    escapeGlob,
+    isGlobExclusion,
+    buildPathMatcher,
+    stripGlobExclusion,
+    includeFolderContents,
+} from '#cli/system/patterns.ts';
 
 /**
 Build the glob of the files of these languages.
@@ -69,8 +75,8 @@ export function buildNodePatterns(paths: string[], scopePath: string): string[] 
 export function splitGlobs(patterns: string[]): PathExpressions {
     const included = includeFolderContents(patterns);
     return {
-        includes: included.filter((pattern) => !pattern.startsWith('!')),
-        excludes: included.filter((pattern) => pattern.startsWith('!')).map((pattern) => pattern.slice(1)),
+        includes: included.filter((pattern) => !isGlobExclusion(pattern)),
+        excludes: included.filter((pattern) => isGlobExclusion(pattern)).map((pattern) => stripGlobExclusion(pattern)),
     };
 }
 

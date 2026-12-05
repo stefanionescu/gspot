@@ -1,8 +1,8 @@
 import { posix } from 'node:path';
 import { getTable } from '#cli/settings/tables.ts';
+import { GLOB_EXCLUDE } from '#cli/config/system.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { listDistinctTools } from '#cli/manifests/tools.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
@@ -15,6 +15,7 @@ import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
 import { MISE_TASK_FOLDERS, COMMAND_SEPARATORS } from '#cli/config/repository/setup.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { convertToGlobs, listPlannedIgnoreSections } from '#cli/configurations/ignores.ts';
+import { isGlobExclusion, buildPathMatcher, stripGlobExclusion } from '#cli/system/patterns.ts';
 
 import {
     listExternals,
@@ -32,8 +33,8 @@ import {
 } from '#cli/config/configurations/javascript/projects.ts';
 
 function buildScopePattern(pattern: string, scopePath: string): string | undefined {
-    const sign = pattern.startsWith('!') ? '!' : '';
-    const source = sign === '' ? pattern : pattern.slice(1);
+    const sign = isGlobExclusion(pattern) ? GLOB_EXCLUDE : '';
+    const source = stripGlobExclusion(pattern);
     if (scopePath === '' || source.startsWith('**/')) return pattern;
     return source.startsWith(`${scopePath}/`) ? `${sign}${source.slice(scopePath.length + 1)}` : undefined;
 }

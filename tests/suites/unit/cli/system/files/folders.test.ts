@@ -58,6 +58,12 @@ test('a glob includes dot files and honors exclusions', async () => {
     ).toStrictEqual(['.hidden/nested/c.ts', 'src/.leaf.ts', 'src/a.ts', 'src/nested/.inner/b.ts']);
 });
 
+test('a glob that starts with !( reads as an extglob and lists the files outside that folder', async () => {
+    await using sandbox = await testdir({ 'dist/glob.cjs': '', 'src/glob.cjs': '' });
+
+    expect(listMatchingPaths(sandbox.path, ['!(dist)/**'])).toStrictEqual(['src/glob.cjs']);
+});
+
 test.skipIf(isWindows)('a glob excludes file, folder, broken, and cyclic links', async () => {
     await using sandbox = await testdir({ 'src/a.ts': '', 'src/deep/b.ts': '', 'src/.hidden/c.ts': '' });
 

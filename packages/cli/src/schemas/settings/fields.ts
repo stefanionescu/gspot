@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { GLOB_EXCLUDE } from '#cli/config/system.ts';
 import { CASE_NAMES } from '#cli/config/manifests.ts';
 import type { ReasonedValue } from '#cli/types/settings.ts';
+import { stripGlobExclusion } from '#cli/system/patterns.ts';
 import { NAMING_LANGUAGES } from '#cli/config/settings/tables.ts';
 import { nonemptyStringSchema } from '#cli/schemas/manifests/fields.ts';
 
@@ -116,7 +116,7 @@ export const relativePathSchema = z
         'Use a relative path with forward slashes, without parent traversal or a drive prefix.',
     )
     .refine((path) => {
-        const relative = path.startsWith(GLOB_EXCLUDE) ? path.slice(1) : path;
+        const relative = stripGlobExclusion(path);
         return !relative.startsWith('/') && !relative.split('/').includes('..');
     }, 'Use a relative path with forward slashes, without parent traversal or a drive prefix.')
     .meta({ path_role: 'source' });

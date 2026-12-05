@@ -2,13 +2,13 @@ import { z } from 'zod';
 import { existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { isTable } from '#cli/system/tables.ts';
-import { escapeGlob } from '#cli/system/patterns.ts';
+import { GLOB_EXCLUDE } from '#cli/config/system.ts';
 import { isInScope } from '#cli/repository/scopes.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { findSettingSchema } from '#cli/settings/lookup.ts';
 import { isReasonedValue } from '#cli/settings/values/written.ts';
-import { GLOB_EXCLUDE, GLOB_EXCLUSION } from '#cli/config/system.ts';
 import type { PathVisitor, SettingLocation } from '#cli/types/settings.ts';
+import { escapeGlob, isGlobExclusion, stripGlobExclusion } from '#cli/system/patterns.ts';
 import { buildArgumentPath, convertToPosixPath, stripTrailingSlashes } from '#cli/system/paths.ts';
 import { GLOB_BRACKETS, RECORD_PATHS_KEY, REASONED_VALUE_KEY } from '#cli/config/settings/values.ts';
 
@@ -74,7 +74,7 @@ export function mapSettingPaths(
 
 export function joinScopeSelector(path: string, scopePath: string): string {
     if (scopePath === '' || path === '') return path;
-    return GLOB_EXCLUSION.test(path) ? `${GLOB_EXCLUDE}${scopePath}/${path.slice(1)}` : `${scopePath}/${path}`;
+    return isGlobExclusion(path) ? `${GLOB_EXCLUDE}${scopePath}/${stripGlobExclusion(path)}` : `${scopePath}/${path}`;
 }
 
 export function joinSettingPaths(key: string, value: unknown, scopePath: string, buildFolder = ''): unknown {
@@ -91,18 +91,15 @@ export function joinSettingPaths(key: string, value: unknown, scopePath: string,
 
 export function buildArgumentPaths(root: string, cwd: string, paths: string[] | undefined): string[] | undefined {
     return paths?.map((path) => {
-        const isNegative = GLOB_EXCLUSION.test(path);
-        const selector = escapeLiteralPath(
-            root,
-            buildArgumentPath(root, cwd, isNegative ? path.slice(1) : path, '--paths'),
-        );
+        const isNegative = isGlobExclusion(path);
+        const selector = escapeLiteralPath(root, buildArgumentPath(root, cwd, stripGlobExclusion(path), '--paths'));
         return isNegative ? `${GLOB_EXCLUDE}${selector}` : selector;
     });
 }
 
 export function formatArgumentSelector(root: string, cwd: string, selector: string): string {
-    const isNegative = GLOB_EXCLUSION.test(selector);
-    const absolute = join(root, isNegative ? selector.slice(1) : selector);
+    const isNegative = isGlobExclusion(selector);
+    const absolute = join(root, stripGlobExclusion(selector));
     const path = convertToPosixPath(relative(cwd, absolute)) || '.';
     return isNegative ? `${GLOB_EXCLUDE}${path}` : path;
 }

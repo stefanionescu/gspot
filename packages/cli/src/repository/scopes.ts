@@ -1,7 +1,7 @@
-import { escapeGlob } from '#cli/system/patterns.ts';
+import { FOLDER_CONTENTS } from '#cli/config/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { findEnclosingFolder } from '#cli/system/paths.ts';
-import { GLOB_EXCLUDE, FOLDER_CONTENTS } from '#cli/config/system.ts';
+import { escapeGlob, isGlobExclusion } from '#cli/system/patterns.ts';
 import { ROOT_SCOPE_MARK, EVERY_FILE_GLOBS } from '#cli/config/repository/setup.ts';
 
 const scopeFolderSets = new WeakMap<ReadonlyArray<{ path: string }>, ReadonlySet<string>>();
@@ -31,7 +31,7 @@ Check whether literal include selectors cover a whole project scope.
 @returns true only when no exclusion or partial selector leaves scope content active.
 */
 export function isScopeCovered(paths: string[], scopePath: string): boolean {
-    if (paths.some((path) => path.startsWith(GLOB_EXCLUDE))) return false;
+    if (paths.some((path) => isGlobExclusion(path))) return false;
     if (EVERY_FILE_GLOBS.some((pattern) => paths.includes(pattern))) return true;
     if (scopePath === '') return false;
     const segments = scopePath.split('/');

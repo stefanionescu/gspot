@@ -2,10 +2,10 @@ import picomatch from 'picomatch';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Scope } from '#cli/types/settings.ts';
 import { FOLDER_CONTENTS } from '#cli/config/system.ts';
-import { escapeGlob, escapeRegExp } from '#cli/system/patterns.ts';
 import { joinScope, joinScopeGlob } from '#cli/repository/scopes.ts';
 import { PATH_SEPARATOR_PATTERN } from '#cli/config/configurations/language.ts';
 import { CODE_LANGUAGES } from '#cli/config/configurations/javascript/projects.ts';
+import { escapeGlob, escapeRegExp, isGlobExclusion } from '#cli/system/patterns.ts';
 import { listExternals, listJavascriptScopes } from '#cli/configurations/language/javascript/sources.ts';
 import { readScopeAliases, readPackageAliases } from '#cli/configurations/language/javascript/aliases.ts';
 
@@ -143,7 +143,7 @@ import rules never parse a gitignored bundle or build output.
 export function buildImportIgnores(globs: string[]): string[] {
     const patterns: string[] = [];
     for (const glob of globs) {
-        if (glob.startsWith('!') || !glob.endsWith(FOLDER_CONTENTS)) continue;
+        if (isGlobExclusion(glob) || !glob.endsWith(FOLDER_CONTENTS)) continue;
         const folder = glob.slice(0, -FOLDER_CONTENTS.length).replace(ANY_DEPTH_PREFIX, '');
         if (folder === '' || picomatch.scan(folder).isGlob) continue;
         const escaped = escapeRegExp(folder).replaceAll('/', () => PATH_SEPARATOR_PATTERN);

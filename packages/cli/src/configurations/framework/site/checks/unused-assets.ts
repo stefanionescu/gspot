@@ -2,18 +2,18 @@ import { posix } from 'node:path';
 import type { Node } from 'web-tree-sitter';
 import type { Session } from '#cli/types/tools.ts';
 import { findText } from '#cli/system/files/reads.ts';
-import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { extractParentFolder } from '#cli/system/paths.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
 import type { ComponentBlock } from '#cli/types/parsers.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
+import { GLOB_EXCLUDE, WHITESPACE_RUN } from '#cli/config/system.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
-import { escapeRegExp, buildPathMatcher } from '#cli/system/patterns.ts';
 import { readScopeAliases } from '#cli/configurations/language/javascript/aliases.ts';
 import { getStringLiteral, listJavascriptSources } from '#cli/parsers/code/javascript.ts';
 import type { AssetSource, AssetGlobImport } from '#cli/types/configurations/framework.ts';
 import { SYMLINK_MODE, FILENAME_TAGS, GIT_FILE_MODES } from '#cli/config/repository/files.ts';
 import { UNUSED_ASSET_EXPLANATIONS } from '#cli/configurations/framework/site/explanations.ts';
+import { escapeRegExp, isGlobExclusion, buildPathMatcher, stripGlobExclusion } from '#cli/system/patterns.ts';
 
 import {
     ASSET_FOLDER,
@@ -56,12 +56,12 @@ function listAliasSpecifiers(path: string, aliases: Record<string, string>): str
 }
 
 function buildAssetPattern(pattern: string, importer: string, scopePath: string): string {
-    const isNegative = pattern.startsWith('!');
-    const bare = isNegative ? pattern.slice(1) : pattern;
+    const isNegative = isGlobExclusion(pattern);
+    const bare = stripGlobExclusion(pattern);
     const target = bare.startsWith('/')
         ? posix.join(scopePath, bare.slice(1))
         : posix.join(extractParentFolder(importer), bare);
-    return isNegative ? `!${target}` : target;
+    return isNegative ? `${GLOB_EXCLUDE}${target}` : target;
 }
 
 async function readAssetSource(path: string, text: string, session: Session, scopePath: string): Promise<AssetSource> {
