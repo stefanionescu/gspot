@@ -1,7 +1,6 @@
 import { join } from 'node:path';
 import type { Files } from '#cli/types/system.ts';
 import type { Tool } from '#cli/types/manifests.ts';
-import { joinScope } from '#cli/repository/scopes.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { findProgram } from '#cli/system/processes/programs.ts';
@@ -9,13 +8,14 @@ import { runInstallStep } from '#cli/tools/installers/steps.ts';
 import { buildPythonProjectTable } from '#cli/tools/projects.ts';
 import { isMiseLockfileFresh } from '#cli/tools/installers/mise.ts';
 import { listExecutablePaths } from '#cli/tools/programs/locate.ts';
+import { findProjectEnvironment } from '#cli/tools/python-environment.ts';
+import { UV_PROGRAM, GSPOT_FOLDER, MISE_PROGRAM } from '#cli/config/system.ts';
 import { writePlans, planReplacements } from '#cli/repository/files/writes.ts';
 import { readRegistryEnvironment } from '#cli/tools/installers/npm/registry.ts';
 import { isPythonLockfileFresh } from '#cli/tools/installers/python/lockfiles.ts';
 import type { ReplacementRequest, ToolPackageManagerName } from '#cli/types/repository.ts';
 import { isLockfileFresh, selectLockfileName } from '#cli/tools/installers/npm/lockfiles.ts';
 import { listMisePins, findPackagePin, listPackagePins, listNpmProjectPins } from '#cli/tools/pins.ts';
-import { UV_PROGRAM, GSPOT_FOLDER, MISE_PROGRAM, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { UV_CHECK_FLAG, UV_REINSTALL_FLAG, UV_PROJECT_INSTALL_ARGUMENTS } from '#cli/config/tools/installers.ts';
 
 import {
@@ -96,10 +96,9 @@ export async function isEveryEnvironmentReady(install: ToolInstall, miseBinPaths
     if (folders.length === 0 || install.runsProjectInstall === false) return true;
     const uvPath = await findUvPath(install, miseBinPaths);
     if (uvPath === undefined) return false;
-    const files = openFiles(root);
     const results = await Promise.all(
         folders.map(async (folder) => {
-            if (files.findStats(joinScope(folder, PYTHON_ENVIRONMENT_FOLDER))?.isDirectory() !== true) return false;
+            if (findProjectEnvironment(root, folder) === undefined) return false;
             const command = [uvPath, ...UV_PROJECT_INSTALL_ARGUMENTS, UV_CHECK_FLAG];
             const result = await runInstallStep(install, command, { cwd: join(root, folder) });
             return result.code === 0;

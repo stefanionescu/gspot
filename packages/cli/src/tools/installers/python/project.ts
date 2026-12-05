@@ -3,11 +3,11 @@ import { getTool } from '#cli/manifests/tools.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { listPackagePins } from '#cli/tools/pins.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { formatCount } from '#cli/system/text/messages.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { statSync, readFileSync, writeFileSync } from 'node:fs';
 import { ROOT_FOLDER_NAME } from '#cli/config/tools/programs.ts';
 import { buildPythonProjectTable } from '#cli/tools/projects.ts';
 import { findRepositoryPython } from '#cli/tools/programs/mise.ts';
@@ -15,6 +15,7 @@ import type { ReplacementRequest } from '#cli/types/repository.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { formatUnavailableNote } from '#cli/tools/programs/inspect.ts';
 import { writeUvSettings } from '#cli/tools/installers/python/indexes.ts';
+import { findProjectEnvironment } from '#cli/tools/python-environment.ts';
 import { UV_LOCKFILE, PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import type { UvCommand, ToolInstall, GeneratedFile } from '#cli/types/tools.ts';
 import { isPythonLockfileFresh } from '#cli/tools/installers/python/lockfiles.ts';
@@ -79,7 +80,7 @@ project added to it.
 */
 async function listInterpreterArguments(install: ToolInstall, cwd: string): Promise<string[]> {
     const { misePath, session } = install;
-    const hasEnvironment = statSync(join(cwd, PYTHON_ENVIRONMENT_FOLDER), { throwIfNoEntry: false }) !== undefined;
+    const hasEnvironment = findProjectEnvironment(cwd, '') !== undefined;
     if (misePath === undefined || hasEnvironment) return [];
     const python = await findRepositoryPython(session.root, cwd, {
         misePath,

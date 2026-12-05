@@ -16,6 +16,16 @@ export function findActiveEnvironment(): string | undefined {
     return statSync(active, { throwIfNoEntry: false })?.isDirectory() === true ? active : undefined;
 }
 
+/**
+Find the .venv folder of a scope. A link to a folder counts, and a link whose target is gone does not.
+
+@returns the absolute path of the .venv, or undefined when it holds no folder.
+*/
+export function findProjectEnvironment(root: string, scopePath: string): string | undefined {
+    const environment = join(root, scopePath, PYTHON_ENVIRONMENT_FOLDER);
+    return statSync(environment, { throwIfNoEntry: false })?.isDirectory() === true ? environment : undefined;
+}
+
 export function listCopyPythonArguments(tool: Tool, environment: Record<string, string>): string[] {
     const environmentPath = environment[UV_PROJECT_ENVIRONMENT];
     const flag = tool.interpreter_flag;
@@ -42,8 +52,6 @@ export function buildCopyPythonEnvironment(
     const active = findActiveEnvironment();
     if (active !== undefined) return { [UV_PROJECT_ENVIRONMENT]: active };
     if (roots.root === roots.toolsRoot) return {};
-    const environment = join(roots.toolsRoot, scopePath, PYTHON_ENVIRONMENT_FOLDER);
-    return statSync(environment, { throwIfNoEntry: false })?.isDirectory() === true
-        ? { [UV_PROJECT_ENVIRONMENT]: environment }
-        : {};
+    const environment = findProjectEnvironment(roots.toolsRoot, scopePath);
+    return environment === undefined ? {} : { [UV_PROJECT_ENVIRONMENT]: environment };
 }

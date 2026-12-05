@@ -1,6 +1,7 @@
 import { runTool } from '#cli/tools/run.ts';
 import { remember } from '#cli/system/cache.ts';
 import { getTool } from '#cli/manifests/tools.ts';
+import { NODE_MODULES } from '#cli/config/system.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
@@ -8,9 +9,8 @@ import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { findToolPath } from '#cli/tools/programs/inspect.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { GSPOT_PACKAGES } from '#cli/config/repository/projects.ts';
-import { findActiveEnvironment } from '#cli/tools/python-environment.ts';
-import { NODE_MODULES, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { listProjectDependencyNames } from '#cli/repository/projects/dependencies.ts';
+import { findActiveEnvironment, findProjectEnvironment } from '#cli/tools/python-environment.ts';
 import type { Session, ScopeCheck, ProcessFailure, ToolLookupSession } from '#cli/types/tools.ts';
 
 import {
@@ -25,14 +25,6 @@ import {
 
 const DOCKER_AVAILABILITY = Symbol('docker availability');
 
-function findProjectEnvironment(toolsRoot: string, scopePath: string): string | undefined {
-    const active = findActiveEnvironment();
-    if (active !== undefined) return active;
-    const folder = joinScope(scopePath, PYTHON_ENVIRONMENT_FOLDER);
-    const environment = openFiles(toolsRoot).findStats(folder);
-    return environment?.isDirectory() === true || environment?.isSymbolicLink() === true ? folder : undefined;
-}
-
 export function findMissingEnvironment(
     session: Pick<Session, 'repository' | 'toolsRoot'>,
     planned: Pick<ScopeCheck, 'check' | 'scope'>,
@@ -41,7 +33,7 @@ export function findMissingEnvironment(
     const scopePath = planned.scope.path;
     const project = joinScope(scopePath, PYPROJECT_TOML);
     if (session.repository.files.every((file) => file.path !== project)) return undefined;
-    return findProjectEnvironment(session.toolsRoot, scopePath) === undefined
+    return (findActiveEnvironment() ?? findProjectEnvironment(session.toolsRoot, scopePath)) === undefined
         ? { status: 'missing', note: PROJECT_ENVIRONMENT_MESSAGE }
         : undefined;
 }

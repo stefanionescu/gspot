@@ -2,8 +2,8 @@ import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { join, parse } from 'node:path';
 import { createFileTree } from 'testdirs';
-import { writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
+import { symlink, writeFile } from 'node:fs/promises';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { listNpmProjectPins } from '#cli/tools/pins.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
@@ -154,6 +154,23 @@ test.each([
     expect(uv.mock.calls.map(([command]) => command)).toStrictEqual(
         venv ? [['/tools/uv', 'sync', '--locked', '--inexact', '--check']] : [],
     );
+});
+
+test('a uv-locked project whose .venv links to a folder runs uv sync --check and counts as synced', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['python']),
+        'pyproject.toml': '[project]\nname = "example"\nversion = "1.0.0"\n',
+        'uv.lock': 'version = 1\n',
+        'environment/pyvenv.cfg': '',
+    });
+    await symlink(join(sandbox.path, 'environment'), join(sandbox.path, '.venv'), 'junction');
+    using _lookup = fakeExecutableLookup((name) => (name === 'uv' ? '/tools/uv' : undefined));
+    using uv = fakeCommands('uv', () => Promise.resolve(buildProcessResult()));
+    const install = await buildSandboxToolInstall(await openSession(sandbox.path));
+    expect(await isEveryEnvironmentReady(install, [])).toBe(true);
+    expect(uv.mock.calls.map(([command]) => command)).toStrictEqual([
+        ['/tools/uv', 'sync', '--locked', '--inexact', '--check'],
+    ]);
 });
 
 test('a uv inside the repository never runs', async () => {

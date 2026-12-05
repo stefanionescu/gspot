@@ -1,14 +1,17 @@
 import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
+import { rm, symlink } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
+import { isWindows } from '#tests/setup/system/platform.ts';
 import { planSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { findMissingEnvironment } from '#cli/tools/missing.ts';
 import { APP_PYPROJECT } from '#tests/config/setup/languages.ts';
+import { PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { buildCopyPythonEnvironment } from '#cli/tools/python-environment.ts';
+import { findProjectEnvironment, buildCopyPythonEnvironment } from '#cli/tools/python-environment.ts';
 
 test.each([
     { name: 'unset', active: undefined, isFound: false },
@@ -33,5 +36,36 @@ test.each([
             missing: findMissingEnvironment(session, planned)?.status,
             environment: buildCopyPythonEnvironment(roots, ''),
         }).toStrictEqual({ missing: isFound ? undefined : 'missing', environment: expected });
+    },
+);
+
+test.skipIf(isWindows)(
+    'a .venv that links to a folder meets the python-environment need, and a .venv link whose target is gone does not',
+    async () => {
+        await using sandbox = await createGitSandbox({
+            'gspot.toml': buildSandboxSettings(['python']),
+            'pyproject.toml': APP_PYPROJECT,
+            'app.py': 'count = 1\n',
+        });
+        await using environment = await testdir({ 'bin/python': '' });
+        const link = join(sandbox.path, PYTHON_ENVIRONMENT_FOLDER);
+        await symlink(environment.path, link, 'dir');
+        const session = await openSession(sandbox.path);
+        const planned = planSandboxCheck(session, 'python/basedpyright');
+        using _variable = overrideEnvironment({ VIRTUAL_ENV: undefined });
+        const linked = {
+            environment: findProjectEnvironment(sandbox.path, ''),
+            missing: findMissingEnvironment(session, planned)?.status,
+        };
+        await rm(link);
+        await symlink(join(sandbox.path, 'removed'), link, 'dir');
+        const dangling = {
+            environment: findProjectEnvironment(sandbox.path, ''),
+            missing: findMissingEnvironment(session, planned)?.status,
+        };
+        expect({ linked, dangling }).toStrictEqual({
+            linked: { environment: link, missing: undefined },
+            dangling: { environment: undefined, missing: 'missing' },
+        });
     },
 );
