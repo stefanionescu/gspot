@@ -5,12 +5,12 @@ import { extractExtension } from '#cli/system/paths.ts';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { findDocstring } from '#cli/parsers/code/python.ts';
 import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
-import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { parseSqlFile, listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { parseComponentSources } from '#cli/parsers/code/components.ts';
 import { parseSource, findGrammarByExtension } from '#cli/parsers/code/grammars.ts';
 import { getTomlRange, parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
+import { findFunctionBody, readFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 import { blankText, getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 
 import type {
@@ -179,14 +179,16 @@ async function listDocstrings(text: string, cache: ParseCache): Promise<TextRang
 }
 
 /**
-List the comments in the dollar-quoted body of each function and DO block of a SQL text. parseSqlComments reads such a
-body as one string, as it reads the dollar-quoted value of any other statement.
+List the comments in the dollar-quoted body of each PL/pgSQL or SQL function and DO block of a SQL text, which
+parseSqlComments reads as one string. A body in another language, such as PL/v8, is left out, as that language can read
+a SQL comment marker as code.
 */
 async function listBodyComments(text: string, cache: ParseCache): Promise<TextRange[]> {
     const { statements } = await parseSqlFile(text, cache.cache);
     return statements.flatMap((statement) => {
-        const isBlock = statement.kind === 'CreateFunctionStmt' || statement.kind === 'DoStmt';
-        const body = isBlock ? findFunctionBody(text, statement) : undefined;
+        if (statement.kind !== 'CreateFunctionStmt' && statement.kind !== 'DoStmt') return [];
+        const language = readFunctionLanguage(statement);
+        const body = language === 'plpgsql' || language === 'sql' ? findFunctionBody(text, statement) : undefined;
         if (body === undefined) return [];
         return parseSqlComments(body.text).map(({ start, end }) => ({
             start: body.start + start,
@@ -276,7 +278,8 @@ export async function countCodeLines(text: string, grammar: GrammarName | 'sql',
 
 /**
 Count the code lines of a file: the lines that hold more than a blank, a comment that parseComments lists for the file,
-a comment in the dollar-quoted body of a function or DO block of a SQL file, or a Python docstring.
+or a Python docstring. In a SQL file, a line that holds only a comment in the dollar-quoted body of a PL/pgSQL or SQL
+function or DO block is no code line either.
 */
 export async function countFileCodeLines(
     file: { path: string; tags: readonly string[] },

@@ -93,12 +93,12 @@ last$$;
         file: 'function.sql',
         text: `CREATE FUNCTION app.answer() RETURNS integer LANGUAGE plpgsql AS $$
 -- A line comment in the body.
-/* A block comment
-   in the body. */
-BEGIN RETURN 42; END;
+/* A block comment in the body. */
+BEGIN RETURN 42; END; $$; DO LANGUAGE plv8 $$
+--i;
 $$;
 `,
-        count: 3,
+        count: 4,
     },
     {
         language: 'bash',
