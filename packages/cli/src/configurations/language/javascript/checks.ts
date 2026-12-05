@@ -21,9 +21,9 @@ import { TSC_UNFORMATTED_OUTPUT } from '#cli/config/configurations/shared.ts';
 import { readAuthoredTypes } from '#cli/configurations/tsc/scope-tsconfig.ts';
 import type { CheckCode, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
 import { runCommandCheck, buildMissingFileStop } from '#cli/engine/run/tool-runs/check.ts';
+import { buildBaseResult, mergeCheckResults, keepListedFindings } from '#cli/engine/results.ts';
 import { isInside, extractExtension, buildRelativePath, convertToPosixPath } from '#cli/system/paths.ts';
 import { JSCONFIG_TSBUILDINFO, JAVASCRIPT_TSC_COMMAND } from '#cli/config/configurations/javascript/projects.ts';
-import { buildBaseResult, mergeCheckResults, keepListedFindings, restoreCommandPaths } from '#cli/engine/results.ts';
 
 function buildScopeCompilerProject(
     session: Session,
@@ -96,8 +96,7 @@ async function checkJavascriptTsc(session: CheckSession, planned: PlannedCheck):
     );
     const command = [...JAVASCRIPT_TSC_COMMAND, generatedPath, ...TSC_UNFORMATTED_OUTPUT];
     addTsbuildinfoFlag(command, project.options, folder.path, JSCONFIG_TSBUILDINFO);
-    const result = await runCommandCheck({ ...session, root: folder.path }, planned, { command });
-    return restoreCommandPaths(result, folder.path, session.root);
+    return await runCommandCheck(session, planned, { command, root: folder.path });
 }
 
 async function checkJavascriptBiome(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
@@ -107,7 +106,7 @@ async function checkJavascriptBiome(session: CheckSession, planned: PlannedCheck
     const regular = groups.get(true) ?? [];
     let result = buildBaseResult(planned, session);
     if (regular.length > 0)
-        result = mergeCheckResults(result, await runCommandCheck(session, { ...planned, files: regular }));
+        result = mergeCheckResults(result, await runCommandCheck(session, planned, { files: regular }));
     const scripts = groups.get(false) ?? [];
     if (scripts.length === 0 || !RAN_STATUSES.has(result.status)) return result;
     const config = getConfigPath(session, planned, 'biome');
@@ -120,9 +119,9 @@ async function checkJavascriptBiome(session: CheckSession, planned: PlannedCheck
         writer.write(path, { bytes: readBytes(session.cache, file.path), mode: PRIVATE_FILE });
         return { ...file, path };
     });
-    const checked = await runCommandCheck({ ...session, root: copy.path }, { ...planned, files: scriptFiles });
+    const checked = await runCommandCheck(session, planned, { root: copy.path, files: scriptFiles });
     return mergeCheckResults(result, {
-        ...restoreCommandPaths(checked, copy.path, session.root),
+        ...checked,
         findings: checked.findings.map((finding) => ({ ...finding, file: names.get(finding.file) ?? finding.file })),
     });
 }

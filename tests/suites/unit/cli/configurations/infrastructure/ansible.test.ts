@@ -2,6 +2,7 @@ import { createFileTree } from 'testdirs';
 import { test, spyOn, expect } from 'bun:test';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import * as processes from '#cli/system/processes/run.ts';
+import { getConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -20,6 +21,7 @@ test('each Ansible project lints its own files and not those of a nested project
     const session = await openFakeToolSession(sandbox.path, ['ansible-lint'], resources);
     await createFileTree(sandbox.path, {
         [buildVenvExecutablePath(GSPOT_PATHS.pythonEnvironment, 'ansible-lint')]: 'stub',
+        [getConfigPath(session, 'ansible-lint')]: '',
         ...buildPythonToolFiles('ansible-lint'),
     });
     const input = planSandboxCheck(session, 'ansible/ansible-lint');

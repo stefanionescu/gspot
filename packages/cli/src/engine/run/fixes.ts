@@ -1,25 +1,20 @@
 import { GspotError } from '#cli/system/errors.ts';
-import type { Session } from '#cli/types/tools.ts';
 import { getRequired } from '#cli/system/tables.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { isActive } from '#cli/engine/plan/checks.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { createCopy } from '#cli/engine/copies/files.ts';
 import { findCommandTool } from '#cli/manifests/tools.ts';
 import { readContents } from '#cli/system/files/reads.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
-import { findToolPath } from '#cli/tools/programs/inspect.ts';
-import { runToolProcess } from '#cli/engine/run/tool-runs/tool.ts';
-import { listCopyFiles } from '#cli/engine/run/tool-runs/configs.ts';
 import { isReportedCrash } from '#cli/engine/run/tool-runs/failures.ts';
 import { FIX_ROUNDS, FIX_CANCELED_MESSAGE } from '#cli/config/engine.ts';
 import { listConflictedPaths } from '#cli/repository/files/conflicts.ts';
 import { parseSource, detectGrammar } from '#cli/parsers/code/grammars.ts';
 import type { PlannedCheck, FixerPlannedCheck } from '#cli/types/engine/plan.ts';
 import type { PathBytes, SpawnResult, FileContents } from '#cli/types/system.ts';
-import { buildCommandLaunch, selectCommandFolder } from '#cli/engine/run/tool-runs/check.ts';
+import { prepareCommandLaunch, runPooledToolProcess } from '#cli/engine/run/tool-runs/launch.ts';
 
 import type {
     FixReport,
@@ -43,16 +38,15 @@ function listPlannedPaths(planned: PlannedCheck): string[] {
     return [...new Set([...planned.files.map((file) => file.path), ...planned.triggerPaths])];
 }
 
-async function runFixCommands(session: Session, planned: PlannedCheck, setup: CommandLaunch): Promise<FixResult> {
+async function runFixCommands(session: CheckSession, planned: PlannedCheck, setup: CommandLaunch): Promise<FixResult> {
     const check = planned.check.id;
     const paths = listPlannedPaths(planned);
     const before = readContents(setup.root, paths);
     let note: string | undefined;
     for (const command of setup.commandLines) {
-        const { result, failure } = await runToolProcess(command.commandArguments, {
-            ...setup,
-            cancelSignal: session.cancelSignal,
-            timeoutSeconds: session.settings.tool_timeout_seconds,
+        const { result, failure } = await runPooledToolProcess(session, command.commandArguments, {
+            cwd: setup.cwd,
+            env: setup.env,
             name: planned.check.id,
         });
         if (failure?.status === 'canceled') break;
@@ -76,19 +70,13 @@ async function runFixTool(
     { command, tool }: { command: string[]; tool: Tool },
 ): Promise<FixResult> {
     const selected = { ...planned, tool };
-    const availability = await findToolPath(session, tool, selectCommandFolder(session.cache, session.root, selected));
-    if ('status' in availability)
-        return { check: planned.check.id, status: 'failed', changed: [], note: availability.note };
-    using copy =
-        planned.check.run_in_copy === true
-            ? await createCopy(session, listCopyFiles(session, selected, command))
-            : undefined;
-    const root = copy?.path ?? session.root;
-    const launch = buildCommandLaunch(selected, { session, command, root, tool, toolPath: availability.path });
+    const setup = await prepareCommandLaunch(session, selected, { tool, command });
+    if ('status' in setup) return { check: planned.check.id, status: 'failed', changed: [], note: setup.note };
+    using launch = setup;
     const result = await runFixCommands(session, selected, launch);
-    if (copy === undefined) return result;
+    if (launch.root === session.root) return result;
     const files = openFiles(session.root);
-    const corrected = openFiles(copy.path);
+    const corrected = openFiles(launch.root);
     for (const path of result.changed) {
         const value = corrected.read(path);
         if (value === undefined) files.deleteFile(path);

@@ -9,10 +9,10 @@ import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { PROCESS_PLACEHOLDER_LIMIT } from '#cli/config/engine.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
-import { buildCommandLaunch } from '#cli/engine/run/tool-runs/check.ts';
 import { runChecks, buildCheckSession } from '#cli/engine/run/checks.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { GENERATED_HEADER_TEXT } from '#cli/config/generation/builders.ts';
+import { prepareCommandLaunch } from '#cli/engine/run/tool-runs/launch.ts';
 import { expandCommand, replacePlaceholders } from '#cli/engine/run/tool-runs/placeholders.ts';
 import { INHERITED_LIMIT_CASE, UNKNOWN_SETTING_CASES, WORKSPACE_SCOPE_CASES } from '#tests/config/engine/run.ts';
 
@@ -102,19 +102,16 @@ test('per-file commands keep the arguments after the file', async () => {
     const session = buildCheckSession(await openSession(sandbox.path), CHECK_GENERATION);
     const planned = planChecks(session, { stage: 'all', only: ['sandbox/arguments'] })[0]!;
     planned.check = { ...planned.check, env: { TOOL_RELEASE: 'v3.4.0' } };
-    const setup = buildCommandLaunch(planned, {
-        session,
+    const launch = await prepareCommandLaunch(session, planned, {
+        tool: planned.tool!,
         command: planned.check.command!,
-        root: session.root,
-        tool: { name: 'echo', installers: {}, kind: 'program' },
-        toolPath: process.execPath,
     });
-    expect(setup.commandLines[0]?.commandArguments.slice(-3)).toStrictEqual([
+    expect('status' in launch ? launch.note : launch.commandLines[0]?.commandArguments.slice(-3)).toStrictEqual([
         'inputs/café source.txt',
         'config',
         '--quiet',
     ]);
-    expect(setup.env['TOOL_RELEASE']).toBe('v3.4.0');
+    expect(launch).toMatchObject({ env: { TOOL_RELEASE: 'v3.4.0' } });
 });
 
 test('scalar placeholders select generated pointer files, scope, and boolean settings', async () => {

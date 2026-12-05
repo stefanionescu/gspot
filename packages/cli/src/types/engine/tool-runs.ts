@@ -1,11 +1,11 @@
 import type { z } from 'zod';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
+import type { SpawnResult, TemporaryFolder } from '#cli/types/system.ts';
 import type { GeneratedFile, ProcessFailure } from '#cli/types/tools.ts';
+import type { Check, CheckOutput, ConfigTargets } from '#cli/types/manifests.ts';
 import type { osvPackageSchema, reportedTypoSchema } from '#cli/schemas/engine.ts';
-import type { Tool, Check, CheckOutput, ConfigTargets } from '#cli/types/manifests.ts';
-import type { SpawnResult, SpawnOptions, TemporaryFolder } from '#cli/types/system.ts';
-import type { Finding, CheckResult, CheckSession, CommandLaunch, CheckRunOptions } from '#cli/types/engine/run.ts';
+import type { Finding, CommandLaunch, CheckRunOptions } from '#cli/types/engine/run.ts';
 
 export type CopyPlan = {
     root: string;
@@ -51,8 +51,13 @@ export type OsvPackage = z.infer<typeof osvPackageSchema> & { file: string; line
 export type ToolProcessResult = { result: SpawnResult; failure: ProcessFailure | undefined };
 
 export type CheckToolOptions = Pick<CommandLaunch, 'cwd'> &
-    Partial<Pick<CommandLaunch, 'env'>> &
-    Pick<SpawnOptions, 'stdin'> & { tool?: string; exitCodes?: readonly number[] };
+    Partial<Pick<CommandLaunch, 'env'>> & { exitCodes?: readonly number[] };
+
+export type CommandCheckOptions = Pick<CheckRunOptions, 'verbose' | 'command'> & {
+    root?: string | undefined;
+    cwd?: string | undefined;
+    files?: TrackedFile[];
+};
 
 export type CommandArgument = string | { file: true };
 
@@ -65,24 +70,12 @@ export type Substitutions = {
 
 export type CommandLine = { commandArguments: string[]; file?: string };
 
-export type CheckTool = { name: string; path: string; start: string[]; env: Record<string, string> };
-
 export type CommandSetup = {
     root: string;
     cwd: string;
     files: string[];
     env: Record<string, string>;
     substitutions: Substitutions;
-};
-
-export type FolderRun = {
-    session: CheckSession;
-    planned: PlannedCheck;
-    tool: Tool;
-    command: string[];
-    toolPath: string;
-    base: CheckResult;
-    options: Pick<CheckRunOptions, 'verbose' | 'command'>;
 };
 
 export type CommandRun = { root: string; cwd: string; findings: Finding[]; failed: boolean };

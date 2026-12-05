@@ -12,8 +12,8 @@ import { listMatchingPaths } from '#cli/system/files/folders.ts';
 import type { Substitutions } from '#cli/types/engine/tool-runs.ts';
 import { fillSettingGlobs } from '#cli/repository/files/selection.ts';
 import { escapeGlob, buildPathMatcher } from '#cli/system/patterns.ts';
+import { buildCommandSetup } from '#cli/engine/run/tool-runs/launch.ts';
 import type { CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
-import { buildCommandSubstitutions } from '#cli/engine/run/tool-runs/check.ts';
 import type { GeneratorRun, GeneratorOutput } from '#cli/types/configurations/shared.ts';
 import { GENERATOR_OUTPUT_RULES, GENERATOR_IGNORED_FOLDERS } from '#cli/config/configurations/shared.ts';
 import { expandCommand, replacePlaceholders, buildFileCommandLines } from '#cli/engine/run/tool-runs/placeholders.ts';
@@ -113,7 +113,8 @@ function listGeneratorOutputs(
 }
 
 function planGeneratorRun(session: CheckSession, planned: PlannedCheck): GeneratorRun | undefined {
-    const values = buildCommandSubstitutions(session, session.root, planned, join(session.root, planned.scope.path));
+    const folders = { root: session.root, cwd: join(session.root, planned.scope.path) };
+    const values = buildCommandSetup(session, planned, folders).substitutions;
     const declaration = planned.check.command ?? [];
     const command = expandCommand(session, planned, declaration, values);
     if (command.length === 0) return undefined;

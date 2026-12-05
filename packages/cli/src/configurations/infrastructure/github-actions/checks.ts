@@ -3,7 +3,6 @@ import type { Session } from '#cli/types/tools.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import { createCopy } from '#cli/engine/copies/files.ts';
 import type { PositionedYaml } from '#cli/types/parsers.ts';
-import { restoreCommandPaths } from '#cli/engine/results.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import { parseYamlPositions } from '#cli/parsers/formats/yaml.ts';
@@ -264,8 +263,7 @@ async function checkActionlint(session: CheckSession, planned: PlannedCheck): Pr
         chmodSync(target, PRIVATE_FILE);
         writeFileSync(target, source);
     }
-    const result = await runCommandCheck({ ...session, root: scratch.path }, planned);
-    return restoreCommandPaths(result, scratch.path, session.root);
+    return await runCommandCheck(session, planned, { root: scratch.path });
 }
 
 async function checkWorkflowShape(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {

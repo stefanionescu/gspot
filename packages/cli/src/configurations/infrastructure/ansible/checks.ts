@@ -1,19 +1,20 @@
 import { join } from 'node:path';
+import { CheckStop } from '#cli/system/errors.ts';
+import { RAN_STATUSES } from '#cli/config/engine.ts';
 import { isInInstalledFolder } from '#cli/system/paths.ts';
-import { parseOutput } from '#cli/engine/outputs/formats.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import { assertCommandCheck } from '#cli/engine/plan/checks.ts';
-import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
+import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { listSourcePaths } from '#cli/repository/files/selection.ts';
 import { findProjectFolder } from '#cli/repository/detection/scopes.ts';
-import { expandCommand } from '#cli/engine/run/tool-runs/placeholders.ts';
-import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
-import { buildCommandSubstitutions } from '#cli/engine/run/tool-runs/check.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { isInScope, listNestedScopes, isOutsideChildScopes } from '#cli/repository/scopes.ts';
 import { ANSIBLE_CONFIG_FILE, ANSIBLE_CONFIG_EXTENSION } from '#cli/config/configurations/infrastructure.ts';
 
+/**
+Lint one Ansible project in its folder. ansible-lint also reads the projects nested in that folder, so the findings
+keep the files of this project, and a finding that names no file.
+*/
 async function lintProject(
     session: CheckSession,
     planned: PlannedCheck,
@@ -29,19 +30,11 @@ async function lintProject(
             !path.endsWith(ANSIBLE_CONFIG_EXTENSION),
     );
     if (files.length === 0) return [];
-    assertCommandCheck(planned);
-    const cwd = join(session.root, folder);
-    const selected = { ...planned, files };
-    const substitutions = buildCommandSubstitutions(session, session.root, selected, cwd);
-    const commandArguments = expandCommand(session, selected, planned.check.command, substitutions).filter(
-        (argument) => typeof argument === 'string',
-    );
-    const result = await runCheckTool(session, planned, commandArguments, { cwd });
-    const selectedPaths = new Set(files.map(({ path }) => path));
-    const found = parseOutput(planned.check, result.stdout, result.stderr, { root: session.root, cwd }).filter(
-        (finding) => selectedPaths.has(finding.file),
-    );
-    return assertToolFindings(result, found, 'ansible-lint');
+    const result = await runCommandCheck(session, planned, { files, cwd: join(session.root, folder) });
+    if (!RAN_STATUSES.has(result.status))
+        throw new CheckStop(result.status === 'missing' ? 'missing' : 'error', result.note ?? '');
+    const paths = new Set(files.map(({ path }) => path));
+    return result.findings.filter(({ file }) => file === '' || paths.has(file));
 }
 
 async function checkAnsibleLint(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {

@@ -5,6 +5,7 @@ import { findToolName } from '#cli/manifests/tools.ts';
 import { parseSqlFile } from '#cli/parsers/code/sql.ts';
 import { createCopy } from '#cli/engine/copies/files.ts';
 import { blankText } from '#cli/system/text/positions.ts';
+import { mergeCheckResults } from '#cli/engine/results.ts';
 import type { BodyStatement } from '#cli/types/parsers.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
@@ -15,7 +16,6 @@ import { RAN_STATUSES, FILES_PLACEHOLDER } from '#cli/config/engine.ts';
 import { listDisabledRules } from '#cli/configurations/rule-options.ts';
 import { listPlacedQueries } from '#cli/parsers/code/placed-queries.ts';
 import { POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
-import { mergeCheckResults, restoreCommandPaths } from '#cli/engine/results.ts';
 import { assertCommandCheck, assertShippedCheck } from '#cli/engine/plan/checks.ts';
 import type { CheckCode, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
 import type { CopiedBodies, SqlfluffSource } from '#cli/types/configurations/language.ts';
@@ -132,11 +132,11 @@ async function checkSqlfluff(session: CheckSession, planned: PlannedCheck): Prom
     for (const { file, copy } of copies) writer.write(file.path, { bytes: Buffer.from(copy), mode: PRIVATE_FILE });
     const files = copies.map(({ file }) => file);
     const command = buildBodyCommand(session, planned);
-    const checked = await runCommandCheck({ ...session, root: folder.path }, { ...planned, files }, { command });
+    const checked = await runCommandCheck(session, planned, { root: folder.path, files, command });
     const copySources = new Map(copies.map(({ file, copy }) => [file.path, readSqlfluffSource(copy)]));
     const copiedBodies = new Map(copies.map(({ file, bodies }) => [file.path, bodies]));
     return mergeCheckResults(result, {
-        ...restoreCommandPaths(checked, folder.path, session.root),
+        ...checked,
         findings: checked.findings
             .filter((finding) => {
                 const source = copySources.get(finding.file) ?? readSqlfluffSource('');
