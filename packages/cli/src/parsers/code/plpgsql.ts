@@ -192,14 +192,14 @@ function listVariables(datums: ReadonlyArray<Record<string, unknown>>, body: Plp
     const loopVariables = new Set(
         walkStatements(body)
             .filter(({ kind }) => kind === 'fori')
-            .flatMap(({ targets, line }) => targets.map((target) => `${target} ${String(line)}`)),
+            .flatMap(({ targets, line }) => targets.map((target) => JSON.stringify([target, line]))),
     );
     return datums.flatMap((datum) => {
         const [entry] = Object.entries(datum);
         if (entry === undefined || !PLPGSQL_VARIABLE_KINDS.has(entry[0]) || !isTable(entry[1])) return [];
         const { refname: name, lineno: line, isconst, default_val: initial, cursor_explicit_expr: cursor } = entry[1];
         if (typeof name !== 'string' || typeof line !== 'number' || PLPGSQL_IMPLICIT_VARIABLES.has(name)) return [];
-        if (loopVariables.has(`${name} ${String(line)}`)) return [];
+        if (loopVariables.has(JSON.stringify([name, line]))) return [];
         return [
             {
                 name,

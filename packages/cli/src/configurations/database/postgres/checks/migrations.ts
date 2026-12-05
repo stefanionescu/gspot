@@ -161,8 +161,7 @@ export async function readCommittedMigrations(
     const revision = session.selection?.base ?? 'HEAD';
     const commit = revision === 'HEAD' ? await readHead(session.root, session.cancelSignal) : revision;
     if (commit === undefined) return new Map<string, string>();
-    const table = JSON.stringify(planned.check.files ?? planned.configuration?.files);
-    const key = `${commit}\0${table}\0${planned.scope.path}`;
+    const key = JSON.stringify([commit, planned.check.files ?? planned.configuration?.files, planned.scope.path]);
     return remember(session.cache, COMMITTED_MIGRATIONS, key, async () => {
         const isChecked = buildCheckedFileMatcher(session.scopes, planned);
         return readCommittedTexts(

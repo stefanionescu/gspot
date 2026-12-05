@@ -109,7 +109,7 @@ export async function parseSource(grammar: GrammarName, text: string, cache?: Pa
     const tree =
         cache === undefined || resources === undefined
             ? (parser.parse(source) as Tree)
-            : remember(cache.cache, PARSED_TREES, `${grammar}\0${text}`, () => {
+            : remember(cache.cache, PARSED_TREES, JSON.stringify([grammar, text]), () => {
                   const parsed = parser.parse(source) as Tree;
                   resources.push({
                       [Symbol.dispose]: () => {

@@ -23,7 +23,7 @@ function isTemporaryValue(assignment: Node): boolean {
 }
 
 function buildVariableKey(functionId: number | undefined, name: string): string {
-    return `${String(functionId ?? 'top')}:${name}`;
+    return JSON.stringify([functionId, name]);
 }
 
 function findVariableName(child: Node): string | undefined {

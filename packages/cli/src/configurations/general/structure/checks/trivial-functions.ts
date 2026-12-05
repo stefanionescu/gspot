@@ -156,7 +156,7 @@ function listTrivialFunctions(planned: PlannedCheck, source: ParsedSource): Triv
             rule: TRIVIAL_FUNCTION_RULES.trivialFunction,
             message: formatTrivialFunction(node, count, limit),
         };
-        return [{ finding, ...(named !== undefined && { key: `${source.language} ${named}` }) }];
+        return [{ finding, language: source.language, ...(named !== undefined && { name: named }) }];
     });
 }
 
@@ -173,13 +173,13 @@ imports. Only a file whose text holds one of the names gets parsed.
 async function countNameUses(
     session: Session,
     planned: PlannedCheck,
-    keys: ReadonlySet<string>,
+    functions: ReadonlyArray<Required<Pick<TrivialFunction, 'language' | 'name'>>>,
 ): Promise<Map<string, number>> {
-    const names = [...keys].map((key) => key.slice(key.indexOf(' ') + 1));
+    const keys = new Set(functions.map(({ language, name }) => JSON.stringify([language, name])));
     const files = listCheckFiles({ scope: planned.scope, files: session.repository.files }, planned.check.id).filter(
         (file) => {
             const text = readText(session.cache, file.path);
-            return names.some((name) => text.includes(name));
+            return functions.some(({ name }) => text.includes(name));
         },
     );
     const uses = new Map<string, number>();
@@ -189,7 +189,7 @@ async function countNameUses(
         );
         const nameNodes = source.rootNode.descendantsOfType(LANGUAGE_NAME_NODES[source.language]);
         for (const node of nameNodes) {
-            const key = `${source.language} ${node.text}`;
+            const key = JSON.stringify([source.language, node.text]);
             if (keys.has(key) && !definitions.has(node.id) && !isImportedName(node))
                 uses.set(key, (uses.get(key) ?? 0) + 1);
         }
@@ -224,10 +224,10 @@ async function checkTrivialFunctions(session: Session, planned: PlannedCheck): P
             rule: TRIVIAL_FUNCTION_RULES.trivialFile,
             message: TRIVIAL_FILE_MESSAGE,
         }));
-    const keys = new Set(trivialFunctions.flatMap(({ key }) => (key === undefined ? [] : [key])));
-    const uses = keys.size === 0 ? new Map<string, number>() : await countNameUses(session, planned, keys);
+    const named = trivialFunctions.flatMap(({ language, name }) => (name === undefined ? [] : [{ language, name }]));
+    const uses = named.length === 0 ? new Map<string, number>() : await countNameUses(session, planned, named);
     const functions = trivialFunctions
-        .filter(({ key }) => key === undefined || (uses.get(key) ?? 0) <= 1)
+        .filter(({ language, name }) => name === undefined || (uses.get(JSON.stringify([language, name])) ?? 0) <= 1)
         .map(({ finding }) => finding);
     return [...functions, ...files, ...(await listSingleCallExports(session, planned))];
 }

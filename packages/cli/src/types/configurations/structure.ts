@@ -17,7 +17,7 @@ export type TopLevelFunction = { name: string; isPrivate: boolean };
 // that its files declare for a narrower reach: inside a type, as a generic parameter, or as a private top-level type.
 export type SwiftDeclarations = { owners: Map<string, Set<string>>; hidden: Map<string, Set<string>> };
 
-export type TrivialFunction = { finding: CheckFinding; key?: string };
+export type TrivialFunction = { finding: CheckFinding; language: ParsedLanguage; name?: string };
 
 // `caller` names the function that calls the name, or the file when the call sits outside a function. A use that is
 // not a call has no caller.

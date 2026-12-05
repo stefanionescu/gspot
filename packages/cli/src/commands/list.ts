@@ -79,7 +79,7 @@ function listCheckStates(
         if (!scope.configurations.includes(configuration)) return [];
         return configuration.checks.flatMap((check) => {
             const path = isRepositoryRun(check) || isRootOnlyCheck(configuration, check) ? '' : scope.path;
-            const key = `${path}\0${check.id}`;
+            const key = JSON.stringify([path, check.id]);
             if (listed.has(key)) return [];
             listed.add(key);
             const state = buildCheckState(planned.get(path)?.findLast((each) => each.check.id === check.id));
