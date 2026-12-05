@@ -137,7 +137,7 @@ export const SETTINGS_EXAMPLES = [
         ],
     },
     { hooks: { enabled: true } },
-    { ci: { enabled: true, provider: 'github', operating_systems: ['linux'] } },
+    { ci: { enabled: true, provider: 'github' } },
     { rule_files: { enabled: true } },
     { tool_timeout_seconds: 300 },
     { import_rule: [{ name: 'core', paths: ['src/core/**'] }] },

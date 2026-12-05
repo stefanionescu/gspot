@@ -8,7 +8,7 @@ import { nonemptyStringSchema } from '#cli/schemas/manifests/fields.ts';
 import { PRINT_WIDTH_MAX, PRINT_WIDTH_MIN } from '#cli/config/settings/fields.ts';
 import { hooksSchema, generalTableSchemas } from '#cli/schemas/settings/general.ts';
 import { FROZEN_ALL, FROZEN_NONE, FROZEN_VERSION } from '#cli/config/settings/tables.ts';
-import { ciFields, namingSchema, pythonSchema, ruleFilesSchema } from '#cli/schemas/settings/tables.ts';
+import { ciSchema, namingSchema, pythonSchema, ruleFilesSchema } from '#cli/schemas/settings/tables.ts';
 import { toolsSchema, javascriptSchema, toolConfigurationSchemas } from '#cli/schemas/settings/tools.ts';
 
 import {
@@ -273,7 +273,7 @@ export const tableValuesSchema = z.strictObject({
 });
 
 export const tableSettingSchemas = Object.fromEntries(
-    Object.entries({ hooks: hooksSchema.shape, ci: ciFields, rule_files: ruleFilesSchema.shape }).flatMap(
+    Object.entries({ hooks: hooksSchema.shape, ci: ciSchema.shape, rule_files: ruleFilesSchema.shape }).flatMap(
         ([section, fields]) =>
             Object.entries<z.ZodType>(fields).map(
                 ([key, field]) =>

@@ -3,7 +3,6 @@ import { GspotError } from '#cli/system/errors.ts';
 import { getRequired } from '#cli/system/tables.ts';
 import { NODE_PROGRAM } from '#cli/config/system.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
-import { CI_PINS } from '#cli/config/settings/tables.ts';
 import { CI_NODE } from '#cli/config/tools/installers.ts';
 import { findEnclosingFolder } from '#cli/system/paths.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
@@ -28,6 +27,7 @@ import {
     buildFrozenInstallArguments,
 } from '#cli/repository/projects/package-manager.ts';
 import {
+    CI_PINS,
     CI_JOB_NAME,
     GITLAB_CACHE,
     GITLAB_RULES,
@@ -106,9 +106,8 @@ function buildJob(
     platform: Pipeline['operatingSystems'][number],
     jobCommand: JobCommand,
 ): Record<string, unknown> {
-    const machine = CI_PINS.githubRunners[platform];
     const tools = buildGspotTools(pipeline);
-    return buildGithubJob(platform === 'linux' ? pipeline.linuxRunner : machine.label, [
+    return buildGithubJob(CI_PINS.githubRunners[platform].label, [
         ...buildActionSteps(),
         {
             name: CI_STEP_NAMES.gspot,

@@ -7,7 +7,7 @@ import { SETTING_LANGUAGES } from '#cli/config/manifests.ts';
 import { CI_PROVIDERS } from '#cli/config/repository/setup.ts';
 import { commandSchema } from '#cli/schemas/manifests/checks.ts';
 import type { ImportRule, SettingsError, NamingCategory } from '#cli/types/settings.ts';
-import { nonemptyStringSchema, namingExceptionSchema, operatingSystemSchema } from '#cli/schemas/manifests/fields.ts';
+import { nonemptyStringSchema, namingExceptionSchema } from '#cli/schemas/manifests/fields.ts';
 
 import {
     allowReasonedValue,
@@ -16,15 +16,13 @@ import {
     namingCategorySchema,
 } from '#cli/schemas/settings/fields.ts';
 import {
-    CI_PINS,
     NAMING_TERM,
-    GITHUB_ONLY_CI_KEYS,
     DOCSTRING_CONVENTIONS,
     NAMING_TABLE_CATEGORIES,
     NAMING_LANGUAGE_CATEGORIES,
 } from '#cli/config/settings/tables.ts';
 
-export const ciFields = {
+export const ciSchema = z.strictObject({
     enabled: z.boolean().default(false).meta({
         leftOut: 'ci',
         description: 'Whether gspot writes a CI workflow; set it at the root only.',
@@ -37,49 +35,7 @@ export const ciFields = {
         leftOut: 'code',
         description: 'A command CI runs before `gspot install`, in place of the frozen install of each lockfile.',
     }),
-    operating_systems: operatingSystemSchema.array().min(1).default(['linux']).meta({
-        description: 'The operating systems of the CI jobs. GitHub only; refused with provider = "gitlab".',
-    }),
-    linux_runner: z.string().min(1).default(CI_PINS.githubRunners.linux.label).meta({
-        description:
-            'The GitHub runner label of the Linux job, such as a larger or self-hosted runner. GitHub only; refused with provider = "gitlab".',
-    }),
-};
-
-export const ciSchema = z
-    .strictObject({
-        ...ciFields,
-        operating_systems: ciFields.operating_systems
-            .unwrap()
-            .optional()
-            .meta({ ...ciFields.operating_systems.meta(), default: ciFields.operating_systems.parse(undefined) }),
-        linux_runner: ciFields.linux_runner
-            .unwrap()
-            .optional()
-            .meta({ ...ciFields.linux_runner.meta(), default: ciFields.linux_runner.parse(undefined) }),
-    })
-    .superRefine((ci, context) => {
-        for (const key of GITHUB_ONLY_CI_KEYS)
-            if (ci.provider === 'gitlab' && ci[key] !== undefined)
-                context.addIssue({
-                    code: 'custom',
-                    path: [key],
-                    message: `ci.${key} is GitHub only. Remove it when ci.provider is "gitlab".`,
-                });
-    })
-    .transform((ci) => ({
-        ...ci,
-        linux_runner: ci.linux_runner ?? ciFields.linux_runner.parse(undefined),
-    }))
-    .meta({
-        allOf: [
-            {
-                if: { type: 'object', properties: { provider: { const: 'gitlab' } }, required: ['provider'] },
-                // eslint-disable-next-line unicorn/no-thenable -- reason: JSON Schema defines this conditional keyword.
-                then: { type: 'object', properties: { operating_systems: false, linux_runner: false } },
-            },
-        ],
-    });
+});
 
 const importRuleSchema = z.strictObject({
     name: z.string().min(1).meta({

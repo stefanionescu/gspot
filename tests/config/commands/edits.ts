@@ -101,5 +101,5 @@ export const SCOPE_REMOVALS = [
 export const ROOT_EDITORCONFIG = 'root = true\n';
 export const STRING_SETTING_VALUES = [
     { key: 'naming.banned_words', words: ['2024'], value: ['2024'] },
-    { key: 'ci.linux_runner', words: ['true'], value: 'true' },
+    { key: 'dependencies.bun_scanner', words: ['true'], value: 'true' },
 ] as const;

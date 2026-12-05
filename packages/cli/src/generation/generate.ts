@@ -3,21 +3,18 @@ import { findText } from '#cli/system/files/reads.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { RuleFile } from '#cli/types/generation.ts';
-import { ciFields } from '#cli/schemas/settings/tables.ts';
 import { buildToolProjects } from '#cli/tools/projects.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { listHookNames } from '#cli/tools/installers/hooks.ts';
 import type { Session, Generation } from '#cli/types/tools.ts';
 import { buildConfigs } from '#cli/generation/configs/build.ts';
-import { getSettingValue } from '#cli/settings/values/inherit.ts';
+import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { buildHookFiles } from '#cli/generation/builders/hooks.ts';
 import { selectRuleFiles } from '#cli/generation/builders/rules.ts';
 import { listWrittenPaths } from '#cli/generation/configs/paths.ts';
 import { stripBlock } from '#cli/parsers/formats/managed-blocks.ts';
-import { buildAvailableSettings } from '#cli/settings/available.ts';
 import type { ConfigTargets } from '#cli/types/engine/tool-runs.ts';
-import { listSelectedConfigurations } from '#cli/settings/scopes.ts';
-import { CI_SYSTEMS_SETTING } from '#cli/config/generation/builders.ts';
+import { SWIFT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { buildPointerFieldEdits } from '#cli/generation/configs/pointers.ts';
 import { LFS_FILTER, FILTER_ATTRIBUTE } from '#cli/config/repository/files.ts';
 import { AGENTS_FILE, GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
@@ -41,10 +38,6 @@ import {
 function addWorkflow(session: Session, generated: Generation): void {
     const { settings, scopes } = session;
     if (settings.ci?.enabled !== true) return;
-    const available = buildAvailableSettings(listSelectedConfigurations(scopes), settings.level);
-    const operatingSystems = ciFields.operating_systems
-        .unwrap()
-        .parse(getSettingValue(available, settings, CI_SYSTEMS_SETTING, '')?.value);
     generated.files.push(
         (settings.ci.provider === 'github' ? buildGithubWorkflow : buildGitlabWorkflow)({
             version: cliPackage.version,
@@ -52,8 +45,7 @@ function addWorkflow(session: Session, generated: Generation): void {
             packageManager: session.packageManager,
             setupCommand: settings.ci.setup_command,
             projectInstall: settings.ci.setup_command === undefined ? listProjectInstallLines(session) : [],
-            operatingSystems,
-            linuxRunner: settings.ci.linux_runner,
+            operatingSystems: isConfigurationSelected(scopes, SWIFT_CONFIGURATION) ? ['linux', 'macos'] : ['linux'],
             testChecks: listTestChecks(session),
         }),
     );

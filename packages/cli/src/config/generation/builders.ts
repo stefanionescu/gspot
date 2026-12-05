@@ -1,7 +1,6 @@
 import { BASE_FLAG } from '#cli/config/engine.ts';
 import { NODE_PROGRAM } from '#cli/config/system.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { CI_PINS } from '#cli/config/settings/tables.ts';
 import type { CiProvider } from '#cli/types/repository.ts';
 import { GENERATED_HEADER_MARK } from '#cli/config/repository/files.ts';
 import { GITLAB_CI_FOLDER, LFS_GUARD_PREFIX, GITHUB_WORKFLOWS_FOLDER } from '#cli/config/repository/setup.ts';
@@ -37,6 +36,25 @@ export const CI_FILES = { github: GITHUB_WORKFLOW, gitlab: GITLAB_WORKFLOW } as 
     string
 >;
 export const CI_JOB_NAME = 'lint';
+export const CI_PINS = {
+    mise: { version: '2026.12.0' },
+    actions: {
+        checkout: {
+            name: 'actions/checkout',
+            sha: '3d3c42e5aac5ba805825da76410c181273ba90b1',
+            version: 'v7.0.1',
+        },
+        mise: {
+            name: 'jdx/mise-action',
+            sha: '2d8d4cafcbd33be2ea37d2b6f5ad595363d1f1ca',
+            version: 'v5.1.1',
+        },
+    },
+    githubRunners: {
+        linux: { label: 'ubuntu-24.04', arch: 'x64' },
+        macos: { label: 'macos-26', arch: 'arm64' },
+    },
+} as const;
 export const CI_STEP_NAMES = {
     checkout: 'Check out source',
     mise: 'Set up mise',
@@ -47,7 +65,6 @@ export const CI_STEP_NAMES = {
     test: 'Test',
     gspot: 'Install gspot',
 } as const;
-export const CI_SYSTEMS_SETTING = 'ci.operating_systems';
 export const CI_TESTS_JOB_NAME = 'tests';
 export const CI_TIMEOUT_MINUTES = 60;
 export const GITHUB_EVENT_BASES = {

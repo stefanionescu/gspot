@@ -1,26 +1,3 @@
-// ci
-export const CI_PINS = {
-    mise: { version: '2026.12.0' },
-    actions: {
-        checkout: {
-            name: 'actions/checkout',
-            sha: '3d3c42e5aac5ba805825da76410c181273ba90b1',
-            version: 'v7.0.1',
-        },
-        mise: {
-            name: 'jdx/mise-action',
-            sha: '2d8d4cafcbd33be2ea37d2b6f5ad595363d1f1ca',
-            version: 'v5.1.1',
-        },
-    },
-    githubRunners: {
-        linux: { label: 'ubuntu-24.04', arch: 'x64' },
-        macos: { label: 'macos-26', arch: 'arm64' },
-        windows: { label: 'windows-2025', arch: 'x64' },
-    },
-} as const;
-export const GITHUB_ONLY_CI_KEYS = ['operating_systems', 'linux_runner'] as const;
-
 // configuration tables
 export const DOCSTRING_CONVENTIONS = ['google', 'numpy', 'pep257'] as const;
 export const FROZEN_ALL = 'all';

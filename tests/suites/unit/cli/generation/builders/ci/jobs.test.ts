@@ -3,7 +3,6 @@ import { test, expect } from 'bun:test';
 import { GspotError } from '#cli/system/errors.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_CHECK } from '#cli/config/manifests.ts';
-import { CI_PINS } from '#cli/config/settings/tables.ts';
 import type { Pipeline } from '#cli/types/generation.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -11,7 +10,13 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import type { GithubWorkflow, GitlabPipeline } from '#tests/types/setup.ts';
 import { LINUX_PIPELINE, TESTS_PIPELINE } from '#tests/config/generation/builders.ts';
 import { buildGithubWorkflow, buildGitlabWorkflow } from '#cli/generation/builders/ci.ts';
-import { CI_STEP_NAMES, CI_BASE_ARGUMENTS, GITHUB_EXPRESSION_MESSAGE } from '#cli/config/generation/builders.ts';
+
+import {
+    CI_PINS,
+    CI_STEP_NAMES,
+    CI_BASE_ARGUMENTS,
+    GITHUB_EXPRESSION_MESSAGE,
+} from '#cli/config/generation/builders.ts';
 
 test.each<Partial<Pipeline>>([
     { setupCommand: ['echo', '${{ secrets.DEPLOY_KEY }}'] },
@@ -22,21 +27,20 @@ test.each<Partial<Pipeline>>([
     );
 });
 
-test('each operating system gets a lint job and a tests job, and only the Linux jobs use the configured runner', () => {
+test('each operating system gets a lint job and a tests job on the runner of that system', () => {
     const { jobs } = parse(
         buildGithubWorkflow({
             ...LINUX_PIPELINE,
             operatingSystems: ['linux', 'macos'],
-            linuxRunner: 'linux-large',
             testChecks: ['vitest/tests'],
         }).content,
     ) as GithubWorkflow;
-    const macosRunner = CI_PINS.githubRunners.macos.label;
+    const { linux, macos } = CI_PINS.githubRunners;
     expect(Object.entries(jobs).map(([key, job]) => [key, job.name, job['runs-on']])).toStrictEqual([
-        ['lint-linux', 'lint (linux)', 'linux-large'],
-        ['lint-macos', 'lint (macos)', macosRunner],
-        ['tests-linux', 'tests (linux)', 'linux-large'],
-        ['tests-macos', 'tests (macos)', macosRunner],
+        ['lint-linux', 'lint (linux)', linux.label],
+        ['lint-macos', 'lint (macos)', macos.label],
+        ['tests-linux', 'tests (linux)', linux.label],
+        ['tests-macos', 'tests (macos)', macos.label],
     ]);
 });
 
@@ -87,7 +91,7 @@ test('a selected testing configuration gets a tests job on GitHub and one job on
     expect(pipeline.gspot.script.at(-1)).toEndWith(`${GSPOT_CHECK} --only jest/tests`);
 });
 
-test('a scope with the swift configuration defaults the CI jobs to Linux and macOS, with swift/tests in the tests jobs', async () => {
+test('a scope with the swift configuration runs the CI jobs on Linux and macOS, with swift/tests in the tests jobs', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript'], {
             tables: '[ci]\nenabled = true\n',

@@ -180,6 +180,10 @@ On GitHub, a job named `lint` runs for pull requests, merge queues, and pushes t
 request to check another branch. When your repository uses jest, vitest, pytest, or Swift, the workflow also runs a
 `tests` job, so the lint result does not wait for your tests. On GitLab, one job runs the lint checks, then the tests.
 
+On GitHub, the jobs run on Linux. When your repository uses the `swift` configuration, each job runs on Linux and on
+macOS, as `lint-linux` and `lint-macos`, and the same for `tests`. To run on other systems or runners, run gspot in
+[your own pipeline](#run-gspot-in-your-pipeline).
+
 To run your tests only in a workflow of your own, run `gspot ignore vitest/tests --reason "<why>"`. gspot then stops
 running them, and the lint rules and coding agent rules of `vitest` stay.
 
@@ -203,24 +207,6 @@ files.
 Each job stops after {CLI_REFERENCE.ci.timeoutMinutes} minutes, and the limit covers the whole job, installs included.
 When your checks need longer, or when `tool_timeout_seconds` lets a tool run past that limit, run gspot in
 [your own pipeline](#run-gspot-in-your-pipeline).
-
-### Run on more systems
-
-On GitHub, the job runs on Linux, plus macOS when your repository uses the `swift` configuration. To add other systems:
-
-```shell
-gspot set ci.operating_systems linux macos windows
-```
-
-With more than one system, each system gets its own job: `lint-linux`, `lint-macos`, and `lint-windows`, and the same
-for `tests`. Choose only systems where your checks can run. To run the Linux job on a larger or self-hosted runner, name
-its label:
-
-```shell
-gspot set ci.linux_runner ubuntu-24.04-8core
-```
-
-Both settings work only on GitHub, so with `ci.provider = "gitlab"`, gspot rejects them.
 
 ### Merge request pipelines
 

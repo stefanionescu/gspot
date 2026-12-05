@@ -6,9 +6,9 @@ import type { PRINTED_RULE_TOOLS } from '#cli/config/generation/setup.ts';
 import type { FROZEN_INSTALLS } from '#cli/config/repository/projects.ts';
 import type { Tool, Config, Configuration } from '#cli/types/manifests.ts';
 import type { Session, Generation, GeneratedFile, ExecutableSearch } from '#cli/types/tools.ts';
-import type { GITHUB_EVENT_BASES, GITLAB_EVENT_BASES } from '#cli/config/generation/builders.ts';
 import type { Level, Scope, Settings, TomlTable, AvailableSettings } from '#cli/types/settings.ts';
 import type { ConfigOwner, IgnoreSection, SourcedConfig } from '#cli/types/configurations/shared.ts';
+import type { CI_PINS, GITHUB_EVENT_BASES, GITLAB_EVENT_BASES } from '#cli/config/generation/builders.ts';
 
 import type {
     initPlanSchema,
@@ -82,8 +82,7 @@ export type Pipeline = {
     packageManager?: PackageManagerPin | undefined;
     setupCommand?: NonNullable<Settings['ci']>['setup_command'];
     projectInstall: string[];
-    operatingSystems: NonNullable<NonNullable<Settings['ci']>['operating_systems']>;
-    linuxRunner: NonNullable<Settings['ci']>['linux_runner'];
+    operatingSystems: Array<keyof (typeof CI_PINS)['githubRunners']>;
     testChecks: string[];
 };
 
