@@ -19,7 +19,7 @@ function buildSeverityLimit(planned: PlannedConfig, name: string): { warning: nu
 }
 
 function buildSwiftlintOptions(planned: PlannedConfig, offSet: Set<string>) {
-    const format = selectFormat(planned.scope.settings, SWIFT_FILES);
+    const format = selectFormat(planned.scope.settings.tables.format, SWIFT_FILES);
     const options = {
         line_length: { warning: format.print_width, error: format.print_width, ignores_urls: true },
         file_length: { ...buildSeverityLimit(planned, 'max_file_lines'), ignore_comment_only_lines: true },

@@ -115,7 +115,7 @@ function buildBasedpyrightFile(planned: PlannedConfig): string {
 }
 
 function buildRuffFile(planned: PlannedConfig): string {
-    const format = selectFormat(planned.scope.settings, PYTHON_FILES);
+    const format = selectFormat(planned.scope.settings.tables.format, PYTHON_FILES);
     const root = buildRelativePath(posix.dirname(planned.targetPath), '.');
     const pythonScopePath = posix.join(root, planned.scope.path);
     const ruffRules = planned.scope.configurations.flatMap((configuration) => [

@@ -1,5 +1,55 @@
 // settings edits
 export const INITIAL_SETTINGS = 'configurations = ["bash", "naming", "format"]\n';
+export const LIST_LAYOUTS = [
+    {
+        name: 'format.indent_width',
+        source: `${INITIAL_SETTINGS}
+[format]
+print_width = 40
+indent_width = 2
+`,
+        expected: `${INITIAL_SETTINGS}test_files = [
+  "generated/first/**",
+  "generated/second/**",
+]
+
+[format]
+print_width = 40
+indent_width = 2
+
+[naming]
+banned_words = ["alpha", "beta"]
+`,
+    },
+    {
+        name: 'a format override for the TOML files',
+        source: `${INITIAL_SETTINGS}
+[format]
+print_width = 40
+indent_width = 2
+
+[[format.override]]
+paths = ["**/*.toml"]
+indent_width = 4
+`,
+        expected: `${INITIAL_SETTINGS}test_files = [
+    "generated/first/**",
+    "generated/second/**",
+]
+
+[format]
+print_width = 40
+indent_width = 2
+
+[[format.override]]
+paths = ["**/*.toml"]
+indent_width = 4
+
+[naming]
+banned_words = ["alpha", "beta"]
+`,
+    },
+] as const;
 export const SCOPE_SETTING_WRITES = [
     ['a dotted key', 'limits.max_file_lines = 100'],
     ['an inline table', 'limits = { max_file_lines = 100 }'],

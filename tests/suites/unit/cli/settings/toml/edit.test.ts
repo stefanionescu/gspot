@@ -8,8 +8,14 @@ import type { TomlTable } from '#cli/types/settings.ts';
 import { readSettingsFile } from '#cli/settings/toml/file.ts';
 import { buildSettingsFromTable } from '#cli/settings/parse.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
-import { SEMGREP_IGNORE, INITIAL_SETTINGS, SCOPE_SETTING_WRITES } from '#tests/config/settings/parse/text.ts';
 import { setKey, removeKey, addScopeTable, removeUnknownKeys, buildEditedSettings } from '#cli/settings/toml/edit.ts';
+
+import {
+    LIST_LAYOUTS,
+    SEMGREP_IGNORE,
+    INITIAL_SETTINGS,
+    SCOPE_SETTING_WRITES,
+} from '#tests/config/settings/parse/text.ts';
 
 test('an edit writes the new ignore as a table and keeps the authored comment', async () => {
     await using sandbox = await testdir();
@@ -97,15 +103,13 @@ test('reordering keys does not change the file', async () => {
     expect(result.text).toBe(source);
 });
 
-test('an edit writes a new list longer than format.print_width one item per line, as Taplo does', async () => {
-    await using sandbox = await testdir({
-        'gspot.toml': `${INITIAL_SETTINGS}\n[format]\nprint_width = 40\nindent_width = 2\n`,
-    });
-    const edit = readSettingsFile(sandbox.path);
-    setKey(edit.table, 'naming.banned_words', ['alpha', 'beta']);
-    setKey(edit.table, 'test_files', ['generated/first/**', 'generated/second/**']);
-    const result = buildEditedSettings(sandbox.path, edit);
-    expect(result.text).toBe(
-        `${INITIAL_SETTINGS}test_files = [\n  "generated/first/**",\n  "generated/second/**",\n]\n\n[format]\nprint_width = 40\nindent_width = 2\n\n[naming]\nbanned_words = ["alpha", "beta"]\n`,
-    );
-});
+test.each([...LIST_LAYOUTS])(
+    'an edit writes a new list longer than format.print_width one item per line, indented by $name, as Taplo does',
+    async ({ source, expected }) => {
+        await using sandbox = await testdir({ 'gspot.toml': source });
+        const edit = readSettingsFile(sandbox.path);
+        setKey(edit.table, 'naming.banned_words', ['alpha', 'beta']);
+        setKey(edit.table, 'test_files', ['generated/first/**', 'generated/second/**']);
+        expect(buildEditedSettings(sandbox.path, edit).text).toBe(expected);
+    },
+);

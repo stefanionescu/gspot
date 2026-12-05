@@ -116,7 +116,7 @@ export function getLayoutFormat(planned: PlannedCheck): LayoutFormat {
         print_width: width,
         indent_style: style,
         indent_width: size,
-    } = selectFormat(planned.scope.settings, SQL_FILES);
+    } = selectFormat(planned.scope.settings.tables.format, SQL_FILES);
     return { width, unit: style === 'tab' ? '\t' : ' '.repeat(size) };
 }
 

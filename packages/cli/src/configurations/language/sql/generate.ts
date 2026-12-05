@@ -4,7 +4,7 @@ import { SQL_FILES, SQLFLUFF_CAPITALISATION } from '#cli/config/configurations/s
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 
 function buildSqlfluffFile(planned: PlannedConfig): string {
-    const format = selectFormat(planned.scope.settings, SQL_FILES);
+    const format = selectFormat(planned.scope.settings.tables.format, SQL_FILES);
     const off = listDisabledRules(planned);
     const sections = {
         sqlfluff: {

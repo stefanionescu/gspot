@@ -28,7 +28,7 @@ function readSwiftVersion(cache: RunCache, scopePath: string, projectPath: strin
 function buildSwiftformatFile(planned: PlannedConfig): string {
     const { scope } = planned;
     const { cache } = planned.session;
-    const format = selectFormat(scope.settings, SWIFT_FILES);
+    const format = selectFormat(scope.settings.tables.format, SWIFT_FILES);
     const isAll = planned.level === 'all';
     const version = readSwiftVersion(cache, scope.path, getTable(scope.settings, 'swift').xcode_project ?? '');
     const disabled = listDisabledRules(planned);

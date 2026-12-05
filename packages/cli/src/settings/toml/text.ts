@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { stringify } from '@decimalturn/toml-patch';
+import { selectFormat } from '#cli/settings/tables.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { settingsSchema } from '#cli/schemas/settings/file.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
@@ -9,7 +10,7 @@ import { findValueAt, normalizeTables } from '#cli/system/tables.ts';
 import { SETTINGS_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
 import type { KeyPath, TomlBlock, TomlValue } from '#cli/types/parsers.ts';
 import type { Settings, TomlTable, TaploLayout } from '#cli/types/settings.ts';
-import { ROOT_KEYS, LAST_TABLES, FIRST_TABLES } from '#cli/config/settings/file.ts';
+import { ROOT_KEYS, TOML_FILES, LAST_TABLES, FIRST_TABLES } from '#cli/config/settings/file.ts';
 import { isTomlKind, getTomlRange, parseTomlSyntax, parseTomlDocument } from '#cli/parsers/formats/toml/syntax.ts';
 
 function sortTable(table: TomlTable): TomlTable {
@@ -27,7 +28,7 @@ function sortTable(table: TomlTable): TomlTable {
 
 function getTaploLayout(written: TomlTable): TaploLayout {
     const schema = settingsSchema.shape.format;
-    const format = schema.safeParse(written['format']).data ?? schema.parse({});
+    const format = selectFormat(schema.safeParse(written['format']).data ?? schema.parse({}), TOML_FILES);
     return {
         width: format.print_width,
         indent: format.indent_style === 'tab' ? '\t' : ' '.repeat(format.indent_width),

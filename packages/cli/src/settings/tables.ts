@@ -1,5 +1,6 @@
 import { findValueAt } from '#cli/system/tables.ts';
 import { isScopeCovered } from '#cli/repository/scopes.ts';
+import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { findTomlTable } from '#cli/parsers/formats/toml/edit.ts';
 import { rootSettingSchemas } from '#cli/schemas/settings/file.ts';
 import type { Check, Configuration } from '#cli/types/manifests.ts';
@@ -95,18 +96,24 @@ export function getTable<Name extends keyof TableValues>(
     return value;
 }
 
-export function selectFormat(scopeSettings: ScopeSettings, files: readonly string[]): TableValues['format'] {
-    const { format } = scopeSettings.tables;
-    const override = format.override.find(({ paths }) => paths.every((path) => files.includes(path)));
-    if (override === undefined) return format;
-    return {
-        ...format,
-        indent_style: override.indent_style ?? format.indent_style,
-        indent_width: override.indent_width ?? format.indent_width,
-        print_width: override.print_width ?? format.print_width,
-        trailing_commas: override.trailing_commas ?? format.trailing_commas,
-        quotes: override.quotes ?? format.quotes,
-    };
+/**
+Select the format of the files that one tool config covers, given as globs. An override applies when its paths match
+one of those globs read as a path, so an override for one folder leaves the config alone. A later override wins.
+*/
+export function selectFormat(format: TableValues['format'], files: readonly string[]): TableValues['format'] {
+    let selected = format;
+    for (const override of format.override) {
+        if (!files.some(buildPathMatcher(override.paths))) continue;
+        selected = {
+            ...selected,
+            indent_style: override.indent_style ?? selected.indent_style,
+            indent_width: override.indent_width ?? selected.indent_width,
+            print_width: override.print_width ?? selected.print_width,
+            trailing_commas: override.trailing_commas ?? selected.trailing_commas,
+            quotes: override.quotes ?? selected.quotes,
+        };
+    }
+    return selected;
 }
 
 export function getLimit(scopeSettings: ScopeSettings, key: string, language?: string): number {
