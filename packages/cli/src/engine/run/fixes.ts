@@ -16,12 +16,12 @@ import { formatToolExit, isReportedCrash } from '#cli/engine/run/tool-runs/failu
 import { prepareCommandLaunch, runPooledToolProcess } from '#cli/engine/run/tool-runs/launch.ts';
 
 import type {
+    Run,
     FixRun,
     FixReport,
     FixResult,
     FixRounds,
     BuiltInFix,
-    RunOptions,
     PlannedCheck,
     CheckSession,
     CommandLaunch,
@@ -124,11 +124,11 @@ async function runBuiltInFix(session: CheckSession, planned: PlannedCheck, fix: 
 async function runBuiltInFixes(
     session: CheckSession,
     planned: PlannedCheck[],
-    selectCheckCode: RunOptions['selectCheckCode'],
+    codes: Run['codes'],
 ): Promise<FixResult[]> {
     const results: FixResult[] = [];
     for (const check of planned) {
-        const fix = selectCheckCode(check.check)?.fix;
+        const fix = codes.get(check.check.id)?.fix;
         if (fix !== undefined) results.push(await runBuiltInFix(session, check, fix));
     }
     return results;
@@ -228,9 +228,9 @@ config files that those fixes rewrite.
 export async function runFixers(
     session: CheckSession,
     planned: PlannedCheck[],
-    selectCheckCode: RunOptions['selectCheckCode'],
+    codes: Run['codes'],
 ): Promise<FixReport> {
-    const written = await runBuiltInFixes(session, planned, selectCheckCode);
+    const written = await runBuiltInFixes(session, planned, codes);
     const fixable = planned.filter((check): check is FixerPlannedCheck => check.check.fix !== undefined);
     const conflicted = listConflictedPaths(session.root, [
         ...new Set(fixable.flatMap((check) => listPlannedPaths(check))),

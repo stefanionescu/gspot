@@ -2,7 +2,6 @@ import { GspotError } from '#cli/system/errors.ts';
 import type { Check } from '#cli/types/manifests.ts';
 import { findToolName } from '#cli/manifests/tools.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
-import { readShippedChecks } from '#cli/manifests/checks.ts';
 import type { Finding, CheckCode } from '#cli/types/engine.ts';
 import { OUTPUT_FORMATS } from '#cli/engine/outputs/formats.ts';
 import { canReadRuleExplanations } from '#cli/tools/rules/explanations.ts';
@@ -45,16 +44,14 @@ export function buildUnknownRuleError(rule: string, checkId: string): GspotError
 }
 
 export function formatExplainCommand(
-    finding: Pick<Finding, 'check' | 'rule'>,
-    selectCheckCode: (check: Check) => CheckCode | undefined,
+    finding: Pick<Finding, 'rule'>,
+    check: Check,
+    code: CheckCode | undefined,
 ): string {
-    const argumentsList = [finding.check];
-    const found = readShippedChecks().get(finding.check);
-    const code = found === undefined ? undefined : selectCheckCode(found.check);
+    const argumentsList = [check.id];
     if (
-        found !== undefined &&
         finding.rule !== undefined &&
-        hasRuleExplanations(found.check, code, finding.rule) &&
+        hasRuleExplanations(check, code, finding.rule) &&
         (code?.explanations === undefined || Object.hasOwn(code.explanations, finding.rule))
     )
         argumentsList.push(finding.rule);

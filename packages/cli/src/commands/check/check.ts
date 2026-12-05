@@ -3,7 +3,6 @@ import { parseSettings } from '#cli/settings/parse.ts';
 import type { ToolFolders } from '#cli/types/tools.ts';
 import { readGitText } from '#cli/repository/git/run.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
-import { rewriteProgress } from '#cli/system/terminal.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { resolve, relative, isAbsolute } from 'node:path';
 import { runPushCheck } from '#cli/commands/check/push.ts';
@@ -134,15 +133,11 @@ async function runCheckCommand({
     root,
     ...options
 }: CheckOptions & ToolFolders): Promise<CommandResult<CheckCommandJson>> {
-    try {
-        const result = await runCancelableCommand(
-            (cancelSignal) => runCheckSelection(root, options, cancelSignal),
-            CHECK_STOPPED_MESSAGE,
-        );
-        return { ...result, annotations: formatAnnotations(result.json) };
-    } finally {
-        rewriteProgress('');
-    }
+    const result = await runCancelableCommand(
+        (cancelSignal) => runCheckSelection(root, options, cancelSignal),
+        CHECK_STOPPED_MESSAGE,
+    );
+    return { ...result, annotations: formatAnnotations(result.json) };
 }
 
 export const CHECK_COMMAND: CommandDefinition<[string[]], CheckFlags, CheckOptions> = {

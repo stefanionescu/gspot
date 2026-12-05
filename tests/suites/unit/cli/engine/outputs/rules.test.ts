@@ -1,4 +1,5 @@
 import { test, expect } from 'bun:test';
+import { getShippedCheck } from '#tests/setup/cli/manifests.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { formatExplainCommand } from '#cli/engine/outputs/rules.ts';
 
@@ -10,7 +11,8 @@ test.each([
     ['javascript/eslint', 'import-lite/no-default-export', 'gspot explain javascript/eslint'],
 ] as const)(
     'the explain command of %s for %s names the rule only when the check has it listed',
-    (check, rule, command) => {
-        expect(formatExplainCommand({ check, rule }, selectCheckCode)).toBe(command);
+    (checkId, rule, command) => {
+        const check = getShippedCheck(checkId);
+        expect(formatExplainCommand({ rule }, check, selectCheckCode(check))).toBe(command);
     },
 );

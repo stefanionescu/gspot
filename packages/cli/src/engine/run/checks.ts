@@ -7,8 +7,8 @@ import { openSession } from '#cli/engine/session.ts';
 import { buildRunReport } from '#cli/engine/run/report.ts';
 import { CheckStop, GspotError } from '#cli/system/errors.ts';
 import { holdCopyFolder } from '#cli/engine/copies/folders.ts';
-import { formatUnexpectedError } from '#cli/system/terminal.ts';
 import { finishResult, buildBaseResult } from '#cli/engine/results.ts';
+import { rewriteProgress, formatUnexpectedError } from '#cli/system/terminal.ts';
 import { runCommandCheck, lookUpCommandTools } from '#cli/engine/run/tool-runs/check.ts';
 import { CANCELED_CHECK_NOTE, PROGRESS_INTERVAL_MILLISECONDS } from '#cli/config/engine.ts';
 import { planChecks, buildCheckState, assertShippedCheck } from '#cli/engine/plan/checks.ts';
@@ -68,7 +68,7 @@ async function runPlannedCheck(run: Run, planned: PlannedCheck): Promise<CheckRe
     try {
         const unrunnable = await findUnrunnableResult(session, planned, base);
         if (unrunnable !== undefined) return unrunnable;
-        return await runCheckCode(session, planned, run.codes.get(planned), { verbose: run.options.verbose });
+        return await runCheckCode(session, planned, run.codes.get(planned.check.id), { verbose: run.options.verbose });
     } catch (error) {
         return {
             ...base,
@@ -86,7 +86,7 @@ async function runActiveChecks(run: Run, checks: PlannedCheck[]): Promise<CheckR
     const toolsStarted = setImmediate();
     const settled = await Promise.allSettled(
         checks.map(async (planned) => {
-            if (run.codes.get(planned)?.check !== undefined) await toolsStarted;
+            if (run.codes.get(planned.check.id)?.check !== undefined) await toolsStarted;
             const result = finishResult(run, planned, await runPlannedCheck(run, planned));
             run.progress.unfinished.delete(planned);
             run.options.onProgress?.({
@@ -124,13 +124,15 @@ async function runEveryActiveCheck(run: Run, checks: PlannedCheck[]): Promise<Ch
         return await runActiveChecks(run, checks);
     } finally {
         clearInterval(ticker);
+        rewriteProgress('');
     }
 }
 
-async function planAfterFixes(session: CheckSession, options: RunOptions): Promise<PlanAfterFixes> {
+async function planAfterFixes(session: CheckSession, options: Run['options']): Promise<PlanAfterFixes> {
     const planned = planChecks(session, options);
-    if (!options.fix) return { session, planned, fixes: undefined };
-    const fixes = await runFixers(session, planned, options.selectCheckCode);
+    const codes = new Map(planned.map(({ check }) => [check.id, options.selectCheckCode(check)]));
+    if (!options.fix) return { session, planned, codes, fixes: undefined };
+    const fixes = await runFixers(session, planned, codes);
     const fixed = buildCheckSession(
         await openSession(session.root, {
             toolsRoot: session.toolsRoot,
@@ -141,11 +143,10 @@ async function planAfterFixes(session: CheckSession, options: RunOptions): Promi
         session.generation,
         session.selection,
     );
-    return { session: fixed, planned: planChecks(fixed, options), fixes };
+    return { session: fixed, planned: planChecks(fixed, options), codes, fixes };
 }
 
-export async function runChecks(session: Session, options: RunOptions): Promise<RunResult> {
-    using _copies = holdCopyFolder(session.root);
+async function runCheckPlan(session: Session, options: Run['options']): Promise<RunResult> {
     const started = options.started ?? new Date();
     const { selection } = options;
     const comparison =
@@ -155,10 +156,10 @@ export async function runChecks(session: Session, options: RunOptions): Promise<
     const {
         session: checked,
         planned,
+        codes,
         fixes,
     } = await planAfterFixes(buildCheckSession(session, options.generation, selection), options);
     const active = planned.filter((check) => buildCheckState(check, selection).status === 'on');
-    const codes = new Map(active.map((check) => [check, options.selectCheckCode(check.check)]));
     const run: Run = {
         session: checked,
         options,
@@ -176,8 +177,24 @@ export async function runChecks(session: Session, options: RunOptions): Promise<
         active,
         results,
         fixes,
+        codes,
     });
     return fixes === undefined ? { report } : { report, fixes };
+}
+
+/**
+Run the checks of a session, after their fixes when the options ask for them. The run fills each option that the caller
+leaves out as `gspot check` does at the root of the working tree.
+*/
+export async function runChecks(session: Session, options: RunOptions): Promise<RunResult> {
+    using _copies = holdCopyFolder(session.root);
+    return await runCheckPlan(session, {
+        ...options,
+        stage: options.stage ?? 'all',
+        fix: options.fix ?? false,
+        cwd: options.cwd ?? session.toolsRoot,
+        pathArguments: options.pathArguments ?? [],
+    });
 }
 
 export function buildCheckSession(
@@ -194,7 +211,6 @@ export async function runBuiltInCheck(
     planned: PlannedCheck,
     options: CheckRunOptions,
 ): Promise<CheckResult> {
-    await setImmediate();
     const started = performance.now();
     const result = await builtInCheck(session, planned, options);
     const findings = (Array.isArray(result) ? result : result.findings).map((finding) => ({

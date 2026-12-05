@@ -1,13 +1,14 @@
 import { getRequired } from '#cli/system/maps.ts';
 import type { Session } from '#cli/types/tools.ts';
+import type { Check } from '#cli/types/manifests.ts';
 import { buildBaseResult } from '#cli/engine/results.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { buildCheckState } from '#cli/engine/plan/checks.ts';
 import { EXIT_ERROR, EXIT_FINDINGS } from '#cli/config/system.ts';
 import { formatExplainCommand } from '#cli/engine/outputs/rules.ts';
 import { listUnparsedDependencyFiles } from '#cli/repository/projects/dependencies.ts';
-import type { FixReport, RunReport, RunOptions, CheckResult, FinishedRun } from '#cli/types/engine.ts';
 import { REPORT_STAGES, FAILED_STATUSES, NO_FILES_MESSAGE, INCOMPLETE_STATUSES } from '#cli/config/engine.ts';
+import type { CheckCode, FixReport, RunReport, CheckResult, FinishedRun, StageFilter } from '#cli/types/engine.ts';
 
 function listFailedChecks(results: CheckResult[], fixes: FixReport | undefined): string[] {
     const checks = results.filter((result) => FAILED_STATUSES.has(result.status)).map((result) => result.check);
@@ -26,17 +27,18 @@ function isIncomplete(session: Session, results: CheckResult[], fixes: FixReport
 
 function addFindingExplanations(
     result: CheckResult,
-    { help, selectCheckCode }: { help: string; selectCheckCode: RunOptions['selectCheckCode'] },
+    { check, code }: { check: Check; code: CheckCode | undefined },
 ): CheckResult {
+    const { help } = check;
     const findings = result.findings.map(({ help: own, ...finding }) => ({
         ...finding,
-        explain: formatExplainCommand(finding, selectCheckCode),
+        explain: formatExplainCommand(finding, check, code),
         ...(own !== undefined && own !== help && { help: own }),
     }));
     return { ...result, ...(findings.length > 0 && { help }), findings };
 }
 
-export function buildEmptyRunReport(stage: RunOptions['stage'], started: Date, notes: string[]): RunReport {
+export function buildEmptyRunReport(stage: StageFilter, started: Date, notes: string[]): RunReport {
     const stages = REPORT_STAGES[stage];
     const duration = Date.now() - started.getTime();
     return {
@@ -58,7 +60,7 @@ export function buildEmptyRunReport(stage: RunOptions['stage'], started: Date, n
 }
 
 export function buildRunReport(run: FinishedRun): RunReport {
-    const { session, options, comparison, started, planned, results: ran, fixes } = run;
+    const { session, options, comparison, started, planned, results: ran, fixes, codes } = run;
     const results = new Map(run.active.map((check, index) => [check, ran[index]]));
     const checks = planned.map((check) => {
         const state = buildCheckState(check, options.selection);
@@ -66,7 +68,7 @@ export function buildRunReport(run: FinishedRun): RunReport {
             state.status === 'on'
                 ? getRequired(results, check, 'check result')
                 : { ...buildBaseResult(check), ...state, note: check.skip?.note ?? NO_FILES_MESSAGE };
-        return addFindingExplanations(result, { help: check.check.help, selectCheckCode: options.selectCheckCode });
+        return addFindingExplanations(result, { check: check.check, code: codes.get(check.check.id) });
     });
     const ranChecks = new Set(checks.filter(({ status }) => status !== 'skipped').map(({ check }) => check));
     // Only a skipped row carries a cause: the plan gives it, or the check code that stopped as skipped.

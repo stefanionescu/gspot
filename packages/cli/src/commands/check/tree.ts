@@ -38,7 +38,7 @@ function selectArgumentPaths(session: Session, options: CheckOptions, changed: s
     return [...selected];
 }
 
-function buildRunOptions(
+function readRunOptions(
     session: Session,
     options: CheckOptions,
     run: { selection: RunSelection; started: Date | undefined },
@@ -50,7 +50,7 @@ function buildRunOptions(
         generation: CHECK_GENERATION,
         cwd: options.cwd,
         pathArguments: options.paths,
-        stage: options.stage ?? 'all',
+        stage: options.stage,
         fix: options.fix,
         verbose: options.verbose,
         onProgress: printProgress,
@@ -156,7 +156,7 @@ export async function runTreeCheck(
                 ? await readSelection(session, options, cancelSignal)
                 : { selection: revision.selection, note: revision.dependencyNote };
         await warnMissingHooks(session, revision);
-        const result = await runChecks(session, buildRunOptions(session, options, { selection, started }));
+        const result = await runChecks(session, readRunOptions(session, options, { selection, started }));
         if (result.fixes !== undefined) printFailedFixers(result.fixes, { verbose: options.verbose });
         if (note !== undefined) result.report.notes.push(note);
         addMissingToolsNote(result.report, revision);

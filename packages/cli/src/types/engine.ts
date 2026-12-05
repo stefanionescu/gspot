@@ -132,13 +132,14 @@ export type CheckFinding = Omit<Finding, 'check' | 'fixable'> & { fixable?: bool
 
 export type FinishedRun = {
     session: Session;
-    options: RunOptions;
+    options: Run['options'];
     comparison: RunReport['comparison'];
     started: Date;
     planned: PlannedCheck[];
     active: PlannedCheck[];
     results: CheckResult[];
     fixes: FixReport | undefined;
+    codes: Run['codes'];
 };
 
 export type FixRounds = { results: FixResult[]; before: PathBytes; after: PathBytes };
@@ -158,25 +159,34 @@ export type CheckProgress = {
     | { kind: 'running'; running: Array<Pick<CheckResult, 'check' | 'scope'>>; elapsed: number }
 );
 
-export type PlanAfterFixes = { session: CheckSession; planned: PlannedCheck[]; fixes: FixReport | undefined };
+export type PlanAfterFixes = {
+    session: CheckSession;
+    planned: PlannedCheck[];
+    codes: Run['codes'];
+    fixes: FixReport | undefined;
+};
 
+/**
+One run of the planned checks. Its codes are keyed by check ID, because the plan after the fixes holds new planned
+checks, and it reads the codes that the fixes read.
+*/
 export type Run = {
     session: CheckSession;
-    options: RunOptions;
+    options: RunOptions & { stage: StageFilter; fix: boolean; cwd: string; pathArguments: string[] };
     comparison: RunReport['comparison'];
-    codes: Map<PlannedCheck, CheckCode | undefined>;
+    codes: ReadonlyMap<string, CheckCode | undefined>;
     progress: { finished: number; total: number; unfinished: Set<PlannedCheck> };
 };
 
-export type RunOptions = PlanOptions & {
+export type RunOptions = Omit<PlanOptions, 'stage'> & {
     generation: CheckGeneration;
     selectCheckCode: (check: Check) => CheckCode | undefined;
     started?: Date | undefined;
-    stage: StageFilter;
+    stage?: StageFilter | undefined;
     onProgress?: ((progress: CheckProgress) => void) | undefined;
-    cwd: string;
-    pathArguments: string[];
-    fix: boolean;
+    cwd?: string | undefined;
+    pathArguments?: string[] | undefined;
+    fix?: boolean | undefined;
     verbose?: boolean | undefined;
 };
 

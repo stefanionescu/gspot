@@ -10,8 +10,8 @@ import { buildDashSafePath } from '#cli/engine/run/tool-runs/batches.ts';
 import { listConflictedPaths } from '#cli/repository/files/conflicts.ts';
 import { listCheckedFiles, isAcceptedFinding } from '#cli/engine/plan/files.ts';
 import { listRootPrefixes, stripRootPrefixes } from '#cli/engine/outputs/paths.ts';
+import type { Run, CheckResult, CheckSession, PlannedCheck, RunSelection } from '#cli/types/engine.ts';
 import { isInFolder, buildArgumentPath, buildRelativePath, convertToPosixPath } from '#cli/system/paths.ts';
-import type { Run, RunOptions, CheckResult, CheckSession, PlannedCheck, RunSelection } from '#cli/types/engine.ts';
 
 import {
     FIX_FLAG,
@@ -114,7 +114,7 @@ function normalizeResultPaths(session: Session, result: CheckResult): CheckResul
 function formatReproduceCommand(
     checkId: string,
     scopeArgument: string | undefined,
-    options: Pick<RunOptions, 'pathArguments' | 'selection'>,
+    options: Pick<Run['options'], 'pathArguments' | 'selection'>,
 ): string {
     const { pathArguments: paths, selection = { content: 'working-tree' } } = options;
     const isScopeTarget = scopeArgument !== undefined && selection.messageFile === undefined && paths.length === 0;

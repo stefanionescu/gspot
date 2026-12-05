@@ -6,9 +6,7 @@ import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_SCAN } from '#cli/config/manifests.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
 import { findText } from '#cli/system/files/reads.ts';
-import type { RunResult } from '#cli/types/engine.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { rewriteProgress } from '#cli/system/terminal.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { printProgress } from '#cli/engine/run/progress.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
@@ -39,23 +37,6 @@ function listCodeRunners(session: Session): string[] {
     return [...new Set(running.map(({ id }) => id))].toSorted(compareText);
 }
 
-async function runEveryCheck(session: Session, skip: string[]): Promise<RunResult> {
-    try {
-        return await runChecks(session, {
-            selectCheckCode,
-            generation: CHECK_GENERATION,
-            skip,
-            stage: 'all',
-            fix: false,
-            cwd: session.root,
-            pathArguments: [],
-            onProgress: printProgress,
-        });
-    } finally {
-        rewriteProgress('');
-    }
-}
-
 async function runScanCommand(root: string, cancelSignal: AbortSignal): Promise<CommandResult<ScanReport>> {
     if (findText(root, SETTINGS_FILE) !== undefined) throw new GspotError('arguments', SCAN_SETTINGS_MESSAGE);
     using copy = await copyRevision(root, { kind: 'index' }, cancelSignal);
@@ -76,7 +57,12 @@ async function runScanCommand(root: string, cancelSignal: AbortSignal): Promise<
         rerun: GSPOT_SCAN,
     });
     const leftOut = listCodeRunners(session);
-    const { report } = await runEveryCheck(session, leftOut);
+    const { report } = await runChecks(session, {
+        selectCheckCode,
+        generation: CHECK_GENERATION,
+        skip: leftOut,
+        onProgress: printProgress,
+    });
     const toolBytes = measureFolder(join(copy.path, GSPOT_FOLDER));
     const ruleRows = await compareInstalledRules(copy.path, userRules);
     const scan = buildScanReport({ planning, session, report, toolBytes, ruleRows, leftOut });

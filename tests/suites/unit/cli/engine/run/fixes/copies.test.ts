@@ -8,7 +8,6 @@ import { planFixer } from '#tests/setup/cli/checks.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { buildFixerSettings } from '#tests/setup/cli/run.ts';
 import { buildCheckSession } from '#cli/engine/run/checks.ts';
-import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { readCallRecords, buildProgramCommand } from '#tests/setup/system/programs.ts';
 
@@ -36,7 +35,7 @@ test('a fix in a copy writes only the selected file back and removes the copy', 
         ),
     );
     planned.check = { ...planned.check, run_in_copy: true, exit_codes: [3] };
-    const result = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], selectCheckCode);
+    const result = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], new Map());
     expect(result.results).toMatchObject([{ status: 'changed', changed: ['source.txt'] }]);
     expect(await readFile(join(sandbox.path, 'source.txt'), 'utf8')).toBe('corrected');
     const [call] = await readCallRecords(trace);
@@ -48,7 +47,7 @@ test('a fixer in a copy that deletes a file deletes it from the working tree', a
     const session = await openSession(sandbox.path);
     const planned = planFixer(session, buildProgramCommand('fakes/tool', '--delete', 'source.txt'));
     planned.check = { ...planned.check, run_in_copy: true };
-    const fixed = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], selectCheckCode);
+    const fixed = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], new Map());
     expect(fixed.changed).toStrictEqual(['source.txt']);
     expect(existsSync(join(sandbox.path, 'source.txt'))).toBe(false);
 });

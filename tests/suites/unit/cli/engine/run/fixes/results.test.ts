@@ -11,7 +11,6 @@ import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { FIXER_RESULTS } from '#tests/config/engine/run.ts';
 import { FIX_CANCELED_MESSAGE } from '#cli/config/engine.ts';
 import { unlink, readFile, writeFile } from 'node:fs/promises';
-import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { runChecks, buildCheckSession } from '#cli/engine/run/checks.ts';
@@ -40,7 +39,7 @@ test('the fixer tool owns crash detection when exit is 0', async () => {
         ]),
     );
     planned.tool = { ...planned.tool!, name: 'different-checker', crash_pattern: '^Checker-only:' };
-    const failedRun = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], selectCheckCode);
+    const failedRun = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], new Map());
     const failed = failedRun.results[0];
     expect(failed).toMatchObject({
         status: 'failed',
@@ -57,7 +56,7 @@ test.each([...FIXER_RESULTS])(
         const session = await openSession(sandbox.path);
         const planned = planFixer(session, buildProgramCommand('fakes/tool', ...toolArguments));
         if (exitCodes !== undefined) planned.check = { ...planned.check, exit_codes: [...exitCodes] };
-        const resultRun = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], selectCheckCode);
+        const resultRun = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], new Map());
         const result = resultRun.results[0];
         // The fixer runs the test program by its path, so its note names that path.
         expect({ status: result!.status, note: 'note' in result! ? result.note : undefined }).toStrictEqual({
@@ -81,7 +80,7 @@ test('a fixer canceled while it runs keeps its changed paths and cancels the lat
     );
     // Fixers of one check run together, so the later fixer takes another check ID.
     const second = { ...first, check: { ...first.check, id: 'sandbox/later' } };
-    const running = runFixers(buildCheckSession(session, CHECK_GENERATION), [first, second], selectCheckCode);
+    const running = runFixers(buildCheckSession(session, CHECK_GENERATION), [first, second], new Map());
     expect(await waitForFile(marker)).toBe(true);
     controller.abort(143);
     const { results } = await running;
@@ -100,7 +99,7 @@ test('a fixer that swaps one invalid UTF-8 byte for another reports the file as 
     const session = await openSession(sandbox.path);
     const planned = planFixer(session, buildProgramCommand('fakes/tool', '--write-hex', 'source.txt=fe'));
     await writeFile(join(sandbox.path, 'source.txt'), Buffer.from([0xff]));
-    const resultRun = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], selectCheckCode);
+    const resultRun = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], new Map());
     const result = resultRun.results[0];
     expect(result).toMatchObject({ status: 'changed', changed: ['source.txt'] });
     expect(await readFile(join(sandbox.path, 'source.txt'))).toStrictEqual(Buffer.from([0xfe]));
@@ -111,7 +110,7 @@ test('a fixer that deletes an empty file reports it as changed', async () => {
 
     const session = await openSession(sandbox.path);
     const planned = planFixer(session, buildProgramCommand('fakes/tool', '--delete', 'source.txt'));
-    const resultRun = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], selectCheckCode);
+    const resultRun = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], new Map());
     const result = resultRun.results[0];
     expect(result).toMatchObject({ status: 'changed', changed: ['source.txt'] });
     expect(existsSync(join(sandbox.path, 'source.txt'))).toBe(false);
@@ -125,13 +124,13 @@ test('a skipped fixer reports skipped, and a fixer whose program is missing fail
     const skippedRun = await runFixers(
         buildCheckSession(session, CHECK_GENERATION),
         [{ ...planned, skip: { cause: 'level', note: 'Not selected.' } }],
-        selectCheckCode,
+        new Map(),
     );
     const skipped = skippedRun.results[0]!;
     const failedRun = await runFixers(
         buildCheckSession(session, CHECK_GENERATION),
         [{ ...planned, check: { ...planned.check, fix: [join(sandbox.path, 'absent-tool')] } }],
-        selectCheckCode,
+        new Map(),
     );
     const failed = failedRun.results[0]!;
     expect(skipped.status).toBe('skipped');
@@ -156,7 +155,7 @@ test('a skipped fixer stays skipped when a later fixer writes its file', async (
             },
             writer,
         ],
-        selectCheckCode,
+        new Map(),
     );
     expect(fixed.results).toStrictEqual([
         { check: 'sandbox/skipped', status: 'skipped', changed: [] },
@@ -173,7 +172,7 @@ test('a fixer runs its own program when the check program is missing', async () 
     const resultRun = await runFixers(
         buildCheckSession(session, CHECK_GENERATION),
         [{ ...planned, tool: { name: join(sandbox.path, 'absent-check-tool'), installers: {}, kind: 'program' } }],
-        selectCheckCode,
+        new Map(),
     );
     const result = resultRun.results[0]!;
     expect(result.status).toBe('changed');
@@ -199,7 +198,7 @@ test('a fixer of a deleted trigger path restores it', async () => {
     const fixed = await runFixers(
         buildCheckSession(session, CHECK_GENERATION),
         [{ ...planned, skip: undefined, files: [], triggerPaths: ['source.txt'] }],
-        selectCheckCode,
+        new Map(),
     );
     expect(fixed.changed).toStrictEqual(['source.txt']);
     expect(await readFile(join(sandbox.path, 'source.txt'), 'utf8')).toBe('restored');
@@ -243,7 +242,7 @@ test('a file with merge-conflict markers stays out of every fixer and is listed 
     });
     const session = await openSession(sandbox.path);
     const planned = planFixer(session, buildProgramCommand('fakes/tool', '--write', 'conflict.txt=lost\n'));
-    const fixed = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], selectCheckCode);
+    const fixed = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], new Map());
     expect(await readFile(join(sandbox.path, 'conflict.txt'), 'utf8')).toBe(conflict);
     expect(fixed.conflicted).toStrictEqual(['conflict.txt']);
 });
@@ -266,7 +265,7 @@ test('a fixer that leaves a code file that fails to parse gets the file put back
             'notes.ts=export const note = true;\n',
         ),
     );
-    const fixed = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], selectCheckCode);
+    const fixed = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], new Map());
     expect(fixed.broken).toStrictEqual(['client.ts']);
     expect(fixed.changed).toStrictEqual(['notes.ts']);
     expect(await readFile(join(sandbox.path, 'client.ts'))).toStrictEqual(before);
@@ -280,7 +279,7 @@ test('a file that did not parse before the fix keeps the fixer bytes and counts 
     });
     const session = await openSession(sandbox.path);
     const planned = planFixer(session, buildProgramCommand('fakes/tool', '--write', 'client.ts=export let =;'));
-    const fixed = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], selectCheckCode);
+    const fixed = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], new Map());
     expect(fixed.broken).toStrictEqual([]);
     expect(fixed.changed).toStrictEqual(['client.ts']);
     expect(await readFile(join(sandbox.path, 'client.ts'), 'utf8')).toBe('export let =;');

@@ -4,15 +4,7 @@ import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 
 export function buildRunOptions(overrides: Partial<RunOptions>): RunOptions {
-    return {
-        stage: 'all',
-        fix: false,
-        cwd: process.cwd(),
-        pathArguments: [],
-        selectCheckCode,
-        generation: CHECK_GENERATION,
-        ...overrides,
-    };
+    return { selectCheckCode, generation: CHECK_GENERATION, ...overrides };
 }
 
 export function buildFixerSettings(paths: string[] = ['source.txt']): string {

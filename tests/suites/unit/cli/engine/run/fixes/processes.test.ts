@@ -12,7 +12,6 @@ import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { buildCheckSession } from '#cli/engine/run/checks.ts';
 import { planSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
-import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -31,7 +30,7 @@ test('a fixer finds the secondary tool of its check on PATH', async () => {
         fix: buildProgramCommand('fakes/tool', '--environment', 'PATH', '--record', trace),
     };
     using _tools = fakeToolExecutables([getTool(readConfigurations().values(), 'node')]);
-    const fixed = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], selectCheckCode);
+    const fixed = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], new Map());
     expect(fixed.results).toMatchObject([{ check: 'javascript/eslint', status: 'unchanged' }]);
     const [call] = await readCallRecords(trace);
     expect(call?.environment['PATH']?.split(delimiter)).toContain(join(tmpdir(), 'test-tools'));
@@ -58,7 +57,7 @@ test('one fixer in 40 scopes runs no more processes at once than the process poo
         running.processes -= 1;
         return buildProcessResult();
     });
-    const fixed = await runFixers(session, planned, selectCheckCode);
+    const fixed = await runFixers(session, planned, new Map());
     expect(fixed.results.filter(({ status }) => status === 'unchanged')).toHaveLength(scopes.length);
     expect(running.most).toBe(2);
 });

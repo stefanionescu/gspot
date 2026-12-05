@@ -106,11 +106,11 @@ export async function runCommandCheck(
 export async function lookUpCommandTools(
     session: CheckSession,
     checks: PlannedCheck[],
-    codes: ReadonlyMap<PlannedCheck, CheckCode | undefined>,
+    codes: ReadonlyMap<string, CheckCode | undefined>,
 ): Promise<void> {
     await Promise.allSettled(
         checks.flatMap((planned) => {
-            if (planned.tool === undefined || codes.get(planned)?.check !== undefined) return [];
+            if (planned.tool === undefined || codes.get(planned.check.id)?.check !== undefined) return [];
             const cwd = selectCommandFolder(session.cache, session.root, planned);
             const tools = [planned.tool, ...planned.secondaryTools.map((name) => getSessionTool(session, name))];
             return tools.map((tool) => lookUpTool(session, tool, cwd));
