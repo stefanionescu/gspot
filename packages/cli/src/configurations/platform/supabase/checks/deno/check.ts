@@ -5,25 +5,26 @@ import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/t
 import { readSupabaseProjectFile } from '#cli/configurations/platform/supabase/checks/project-file.ts';
 
 import {
-    DENO_LOCATION,
-    DENO_CHECK_COMMAND,
-    SUPABASE_CHECK_RULES,
-    DENO_CHECK_EXPLANATIONS,
-} from '#cli/config/configurations/supabase.ts';
-import {
     runDenoFunction,
     normalizeDenoPath,
     listFunctionEntrypoints,
 } from '#cli/configurations/platform/supabase/checks/deno/edge-functions.ts';
+import {
+    DENO_LOCATION,
+    DENO_ERROR_LINE,
+    DENO_CHECK_COMMAND,
+    SUPABASE_CHECK_RULES,
+    DENO_CHECK_EXPLANATIONS,
+} from '#cli/config/configurations/supabase.ts';
 
 /**
-Read the type error that deno check printed first, at its location or else at the entrypoint. Output with no text holds
-no error.
+Read the type error that deno check printed first, at its location or else at the entrypoint. Output without a Deno
+error line, such as the banner of a crash, gives no finding, so the failed run stops the check.
 */
 function parseDenoCheckFindings(session: Session, entrypoint: string, stderr: string): CheckFinding[] {
     const output = stripVTControlCharacters(stderr);
     const first = output.split('\n').find((line) => line.trim() !== '');
-    if (first === undefined) return [];
+    if (first === undefined || !DENO_ERROR_LINE.test(output)) return [];
     const place = DENO_LOCATION.exec(output)?.groups;
     const file = place?.['file'] === undefined ? entrypoint : normalizeDenoPath(session.root, place['file']);
     return [

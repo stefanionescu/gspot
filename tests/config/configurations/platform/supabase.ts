@@ -1,4 +1,15 @@
 export const AVATARS_BUCKET_CONFIG = '[storage.buckets.avatars]\npublic = false\n';
+export const DENO_PANIC_OUTPUT = `============================================================
+Deno has panicked. This is a bug in Deno. Please report this
+at https://github.com/denoland/deno/issues/new.
+
+Platform: linux x86_64
+Version: 2.1.4
+Args: ["deno", "check", "--quiet", "index.ts"]
+
+thread 'main' panicked at cli/tsc/mod.rs:1052:7:
+called Option::unwrap() on a None value
+`;
 export const SERVICE_KEY_SETTINGS = `configurations = ["supabase"]
 test_files = ["qa/**"]
 [[scope]]

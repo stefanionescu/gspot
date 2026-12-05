@@ -3,15 +3,11 @@ import type { Tool } from '#cli/types/manifests.ts';
 import { RAN_STATUSES } from '#cli/config/engine.ts';
 import { getSessionTool } from '#cli/manifests/read.ts';
 import { lookUpTool } from '#cli/tools/programs/inspect.ts';
+import { parseGroupedRun } from '#cli/engine/outputs/formats.ts';
+import { addCommandLine, buildCheckResult, parseCommandFindings } from '#cli/engine/run/tool-runs/output.ts';
 import { measureSpan, buildBaseResult, mergeCheckResults, restoreCommandPaths } from '#cli/engine/results.ts';
 import { selectCommandFolder, prepareCommandLaunch, runPooledToolProcess } from '#cli/engine/run/tool-runs/launch.ts';
 
-import {
-    addCommandLine,
-    buildCheckResult,
-    clearOutsideLinkExit,
-    parseCommandFindings,
-} from '#cli/engine/run/tool-runs/output.ts';
 import type {
     CheckCode,
     CommandRun,
@@ -54,8 +50,12 @@ async function runCommands(
                 command: commandArguments,
                 findings: state.findings,
             };
-        const result = clearOutsideLinkExit(check, ran.result, state.root);
-        const parsed = parseCommandFindings(planned, result, { cwd, root: state.root }, { verbose });
+        const paths = { cwd, root: state.root };
+        const { result, findings } =
+            check.output.format === 'grouped'
+                ? parseGroupedRun(check, ran.result, paths)
+                : { result: ran.result, findings: undefined };
+        const parsed = parseCommandFindings(planned, result, paths, { verbose, findings });
         if (parsed.findings === undefined)
             return {
                 ...base,

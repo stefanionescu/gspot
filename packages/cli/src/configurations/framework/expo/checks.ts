@@ -4,10 +4,9 @@ import { stripVTControlCharacters } from 'node:util';
 import { joinScope } from '#cli/repository/scopes.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
-import { findInstalledDependency } from '#cli/tools/programs/packages.ts';
 import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
-import { ROOT_FOLDER_NAME, PROJECT_DEPENDENCIES_MESSAGE } from '#cli/config/tools/programs.ts';
 import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
+import { findInstalledDependency, formatMissingDependencies } from '#cli/tools/programs/packages.ts';
 
 import {
     EXPO_PACKAGE,
@@ -41,10 +40,7 @@ async function checkExpoDoctor(session: CheckSession, planned: PlannedCheck): Pr
     const scopePath = planned.scope.path;
     const path = joinScope(scopePath, PACKAGE_JSON);
     if (findInstalledDependency(session.root, path, EXPO_PACKAGE) === undefined)
-        throw new CheckStop(
-            'missing',
-            PROJECT_DEPENDENCIES_MESSAGE.replace('{folder}', () => (scopePath === '' ? ROOT_FOLDER_NAME : scopePath)),
-        );
+        throw new CheckStop('missing', formatMissingDependencies(scopePath));
     const result = await runCheckTool(session, planned, EXPO_DOCTOR_COMMAND, {
         cwd: join(session.root, scopePath),
     });

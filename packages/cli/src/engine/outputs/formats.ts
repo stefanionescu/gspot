@@ -1,5 +1,6 @@
 import { stripVTControlCharacters } from 'node:util';
 import type { ToolFolders } from '#cli/types/tools.ts';
+import type { SpawnResult } from '#cli/types/system.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import type { CheckOutput } from '#cli/types/manifests.ts';
 import { parseJsonFindings } from '#cli/engine/outputs/json.ts';
@@ -8,8 +9,8 @@ import { parseValeFindings } from '#cli/engine/outputs/vale.ts';
 import { parseTyposFindings } from '#cli/engine/outputs/typos.ts';
 import { parseSemgrepFindings } from '#cli/engine/outputs/semgrep.ts';
 import { parseOsvScannerFindings } from '#cli/engine/outputs/osv-scanner.ts';
-import type { Finding, OutputParser, ParsingCheck } from '#cli/types/engine.ts';
 import { parseRegexFindings, parseGroupedFindings } from '#cli/engine/outputs/text.ts';
+import type { Finding, ToolOutput, OutputParser, ParsingCheck } from '#cli/types/engine.ts';
 import { listRootPrefixes, stripRootPrefixes, buildRootRelativePath } from '#cli/engine/outputs/paths.ts';
 import { FILE_GROUP, RULE_GROUP, TAPLO_OUTPUTS, MISSING_RULE_HELP, MISSING_RULE_MESSAGE } from '#cli/config/engine.ts';
 
@@ -42,19 +43,15 @@ export const OUTPUT_FORMATS = {
     },
 } satisfies Record<CheckOutput['format'], OutputParser>;
 
-export function parseOutput(check: ParsingCheck, stdout: string, stderr: string, paths: ToolFolders): Finding[] {
+function buildToolOutput(check: ParsingCheck, stdout: string, stderr: string, paths: ToolFolders): ToolOutput {
+    const { root, cwd } = paths;
+    const text = stripVTControlCharacters(`${stdout}\n${stderr}`);
+    return { check: check.id, output: check.output, stdout, text, root, cwd };
+}
+
+function formatFindings(check: ParsingCheck, findings: Finding[], paths: ToolFolders): Finding[] {
     const { root, cwd } = paths;
     const posixRoot = convertToPosixPath(root);
-    const output = check.output;
-    const text = stripVTControlCharacters(`${stdout}\n${stderr}`);
-    const findings = OUTPUT_FORMATS[output.format].parse({
-        check: check.id,
-        output,
-        stdout,
-        text,
-        root,
-        cwd,
-    });
     const prefixes = listRootPrefixes(posixRoot);
     return findings.map((finding) => {
         const message = stripRootPrefixes(finding.message, prefixes);
@@ -68,4 +65,23 @@ export function parseOutput(check: ParsingCheck, stdout: string, stderr: string,
         formatted.file = buildRootRelativePath(finding.file, cwd, posixRoot);
         return formatted;
     });
+}
+
+export function parseOutput(check: ParsingCheck, stdout: string, stderr: string, paths: ToolFolders): Finding[] {
+    const output = buildToolOutput(check, stdout, stderr, paths);
+    return formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(output), paths);
+}
+
+/**
+Parse the output of a grouped run once, for its findings and its exit. A run whose findings each hold a file link that
+leaves the repository root found nothing, so its nonzero exit clears.
+*/
+export function parseGroupedRun(
+    check: ParsingCheck,
+    result: SpawnResult,
+    paths: ToolFolders,
+): { result: SpawnResult; findings: Finding[] } {
+    const { kept, dropped } = parseGroupedFindings(buildToolOutput(check, result.stdout, result.stderr, paths));
+    const isCleared = result.code !== 0 && kept.length === 0 && dropped.length > 0;
+    return { result: isCleared ? { ...result, code: 0 } : result, findings: formatFindings(check, kept, paths) };
 }

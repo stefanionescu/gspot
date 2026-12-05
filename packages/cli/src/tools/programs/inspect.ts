@@ -14,15 +14,14 @@ import { detectPackageManager } from '#cli/repository/projects/package-manager.t
 import { readToolVersion, classifyToolVersion } from '#cli/tools/programs/versions.ts';
 import { buildInstallCommand, selectInstallCommand } from '#cli/repository/projects/runner.ts';
 import { listExecutablePaths, listRepositoryExecutablePaths } from '#cli/tools/programs/locate.ts';
-import { readPackageJsonAt, readToolProjectPackage, findInstalledDependency } from '#cli/tools/programs/packages.ts';
+import { INSTALL_HELP, MISE_INSTALL_URL, AVAILABLE_TOOL_STATES } from '#cli/config/tools/programs.ts';
 
 import {
-    INSTALL_HELP,
-    MISE_INSTALL_URL,
-    ROOT_FOLDER_NAME,
-    AVAILABLE_TOOL_STATES,
-    PROJECT_DEPENDENCIES_MESSAGE,
-} from '#cli/config/tools/programs.ts';
+    readPackageJsonAt,
+    readToolProjectPackage,
+    findInstalledDependency,
+    formatMissingDependencies,
+} from '#cli/tools/programs/packages.ts';
 import type {
     ToolSearch,
     ToolFolders,
@@ -42,12 +41,7 @@ function hasProjectDependency(folders: ToolFolders, name: string): boolean {
 
 function buildProjectInstallHelp(folders: ToolFolders & Pick<ToolSearch, 'repository'>, name: string): string {
     const { root, cwd, repository } = folders;
-    if (hasProjectDependency(folders, name)) {
-        const scopePath = relative(root, cwd);
-        return PROJECT_DEPENDENCIES_MESSAGE.replace('{folder}', () =>
-            scopePath === '' ? ROOT_FOLDER_NAME : scopePath,
-        );
-    }
+    if (hasProjectDependency(folders, name)) return formatMissingDependencies(relative(root, cwd));
     const packageManager = detectPackageManager(root, listTrackedPaths(repository), repository.files);
     const installCommand = selectInstallCommand(packageManager.name, cwd);
     return `Run ${buildInstallCommand(installCommand, name)}.`;

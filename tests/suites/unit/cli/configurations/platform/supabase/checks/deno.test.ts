@@ -12,6 +12,7 @@ import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { DENO_PANIC_OUTPUT } from '#tests/config/configurations/platform/supabase.ts';
 
 async function prepareDenoSession(root: string) {
     using resources = new DisposableStack();
@@ -146,6 +147,20 @@ test('a deno check that crashes without a diagnostic stops with an error instead
     deno.run.mockResolvedValue(buildProcessResult({ code: 134, stderr: 'Deno has panicked.\n' }));
     const error = await captureRejection(runSandboxCheck(sandbox.path, 'supabase/deno-check'));
     expect(error).toMatchObject({ status: 'error', message: 'deno failed (exit 134): Deno has panicked.' });
+});
+
+test('a deno check that panics with exit 1 stops with an error instead of a type error', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['supabase']),
+        'supabase/functions/greet/index.ts': 'export {};\n',
+    });
+    using deno = await prepareDenoSession(sandbox.path);
+    deno.run.mockResolvedValue(buildProcessResult({ code: 1, stderr: DENO_PANIC_OUTPUT }));
+    const error = await captureRejection(runSandboxCheck(sandbox.path, 'supabase/deno-check'));
+    expect(error).toMatchObject({
+        status: 'error',
+        message: expect.stringMatching(/^deno failed \(exit 1\): /u) as string,
+    });
 });
 
 test('a deno lint error entry becomes a syntax finding at its repository path', async () => {

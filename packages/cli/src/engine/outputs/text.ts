@@ -22,6 +22,11 @@ function isLinkInRoot(message: string, root: string): boolean {
     return isInside(relative(root, target)) || isInside(relative(findCanonicalPath(root) ?? root, target));
 }
 
+function splitOutsideLinks(findings: Finding[], root: string): { kept: Finding[]; dropped: Finding[] } {
+    const groups = Map.groupBy(findings, ({ message }) => isLinkInRoot(message, root));
+    return { kept: groups.get(true) ?? [], dropped: groups.get(false) ?? [] };
+}
+
 export function parseRegexFindings(output: ToolOutput): Finding[] {
     const { check, output: format, text } = output;
     const pattern = new RegExp(format.pattern as string, 'u');
@@ -62,6 +67,5 @@ export function parseGroupedFindings(output: ToolOutput): { kept: Finding[]; dro
         const message = (groups['message'] ?? line).trim();
         findings.push(setMatchedFields({ check, file, message, fixable: false }, groups));
     }
-    const kept = findings.filter(({ message }) => isLinkInRoot(message, output.root));
-    return { kept, dropped: findings.filter((finding) => !kept.includes(finding)) };
+    return splitOutsideLinks(findings, output.root);
 }

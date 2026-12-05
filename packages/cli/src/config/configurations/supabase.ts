@@ -5,6 +5,8 @@ import { SYNTAX_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
 // A storage policy names a bucket by this column of storage.objects.
 export const BUCKET_COLUMN = 'bucket_id';
 export const DENO_CHECK_COMMAND = ['deno', 'check', '--quiet'] as const;
+// deno check opens each error that it reports with error: or a TypeScript code. The banner of a crash holds neither.
+export const DENO_ERROR_LINE = /^(?:error:|TS\d+)/mu;
 export const DENO_IMPORT_MAP_FLAG = '--import-map';
 export const DENO_LINT_COMMAND = ['deno', 'lint', '--json'] as const;
 export const DENO_LINT_NAME = 'deno lint';

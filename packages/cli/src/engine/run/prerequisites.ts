@@ -9,16 +9,12 @@ import { findToolPath } from '#cli/tools/programs/inspect.ts';
 import type { PrerequisiteFailure } from '#cli/types/engine.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { GSPOT_PACKAGES } from '#cli/config/repository/projects.ts';
+import { PROJECT_ENVIRONMENT_MESSAGE } from '#cli/config/tools/programs.ts';
+import { formatMissingDependencies } from '#cli/tools/programs/packages.ts';
 import type { Session, ScopeCheck, ToolLookupSession } from '#cli/types/tools.ts';
 import { listProjectDependencyNames } from '#cli/repository/projects/dependencies.ts';
 import { findActiveEnvironment, findProjectEnvironment } from '#cli/tools/python-environment.ts';
 import { DOCKER_TOOL, DOCKER_DAEMON_NOTE, CANCELED_CHECK_NOTE, DOCKER_MISSING_MESSAGE } from '#cli/config/engine.ts';
-
-import {
-    ROOT_FOLDER_NAME,
-    PROJECT_ENVIRONMENT_MESSAGE,
-    PROJECT_DEPENDENCIES_MESSAGE,
-} from '#cli/config/tools/programs.ts';
 
 const DOCKER_AVAILABILITY = Symbol('docker availability');
 
@@ -53,10 +49,7 @@ export function findMissingDependencies(
         const modules = files.findStats(joinScope(folder, NODE_MODULES));
         return modules?.isDirectory() === true || modules?.isSymbolicLink() === true;
     });
-    const folder = scopePath === '' ? ROOT_FOLDER_NAME : scopePath;
-    return isInstalled
-        ? undefined
-        : { status: 'missing', note: PROJECT_DEPENDENCIES_MESSAGE.replace('{folder}', () => folder) };
+    return isInstalled ? undefined : { status: 'missing', note: formatMissingDependencies(scopePath) };
 }
 
 export async function findMissingDocker(

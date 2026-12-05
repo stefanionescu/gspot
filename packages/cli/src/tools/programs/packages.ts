@@ -9,11 +9,11 @@ import type { PackageJson } from '#cli/types/parsers.ts';
 import { join, dirname, basename, relative } from 'node:path';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import type { InstalledDependency } from '#cli/types/tools.ts';
-import { BIN_FOLDER_NAME } from '#cli/config/tools/programs.ts';
 import { findProgram } from '#cli/system/processes/programs.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { labelPath, convertToPosixPath } from '#cli/system/paths.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
+import { BIN_FOLDER_NAME, ROOT_FOLDER_NAME, PROJECT_DEPENDENCIES_MESSAGE } from '#cli/config/tools/programs.ts';
 
 /**
 Read a package.json of the tool project. The read follows links only inside the repository. A path outside the tool
@@ -75,4 +75,11 @@ export function findInstalledDependency(
         ?.map((folder) => join(folder, name, PACKAGE_JSON))
         .find((packagePath) => existsSync(packagePath));
     return path === undefined ? undefined : { path, version: readPackageJsonAt(root, path)?.version };
+}
+
+/**
+Ask for the npm dependencies of a scope, and name its folder, or the repository root for the root scope.
+*/
+export function formatMissingDependencies(scopePath: string): string {
+    return PROJECT_DEPENDENCIES_MESSAGE.replace('{folder}', () => (scopePath === '' ? ROOT_FOLDER_NAME : scopePath));
 }

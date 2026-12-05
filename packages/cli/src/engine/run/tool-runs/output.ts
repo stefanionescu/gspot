@@ -1,6 +1,5 @@
 import { statSync } from 'node:fs';
 import { measureSpan } from '#cli/engine/results.ts';
-import { stripVTControlCharacters } from 'node:util';
 import type { ToolFolders } from '#cli/types/tools.ts';
 import { join, relative, isAbsolute } from 'node:path';
 import type { SpawnResult } from '#cli/types/system.ts';
@@ -8,7 +7,6 @@ import { FILE_PLACEHOLDER } from '#cli/config/engine.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import type { Tool, Check } from '#cli/types/manifests.ts';
 import { CheckStop, GspotError } from '#cli/system/errors.ts';
-import { parseGroupedFindings } from '#cli/engine/outputs/text.ts';
 import { parseOutput, OUTPUT_FORMATS } from '#cli/engine/outputs/formats.ts';
 
 import {
@@ -65,27 +63,6 @@ function formatReportRefusal(
 }
 
 /**
-Clear the nonzero exit of a grouped run when the parse drops every finding it reported, because each holds a file link
-that leaves the repository root. The run then found nothing.
-*/
-export function clearOutsideLinkExit(
-    check: Pick<Check, 'id' | 'output'>,
-    result: SpawnResult,
-    root: string,
-): SpawnResult {
-    if (result.code === 0 || check.output.format !== 'grouped') return result;
-    const { kept, dropped } = parseGroupedFindings({
-        check: check.id,
-        output: check.output,
-        stdout: result.stdout,
-        text: stripVTControlCharacters(`${result.stdout}\n${result.stderr}`),
-        root,
-        cwd: root,
-    });
-    return kept.length === 0 && dropped.length > 0 ? { ...result, code: 0 } : result;
-}
-
-/**
 Build the result of a command from the findings of its runs. After a run that exits 0, a finding with neither a file
 nor a line is dropped, because it is a line of the tool's report and not a defect. A shipped check whose format names
 no file keeps such findings, because its tool prints warnings and still exits 0. A command check from gspot.toml
@@ -107,16 +84,20 @@ export function buildCheckResult(
     return { ...base, status, ...measureSpan(start), findings, command: commandArguments };
 }
 
+/**
+A run that crashed, or that printed no report that gspot reads, gives a note instead of findings. A grouped run passes
+in the findings of the parse that set its exit, so that its output is parsed once.
+*/
 export function parseCommandFindings(
     planned: OutputCheck,
     result: SpawnResult,
     paths: ToolFolders,
-    options: { verbose?: boolean | undefined },
+    options: { verbose?: boolean | undefined; findings?: Finding[] | undefined },
 ): ParsedFindings {
     const { check } = planned;
     if (isReportedCrash(check, planned.tool, result)) return { note: formatCrash(planned, result, options) };
     try {
-        const parsed = parseOutput(check, result.stdout, result.stderr, paths);
+        const parsed = options.findings ?? parseOutput(check, result.stdout, result.stderr, paths);
         return isSilentCrash(check, result, parsed, paths)
             ? { note: formatCrash(planned, result, options) }
             : { findings: parsed };
