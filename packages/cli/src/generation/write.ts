@@ -120,11 +120,11 @@ export function planGeneratedWrites(
 }
 
 /**
-Finish the generated writes after their plans are written: delete the tool folders that no generated project uses, and
-report what changed. When the settings turn the hooks off, unset core.hooksPath at once, so Git does not keep pointing
-at the removed hooks folder until the next install.
+After the plans of the generated files are written, delete the tool folders that no generated project uses, and return
+the report of what the plans changed. When the settings turn the hooks off, unset core.hooksPath at once, so Git does
+not keep pointing at the removed hooks folder until the next install.
 */
-export async function finishGeneratedWrites(
+export async function deleteUnusedInstallations(
     session: Session,
     writer: Files,
     plans: GeneratedWritePlans,
@@ -160,7 +160,7 @@ export async function writeGeneratedFiles(
 ): Promise<ApplyReport> {
     const plans = planGeneratedWrites(session, generated, writer);
     writePlans(writer, [...plans.replacements, ...plans.managedKeys, ...plans.blocks, ...plans.removals]);
-    return finishGeneratedWrites(session, writer, plans);
+    return deleteUnusedInstallations(session, writer, plans);
 }
 
 export async function writeEveryGeneratedFile(session: Session, writer: Files): Promise<ApplyReport> {
