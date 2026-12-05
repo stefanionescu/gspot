@@ -1,6 +1,6 @@
 import { z } from 'zod';
+import { join } from 'node:path';
 import { existsSync } from 'node:fs';
-import { join, relative } from 'node:path';
 import { isTable } from '#cli/system/tables.ts';
 import { GLOB_EXCLUDE } from '#cli/config/system.ts';
 import { isInScope } from '#cli/repository/scopes.ts';
@@ -8,8 +8,8 @@ import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { findSettingSchema } from '#cli/settings/lookup.ts';
 import { isReasonedValue } from '#cli/settings/values/written.ts';
 import type { PathVisitor, SettingLocation } from '#cli/types/settings.ts';
+import { buildArgumentPath, stripTrailingSlashes } from '#cli/system/paths.ts';
 import { escapeGlob, isGlobExclusion, stripGlobExclusion } from '#cli/system/patterns.ts';
-import { buildArgumentPath, convertToPosixPath, stripTrailingSlashes } from '#cli/system/paths.ts';
 import { GLOB_BRACKETS, RECORD_PATHS_KEY, REASONED_VALUE_KEY } from '#cli/config/settings/values.ts';
 
 function escapeLiteralPath(root: string, path: string): string {
@@ -95,13 +95,6 @@ export function buildArgumentPaths(root: string, cwd: string, paths: string[] | 
         const selector = escapeLiteralPath(root, buildArgumentPath(root, cwd, stripGlobExclusion(path), '--paths'));
         return isNegative ? `${GLOB_EXCLUDE}${selector}` : selector;
     });
-}
-
-export function formatArgumentSelector(root: string, cwd: string, selector: string): string {
-    const isNegative = isGlobExclusion(selector);
-    const absolute = join(root, stripGlobExclusion(selector));
-    const path = convertToPosixPath(relative(cwd, absolute)) || '.';
-    return isNegative ? `${GLOB_EXCLUDE}${path}` : path;
 }
 
 export function isRuleFileExcluded(path: string, excluded: string): boolean {

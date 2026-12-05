@@ -2,6 +2,7 @@ import { sep } from 'node:path';
 import { listOwnFiles } from '#cli/repository/scopes.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { PYTHON_EXTENSION } from '#cli/config/parsers/code.ts';
+import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
@@ -29,7 +30,8 @@ function parseVultureFinding(line: string, selected: ReadonlySet<string>): Check
                 message: `The code after ${String(statement)} never runs. Delete it.`,
             },
         ];
-    const message = `No code uses the ${kind} ${name}. Delete it, or, when code that vulture cannot see uses it by name, record that with gspot ignore python/vulture --paths ${file} and a reason.`;
+    const command = formatIgnoreCommand('ignore', { check: 'python/vulture', paths: [file] });
+    const message = `No code uses the ${kind} ${name}. Delete it, or, when code that vulture cannot see uses it by name, record that with ${command}.`;
     return [{ ...at, rule: `unused-${kind}`, message }];
 }
 

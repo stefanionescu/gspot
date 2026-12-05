@@ -60,10 +60,3 @@ export function formatExplainCommand(
         argumentsList.push(finding.rule);
     return `gspot explain ${argumentsList.map((argument) => quoteArgument(argument)).join(' ')}`;
 }
-
-/**
-Format the command that ignores one rule of a check everywhere. With no rule to name, the command shows `<rule>`.
-*/
-export function formatIgnoreCommand(checkId: string, rule: string | undefined): string {
-    return `gspot ignore ${quoteArgument(checkId)} --rule ${rule === undefined ? '<rule>' : quoteArgument(rule)} --reason "<why>"`;
-}

@@ -3,6 +3,7 @@ import semver from 'semver';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
 import { isTable, getRequired } from '#cli/system/tables.ts';
+import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { nonemptyStringSchema } from '#cli/schemas/manifests/fields.ts';
 import { listRuleSettings, formatRuleSettingRefusal } from '#cli/settings/rules.ts';
 import { allowReasonedValue, relativePathSchema, nonemptyStringsSchema } from '#cli/schemas/settings/fields.ts';
@@ -41,8 +42,8 @@ function formatRuleHelp(issue: z.core.$ZodIssue, checkId: string): string {
     if (issue.code === 'invalid_key') return issue.issues.map(({ message }) => message).join(' ');
     const path = issue.path;
     const rule = path[path.indexOf('rules') + 1];
-    const quoted = quoteArgument(String(rule));
-    return `This table holds options only, without a severity; the level decides which rules run. To ignore ${quoted}, run gspot ignore ${checkId} --rule ${quoted} --reason "<why>".`;
+    const command = formatIgnoreCommand('ignore', { check: checkId, rule: String(rule) });
+    return `This table holds options only, without a severity; the level decides which rules run. To ignore ${quoteArgument(String(rule))}, run ${command}.`;
 }
 
 export function buildRuleTableSchema<Schema extends z.ZodType>(

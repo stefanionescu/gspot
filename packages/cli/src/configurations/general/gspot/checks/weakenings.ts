@@ -4,8 +4,10 @@ import { LEVELS } from '#cli/config/manifests.ts';
 import { CheckStop } from '#cli/system/errors.ts';
 import { isInScope } from '#cli/repository/scopes.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
+import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { parseAcceptedSettings } from '#cli/settings/parse.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
+import { WEAKENINGS_CHECK } from '#cli/config/settings/file.ts';
 import { isWeakening } from '#cli/settings/validation/reasons.ts';
 import { getSettingValue } from '#cli/settings/values/inherit.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
@@ -24,7 +26,6 @@ import {
     WEAKENING_FIXES,
     WEAKENING_RULES,
     SHIPPED_ESLINT_RULES,
-    WEAKENING_IGNORE_HELP,
     WEAKENING_UNCHANGED_NOTE,
     WEAKENING_ADDED_FILE_NOTE,
 } from '#cli/config/configurations/gspot.ts';
@@ -250,7 +251,7 @@ async function checkWeakenings(session: CheckSession): Promise<BuiltInCheckResul
                 message: `${change}, with no reason.`,
                 help: Object.hasOwn(WEAKENING_FIXES, rule)
                     ? WEAKENING_FIXES[rule as keyof typeof WEAKENING_FIXES]
-                    : WEAKENING_IGNORE_HELP.replace('{rule}', () => rule),
+                    : `Undo the change, or run \`${formatIgnoreCommand('ignore', { check: WEAKENINGS_CHECK, rule })}\`.`,
             })),
         notes: weakenings.flatMap(({ change, reason }) => (reason === undefined ? [] : [`${change}: ${reason}`])),
     };

@@ -49,6 +49,7 @@ export const LEVEL_SUMMARY =
 // records
 export const NO_CHECK_PATHS_MESSAGE = 'An ignore without check needs paths.';
 export const NO_ROOT_SCOPE_MESSAGE = 'The scopes hold no repository root.';
+export const REASON_PLACEHOLDER = '"<why>"';
 export const RECORD_PATHS_MESSAGE = ' Its paths say where it applies.';
 export const WEAKENINGS_CHECK = 'gspot/weakenings';
 export const WEAKENINGS_IGNORE_MESSAGE = `An ignore of ${WEAKENINGS_CHECK} names one rule, so that the check keeps running.`;

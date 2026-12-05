@@ -42,8 +42,6 @@ export const TOOL_PINS = 'Tools it pins';
 // explain path
 export const BINARY_ELIGIBLE_MESSAGE = 'binary: eligible for secrets and size checks';
 export const GENERATED_ELIGIBLE_MESSAGE = 'generated: eligible for secret checks and checks for stale generated files';
-export const IGNORED_FILE_MESSAGE =
-    'An ignore in gspot.toml covers this file. To check it, run gspot unignore --paths <path> with the path that the ignore names.';
 export const MARK_GENERATED_MESSAGE =
     'Mark generated or copied files linguist-generated or linguist-vendored in .gitattributes, or run gspot add <configuration>.';
 export const MISSING_SETTINGS_MESSAGE =

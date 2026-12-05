@@ -4,6 +4,7 @@ import { buildArgumentPath } from '#cli/system/paths.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
+import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { EVERY_CHECK } from '#cli/config/configurations/gspot.ts';
 import { formatScope, selectScope } from '#cli/repository/scopes.ts';
 import { planChecks, buildCheckState } from '#cli/engine/plan/checks.ts';
@@ -11,7 +12,6 @@ import type { Explanation, PathExplanation } from '#cli/types/commands.ts';
 
 import {
     UNCHECKED_REASON,
-    IGNORED_FILE_MESSAGE,
     MARK_GENERATED_MESSAGE,
     BINARY_ELIGIBLE_MESSAGE,
     MISSING_SETTINGS_MESSAGE,
@@ -63,7 +63,10 @@ function buildPathExplanation(session: Session, file: TrackedFile): PathExplanat
     };
     if (running.length === 0 && file.kind === 'source') {
         report.unchecked = UNCHECKED_REASON;
-        report.remedy = report.ignores.length > 0 ? IGNORED_FILE_MESSAGE : MARK_GENERATED_MESSAGE;
+        report.remedy =
+            report.ignores.length > 0
+                ? `An ignore in gspot.toml covers this file. To check it, run ${formatIgnoreCommand('unignore', { paths: ['<path>'] })} with the path that the ignore names.`
+                : MARK_GENERATED_MESSAGE;
     }
     return report;
 }

@@ -135,7 +135,7 @@ test('a bare unignore exits 2, names --paths, and keeps every ignore', async () 
         'data/facts.txt': 'facts\n',
     });
     const refusal = await assertRefusalWithoutWrites(sandbox.path, ['unignore'], 'arguments');
-    expect(refusal.message).toContain('gspot unignore --paths <path>');
+    expect(refusal.message).toContain("gspot unignore --paths '<path>'");
 });
 
 test('unignore deletes an ignore of a check that no scope selects', async () => {

@@ -9,6 +9,8 @@ import { RULE_TABLES } from '#cli/config/settings/tables.ts';
 import { readShippedChecks } from '#cli/manifests/checks.ts';
 import { isTable, getRequired } from '#cli/system/tables.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
+import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
+import { WEAKENINGS_CHECK } from '#cli/config/settings/file.ts';
 import { joinSettingPaths } from '#cli/settings/values/paths.ts';
 import { isSettingEmpty } from '#cli/settings/values/written.ts';
 import { isWeakening } from '#cli/settings/validation/reasons.ts';
@@ -44,7 +46,8 @@ function assertReason(context: SettingReasonContext): void {
     }
     if (setting.reasoned === true) return;
     const rule = REASON_IGNORE_RULES[options.key];
-    const ignore = rule === undefined ? '' : `, then gspot ignore gspot/weakenings --rule ${rule} --reason "<why>"`;
+    const ignore =
+        rule === undefined ? '' : `, then ${formatIgnoreCommand('ignore', { check: WEAKENINGS_CHECK, rule })}`;
     throw new GspotError('arguments', `${options.key} holds no reason. Run the command without --reason${ignore}.`);
 }
 

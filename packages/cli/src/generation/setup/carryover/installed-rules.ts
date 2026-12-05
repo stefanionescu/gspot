@@ -2,7 +2,7 @@ import { posix } from 'node:path';
 import { findText } from '#cli/system/files/reads.ts';
 import { escapeRegExp } from '#cli/system/patterns.ts';
 import { listToolNames } from '#cli/manifests/tools.ts';
-import { quoteArgument } from '#cli/system/text/quoting.ts';
+import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import type { RuleRead, CarryoverRow, InitPlanning } from '#cli/types/generation.ts';
 import { compareRules, readPrintedRules } from '#cli/generation/setup/carryover/rules.ts';
 
@@ -10,7 +10,6 @@ import {
     IGNORE_FILES,
     RULE_PRINT_FLAG,
     PRINTED_RULE_TOOLS,
-    REASON_PLACEHOLDER,
     CARRYOVER_ROW_START,
     NOT_COMPARED_MESSAGE,
     OTHER_CONFIG_MESSAGE,
@@ -97,9 +96,7 @@ export async function compareInstalledRules(root: string, reads: RuleRead[]): Pr
                 tool,
                 covered: compared.covered,
                 differing: [...compared.options].map(([rule, options]) => `${rule} ${JSON.stringify(options)}`),
-                reasons: compared.weakened.map(
-                    (rule) => `gspot ignore ${check} --rule ${quoteArgument(rule)} --reason ${REASON_PLACEHOLDER}`,
-                ),
+                reasons: compared.weakened.map((rule) => formatIgnoreCommand('ignore', { check, rule })),
                 plugins: (added.get(true) ?? []).map((rule) => `${rule} ${JSON.stringify(user.get(rule)?.options)}`),
                 commandChecks: added.get(false) ?? [],
             };

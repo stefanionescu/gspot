@@ -24,8 +24,6 @@ export const REASON_IGNORE_RULES: Readonly<Record<string, string>> = {
 };
 
 // unignore
-export const BARE_UNIGNORE_MESSAGE =
-    'Name what to remove: run gspot unignore <check>, or gspot unignore --paths <path>.';
 export const NO_CHECK_IGNORE_TEXTS = {
     unmatched: 'no ignore without a check matches',
     removed: 'without a check',

@@ -84,6 +84,4 @@ export const WEAKENING_FIXES = {
     [WEAKENING_RULES.setting]:
         'Run `gspot set <key> <value> --reason "<why>"`, or restore the value of the base revision.',
 } as const;
-export const WEAKENING_IGNORE_HELP =
-    'Undo the change, or run `gspot ignore gspot/weakenings --rule {rule} --reason "<why>"`.';
 export const WEAKENING_UNCHANGED_NOTE = 'gspot.toml matches HEAD, and the run has no base to compare it with.';

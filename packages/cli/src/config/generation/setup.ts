@@ -152,7 +152,6 @@ export const PRINTED_RULE_TOOLS = [
     },
 ] as const;
 export const PRINT_TIMEOUT_SECONDS = 60;
-export const REASON_PLACEHOLDER = '"<why>"';
 export const RUFF_ALL_SELECTOR = /\bALL\b/u;
 export const RUFF_ANY_PREFIX = '[A-Z]+';
 export const RULE_PRINT_FLAG = '--print-config';

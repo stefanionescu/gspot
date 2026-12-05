@@ -10,8 +10,8 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { VULTURE_OUTPUT } from '#tests/config/configurations/language/python.ts';
 import { fakeToolExecutables, buildPythonToolFiles } from '#tests/setup/cli/tools.ts';
+import { VULTURE_OUTPUT, VULTURE_SPACED_PATH } from '#tests/config/configurations/language/python.ts';
 
 test('vulture reads every Python file of the scope and reports unused definitions and unreachable code only', async () => {
     await using sandbox = await createGitSandbox({
@@ -34,4 +34,18 @@ test('vulture reads every Python file of the scope and reports unused definition
         .map(([commandArguments]) => commandArguments)
         .find((commandArguments) => commandArguments.some((argument) => argument.endsWith('vulture')))!;
     expect(command.slice(-2).toSorted(compareText)).toStrictEqual(['app/main.py', 'app/nodes.py']);
+});
+
+test('vulture quotes a file name with a space in the gspot ignore command of its finding', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['python'], { level: 'all' }),
+        ...VULTURE_SPACED_PATH.files,
+        [join(join(GSPOT_PATHS.pythonEnvironment, executableLayout.environmentFolder), 'vulture')]: 'stub',
+        ...buildPythonToolFiles('vulture'),
+    });
+    using _pins = fakeToolExecutables([getTool(readConfigurations().values(), 'vulture')]);
+    const output = VULTURE_SPACED_PATH.output.replaceAll('app/', () => `app${sep}`);
+    using _spawn = fakeCommands().mockResolvedValue(buildProcessResult({ stdout: output, code: 3 }));
+    const [finding] = await runSandboxCheck(sandbox.path, 'python/vulture');
+    expect(finding?.message).toContain(VULTURE_SPACED_PATH.command);
 });

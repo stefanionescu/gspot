@@ -1,12 +1,12 @@
 import { OPERATING_SYSTEMS } from '#cli/config/system.ts';
 import type { CheckCode } from '#cli/types/engine/run.ts';
-import { quoteArgument } from '#cli/system/text/quoting.ts';
+import { canIgnoreRule } from '#cli/engine/outputs/rules.ts';
+import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { WEAKENINGS_CHECK } from '#cli/config/settings/file.ts';
 import { SETTING_ONLY_PLACEHOLDER } from '#cli/config/engine.ts';
 import type { CheckDescription } from '#cli/types/engine/plan.ts';
 import { findToolName, findCommandTool } from '#cli/manifests/tools.ts';
 import type { Tool, Check, Configuration } from '#cli/types/manifests.ts';
-import { canIgnoreRule, formatIgnoreCommand } from '#cli/engine/outputs/rules.ts';
 
 function listCheckSystems(check: Check, tool: Tool | undefined): string[] | undefined {
     const limits = tool?.builds ?? check.operating_systems;
@@ -20,7 +20,7 @@ function listCheckSystems(check: Check, tool: Tool | undefined): string[] | unde
 function formatRuleIgnore(check: Check, explanations: CheckCode['explanations']): string | undefined {
     if (!canIgnoreRule(check, explanations === undefined ? undefined : { explanations })) return undefined;
     const rule = explanations === undefined ? undefined : Object.keys(explanations).at(0);
-    return formatIgnoreCommand(check.id, rule);
+    return formatIgnoreCommand('ignore', { check: check.id, rule: rule ?? '<rule>' });
 }
 
 export function describeCheck(
@@ -49,7 +49,7 @@ export function describeCheck(
             paths:
                 check.id === WEAKENINGS_CHECK
                     ? null
-                    : `gspot ignore ${quoteArgument(check.id)} --paths "<path>" --reason "<why>"`,
+                    : formatIgnoreCommand('ignore', { check: check.id, paths: ['<path>'] }),
             rule: formatRuleIgnore(check, explanations),
         },
         suppression: tool?.suppression,

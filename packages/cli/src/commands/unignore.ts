@@ -2,19 +2,14 @@ import { GspotError } from '#cli/system/errors.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { removeIgnores } from '#cli/settings/toml/edit.ts';
 import type { IgnoreRecord } from '#cli/types/settings.ts';
-import { quoteArgument } from '#cli/system/text/quoting.ts';
 import { assertCheckExists } from '#cli/manifests/checks.ts';
+import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { buildArgumentPaths } from '#cli/settings/values/paths.ts';
 import { RULE_OPTION, PATHS_OPTION } from '#cli/config/commands/help.ts';
 import { formatCount, formatNameList } from '#cli/system/text/messages.ts';
+import { NO_CHECK_IGNORE_TEXTS, RULE_WITHOUT_CHECK_MESSAGE } from '#cli/config/commands/edits.ts';
 import type { IgnoreFlags, IgnoreTarget, IgnoreOptions, CommandDefinition } from '#cli/types/commands.ts';
 import { readEditContext, writeSettingsEdit, formatIgnoreSubject, buildUnchangedResult } from '#cli/commands/edits.ts';
-
-import {
-    BARE_UNIGNORE_MESSAGE,
-    NO_CHECK_IGNORE_TEXTS,
-    RULE_WITHOUT_CHECK_MESSAGE,
-} from '#cli/config/commands/edits.ts';
 
 function formatIgnoreTarget(options: Pick<IgnoreOptions, 'check' | 'rule' | 'paths'>): IgnoreTarget {
     if (options.check === undefined) return NO_CHECK_IGNORE_TEXTS;
@@ -26,8 +21,8 @@ function formatIgnoreTarget(options: Pick<IgnoreOptions, 'check' | 'rule' | 'pat
 function listEverywhereNotes(check: string | undefined, everywhere: IgnoreRecord[]): string[] {
     if (check === undefined) return [];
     return [...new Set(everywhere.map(({ rule }) => rule))].map((rule) => {
-        const ruleFlag = rule === undefined ? '' : ` --rule ${quoteArgument(rule)}`;
-        return `The ignore of ${formatIgnoreSubject(check, rule)} covers every path, so --paths removes nothing from it. Run gspot unignore ${quoteArgument(check)}${ruleFlag} to remove it.`;
+        const command = formatIgnoreCommand('unignore', { check, rule });
+        return `The ignore of ${formatIgnoreSubject(check, rule)} covers every path, so --paths removes nothing from it. Run ${command} to remove it.`;
     });
 }
 
@@ -72,7 +67,11 @@ export const UNIGNORE_COMMAND: CommandDefinition<
     parse: ({ arguments: commandArguments, flags: { rule, paths }, cwd }) => {
         const [check] = commandArguments;
         if (check === undefined && rule !== undefined) throw new GspotError('arguments', RULE_WITHOUT_CHECK_MESSAGE);
-        if (check === undefined && paths === undefined) throw new GspotError('arguments', BARE_UNIGNORE_MESSAGE);
+        if (check === undefined && paths === undefined)
+            throw new GspotError(
+                'arguments',
+                `Name what to remove: run ${formatIgnoreCommand('unignore', { check: '<check>' })}, or ${formatIgnoreCommand('unignore', { paths: ['<path>'] })}.`,
+            );
         return { cwd, check, rule, paths };
     },
     run: runUnignoreCommand,

@@ -180,7 +180,7 @@ test('scan counts the findings of a check that names no rule, and takes its exam
     expect(report.categories[0]?.examples.map(({ line }) => line)).toStrictEqual([1, 2]);
     const text = formatScanText(report);
     expect(text).toContain('  spelling/typos  2 findings\n');
-    expect(text).toContain('To leave files out: gspot ignore spelling/typos --paths <path> --reason "<why>"');
+    expect(text).toContain(`To leave files out: gspot ignore spelling/typos --paths '<path>' --reason "<why>"`);
 });
 
 test('scan names paths in the ignore line of a check whose one rule gspot ignore refuses', async () => {
@@ -216,7 +216,7 @@ test('scan names paths in the ignore line of a check whose one rule gspot ignore
             leftOut: [],
         }),
     );
-    expect(text).toContain('gspot ignore gspot/suppressions --paths <path> --reason "<why>"');
+    expect(text).toContain(`gspot ignore gspot/suppressions --paths '<path>' --reason "<why>"`);
     expect(text).not.toContain('gspot ignore gspot/suppressions --rule');
 });
 

@@ -1,6 +1,7 @@
 import type { Check } from '#cli/types/manifests.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
 import { RULE_TABLES } from '#cli/config/settings/tables.ts';
+import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { WEAKENINGS_CHECK } from '#cli/config/settings/file.ts';
 import { LINT_RULE_LABELS } from '#cli/config/commands/lookup.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
@@ -8,13 +9,7 @@ import type { Session, RuleExplanation } from '#cli/types/tools.ts';
 import type { Explanation, LintRuleExplanation } from '#cli/types/commands.ts';
 import { listRuleSettings, formatRuleSettingCommands } from '#cli/settings/rules.ts';
 import { findRuleCheck, readListedRuleExplanation } from '#cli/configurations/lint-rules.ts';
-
-import {
-    findRuleTool,
-    formatIgnoreCommand,
-    hasRuleExplanations,
-    buildUnknownRuleError,
-} from '#cli/engine/outputs/rules.ts';
+import { findRuleTool, hasRuleExplanations, buildUnknownRuleError } from '#cli/engine/outputs/rules.ts';
 
 function formatRuleOptions(check: Check, identifier: string): string | undefined {
     if (!hasRuleExplanations(check, selectCheckCode(check), identifier)) return undefined;
@@ -91,11 +86,11 @@ export async function explainLintRule(
         check: found.check.id,
         ...buildRuleDocFacts(docs, { verbose }),
         turnOff: {
-            everywhere: formatIgnoreCommand(found.check.id, identifier),
+            everywhere: formatIgnoreCommand('ignore', { check: found.check.id, rule: identifier }),
             paths:
                 found.check.id === WEAKENINGS_CHECK
                     ? null
-                    : `gspot ignore ${quoteArgument(found.check.id)} --rule ${quoteArgument(identifier)} --paths "<path>" --reason "<why>"`,
+                    : formatIgnoreCommand('ignore', { check: found.check.id, rule: identifier, paths: ['<path>'] }),
         },
         changeOptions: formatRuleOptions(found.check, identifier) ?? null,
     };

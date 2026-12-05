@@ -151,3 +151,8 @@ export const VULTURE_OUTPUT = [
     "app/nodes.py:3: unreachable code after 'return' (100% confidence)",
     "app/nodes.py:4: unused variable 'value' (60% confidence)",
 ] as const;
+export const VULTURE_SPACED_PATH = {
+    files: { 'app/node list.py': 'def helper():\n    return 1\n' },
+    output: "app/node list.py:1: unused function 'helper' (60% confidence)",
+    command: `gspot ignore python/vulture --paths 'app/node list.py' --reason "<why>"`,
+} as const;
