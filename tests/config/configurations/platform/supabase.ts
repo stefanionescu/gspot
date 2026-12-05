@@ -116,3 +116,9 @@ public = true
         },
     ],
 } as const;
+export const UNEXPLAINED_VERIFY_JWT_FORMS = [
+    { name: 'a dotted key', config: 'functions.hook.verify_jwt = false\n', line: 1 },
+    { name: 'an inline table', config: '[functions]\nhook = { verify_jwt = false }\n', line: 2 },
+    { name: 'a quoted key', config: '[functions.hook]\n"verify_jwt" = false\n', line: 2 },
+    { name: 'an empty comment', config: '[functions.hook]\nverify_jwt = false #\n', line: 2 },
+] as const;

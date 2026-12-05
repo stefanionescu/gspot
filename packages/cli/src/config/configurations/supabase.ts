@@ -52,9 +52,9 @@ export const SUPABASE_DATABASE_ERROR = /supabase start is not running\./u;
 export const SUPABASE_DATABASE_NOTE =
     'The local Supabase database is not running. Start it with `supabase start`, then check again. In CI, start it in the script that `ci.setup_command` names, or run this check in your own pipeline, in a job that starts it.';
 export const SUPABASE_PROJECT_FILE = 'supabase/config.toml';
+export const VERIFY_JWT_KEY = 'verify_jwt';
 export const VERIFY_JWT_MESSAGE =
     'This function skips the JWT check. Say why on this line, such as a signed webhook or a public endpoint.';
-export const VERIFY_JWT_OFF = /^\s*verify_jwt\s*=\s*false\s*$/u;
 
 // generated config
 export const SUPABASE_RULES = { 'gspot/no-unvalidated-json-body': 'error' } as const;
