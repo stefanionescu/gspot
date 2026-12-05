@@ -37,7 +37,7 @@ the file. With no such ignore, tell how to mark a generated or copied file.
 */
 function formatRemedy(session: Session, file: TrackedFile, planned: PlannedCheck[], cwd: string): string {
     const readers = new Set(
-        planned.filter((check) => buildCheckedFileMatcher(session.scopes, check)(file)).map(({ check }) => check.id),
+        planned.filter((check) => buildCheckedFileMatcher(check)(file)).map(({ check }) => check.id),
     );
     const undos = session.settings.ignore
         .filter(
