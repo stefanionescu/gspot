@@ -108,7 +108,7 @@ test('the nested package nearest the root selects the package manager, in any or
         'apps/web/package.json': '{"private":true,"packageManager":"npm@99.0.0"}',
         'other/package.json': '{"private":true,"packageManager":"npm@11.19.0"}',
     });
-    const files = ['other/package.json', 'apps/web/package.json'].map((path) => ({ path, ...TRACKED_SOURCE }));
+    const files = ['apps/web/package.json', 'other/package.json'].map((path) => ({ path, ...TRACKED_SOURCE }));
     expect(detectPackageManager(sandbox.path, [], files)).toMatchObject({ name: 'npm', version: '11.19.0' });
 });
 
