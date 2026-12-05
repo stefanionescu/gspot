@@ -6,10 +6,10 @@ import cliPackage from '#cli-package' with { type: 'json' };
 import { MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { listDistinctTools } from '#cli/manifests/tools.ts';
-import { runCommand } from '#tests/setup/system/processes.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { buildMiseInstall } from '#cli/tools/project-files.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { writeLauncher } from '#tests/setup/system/programs.ts';
 import { runNpmPack } from '#tests/setup/runner/npm-registry.ts';
 import { toolModules } from '#tests/setup/sandboxes/node-modules.ts';
@@ -57,14 +57,14 @@ async function installTestTools(): Promise<string[]> {
         [...MISE_TRUST, config],
         [...MISE_INSTALL_ARGUMENTS, ...names, `pnpm@${pnpm.version}`],
     ]) {
-        const result = await runCommand(commandArguments, {
+        const result = await spawnCommand(commandArguments, {
             cwd: folder,
             env,
         });
         process.stderr.write(result.stderr);
         if (result.code !== 0) throw new Error(`Test tools failed: ${result.stdout}${result.stderr}`);
     }
-    const bins = await runCommand([...MISE_BIN_PATHS_ARGUMENTS, ...names], { cwd: folder, env });
+    const bins = await spawnCommand([...MISE_BIN_PATHS_ARGUMENTS, ...names], { cwd: folder, env });
     if (bins.code !== 0) throw new Error(`Test tool paths failed: ${bins.stdout}${bins.stderr}`);
     return bins.stdout.trim().split(LINE_BREAK);
 }

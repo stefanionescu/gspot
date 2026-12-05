@@ -5,7 +5,7 @@ import { compareText } from '#cli/system/text/order.ts';
 import { readContainedPath } from '#cli/system/files/reads.ts';
 import { GITLINK_MODE, GIT_FILE_MODES } from '#cli/config/repository/files.ts';
 import type { ListedFile, Repository, GitIndexFile } from '#cli/types/repository.ts';
-import { isInFolder, extractParentFolder, isInInstalledFolder } from '#cli/system/paths.ts';
+import { isInFolder, getParentFolder, isInInstalledFolder } from '#cli/system/paths.ts';
 import { EXECUTABLE_BITS, EXECUTABLE_FILE, INSTALLED_DEPENDENCY_FOLDERS } from '#cli/config/system.ts';
 
 function readSymlinkFile(root: string, path: string, { isTracked }: { isTracked: boolean }): ListedFile | undefined {
@@ -31,7 +31,7 @@ function readListedFile(
     if (stat === undefined) return undefined;
     if (stat.isSymbolicLink()) {
         if (INSTALLED_DEPENDENCY_FOLDERS.has(posix.basename(path))) return undefined;
-        return isInInstalledFolder(extractParentFolder(path))
+        return isInInstalledFolder(getParentFolder(path))
             ? { path, size: stat.size, executable: false, isSymlink: true }
             : readSymlinkFile(root, path, { isTracked: tracked.has(path) });
     }

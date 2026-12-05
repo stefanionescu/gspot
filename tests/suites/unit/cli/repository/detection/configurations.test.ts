@@ -3,7 +3,7 @@ import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
-import { createRunCache } from '#cli/system/cache.ts';
+import { buildRunCache } from '#cli/system/cache.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { listAlwaysSelected } from '#cli/manifests/select.ts';
 import { buildConfiguration } from '#tests/setup/cli/manifests.ts';
@@ -24,7 +24,7 @@ import {
 
 async function detectSandboxConfigurations(root: string): Promise<string[]> {
     const repository = await readTestRepository(root);
-    const dependencyFiles = await readDependencyFiles(createRunCache(root), repository.files);
+    const dependencyFiles = await readDependencyFiles(buildRunCache(root), repository.files);
     return detectConfigurations({ root, files: repository.files, dependencyFiles }).map(
         ({ configuration }) => configuration.name,
     );
@@ -80,7 +80,7 @@ test('a FastAPI dependency proposes fastapi and python in its own scope until it
     });
 
     const repository = await readTestRepository(sandbox.path);
-    const dependencyFiles = await readDependencyFiles(createRunCache(sandbox.path), repository.files);
+    const dependencyFiles = await readDependencyFiles(buildRunCache(sandbox.path), repository.files);
     const proposed = detectConfigurations({ root: sandbox.path, files: repository.files, dependencyFiles }, 'api');
     expect(proposed.find((detection) => detection.configuration.name === 'fastapi')?.evidence).toBe(
         `fastapi in api/${path}`,
@@ -92,7 +92,7 @@ test('a FastAPI dependency proposes fastapi and python in its own scope until it
         ),
     ).toStrictEqual([]);
     await writeFile(join(sandbox.path, 'api', path), path.endsWith('.txt') ? '# dependencies removed\n' : '');
-    const corrected = await readDependencyFiles(createRunCache(sandbox.path), repository.files);
+    const corrected = await readDependencyFiles(buildRunCache(sandbox.path), repository.files);
     expect(
         detectConfigurations({ root: sandbox.path, files: repository.files, dependencyFiles: corrected }, 'api').filter(
             (detection) => detection.configuration.name === 'fastapi',
@@ -145,7 +145,7 @@ test('Testing Library is detected only in the scope that declares it', async () 
     });
 
     const session = await openSession(sandbox.path);
-    const projects = await readDependencyFiles(createRunCache(sandbox.path), session.repository.files);
+    const projects = await readDependencyFiles(buildRunCache(sandbox.path), session.repository.files);
     expect(
         ['child', 'neighbor'].map((scope) =>
             detectConfigurations(
@@ -164,7 +164,7 @@ test.each(RUNTIME_DETECTION_CASES)('$name decides runtime detection', async (row
     });
 
     const repository = await readTestRepository(sandbox.path);
-    const dependencyFiles = await readDependencyFiles(createRunCache(sandbox.path), repository.files);
+    const dependencyFiles = await readDependencyFiles(buildRunCache(sandbox.path), repository.files);
     const { detect } = buildConfiguration('runtime', { tables: `[detect]\nruntimes = ["${row.runtime}"]\n` });
     expect(detectConditions([detect], repository.files, dependencyFiles).has(detect)).toBe(row.detected);
 });

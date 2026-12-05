@@ -3,7 +3,7 @@ import { GSPOT_ADD } from '#cli/config/manifests.ts';
 import { CODE_MARK } from '#cli/config/commands/help.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
 import { formatToolName } from '#cli/tools/programs/inspect.ts';
-import { selectRuleFiles } from '#cli/generation/builders/rules.ts';
+import { readRuleFiles } from '#cli/generation/builders/rules.ts';
 import { checkStageSchema } from '#cli/schemas/manifests/checks.ts';
 import { listRemovedConfigurations } from '#cli/settings/scopes.ts';
 import { SETTINGS_BY_CONFIGURATION } from '#cli/settings/available.ts';
@@ -43,7 +43,7 @@ function formatRemovals(removed: ConfigurationExplanation['removed']): string[] 
     });
 }
 
-export function explainConfiguration(session: Session | undefined, name: string): Explanation | undefined {
+export function buildConfigurationExplanation(session: Session | undefined, name: string): Explanation | undefined {
     const configuration = readConfigurations().get(name);
     if (configuration === undefined) return undefined;
     const facts: ConfigurationExplanation = {
@@ -55,7 +55,7 @@ export function explainConfiguration(session: Session | undefined, name: string)
         tools: configuration.tools.map((tool) => formatToolName(tool)),
         checks: configuration.checks.map((check) => ({ check: check.id, stage: check.stage })),
         settingNames: (SETTINGS_BY_CONFIGURATION.get(configuration.name) ?? []).map((setting) => setting.name),
-        ruleFiles: (session === undefined ? [] : selectRuleFiles(session))
+        ruleFiles: (session === undefined ? [] : readRuleFiles(session))
             .filter((file) => listRuleFiles(configuration).some((rule) => rule.path === file.path))
             .map((file) => file.path),
         alwaysSelected: configuration.always_selected,

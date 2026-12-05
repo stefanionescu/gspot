@@ -65,7 +65,7 @@ function listCheckFunctions(layout: MigrationLayout): CheckFunction[] {
         });
 }
 
-function callsFunction(text: string, caller: CheckFunction, callee: CheckFunction): boolean {
+function isFunctionCalled(text: string, caller: CheckFunction, callee: CheckFunction): boolean {
     const schema = escapeRegExp(splitName(callee.qualified)[0]);
     const call = new RegExp(String.raw`(?<![\w$.])(?:${schema}\.)?${escapeRegExp(callee.name)}\s*\(`, 'iu');
     return call.test(text.slice(caller.statement.start, caller.statement.end));
@@ -84,7 +84,8 @@ function listRequiredFunctions(migration: Migration, functions: readonly CheckFu
     while (isGrowing) {
         const reached = functions.filter(
             (callee) =>
-                !required.has(callee) && [...required].some((caller) => callsFunction(migration.text, caller, callee)),
+                !required.has(callee) &&
+                [...required].some((caller) => isFunctionCalled(migration.text, caller, callee)),
         );
         for (const callee of reached) required.add(callee);
         isGrowing = reached.length > 0;

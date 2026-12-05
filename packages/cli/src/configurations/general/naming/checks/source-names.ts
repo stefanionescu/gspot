@@ -5,12 +5,12 @@ import { parseSource } from '#cli/parsers/code/grammars.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { selectGrammar } from '#cli/configurations/syntax.ts';
 import { buildFileMatcher } from '#cli/repository/files/selection.ts';
+import { listSqlIdentifiers } from '#cli/configurations/general/naming/checks/languages/sql.ts';
 import type { NamedFile, Identifier, IdentifierRead } from '#cli/types/configurations/naming.ts';
-import { extractSqlIdentifiers } from '#cli/configurations/general/naming/checks/languages/sql.ts';
-import { extractBashIdentifiers } from '#cli/configurations/general/naming/checks/languages/bash.ts';
-import { extractSwiftIdentifiers } from '#cli/configurations/general/naming/checks/languages/swift.ts';
-import { extractPythonIdentifiers } from '#cli/configurations/general/naming/checks/languages/python.ts';
-import { extractTypescriptIdentifiers } from '#cli/configurations/general/naming/checks/languages/typescript.ts';
+import { listBashIdentifiers } from '#cli/configurations/general/naming/checks/languages/bash.ts';
+import { listSwiftIdentifiers } from '#cli/configurations/general/naming/checks/languages/swift.ts';
+import { listPythonIdentifiers } from '#cli/configurations/general/naming/checks/languages/python.ts';
+import { listTypescriptIdentifiers } from '#cli/configurations/general/naming/checks/languages/typescript.ts';
 
 export function listNamedFiles(planned: PlannedCheck): NamedFile[] {
     const languages = planned.scope.configurations
@@ -37,26 +37,26 @@ export function parseIdentifiers(
     session: Pick<Session, 'cache' | 'resources'>,
 ): Promise<IdentifierRead> {
     return remember(session.cache, IDENTIFIERS, file.path, async (): Promise<IdentifierRead> => {
-        if (language === 'sql') return extractSqlIdentifiers(file.path, text, session.cache);
+        if (language === 'sql') return listSqlIdentifiers(file.path, text, session.cache);
         const grammar = selectGrammar(file, language);
         if (grammar === undefined) return { identifiers: [], error: undefined };
         using tree = await parseSource(grammar, text, session);
         let identifiers: Identifier[];
         switch (grammar) {
             case 'bash': {
-                identifiers = extractBashIdentifiers(tree.rootNode, file.path);
+                identifiers = listBashIdentifiers(tree.rootNode, file.path);
                 break;
             }
             case 'swift': {
-                identifiers = extractSwiftIdentifiers(tree.rootNode, file.path);
+                identifiers = listSwiftIdentifiers(tree.rootNode, file.path);
                 break;
             }
             case 'python': {
-                identifiers = extractPythonIdentifiers(tree.rootNode, file.path);
+                identifiers = listPythonIdentifiers(tree.rootNode, file.path);
                 break;
             }
             default: {
-                identifiers = extractTypescriptIdentifiers(tree.rootNode, file.path, language);
+                identifiers = listTypescriptIdentifiers(tree.rootNode, file.path, language);
             }
         }
         return {

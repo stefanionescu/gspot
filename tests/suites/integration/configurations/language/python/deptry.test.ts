@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { writeFile } from 'node:fs/promises';
-import { runCommand } from '#tests/setup/system/processes.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { spawnGspot, runGspotStep, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
@@ -28,7 +28,7 @@ extend_exclude = ["^vendor/"]
     });
 
     await runGspotStep({ root: sandbox.path, run: spawnGspot }, ['install']);
-    await runCommand(['uv', 'venv', '.venv'], { cwd: sandbox.path });
+    await spawnCommand(['uv', 'venv', '.venv'], { cwd: sandbox.path });
     const commandArguments = ['check', '--only', 'python/deptry', '--json'];
     const failed = parseCheckReport(await spawnGspot(sandbox.path, commandArguments));
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);

@@ -4,8 +4,8 @@ import { writeFile } from 'node:fs/promises';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { hasToolBuild } from '#tests/setup/cli/tools.ts';
-import { initSandbox } from '#tests/setup/sandboxes/create.ts';
 import { runCheckOnChanges } from '#tests/setup/cli/samples.ts';
+import { runGspotInit } from '#tests/setup/sandboxes/create.ts';
 import { hasLinuxDocker } from '#tests/setup/system/platform.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -86,7 +86,7 @@ http {
         });
 
         commitAll(sandbox.path);
-        await initSandbox({ root: sandbox.path, run: spawnGspot }, { configurations: ['nginx'], level: 'all' });
+        await runGspotInit({ root: sandbox.path, run: spawnGspot }, { configurations: ['nginx'], level: 'all' });
         const result = parseCheckReport(
             await runCheckOnChanges(
                 { root: sandbox.path, run: spawnGspot },

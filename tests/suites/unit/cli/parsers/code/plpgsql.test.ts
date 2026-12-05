@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { createRunCache } from '#cli/system/cache.ts';
+import { buildRunCache } from '#cli/system/cache.ts';
 import { parseSqlFile } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement, PlpgsqlFunction } from '#cli/types/parsers.ts';
 import { parsePlpgsql, walkStatements } from '#cli/parsers/code/plpgsql.ts';
@@ -12,7 +12,7 @@ import {
 } from '#tests/config/parsers/code/plpgsql.ts';
 
 async function readFunction(text: string): Promise<SqlStatement<'CreateFunctionStmt'>> {
-    const { statements } = await parseSqlFile(text, createRunCache(process.cwd()));
+    const { statements } = await parseSqlFile(text, buildRunCache(process.cwd()));
     const [statement] = statements;
     if (statement?.kind !== 'CreateFunctionStmt') throw new Error('The sample holds no function.');
     return statement;
@@ -21,7 +21,7 @@ async function readFunction(text: string): Promise<SqlStatement<'CreateFunctionS
 async function readSampleFunction(): Promise<PlpgsqlFunction> {
     const statement = await readFunction(PLPGSQL_FUNCTION_SQL);
     const text = PLPGSQL_FUNCTION_SQL.slice(statement.start, statement.end);
-    const parsed = await parsePlpgsql(text, createRunCache(process.cwd()));
+    const parsed = await parsePlpgsql(text, buildRunCache(process.cwd()));
     if (parsed === undefined) throw new Error('The sample function does not parse.');
     return parsed;
 }
@@ -60,6 +60,6 @@ test('an exception block lists the conditions and statements of each catch', asy
 
 test('a body that Postgres would refuse gives no function', async () => {
     const statement = await readFunction(UNDECLARED_LOOP_SQL);
-    const cache = createRunCache(process.cwd());
+    const cache = buildRunCache(process.cwd());
     expect(await parsePlpgsql(UNDECLARED_LOOP_SQL.slice(statement.start, statement.end), cache)).toBeUndefined();
 });

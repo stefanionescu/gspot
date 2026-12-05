@@ -26,7 +26,7 @@ import {
 /**
 Tell whether the PL/pgSQL body of a definition commits or rolls back.
 */
-async function controlsTransactions({ migration, statement }: FunctionDefinition, cache: RunCache): Promise<boolean> {
+async function hasTransactionControl({ migration, statement }: FunctionDefinition, cache: RunCache): Promise<boolean> {
     if (getFunctionLanguage(statement) !== 'plpgsql') return false;
     const parsed = await parsePlpgsql(migration.text.slice(statement.start, statement.end), cache);
     return walkStatements(parsed?.body ?? []).some(({ kind }) => TRANSACTION_CONTROL_KINDS.has(kind));
@@ -79,13 +79,13 @@ function, and Postgres resolves the names of a SQL-standard body, `BEGIN ATOMIC 
 the function. Postgres refuses COMMIT and ROLLBACK in a procedure that has a SET clause, and a SET clause stops the
 planner from inlining a SQL function.
 */
-async function needsSearchPath(
+async function isSearchPathRequired(
     routine: DatabaseFunction,
     definition: FunctionDefinition,
     cache: RunCache,
 ): Promise<boolean> {
     if (routine.definer || definition.statement.fields.sql_body !== undefined) return false;
-    if (definition.statement.fields.is_procedure === true) return !(await controlsTransactions(definition, cache));
+    if (definition.statement.fields.is_procedure === true) return !(await hasTransactionControl(definition, cache));
     return !(await isInlined(routine, definition, cache));
 }
 
@@ -101,7 +101,7 @@ async function formatSearchPathIssue(
 ): Promise<string | undefined> {
     const kind = detectSearchPath(routine.settings);
     if (kind === 'missing')
-        return (await needsSearchPath(routine, definition, cache))
+        return (await isSearchPathRequired(routine, definition, cache))
             ? `${routine.name} sets no search_path. Add SET search_path = '' to it, or run ALTER FUNCTION ... SET search_path = '' in a new migration.`
             : undefined;
     if (kind === 'safe' || (routine.definer && kind !== 'extra')) return undefined;

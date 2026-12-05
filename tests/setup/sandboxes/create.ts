@@ -5,9 +5,9 @@ import { afterAll, beforeAll } from 'bun:test';
 import type { Level } from '#cli/types/settings.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
-import { runCommand } from '#tests/setup/system/processes.ts';
 import { formatSchema } from '#cli/schemas/settings/fields.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { linkPackages } from '#tests/setup/sandboxes/node-modules.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
@@ -22,7 +22,7 @@ Pin the npm that runs the install, in place of the fixed pin of the sandbox, bec
 npm major.
 */
 async function pinSandboxNpm(root: string): Promise<void> {
-    const npm = await runCommand(['npm', '--version'], { cwd: root });
+    const npm = await spawnCommand(['npm', '--version'], { cwd: root });
     const path = join(root, 'package.json');
     const packageJson = JSON.parse(await readFile(path, 'utf8')) as Record<string, unknown>;
     const manifest = { ...packageJson, packageManager: `npm@${npm.stdout.trim()}` };
@@ -69,7 +69,7 @@ async function prepareInstalledSandbox(root: string, plan: InstalledSandboxPlan)
     }
     const commands = plan.commands ?? [];
     for (const command of commands) {
-        const result = await runCommand([...command], { cwd: root });
+        const result = await spawnCommand([...command], { cwd: root });
         if (result.code !== 0) throw new Error(`${command.join(' ')} failed: ${result.stdout}${result.stderr}`);
     }
     if (plan.install === false) {
@@ -85,7 +85,7 @@ async function prepareInstalledSandbox(root: string, plan: InstalledSandboxPlan)
         }),
     );
     commitAll(root);
-    await initSandbox(
+    await runGspotInit(
         { root, run: spawnGspot },
         {
             configurations: plan.configurations,
@@ -127,7 +127,7 @@ export function createSharedSandbox(plan: InstalledSandboxPlan): () => Sandbox {
     return () => sandbox;
 }
 
-export async function initSandbox(
+export async function runGspotInit(
     sandbox: Sandbox,
     options: {
         configurations: readonly string[];

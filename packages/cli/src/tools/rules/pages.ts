@@ -12,7 +12,7 @@ import {
     STYLELINT_MANIFEST_TOOL,
 } from '#cli/config/tools/rules.ts';
 
-export function extractRulePrefix(rule: string): string | undefined {
+export function findRulePrefix(rule: string): string | undefined {
     const prefixes = listDistinctTools(readConfigurations().values().toArray())
         .map((tool) => tool.rule_prefix)
         .filter((prefix): prefix is string => prefix !== undefined && rule.startsWith(`${prefix}/`));
@@ -24,7 +24,7 @@ export function isUnlistedRule(tool: string, rule: string): boolean {
     if (tool === VALE_TOOL) return rule.startsWith(VALE_BUILTIN_RULE_PREFIX);
     if (tool === BIOME_MANIFEST_TOOL) return !rule.startsWith(BIOME_RULE_PREFIX);
     if (tool !== ESLINT_MANIFEST_TOOL && tool !== STYLELINT_MANIFEST_TOOL) return false;
-    return rule === STYLELINT_SYNTAX_RULE || (rule.includes('/') && extractRulePrefix(rule) === undefined);
+    return rule === STYLELINT_SYNTAX_RULE || (rule.includes('/') && findRulePrefix(rule) === undefined);
 }
 
 export function findRulePlugin(prefix: string): Tool | undefined {
@@ -32,7 +32,7 @@ export function findRulePlugin(prefix: string): Tool | undefined {
 }
 
 export function findRulePage(tool: string, rule: string): string | undefined {
-    const prefix = extractRulePrefix(rule);
+    const prefix = findRulePrefix(rule);
     if (prefix === undefined) {
         const pin = getShippedTool(tool);
         return pin.rule_url?.replace(RULE_PLACEHOLDER, () => rule);

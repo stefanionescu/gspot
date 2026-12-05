@@ -2,8 +2,8 @@ import { CheckStop } from '#cli/system/errors.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { RAN_STATUSES } from '#cli/config/engine.ts';
 import { getSessionTool } from '#cli/manifests/read.ts';
-import { lookUpTool } from '#cli/tools/programs/inspect.ts';
 import { parseGroupedRun } from '#cli/engine/outputs/formats.ts';
+import { readToolInspection } from '#cli/tools/programs/inspect.ts';
 import { addCommandLine, buildCheckResult, parseCommandFindings } from '#cli/engine/run/tool-runs/output.ts';
 import { measureSpan, buildBaseResult, mergeCheckResults, restoreCommandPaths } from '#cli/engine/results.ts';
 import { selectCommandFolder, prepareCommandLaunch, runPooledToolProcess } from '#cli/engine/run/tool-runs/launch.ts';
@@ -103,7 +103,7 @@ export async function runCommandCheck(
     return restoreCommandPaths(result, launch.root, session.root);
 }
 
-export async function lookUpCommandTools(
+export async function prepareToolInspections(
     session: CheckSession,
     checks: PlannedCheck[],
     codes: ReadonlyMap<string, CheckCode | undefined>,
@@ -113,7 +113,7 @@ export async function lookUpCommandTools(
             if (planned.tool === undefined || codes.get(planned.check.id)?.check !== undefined) return [];
             const cwd = selectCommandFolder(session.cache, session.root, planned);
             const tools = [planned.tool, ...planned.secondaryTools.map((name) => getSessionTool(session, name))];
-            return tools.map((tool) => lookUpTool(session, tool, cwd));
+            return tools.map((tool) => readToolInspection(session, tool, cwd));
         }),
     );
 }

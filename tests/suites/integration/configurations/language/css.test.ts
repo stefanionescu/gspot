@@ -4,7 +4,7 @@ import { createFileTree } from 'testdirs';
 import { writeFile } from 'node:fs/promises';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
-import { runCommand } from '#tests/setup/system/processes.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
@@ -71,7 +71,7 @@ test("Stylelint run by an editor finds the scope's config file and checks the bu
     });
 
     const tool = join(root, `${GSPOT_PATHS.nodeModules}/.bin/stylelint`);
-    const failed = await runCommand([tool, '--formatter', 'json', 'build/site.css'], { cwd: root });
+    const failed = await spawnCommand([tool, '--formatter', 'json', 'build/site.css'], { cwd: root });
     expect(failed.code, failed.stdout + failed.stderr).toBe(2);
     const [result] = JSON.parse(failed.stderr) as Array<{ warnings: Array<{ rule: string; line: number }> }>;
     expect(result!.warnings.map(({ rule, line }) => ({ rule, line }))).toStrictEqual([
@@ -82,7 +82,7 @@ test("Stylelint run by an editor finds the scope's config file and checks the bu
     await createFileTree(root, CORRECTED_STYLESHEETS);
     for (const folder of ['', 'app']) {
         // Bun sets NODE_ENV=test, and Stylelint then stops its config search at the working folder. An editor does not.
-        const native = await runCommand([tool, folder === '' ? 'build/site.css' : 'site.css'], {
+        const native = await spawnCommand([tool, folder === '' ? 'build/site.css' : 'site.css'], {
             cwd: join(root, folder),
             env: { NODE_ENV: undefined },
         });

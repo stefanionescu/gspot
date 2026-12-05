@@ -5,7 +5,7 @@ import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { commandSchema } from '#cli/schemas/manifests/checks.ts';
 import { joinSettingPaths } from '#cli/settings/values/paths.ts';
 import { NAMING_LANGUAGE_CATEGORIES } from '#cli/config/settings/tables.ts';
-import { unwrapSetting, extractKeyName, findSettingSchema } from '#cli/settings/lookup.ts';
+import { getKeyName, unwrapSetting, findSettingSchema } from '#cli/settings/lookup.ts';
 import { listWrittenKeys, findWrittenSetting, listApplicableTables } from '#cli/settings/values/written.ts';
 
 import {
@@ -102,7 +102,7 @@ outranks the general key that a user writes, so a stricter general value never l
 function listPossibleKeys(availableSettings: AvailableSettings, match: SettingMatch, key: string): string[] {
     const { language, category } = match;
     if (language === undefined) return [key];
-    const field = extractKeyName(key);
+    const field = getKeyName(key);
     const table = match.setting.name.slice(0, match.setting.name.indexOf('.'));
     const hasLanguageDefault = availableSettings.defaults.has(`${table}.${language}.${field}`);
     const keys = hasLanguageDefault ? [] : [match.setting.name];
@@ -150,7 +150,7 @@ export function findSettingDefault(
 ): SettingDefault | undefined {
     const { setting } = match;
     const table = setting.name.slice(0, setting.name.indexOf('.'));
-    const field = extractKeyName(setting.name);
+    const field = getKeyName(setting.name);
     const keys = [setting.name];
     if (match.language !== undefined) {
         keys.unshift(`${table}.${match.language}.${field}`);

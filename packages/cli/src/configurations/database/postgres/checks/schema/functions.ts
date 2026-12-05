@@ -190,7 +190,7 @@ function listDefaultSchemas(options: Node[] | undefined): string[] {
 /**
 Tell whether a GRANT or a REVOKE changes who may call functions. A REVOKE GRANT OPTION FOR leaves the privilege itself.
 */
-function grantsCall(grant: GrantStmt): boolean {
+function isCallGrant(grant: GrantStmt): boolean {
     if (!FUNCTION_KINDS.has(grant.objtype ?? '') || (grant.is_grant !== true && grant.grant_option === true))
         return false;
     const privileges = listNodeFields(grant.privileges, 'AccessPriv');
@@ -258,7 +258,7 @@ role, it adds or removes that role's grant.
 */
 export const applyFunctionGrant: StatementApplier<'GrantStmt'> = (statement, state, migration) => {
     const grant = statement.fields;
-    if (!grantsCall(grant)) return;
+    if (!isCallGrant(grant)) return;
     const grantees = listNodeFields(grant.grantees, 'RoleSpec');
     for (const target of listGrantedFunctions(grant, state))
         for (const grantee of grantees)
@@ -267,7 +267,7 @@ export const applyFunctionGrant: StatementApplier<'GrantStmt'> = (statement, sta
 
 export const applyDefaultFunctionPrivileges: StatementApplier<'AlterDefaultPrivilegesStmt'> = (statement, state) => {
     const { options, action } = statement.fields;
-    if (action === undefined || !grantsCall(action)) return;
+    if (action === undefined || !isCallGrant(action)) return;
     if (!listNodeFields(action.grantees, 'RoleSpec').some((grantee) => getRoleName(grantee) === PUBLIC_ROLE)) return;
     const schemas = listDefaultSchemas(options);
     const isGrant = action.is_grant === true;

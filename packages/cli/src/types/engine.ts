@@ -292,8 +292,8 @@ export type ParsingCheck = Pick<Check, 'id' | 'runs' | 'output' | 'fix'>;
 
 export type OutputParser = {
     parse: (output: ToolOutput) => Finding[];
-    namesFiles: (output: CheckOutput) => boolean;
-    namesRules: (output: CheckOutput) => boolean;
+    canNameFiles: (output: CheckOutput) => boolean;
+    canNameRules: (output: CheckOutput) => boolean;
 };
 
 export type ReportedTypo = z.infer<typeof reportedTypoSchema>;

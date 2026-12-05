@@ -2,13 +2,13 @@ import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { unlink, symlink } from 'node:fs/promises';
-import { createRunCache } from '#cli/system/cache.ts';
+import { buildRunCache } from '#cli/system/cache.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { listRepositoryFiles } from '#cli/repository/read.ts';
 import { readTestRepository } from '#tests/setup/cli/repository.ts';
-import { runBlockingCommand } from '#tests/setup/system/processes.ts';
+import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test('the repository file list leaves out a link to a file outside the repository', async () => {
@@ -50,7 +50,7 @@ test.each(
     });
     await symlink('source.ts', join(sandbox.path, 'linked.ts'));
     await symlink(folder, join(sandbox.path, 'linked-directory'), 'dir');
-    const { files } = await listRepositoryFiles(createRunCache(sandbox.path));
+    const { files } = await listRepositoryFiles(buildRunCache(sandbox.path));
     expect(files.map((file) => file.path)).toStrictEqual(
         ['.gitignore', `${folder}/local.ts`, 'linked.ts', 'source.ts'].toSorted(compareText),
     );
@@ -66,7 +66,7 @@ test.skipIf(isWindows)('tracked pipes and links to pipes are left out before rea
     await using sandbox = await createGitSandbox({ 'stream.ts': 'before' });
     runGitStep(sandbox.path, ['add', '.']);
     await unlink(join(sandbox.path, 'stream.ts'));
-    expect(runBlockingCommand(['mkfifo', 'stream.ts'], { cwd: sandbox.path }).code).toBe(0);
+    expect(spawnBlockingCommand(['mkfifo', 'stream.ts'], { cwd: sandbox.path }).code).toBe(0);
     await symlink('stream.ts', join(sandbox.path, 'linked.ts'));
     runGitStep(sandbox.path, ['add', 'linked.ts']);
     const repository = await readTestRepository(sandbox.path);

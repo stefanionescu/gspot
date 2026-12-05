@@ -2,7 +2,7 @@ import { canIgnoreRule } from '#cli/engine/rules.ts';
 import { OPERATING_SYSTEMS } from '#cli/config/system.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { WEAKENINGS_CHECK } from '#cli/config/settings/file.ts';
-import { findToolName, findCommandTool } from '#cli/manifests/tools.ts';
+import { findToolName, getCommandTool } from '#cli/manifests/tools.ts';
 import type { CheckCode, CheckDescription } from '#cli/types/engine.ts';
 import type { Tool, Check, Configuration } from '#cli/types/manifests.ts';
 import { PATH_PLACEHOLDER, COMMENT_BLIND_ARGUMENTS, SETTING_ONLY_PLACEHOLDER } from '#cli/config/engine.ts';
@@ -27,13 +27,13 @@ function formatRuleIgnore(check: Check, explanations: CheckCode['explanations'])
     return formatIgnoreCommand('ignore', { check: check.id, rule: rule ?? '<rule>' });
 }
 
-export function describeCheck(
+export function buildCheckDescription(
     check: Check,
     configurations: Configuration[],
     explanations: CheckCode['explanations'],
 ): CheckDescription {
     const toolName = findToolName(check);
-    const tool = toolName === undefined ? undefined : findCommandTool(configurations, toolName);
+    const tool = toolName === undefined ? undefined : getCommandTool(configurations, toolName);
     const tools = [toolName, ...(check.secondary_tools ?? [])].filter((name): name is string => name !== undefined);
     return {
         toolName,
@@ -46,7 +46,7 @@ export function describeCheck(
         needs: check.needs ?? [],
         minVersions: Object.fromEntries(
             tools
-                .map((name) => findCommandTool(configurations, name))
+                .map((name) => getCommandTool(configurations, name))
                 .flatMap((pin) => (pin.min_version === undefined ? [] : [[pin.name, pin.min_version]])),
         ),
         turnOff: {

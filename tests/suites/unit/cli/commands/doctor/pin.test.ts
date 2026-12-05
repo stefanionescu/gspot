@@ -14,7 +14,7 @@ test.each([
         'gspot.toml': buildSandboxSettings([], { tables: '[hooks]\nenabled = false\n' }),
         'mise.toml': `[tools]\n"npm:@gspothq/cli" = "${pin}"\n`,
     });
-    using _tools = spyOn(inspect, 'lookUpTool').mockResolvedValue({ name: 'tool', state: 'ok', path: 'tool' });
+    using _tools = spyOn(inspect, 'readToolInspection').mockResolvedValue({ name: 'tool', state: 'ok', path: 'tool' });
     const json = await runGspot(sandbox.path, ['doctor', '--json']);
     expect(json.code, json.stdout + json.stderr).toBe(exitCode);
     expect(doctorOutputSchema.parse(JSON.parse(json.stdout))).toMatchObject({ pin, notes });

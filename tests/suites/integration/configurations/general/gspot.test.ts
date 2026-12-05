@@ -1,6 +1,6 @@
 import { basename } from 'node:path';
 import { test, expect } from 'bun:test';
-import { runCommand } from '#tests/setup/system/processes.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { readSuppressionResults } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -31,10 +31,13 @@ We delve into records.
             ]),
         ),
     });
-    const toolResult = await runCommand(['vale', '--config', '.vale.ini', '--output', 'JSON', '--no-exit', ...paths], {
-        cwd: sandbox.path,
-        env: {},
-    });
+    const toolResult = await spawnCommand(
+        ['vale', '--config', '.vale.ini', '--output', 'JSON', '--no-exit', ...paths],
+        {
+            cwd: sandbox.path,
+            env: {},
+        },
+    );
     expect(toolResult.code, toolResult.stdout + toolResult.stderr).toBe(0);
     const reported = new Set(
         Object.entries(JSON.parse(toolResult.stdout) as Record<string, unknown[]>)

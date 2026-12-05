@@ -1,12 +1,12 @@
 import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
-import { createRunCache } from '#cli/system/cache.ts';
+import { buildRunCache } from '#cli/system/cache.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { readTestRepository } from '#tests/setup/cli/repository.ts';
 import { listSubmodulePaths } from '#cli/repository/files/tracked.ts';
-import { runBlockingCommand } from '#tests/setup/system/processes.ts';
+import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { rm, chmod, mkdir, symlink, writeFile } from 'node:fs/promises';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { DUBIOUS_GIT_ENVIRONMENT } from '#tests/config/repository/git.ts';
@@ -23,7 +23,7 @@ test('inside Git, gspot takes the worktree root from a nested folder', async () 
 test('a Git ownership refusal while finding the root stays a Git error', async () => {
     await using sandbox = await createGitSandbox({ 'source.txt': 'source\n' }, { commit: true });
     using _environment = overrideEnvironment(DUBIOUS_GIT_ENVIRONMENT);
-    const refused = runBlockingCommand(['git', 'rev-parse', '--show-toplevel'], {
+    const refused = spawnBlockingCommand(['git', 'rev-parse', '--show-toplevel'], {
         cwd: sandbox.path,
         env: DUBIOUS_GIT_ENVIRONMENT,
     });
@@ -38,7 +38,7 @@ test('a broken Git index is a Git error', async () => {
     const cwd = sandbox.path;
     runGitStep(cwd, ['init']);
     runGitStep(cwd, ['add', 'source.ts']);
-    const { files } = await listRepositoryFiles(createRunCache(cwd));
+    const { files } = await listRepositoryFiles(buildRunCache(cwd));
     expect(files.map((file) => file.path)).toStrictEqual(['source.ts']);
     await writeFile(join(cwd, '.git', 'index'), 'corrupt index');
     const error = await captureRejection(readTestRepository(cwd));
@@ -55,7 +55,7 @@ test.skipIf(!isWindows)('on Windows the executable bit comes from the Git index'
     ])
         runGitStep(sandbox.path, commandArguments);
     await chmod(join(sandbox.path, 'local.sh'), 0o700);
-    const { files } = await listRepositoryFiles(createRunCache(sandbox.path));
+    const { files } = await listRepositoryFiles(buildRunCache(sandbox.path));
     expect(files.map(({ path, executable }) => ({ path, executable }))).toStrictEqual([
         { path: 'indexed.sh', executable: true },
         { path: 'local.sh', executable: false },
@@ -72,7 +72,7 @@ test('an unmerged index lists each stage and keeps the working file readable', a
         { path: 'source.txt', stage: 2 },
         { path: 'source.txt', stage: 3 },
     ]);
-    const { files } = await listRepositoryFiles(createRunCache(sandbox.path));
+    const { files } = await listRepositoryFiles(buildRunCache(sandbox.path));
     expect(files).toMatchObject([
         { path: 'source.txt', size: Buffer.byteLength('working content\n'), executable: false, isSymlink: false },
     ]);

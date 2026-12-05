@@ -5,8 +5,8 @@ import { findTomlTable } from '#cli/parsers/formats/toml/edit.ts';
 import { rootSettingSchemas } from '#cli/schemas/settings/file.ts';
 import type { Check, Configuration } from '#cli/types/manifests.ts';
 import { namingCategorySchema } from '#cli/schemas/settings/fields.ts';
+import { getKeyName, findSettingSchema } from '#cli/settings/lookup.ts';
 import { tableValuesSchema } from '#cli/schemas/settings/configurations.ts';
-import { extractKeyName, findSettingSchema } from '#cli/settings/lookup.ts';
 import { getSettingValue, listInheritedSettings } from '#cli/settings/values/inherit.ts';
 import { NAMING_LANGUAGES, NAMING_LANGUAGE_CATEGORIES } from '#cli/config/settings/tables.ts';
 
@@ -32,7 +32,7 @@ function listLimitVariantKeys(availableSettings: AvailableSettings): string[] {
         .values()
         .filter((setting) => setting.name.startsWith('limits.') && setting.type === 'number')
         .flatMap((setting) =>
-            (setting.languages ?? []).map((language) => `limits.${language}.${extractKeyName(setting.name)}`),
+            (setting.languages ?? []).map((language) => `limits.${language}.${getKeyName(setting.name)}`),
         )
         .toArray();
 }

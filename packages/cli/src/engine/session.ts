@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs';
 import { NPM_PROGRAM } from '#cli/config/system.ts';
+import { buildRunCache } from '#cli/system/cache.ts';
 import { listPackagePins } from '#cli/tools/pins.ts';
 import type { RunCache } from '#cli/types/system.ts';
-import { createRunCache } from '#cli/system/cache.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
 import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import type { SessionOptions } from '#cli/types/engine.ts';
@@ -152,8 +152,8 @@ export async function openSession(
     root: string,
     {
         toolsRoot = root,
-        cache = createRunCache(root),
-        toolCache = createRunCache(toolsRoot),
+        cache = buildRunCache(root),
+        toolCache = buildRunCache(toolsRoot),
         listing,
         untracked,
         settings = parseSettings(readSettingsText(root).text, root),

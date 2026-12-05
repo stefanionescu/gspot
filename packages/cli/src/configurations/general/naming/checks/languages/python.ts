@@ -52,7 +52,7 @@ function addFunctions(found: FileIdentifiers, syntaxRoot: Node): void {
     }
 }
 
-function classifyName(node: Node, name: string): NamedCategory {
+function detectNameCategory(node: Node, name: string): NamedCategory {
     const holder = getHolderType(node.parent ?? node);
     if (holder === 'class_definition') return 'attributes';
     return holder === 'module' && CONSTANT_NAME.test(name) ? 'constants' : 'variables';
@@ -92,7 +92,7 @@ function isTypeAlias(node: Node): boolean {
 function addAssignment(found: FileIdentifiers, node: Node): void {
     const left = node.childForFieldName('left');
     if (left?.type !== 'identifier') return;
-    addIdentifier(found, left, isTypeAlias(node) ? 'type_aliases' : classifyName(node, left.text));
+    addIdentifier(found, left, isTypeAlias(node) ? 'type_aliases' : detectNameCategory(node, left.text));
 }
 
 function addAssignments(found: FileIdentifiers, syntaxRoot: Node): void {
@@ -103,7 +103,7 @@ function addAssignments(found: FileIdentifiers, syntaxRoot: Node): void {
     }
 }
 
-export function extractPythonIdentifiers(syntaxRoot: Node, file: string): Identifier[] {
+export function listPythonIdentifiers(syntaxRoot: Node, file: string): Identifier[] {
     const found: FileIdentifiers = { file, language: 'python', identifiers: [] };
     addClasses(found, syntaxRoot);
     addFunctions(found, syntaxRoot);

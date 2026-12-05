@@ -53,7 +53,7 @@ function compareVersions(left: readonly number[], right: readonly number[]): num
     return differences.find((difference) => difference !== 0) ?? 0;
 }
 
-export function allowsVersion(range: string, minimum: readonly number[]): boolean | undefined {
+export function isVersionAllowed(range: string, minimum: readonly number[]): boolean | undefined {
     const ceilings = listRangeComparators(range).map((comparators) =>
         comparators.map((comparator) => (UNBOUNDED_VERSIONS.has(comparator) ? null : getCeiling(comparator))),
     );
@@ -70,7 +70,7 @@ export function allowsVersion(range: string, minimum: readonly number[]): boolea
 Check whether every alternative of a range has a lower bound at or above the minimum. A comparator that does not have
 the form of a version is skipped.
 */
-export function requiresVersion(range: string, minimum: readonly number[]): boolean {
+export function isVersionRequired(range: string, minimum: readonly number[]): boolean {
     const lowerBounds = listRangeComparators(range).map((comparators) =>
         comparators.flatMap((comparator) => {
             const parsed = parseComparator(comparator);

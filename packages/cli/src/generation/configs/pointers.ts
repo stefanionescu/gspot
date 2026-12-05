@@ -19,7 +19,7 @@ import type { ConfigOwner } from '#cli/types/configurations/shared.ts';
 import type { OwnedConfig, PlannedPointerField } from '#cli/types/generation.ts';
 import { getPointerPath, getConfigTarget, listPointerPatterns } from '#cli/manifests/configs.ts';
 import { listOwnFiles, listNestedScopes, isOutsideChildScopes } from '#cli/repository/scopes.ts';
-import { isInFolder, extractParentFolder, buildModuleSpecifier, listEnclosingFolders } from '#cli/system/paths.ts';
+import { isInFolder, getParentFolder, buildModuleSpecifier, listEnclosingFolders } from '#cli/system/paths.ts';
 import { TARGET_PLACEHOLDER, OVERRIDES_PLACEHOLDER, TARGET_MODULE_PLACEHOLDER } from '#cli/config/generation/files.ts';
 
 function fillTarget(body: string, pointerPath: string, targetPath: string): string {
@@ -107,7 +107,7 @@ export function listPointerPaths(owner: ConfigOwner, config: Config): string[] {
     );
     const folders = new Set(
         owned.flatMap(({ path }) => {
-            const folder = listEnclosingFolders(extractParentFolder(path)).findLast(
+            const folder = listEnclosingFolders(getParentFolder(path)).findLast(
                 (enclosing) => enclosing !== '' && isMatch(enclosing),
             );
             if (folder === undefined) return [];

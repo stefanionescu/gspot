@@ -1,8 +1,8 @@
 import { join, dirname } from 'node:path';
 import { CheckStop } from '#cli/system/errors.ts';
 import { LINE_BREAK } from '#cli/config/system.ts';
+import { getExtension } from '#cli/system/paths.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { extractExtension } from '#cli/system/paths.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { CONFIG_FLAG } from '#cli/config/tools/programs.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
@@ -80,7 +80,7 @@ async function runValeOnStdin(
 }
 
 function selectRoute(file: TrackedFile): ProseRoute | undefined {
-    const extension = extractExtension(file.path);
+    const extension = getExtension(file.path);
     const grammar =
         PROSE_GRAMMARS[extension] ?? (extension === '' && file.tags.includes(SCRIPT_TAG) ? SCRIPT_GRAMMAR : undefined);
     return grammar === undefined ? undefined : { path: file.path, mode: grammar.mode, extension: grammar.extension };
@@ -96,7 +96,7 @@ function listRouteBatches(files: TrackedFile[]): ProseRouteBatch[] {
     return [...byExtension, ...routes.filter((each) => each.mode === 'stdin').map((route): ProseRouteBatch => [route])];
 }
 
-async function listFileDates(session: CheckSession, file: TrackedFile): Promise<CheckFinding[]> {
+async function listFileDateFindings(session: CheckSession, file: TrackedFile): Promise<CheckFinding[]> {
     const source = readTrackedText(session.cache, file.path);
     const texts = file.tags.includes('markdown')
         ? listMarkdownTexts(source)
@@ -160,7 +160,7 @@ async function checkCommitMessage(session: CheckSession, planned: PlannedCheck):
 }
 
 async function checkDates(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const findings = await Promise.all(planned.files.map((file) => listFileDates(session, file)));
+    const findings = await Promise.all(planned.files.map((file) => listFileDateFindings(session, file)));
     return findings.flat();
 }
 

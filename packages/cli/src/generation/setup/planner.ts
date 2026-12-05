@@ -1,4 +1,4 @@
-import { createRunCache } from '#cli/system/cache.ts';
+import { buildRunCache } from '#cli/system/cache.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
 import { listToolNames } from '#cli/manifests/tools.ts';
@@ -46,10 +46,10 @@ import type {
 } from '#cli/types/generation.ts';
 
 /**
-Choose where init pins gspot, and the runner that starts it from that pin. A repository that already pins gspot gets
+Select where init pins gspot, and the runner that starts it from that pin. A repository that already pins gspot gets
 no pin, and its session selects the runner.
 */
-function choosePin(
+function selectPin(
     root: string,
     repository: Repository,
 ): Pick<SessionOptions, 'startRunner'> & Pick<InitPlanning, 'pinPath'> {
@@ -93,7 +93,7 @@ Read the repository and work out what init writes, replaces, and leaves. It chan
 the Swift grammar names `rerun`, the command of the caller that downloads it again.
 */
 export async function planInit(root: string, options: InitOptions, rerun: string): Promise<InitPlanning> {
-    const cache = createRunCache(root);
+    const cache = buildRunCache(root);
     const defaults = { tool_timeout_seconds: rootSettingSchemas.tool_timeout_seconds.parse(undefined) };
     const listing = await listVerifiedFiles(cache, { settings: defaults }, rerun);
     const repository = await readRepository(cache, listing, { generatedPaths: [], scopes: [] });
@@ -102,7 +102,7 @@ export async function planInit(root: string, options: InitOptions, rerun: string
     const prettierScripts = await readPrettierScripts(root, repository.files, proposed.scopes);
     const formatSources = readFormatSources(root, proposed.scopes, prettierScripts, repositorySetup.conflictingConfigs);
     const trackedPaths = [...includeParentFolders(repository.files.map(({ path }) => path))];
-    const { startRunner, pinPath } = choosePin(root, repository);
+    const { startRunner, pinPath } = selectPin(root, repository);
     const { carryover, settingsText, settings, session, template } = await planSettings({
         root,
         draft: buildSettingsDraft(proposed, options, { prettierScripts, formatSources, trackedPaths }),

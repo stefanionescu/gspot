@@ -1,5 +1,5 @@
 import { createRule } from '../../rule.ts';
-import { haveSameTokens } from '../../language/syntax.ts';
+import { hasSameTokens } from '../../language/syntax.ts';
 import { type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 import { UNIT_SHIFT_VALUES, EQUALITY_OPERATORS, REPEATED_OPERATORS } from '../../config/logic.ts';
 
@@ -35,7 +35,7 @@ export const noIdenticalOperands = createRule<[], 'operands'>({
             if (
                 left.type !== right.type ||
                 !isComparedOperator(node) ||
-                !haveSameTokens(left, right, context.sourceCode)
+                !hasSameTokens(left, right, context.sourceCode)
             )
                 return;
             context.report({ node, messageId: 'operands', data: { operator: node.operator } });

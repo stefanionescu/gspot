@@ -77,7 +77,7 @@ function isTypeUse(node: Node): boolean {
     return node.previousSibling?.type !== MEMBER_DOT;
 }
 
-function listRefusedUses(
+function listRefusedUseFindings(
     { path, rootNode }: Pick<SourceTree, 'path' | 'rootNode'>,
     lookup: RuleLookup,
     declarations: SwiftDeclarations,
@@ -106,7 +106,7 @@ that name as a type that other files can read.
 
 @param planned the files to report on, and the test files, whose types no other file reads.
 */
-export async function listRefusedSwiftTypes(
+export async function listRefusedTypeFindings(
     session: Session,
     planned: PlannedCheck,
     lookup: RuleLookup,
@@ -115,7 +115,7 @@ export async function listRefusedSwiftTypes(
     const findings: CheckFinding[] = [];
     const files = listRuleSwiftFiles(planned.files, lookup);
     await visitParsedSources({ cache: session.cache, resources: session.resources, files }, (source) => {
-        findings.push(...listRefusedUses(source, lookup, declarations));
+        findings.push(...listRefusedUseFindings(source, lookup, declarations));
     });
     return findings;
 }

@@ -4,7 +4,7 @@ import type { Tool } from '#cli/types/manifests.ts';
 import { isActive } from '#cli/engine/plan/checks.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { findCommandTool } from '#cli/manifests/tools.ts';
+import { getCommandTool } from '#cli/manifests/tools.ts';
 import { readContents } from '#cli/system/files/reads.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
@@ -103,7 +103,7 @@ async function runFixer(session: CheckSession, planned: FixerPlannedCheck): Prom
     if (idle !== undefined) return { result: idle };
     const command = planned.check.fix;
     const [name] = command;
-    const tool = planned.tool?.name === name ? planned.tool : findCommandTool(readConfigurations().values(), name);
+    const tool = planned.tool?.name === name ? planned.tool : getCommandTool(readConfigurations().values(), name);
     return runFixTool(session, planned, { command, tool });
 }
 

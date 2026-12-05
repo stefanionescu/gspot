@@ -10,7 +10,7 @@ import { SHIPPED_DEFAULT_OWNER } from '#cli/config/settings/values.ts';
 import { scopeSchema, settingsSchema } from '#cli/schemas/settings/file.ts';
 import { ROOT_SETTINGS, SETTINGS_BY_CONFIGURATION } from '#cli/settings/available.ts';
 import type { SettingVariant, SettingReference, AcceptedSettingValues } from '#cli/types/settings.ts';
-import { unwrapSetting, extractKeyName, findSettingSchema, unwrapSchemaPipes } from '#cli/settings/lookup.ts';
+import { getKeyName, unwrapSetting, findSettingSchema, unwrapSchemaPipes } from '#cli/settings/lookup.ts';
 
 import {
     HIDDEN_FACT_KEYS,
@@ -91,7 +91,7 @@ function buildSettingNode(key: string, schema: z.ZodType, variants: SettingVaria
     if (children.length === 0) kind = 'value';
     return {
         key,
-        name: extractKeyName(key),
+        name: getKeyName(key),
         kind,
         required: !defaultValue.success,
         description: schema.description ?? inner.description,

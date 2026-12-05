@@ -8,20 +8,20 @@ import { compareText } from '#cli/system/text/order.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { isMiseOnPath } from '#cli/tools/programs/mise.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
-import { lookUpTool } from '#cli/tools/programs/inspect.ts';
 import { findMissingBuild } from '#cli/tools/host-builds.ts';
 import { CI_FILES } from '#cli/config/generation/builders.ts';
 import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { INSTALL_REMINDER } from '#cli/config/commands/check.ts';
 import { detectCiProvider } from '#cli/repository/setup/read.ts';
-import { selectRuleFiles } from '#cli/generation/builders/rules.ts';
+import { readRuleFiles } from '#cli/generation/builders/rules.ts';
+import { readToolInspection } from '#cli/tools/programs/inspect.ts';
 import { readHookRunnerStatus } from '#cli/tools/installers/hooks.ts';
 import { findMissingEnvironment } from '#cli/engine/run/prerequisites.ts';
 import type { Session, ToolFolders, ToolInspection } from '#cli/types/tools.ts';
 import { EXIT_FINDINGS, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { readGspotPin, findGspotPinMismatch } from '#cli/repository/projects/pin.ts';
 import { listTrackedPaths, listSubmodulePaths } from '#cli/repository/files/tracked.ts';
-import { findToolName, listToolNames, findCommandTool, listDistinctTools } from '#cli/manifests/tools.ts';
+import { findToolName, listToolNames, getCommandTool, listDistinctTools } from '#cli/manifests/tools.ts';
 import type { CiState, DoctorTool, DoctorReport, DoctorStates, CommandDefinition } from '#cli/types/commands.ts';
 import { MISE_INSTALL_URL, AVAILABLE_TOOL_STATES, PROJECT_ENVIRONMENT_MESSAGE } from '#cli/config/tools/programs.ts';
 
@@ -63,14 +63,15 @@ function listCommandPrograms(session: Session): ReadonlySet<string> {
 }
 
 /**
-Look up the program of each command check and of its fix, in the repository root where check runs them, so that doctor
-reports a missing one as check does. gspot install does not install such a program, so its row names its own help.
+Read the state of the program of each command check and of its fix, in the repository root where check runs them, so
+that doctor reports a missing one as check does. gspot install does not install such a program, so its row names its
+own help.
 */
-async function inspectCommandTools(session: Session): Promise<Array<[string, DoctorTool]>> {
+async function readCommandTools(session: Session): Promise<Array<[string, DoctorTool]>> {
     return await Promise.all(
         [...listCommandPrograms(session)].map(async (name): Promise<[string, DoctorTool]> => {
-            const tool = findCommandTool(session.toolConfigurations, name);
-            const inspection = await lookUpTool(session, tool, session.root);
+            const tool = getCommandTool(session.toolConfigurations, name);
+            const inspection = await readToolInspection(session, tool, session.root);
             const note = inspection.note ?? (AVAILABLE_TOOL_STATES.has(inspection.state) ? undefined : inspection.help);
             return [
                 JSON.stringify(inspection),
@@ -81,10 +82,10 @@ async function inspectCommandTools(session: Session): Promise<Array<[string, Doc
 }
 
 /**
-Inspect the tools that gspot install installs here: every npm and PyPI tool, and each mise tool whose checks have a
-file to read, as listHostCheckTools selects them.
+Read the state of the tools that gspot install installs here: every npm and PyPI tool, and each mise tool whose checks
+have a file to read, as listHostCheckTools selects them.
 */
-async function inspectScopeTools(session: Session): Promise<DoctorTool[]> {
+async function readScopeTools(session: Session): Promise<DoctorTool[]> {
     const host = readHost();
     const checkTools = listHostCheckTools(session);
     const pins = listDistinctTools(session.toolConfigurations).filter(
@@ -98,11 +99,11 @@ async function inspectScopeTools(session: Session): Promise<DoctorTool[]> {
             .filter((tool) => toolNames.has(tool.name))
             .map(async (tool): Promise<[string, DoctorTool]> => {
                 const search = { ...session, runsVersionCommand: true };
-                const inspection = await lookUpTool(search, tool, join(session.root, scopePath));
+                const inspection = await readToolInspection(search, tool, join(session.root, scopePath));
                 return [JSON.stringify(inspection), { ...inspection, kind: tool.kind }];
             });
     });
-    const inspections = new Map([...(await Promise.all(lookups)), ...(await inspectCommandTools(session))]);
+    const inspections = new Map([...(await Promise.all(lookups)), ...(await readCommandTools(session))]);
     return inspections
         .values()
         .toArray()
@@ -186,11 +187,11 @@ async function runDoctorCommand({ root }: ToolFolders): Promise<CommandResult> {
     const { text: ciText, ...ci } = await readCiState(session);
     const report: DoctorReport = {
         submodules: listSubmodulePaths(session.repository.index),
-        tools: await inspectScopeTools(session),
+        tools: await readScopeTools(session),
         environments: listMissingEnvironments(session),
         hooks: { ready: hooks.ready, tool: hooks.tool ?? null, lines: hooks.lines ?? [] },
         ci,
-        ruleFileCount: selectRuleFiles(session).length,
+        ruleFileCount: readRuleFiles(session).length,
         pin: readGspotPin(root) ?? null,
     };
     const notes = [await findGspotPinMismatch(root, () => listTrackedPaths(session.repository))].filter(

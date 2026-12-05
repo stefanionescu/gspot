@@ -105,9 +105,9 @@ function listNextSteps({ pinPath, session }: ScanInput['planning']): string[] {
     const { name, command, installCommand } = session.startRunner;
     const add = buildInstallCommand(installCommand, cliPackage.name, cliPackage.version);
     // Without a Node.js pin, mise starts gspot with the Node.js of the system, which can be too old to run it.
-    const isNeedsNodePin =
+    const isNodePinMissing =
         pinPath !== undefined && name === 'mise' && readMisePin(session.root, NODE_PROGRAM) === undefined;
-    const pin = pinPath === undefined ? [] : [...(isNeedsNodePin ? [MISE_NODE_PIN_COMMAND] : []), add];
+    const pin = pinPath === undefined ? [] : [...(isNodePinMissing ? [MISE_NODE_PIN_COMMAND] : []), add];
     return [...pin, `${command} init`, ...SCAN_NEXT_STEPS];
 }
 

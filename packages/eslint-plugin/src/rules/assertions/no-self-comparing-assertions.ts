@@ -1,5 +1,5 @@
 import { createRule } from '../../rule.ts';
-import { haveSameTokens } from '../../language/syntax.ts';
+import { hasSameTokens } from '../../language/syntax.ts';
 import { listImportedModules } from '../../language/modules.ts';
 import type { AssertionChain } from '../../types/assertions.ts';
 import { ASTUtils, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
@@ -60,7 +60,7 @@ export const noSelfComparingAssertions = createRule<[], 'duplicate'>({
                     const copies = values.filter(
                         (value, index) =>
                             value.type !== AST_NODE_TYPES.Literal &&
-                            values.slice(index + 1).some((other) => haveSameTokens(value, other, context.sourceCode)),
+                            values.slice(index + 1).some((other) => hasSameTokens(value, other, context.sourceCode)),
                     );
                     for (const copy of copies) context.report({ node: copy, messageId: 'duplicate' });
                 }

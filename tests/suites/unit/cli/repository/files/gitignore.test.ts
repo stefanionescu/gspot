@@ -1,6 +1,6 @@
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
-import { createRunCache } from '#cli/system/cache.ts';
+import { buildRunCache } from '#cli/system/cache.ts';
 import type { GspotError } from '#cli/system/errors.ts';
 import { matchFields, captureRejection } from '#tests/setup/cli/matchers.ts';
 import { readIgnoredPaths, buildGitignoreMatcher, listGitignorePatterns } from '#cli/repository/files/gitignore.ts';
@@ -8,7 +8,7 @@ import { readIgnoredPaths, buildGitignoreMatcher, listGitignorePatterns } from '
 test('a path outside the repository is not ignored, and a path that .gitignore names is', async () => {
     await using sandbox = await testdir({ '.gitignore': 'dist/\n' });
 
-    const isIgnored = buildGitignoreMatcher(createRunCache(sandbox.path), ['.gitignore']);
+    const isIgnored = buildGitignoreMatcher(buildRunCache(sandbox.path), ['.gitignore']);
     expect(['..', '../', 'dist/index.html', 'src/index.ts'].map((path) => isIgnored(path))).toStrictEqual([
         false,
         false,
@@ -25,7 +25,7 @@ test('the tracked .gitignore patterns are anchored at their folders, without neg
     });
 
     const tracked = ['.gitignore', 'app/.gitignore', '.gspot/.gitignore', '.env.example', 'app/main.py'];
-    expect(listGitignorePatterns(createRunCache(sandbox.path), tracked)).toStrictEqual([
+    expect(listGitignorePatterns(buildRunCache(sandbox.path), tracked)).toStrictEqual([
         'other/',
         '*.log',
         '/out',
@@ -37,7 +37,7 @@ test('the tracked .gitignore patterns are anchored at their folders, without neg
 test('a tracked .gitignore that is missing from the working tree is refused, not read as empty', async () => {
     await using sandbox = await testdir({ '.gitignore': 'dist/\n' });
 
-    expect(() => listGitignorePatterns(createRunCache(sandbox.path), ['.gitignore', 'app/.gitignore'])).toThrow(
+    expect(() => listGitignorePatterns(buildRunCache(sandbox.path), ['.gitignore', 'app/.gitignore'])).toThrow(
         matchFields<GspotError>({
             name: 'GspotError',
             code: 'filesystem',

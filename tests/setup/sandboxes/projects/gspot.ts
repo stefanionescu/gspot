@@ -4,8 +4,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import type { GspotProject } from '#tests/types/setup.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
-import { runCommand } from '#tests/setup/system/processes.ts';
 import { join, resolve, relative, delimiter } from 'node:path';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { readEnvironmentVariable } from '#cli/system/environment.ts';
 import { NPM_INSTALL_FLAGS } from '#tests/config/setup/sandboxes.ts';
@@ -28,7 +28,7 @@ export async function createGspotProject(): Promise<GspotProject> {
     await writeFile(join(root, 'package.json'), '{"name":"sandbox","private":true}\n');
     runGitStep(root, ['init', '--quiet']);
     const environment = { ...GSPOT_ENVIRONMENT, PATH: isolatedEnvironment['PATH'] ?? '' };
-    const installed = await runCommand(
+    const installed = await spawnCommand(
         ['npm', 'install', `${cliPackage.name}@${cliPackage.version}`, ...NPM_INSTALL_FLAGS],
         {
             cwd: root,
@@ -45,12 +45,15 @@ export async function createGspotProject(): Promise<GspotProject> {
         online: {
             root,
             run: (cwd, commandArguments) =>
-                runCommand([...command, ...commandArguments], { cwd, env: { ...isolatedEnvironment, ...environment } }),
+                spawnCommand([...command, ...commandArguments], {
+                    cwd,
+                    env: { ...isolatedEnvironment, ...environment },
+                }),
         },
         offline: {
             root,
             run: (cwd, commandArguments) =>
-                runCommand([...command, ...commandArguments], {
+                spawnCommand([...command, ...commandArguments], {
                     cwd,
                     env: { ...isolatedEnvironment, ...environment, ...OFFLINE_ENVIRONMENT },
                 }),

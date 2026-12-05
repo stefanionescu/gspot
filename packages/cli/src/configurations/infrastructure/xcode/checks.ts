@@ -2,8 +2,8 @@ import { posix } from 'node:path';
 import { camelCase } from 'scule';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
+import { getParentFolder } from '#cli/system/paths.ts';
 import { escapeRegExp } from '#cli/system/patterns.ts';
-import { extractParentFolder } from '#cli/system/paths.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
@@ -37,8 +37,8 @@ import {
     BUILD_SETTING_EXPLANATIONS,
 } from '#cli/config/configurations/xcode.ts';
 
-function extractAssetSetName(path: string): string {
-    const folder = extractParentFolder(path);
+function getAssetSetName(path: string): string {
+    const folder = getParentFolder(path);
     const name = posix.basename(folder);
     return name.slice(0, name.lastIndexOf('.'));
 }
@@ -83,7 +83,7 @@ function checkAssets(session: Session, planned: PlannedCheck): CheckFinding[] {
                     message: EMPTY_SET_MESSAGE,
                 },
             ];
-        const folder = extractParentFolder(path);
+        const folder = getParentFolder(path);
         return names
             .filter((name) => !repositoryPaths.has(posix.join(folder, name)))
             .map((name) => ({
@@ -102,7 +102,7 @@ function checkXcodeUnusedAssets(session: Session, planned: PlannedCheck): CheckF
     return listSourcePaths(files, [ASSET_CONTENTS])
         .filter((path) => NAMED_SETS.some((ending) => path.endsWith(ending)))
         .filter((path) => {
-            const name = extractAssetSetName(path);
+            const name = getAssetSetName(path);
             const assignment = new RegExp(String.raw`=\s*${escapeRegExp(name)}\s*(?:;|$)`, 'mu');
             return sourceTexts.every(
                 (text) =>
@@ -118,7 +118,7 @@ function checkXcodeUnusedAssets(session: Session, planned: PlannedCheck): CheckF
             file: path,
             line: 1,
             rule: XCODE_RULES.unusedAsset,
-            message: `No source names the asset ${extractAssetSetName(path)}.`,
+            message: `No source names the asset ${getAssetSetName(path)}.`,
         }));
 }
 

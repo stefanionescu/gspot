@@ -3,9 +3,9 @@ import { posix } from 'node:path';
 import type { RunCache } from '#cli/types/system.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
+import { isInside, getParentFolder } from '#cli/system/paths.ts';
 import type { GitignoreMatcher } from '#cli/types/repository.ts';
 import { runGit, buildGitError } from '#cli/repository/git/run.ts';
-import { isInside, extractParentFolder } from '#cli/system/paths.ts';
 import { joinScope, compareScopeDepth } from '#cli/repository/scopes.ts';
 import { isGlobExclusion, stripGlobExclusion } from '#cli/system/patterns.ts';
 import { LINE_BREAK, GLOB_EXCLUDE, LEADING_SLASH, TRAILING_SLASH, FOLDER_CONTENTS } from '#cli/config/system.ts';
@@ -77,7 +77,7 @@ Build a test of whether Git ignores a path. A deeper .gitignore overrides the on
 export function buildGitignoreMatcher(cache: RunCache, trackedPaths: string[]): (path: string) => boolean {
     const ignores: GitignoreMatcher[] = trackedPaths
         .filter((path) => posix.basename(path) === GITIGNORE_FILE)
-        .map((file) => extractParentFolder(file))
+        .map((file) => getParentFolder(file))
         .toSorted(compareScopeDepth)
         .map((folder) => ({
             base: joinScope(folder, ''),
@@ -104,7 +104,7 @@ export function listGitignorePatterns(cache: RunCache, trackedPaths: string[]): 
                 .flatMap((file) =>
                     listIgnoreLines(readTrackedText(cache, file))
                         .filter((pattern) => !pattern.includes('\\') && !pattern.startsWith(IGNORE_NEGATION_START))
-                        .map((pattern) => anchorPattern(pattern, extractParentFolder(file))),
+                        .map((pattern) => anchorPattern(pattern, getParentFolder(file))),
                 ),
         ),
     ];

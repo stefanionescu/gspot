@@ -1,4 +1,4 @@
-import { extractExtension } from '#cli/system/paths.ts';
+import { getExtension } from '#cli/system/paths.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
@@ -60,7 +60,7 @@ makes a new script change a generated file.
 */
 function detectScriptIndent(repository: Repository): TomlTable {
     const steps = repository.files
-        .filter((file) => file.kind === 'source' && SCRIPT_EXTENSIONS.includes(extractExtension(file.path)))
+        .filter((file) => file.kind === 'source' && SCRIPT_EXTENSIONS.includes(getExtension(file.path)))
         .flatMap((file) => listIndentSteps(readText(repository.root, file.path) ?? ''));
     const [step] =
         [...Map.groupBy(steps, (each) => each)].toSorted(

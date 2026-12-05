@@ -3,7 +3,7 @@ import { compareText } from '#cli/system/text/order.ts';
 import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
 import { LINK_REFUSAL, PRIVATE_FOLDER } from '#cli/config/system.ts';
 import { readRequiredContainedPath } from '#cli/system/files/reads.ts';
-import { extractParentFolder, listEnclosingFolders } from '#cli/system/paths.ts';
+import { getParentFolder, listEnclosingFolders } from '#cli/system/paths.ts';
 import { rmSync, chmodSync, lstatSync, mkdirSync, rmdirSync, unlinkSync, readdirSync, realpathSync } from 'node:fs';
 
 import {
@@ -92,7 +92,7 @@ export function openFiles(root: string): Files {
 }
 
 export function deleteEmptyFolders(files: Files, path: string): void {
-    const parents = listEnclosingFolders(extractParentFolder(path)).slice(0, -1);
+    const parents = listEnclosingFolders(getParentFolder(path)).slice(0, -1);
     for (const folder of parents) {
         if (files.list(folder).length > 0) return;
         files.deleteFolder(folder);

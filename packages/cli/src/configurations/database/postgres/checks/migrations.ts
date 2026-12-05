@@ -33,7 +33,7 @@ async function parseMigrations(
 ): Promise<Migration[]> {
     const migrations: Migration[] = [];
     for (const { path, version } of paths) {
-        const text = extractForwardText(readTrackedText(session.cache, path));
+        const text = getForwardText(readTrackedText(session.cache, path));
         const name = posix.basename(path);
         const parsed = await parseSqlFile(text, session.cache);
         migrations.push({
@@ -53,7 +53,7 @@ function isForwardMigration(path: string): boolean {
     return path.endsWith(SQL_EXTENSION) && !path.endsWith(DOWN_MIGRATION_SUFFIX);
 }
 
-function extractMigrationVersion(path: string): string | undefined {
+function parseMigrationVersion(path: string): string | undefined {
     const name = posix.basename(path);
     const versioned = name === PRISMA_MIGRATION_FILE ? posix.basename(posix.dirname(path)) : name;
     return MIGRATION_VERSION.exec(versioned)?.groups?.['version']?.replaceAll('_', '.');
@@ -71,7 +71,7 @@ export async function readMigrations(session: Session, planned: PlannedCheck): P
             paths
                 .map((path) => ({
                     path,
-                    version: extractMigrationVersion(path) ?? '',
+                    version: parseMigrationVersion(path) ?? '',
                 }))
                 .toSorted((left, right) => {
                     return compareMigrationVersions(left.version, right.version) || compareText(left.path, right.path);
@@ -111,7 +111,7 @@ export function selectFrozenMigrations(paths: string[], through: string): Set<st
     const cutoff = MIGRATION_VERSION.exec(through)?.groups?.['version'];
     return new Set(
         paths.filter((path) => {
-            const version = extractMigrationVersion(path);
+            const version = parseMigrationVersion(path);
             return (
                 through === FROZEN_ALL ||
                 (version !== undefined && cutoff !== undefined && compareMigrationVersions(version, cutoff) <= 0)
@@ -137,7 +137,7 @@ export function buildStatementFinding(
     return { file: migration.path, ...getPosition(migration.text, statement.start), rule, message };
 }
 
-export function extractForwardText(text: string): string {
+export function getForwardText(text: string): string {
     for (const token of listSqlTokens(text)) {
         if (token.kind !== 'line-comment') continue;
         const lineStart = text.lastIndexOf('\n', token.start - 1) + 1;

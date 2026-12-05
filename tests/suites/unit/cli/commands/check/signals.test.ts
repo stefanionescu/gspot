@@ -8,7 +8,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { CANCELLATION_REPORT_CASES } from '#tests/config/commands/check.ts';
-import { waitForExit, waitForFile, spawnCommand } from '#tests/setup/system/processes.ts';
+import { spawnChild, waitForExit, waitForFile } from '#tests/setup/system/processes.ts';
 import { GSPOT_ENVIRONMENT, CHILD_TIMEOUT_SECONDS } from '#tests/config/setup/programs.ts';
 
 test.skipIf(isWindows).each(CANCELLATION_REPORT_CASES)(
@@ -31,7 +31,7 @@ test.skipIf(isWindows).each(CANCELLATION_REPORT_CASES)(
             'source.txt': 'input\n',
         });
 
-        await using capture = spawnCommand(
+        await using capture = spawnChild(
             buildProgramCommand(
                 'processes/cli',
                 'check',

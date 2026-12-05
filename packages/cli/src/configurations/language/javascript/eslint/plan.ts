@@ -11,8 +11,8 @@ import type { Config, Configuration } from '#cli/types/manifests.ts';
 import { NODE_SHEBANG_TAG } from '#cli/config/configurations/shared.ts';
 import { readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
 import type { PlannedConfig } from '#cli/types/configurations/shared.ts';
+import { getParentFolder, convertToPosixPath } from '#cli/system/paths.ts';
 import { BASE_RULES } from '#cli/config/configurations/javascript/rules.ts';
-import { convertToPosixPath, extractParentFolder } from '#cli/system/paths.ts';
 import { CODE_LANGUAGES } from '#cli/config/configurations/javascript/projects.ts';
 import { listScriptFiles } from '#cli/configurations/language/javascript/sources.ts';
 import { buildRuntimes } from '#cli/configurations/language/javascript/eslint/blocks/runtimes.ts';
@@ -41,7 +41,7 @@ function listDefaultProjectFiles(session: Session, projects: string[]): string[]
     const isDefaultProjectFile = buildPathMatcher([...DEFAULT_PROJECT_FILES]);
     const covered = new Set(
         projects.flatMap((path) => {
-            const project = readTsconfigProject(session.root, extractParentFolder(path), [], session.cache);
+            const project = readTsconfigProject(session.root, getParentFolder(path), [], session.cache);
             return [...(project?.projects.values() ?? [])].flatMap(({ fileNames }) =>
                 fileNames.map((file) => relative(convertToPosixPath(session.root), file)),
             );

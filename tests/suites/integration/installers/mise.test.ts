@@ -3,7 +3,7 @@ import { test, expect } from 'bun:test';
 import { join, dirname } from 'node:path';
 import { stringify } from '@decimalturn/toml-patch';
 import { readHost } from '#cli/system/environment.ts';
-import { runCommand } from '#tests/setup/system/processes.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { MISE_CHECKSUM_MISMATCH } from '#cli/config/tools/mise.ts';
 import { buildMiseFolderEnvironment } from '#tests/setup/system/environment.ts';
 
@@ -24,7 +24,7 @@ test('a locked mise install of a download with another checksum prints the misma
             },
         }),
     });
-    const result = await runCommand(['mise', 'install'], {
+    const result = await spawnCommand(['mise', 'install'], {
         cwd: sandbox.path,
         env: {
             MISE_LOCKED: '1',

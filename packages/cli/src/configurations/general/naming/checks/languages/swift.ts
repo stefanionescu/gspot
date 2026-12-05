@@ -52,7 +52,7 @@ function isObjcDeclaration(declaration: Node): boolean {
     );
 }
 
-function classifyName(node: Node): NamedCategory {
+function detectNameCategory(node: Node): NamedCategory {
     const parent = node.parent?.type ?? '';
     if (MEMBER_PARENTS.has(parent)) return 'properties';
     const isConstant = node.namedChildren.some(
@@ -63,7 +63,7 @@ function classifyName(node: Node): NamedCategory {
 
 function addNames(found: FileIdentifiers, syntaxRoot: Node): void {
     for (const node of syntaxRoot.descendantsOfType('property_declaration')) {
-        const category = classifyName(node);
+        const category = detectNameCategory(node);
         for (const pattern of node.childrenForFieldName('name')) {
             const bound = pattern.childForFieldName('bound_identifier');
             if (bound) addIdentifier(found, bound, category);
@@ -77,7 +77,7 @@ function addCases(found: FileIdentifiers, syntaxRoot: Node): void {
             if (name.type === 'simple_identifier') addIdentifier(found, name, 'enum_cases');
 }
 
-export function extractSwiftIdentifiers(syntaxRoot: Node, file: string): Identifier[] {
+export function listSwiftIdentifiers(syntaxRoot: Node, file: string): Identifier[] {
     const found: FileIdentifiers = { file, language: 'swift', identifiers: [] };
     addTypes(found, syntaxRoot);
     addFunctions(found, syntaxRoot);

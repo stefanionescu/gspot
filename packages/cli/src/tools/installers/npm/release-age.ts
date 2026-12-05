@@ -11,7 +11,11 @@ import { TOOL_PROJECT_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
 Add the minimum release age to an npm or pnpm command. Bun reads the file that writeBunReleaseAge writes.
 The gspot packages install at the version of the CLI, so the hold skips them.
 */
-export function prepareReleaseAge(command: readonly string[], packageManager: PackageManager, days: number): string[] {
+export function buildReleaseAgeCommand(
+    command: readonly string[],
+    packageManager: PackageManager,
+    days: number,
+): string[] {
     if (packageManager.name === 'npm')
         return [
             ...command,

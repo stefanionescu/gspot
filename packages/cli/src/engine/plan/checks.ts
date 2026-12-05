@@ -8,7 +8,7 @@ import type { Scope, Settings } from '#cli/types/settings.ts';
 import { listSecondaryTools } from '#cli/engine/plan/tools.ts';
 import type { Session, ScopeCheck } from '#cli/types/tools.ts';
 import { selectCheckCommand } from '#cli/engine/plan/coverage.ts';
-import { findToolName, findCommandTool } from '#cli/manifests/tools.ts';
+import { findToolName, getCommandTool } from '#cli/manifests/tools.ts';
 import { SHALLOW_CLONE_HELP } from '#cli/config/repository/revisions.ts';
 import { findFirstSkip, findSettingsSkip } from '#cli/engine/plan/skips.ts';
 import { isRepositoryRun, isRootOnlyCheck } from '#cli/manifests/checks.ts';
@@ -57,7 +57,7 @@ function planCheck(planned: PlannedScope, scopeCheck: ScopeCheck): PlannedCheck 
     const tool =
         name === undefined
             ? undefined
-            : findCommandTool([...session.toolConfigurations, ...readConfigurations().values()], name);
+            : getCommandTool([...session.toolConfigurations, ...readConfigurations().values()], name);
     const checkScope = isRepositoryRun(check) ? rootScope : scope;
     const command = selectCheckCommand({ check, scope: checkScope, configuration }, undefined);
     const plannedCheck: PlannedCheck = {
@@ -214,7 +214,7 @@ export function listEnabledChecks(scopes: Scope[], settings: Settings): ScopeChe
         (scope, check) => findSettingsSkip(settings, scope, check) === undefined,
     ).map(({ scope, check, configuration }) => {
         const name = findToolName(check);
-        const tool = name === undefined ? undefined : findCommandTool(configurations, name);
+        const tool = name === undefined ? undefined : getCommandTool(configurations, name);
         return { scope: isRepositoryRun(check) ? root : scope, check, configuration, tool };
     });
 }

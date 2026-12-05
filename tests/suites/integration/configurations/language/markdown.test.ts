@@ -5,7 +5,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { compareText } from '#cli/system/text/order.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
-import { runCommand } from '#tests/setup/system/processes.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { README, LICENSE } from '#tests/config/setup/configurations.ts';
@@ -81,7 +81,7 @@ test("markdownlint run by an editor reads the pointer files with each scope's op
         },
     });
     for (const folder of ['', 'app']) {
-        const toolResult = await runCommand(
+        const toolResult = await spawnCommand(
             [
                 join(root, `${GSPOT_PATHS.nodeModules}/.bin/markdownlint-cli2`),
                 '--no-globs',
@@ -93,7 +93,7 @@ test("markdownlint run by an editor reads the pointer files with each scope's op
         const path = folder === '' ? 'root.md' : 'guide.md';
         const label = folder === '' ? 'root label' : 'nested label';
         await writeFile(join(root, folder, path), `# Title\n\n${label}.\n`);
-        const invalid = await runCommand(
+        const invalid = await spawnCommand(
             [join(root, `${GSPOT_PATHS.nodeModules}/.bin/markdownlint-cli2`), '--no-globs', `:${path}`],
             { cwd: join(root, folder) },
         );

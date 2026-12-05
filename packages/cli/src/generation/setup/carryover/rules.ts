@@ -3,8 +3,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { isTable } from '#cli/system/tables.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
+import { getExtension } from '#cli/system/paths.ts';
 import { readText } from '#cli/system/files/reads.ts';
-import { extractExtension } from '#cli/system/paths.ts';
 import { configTableSchema } from '#cli/schemas/parsers.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { toolsSchema } from '#cli/schemas/settings/tools.ts';
@@ -54,7 +54,7 @@ function isWeakerRule(rule: string, user: unknown[], shipped: unknown[]): boolea
     return LIMIT_RULE.test(rule) && value !== undefined && limit !== undefined && Number(value) > Number(limit);
 }
 
-function classifyRule(rule: string, state: RuleState, shipped: RuleState | undefined): keyof ComparedRules {
+function detectRuleGroup(rule: string, state: RuleState, shipped: RuleState | undefined): keyof ComparedRules {
     if (shipped?.on !== true) return state.on ? 'added' : 'covered';
     if (!state.on || isWeakerRule(rule, state.options, shipped.options)) return 'weakened';
     return isDeepStrictEqual(state.options, shipped.options) ? 'covered' : 'options';
@@ -71,7 +71,7 @@ function readMarkdownlintFile(root: string, path: string): MarkdownlintConfig | 
     if (SCRIPT_CONFIG_FILE.test(path)) return undefined;
     const text = readText(root, path) ?? '';
     const table = tryParseFile(() =>
-        parseFileFields(path, parseSharedFile(path, text, extractExtension(path)), configTableSchema),
+        parseFileFields(path, parseSharedFile(path, text, getExtension(path)), configTableSchema),
     );
     return table === undefined
         ? { path, rules: {}, dropped: [UNREADABLE_CONFIG_MESSAGE] }
@@ -134,7 +134,7 @@ A rule that gspot runs with other options carries over, unless the options give 
 turned off, or weakened, carries over as an ignore. The caller decides what happens to a rule that gspot does not run.
 */
 export function compareRules(input: RuleComparison): ComparedRules {
-    const groups = Map.groupBy(input.user, ([rule, state]) => classifyRule(rule, state, input.lookup(rule)));
+    const groups = Map.groupBy(input.user, ([rule, state]) => detectRuleGroup(rule, state, input.lookup(rule)));
     return {
         covered: groups.get('covered')?.length ?? 0,
         options: new Map((groups.get('options') ?? []).map(([rule, { options }]) => [rule, options])),

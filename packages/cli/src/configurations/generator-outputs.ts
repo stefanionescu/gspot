@@ -18,7 +18,11 @@ import type { GeneratorRun, GeneratorOutput } from '#cli/types/configurations/sh
 import { GENERATOR_OUTPUT_RULES, GENERATOR_IGNORED_FOLDERS } from '#cli/config/configurations/shared.ts';
 import { expandCommand, getScalarSetting, buildFileCommandLines } from '#cli/engine/run/tool-runs/placeholders.ts';
 
-function listMissingOutputs(session: CheckSession, outputs: GeneratorOutput[], commandText: string): CheckFinding[] {
+function listMissingOutputFindings(
+    session: CheckSession,
+    outputs: GeneratorOutput[],
+    commandText: string,
+): CheckFinding[] {
     return outputs
         .filter((target) => !existsSync(join(session.root, target.path)))
         .map((output) => ({
@@ -29,7 +33,7 @@ function listMissingOutputs(session: CheckSession, outputs: GeneratorOutput[], c
         }));
 }
 
-function listUntrackedOutputs(
+function listUntrackedOutputFindings(
     session: CheckSession,
     planned: PlannedCheck,
     named: string[],
@@ -135,10 +139,10 @@ export async function checkGeneratorOutputs(session: CheckSession, planned: Plan
     if (run === undefined) return [];
     const { substitutions: values, commandText, declaration, patterns, targets, selected } = run;
     const excluded = [...GENERATOR_IGNORED_FOLDERS, GSPOT_FOLDER].map((name) => `!**/${name}/**`);
-    const untracked = listUntrackedOutputs(session, planned, run.named, excluded);
+    const untracked = listUntrackedOutputFindings(session, planned, run.named, excluded);
     if (untracked.length > 0) return untracked;
     if (targets.length + selected.length === 0) return [];
-    const missing = listMissingOutputs(session, targets, commandText);
+    const missing = listMissingOutputFindings(session, targets, commandText);
     if (missing.length > 0) return missing;
     using folder = await createCheckCopy(
         session,

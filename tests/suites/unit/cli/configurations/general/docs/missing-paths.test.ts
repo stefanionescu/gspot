@@ -4,7 +4,7 @@ import { createFileTree } from 'testdirs';
 import { writeFile } from 'node:fs/promises';
 import type { Finding } from '#cli/types/engine.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { createRunCache } from '#cli/system/cache.ts';
+import { buildRunCache } from '#cli/system/cache.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -182,7 +182,7 @@ test.each([...MALFORMED_TASK_FILES])(
 
         const session = await openSession(sandbox.path);
         await writeFile(join(sandbox.path, path), text);
-        session.cache = createRunCache(sandbox.path);
+        session.cache = buildRunCache(sandbox.path);
         const input = planSandboxCheck(session, 'docs/missing-paths', { paths: ['a.md'] });
         const failure = await captureRejection(getBuiltInCheck('docs/missing-paths')(session, input));
         expect(failure).toMatchObject({ name: 'GspotError', code: 'parse' });
@@ -215,7 +215,7 @@ test('missing-paths: a document in a child scope does not read unrelated or shad
 
     const session = await openSession(sandbox.path);
     await createFileTree(sandbox.path, { 'package.json': '{broken', 'sibling/package.json': '{broken' });
-    session.cache = createRunCache(sandbox.path);
+    session.cache = buildRunCache(sandbox.path);
 
     expect(
         await getBuiltInCheck('docs/missing-paths')(session, planSandboxCheck(session, 'docs/missing-paths')),

@@ -6,7 +6,7 @@ import { runProgram } from '#cli/main.ts';
 import type { RunReport } from '#cli/types/engine.ts';
 import { readTree } from '#tests/setup/system/files.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
-import { runCommand } from '#tests/setup/system/processes.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { captureTerminal } from '#tests/setup/system/terminal.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
@@ -58,7 +58,7 @@ export async function spawnGspot(
     environment: Record<string, string> = {},
     options: Pick<CancelableSpawnOptions, 'stdin'> = {},
 ): Promise<ProcessOutput> {
-    return await runCommand([process.execPath, CLI_BIN, ...commandArguments], {
+    return await spawnCommand([process.execPath, CLI_BIN, ...commandArguments], {
         cwd,
         env: { ...GSPOT_ENVIRONMENT, ...environment },
         ...options,

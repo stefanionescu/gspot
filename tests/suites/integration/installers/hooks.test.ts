@@ -7,7 +7,7 @@ import { parse, stringify } from '@decimalturn/toml-patch';
 import { MISE_TRUST } from '#tests/config/setup/runner.ts';
 import { readGitSetting } from '#cli/repository/git/run.ts';
 import { runtimePinsSchema } from '#tests/schemas/setup.ts';
-import { runCommand } from '#tests/setup/system/processes.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { GSPOT_MISE_TOOL } from '#cli/config/repository/projects.ts';
@@ -45,7 +45,7 @@ async function assertCloneHooks(source: string, environment: Record<string, stri
     }
     await writeFile(join(clone, 'scripts/b.sh'), UNQUOTED_SCRIPT);
     runGitStep(clone, ['add', 'scripts/b.sh']);
-    const rejected = await runCommand(['git', 'commit', '-qm', 'Unquoted shell input'], {
+    const rejected = await spawnCommand(['git', 'commit', '-qm', 'Unquoted shell input'], {
         cwd: clone,
         env: environment,
     });
@@ -57,7 +57,7 @@ async function assertCloneHooks(source: string, environment: Record<string, stri
     ).toBe(true);
     await writeFile(join(clone, 'scripts/b.sh'), '#!/usr/bin/env bash\nprintf \'%s\\n\' "${1:-ready}"\n');
     runGitStep(clone, ['add', 'scripts/b.sh']);
-    const accepted = await runCommand(['git', 'commit', '-qm', 'Quote shell input'], {
+    const accepted = await spawnCommand(['git', 'commit', '-qm', 'Quote shell input'], {
         cwd: clone,
         env: environment,
     });
@@ -70,7 +70,7 @@ async function writeRuntimePins(root: string): Promise<void> {
         const { tools } = runtimePinsSchema.parse(parse(pins));
         await writeFile(join(root, MISE_CONFIG_FILE), stringify({ tools }));
     }
-    const trusted = await runCommand([...MISE_TRUST, MISE_CONFIG_FILE], { cwd: root });
+    const trusted = await spawnCommand([...MISE_TRUST, MISE_CONFIG_FILE], { cwd: root });
     if (trusted.code !== 0) throw new Error(`Sandbox runtime trust failed: ${trusted.stdout}${trusted.stderr}`);
 }
 
@@ -136,12 +136,12 @@ test('a commit in a linked worktree runs staged checks and blocks a finding', as
     expect(installed.code, installed.stdout + installed.stderr).toBe(0);
     await writeFile(join(linked, 'src/added.txt'), 'DEFECT\n');
     runGitStep(linked, ['add', 'src/added.txt']);
-    const blocked = await runCommand(['git', 'commit', '-qm', 'Defect'], { cwd: linked, env: environment });
+    const blocked = await spawnCommand(['git', 'commit', '-qm', 'Defect'], { cwd: linked, env: environment });
     expect(blocked.code, blocked.stdout + blocked.stderr).toBe(1);
     expect((blocked.stdout + blocked.stderr).split('\n')).toContain('  src/added.txt');
     await writeFile(join(linked, 'src/added.txt'), 'clean\n');
     runGitStep(linked, ['add', 'src/added.txt']);
-    const accepted = await runCommand(['git', 'commit', '-qm', 'Clean'], { cwd: linked, env: environment });
+    const accepted = await spawnCommand(['git', 'commit', '-qm', 'Clean'], { cwd: linked, env: environment });
     expect(accepted.code, accepted.stdout + accepted.stderr).toBe(0);
 });
 
@@ -178,11 +178,11 @@ test('a hook ignores a nested gspot.toml and checks the index at the Git root', 
     expect(formatted.code, formatted.stdout + formatted.stderr).toBe(0);
     runGitStep(sandbox.path, ['add', '-A']);
     await writeFile(join(sandbox.path, 'source.txt'), UNSTAGED_CORRECTION);
-    const rejected = await runCommand(['git', 'hook', 'run', 'pre-commit'], { cwd: sandbox.path, env: {} });
+    const rejected = await spawnCommand(['git', 'hook', 'run', 'pre-commit'], { cwd: sandbox.path, env: {} });
     expect(rejected.code, rejected.stdout + rejected.stderr).toBe(1);
     expect((rejected.stdout + rejected.stderr).split('\n')).toContain('  source.txt:1  Indexed defect');
     expect(await readFile(join(sandbox.path, 'source.txt'), 'utf8')).toBe(UNSTAGED_CORRECTION);
     runGitStep(sandbox.path, ['add', 'source.txt']);
-    const corrected = await runCommand(['git', 'hook', 'run', 'pre-commit'], { cwd: sandbox.path, env: {} });
+    const corrected = await spawnCommand(['git', 'hook', 'run', 'pre-commit'], { cwd: sandbox.path, env: {} });
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
 });

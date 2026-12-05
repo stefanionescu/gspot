@@ -32,7 +32,7 @@ export function unwrapExpression(node: TSESTree.Node): TSESTree.Node {
     return value;
 }
 
-export function haveSameTokens(
+export function hasSameTokens(
     first: TSESTree.Node | readonly TSESTree.Node[],
     second: TSESTree.Node | readonly TSESTree.Node[],
     source: TSESLint.SourceCode,

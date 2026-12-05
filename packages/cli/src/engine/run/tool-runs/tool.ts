@@ -1,5 +1,5 @@
 import type { SpawnResult } from '#cli/types/system.ts';
-import { findCommandTool } from '#cli/manifests/tools.ts';
+import { getCommandTool } from '#cli/manifests/tools.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { buildFailureStop } from '#cli/engine/run/tool-runs/check.ts';
 import { readToolCommandPrefix } from '#cli/tools/programs/packages.ts';
@@ -19,7 +19,7 @@ export async function runCheckTool(
     options: CheckToolOptions,
 ): Promise<SpawnResult> {
     const { cwd, env, ...launch } = options;
-    const tool = findCommandTool(readConfigurations().values(), command[0] as string);
+    const tool = getCommandTool(readConfigurations().values(), command[0] as string);
     const found = await findLaunchTools(session, { tool, secondaryTools: planned.secondaryTools, cwd });
     if ('status' in found) throw buildFailureStop(found);
     const setup = buildCommandSetup(session, planned, { root: session.root, cwd });

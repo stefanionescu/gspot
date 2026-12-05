@@ -101,7 +101,7 @@ function fillRuleSettings(text: string, path: string, scope: Scope): string {
     });
 }
 
-export function selectRuleFiles(session: Pick<Session, 'settings' | 'scopes' | 'repository'>): RuleFile[] {
+export function readRuleFiles(session: Pick<Session, 'settings' | 'scopes' | 'repository'>): RuleFile[] {
     const { rule_files: ruleFiles, level } = session.settings;
     if (!ruleFiles.enabled) return [];
     const scopeRules = session.scopes.map((scope) => ({ scope, rules: listScopeRules(scope, session) }));

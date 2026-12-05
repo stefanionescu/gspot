@@ -25,7 +25,7 @@ import {
     GIT_UPDATE_INDEX_ARGUMENTS,
 } from '#cli/config/repository/revisions.ts';
 
-async function initializeRevisionCopy(
+async function createCopyRepository(
     root: string,
     copyRoot: string,
     source: Revision,
@@ -94,7 +94,7 @@ export async function checkOutRevision(
     revision: { source: Revision; files: GitFile[] },
     cancelSignal?: AbortSignal,
 ): Promise<string> {
-    await initializeRevisionCopy(root, copyRoot, revision.source, cancelSignal);
+    await createCopyRepository(root, copyRoot, revision.source, cancelSignal);
     const tree = await writeCopyIndex(copyRoot, revision.files, cancelSignal);
     await checkOutRawFiles(copyRoot, cancelSignal);
     return tree;

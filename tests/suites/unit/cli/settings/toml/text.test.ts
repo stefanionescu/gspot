@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
-import { createRunCache } from '#cli/system/cache.ts';
+import { buildRunCache } from '#cli/system/cache.ts';
 import { readSettingsFile } from '#cli/settings/toml/file.ts';
 import { buildSettingsText } from '#cli/settings/toml/text.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
@@ -45,7 +45,7 @@ test('a key set in a later scope writes a table that an earlier scope extends wi
 
 test('setting level keeps the opening init comments first', async () => {
     await using sandbox = await createGitSandbox({});
-    const cache = createRunCache(sandbox.path);
+    const cache = buildRunCache(sandbox.path);
     const repository = await readRepository(cache, await listRepositoryFiles(cache), {
         generatedPaths: [],
         scopes: [],

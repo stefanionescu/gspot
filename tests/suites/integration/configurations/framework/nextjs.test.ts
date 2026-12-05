@@ -1,8 +1,8 @@
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
+import { buildRunCache } from '#cli/system/cache.ts';
 import { listPackagePins } from '#cli/tools/pins.ts';
-import { createRunCache } from '#cli/system/cache.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { compareText } from '#cli/system/text/order.ts';
 import { tsconfigSchema } from '#tests/schemas/setup.ts';
@@ -47,7 +47,7 @@ const installedSandbox = createSharedSandbox({
 
 test('nextjs/tsc generates types and checks a referenced project without writing build output', async () => {
     const { root } = installedSandbox();
-    const parsed = readTsconfig(root, join(root, 'tsconfig.json'), createRunCache(root))!.raw;
+    const parsed = readTsconfig(root, join(root, 'tsconfig.json'), buildRunCache(root))!.raw;
     const authored = JSON.stringify({
         ...parsed,
         references: [{ path: './compiler-ref' }],

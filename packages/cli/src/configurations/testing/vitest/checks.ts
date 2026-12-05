@@ -12,7 +12,7 @@ Leave the check copies out of this run, and the nested scopes that run Vitest on
 once. A project of a root `test.projects` reads only an absolute pattern, and Vitest 2 only a relative one. Vitest 3
 counts their files as uncovered unless `coverage.all` is off, and `--coverage.exclude` drops its default excludes.
 */
-async function runVitest(
+async function checkVitest(
     session: CheckSession,
     planned: ShippedPlannedCheck,
     options: CheckRunOptions,
@@ -36,5 +36,5 @@ async function runVitest(
 }
 
 export const VITEST_CHECKS: Readonly<Record<string, CheckCode>> = {
-    'vitest/tests': { run: runVitest },
+    'vitest/tests': { run: checkVitest },
 };

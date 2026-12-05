@@ -2,8 +2,8 @@ import { join, posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { muteOutput } from '#cli/system/terminal.ts';
 import { readText } from '#cli/system/files/reads.ts';
+import { getParentFolder } from '#cli/system/paths.ts';
 import { getShippedTool } from '#cli/manifests/read.ts';
-import { extractParentFolder } from '#cli/system/paths.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { parseYamlFile } from '#cli/parsers/formats/yaml.ts';
@@ -197,7 +197,7 @@ ignore file, which holds no settings. A config in another folder is parsed here,
 */
 export function isUnreadablePrettierConfig(path: string, text: string, formatSources: FormatSources): boolean {
     if (IGNORE_FILE_NAME.test(path)) return false;
-    const sources = formatSources.prettier.get(extractParentFolder(path));
+    const sources = formatSources.prettier.get(getParentFolder(path));
     return sources === undefined
         ? parsePrettierFile(path, text, new Map<string, PrettierOptions>()) === undefined
         : sources.every((source) => source.path !== path);

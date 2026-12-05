@@ -68,15 +68,15 @@ function buildRuleDocFacts(
 }
 
 /**
-Explain one lint rule: its page, its description from the installed tool, and how to ignore it or change its
-options. A rule of a command check gets the help of its check and the command that ignores it.
+Read the explanation of one lint rule: its page, its description from the installed tool, and how to ignore it or
+change its options. A rule of a command check gets the help of its check and the command that ignores it.
 
 @param options.session the repository settings and tool project, when available.
 @returns the explanation. A name outside the rules that gspot reads gets the help of its check.
 @throws GspotError when gspot cannot name one lint rule of the check, when no shipped check and no command check has
 this name, or when the check lists its rules and this is not one.
 */
-export async function explainLintRule(
+export async function readRuleExplanation(
     root: string,
     checkId: string,
     identifier: string,

@@ -62,9 +62,9 @@ export function convertToGlobs(sections: IgnoreSection[]): string[] {
 }
 
 /**
-Write the title of an ignore section as comment lines, one for each line of the title.
+Build the comment lines of the title of an ignore section, one for each line of the title.
 */
-export function commentSectionTitle(title: string, indent: string): string[] {
+export function buildTitleComments(title: string, indent: string): string[] {
     return title
         .replaceAll('\r\n', '\n')
         .replaceAll('\r', '\n')

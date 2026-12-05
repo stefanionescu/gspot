@@ -2,8 +2,8 @@ import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { LEVELS } from '#cli/config/manifests.ts';
-import { runCommand } from '#tests/setup/system/processes.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import type { EslintConfiguration } from '#tests/types/setup.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
@@ -32,7 +32,7 @@ test('ESLint resolves imports over several projects without a warning', async ()
     await prepareEslint(sandbox.path);
     const eslint = join(sandbox.path, 'node_modules/eslint/bin/eslint.js');
     const config = getManifestTarget('javascript', 'eslint/eslint.mjs');
-    const result = await runCommand(['node', eslint, '--config', config, '--format', 'json', 'root.ts'], {
+    const result = await spawnCommand(['node', eslint, '--config', config, '--format', 'json', 'root.ts'], {
         cwd: sandbox.path,
     });
     expect(result.stdout).toStartWith('[');

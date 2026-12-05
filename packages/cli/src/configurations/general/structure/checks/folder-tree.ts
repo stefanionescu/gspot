@@ -1,7 +1,7 @@
 import type { Scope } from '#cli/types/settings.ts';
+import { getParentFolder } from '#cli/system/paths.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { PlannedCheck } from '#cli/types/engine.ts';
-import { extractParentFolder } from '#cli/system/paths.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { listSourceConfigurations } from '#cli/manifests/select.ts';
 import type { FolderChild } from '#cli/types/configurations/structure.ts';
@@ -27,7 +27,7 @@ export function buildFolderTree(files: ReadonlyArray<{ path: string }>): Map<str
         if (name === undefined) continue;
         for (const [depth, segment] of segments.entries())
             addChild(segments.slice(0, depth).join('/'), segment, 'folder');
-        addChild(extractParentFolder(file.path), name, 'file');
+        addChild(getParentFolder(file.path), name, 'file');
     }
     return new Map(
         [...tree].map(([folder, children]) => [

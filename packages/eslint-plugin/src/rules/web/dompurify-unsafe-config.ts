@@ -20,7 +20,7 @@ function isDangerousName(kind: string | undefined, name: string): boolean {
     return dangerous.has(name.toLowerCase());
 }
 
-function describeListAction(key: string, value: TSESTree.Node): string | undefined {
+function formatListAction(key: string, value: TSESTree.Node): string | undefined {
     const kind = SANITIZE_LIST_OPTIONS[key];
     const elements = value.type === AST_NODE_TYPES.ArrayExpression ? value.elements : [];
     const names = elements.flatMap((element) =>
@@ -33,7 +33,7 @@ function describeListAction(key: string, value: TSESTree.Node): string | undefin
     return names.length > 0 ? `remove ${LIST_FORMAT.format(names)} from '${key}'` : undefined;
 }
 
-function describeValueAction(key: string, value: TSESTree.Node): string | undefined {
+function formatValueAction(key: string, value: TSESTree.Node): string | undefined {
     if (key === URI_PATTERN_OPTION)
         return value.type === AST_NODE_TYPES.Literal && 'regex' in value && !value.regex.pattern.startsWith('^')
             ? `anchor the '${key}' pattern with '^'`
@@ -49,8 +49,8 @@ function listUnsafeActions(config: TSESTree.ObjectExpression): string[] {
         if (property.type !== AST_NODE_TYPES.Property) return [];
         const key = ASTUtils.getPropertyName(property) ?? '';
         const action = Object.hasOwn(SANITIZE_LIST_OPTIONS, key)
-            ? describeListAction(key, property.value)
-            : describeValueAction(key, property.value);
+            ? formatListAction(key, property.value)
+            : formatValueAction(key, property.value);
         return action === undefined ? [] : [action];
     });
 }

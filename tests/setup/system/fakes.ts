@@ -3,7 +3,7 @@ import { parse, basename } from 'node:path';
 import { mock, spyOn, type Mock } from 'bun:test';
 import { GIT_PROGRAM } from '#cli/config/system.ts';
 import * as processes from '#cli/system/processes/run.ts';
-import type { runProcess } from '#cli/system/processes/run.ts';
+import type { spawnProcess } from '#cli/system/processes/run.ts';
 
 /**
 Replace the child commands that match: the command found by this path or program name, the commands that this test
@@ -12,10 +12,10 @@ record only the replaced commands. Without a replacement, the replaced commands 
 */
 export function fakeCommands(
     match?: string | ((command: readonly string[]) => boolean),
-    spawn?: typeof runProcess,
-): Mock<typeof runProcess> {
-    const unfaked = processes.runProcess;
-    const spy = spyOn(processes, 'runProcess');
+    spawn?: typeof spawnProcess,
+): Mock<typeof spawnProcess> {
+    const unfaked = processes.spawnProcess;
+    const spy = spyOn(processes, 'spawnProcess');
     const run = spy.getMockImplementation() ?? unfaked;
     const fake = mock(spawn ?? run);
     spy.mockImplementation((command, options) => {

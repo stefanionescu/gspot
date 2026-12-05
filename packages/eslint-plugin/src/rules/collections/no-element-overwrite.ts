@@ -1,6 +1,6 @@
 import { createRule } from '../../rule.ts';
+import { hasSameTokens } from '../../language/syntax.ts';
 import type { KeyWrite } from '../../types/variables.ts';
-import { haveSameTokens } from '../../language/syntax.ts';
 import { KEY_WRITE_ARGUMENTS } from '../../config/collections.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
@@ -53,7 +53,7 @@ function listOverwrites(
             written.clear();
             continue;
         }
-        if (collection !== undefined && !haveSameTokens(write.collection, collection, source)) written.clear();
+        if (collection !== undefined && !hasSameTokens(write.collection, collection, source)) written.clear();
         const line = written.get(write.key)?.node.loc.start.line;
         if (line !== undefined)
             overwrites.push({ node: write.node, messageId: 'overwrite', data: { key: write.key, line } });

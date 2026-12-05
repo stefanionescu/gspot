@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { buildProgram } from '#cli/main.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
-import { describeCheck } from '#cli/engine/reference.ts';
 import { listChecksById } from '#cli/manifests/checks.ts';
 import { COMMAND_HELP } from '#cli/config/commands/help.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
@@ -11,6 +10,7 @@ import { GROUP_LABELS } from '#cli/config/commands/setup.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import type { FrozenLockfile } from '#cli/types/generation.ts';
 import { YARN_LOCKFILE } from '#cli/config/parsers/projects.ts';
+import { buildCheckDescription } from '#cli/engine/reference.ts';
 import { findMisePin, findPackagePin } from '#cli/tools/pins.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildCiReference } from '#cli/generation/builders/ci.ts';
@@ -137,7 +137,12 @@ function readCliReference(): CliReference {
         .values()
         .map(({ check, configuration }) => {
             const explanations = selectCheckCode(check)?.explanations;
-            return { check, configuration, ...describeCheck(check, configurations, explanations), explanations };
+            return {
+                check,
+                configuration,
+                ...buildCheckDescription(check, configurations, explanations),
+                explanations,
+            };
         })
         .toArray();
     const setup = buildSetupReference();

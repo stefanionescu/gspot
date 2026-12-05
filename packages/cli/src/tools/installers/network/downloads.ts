@@ -30,11 +30,14 @@ async function readBoundedBody(
     }
 }
 
-export function prepareProxy(): string {
-    if (PROXY_VARIABLES.every((name) => readEnvironmentVariable(name) === undefined)) return NETWORK_ADVICE;
-    if (!('setGlobalProxyFromEnv' in http)) return NODE_PROXY_ADVICE;
-    http.setGlobalProxyFromEnv();
-    return NETWORK_ADVICE;
+function readNetworkAdvice(): string {
+    const isProxySet = PROXY_VARIABLES.some((name) => readEnvironmentVariable(name) !== undefined);
+    return isProxySet && !('setGlobalProxyFromEnv' in http) ? NODE_PROXY_ADVICE : NETWORK_ADVICE;
+}
+
+export function prepareProxy(): void {
+    if (PROXY_VARIABLES.every((name) => readEnvironmentVariable(name) === undefined)) return;
+    if ('setGlobalProxyFromEnv' in http) http.setGlobalProxyFromEnv();
 }
 
 /**
@@ -59,7 +62,7 @@ Download an archive, then check its SHA-256 value. A value that differs from the
 refusal of the download.
 */
 export async function downloadArchive(session: DownloadSession, download: ArchiveDownload): Promise<Buffer> {
-    const advice = prepareProxy();
+    prepareProxy();
     let bytes: Buffer;
     try {
         const response = await readBoundedResponse(session, download);
@@ -72,7 +75,7 @@ export async function downloadArchive(session: DownloadSession, download: Archiv
     } catch (error) {
         session.cancelSignal?.throwIfAborted();
         if (error instanceof GspotError) throw error;
-        throw new GspotError('install', `Cannot download ${download.name} ${download.url}. ${advice}`, {
+        throw new GspotError('install', `Cannot download ${download.name} ${download.url}. ${readNetworkAdvice()}`, {
             cause: error,
         });
     }

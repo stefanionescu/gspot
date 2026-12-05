@@ -5,7 +5,7 @@ import { getExpressionValue } from '../../language/expressions.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 import { DIGEST_METHOD, SUBTLE_DIGEST, HASH_FUNCTIONS, TRUNCATION_METHODS } from '../../config/cryptography.ts';
 
-function classifyIndex(index: number | null | undefined, missing: 'zero' | 'length'): 'zero' | 'length' | 'other' {
+function detectIndexKind(index: number | null | undefined, missing: 'zero' | 'length'): 'zero' | 'length' | 'other' {
     if (index === undefined) return missing;
     return index !== null && (index <= 0 || Number.isNaN(index)) ? 'zero' : 'other';
 }
@@ -16,7 +16,7 @@ function isEntireCopy(source: Readonly<TSESLint.SourceCode>, { call, method }: M
         return value === null ? null : Number(value.value);
     });
     const isNegativeStart = method === 'slice' && typeof start === 'number' && start < 0;
-    return !isNegativeStart && classifyIndex(start, 'zero') === 'zero' && classifyIndex(end, 'length') === 'length';
+    return !isNegativeStart && detectIndexKind(start, 'zero') === 'zero' && detectIndexKind(end, 'length') === 'length';
 }
 
 function findMethodCall(node: TSESTree.Node): MethodCall | undefined {

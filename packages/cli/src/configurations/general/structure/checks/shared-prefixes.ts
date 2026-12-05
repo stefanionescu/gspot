@@ -10,14 +10,8 @@ import { JAVASCRIPT_TAG, TYPESCRIPT_TAG } from '#cli/config/configurations/share
 import { readNamingSettings } from '#cli/configurations/general/naming/checks/settings.ts';
 import { listNamedFiles } from '#cli/configurations/general/naming/checks/source-names.ts';
 import { listCodeFiles, buildFolderTree } from '#cli/configurations/general/structure/checks/folder-tree.ts';
+import { isInFolder, getBaseName, getExtension, getParentFolder, isInInstalledFolder } from '#cli/system/paths.ts';
 
-import {
-    isInFolder,
-    extractBaseName,
-    extractExtension,
-    extractParentFolder,
-    isInInstalledFolder,
-} from '#cli/system/paths.ts';
 import {
     SPEC_SUFFIX,
     HOOK_FOLDERS,
@@ -29,10 +23,10 @@ import {
 } from '#cli/config/configurations/structure.ts';
 
 function hasKindSuffix(name: string, kinds: Set<string>): boolean {
-    const extension = extractExtension(name);
+    const extension = getExtension(name);
     const isComponentFile = extension.endsWith('x');
     if (isComponentFile || !listTaggedExtensions(JAVASCRIPT_TAG, TYPESCRIPT_TAG).includes(extension)) return false;
-    const segments = extractBaseName(name).replace(SPEC_SUFFIX, '').split('.');
+    const segments = getBaseName(name).replace(SPEC_SUFFIX, '').split('.');
     const kind = segments.at(-1);
     return segments.length > 1 && kind !== undefined && kinds.has(kind);
 }
@@ -43,7 +37,7 @@ function buildPrefixGroups(
 ): Map<string, FolderChild[]> {
     const grouped = children.filter((child) => isGrouped(child));
     return Map.groupBy(grouped, (child) => {
-        const name = child.kind === 'folder' ? child.name : extractBaseName(child.name);
+        const name = child.kind === 'folder' ? child.name : getBaseName(child.name);
         return splitWords(name)[0] ?? '';
     });
 }
@@ -75,20 +69,20 @@ function checkSharedPrefixes(session: Session, planned: PlannedCheck): CheckFind
         listCodeFiles(planned)
             .map((file) => file.path)
             .filter((path) => {
-                const folder = extractParentFolder(path);
+                const folder = getParentFolder(path);
                 return (
                     HOOK_FOLDERS.every((hook) => !isInFolder(folder, joinScope(planned.scope.path, hook))) &&
                     !isInInstalledFolder(folder)
                 );
             }),
     );
-    const folders = new Set(codeFiles.values().map((path) => extractParentFolder(path)));
+    const folders = new Set(codeFiles.values().map((path) => getParentFolder(path)));
     return [...folders].flatMap((folder) => {
         const groups = buildPrefixGroups(tree.get(folder) ?? [], (child) =>
             child.kind === 'folder'
                 ? !child.name.startsWith('.') && !isInInstalledFolder(child.name)
                 : !hasKindSuffix(child.name, kinds) &&
-                  !INDEX_BASE_NAMES.has(extractBaseName(child.name)) &&
+                  !INDEX_BASE_NAMES.has(getBaseName(child.name)) &&
                   !typeNamed.has(joinScope(folder, child.name)),
         );
         return [...groups].flatMap(([prefix, peers]) => {
@@ -102,7 +96,7 @@ function checkSharedPrefixes(session: Session, planned: PlannedCheck): CheckFind
                 return [];
             const stems = new Set(
                 peers.map((peer) =>
-                    peer.kind === 'folder' ? `${peer.name}/` : extractBaseName(peer.name).replace(COMPANION_SUFFIX, ''),
+                    peer.kind === 'folder' ? `${peer.name}/` : getBaseName(peer.name).replace(COMPANION_SUFFIX, ''),
                 ),
             );
             if (stems.size < limit) return [];

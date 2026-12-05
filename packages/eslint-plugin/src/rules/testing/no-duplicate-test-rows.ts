@@ -2,7 +2,7 @@ import { createRule } from '../../rule.ts';
 import { TABLE_CALL } from '../../config/testing.ts';
 import type { TableCall } from '../../types/testing.ts';
 import { readTestTable } from '../../libraries/testing.ts';
-import { haveSameTokens, unwrapExpression } from '../../language/syntax.ts';
+import { hasSameTokens, unwrapExpression } from '../../language/syntax.ts';
 import { type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 function listCopies(table: TSESTree.Node | undefined, source: TSESLint.SourceCode): TSESTree.Node[][] {
@@ -13,7 +13,7 @@ function listCopies(table: TSESTree.Node | undefined, source: TSESLint.SourceCod
         (each): each is TSESTree.Expression => each !== null && each.type !== AST_NODE_TYPES.SpreadElement,
     );
     for (const row of values) {
-        const first = groups.keys().find((each) => haveSameTokens(each, row, source)) ?? row;
+        const first = groups.keys().find((each) => hasSameTokens(each, row, source)) ?? row;
         groups.set(first, [...(groups.get(first) ?? []), row]);
     }
     return groups

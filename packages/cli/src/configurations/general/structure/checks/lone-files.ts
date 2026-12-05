@@ -2,7 +2,7 @@ import type { Session } from '#cli/types/tools.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
 import { LONE_FILE_RULE } from '#cli/config/configurations/structure.ts';
-import { extractParentFolder, isInInstalledFolder } from '#cli/system/paths.ts';
+import { getParentFolder, isInInstalledFolder } from '#cli/system/paths.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 
 import {
@@ -18,7 +18,7 @@ function checkLoneFiles(_session: Session, planned: PlannedCheck): CheckFinding[
     const isRouteFile = buildPathMatcher(
         planned.scope.configurations.flatMap((configuration) => configuration.route_files),
     );
-    const checked = new Set(files.map((file) => extractParentFolder(file.path)));
+    const checked = new Set(files.map((file) => getParentFolder(file.path)));
     return [...checked]
         .filter((folder) => folder !== '' && !isInInstalledFolder(folder))
         .flatMap((folder) => {

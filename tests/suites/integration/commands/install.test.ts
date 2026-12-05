@@ -6,7 +6,7 @@ import { join, dirname, delimiter } from 'node:path';
 import { readFile, writeFile } from 'node:fs/promises';
 import cliPackage from '#cli-package' with { type: 'json' };
 import type { GithubWorkflow } from '#tests/types/setup.ts';
-import { runCommand } from '#tests/setup/system/processes.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { readEnvironmentVariable } from '#cli/system/environment.ts';
 import { spawnGspot, runGspotStep } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -58,11 +58,11 @@ test('the generated GitHub command installs gspot with empty mise state', async 
         MISE_CEILING_PATHS: dirname(sandbox.path),
     };
 
-    const installed = await runCommand(['bash', '-e', '-c', command], { cwd: sandbox.path, env });
+    const installed = await spawnCommand(['bash', '-e', '-c', command], { cwd: sandbox.path, env });
     expect(installed.code, installed.stdout + installed.stderr).toBe(0);
     const githubPath = await readFile(env.GITHUB_PATH, 'utf8');
     const added = githubPath.split(LINE_BREAK).filter((path) => path !== '');
-    const result = await runCommand(['bash', '-e', '-c', 'gspot --version'], {
+    const result = await spawnCommand(['bash', '-e', '-c', 'gspot --version'], {
         cwd: sandbox.path,
         env: { ...env, PATH: [...added, readEnvironmentVariable('PATH') ?? ''].join(delimiter) },
     });

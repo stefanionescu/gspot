@@ -9,7 +9,7 @@ import type { ConfigBuilder, IgnoreSection, PlannedConfig } from '#cli/types/con
 import {
     convertToGlobs,
     keepFirstPatterns,
-    commentSectionTitle,
+    buildTitleComments,
     listPlannedIgnoreSections,
 } from '#cli/configurations/ignores.ts';
 import {
@@ -71,7 +71,7 @@ function serializeIgnoredGlobs(sections: IgnoreSection[]): string {
         ...sections.flatMap(({ title, patterns }) =>
             patterns.length === 0
                 ? []
-                : [...commentSectionTitle(title, '  '), ...patterns.map((pattern) => `  ${JSON.stringify(pattern)},`)],
+                : [...buildTitleComments(title, '  '), ...patterns.map((pattern) => `  ${JSON.stringify(pattern)},`)],
         ),
         ']',
     ].join('\n');

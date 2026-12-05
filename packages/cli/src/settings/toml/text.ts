@@ -50,48 +50,44 @@ function findLineStart(text: string, blocks: TomlBlock[], block: TomlBlock): num
     return text.lastIndexOf('\n', start - 1) + 1;
 }
 
-function appendSection(text: string, written: string): string {
+function addLastSection(text: string, written: string): string {
     return text.trim() === '' ? `${written}\n` : `${text.trimEnd()}\n\n${written}\n`;
 }
 
-function insertSection(
+function addSection(
     text: string,
     written: string,
     place: { blocks: TomlBlock[]; next: TomlBlock | undefined },
 ): string {
-    if (place.next === undefined) return appendSection(text, written);
+    if (place.next === undefined) return addLastSection(text, written);
     const position = findLineStart(text, place.blocks, place.next);
     const before = text.slice(0, position);
     const separator = position === 0 || before.endsWith('\n\n') ? '' : '\n';
     return `${before}${separator}${written}\n\n${text.slice(position)}`;
 }
 
-function insertAfterLine(text: string, written: string, block: TomlBlock): string {
+function addAfterLine(text: string, written: string, block: TomlBlock): string {
     const lineEnd = text.indexOf('\n', getTomlRange(block)[1]);
     const position = lineEnd === -1 ? text.length : lineEnd + 1;
     const head = text.slice(0, position);
     return `${head}${head.endsWith('\n') ? '' : '\n'}${written}\n${text.slice(position)}`;
 }
 
-function insertRootKey(
+function addRootKey(
     text: string,
     written: string,
     place: { blocks: TomlBlock[]; next: TomlBlock | undefined; last: TomlBlock | undefined },
 ): string {
     const { blocks, next, last } = place;
     if (last !== undefined && (next === undefined || !isTomlKind(next, 'KeyValue')))
-        return insertAfterLine(text, written, last);
-    if (next === undefined) return appendSection(text, written);
+        return addAfterLine(text, written, last);
+    if (next === undefined) return addLastSection(text, written);
     const position = findLineStart(text, blocks, next);
     const gap = isTomlKind(next, 'KeyValue') ? '\n' : '\n\n';
     return `${text.slice(0, position)}${written}${gap}${text.slice(position)}`;
 }
 
-function insertTopLevelSetting(
-    text: string,
-    setting: { key: string; value: unknown },
-    order: readonly string[],
-): string {
+function addTopLevelSetting(text: string, setting: { key: string; value: unknown }, order: readonly string[]): string {
     const written = stringify({ [setting.key]: setting.value }, SETTINGS_TOML_FORMAT).trimEnd();
     const blocks = parseTomlDocument(text).cst;
     const rank = order.indexOf(setting.key);
@@ -101,7 +97,7 @@ function insertTopLevelSetting(
         return [{ block, isKey: isTomlKind(block, 'KeyValue'), rank: order.indexOf(String(keys[0])) }];
     });
     if (!isTomlKind(parseTomlDocument(written).cst[0] as TomlBlock, 'KeyValue'))
-        return insertSection(text, written, {
+        return addSection(text, written, {
             blocks,
             next: ranked.find((each) => !each.isKey && each.rank > rank)?.block,
         });
@@ -109,7 +105,7 @@ function insertTopLevelSetting(
     const last = ranked.findLast(
         (each) => each.isKey && (next === undefined || each.block.loc.start.line < next.block.loc.start.line),
     );
-    return insertRootKey(text, written, { blocks, next: next?.block, last: last?.block });
+    return addRootKey(text, written, { blocks, next: next?.block, last: last?.block });
 }
 
 function formatTaploValue(node: TomlValue, text: string): string {
@@ -175,7 +171,7 @@ export function buildSettingsText(template: string, written: TomlTable): string 
     const added = order.filter((key) => !Object.hasOwn(syntax.value, key));
     const kept = Object.fromEntries(Object.entries(sorted).filter(([key]) => !added.includes(key)));
     let text = buildPatchedToml(syntax, kept, SETTINGS_TOML_FORMAT);
-    for (const key of added) text = insertTopLevelSetting(text, { key, value: sorted[key] }, order);
+    for (const key of added) text = addTopLevelSetting(text, { key, value: sorted[key] }, order);
     return formatTaploValues(text, syntax.value, getTaploLayout(written));
 }
 

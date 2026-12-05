@@ -11,7 +11,7 @@ import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { join, dirname, resolve, relative } from 'node:path';
 import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
 import { installedRulesSchema, ruleDocumentationSchema } from '#cli/schemas/tools.ts';
-import { findRulePage, findRulePlugin, extractRulePrefix } from '#cli/tools/rules/pages.ts';
+import { findRulePage, findRulePlugin, findRulePrefix } from '#cli/tools/rules/pages.ts';
 
 import {
     UNDEFINED_NAME_FIX,
@@ -70,7 +70,7 @@ async function importInstalledTool(root: string, specifier: string): Promise<unk
 }
 
 async function readEslintPluginRule(root: string, identifier: string): Promise<unknown> {
-    const prefix = extractRulePrefix(identifier);
+    const prefix = findRulePrefix(identifier);
     if (prefix === undefined) return undefined;
     const plugin = findRulePlugin(prefix);
     const npm = plugin?.installers['npm'];

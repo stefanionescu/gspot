@@ -1,5 +1,5 @@
+import { buildRunCache } from '#cli/system/cache.ts';
 import { EXIT_FINDINGS } from '#cli/config/system.ts';
-import { createRunCache } from '#cli/system/cache.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
 import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
@@ -22,7 +22,7 @@ import {
 } from '#cli/config/commands/setup.ts';
 
 async function runInstallCommand(root: string, cancelSignal: AbortSignal): Promise<CommandResult<InstallCommandJson>> {
-    const cache = createRunCache(root);
+    const cache = buildRunCache(root);
     const settings = parseSettings(readSettingsText(root).text, root);
     const listing = await listVerifiedFiles(cache, { settings, cancelSignal }, GSPOT_INSTALL);
     const session = await openSession(root, { cancelSignal, cache, settings, listing });

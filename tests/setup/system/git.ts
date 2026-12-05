@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { stat, chmod } from 'node:fs/promises';
 import { EXECUTABLE_BITS } from '#cli/config/system.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
-import { runBlockingCommand } from '#tests/setup/system/processes.ts';
+import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { GIT_HEAD_ARGUMENTS } from '#cli/config/repository/revisions.ts';
 
 /**
@@ -12,7 +12,7 @@ Write the content of the file `source` into the index under `path`, once at each
 function writeIndexEntries(cwd: string, source: string, path: string, stages: readonly number[]): void {
     const hash = runGitStep(cwd, ['hash-object', '-w', source]);
     const stdin = stages.map((stage) => `100644 ${hash} ${String(stage)}\t${path}\n`).join('');
-    const result = runBlockingCommand(['git', 'update-index', '--index-info'], { cwd, stdin });
+    const result = spawnBlockingCommand(['git', 'update-index', '--index-info'], { cwd, stdin });
     if (result.code !== 0) throw new Error(`Git update-index --index-info failed: ${result.stderr}`);
 }
 
@@ -21,7 +21,7 @@ export function runGitStep(
     commandArguments: readonly string[],
     environment: Record<string, string> = {},
 ): string {
-    const result = runBlockingCommand(['git', ...commandArguments], { cwd, env: environment });
+    const result = spawnBlockingCommand(['git', ...commandArguments], { cwd, env: environment });
     if (result.code !== 0)
         throw new Error(`Git ${commandArguments.join(' ')} failed: ${result.stderr}${result.stdout}`);
     return result.stdout.trim();
@@ -32,7 +32,7 @@ Read the commit that `HEAD` names, or `undefined` when `HEAD` names a branch wit
 code 1.
 */
 export function readHeadCommit(cwd: string): string | undefined {
-    const result = runBlockingCommand(['git', ...GIT_HEAD_ARGUMENTS], { cwd, env: {} });
+    const result = spawnBlockingCommand(['git', ...GIT_HEAD_ARGUMENTS], { cwd, env: {} });
     if (result.code === 0) return result.stdout.trim();
     if (result.code !== 1) throw new Error(`Git ${GIT_HEAD_ARGUMENTS.join(' ')} failed: ${result.stderr}`);
     return undefined;

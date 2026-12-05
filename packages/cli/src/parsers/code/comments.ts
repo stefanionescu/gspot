@@ -1,8 +1,8 @@
 import { CST, Lexer } from 'yaml';
 import { visit } from 'unist-util-visit';
 import type { Node } from 'web-tree-sitter';
+import { getExtension } from '#cli/system/paths.ts';
 import type { TextRange } from '#cli/types/system.ts';
-import { extractExtension } from '#cli/system/paths.ts';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { findDocstring } from '#cli/parsers/code/python.ts';
 import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
@@ -79,7 +79,7 @@ function parseSqlComments(text: string): SourceComment[] {
     return comments;
 }
 
-function extractMarkdownHtml(text: string): string {
+function buildMarkdownHtmlSource(text: string): string {
     const masked = blankText(text);
     const ranges: TextRange[] = [];
     visit(fromMarkdown(text), 'html', (node) => {
@@ -139,8 +139,7 @@ async function parseStyleComments({ grammar, source }: ComponentBlock, cache?: P
 async function parseComponentComments(text: string, path: string, cache?: ParseCache): Promise<SourceComment[]> {
     const { markup, scripts, styles } = await parseComponentSources(path, text, cache);
     const comments = await parseGrammarComments(markup.grammar, markup.source, { cache });
-    if (extractExtension(path) === ASTRO_EXTENSION)
-        comments.push(...listExpressionComments(markup.source, markup.source));
+    if (getExtension(path) === ASTRO_EXTENSION) comments.push(...listExpressionComments(markup.source, markup.source));
     for (const { grammar, source } of scripts)
         comments.push(...(await parseGrammarComments(grammar, source, { cache })));
     for (const style of styles) comments.push(...(await parseStyleComments(style, cache)));
@@ -155,7 +154,7 @@ async function parseMdxComments(text: string, cache?: ParseCache): Promise<Sourc
         ranges.push(getMarkdownRange(node));
     });
     masked = replaceRanges(masked, blankText(text), ranges).replaceAll(MDX_ESM, (segment) => blankText(segment));
-    const markup = await parseGrammarComments('html', text, { source: extractMarkdownHtml(text), cache });
+    const markup = await parseGrammarComments('html', text, { source: buildMarkdownHtmlSource(text), cache });
     return [...listExpressionComments(text, masked), ...markup];
 }
 
@@ -224,7 +223,10 @@ const COMMENT_PARSERS = new Map<string, CommentParser>([
     ['.psql', parseSqlComments],
     ['.html', (text, _path, cache) => parseGrammarComments('html', text, { cache })],
     ['.htm', (text, _path, cache) => parseGrammarComments('html', text, { cache })],
-    ['.md', (text, _path, cache) => parseGrammarComments('html', text, { source: extractMarkdownHtml(text), cache })],
+    [
+        '.md',
+        (text, _path, cache) => parseGrammarComments('html', text, { source: buildMarkdownHtmlSource(text), cache }),
+    ],
     ['.mdx', (text, _path, cache) => parseMdxComments(text, cache)],
     ['.css', (text, _path, cache) => parseGrammarComments('css', text, { cache })],
 ]);
@@ -260,11 +262,11 @@ export async function parseComments(
     tags: readonly string[],
     cache?: ParseCache,
 ): Promise<SourceComment[]> {
-    if (DECLARATION_EXTENSIONS.includes(extractExtension(path.toLowerCase())))
+    if (DECLARATION_EXTENSIONS.includes(getExtension(path.toLowerCase())))
         return parseGrammarComments('typescript', text, { cache });
     const grammar = detectGrammar({ path, tags });
     if (grammar !== undefined) return parseGrammarComments(grammar, text, { cache });
-    const parser = COMMENT_PARSERS.get(extractExtension(path));
+    const parser = COMMENT_PARSERS.get(getExtension(path));
     return parser === undefined ? [] : dropOverlappingComments(await parser(text, path, cache));
 }
 

@@ -12,7 +12,7 @@ import type { LinterJsonFinding } from '#tests/types/integration.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { runCommand, runBlockingCommand } from '#tests/setup/system/processes.ts';
+import { spawnCommand, spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { applyGeneratedFiles, writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 
@@ -100,7 +100,7 @@ test.skipIf(!hasToolBuild('swiftlint')).each(['AppTests', 'AppTests/Helpers'])(
 
         await applyGeneratedFiles(sandbox.path);
         expect(existsSync(join(sandbox.path, `${scope}/.swiftlint.yml`))).toBe(true);
-        const toolResult = await runCommand(
+        const toolResult = await spawnCommand(
             ['swiftlint', 'lint', '--strict', '--quiet', '--no-cache', '--reporter', 'json', 'Value.swift'],
             { cwd: join(sandbox.path, scope) },
         );
@@ -164,7 +164,7 @@ test.skipIf(!hasToolBuild('swiftlint')).each([...PARAMETER_LIMITS])(
             [scenario.file]: scenario.source,
         });
         await applyGeneratedFiles(sandbox.path);
-        const result = runBlockingCommand(
+        const result = spawnBlockingCommand(
             [
                 'swiftlint',
                 'lint',
@@ -216,7 +216,7 @@ test.skipIf(!hasToolBuild('swiftlint')).each([...COMPLEXITY_LEVELS])(
             'Value.swift': BRANCHING_SOURCE,
         });
         await applyGeneratedFiles(sandbox.path);
-        const result = await runCommand(
+        const result = await spawnCommand(
             ['swiftlint', 'lint', '--strict', '--quiet', '--no-cache', '--reporter', 'json', 'Value.swift'],
             { cwd: sandbox.path },
         );

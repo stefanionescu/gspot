@@ -2,8 +2,8 @@ import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { setFlagsFromString } from 'node:v8';
 import { remember } from '#cli/system/cache.ts';
+import { getExtension } from '#cli/system/paths.ts';
 import { setImmediate } from 'node:timers/promises';
-import { extractExtension } from '#cli/system/paths.ts';
 import { blankText } from '#cli/system/text/positions.ts';
 import { readCacheFolder } from '#cli/system/environment.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
@@ -83,7 +83,7 @@ Detect the grammar of a file from its extension, in any letter case, and else fr
 extension takes the grammar of its shebang. The extension of a declaration file, such as `.d.ts`, names no grammar.
 */
 export function detectGrammar(file: { path: string; tags: readonly string[] }): GrammarName | undefined {
-    const extension = extractExtension(file.path);
+    const extension = getExtension(file.path);
     const grammar = Object.entries(GRAMMAR_EXTENSIONS).find(([, extensions]) => extensions.includes(extension))?.[0];
     if (grammar !== undefined) return grammar as GrammarName;
     return Object.entries(TAG_GRAMMARS).find(([tag]) => file.tags.includes(tag))?.[1];

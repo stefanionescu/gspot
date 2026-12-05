@@ -6,7 +6,7 @@ import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { chmod, mkdir, writeFile } from 'node:fs/promises';
 import { isWindows } from '#tests/setup/system/platform.ts';
-import { runCommand } from '#tests/setup/system/processes.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildHookFiles } from '#cli/generation/builders/hooks.ts';
 import { START_COMMANDS } from '#tests/config/generation/builders.ts';
@@ -30,7 +30,7 @@ test.each(START_COMMANDS.filter(({ manager }) => manager !== 'yarn'))(
         const path = join(sandbox.path, 'pre-commit');
         await writeFile(path, hook.content);
         const searchPath = join(sandbox.path, "empty 'quoted' $(untouched)");
-        const result = await runCommand(
+        const result = await spawnCommand(
             [Bun.which('sh')!, '-c', 'PATH=$1; export PATH; . "$2"', '--', searchPath, path],
             {
                 cwd: sandbox.path,
@@ -54,7 +54,7 @@ test.each(START_COMMANDS.filter(({ manager }) => manager !== 'mise'))(
         await writeFile(path, hook.content);
         const log = join(sandbox.path, 'calls.jsonl');
         const bin = await writeProgramCommand(sandbox.path, `bin/${program}`, 'fakes/tool', '--record', log);
-        const result = await runCommand([Bun.which('sh')!, path], {
+        const result = await spawnCommand([Bun.which('sh')!, path], {
             cwd: sandbox.path,
             env: { PATH: bin },
             stdin: '',
@@ -76,7 +76,7 @@ test("a yarn hook in a Plug'n'Play project starts gspot without node_modules", a
     await writeFile(path, hook.content);
     const log = join(sandbox.path, 'calls.jsonl');
     const bin = await writeProgramCommand(sandbox.path, `bin/${program}`, 'fakes/tool', '--record', log, '--');
-    const result = await runCommand([Bun.which('sh')!, path], {
+    const result = await spawnCommand([Bun.which('sh')!, path], {
         cwd: sandbox.path,
         env: { PATH: bin },
         stdin: '',
@@ -114,13 +114,13 @@ test('with Git LFS, the pre-push hook gives its input to gspot and then to git l
     const pushHook = join(sandbox.path, GSPOT_PATHS.hooks, 'pre-push');
     const checkoutHook = join(sandbox.path, GSPOT_PATHS.hooks, 'post-checkout');
     const input = 'refs/heads/main 123 refs/heads/main 456\n';
-    const pushed = await runCommand([...hookRunner, pushHook, 'origin', 'url'], {
+    const pushed = await spawnCommand([...hookRunner, pushHook, 'origin', 'url'], {
         cwd: sandbox.path,
         env: environment,
         stdin: input,
     });
     expect(pushed.code, pushed.stdout + pushed.stderr).toBe(0);
-    const checkedOut = await runCommand([...hookRunner, checkoutHook, 'a', 'b', '1'], {
+    const checkedOut = await spawnCommand([...hookRunner, checkoutHook, 'a', 'b', '1'], {
         cwd: sandbox.path,
         env: environment,
         stdin: '',
@@ -152,7 +152,7 @@ test('with Git LFS, a pre-push hook whose checks fail uploads nothing', async ()
     await writeProgramCommand(sandbox.path, 'bin/mise', 'fakes/tool', ...recorder, '--exit', '1', '--', 'mise');
     await writeProgramCommand(sandbox.path, 'bin/cat', 'fakes/tool', '--copy-stdin');
     const hookRunner = isWindows ? [Bun.which('sh')!] : [];
-    const pushed = await runCommand([...hookRunner, path, 'origin', 'url'], {
+    const pushed = await spawnCommand([...hookRunner, path, 'origin', 'url'], {
         cwd: sandbox.path,
         env: { PATH: bin },
         stdin: 'refs/heads/main 123 refs/heads/main 456\n',
@@ -173,7 +173,7 @@ test.each(['pre-push', 'post-merge'])('%s exits before reading input when git-lf
     const readMarker = join(sandbox.path, 'read-input');
     const bin = await writeProgramCommand(sandbox.path, 'bin/cat', 'fakes/tool', '--mark', readMarker);
     const command = isWindows ? [Bun.which('sh')!, path, '0'] : [path, '0'];
-    const missing = await runCommand(command, {
+    const missing = await spawnCommand(command, {
         cwd: sandbox.path,
         env: { PATH: bin },
         stdin: '',

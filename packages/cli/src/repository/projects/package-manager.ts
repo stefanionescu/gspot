@@ -2,9 +2,9 @@ import semver from 'semver';
 import { getRequired } from '#cli/system/maps.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { NPM_PROGRAM } from '#cli/config/system.ts';
+import { getParentFolder } from '#cli/system/paths.ts';
 import type { PackageJson } from '#cli/types/parsers.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
-import { extractParentFolder } from '#cli/system/paths.ts';
 import { listSourcePaths } from '#cli/repository/files/selection.ts';
 import { packageManagerPinSchema } from '#cli/schemas/repository.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
@@ -57,7 +57,7 @@ function readFirstPackageManager(
     files: TrackedFile[],
 ): PackageManagerField | { name: PackageManagerPin['name']; version?: undefined } {
     const tracked = new Set(trackedPaths);
-    const packageFolders = listSourcePaths(files, [PACKAGE_JSON]).map((path) => extractParentFolder(path));
+    const packageFolders = listSourcePaths(files, [PACKAGE_JSON]).map((path) => getParentFolder(path));
     const folders = new Set(['', ...packageFolders.toSorted(compareScopeDepth)]);
     for (const folder of folders) {
         const packageJson = tryParseFile(() => readPackageJson(root, joinScope(folder, PACKAGE_JSON)));

@@ -3,7 +3,7 @@ import type { Node } from 'web-tree-sitter';
 import type { Session } from '#cli/types/tools.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
-import { extractParentFolder } from '#cli/system/paths.ts';
+import { getParentFolder } from '#cli/system/paths.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
 import type { ComponentBlock } from '#cli/types/parsers.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
@@ -62,7 +62,7 @@ function buildAssetPattern(pattern: string, importer: string, scopePath: string)
     const bare = isNegative ? pattern.slice(1) : pattern;
     const target = bare.startsWith('/')
         ? posix.join(scopePath, bare.slice(1))
-        : posix.join(extractParentFolder(importer), bare);
+        : posix.join(getParentFolder(importer), bare);
     return isNegative ? `!${target}` : target;
 }
 
@@ -123,7 +123,7 @@ async function checkSiteUnusedAssets(session: Session, planned: PlannedCheck): P
                 ({ path, text, matches }) =>
                     !matches(file.path) &&
                     !reference.test(text) &&
-                    !text.includes(posix.relative(extractParentFolder(path), file.path)),
+                    !text.includes(posix.relative(getParentFolder(path), file.path)),
             );
         })
         .map((file) => ({

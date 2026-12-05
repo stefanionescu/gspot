@@ -36,10 +36,10 @@ function listClauseStarts(top: string, starters: StatementClauses['starters']): 
 }
 
 /**
-Write a statement with a line at each start, at the indent of the statement. Each line keeps one space between its
+Build a statement with a line at each start, at the indent of the statement. Each line keeps one space between its
 words, and the lines inside its brackets move by the change in the indent of the line where they open.
 */
-function writeClauseLines(text: string, statement: SqlStatement, starts: readonly number[]): string {
+function buildClauseLines(text: string, statement: SqlStatement, starts: readonly number[]): string {
     const source = text.slice(statement.start, statement.end);
     const indent = getLineIndent(text, statement.start);
     const bounds = [0, ...starts, source.length];
@@ -68,17 +68,17 @@ function listGrantStarts(top: string): number[] {
 }
 
 /**
-Lay out a grant on one line when it fits the print width, and otherwise with each privilege on its own line and ON with
-the roles on the last line. The width counts the text before the grant on its first line, and the semicolon and the text
-after the grant, such as a comment, on its last line.
+List the edits that lay out a grant on one line when it fits the print width, and otherwise with each privilege on its
+own line and ON with the roles on the last line. The width counts the text before the grant on its first line, and the
+semicolon and the text after the grant, such as a comment, on its last line.
 */
-function layOutGrant(text: string, statement: SqlStatement, format: LayoutFormat): LayoutEdit[] {
+function listGrantEdits(text: string, statement: SqlStatement, format: LayoutFormat): LayoutEdit[] {
     const source = text.slice(statement.start, statement.end);
     const lineStart = text.lastIndexOf('\n', statement.start - 1) + 1;
     const lineEnd = text.indexOf('\n', statement.end);
     const rest = text.slice(statement.end, lineEnd === -1 ? text.length : lineEnd).trimEnd();
     const isJoined = statement.start - lineStart + joinSqlText(source).length + rest.length <= format.width;
-    const form = writeClauseLines(text, statement, isJoined ? [] : listGrantStarts(maskNestedText(source)));
+    const form = buildClauseLines(text, statement, isJoined ? [] : listGrantStarts(maskNestedText(source)));
     if (form === source) return [];
     const message = isJoined ? GRANT_LAYOUT_MESSAGES.joined : GRANT_LAYOUT_MESSAGES.broken;
     return [
@@ -164,11 +164,11 @@ export function splitGrantTargets(text: string, statement: SqlStatement): Layout
 List the edits that put the clauses of a trigger, a policy, or a grant on their lines.
 */
 export function listClauseEdits(text: string, statement: SqlStatement, format: LayoutFormat): LayoutEdit[] {
-    if (statement.kind === 'GrantStmt') return layOutGrant(text, statement, format);
+    if (statement.kind === 'GrantStmt') return listGrantEdits(text, statement, format);
     const clauses = STATEMENT_CLAUSES[statement.kind];
     if (clauses === undefined) return [];
     const source = text.slice(statement.start, statement.end);
-    const form = writeClauseLines(text, statement, listClauseStarts(maskNestedText(source), clauses.starters));
+    const form = buildClauseLines(text, statement, listClauseStarts(maskNestedText(source), clauses.starters));
     return form === source
         ? []
         : [

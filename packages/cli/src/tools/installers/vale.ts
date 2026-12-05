@@ -10,8 +10,8 @@ import { runRequiredInstallStep } from '#cli/tools/installers/steps.ts';
 import { CONFIG_FLAG, JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { deleteStaleTemporaryPaths } from '#cli/system/files/temporary.ts';
 import { downloadArchive } from '#cli/tools/installers/network/downloads.ts';
-import { inspectTool, buildToolAvailability } from '#cli/tools/programs/inspect.ts';
 import { rmSync, mkdirSync, renameSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { buildToolAvailability, readUncachedToolInspection } from '#cli/tools/programs/inspect.ts';
 
 import {
     VALE_TOOL,
@@ -64,7 +64,7 @@ export async function installValePackages(install: ToolInstall, miseBinPaths: st
     const releases = `${JSON.stringify(VALE_PACKAGE_RELEASES, null, JSON_INDENT)}\n`;
     if (files.read(GSPOT_PATHS.valeReleases)?.bytes.toString('utf8') === releases && hasValePackages(root)) return '';
     const tool = getTool(session.toolConfigurations, VALE_TOOL);
-    const inspection = await inspectTool({ ...session, miseBinPaths }, tool);
+    const inspection = await readUncachedToolInspection({ ...session, miseBinPaths }, tool);
     const available = buildToolAvailability(tool, inspection, session.toolCache);
     if ('status' in available) throw new GspotError('install', available.note);
     const temporary = mkdtempSync(

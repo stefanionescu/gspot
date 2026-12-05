@@ -6,8 +6,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import type { GspotProject } from '#tests/types/setup.ts';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
-import { runCommand } from '#tests/setup/system/processes.ts';
-import { initSandbox } from '#tests/setup/sandboxes/create.ts';
+import { runGspotInit } from '#tests/setup/sandboxes/create.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { OFFLINE_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
 import { createGspotProject, isolatedEnvironment } from '#tests/setup/sandboxes/projects/gspot.ts';
@@ -43,7 +43,7 @@ async function prepareExample(installation: GspotProject): Promise<string> {
         writeFileSync(join(root, path), await format(JSON.stringify(contents), { filepath: path, tabWidth: 4 }));
     runGitStep(root, ['init', '--quiet']);
     commitAll(root);
-    await initSandbox(
+    await runGspotInit(
         { root, run: installation.online.run },
         {
             configurations: ['typescript'],
@@ -75,7 +75,7 @@ test('a pre-push check on Node reports a type error in a pushed commit that HEAD
         const command = ['node', cli, 'check', '--hook', 'pre-push', '--only', 'typescript/tsc', '--json'];
         const stdin = `refs/heads/main ${hash} refs/heads/main ${'0'.repeat(hash.length)}\n`;
         const env = { ...isolatedEnvironment, ...installation.environment, ...OFFLINE_ENVIRONMENT };
-        return await runCommand(command, { cwd: root, env, stdin });
+        return await spawnCommand(command, { cwd: root, env, stdin });
     };
     const rejected = await push(broken);
     expect(rejected.code, rejected.stdout + rejected.stderr).toBe(1);

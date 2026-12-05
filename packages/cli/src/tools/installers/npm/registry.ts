@@ -4,7 +4,7 @@ import { findProgram } from '#cli/system/processes/programs.ts';
 import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
 import { selectNodePath } from '#cli/tools/programs/packages.ts';
 import { buildSpawnEnvironment } from '#cli/system/environment.ts';
-import { extractUrlPasswords } from '#cli/tools/installers/credentials.ts';
+import { listUrlPasswords } from '#cli/tools/installers/credentials.ts';
 import { NPM_PROGRAM, NODE_MODULES, PRIVATE_FILE } from '#cli/config/system.ts';
 
 import {
@@ -78,7 +78,7 @@ function buildSettingVariable(root: string, [key, value]: [string, unknown]): Ar
     return [[`${NPM_SETTING_PREFIX}${key}`, text]];
 }
 
-export function extractRegistryCredentials(environment: Record<string, string>): string[] {
+export function listRegistryCredentials(environment: Record<string, string>): string[] {
     const credentials = Object.entries(environment)
         .filter(([key]) => CREDENTIAL_KEY.test(key))
         .map(([, value]) => value)
@@ -91,7 +91,7 @@ export function extractRegistryCredentials(environment: Record<string, string>):
         });
     const passwords = Object.entries(environment)
         .filter(([key]) => CONNECTION_URL_KEY.test(key))
-        .flatMap(([, value]) => extractUrlPasswords(value));
+        .flatMap(([, value]) => listUrlPasswords(value));
     return [...credentials, ...encoded, ...passwords];
 }
 

@@ -4,7 +4,7 @@ import type { Level } from '#cli/types/settings.ts';
 import { openSession } from '#cli/engine/session.ts';
 import * as assets from '#cli/system/package/assets.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
-import { selectRuleFiles } from '#cli/generation/builders/rules.ts';
+import { readRuleFiles } from '#cli/generation/builders/rules.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { listRuleFiles, readConfigurations } from '#cli/manifests/read.ts';
@@ -45,7 +45,7 @@ async function selectGuideContents(text: string, level: Level): Promise<string[]
     using _list = spyOn(assets, 'listAssets').mockReturnValue([`${configuration.folder}/rules/GUIDE.md`]);
     using _read = spyOn(assets, 'readAssetText').mockImplementation((path) => readFileSync(path, 'utf8'));
     const scopes = [{ ...session.scopes[0]!, configurations: [configuration] }];
-    return selectRuleFiles({ ...session, scopes }).map(({ content }) => content);
+    return readRuleFiles({ ...session, scopes }).map(({ content }) => content);
 }
 
 test.each([...RUNTIME_RULE_CASES])('$name selects the runtime rules $rules', async ({ runtime, rules }) => {
@@ -57,7 +57,7 @@ test.each([...RUNTIME_RULE_CASES])('$name selects the runtime rules $rules', asy
         }),
     });
     const session = await openSession(sandbox.path);
-    const paths = selectRuleFiles(session).map((file) => file.path);
+    const paths = readRuleFiles(session).map((file) => file.path);
     expect(paths.filter((path) => /^DENO\.md$/u.test(path))).toStrictEqual([...rules]);
 });
 
@@ -67,7 +67,7 @@ test.each([...CI_RULE_CASES])('$name', async ({ files, rules }) => {
         ...files,
     });
     const session = await openSession(sandbox.path);
-    const paths = selectRuleFiles(session).map((file) => file.path);
+    const paths = readRuleFiles(session).map((file) => file.path);
     expect(paths.filter((path) => path === 'CI.md')).toStrictEqual([...rules]);
 });
 
@@ -77,7 +77,7 @@ test.each([...PLAYWRIGHT_RULE_CASES])('$name', async ({ files, rules }) => {
         ...files,
     });
     const session = await openSession(sandbox.path);
-    const paths = selectRuleFiles(session).map((file) => file.path);
+    const paths = readRuleFiles(session).map((file) => file.path);
     expect(paths.filter((path) => path === 'PLAYWRIGHT.md')).toStrictEqual([...rules]);
 });
 
@@ -90,7 +90,7 @@ test('a rule file shows the limit that gspot.toml sets', async () => {
         }),
     });
     const session = await openSession(sandbox.path);
-    const writing = selectRuleFiles(session).find(({ path }) => path.endsWith('WRITING.md'));
+    const writing = readRuleFiles(session).find(({ path }) => path.endsWith('WRITING.md'));
     expect(writing?.content).toContain('Keep a sentence within 24 words');
     expect(writing?.content).not.toContain('{setting:');
 });
@@ -123,7 +123,7 @@ test.each([
             'gspot.toml': buildSandboxSettings(['css'], { rules: true, level: 'all' }),
             'package.json': JSON.stringify({ name: 'example', devDependencies: dependencies }),
         });
-        const paths = selectRuleFiles(await openSession(sandbox.path)).map(({ path }) => path);
+        const paths = readRuleFiles(await openSession(sandbox.path)).map(({ path }) => path);
         expect(paths.filter((path) => path === 'TAILWIND.md')).toStrictEqual([...rules]);
     },
 );
@@ -140,7 +140,7 @@ test('a rule file that needs a dependency names only the scopes whose own files 
         }),
         ...TAILWIND_SCOPE_RULE.files,
     });
-    const rules = selectRuleFiles(await openSession(sandbox.path)).filter(({ path }) => path === 'TAILWIND.md');
+    const rules = readRuleFiles(await openSession(sandbox.path)).filter(({ path }) => path === 'TAILWIND.md');
     expect(rules.map(({ scopes }) => scopes)).toStrictEqual([[...TAILWIND_SCOPE_RULE.scopes]]);
 });
 
@@ -154,7 +154,7 @@ test.each(PLACEHOLDER_RULES)(
         await using sandbox = await createGitSandbox({
             'gspot.toml': buildSandboxSettings([configuration], { rules: true, level: 'all' }),
         });
-        const rules = selectRuleFiles(await openSession(sandbox.path)).filter((rule) => rule.path === path);
+        const rules = readRuleFiles(await openSession(sandbox.path)).filter((rule) => rule.path === path);
         expect(rules.map(({ content }) => content.includes('{setting:'))).toStrictEqual([false]);
     },
 );
@@ -167,7 +167,7 @@ test('POSTGRES.md shows a general limit and an SQL limit from gspot.toml, and th
             tables: POSTGRES_RULE_SETTINGS,
         }),
     });
-    const postgres = selectRuleFiles(await openSession(sandbox.path)).find(({ path }) => path === 'POSTGRES.md');
+    const postgres = readRuleFiles(await openSession(sandbox.path)).find(({ path }) => path === 'POSTGRES.md');
     expect(POSTGRES_RULE_LIMITS.filter((limit) => postgres?.content.includes(limit) !== true)).toStrictEqual([]);
 });
 
@@ -180,7 +180,7 @@ test('POSTGRES.md shows the limits of the sub-scope that selects Postgres when t
         }),
         'db/migrations/0001_init.sql': 'CREATE TABLE notes (id bigint PRIMARY KEY);\n',
     });
-    const postgres = selectRuleFiles(await openSession(sandbox.path)).find(({ path }) => path === 'POSTGRES.md');
+    const postgres = readRuleFiles(await openSession(sandbox.path)).find(({ path }) => path === 'POSTGRES.md');
     expect(postgres?.content).toContain('Inline a function of 3 code lines');
 });
 

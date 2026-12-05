@@ -2,13 +2,13 @@ import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { getSessionTool } from '#cli/manifests/read.ts';
 import { listOwnFiles } from '#cli/repository/scopes.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
-import { findToolPath } from '#cli/tools/programs/inspect.ts';
 import { join, extname, relative, isAbsolute } from 'node:path';
 import { COMPONENT_EXTENSION } from '#cli/config/parsers/code.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 import { buildFailureStop } from '#cli/engine/run/tool-runs/check.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { purgecssOutputSchema } from '#cli/schemas/configurations.ts';
+import { readToolAvailability } from '#cli/tools/programs/inspect.ts';
 import { parseComponentSources } from '#cli/parsers/code/components.ts';
 import { runPooledToolProcess } from '#cli/engine/run/tool-runs/launch.ts';
 import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
@@ -48,7 +48,7 @@ async function checkPurgecss(session: CheckSession, planned: PlannedCheck): Prom
     if (sheets.length === 0) return [];
     const config = join(session.root, getConfigPath(session, planned, PURGECSS_TOOL));
     const program = join(import.meta.dirname, PURGECSS_PROCESS + extname(import.meta.filename));
-    const purgecss = await findToolPath(session, getSessionTool(session, PURGECSS_TOOL), build.folder);
+    const purgecss = await readToolAvailability(session, getSessionTool(session, PURGECSS_TOOL), build.folder);
     if ('status' in purgecss) throw buildFailureStop(purgecss);
     const { result, failure } = await runPooledToolProcess(session, [process.execPath, program, purgecss.path], {
         cwd: build.folder,

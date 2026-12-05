@@ -54,7 +54,7 @@ function listSuppressionSyntaxes(scope: Scope, scopeFiles: TrackedFile[]): Suppr
             ),
             marker: new RegExp(definition.marker, 'u'),
             inlineMarker: new RegExp(definition.inline_marker ?? definition.marker, 'u'),
-            extractReason: (text: string) => reason.exec(text)?.groups?.['reason']?.trim(),
+            parseReason: (text: string) => reason.exec(text)?.groups?.['reason']?.trim(),
             forbidden: definition.forbidden === true,
             separator: definition.separator === undefined ? undefined : new RegExp(definition.separator, 'u'),
             allRules: definition.all_rules === undefined ? undefined : new RegExp(definition.all_rules, 'u'),
@@ -69,7 +69,7 @@ function parseSuppressionRules(syntax: SuppressionSyntax, text: string): string 
     return suppression === null ? undefined : (suppression.groups?.['rules'] ?? '').split(syntax.separator)[0];
 }
 
-function classifySuppression(
+function detectSuppressionKind(
     syntax: SuppressionSyntax,
     text: string,
     preceding: string | undefined,
@@ -79,10 +79,10 @@ function classifySuppression(
         if (syntax.allRules?.test(rules.trim()) === true) return 'all';
         if (syntax.limitRules?.test(rules) === true) return 'limit';
     }
-    return isReasonAccepted(syntax.extractReason(text) ?? preceding) ? undefined : 'no-reason';
+    return isReasonAccepted(syntax.parseReason(text) ?? preceding) ? undefined : 'no-reason';
 }
 
-function listReasonReferences(reason: string | undefined, place: FindingPlace): CheckFinding[] {
+function listReasonReferenceFindings(reason: string | undefined, place: FindingPlace): CheckFinding[] {
     return MESSAGE_REFERENCES.filter(({ pattern }) => pattern.test(reason ?? '')).map(({ rule, message }) => ({
         ...place,
         rule,
@@ -108,8 +108,8 @@ function validateSuppressionComment(
                 help: FORBIDDEN_SUPPRESSION_HELP,
             },
         ];
-    const kind = classifySuppression(syntax, text, preceding);
-    if (kind === undefined) return listReasonReferences(syntax.extractReason(text) ?? preceding, at);
+    const kind = detectSuppressionKind(syntax, text, preceding);
+    if (kind === undefined) return listReasonReferenceFindings(syntax.parseReason(text) ?? preceding, at);
     const message =
         kind === 'no-reason'
             ? `This ${syntax.tool} suppression has no reason of two or more words.`
@@ -144,7 +144,7 @@ async function checkSuppressions(session: Session, planned: PlannedCheck): Promi
     const settingsReasons = settings
         .matchAll(SETTINGS_REASON)
         .flatMap((match) =>
-            listReasonReferences(match.groups?.['reason'], {
+            listReasonReferenceFindings(match.groups?.['reason'], {
                 file: SETTINGS_FILE,
                 line: getPosition(settings, match.index).line,
             }),

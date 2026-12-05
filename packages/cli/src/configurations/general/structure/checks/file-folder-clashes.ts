@@ -1,5 +1,5 @@
 import type { Session } from '#cli/types/tools.ts';
-import { extractBaseName, extractParentFolder } from '#cli/system/paths.ts';
+import { getBaseName, getParentFolder } from '#cli/system/paths.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { GSPOT_FIXED_NAMES, FILE_FOLDER_CLASH_RULE } from '#cli/config/configurations/structure.ts';
 import { listCodeFiles, buildFolderTree } from '#cli/configurations/general/structure/checks/folder-tree.ts';
@@ -12,8 +12,8 @@ function checkFileFolderClashes(_session: Session, planned: PlannedCheck): Check
     const files = listCodeFiles(planned).filter(({ path }) => !GSPOT_FIXED_NAMES.has(path));
     const tree = buildFolderTree(planned.files);
     return files.flatMap((file) => {
-        const stem = extractBaseName(file.path);
-        const siblings = tree.get(extractParentFolder(file.path)) ?? [];
+        const stem = getBaseName(file.path);
+        const siblings = tree.get(getParentFolder(file.path)) ?? [];
         if (siblings.every((sibling) => !(sibling.kind === 'folder' && sibling.name === stem))) return [];
         return [
             {

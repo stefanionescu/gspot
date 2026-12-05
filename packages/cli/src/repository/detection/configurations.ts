@@ -6,8 +6,8 @@ import type { DependencyFile } from '#cli/types/parsers.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { findReadableText } from '#cli/system/files/reads.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
+import { isInFolder, getExtension } from '#cli/system/paths.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
-import { isInFolder, extractExtension } from '#cli/system/paths.ts';
 import { findProjectFolder } from '#cli/repository/detection/scopes.ts';
 import { listToolOnlyPackages } from '#cli/repository/projects/dependencies.ts';
 import { buildPathMatcher, buildFilenameMatcher } from '#cli/system/patterns.ts';
@@ -39,7 +39,7 @@ function buildScopeContents(files: TrackedFile[], dependencyFiles: DependencyFil
         ),
     ]);
     for (const file of scopeFiles) {
-        const extension = extractExtension(file.path);
+        const extension = getExtension(file.path);
         if (extension !== '') extensionCounts.set(extension, (extensionCounts.get(extension) ?? 0) + 1);
     }
     return {

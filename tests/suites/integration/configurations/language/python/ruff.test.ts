@@ -10,7 +10,7 @@ import { buildVenvExecutablePath } from '#tests/setup/cli/tools.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { createPythonProject } from '#tests/setup/sandboxes/projects/python.ts';
-import { runCommand, runBlockingCommand } from '#tests/setup/system/processes.ts';
+import { spawnCommand, spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { buildSandboxChanges, writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { spawnGspot, listFindingRows, parseCheckReport, readSuppressionResults } from '#tests/setup/cli/commands.ts';
 
@@ -124,7 +124,7 @@ quotes = "double"
         const fixed = await spawnGspot(root, ['check', file, '--only', 'python/ruff-format', '--fix', '--json']);
         expect(fixed.code, fixed.stdout + fixed.stderr).toBe(0);
         expect(await readFile(join(root, file), 'utf8')).toBe(formatted);
-        const editor = runBlockingCommand([ruff, 'format', '--check', '--no-cache', file], { cwd: root, env: {} });
+        const editor = spawnBlockingCommand([ruff, 'format', '--check', '--no-cache', file], { cwd: root, env: {} });
         expect(editor.code, editor.stdout + editor.stderr).toBe(0);
     }
 });
@@ -228,7 +228,7 @@ test('suppression detection agrees with Ruff on every noqa comment form and plac
         }),
     );
     const ruff = buildVenvExecutablePath(join(root, GSPOT_PATHS.pythonEnvironment), 'ruff');
-    const toolResult = await runCommand(
+    const toolResult = await spawnCommand(
         [ruff, 'check', '--isolated', '--select', 'F401', '--output-format', 'json', ...paths],
         { cwd: root, env: {} },
     );

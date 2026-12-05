@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile, writeFile } from 'node:fs/promises';
-import { runCommand } from '#tests/setup/system/processes.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
@@ -35,7 +35,7 @@ test.each([...COVERAGE_LIMIT_CASES])(
             },
         });
         try {
-            const installed = await runCommand(['uv', 'sync'], { cwd: root });
+            const installed = await spawnCommand(['uv', 'sync'], { cwd: root });
             expect(installed.code, installed.stdout + installed.stderr).toBe(0);
             const lockfile = await readFile(join(root, 'uv.lock'), 'utf8');
             const checked = parseCheckReport(
@@ -53,7 +53,7 @@ test.each([...COVERAGE_LIMIT_CASES])(
             expect(await readFile(join(root, 'uv.lock'), 'utf8')).toBe(lockfile);
         } finally {
             await change[Symbol.asyncDispose]();
-            await runCommand(['uv', 'sync'], { cwd: root });
+            await spawnCommand(['uv', 'sync'], { cwd: root });
         }
     },
 );

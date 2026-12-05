@@ -1,7 +1,7 @@
 import { listPathTags } from '#cli/repository/files/tags.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
+import { isInFolder, getExtension } from '#cli/system/paths.ts';
 import { listSourceConfigurations } from '#cli/manifests/select.ts';
-import { isInFolder, extractExtension } from '#cli/system/paths.ts';
 import { SETTING_PLACEHOLDER } from '#cli/config/repository/files.ts';
 import type { TrackedFile, CoverageScope } from '#cli/types/repository.ts';
 import { escapeGlob, buildPathMatcher, buildFilenameMatcher } from '#cli/system/patterns.ts';
@@ -79,7 +79,7 @@ export function buildFileMatcher(table: Configuration['files']): (file: Pick<Tra
     const isListedFilename = buildFilenameMatcher(table.filenames);
     const isListedPath = buildPathMatcher(table.paths);
     return (file) =>
-        table.extensions.includes(extractExtension(file.path)) ||
+        table.extensions.includes(getExtension(file.path)) ||
         isListedFilename(file.path) ||
         table.tags.some((tag) => file.tags.includes(tag)) ||
         isListedPath(file.path);

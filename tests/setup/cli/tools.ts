@@ -4,7 +4,7 @@ import { join, basename } from 'node:path';
 import { stringify } from '@decimalturn/toml-patch';
 import * as mise from '#cli/tools/programs/mise.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
-import { createRunCache } from '#cli/system/cache.ts';
+import { buildRunCache } from '#cli/system/cache.ts';
 import { readHost } from '#cli/system/environment.ts';
 import { getShippedTool } from '#cli/manifests/read.ts';
 import { findMissingBuild } from '#cli/tools/host-builds.ts';
@@ -68,7 +68,7 @@ export function buildToolSearch(root: string, fields: Partial<ToolSearch> = {}):
         root,
         repository: { index: [], files: [] },
         settings: { tool_timeout_seconds: rootSettingSchemas.tool_timeout_seconds.parse(undefined) },
-        toolCache: createRunCache(root),
+        toolCache: buildRunCache(root),
         ...fields,
     };
 }

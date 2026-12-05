@@ -11,7 +11,7 @@ import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
 import { isMiseOnPath, readToolBinPaths } from '#cli/tools/programs/mise.ts';
 import { listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
-import { readToolVersion, classifyToolVersion } from '#cli/tools/programs/versions.ts';
+import { readToolVersion, detectVersionState } from '#cli/tools/programs/versions.ts';
 import { buildInstallCommand, selectInstallCommand } from '#cli/repository/projects/runner.ts';
 import { listExecutablePaths, listRepositoryExecutablePaths } from '#cli/tools/programs/locate.ts';
 import { INSTALL_HELP, MISE_INSTALL_URL, AVAILABLE_TOOL_STATES } from '#cli/config/tools/programs.ts';
@@ -89,11 +89,11 @@ function buildInstallHelp(
 function buildLibraryInspection(inspected: InspectedTool, path: string, found: string): ToolInspection {
     const { tool, want } = inspected;
     const minimum = tool.min_version ?? tool.version ?? found;
-    const state = tool.system !== true && tool.version === undefined ? 'ok' : classifyToolVersion(found, want, minimum);
+    const state = tool.system !== true && tool.version === undefined ? 'ok' : detectVersionState(found, want, minimum);
     return { name: tool.name, state, path, found, minimumVersion: minimum, want };
 }
 
-async function inspectLibraryCommand(inspected: InspectedTool, command: string[]): Promise<ToolInspection> {
+async function readLibraryCommandInspection(inspected: InspectedTool, command: string[]): Promise<ToolInspection> {
     const { root, cwd, tool, timeoutSeconds, toolCache } = inspected;
     const program = command[0] as string;
     const commandArguments = command.slice(1);
@@ -101,13 +101,13 @@ async function inspectLibraryCommand(inspected: InspectedTool, command: string[]
     const [path] = paths;
     return path === undefined
         ? inspected.missing
-        : inspectExecutablePath({ ...inspected, tool: { ...tool, version_command: commandArguments } }, path);
+        : readExecutablePathInspection({ ...inspected, tool: { ...tool, version_command: commandArguments } }, path);
 }
 
-async function inspectPackage(inspected: InspectedTool): Promise<ToolInspection> {
+async function readPackageInspection(inspected: InspectedTool): Promise<ToolInspection> {
     const { root, cwd, tool } = inspected;
     if (tool.system === true && tool.version_command !== undefined)
-        return inspectLibraryCommand(inspected, tool.version_command);
+        return readLibraryCommandInspection(inspected, tool.version_command);
     const name = tool.installers['npm'] === undefined ? tool.name : tool.installers['npm'].name;
     let installed: InstalledDependency | undefined;
     if (tool.system === true) {
@@ -121,14 +121,14 @@ async function inspectPackage(inspected: InspectedTool): Promise<ToolInspection>
         : buildLibraryInspection(inspected, installed.path, installed.version);
 }
 
-async function inspectExecutablePath(inspected: InspectedTool, path: string): Promise<ToolInspection> {
+async function readExecutablePathInspection(inspected: InspectedTool, path: string): Promise<ToolInspection> {
     const { tool, want } = inspected;
     if (want === undefined && tool.version_command === undefined && tool.min_version === undefined)
         return { name: tool.name, state: 'system', path };
     const read = await readToolVersion(inspected, path);
     if ('state' in read) return { name: tool.name, path, want, ...read };
     const minimum = tool.min_version ?? want;
-    const state = classifyToolVersion(read.version, want, minimum);
+    const state = detectVersionState(read.version, want, minimum);
     return {
         name: tool.name,
         state,
@@ -139,13 +139,13 @@ async function inspectExecutablePath(inspected: InspectedTool, path: string): Pr
     };
 }
 
-async function inspectProjectExecutable(inspected: InspectedTool): Promise<ToolInspection | undefined> {
+async function readProjectExecutableInspection(inspected: InspectedTool): Promise<ToolInspection | undefined> {
     const { root, cwd, tool, timeoutSeconds, toolCache } = inspected;
     if (tool.system !== true) return undefined;
     const toolProjectPackage = findPackagePin(tool);
     if (toolProjectPackage === undefined) return undefined;
     const [project] = listRepositoryExecutablePaths(root, tool.name, { folders: [cwd, root] });
-    if (project !== undefined) return inspectExecutablePath(inspected, project);
+    if (project !== undefined) return readExecutablePathInspection(inspected, project);
     const { paths } = await listExecutablePaths(root, tool.name, {
         timeoutSeconds,
         toolCache,
@@ -154,7 +154,7 @@ async function inspectProjectExecutable(inspected: InspectedTool): Promise<ToolI
     });
     const [toolProjectPath] = paths;
     if (toolProjectPath !== undefined)
-        return inspectExecutablePath(
+        return readExecutablePathInspection(
             { ...inspected, want: tool.version ?? toolProjectPackage.version },
             toolProjectPath,
         );
@@ -175,9 +175,9 @@ function selectSearchInspection(
     return failure === undefined || isRefused ? inspected.missing : { ...inspected.missing, note: failure };
 }
 
-async function inspectExecutable(inspected: InspectedTool): Promise<ToolInspection> {
+async function readExecutableInspection(inspected: InspectedTool): Promise<ToolInspection> {
     const { root, cwd, tool, timeoutSeconds, toolCache, miseBinPaths } = inspected;
-    const project = await inspectProjectExecutable(inspected);
+    const project = await readProjectExecutableInspection(inspected);
     if (project !== undefined) return project;
     const isExternal = tool.system === true;
     const search = isExternal
@@ -189,7 +189,7 @@ async function inspectExecutable(inspected: InspectedTool): Promise<ToolInspecti
           };
     const { paths, failure } = await listExecutablePaths(root, tool.name, { timeoutSeconds, toolCache, ...search });
     const [path] = paths;
-    const found = path === undefined ? undefined : await inspectExecutablePath(inspected, path);
+    const found = path === undefined ? undefined : await readExecutablePathInspection(inspected, path);
     return selectSearchInspection(inspected, found, failure);
 }
 
@@ -237,29 +237,35 @@ export function formatUnavailableNote(tool: Tool, inspection: ToolInspection, to
         : `${formatMissingProgram(tool, inspection, toolCache)} ${help}`;
 }
 
-export async function inspectTool(search: ToolSearch, tool: Tool): Promise<ToolInspection> {
+export async function readUncachedToolInspection(search: ToolSearch, tool: Tool): Promise<ToolInspection> {
     const inspected = buildInspectedTool(search, tool);
-    const inspection = await (tool.kind === 'package' ? inspectPackage(inspected) : inspectExecutable(inspected));
+    const inspection = await (tool.kind === 'package'
+        ? readPackageInspection(inspected)
+        : readExecutableInspection(inspected));
     if (inspection.state === 'ok') return inspection;
     const folders = { root: search.root, cwd: search.cwd ?? search.root, repository: search.repository };
     return { ...inspection, help: buildInstallHelp(tool, inspection, search.toolCache, folders) };
 }
 
 /**
-Inspect one tool once per run. The working folder counts only for a system tool, which a project can supply. Only a
-tool that mise installs waits for the folders that mise lists.
+Read the inspection of one tool once per run. The working folder counts only for a system tool, which a project can
+supply. Only a tool that mise installs waits for the folders that mise lists.
 */
-export function lookUpTool(session: ToolLookupSession, tool: Tool, cwd: string): Promise<ToolInspection> {
+export function readToolInspection(session: ToolLookupSession, tool: Tool, cwd: string): Promise<ToolInspection> {
     const folder = tool.system === true ? relative(session.root, cwd) : '';
     const isMiseTool = findMisePin(tool) !== undefined;
     return remember(session.toolCache, TOOL_LOOKUPS, JSON.stringify([folder, tool]), async () => {
         const { folders, failure } = isMiseTool ? await readToolBinPaths(session) : { folders: [], failure: undefined };
-        return inspectTool({ ...session, cwd, miseBinPaths: folders, miseFailure: failure }, tool);
+        return readUncachedToolInspection({ ...session, cwd, miseBinPaths: folders, miseFailure: failure }, tool);
     });
 }
 
-export async function findToolPath(session: ToolLookupSession, tool: Tool, cwd: string): Promise<ToolAvailability> {
-    return buildToolAvailability(tool, await lookUpTool(session, tool, cwd), session.toolCache);
+export async function readToolAvailability(
+    session: ToolLookupSession,
+    tool: Tool,
+    cwd: string,
+): Promise<ToolAvailability> {
+    return buildToolAvailability(tool, await readToolInspection(session, tool, cwd), session.toolCache);
 }
 
 export function buildToolAvailability(tool: Tool, inspection: ToolInspection, toolCache: RunCache): ToolAvailability {

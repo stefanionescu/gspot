@@ -1,6 +1,6 @@
 import { createRule } from '../../rule.ts';
 import { NUMERIC_SIGNS } from '../../config/plugin.ts';
-import { haveSameTokens } from '../../language/syntax.ts';
+import { hasSameTokens } from '../../language/syntax.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 import {
@@ -98,8 +98,8 @@ function isRangeEquality(node: TSESTree.LogicalExpression, source: TSESLint.Sour
         right.some(
             (second) =>
                 first.above !== second.above &&
-                haveSameTokens(first.value, second.value, source) &&
-                haveSameTokens(first.bound, second.bound, source) &&
+                hasSameTokens(first.value, second.value, source) &&
+                hasSameTokens(first.bound, second.bound, source) &&
                 (isFloatingPoint(first.value, source, seen) || isFloatingPoint(first.bound, source, seen)),
         ),
     );

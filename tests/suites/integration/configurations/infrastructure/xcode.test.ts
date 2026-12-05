@@ -4,9 +4,9 @@ import { planChecks } from '#cli/engine/plan/checks.ts';
 import { isMacos } from '#tests/setup/system/platform.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { buildCheckSession } from '#cli/engine/run/checks.ts';
-import { runCommand } from '#tests/setup/system/processes.ts';
 import { parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { runCheckOnChanges } from '#tests/setup/cli/samples.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { expandCommand } from '#cli/engine/run/tool-runs/placeholders.ts';
@@ -44,7 +44,7 @@ describe.skipIf(!isMacos)('Xcode samples', () => {
             scopePath: '',
             root: sandbox.path,
         }).filter((argument) => typeof argument === 'string');
-        const mixed = await runCommand(command, { cwd: sandbox.path });
+        const mixed = await spawnCommand(command, { cwd: sandbox.path });
         expect(mixed.code).toBe(1);
         const { findings, note = '' } = parseCommandFindings(planned, mixed, paths, {});
         expect(findings).toBeUndefined();

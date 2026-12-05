@@ -19,7 +19,7 @@ function writeIgnoreFile(files: Files): void {
     });
 }
 
-function removeCopiesFolder(root: string): void {
+function deleteCopiesFolder(root: string): void {
     const parent = join(root, COPIES_FOLDER);
     try {
         if (readdirSync(parent).some((name) => name !== GITIGNORE_FILE)) return;
@@ -67,7 +67,7 @@ export function holdCopyFolder(root: string): Disposable {
     return {
         [Symbol.dispose]: () => {
             heldRoots.delete(root);
-            removeCopiesFolder(root);
+            deleteCopiesFolder(root);
         },
     };
 }
@@ -82,7 +82,7 @@ export function createCopyFolder(root: string): TemporaryFolder {
         path,
         [Symbol.dispose]: () => {
             deleteCopyFolder(path);
-            if (!heldRoots.has(root)) removeCopiesFolder(root);
+            if (!heldRoots.has(root)) deleteCopiesFolder(root);
         },
     };
     try {

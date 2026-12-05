@@ -3,7 +3,7 @@ import { resolve, relative } from 'node:path';
 import { isInside } from '#cli/system/paths.ts';
 import { GIT_PROGRAM } from '#cli/config/system.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
-import { runProcess } from '#cli/system/processes/run.ts';
+import { spawnProcess } from '#cli/system/processes/run.ts';
 import type { GitLookup, GitEnvironment } from '#cli/types/repository.ts';
 import { foldVariableName, buildSpawnEnvironment, readEnvironmentVariable } from '#cli/system/environment.ts';
 
@@ -32,7 +32,7 @@ async function readInheritedGitEnvironment(origin: string): Promise<GitLookup> {
             return value === undefined ? [] : [[name, resolve(origin, value)]];
         }),
     );
-    const worktree = await runProcess([GIT_PROGRAM, ...GIT_TOP_LEVEL_ARGUMENTS], { cwd: origin, env });
+    const worktree = await spawnProcess([GIT_PROGRAM, ...GIT_TOP_LEVEL_ARGUMENTS], { cwd: origin, env });
     if (worktree.code !== 0) return { failure: worktree };
     const root = worktree.stdout.replace(TRAILING_NEWLINE, '');
     if (
@@ -43,7 +43,7 @@ async function readInheritedGitEnvironment(origin: string): Promise<GitLookup> {
     return { root: realpathSync(root), environment: env };
 }
 
-async function selectWorkTreeVariables(
+async function readWorkTreeVariables(
     cwd: string,
     origin: string,
     isolated: Record<string, undefined>,
@@ -77,7 +77,7 @@ export async function buildGitEnvironment(
     const origin = process.cwd();
     const localVariablesRead =
         localVariableReads.get(origin) ??
-        runProcess([GIT_PROGRAM, ...GIT_LOCAL_VARIABLES_ARGUMENTS], { cwd: origin, env: {} });
+        spawnProcess([GIT_PROGRAM, ...GIT_LOCAL_VARIABLES_ARGUMENTS], { cwd: origin, env: {} });
     localVariableReads.set(origin, localVariablesRead);
     const listed = await localVariablesRead;
     if (listed.code !== 0) return { failure: listed };
@@ -89,6 +89,6 @@ export async function buildGitEnvironment(
     const isolated = Object.fromEntries(localVariables.map((name) => [name, undefined]));
     if (GIT_CREATION_COMMANDS.some((words) => words.every((word, index) => command[index] === word)))
         return { variables: { ...isolated, ...explicit } };
-    const environment = await selectWorkTreeVariables(cwd, origin, isolated);
+    const environment = await readWorkTreeVariables(cwd, origin, isolated);
     return 'failure' in environment ? environment : { variables: { ...environment.variables, ...explicit } };
 }

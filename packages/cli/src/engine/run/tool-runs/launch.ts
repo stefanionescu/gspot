@@ -5,10 +5,10 @@ import { readText } from '#cli/system/files/reads.ts';
 import { getSessionTool } from '#cli/manifests/read.ts';
 import { createCopy } from '#cli/engine/copies/files.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
-import { findToolPath } from '#cli/tools/programs/inspect.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import type { RunCache, SpawnResult } from '#cli/types/system.ts';
 import { RAISE_TIMEOUT_MESSAGE } from '#cli/config/tools/programs.ts';
+import { readToolAvailability } from '#cli/tools/programs/inspect.ts';
 import { readToolCommandPrefix } from '#cli/tools/programs/packages.ts';
 import { join, dirname, basename, relative, delimiter } from 'node:path';
 import type { ProcessFailure, ToolRunOptions } from '#cli/types/tools.ts';
@@ -207,11 +207,11 @@ export async function findLaunchTools(
     session: CheckSession,
     { tool, secondaryTools, cwd }: { tool: Tool; secondaryTools: readonly string[]; cwd: string },
 ): Promise<ProcessFailure | { path: string; folders: string[] }> {
-    const availability = await findToolPath(session, tool, cwd);
+    const availability = await readToolAvailability(session, tool, cwd);
     if ('status' in availability) return availability;
     const folders: string[] = [];
     for (const name of secondaryTools) {
-        const secondary = await findToolPath(session, getSessionTool(session, name), cwd);
+        const secondary = await readToolAvailability(session, getSessionTool(session, name), cwd);
         if ('status' in secondary) return secondary;
         folders.push(dirname(secondary.path));
     }

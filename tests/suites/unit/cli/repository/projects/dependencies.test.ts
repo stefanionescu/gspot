@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
-import { createRunCache } from '#cli/system/cache.ts';
+import { buildRunCache } from '#cli/system/cache.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { TRACKED_SOURCE } from '#tests/config/repository/files.ts';
@@ -24,14 +24,14 @@ test.each(INVALID_DEPENDENCY_FILES)('invalid %s content %s gives no dependency f
     await using sandbox = await createGitSandbox({ [path]: content, 'source.ts': 'export {};\n' });
 
     const files = [{ path, ...TRACKED_SOURCE }];
-    expect(await readDependencyFiles(createRunCache(sandbox.path), files)).toStrictEqual([]);
+    expect(await readDependencyFiles(buildRunCache(sandbox.path), files)).toStrictEqual([]);
 });
 
 test('declared framework dependencies follow the nearest npm project', async () => {
     await using sandbox = await createGitSandbox(PROJECT_DEPENDENCY_FILES);
 
     const repository = await readTestRepository(sandbox.path);
-    const dependencyFiles = await readDependencyFiles(createRunCache(sandbox.path), repository.files);
+    const dependencyFiles = await readDependencyFiles(buildRunCache(sandbox.path), repository.files);
     for (const { scope, names } of PROJECT_DEPENDENCY_SCOPES) {
         expect(listProjectDependencyNames(dependencyFiles, scope), scope).toStrictEqual([...names]);
     }
@@ -61,7 +61,7 @@ test.each([...PYTHON_DEPENDENCY_CASES])(
     async ({ path, source }) => {
         await using sandbox = await createGitSandbox({ [`api/${path}`]: source });
         const repository = await readTestRepository(sandbox.path);
-        const dependencyFiles = await readDependencyFiles(createRunCache(sandbox.path), repository.files);
+        const dependencyFiles = await readDependencyFiles(buildRunCache(sandbox.path), repository.files);
         expect(Object.keys(dependencyFiles[0]!.dependencies).toSorted(compareText)).toStrictEqual([
             'fastapi',
             'friendly-bard',
@@ -80,5 +80,5 @@ test.each(['constructor', '__proto__'])('repository names do not access inherite
         kind: 'source',
         tags: ['text'],
     });
-    expect(await readDependencyFiles(createRunCache(sandbox.path), repository.files)).toStrictEqual([]);
+    expect(await readDependencyFiles(buildRunCache(sandbox.path), repository.files)).toStrictEqual([]);
 });

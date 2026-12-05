@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
+import { getBaseName } from '#cli/system/paths.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { extractBaseName } from '#cli/system/paths.ts';
 import { readNamingDefaults } from '#cli/manifests/read.ts';
 import { REST_SEGMENT } from '#cli/config/configurations/naming.ts';
 import { SQL_EXTENSION } from '#cli/config/configurations/shared.ts';
@@ -47,7 +47,7 @@ function checkPaths(session: Session, planned: PlannedCheck): CheckFinding[] {
 
 export function buildFileIdentifier(path: string, language: string, containers: PathContainer[]): Identifier {
     const base = posix.basename(path);
-    const name = language === 'sql' && base.endsWith(SQL_EXTENSION) ? base : extractBaseName(base);
+    const name = language === 'sql' && base.endsWith(SQL_EXTENSION) ? base : getBaseName(base);
     const named = parseSegmentName(
         name,
         containers.filter((container) => container.category !== 'folders'),

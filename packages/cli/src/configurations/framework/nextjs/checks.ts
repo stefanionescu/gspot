@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { createRunCache } from '#cli/system/cache.ts';
+import { buildRunCache } from '#cli/system/cache.ts';
 import { runTsc } from '#cli/configurations/tsc/compiler.ts';
 import { restoreCommandPaths } from '#cli/engine/results.ts';
 import { createCheckCopy } from '#cli/engine/copies/files.ts';
@@ -13,7 +13,7 @@ async function checkNextjsTsc(session: CheckSession, planned: PlannedCheck): Pro
     const started = performance.now();
     using scratchFolder = await createCheckCopy(session, planned);
     const root = scratchFolder.path;
-    const scratchSession = { ...session, root, cache: createRunCache(root) };
+    const scratchSession = { ...session, root, cache: buildRunCache(root) };
     await runCheckTool(scratchSession, planned, NEXT_TYPEGEN_COMMAND, {
         cwd: join(root, planned.scope.path),
         env: CI_ENVIRONMENT,

@@ -53,9 +53,9 @@ export function buildArgumentPath(root: string, cwd: string, subject: string, ar
 }
 
 /**
-Extract the extension with its dot, in lower case. A declaration extension such as '.d.ts' stays whole.
+Get the extension with its dot, in lower case. A declaration extension such as '.d.ts' stays whole.
 */
-export function extractExtension(path: string): string {
+export function getExtension(path: string): string {
     const base = posix.basename(path);
     const declaration = DECLARATION_EXTENSIONS.find((extension) => base.endsWith(extension));
     if (declaration !== undefined) return declaration;
@@ -69,17 +69,17 @@ export function stripTrailingSlashes(path: string): string {
     return path.slice(0, end);
 }
 
-export function extractParentFolder(path: string): string {
+export function getParentFolder(path: string): string {
     const slash = path.lastIndexOf('/');
     return slash === -1 ? '' : path.slice(0, slash);
 }
 
 /**
-Extract the base name without its extension. A declaration extension such as `.d.mts` counts as one.
+Get the base name without its extension. A declaration extension such as `.d.mts` counts as one.
 */
-export function extractBaseName(path: string): string {
+export function getBaseName(path: string): string {
     const base = posix.basename(path);
-    const extension = extractExtension(base);
+    const extension = getExtension(base);
     return base.slice(0, base.length - extension.length);
 }
 
@@ -96,7 +96,7 @@ export function listEnclosingFolders(folder: string): string[] {
     let walked = folder === '.' ? '' : folder;
     const folders = [walked];
     while (walked !== '') {
-        walked = extractParentFolder(walked);
+        walked = getParentFolder(walked);
         folders.push(walked);
     }
     return folders;

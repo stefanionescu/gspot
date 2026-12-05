@@ -46,10 +46,10 @@ function parseInsertedRows(source: string, statement: SqlStatement): InsertedRow
 }
 
 /**
-Write the VALUES of an INSERT on its own line. One row stays beside VALUES, and several rows take a line each, flush
+Build the VALUES of an INSERT on its own line. One row stays beside VALUES, and several rows take a line each, flush
 left. A row that does not fit the print width puts each value on its own line, one step deeper.
 */
-function writeRows(text: string, statement: SqlStatement, inserted: InsertedRows, format: LayoutFormat): string {
+function buildValueRows(text: string, statement: SqlStatement, inserted: InsertedRows, format: LayoutFormat): string {
     const source = text.slice(statement.start, statement.end);
     const indent = getLineIndent(text, statement.start);
     const lineEnd = text.indexOf('\n', statement.start + inserted.end);
@@ -81,7 +81,7 @@ export function listValuesEdits(text: string, statement: SqlStatement, format: L
     );
     const start = statement.start + source.slice(0, inserted.at).trimEnd().length;
     const range = { start, end: statement.start + inserted.end };
-    const form = writeRows(text, statement, inserted, format);
+    const form = buildValueRows(text, statement, inserted, format);
     if (isSpread || form === text.slice(range.start, range.end)) return [];
     return [{ rule: STATEMENT_LAYOUT_RULES.values, message: VALUES_LAYOUT_MESSAGE, range, form }];
 }

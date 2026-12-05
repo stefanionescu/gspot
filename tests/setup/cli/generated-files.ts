@@ -6,14 +6,14 @@ import { ROOT_LABEL } from '#tests/config/setup/programs.ts';
 import { buildConfigs } from '#cli/generation/configs/build.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { getConfigName, getConfigTarget } from '#cli/manifests/configs.ts';
 import { listRuleFiles, readConfigurations } from '#cli/manifests/read.ts';
-import { getConfigTarget, extractConfigName } from '#cli/manifests/configs.ts';
 
 export function getConfigPath(session: Session, tool: string, scopePath = ''): string {
     const declaration = session.scopes
         .find((scope) => scope.path === scopePath)
         ?.configurations.flatMap((configuration) => configuration.configs)
-        .find((file) => extractConfigName(file.file) === tool);
+        .find((file) => getConfigName(file.file) === tool);
     if (declaration === undefined)
         throw new Error(`The sandbox generates no ${tool} file for ${scopePath || ROOT_LABEL}.`);
     return getConfigTarget(scopePath, declaration, buildConfigs(session));

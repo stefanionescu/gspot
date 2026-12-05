@@ -2,7 +2,7 @@ import type { Session } from '#cli/types/tools.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { PASS_THROUGH_FOLDER_RULE } from '#cli/config/configurations/structure.ts';
-import { isInFolder, extractParentFolder, isInInstalledFolder, listEnclosingFolders } from '#cli/system/paths.ts';
+import { isInFolder, getParentFolder, isInInstalledFolder, listEnclosingFolders } from '#cli/system/paths.ts';
 
 import {
     listCodeFiles,
@@ -15,7 +15,7 @@ function checkPassThroughFolders(session: Session, planned: PlannedCheck): Check
     const code = listCodeFiles(planned).filter((file) => extensions.some((extension) => file.path.endsWith(extension)));
     const tree = buildFolderTree(session.repository.files);
     const scopePath = planned.scope.path;
-    const folders = new Set(code.flatMap((file) => listEnclosingFolders(extractParentFolder(file.path))));
+    const folders = new Set(code.flatMap((file) => listEnclosingFolders(getParentFolder(file.path))));
     return [...folders]
         .filter((folder) => folder !== scopePath && isInFolder(folder, scopePath))
         .filter((folder) => !isInInstalledFolder(folder))

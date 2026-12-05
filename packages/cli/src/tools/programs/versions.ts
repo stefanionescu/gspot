@@ -48,7 +48,7 @@ function readPackageVersion(root: string, path: string, name: string | undefined
     return findVersionAbove(root, start, name, isToolProject ? readToolProjectPackage : readPackageJsonAt);
 }
 
-function extractVersion(text: string, tool: Tool): string | undefined {
+function parseVersion(text: string, tool: Tool): string | undefined {
     if (tool.version_pattern === undefined) return semver.coerce(text)?.version;
     const match = new RegExp(tool.version_pattern, 'u').exec(text);
     return match?.[1] ?? match?.[0];
@@ -86,7 +86,7 @@ function isBelowMinimum(found: string | undefined, minimum: string | undefined):
 
 function parseVersionOutput(tool: Tool, result: SpawnResult, metadataVersion: string | undefined): ParsedToolVersion {
     const text = stripVTControlCharacters(`${result.stdout}\n${result.stderr}`).trim();
-    const version = metadataVersion ?? extractVersion(text, tool);
+    const version = metadataVersion ?? parseVersion(text, tool);
     const failure = findVersionFailure(result, tool, text, version);
     if (failure !== undefined) return failure;
     return version === undefined || semver.coerce(version) === null
@@ -121,7 +121,7 @@ function readMetadataVersion(inspected: InspectedTool, path: string): string | u
     return miseBinPaths?.includes(dirname(path)) === true ? tool.version : readDistributionVersion(root, tool);
 }
 
-export function classifyToolVersion(
+export function detectVersionState(
     found: string,
     want: string | undefined,
     minimum: string | undefined,

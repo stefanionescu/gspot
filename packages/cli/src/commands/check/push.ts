@@ -1,4 +1,4 @@
-import { createRunCache } from '#cli/system/cache.ts';
+import { buildRunCache } from '#cli/system/cache.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { runTreeCheck } from '#cli/commands/check/tree.ts';
 import { copyRevision } from '#cli/engine/copies/revision.ts';
@@ -91,7 +91,7 @@ export async function runPushCheck(
     const revisions: PushReport['revisions'] = [];
     const text: string[] = selected.revisions.length === 0 && selected.skipped.length === 0 ? [EMPTY_PUSH_MESSAGE] : [];
     let revisionCount = 0;
-    const session = { toolCache: createRunCache(root) };
+    const session = { toolCache: buildRunCache(root) };
     const cleanHead = await readCleanHead(root, selected, cancelSignal);
     for (const revision of selected.revisions) {
         const result = await runRevisionCheck(root, { ...options, session }, cancelSignal, { revision, cleanHead });

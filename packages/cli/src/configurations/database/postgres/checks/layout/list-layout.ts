@@ -56,10 +56,15 @@ function formatList(text: string, list: SqlList, unit: string): string {
 }
 
 /**
-Write the lines that hold the lists of a statement with each list in its form: one item per line for a list in
+Build the lines that hold the lists of a statement with each list in its form: one item per line for a list in
 `broken`, joined for the others. It returns those lines and the offset of each joined list in them.
 */
-function writeLists(text: string, lists: readonly SqlList[], broken: ReadonlySet<SqlList>, unit: string): WrittenLists {
+function buildListLines(
+    text: string,
+    lists: readonly SqlList[],
+    broken: ReadonlySet<SqlList>,
+    unit: string,
+): WrittenLists {
     const [first] = lists;
     const from = text.lastIndexOf('\n', (first?.open ?? 0) - 1) + 1;
     let written = '';
@@ -78,14 +83,14 @@ function writeLists(text: string, lists: readonly SqlList[], broken: ReadonlySet
 }
 
 /**
-Choose the lists of a statement that break, as Prettier does: every list starts joined, then the first joined list on a
+Select the lists of a statement that break, as Prettier does: every list starts joined, then the first joined list on a
 line past the print width breaks, until each line of a joined list fits. The choice reads only the items and the text
 around the lists, so a fixed statement keeps its forms.
 */
-function chooseBrokenLists(text: string, lists: readonly SqlList[], format: LayoutFormat): Set<SqlList> {
+function selectBrokenLists(text: string, lists: readonly SqlList[], format: LayoutFormat): Set<SqlList> {
     const broken = new Set<SqlList>();
     for (;;) {
-        const { written, joined } = writeLists(text, lists, broken, format.unit);
+        const { written, joined } = buildListLines(text, lists, broken, format.unit);
         const long = lists.find((list) => {
             const at = joined.get(list);
             if (at === undefined) return false;
@@ -105,7 +110,7 @@ function listEntryEdits(migration: Migration, format: LayoutFormat): LayoutEdit[
     const { text } = migration;
     return migration.statements.flatMap((statement) => {
         const lists = listStatementLists(text, statement);
-        const broken = chooseBrokenLists(text, lists, format);
+        const broken = selectBrokenLists(text, lists, format);
         return lists.flatMap((list) => {
             const written = text.slice(list.open, list.close + 1);
             const isBroken = broken.has(list);

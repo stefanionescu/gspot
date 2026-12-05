@@ -44,7 +44,7 @@ function isJoinedText(key: string, fields: Record<string, unknown>): boolean {
     return getFormatPattern(fields)?.includes(UNQUOTED_FORMAT) === true;
 }
 
-async function buildsJoinedText(expression: string, session: Session): Promise<boolean> {
+async function hasJoinedText(expression: string, session: Session): Promise<boolean> {
     const { statements } = await parseSqlFile(`SELECT ${expression}`, session.cache);
     return walkSqlNodes(statements.map(({ fields }) => fields)).some(([key, fields]) => isJoinedText(key, fields));
 }
@@ -56,7 +56,7 @@ async function checkDynamicSql(session: Session, planned: PlannedCheck): Promise
             walkStatements(plpgsql?.body ?? [])
                 .flatMap(({ dynamic, line }) => (dynamic === undefined ? [] : [{ dynamic, line }]))
                 .map(async ({ dynamic, line }) =>
-                    (await buildsJoinedText(dynamic, session))
+                    (await hasJoinedText(dynamic, session))
                         ? [
                               {
                                   file: migration.path,

@@ -4,8 +4,8 @@ import { strToU8, zipSync } from 'fflate';
 import { join, basename } from 'node:path';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { test, expect, afterAll, beforeAll } from 'bun:test';
-import { runCommand } from '#tests/setup/system/processes.ts';
 import { chmod, readFile, writeFile } from 'node:fs/promises';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { UV_SETTINGS_FILE } from '#cli/config/tools/installers.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -39,7 +39,7 @@ async function createPythonIndex(workFolder: string): Promise<Disposable & { url
     await using _source = await createPythonProject(workFolder, { indexFile: UV_SETTINGS_FILE });
     await runGspotStep({ root: workFolder, run: spawnGspot }, ['install']);
     const binary = buildVenvExecutablePath(join(workFolder, GSPOT_PATHS.pythonEnvironment), 'ruff');
-    const inspected = await runCommand([binary, '--version'], { cwd: workFolder });
+    const inspected = await spawnCommand([binary, '--version'], { cwd: workFolder });
     if (inspected.code !== 0) throw new Error(`Ruff version failed: ${inspected.stderr}`);
     const version = /^ruff (?<version>\d+\.\d+\.\d[-+\w.]*)$/u.exec(inspected.stdout.trim())?.groups?.['version'];
     if (version === undefined) throw new Error('Ruff version output is invalid.');
@@ -159,7 +159,7 @@ test('a fresh Python clone with uv.toml installs the locked tools twice without 
         }).toStrictEqual({ projectFile, lockfile, configuration: rootConfiguration });
     }
     expect(existsSync(join(clone, GSPOT_PATHS.pythonEnvironment, 'pyvenv.cfg'))).toBe(true);
-    const python = await runCommand(
+    const python = await spawnCommand(
         [buildVenvExecutablePath(join(clone, GSPOT_PATHS.pythonEnvironment), 'python'), '--version'],
         { cwd: clone },
     );
@@ -201,14 +201,14 @@ local-extra = { path = "wheels/local_extra-1.0.0-py3-none-any.whl" }
     });
     const root = sandbox.path;
     for (const command of [['lock'], ['sync', '--locked', '--extra', 'local']]) {
-        const step = await runCommand(['uv', ...command], { cwd: root });
+        const step = await spawnCommand(['uv', ...command], { cwd: root });
         expect(step.code, step.stdout + step.stderr).toBe(0);
     }
     commitAll(root);
     await applyGeneratedFiles(root);
     await runGspotStep({ root, run: spawnGspot }, ['install']);
     const python = buildVenvExecutablePath(join(root, '.venv'), 'python');
-    const imported = await runCommand([python, '-c', 'import local_extra'], { cwd: root });
+    const imported = await spawnCommand([python, '-c', 'import local_extra'], { cwd: root });
     expect(imported.code, imported.stdout + imported.stderr).toBe(0);
 });
 
@@ -246,7 +246,7 @@ test('a repeated install reports No change while a uv-locked project matches its
             '[project]\nname = "example"\nversion = "1.0.0"\nrequires-python = ">=3.10"\ndependencies = []\n',
         'main.py': 'VALUE = 1\n',
     });
-    const locked = await runCommand(['uv', 'lock'], { cwd: sandbox.path });
+    const locked = await spawnCommand(['uv', 'lock'], { cwd: sandbox.path });
     expect(locked.code, locked.stdout + locked.stderr).toBe(0);
     commitAll(sandbox.path);
     await runGspotStep({ root: sandbox.path, run: spawnGspot }, ['install']);

@@ -8,8 +8,8 @@ import { CheckStop, GspotError } from '#cli/system/errors.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { claimProjectCheck } from '#cli/configurations/tsc/compiler.ts';
 import type { TsconfigProject } from '#cli/types/configurations/language.ts';
+import { buildRequiredTsconfigOptions } from '#cli/configurations/tsc/options.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
-import { selectRequiredTsconfigOptions } from '#cli/configurations/tsc/options.ts';
 import { readTsconfig, readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
 import { TYPESCRIPT_TAG, PARENT_TSCONFIG_SKIP } from '#cli/config/configurations/shared.ts';
 
@@ -34,7 +34,7 @@ function listTsconfigPaths(files: TrackedFile[], scopeTsconfig: string): string[
     ];
 }
 
-function listUnreadableTsconfigs(session: Session, scopePath: string, files: TrackedFile[]): CheckFinding[] {
+function listUnreadableTsconfigFindings(session: Session, scopePath: string, files: TrackedFile[]): CheckFinding[] {
     return listTsconfigPaths(files, joinScope(scopePath, TSCONFIG_FILE)).flatMap((path) => {
         try {
             readTsconfig(session.root, join(session.root, path), session.cache);
@@ -80,7 +80,7 @@ because the other checks treat it as absent.
 */
 function checkTsconfig(session: Session, planned: PlannedCheck): CheckFinding[] {
     const files = listCheckedFiles(planned);
-    const unreadable = listUnreadableTsconfigs(session, planned.scope.path, files);
+    const unreadable = listUnreadableTsconfigFindings(session, planned.scope.path, files);
     if (unreadable.length > 0) return unreadable;
     const sources = files.filter((file) => file.tags.includes(TYPESCRIPT_TAG));
     const project = readTsconfigProject(
@@ -102,7 +102,7 @@ function checkTsconfig(session: Session, planned: PlannedCheck): CheckFinding[] 
                 help: MISSING_TSCONFIG_HELP,
             },
         ];
-    const required = selectRequiredTsconfigOptions(session.settings.level, planned.scope.configurations);
+    const required = buildRequiredTsconfigOptions(session.settings.level, planned.scope.configurations);
     const projects = listTsconfigPaths(files, scopeTsconfig).flatMap((path) => {
         const parsed = readTsconfig(session.root, join(session.root, path), session.cache);
         return parsed === undefined || (parsed.fileNames.length === 0 && (parsed.projectReferences?.length ?? 0) > 0)

@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
+import { getExtension } from '#cli/system/paths.ts';
 import { SHEBANG_TAG } from '#cli/config/manifests.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
-import { extractExtension } from '#cli/system/paths.ts';
 import type { FileTags, RepositoryListing } from '#cli/types/repository.ts';
 import { LOCKFILES, JAVASCRIPT_RUNTIMES } from '#cli/config/parsers/projects.ts';
 
@@ -73,7 +73,7 @@ function parseShebang(firstLine: string): string | undefined {
 }
 
 export function listPathTags(path: string): string[] {
-    const extension = extractExtension(path);
+    const extension = getExtension(path);
     const base = posix.basename(path);
     const flags: Array<[boolean, string]> = [
         [LOCKFILES.some((lockfile) => lockfile.file === base), 'lockfile'],
@@ -93,7 +93,7 @@ export function tagFile(file: RepositoryListing['files'][number]): FileTags {
         ...(file.isSymlink ? [SYMLINK_TAG] : []),
         ...(file.executable ? ['executable'] : []),
     ]);
-    if (BINARY_EXTENSIONS.has(extractExtension(file.path)) || file.prefix.includes(0))
+    if (BINARY_EXTENSIONS.has(getExtension(file.path)) || file.prefix.includes(0))
         return { tags: [BINARY_TAG, ...tags], isBinary: true };
     const text = file.prefix.toString('utf8');
     const newline = text.indexOf('\n');

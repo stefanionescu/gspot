@@ -24,10 +24,10 @@ import {
     SQLFLUFF_IGNORE_PARSING_ARGUMENTS,
 } from '#cli/config/configurations/sql.ts';
 import {
-    keepsCopyFinding,
     listSelectRanges,
+    isCopyFindingKept,
     buildSqlfluffSource,
-    keepsSqlfluffFinding,
+    isSqlfluffFindingKept,
 } from '#cli/configurations/language/sql/misreads.ts';
 
 /**
@@ -117,7 +117,7 @@ async function checkSqlfluff(session: CheckSession, planned: PlannedCheck): Prom
     };
     const result = {
         ...ran,
-        findings: ran.findings.filter((finding) => keepsSqlfluffFinding(finding, readSource(finding.file))),
+        findings: ran.findings.filter((finding) => isSqlfluffFindingKept(finding, readSource(finding.file))),
     };
     const { dialect } = getTable(planned.scope.settings, 'sql');
     if (!RAN_STATUSES.has(result.status) || !POSTGRES_PARSER_DIALECTS.has(dialect)) return result;
@@ -137,7 +137,7 @@ async function checkSqlfluff(session: CheckSession, planned: PlannedCheck): Prom
             .filter((finding) => {
                 const source = copySources.get(finding.file) ?? buildSqlfluffSource('');
                 const bodies = copiedBodies.get(finding.file) ?? { starts: [], gaps: [], selects: [], expressions: [] };
-                return keepsSqlfluffFinding(finding, source) && keepsCopyFinding(finding, source.lines, bodies);
+                return isSqlfluffFindingKept(finding, source) && isCopyFindingKept(finding, source.lines, bodies);
             })
             .map((finding) => ({ ...finding, fixable: false })),
     });

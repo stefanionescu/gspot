@@ -4,18 +4,18 @@ import { openSession } from '#cli/engine/session.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import { listCheckIds } from '#cli/manifests/checks.ts';
 import type { CommandResult } from '#cli/types/system.ts';
-import { explainPath } from '#cli/commands/explain/path.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { explainCheck } from '#cli/commands/explain/check.ts';
-import { explainLintRule } from '#cli/commands/explain/rule.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
-import { explainSetting } from '#cli/commands/explain/setting.ts';
 import { formatSimilarNames } from '#cli/system/text/messages.ts';
+import { readRuleExplanation } from '#cli/commands/explain/rule.ts';
+import { buildPathExplanation } from '#cli/commands/explain/path.ts';
+import { buildCheckExplanation } from '#cli/commands/explain/check.ts';
 import { listConfigurationsOffering } from '#cli/settings/available.ts';
 import { formatUnknownSetting } from '#cli/settings/validation/keys.ts';
 import { listInheritedSettings } from '#cli/settings/values/inherit.ts';
-import { explainConfiguration } from '#cli/commands/explain/configuration.ts';
+import { buildSettingExplanation } from '#cli/commands/explain/setting.ts';
 import { RULE_ARGUMENT, SUBJECT_ARGUMENT } from '#cli/config/commands/help.ts';
+import { buildConfigurationExplanation } from '#cli/commands/explain/configuration.ts';
 import type { Explanation, ExplainOptions, CommandDefinition } from '#cli/types/commands.ts';
 
 function formatUnknownSubject(session: Session | undefined, subject: string): string {
@@ -39,8 +39,8 @@ async function runExplainCommand(input: ExplainOptions): Promise<CommandResult> 
 
     const result =
         rule === undefined
-            ? explainSubject(session, { subject, cwd })
-            : await explainLintRule(root, subject, rule, {
+            ? buildSubjectExplanation(session, { subject, cwd })
+            : await readRuleExplanation(root, subject, rule, {
                   verbose,
                   ...(session !== undefined && { session }),
               });
@@ -51,16 +51,16 @@ async function runExplainCommand(input: ExplainOptions): Promise<CommandResult> 
     };
 }
 
-function explainSubject(
+function buildSubjectExplanation(
     session: Session | undefined,
     { subject, cwd }: Pick<ExplainOptions, 'subject' | 'cwd'>,
 ): Explanation {
-    const file = explainPath(session, subject, cwd);
+    const file = buildPathExplanation(session, subject, cwd);
     if (file !== undefined && subject.startsWith('.')) return file;
     const explanation =
-        explainCheck(session, subject, cwd) ??
-        explainSetting(session, subject) ??
-        explainConfiguration(session, subject) ??
+        buildCheckExplanation(session, subject, cwd) ??
+        buildSettingExplanation(session, subject) ??
+        buildConfigurationExplanation(session, subject) ??
         file;
     if (explanation !== undefined) return explanation;
     throw new GspotError('arguments', formatUnknownSubject(session, subject));

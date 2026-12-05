@@ -1,5 +1,5 @@
 import { createRule } from '../../rule.ts';
-import { listChildren, haveSameTokens } from '../../language/syntax.ts';
+import { listChildren, hasSameTokens } from '../../language/syntax.ts';
 import { type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 function listAssignedNodes(node: TSESTree.Node): TSESTree.Node[] {
@@ -77,7 +77,7 @@ export const noMisplacedLoopCounter = createRule<[], 'misplaced'>({
                 if (
                     updated.length === 0 ||
                     tested.length === 0 ||
-                    tested.some((first) => changed.some((second) => haveSameTokens(first, second, source)))
+                    tested.some((first) => changed.some((second) => hasSameTokens(first, second, source)))
                 )
                     return;
                 context.report({

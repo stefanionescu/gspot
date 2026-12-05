@@ -69,21 +69,23 @@ function formatLevelNote(id: string, report: RunReport, session: Session): strin
         : `${id}: --only allows this check to run here; it stays off in hooks at level ${level}.`;
 }
 
-function assertNamedChecks(session: Session, options: Pick<CheckOptions, 'only' | 'skip'>): string[] {
+function assertNamedChecks(session: Session, options: Pick<CheckOptions, 'only' | 'skip'>): void {
+    const { commandChecks } = session.settings;
+    const { skip = [], only = [] } = options;
+    for (const id of skip) assertCheckExists(id, commandChecks);
+    for (const id of only) {
+        assertCheckExists(id, commandChecks);
+        assertCheckSelected(session.scopes, id);
+    }
+}
+
+function listLevelSkippedChecks(session: Session, { only = [] }: Pick<CheckOptions, 'only'>): string[] {
     const selected = session.scopes.flatMap((scope) =>
         scope.configurations.flatMap((configuration) => configuration.checks.map((check) => ({ check, scope }))),
     );
-    const settings = session.settings;
-    const { commandChecks } = settings;
-    const { skip = [], only = [] } = options;
-    for (const id of skip) assertCheckExists(id, commandChecks);
-    return only.flatMap((id) => {
-        assertCheckExists(id, commandChecks);
-        assertCheckSelected(session.scopes, id);
+    return only.filter((id) => {
         const match = selected.find(({ check }) => check.id === id);
-        return match !== undefined && findSettingsSkip(settings, match.scope, match.check)?.cause === 'level'
-            ? [id]
-            : [];
+        return match !== undefined && findSettingsSkip(session.settings, match.scope, match.check)?.cause === 'level';
     });
 }
 
@@ -147,7 +149,8 @@ export async function runTreeCheck(
         ...options.session,
         cancelSignal,
     });
-    const onlyNotes = assertNamedChecks(session, options);
+    assertNamedChecks(session, options);
+    const onlyNotes = listLevelSkippedChecks(session, options);
     const { selection, note } =
         revision === undefined
             ? await readSelection(session, options, cancelSignal)

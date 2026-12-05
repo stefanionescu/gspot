@@ -50,7 +50,7 @@ function formatRemedy(session: Session, file: TrackedFile, planned: PlannedCheck
     return `${ignores} this file. To check it, run ${formatNameList(undos)}.`;
 }
 
-function buildPathExplanation(session: Session, file: TrackedFile, cwd: string): PathExplanation {
+function buildPathFacts(session: Session, file: TrackedFile, cwd: string): PathExplanation {
     const { path } = file;
     const scope = selectScope(path, session.scopes);
     const planned = planChecks(session, { stage: 'any', keepLevelOff: true });
@@ -110,7 +110,11 @@ function formatPathExplanation(explanation: PathExplanation): string {
     return `${lines.join('\n')}\n`;
 }
 
-export function explainPath(session: Session | undefined, subject: string, cwd: string): Explanation | undefined {
+export function buildPathExplanation(
+    session: Session | undefined,
+    subject: string,
+    cwd: string,
+): Explanation | undefined {
     const isPath = subject.startsWith('./') || subject.startsWith('../');
     if (session === undefined) {
         if (isPath) throw new GspotError('arguments', MISSING_SETTINGS_MESSAGE);
@@ -122,6 +126,6 @@ export function explainPath(session: Session | undefined, subject: string, cwd: 
         if (isPath) throw new GspotError('arguments', `${path} is not a file in this repository.`);
         return undefined;
     }
-    const report = buildPathExplanation(session, file, cwd);
+    const report = buildPathFacts(session, file, cwd);
     return { kind: 'path', subject: path, text: formatPathExplanation(report), facts: report };
 }

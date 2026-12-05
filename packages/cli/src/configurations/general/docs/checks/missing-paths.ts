@@ -9,9 +9,9 @@ import { selectScopePath } from '#cli/repository/scopes.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { NPM_BIN_FOLDER } from '#cli/config/tools/programs.ts';
 import { miseTasksSchema } from '#cli/schemas/configurations.ts';
+import { listProseLines } from '#cli/parsers/formats/markdown.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { MISE_TASK_FOLDERS } from '#cli/config/repository/setup.ts';
-import { extractProseLines } from '#cli/parsers/formats/markdown.ts';
 import { TRAILING_SLASH, WHITESPACE_RUN } from '#cli/config/system.ts';
 import { listGeneratedPaths } from '#cli/repository/files/classify.ts';
 import { readText, readTrackedText } from '#cli/system/files/reads.ts';
@@ -89,7 +89,7 @@ function isMissing(token: string, file: string, index: PathIndex): boolean {
 
 function validateProseLine(file: string, prose: ProseLine, index: PathIndex): CheckFinding[] {
     const { number, text: line } = prose;
-    const paths = extractPathTokens(line)
+    const paths = listPathTokens(line)
         .filter((token) => !prose.command || !posix.normalize(token).startsWith('../'))
         .filter((token) => isMissing(token, prose.command ? '' : file, index))
         .map((token) => ({
@@ -196,7 +196,7 @@ function isCommandFence(language: string | null | undefined, written: string | n
     );
 }
 
-function extractPathTokens(line: string): string[] {
+function listPathTokens(line: string): string[] {
     let text = line;
     for (const pattern of REMOTE_ARGUMENTS) text = text.replaceAll(pattern, '');
     return text
@@ -239,9 +239,7 @@ function checkMissingPaths(session: CheckSession, planned: PlannedCheck): CheckF
         const index: PathIndex = { paths: repositoryPaths, isIgnored, tasks: readTaskNames(session, scopePath) };
         return sources.flatMap((file) => {
             const text = readTrackedText(session.cache, file.path);
-            return extractProseLines(text, isCommandFence).flatMap((prose) =>
-                validateProseLine(file.path, prose, index),
-            );
+            return listProseLines(text, isCommandFence).flatMap((prose) => validateProseLine(file.path, prose, index));
         });
     });
     const narrowed = session.selection?.paths;

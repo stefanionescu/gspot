@@ -1,8 +1,8 @@
 import { createRule } from '../../rule.ts';
 import type { TSESTree } from '@typescript-eslint/utils';
-import { allowsVersion } from '../../language/versions.ts';
 import { UTILITY_LIBRARIES } from '../../config/utilities.ts';
 import { readPackageFacts } from '../../language/packages.ts';
+import { isVersionAllowed } from '../../language/versions.ts';
 
 export const noDefaultUtilityImports = createRule<[], 'named' | 'method'>({
     name: 'no-default-utility-imports',
@@ -34,7 +34,7 @@ export const noDefaultUtilityImports = createRule<[], 'named' | 'method'>({
                     if (
                         recommendation === undefined ||
                         range === undefined ||
-                        allowsVersion(range, recommendation.minimum) !== true
+                        isVersionAllowed(range, recommendation.minimum) !== true
                     )
                         return;
                     const { example } = recommendation;

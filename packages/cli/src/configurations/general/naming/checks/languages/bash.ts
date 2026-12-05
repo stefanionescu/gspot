@@ -30,7 +30,7 @@ function addDeclarations(found: FileIdentifiers, syntaxRoot: Node, assigned: Nod
         }
 }
 
-export function extractBashIdentifiers(syntaxRoot: Node, file: string): Identifier[] {
+export function listBashIdentifiers(syntaxRoot: Node, file: string): Identifier[] {
     const found: FileIdentifiers = { file, language: 'bash', identifiers: [] };
     addFunctions(found, syntaxRoot);
     addDeclarations(found, syntaxRoot, addAssignments(found, syntaxRoot));

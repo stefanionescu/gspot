@@ -8,8 +8,8 @@ import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { rootSettingSchemas } from '#cli/schemas/settings/file.ts';
 import { CHANGED_CONTEXT } from '#tests/config/setup/sandboxes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { runBlockingCommand } from '#tests/setup/system/processes.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
+import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
 import { createGitSandbox, prepareNestedRepository } from '#tests/setup/sandboxes/repositories.ts';
@@ -75,7 +75,7 @@ test('a Git hook in a linked worktree copies the index and the commit, and keeps
     const standard = await readFile(join(folder, 'index'));
     await copyFile(join(folder, 'index'), index);
     await writeFile(join(worktree, 'nested/source.txt'), 'selected\n');
-    const staged = runBlockingCommand(['git', 'add', 'nested/source.txt'], {
+    const staged = spawnBlockingCommand(['git', 'add', 'nested/source.txt'], {
         cwd: worktree,
         env: { GIT_INDEX_FILE: index },
     });
@@ -84,7 +84,7 @@ test('a Git hook in a linked worktree copies the index and the commit, and keeps
     const report = join(sandbox.path, 'report.json');
     const timeout = String(rootSettingSchemas.tool_timeout_seconds.parse(undefined));
     const hooks = await writeProgramCommand(sandbox.path, 'hook/pre-commit', 'processes/revisions', timeout, report);
-    const result = runBlockingCommand(['git', '-c', `core.hooksPath=${hooks}`, 'commit', '-qm', 'hook'], {
+    const result = spawnBlockingCommand(['git', '-c', `core.hooksPath=${hooks}`, 'commit', '-qm', 'hook'], {
         cwd: worktree,
         env: {
             GIT_INDEX_FILE: index,

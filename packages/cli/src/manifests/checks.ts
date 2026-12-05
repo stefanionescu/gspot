@@ -1,7 +1,7 @@
 import { GspotError } from '#cli/system/errors.ts';
 import { ROOT_RUNS } from '#cli/config/manifests.ts';
+import { getConfigName } from '#cli/manifests/configs.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { extractConfigName } from '#cli/manifests/configs.ts';
 import { formatSimilarNames } from '#cli/system/text/messages.ts';
 import type { Check, Configuration, ConfigurationCheck } from '#cli/types/manifests.ts';
 
@@ -73,7 +73,7 @@ export function isRootOnlyCheck(configuration: Configuration | undefined, check:
             !(
                 config.per_scope &&
                 (config.check.includes(check.id) ||
-                    command.some((argument) => argument.includes(`{config_file:${extractConfigName(config.file)}}`)))
+                    command.some((argument) => argument.includes(`{config_file:${getConfigName(config.file)}}`)))
             ),
     );
 }

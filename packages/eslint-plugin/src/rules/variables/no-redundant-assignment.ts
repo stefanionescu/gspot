@@ -25,7 +25,7 @@ function joinStates(states: readonly ValueState[]): ValueState {
     return joined;
 }
 
-function haveSameValues(first: ValueState, second: ValueState): boolean {
+function hasSameValues(first: ValueState, second: ValueState): boolean {
     if (first.size !== second.size) return false;
     return [...first].every(([variable, values]) => {
         const other = second.get(variable);
@@ -56,7 +56,7 @@ function solveFlows(flows: ReadonlyMap<string, SegmentFlow>): void {
         const states = flow.segment.prevSegments.map(({ id }) => flows.get(id)?.outgoing);
         flow.incoming = joinStates(states.filter((state) => state !== undefined));
         const outgoing = buildOutgoing(flow);
-        if (haveSameValues(flow.outgoing, outgoing)) continue;
+        if (hasSameValues(flow.outgoing, outgoing)) continue;
         flow.outgoing = outgoing;
         pending.push(...segment.nextSegments);
     }

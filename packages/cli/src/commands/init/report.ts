@@ -1,4 +1,4 @@
-import { extractExtension } from '#cli/system/paths.ts';
+import { getExtension } from '#cli/system/paths.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { DetectionSummary } from '#cli/types/generation.ts';
 import { buildFileMatcher } from '#cli/repository/files/selection.ts';
@@ -63,12 +63,12 @@ function formatUncheckedFiles(summary: DetectionSummary): string[] {
         .map((files) => buildFileMatcher({ ...files, paths: files.paths.filter((path) => !ANY_FILE_GLOB.test(path)) }))
         .toArray();
     const files = summary.files.filter((file) => file.kind === 'source' && matchers.every((matches) => !matches(file)));
-    const extensions = [...new Set(files.map((file) => extractExtension(file.path)))].filter(
+    const extensions = [...new Set(files.map((file) => getExtension(file.path)))].filter(
         (extension) => extension !== '',
     );
     return extensions.flatMap((extension) =>
         files
-            .filter((file) => extractExtension(file.path) === extension)
+            .filter((file) => getExtension(file.path) === extension)
             .slice(0, UNCHECKED_FILES_SHOWN)
             .map(
                 (file) =>

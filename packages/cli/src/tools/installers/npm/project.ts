@@ -13,9 +13,9 @@ import { parseToolLockfile } from '#cli/parsers/projects/tool-lockfiles.ts';
 import { runInstallStep, formatRerunMessage } from '#cli/tools/installers/steps.ts';
 import { GSPOT_FOLDER, NODE_PROGRAM, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 import { buildPackageManagerCommand } from '#cli/repository/projects/package-manager.ts';
-import { writeNpmrc, extractRegistryCredentials } from '#cli/tools/installers/npm/registry.ts';
-import { prepareReleaseAge, writeBunReleaseAge } from '#cli/tools/installers/npm/release-age.ts';
-import { listNpmReleases, explainReleaseAgeHold } from '#cli/tools/installers/network/releases.ts';
+import { writeNpmrc, listRegistryCredentials } from '#cli/tools/installers/npm/registry.ts';
+import { listNpmReleases, readReleaseAgeHold } from '#cli/tools/installers/network/releases.ts';
+import { writeBunReleaseAge, buildReleaseAgeCommand } from '#cli/tools/installers/npm/release-age.ts';
 import { redactInstallOutput, assertCredentialFreeLockfile } from '#cli/tools/installers/credentials.ts';
 
 import type {
@@ -58,7 +58,7 @@ async function createNpmLockfile(install: NpmToolInstall, toolProjectFile: Gener
     const lockfileArguments = PACKAGE_MANAGER_ARGUMENTS[packageManager.name].lockfile;
     const run = await runPackageManager(install, {
         runFolder,
-        commandArguments: prepareReleaseAge(lockfileArguments, packageManager, install.releaseAgeDays),
+        commandArguments: buildReleaseAgeCommand(lockfileArguments, packageManager, install.releaseAgeDays),
         failure: LOCKFILE_FAILURE,
     });
     const content = readFileSync(join(runFolder, selectLockfileName(packageManager.name)), 'utf8');
@@ -69,7 +69,7 @@ async function createNpmLockfile(install: NpmToolInstall, toolProjectFile: Gener
 async function runPackageManager(install: NpmToolInstall, request: PackageManagerRequest): Promise<PackageManagerRun> {
     const { runFolder, commandArguments, failure } = request;
     const { packageManager, registryEnvironment } = install;
-    const credentials = extractRegistryCredentials(registryEnvironment);
+    const credentials = listRegistryCredentials(registryEnvironment);
     using settings = createTemporaryFolder();
     const env = {
         ...registryEnvironment,
@@ -91,7 +91,7 @@ async function runPackageManager(install: NpmToolInstall, request: PackageManage
     if (result.code !== 0) {
         const output = redactInstallOutput(result, credentials);
         const releases = listNpmReleases(listNpmProjectPins(install.session), env);
-        const explanation = await explainReleaseAgeHold(install, output, releases);
+        const explanation = await readReleaseAgeHold(install, output, releases);
         throw new GspotError(
             'install',
             `${explanation}${packageManager.name} ${failure} (${formatExit(result)}).\n${output}`,
@@ -135,7 +135,7 @@ export function isNpmLockfileFresh(install: NpmToolInstall): boolean {
     const saved = install.writer.read(buildLockfilePath(packageManager.name));
     if (saved === undefined) return false;
     const text = saved.bytes.toString('utf8');
-    const credentials = extractRegistryCredentials(registryEnvironment);
+    const credentials = listRegistryCredentials(registryEnvironment);
     assertCredentialFreeLockfile(text, credentials, NPM_LOCKFILE_CREDENTIAL_MESSAGE);
     const dependencies = listNpmProjectPins(install.session);
     const document = parseToolLockfile(lockfile, text, packageManager.name);
@@ -164,7 +164,7 @@ export async function installUnlockedNpmTools(install: NpmToolInstall): Promise<
     const lockArguments = PACKAGE_MANAGER_ARGUMENTS.npm.lockfile.filter((argument) => installArguments.has(argument));
     const run = await runPackageManager(install, {
         runFolder: join(root, GSPOT_FOLDER),
-        commandArguments: prepareReleaseAge(lockArguments, packageManager, install.releaseAgeDays),
+        commandArguments: buildReleaseAgeCommand(lockArguments, packageManager, install.releaseAgeDays),
         failure: INSTALL_FAILURE,
     });
     const refusal = formatRerunMessage(DELETED_LOCKFILE_MESSAGE, install.rerun);
@@ -187,7 +187,7 @@ export async function installNpmTools(install: NpmToolInstall): Promise<string> 
         // pnpm holds new releases back by default, so its install needs the hold and the exclusions of the lock step.
         commandArguments:
             packageManager.name === 'pnpm'
-                ? prepareReleaseAge(installArguments, packageManager, install.releaseAgeDays)
+                ? buildReleaseAgeCommand(installArguments, packageManager, install.releaseAgeDays)
                 : [...installArguments],
         failure: INSTALL_FAILURE,
     });

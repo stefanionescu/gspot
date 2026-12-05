@@ -3,8 +3,8 @@ import type { Isolation } from '../../types/utilities.ts';
 import { getQualifiedName } from '../../language/modules.ts';
 import { getAssignedValue } from '../../language/variables.ts';
 import { listFunctionAncestors } from '../../language/functions.ts';
+import { hasSameTokens, unwrapExpression, listSiblingStatements } from '../../language/syntax.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
-import { haveSameTokens, unwrapExpression, listSiblingStatements } from '../../language/syntax.ts';
 
 import {
     CLONE_ADVICE,
@@ -53,7 +53,7 @@ function getStatementIsolation(
     const value = statement.type === AST_NODE_TYPES.ExpressionStatement ? statement.expression : undefined;
     if (
         value?.type !== AST_NODE_TYPES.AssignmentExpression ||
-        !haveSameTokens(unwrapExpression(value.left), prefix, source)
+        !hasSameTokens(unwrapExpression(value.left), prefix, source)
     )
         return undefined;
     return value.operator === '=' ? getFreshIsolation(value.right, source) : 'written';

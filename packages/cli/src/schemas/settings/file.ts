@@ -38,7 +38,7 @@ import {
     TOOL_TIMEOUT_SECONDS_DEFAULT,
 } from '#cli/config/settings/file.ts';
 
-function describeTables<Shape extends Record<string, z.ZodType>>(shape: Shape): Shape {
+function setTableDescriptions<Shape extends Record<string, z.ZodType>>(shape: Shape): Shape {
     return Object.fromEntries(
         Object.entries(shape).map(([name, schema]) => {
             const description = TABLE_DESCRIPTIONS[name];
@@ -147,7 +147,7 @@ const rootBody = {
     tools: toolsSchema.optional(),
 };
 
-const scopeBody = describeTables({
+const scopeBody = setTableDescriptions({
     ...rootBody,
     dependencies: configurationTableSchemas.dependencies.unwrap().omit({ min_release_age_days: true }).optional(),
     prose: configurationTableSchemas.prose.unwrap().omit({ banned_headings: true }).optional(),
@@ -236,7 +236,7 @@ export const rootSettingSchemas = {
 
 export const settingsSchema = z
     .strictObject(
-        describeTables({
+        setTableDescriptions({
             ...rootSettingSchemas,
             configurations: configurationNameSchema.array().default([]).meta({
                 description:

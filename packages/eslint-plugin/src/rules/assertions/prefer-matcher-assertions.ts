@@ -1,9 +1,9 @@
 import { createRule } from '../../rule.ts';
 import type { FileContext } from '../../types/plugin.ts';
 import { isLocatorQuery } from '../../libraries/testing.ts';
-import { requiresVersion } from '../../language/versions.ts';
 import { readPackageFacts } from '../../language/packages.ts';
 import { readAssertion } from '../../libraries/assertions.ts';
+import { isVersionRequired } from '../../language/versions.ts';
 import { getExpressionValue } from '../../language/expressions.ts';
 import type { MatcherSuggestion, ComparisonAssertion } from '../../types/assertions.ts';
 import { BOOLEAN_TEXTS, NUMERIC_SIGNS, NUMERIC_VALUE_TYPES } from '../../config/plugin.ts';
@@ -199,7 +199,7 @@ function getLocatorSuggestion(assertion: ComparisonAssertion, source: TSESLint.S
 function canUseJasmineSize(context: FileContext): boolean {
     const dependencies = readPackageFacts(context).dependencies;
     const range = JASMINE_VERSION_PACKAGES.map((name) => dependencies.get(name)).find((value) => value !== undefined);
-    return range !== undefined && requiresVersion(range, JASMINE_SIZE_VERSION);
+    return range !== undefined && isVersionRequired(range, JASMINE_SIZE_VERSION);
 }
 
 function getMatcherText(

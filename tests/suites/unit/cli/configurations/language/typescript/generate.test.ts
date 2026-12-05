@@ -3,7 +3,7 @@ import type { ESLint } from 'eslint';
 import { test, expect } from 'bun:test';
 import { join, relative } from 'node:path';
 import { convertToPosixPath } from '#cli/system/paths.ts';
-import { runCommand } from '#tests/setup/system/processes.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { toolModules } from '#tests/setup/sandboxes/node-modules.ts';
 import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
@@ -21,7 +21,7 @@ test('a config file outside every tsconfig gets the typed rules, and one that a 
         'scripts/deploy.ts': 'export const target = String("production") as string;\n',
     });
     await prepareEslint(sandbox.path);
-    const linted = await runCommand(
+    const linted = await spawnCommand(
         [
             join(toolModules, '.bin/eslint'),
             '--format',
@@ -91,7 +91,7 @@ test('nine root config files outside every tsconfig still lint', async () => {
         ...Object.fromEntries(files.map((file) => [file, 'export const port = 3000;\n'])),
     });
     await prepareEslint(sandbox.path);
-    const linted = await runCommand([join(toolModules, '.bin/eslint'), '--format', 'json', ...files], {
+    const linted = await spawnCommand([join(toolModules, '.bin/eslint'), '--format', 'json', ...files], {
         cwd: sandbox.path,
     });
     const results = JSON.parse(linted.stdout) as ESLint.LintResult[];

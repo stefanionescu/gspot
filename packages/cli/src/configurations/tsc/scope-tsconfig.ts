@@ -8,8 +8,8 @@ import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
 import type { TypeScriptProject } from '#cli/types/parsers.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { requireTypescript } from '#cli/system/package/typescript.ts';
-import { extractExtension, convertToPosixPath } from '#cli/system/paths.ts';
-import { listEnforcedTsconfigOptions } from '#cli/configurations/tsc/options.ts';
+import { getExtension, convertToPosixPath } from '#cli/system/paths.ts';
+import { buildEnforcedTsconfigOptions } from '#cli/configurations/tsc/options.ts';
 
 import {
     SVELTE_TAG,
@@ -48,7 +48,7 @@ function buildTsconfig(
     return {
         compilerOptions: {
             ...TYPESCRIPT_DEFAULTS,
-            ...listEnforcedTsconfigOptions(session.settings.level, scope),
+            ...buildEnforcedTsconfigOptions(session.settings.level, scope),
             typeRoots,
         },
         files: sources.map((source) => convertToPosixPath(relative(folder, join(root, source.path)))),
@@ -72,7 +72,7 @@ List the TypeScript files among `files`, with the declaration files, which carry
 */
 export function listTypeScriptFiles(files: TrackedFile[]): TrackedFile[] {
     return files.filter(
-        (file) => file.tags.includes(TYPESCRIPT_TAG) || DECLARATION_EXTENSIONS.includes(extractExtension(file.path)),
+        (file) => file.tags.includes(TYPESCRIPT_TAG) || DECLARATION_EXTENSIONS.includes(getExtension(file.path)),
     );
 }
 

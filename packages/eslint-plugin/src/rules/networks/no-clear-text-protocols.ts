@@ -54,7 +54,7 @@ function getClearTextProtocol(node: TSESTree.Literal): string | undefined {
     return isReported ? protocol : undefined;
 }
 
-function describeProtocol(node: TSESTree.Node | undefined, protocol: string | undefined): ClearTextReport[] {
+function listProtocolReports(node: TSESTree.Node | undefined, protocol: string | undefined): ClearTextReport[] {
     if (node === undefined || protocol === undefined) return [];
     return [{ node, messageId: 'clearText', data: { protocol, alternative: SECURE_PROTOCOL_ALTERNATIVES[protocol] } }];
 }
@@ -125,8 +125,8 @@ function listCallIssues(source: Readonly<TSESLint.SourceCode>, node: TSESTree.Ca
     const issues = listCdkTableIssues(source, node, CLEAR_TEXT_CALL_CHECKS).map(({ node: target }) => target);
     const targets = listener === undefined ? issues : [...issues, listener];
     return [
-        ...(isMail ? describeProtocol(node.callee, 'http') : []),
-        ...(isClearTextFtp(source, node) ? describeProtocol(node.callee, 'ftp') : []),
+        ...(isMail ? listProtocolReports(node.callee, 'http') : []),
+        ...(isClearTextFtp(source, node) ? listProtocolReports(node.callee, 'ftp') : []),
         ...targets.map((target): ClearTextReport => ({ node: target, messageId: 'noTls' })),
     ];
 }
@@ -166,15 +166,15 @@ export const noClearTextProtocols = createRule<[], 'clearText' | 'transitEncrypt
         const source = context.sourceCode;
         return {
             [ADDRESS_LITERAL_SELECTOR](node: TSESTree.Literal) {
-                const found = describeProtocol(node, getClearTextProtocol(node));
+                const found = listProtocolReports(node, getClearTextProtocol(node));
                 for (const report of found) context.report(report);
             },
             [TELNET_IMPORT](node: TSESTree.ImportDeclaration) {
-                const found = describeProtocol(node.source, 'telnet');
+                const found = listProtocolReports(node.source, 'telnet');
                 for (const report of found) context.report(report);
             },
             [TELNET_REQUIRE](node: TSESTree.CallExpression) {
-                const found = describeProtocol(node.arguments[0], 'telnet');
+                const found = listProtocolReports(node.arguments[0], 'telnet');
                 for (const report of found) context.report(report);
             },
             CallExpression(node) {

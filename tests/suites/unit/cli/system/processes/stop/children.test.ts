@@ -6,16 +6,16 @@ import * as childProcess from 'node:child_process';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { CHILD_TIMEOUT_SECONDS } from '#tests/config/setup/programs.ts';
-import { runProcess, streamProcess } from '#cli/system/processes/run.ts';
 import { isWindows, fakePlatform } from '#tests/setup/system/platform.ts';
+import { spawnProcess, streamProcess } from '#cli/system/processes/run.ts';
 import { STREAM_FAILURE, STOPPED_CAPTURES } from '#tests/config/system.ts';
 import type { SpawnResult, CancelableSpawnOptions } from '#cli/types/system.ts';
-import { waitForExit, waitForFile, limitCommand, spawnCommand } from '#tests/setup/system/processes.ts';
+import { spawnChild, waitForExit, waitForFile, limitCommand } from '#tests/setup/system/processes.ts';
 
-async function stopTool(root: string, ...toolArguments: string[]): Promise<Awaited<ReturnType<typeof runProcess>>> {
+async function stopTool(root: string, ...toolArguments: string[]): Promise<Awaited<ReturnType<typeof spawnProcess>>> {
     using children = spyOn(childProcess, 'spawn');
     const controller = new AbortController();
-    const running = runProcess(buildProgramCommand('processes/sigterm', ...toolArguments), {
+    const running = spawnProcess(buildProgramCommand('processes/sigterm', ...toolArguments), {
         cwd: root,
         cancelSignal: controller.signal,
         timeoutSeconds: CHILD_TIMEOUT_SECONDS,
@@ -40,7 +40,7 @@ async function captureProcess(
         timeoutSeconds: CHILD_TIMEOUT_SECONDS,
         ...options,
     };
-    if (capture === 'text') return runProcess(command, limitCommand(command, bounded).options);
+    if (capture === 'text') return spawnProcess(command, limitCommand(command, bounded).options);
     const chunks: Buffer[] = [];
     const result = await streamProcess(command, limitCommand(command, bounded).options, async (output) => {
         for await (const chunk of output) chunks.push(chunk);
@@ -97,7 +97,7 @@ test.each([...STOPPED_CAPTURES])(
 test('an exiting CLI stops its running process group', async () => {
     await using sandbox = await testdir();
     const command = buildProgramCommand('processes/process-group', '19');
-    await using started = spawnCommand(command, {
+    await using started = spawnChild(command, {
         cwd: sandbox.path,
         timeoutSeconds: CHILD_TIMEOUT_SECONDS,
     });

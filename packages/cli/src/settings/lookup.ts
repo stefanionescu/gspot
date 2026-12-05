@@ -128,6 +128,6 @@ export function getSettingType(schema: z.ZodType): Pick<Setting, 'type' | 'path_
 /**
 Get the last segment of a dotted setting key.
 */
-export function extractKeyName(key: string): string {
+export function getKeyName(key: string): string {
     return key.slice(key.lastIndexOf('.') + 1);
 }

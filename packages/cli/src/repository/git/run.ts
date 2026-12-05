@@ -3,7 +3,7 @@ import { GIT_PROGRAM } from '#cli/config/system.ts';
 import { decodeGitPaths } from '#cli/repository/git/output.ts';
 import { buildGitEnvironment } from '#cli/repository/git/environment.ts';
 import type { SpawnResult, StdoutReader, CancelableSpawnOptions } from '#cli/types/system.ts';
-import { formatExit, runProcess, streamProcess, formatOutputTail } from '#cli/system/processes/run.ts';
+import { formatExit, spawnProcess, streamProcess, formatOutputTail } from '#cli/system/processes/run.ts';
 
 import {
     TRAILING_NEWLINE,
@@ -30,7 +30,7 @@ export async function runGit(
     const selected = await buildGitEnvironment(cwd, command, { ...options.env });
     if ('failure' in selected) return selected.failure;
     const spawn = { ...options, env: selected.variables, cwd };
-    return readStdout === undefined ? runProcess(command, spawn) : streamProcess(command, spawn, readStdout);
+    return readStdout === undefined ? spawnProcess(command, spawn) : streamProcess(command, spawn, readStdout);
 }
 
 export async function runGitBytes(

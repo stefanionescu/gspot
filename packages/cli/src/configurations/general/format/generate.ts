@@ -18,7 +18,7 @@ import { escapeGlob, isGlobExclusion, stripGlobExclusion, includeFolderContents 
 
 import {
     keepFirstPatterns,
-    commentSectionTitle,
+    buildTitleComments,
     orderIgnorePatterns,
     listPlannedIgnoreSections,
 } from '#cli/configurations/ignores.ts';
@@ -170,7 +170,7 @@ function buildPrettierignoreFile(planned: PlannedConfig): string {
         patterns: orderIgnorePatterns(section.patterns.toSorted(compareText), (pattern) => pattern.startsWith('!')),
     }));
     const lines = keepFirstPatterns(ordered).flatMap(({ title, patterns }) =>
-        patterns.length === 0 ? [] : ['', ...commentSectionTitle(title, ''), ...patterns],
+        patterns.length === 0 ? [] : ['', ...buildTitleComments(title, ''), ...patterns],
     );
     return [...lines, ''].join('\n').trimStart();
 }

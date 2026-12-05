@@ -1,6 +1,6 @@
 import { stat } from 'node:fs/promises';
 import { hasErrorCode } from '#cli/system/errors.ts';
-import { runProcess } from '#cli/system/processes/run.ts';
+import { spawnProcess } from '#cli/system/processes/run.ts';
 import { MILLISECONDS_PER_SECOND } from '#cli/config/system.ts';
 import { buildSpawnEnvironment } from '#cli/system/environment.ts';
 import type { ChildCapture, ProcessCapture } from '#tests/types/setup.ts';
@@ -40,13 +40,13 @@ export function limitCommand(
     return { options: { ...options, timeoutSeconds }, context };
 }
 
-export async function runCommand(command: readonly string[], options: CancelableSpawnOptions): Promise<SpawnResult> {
+export async function spawnCommand(command: readonly string[], options: CancelableSpawnOptions): Promise<SpawnResult> {
     const limited = limitCommand(command, options);
-    const result = await runProcess(command, limited.options);
+    const result = await spawnProcess(command, limited.options);
     return readCommandResult(result, limited);
 }
 
-export function runBlockingCommand(command: readonly string[], options: CancelableSpawnOptions): SpawnResult {
+export function spawnBlockingCommand(command: readonly string[], options: CancelableSpawnOptions): SpawnResult {
     const limited = limitCommand(command, options);
     const child = Bun.spawnSync([...command], buildSpawnOptions(limited.options));
     const result = buildProcessResult({
@@ -98,7 +98,7 @@ export async function waitForFile(path: string): Promise<boolean> {
     return false;
 }
 
-export function spawnCommand(
+export function spawnChild(
     command: readonly string[],
     options: CancelableSpawnOptions,
 ): ChildCapture & { child: ProcessCapture & Pick<Bun.Subprocess, 'pid'> } {

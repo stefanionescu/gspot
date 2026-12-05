@@ -43,7 +43,7 @@ export function listMarkdownTexts(text: string): Array<Pick<SourceComment, 'line
 List the lines of a Markdown text that hold prose: text, inline code, link definitions, and the fences that
 `isCommandFence` accepts.
 */
-export function extractProseLines(
+export function listProseLines(
     text: string,
     isCommandFence: (language: string | null | undefined, attributes: string | null | undefined) => boolean,
 ): ProseLine[] {

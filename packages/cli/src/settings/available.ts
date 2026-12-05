@@ -10,7 +10,7 @@ import { rootSettingSchemas } from '#cli/schemas/settings/file.ts';
 import { importRulesSchema } from '#cli/schemas/settings/tables.ts';
 import { TABLE_KEY_SEGMENTS } from '#cli/config/settings/validation.ts';
 import type { Level, Setting, AvailableSettings } from '#cli/types/settings.ts';
-import { unwrapSetting, extractKeyName, getSettingType } from '#cli/settings/lookup.ts';
+import { getKeyName, unwrapSetting, getSettingType } from '#cli/settings/lookup.ts';
 import { tableSettingSchemas, configurationTableSchemas } from '#cli/schemas/settings/configurations.ts';
 import { OVERRIDING_GROUPS, LANGUAGE_GROUP_TABLES, SHIPPED_DEFAULT_ORIGIN } from '#cli/config/settings/values.ts';
 
@@ -75,7 +75,7 @@ function addConfigurationSettings(
 
 function getBoundReason(name: string, definition: z.GlobalMeta | undefined): Pick<Setting, 'reason_for'> | undefined {
     if (definition?.reasoned !== true) return undefined;
-    const field = extractKeyName(name);
+    const field = getKeyName(name);
     const direction = Object.entries(BOUND_PREFIXES).find(([prefix]) => field.startsWith(prefix))?.[1];
     return direction === undefined ? undefined : { reason_for: direction };
 }

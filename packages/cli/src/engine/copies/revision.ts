@@ -1,8 +1,8 @@
+import { getExtension } from '#cli/system/paths.ts';
 import { setImmediate } from 'node:timers/promises';
 import { NODE_MODULES } from '#cli/config/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { extractExtension } from '#cli/system/paths.ts';
 import { preparePath } from '#cli/system/files/bounded.ts';
 import { createCopyFolder } from '#cli/engine/copies/folders.ts';
 import type { GitFile, Revision } from '#cli/types/repository.ts';
@@ -29,7 +29,7 @@ function listUntrackedInstalls(copyRoot: string, folders: string[]): string[] {
         .filter((path) => lstatSync(join(copyRoot, path), { throwIfNoEntry: false }) === undefined);
 }
 
-async function selectRevisionDependencies(
+async function readRevisionDependencies(
     root: string,
     copyRoot: string,
     { indexFiles, paths }: { indexFiles: GitFile[]; paths: string[] | undefined },
@@ -55,7 +55,7 @@ async function selectRevisionDependencies(
         root,
         installed,
         indexFiles.filter(
-            (file) => dependencyFiles.includes(file) || DECLARATION_CONFIG_EXTENSIONS.has(extractExtension(file.path)),
+            (file) => dependencyFiles.includes(file) || DECLARATION_CONFIG_EXTENSIONS.has(getExtension(file.path)),
         ),
         cancelSignal,
     );
@@ -106,7 +106,7 @@ export async function copyRevision(root: string, source: Revision, cancelSignal?
     try {
         const tree = await checkOutRevision(root, copy.path, { source, files: indexFiles }, cancelSignal);
         copyValePackages(root, copy.path);
-        const selected = await selectRevisionDependencies(
+        const selected = await readRevisionDependencies(
             root,
             copy.path,
             { indexFiles, paths: source.paths },

@@ -16,10 +16,10 @@ import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { type ParseError, parse as parseJsonc } from 'jsonc-parser';
 import { SWIFT_VALUE_SOURCE } from '#tests/config/setup/languages.ts';
-import { runBlockingCommand } from '#tests/setup/system/processes.ts';
 import { stringify, parse as parseToml } from '@decimalturn/toml-patch';
 import { hasGeneratedHeader } from '#cli/repository/files/ownership.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
+import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
 import { PROJECT_FILES, UNPARSED_CONFIGS } from '#tests/config/generation/configs.ts';
@@ -68,7 +68,7 @@ function parseConfig(text: string, path: string): void {
             parseYaml(text);
         },
         '.mjs': (text, path) => {
-            const result = runBlockingCommand(['node', '--input-type=module', '--check'], {
+            const result = spawnBlockingCommand(['node', '--input-type=module', '--check'], {
                 cwd: process.cwd(),
                 stdin: text,
             });
@@ -95,7 +95,7 @@ test.each(['ios app', 'web [old]'])(
         const attributes = generated.blocks.find(({ path }) => path === '.gitattributes')!;
         await writeFile(join(sandbox.path, '.gitattributes'), `${attributes.body}\n`);
         const pointer = `${scope}/.swiftlint.yml`;
-        const checked = runBlockingCommand(['git', 'check-attr', 'linguist-generated', '--', pointer], {
+        const checked = spawnBlockingCommand(['git', 'check-attr', 'linguist-generated', '--', pointer], {
             cwd: sandbox.path,
             env: {},
         });
@@ -114,7 +114,7 @@ test('generated attributes keep LF through an autocrlf checkout', async () => {
     const bytes = await readFile(join(sandbox.path, path));
     runGitStep(sandbox.path, ['add', '--', '.gitattributes', path]);
     await rm(join(sandbox.path, path));
-    const checked = runBlockingCommand(['git', '-c', 'core.autocrlf=true', 'checkout-index', '--force', '--', path], {
+    const checked = spawnBlockingCommand(['git', '-c', 'core.autocrlf=true', 'checkout-index', '--force', '--', path], {
         cwd: sandbox.path,
         env: {},
     });

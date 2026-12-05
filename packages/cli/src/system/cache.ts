@@ -14,6 +14,6 @@ export function remember<Value>(cache: RunCache, key: symbol, id: unknown, compu
     return values.get(id) as Value;
 }
 
-export function createRunCache(root: string): RunCache {
+export function buildRunCache(root: string): RunCache {
     return { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() };
 }

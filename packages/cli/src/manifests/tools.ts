@@ -41,9 +41,9 @@ export function getTool(configurations: Iterable<Configuration>, name: string): 
 }
 
 /**
-Find the tool that runs the program of a written command, such as a [[command_check]] or its fix: the tool that a
+Get the tool that runs the program of a written command, such as a [[command_check]] or its fix: the tool that a
 configuration declares under that name, or else the program on the PATH.
 */
-export function findCommandTool(configurations: Iterable<Configuration>, name: string): Tool {
+export function getCommandTool(configurations: Iterable<Configuration>, name: string): Tool {
     return findTool(configurations, name) ?? { name, kind: 'program', system: true, installers: {} };
 }

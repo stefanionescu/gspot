@@ -19,7 +19,9 @@ import {
     nonemptyStringsSchema,
 } from '#cli/schemas/settings/fields.ts';
 
-function describeConfigurationTables<Tables extends Record<string, z.ZodOptional<z.ZodType>>>(tables: Tables): Tables {
+function setConfigurationTableDescriptions<Tables extends Record<string, z.ZodOptional<z.ZodType>>>(
+    tables: Tables,
+): Tables {
     return Object.fromEntries(
         Object.entries(tables).map(([name, schema]) => {
             const description = TABLE_DESCRIPTIONS[name];
@@ -258,7 +260,7 @@ const configurationTables = {
         .optional(),
 };
 
-export const configurationTableSchemas = describeConfigurationTables(configurationTables);
+export const configurationTableSchemas = setConfigurationTableDescriptions(configurationTables);
 
 const toolTableSchemas = Object.fromEntries<z.ZodType>(
     Object.entries(toolsSchema.shape).map(([tool, schema]) => [`tools.${tool}`, schema]),

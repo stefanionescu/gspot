@@ -3,7 +3,7 @@ import type { SqlStatement } from '#cli/types/parsers.ts';
 import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 
 import {
-    extractForwardText,
+    getForwardText,
     readParsedMigrations,
     buildStatementFinding,
     listUnfrozenMigrations,
@@ -41,7 +41,7 @@ async function checkEditedMigrations(session: CheckSession, planned: PlannedChec
     const texts = await readCommittedMigrations(session, planned);
     const edited = migrations.flatMap((migration): CheckFinding[] => {
         const committed = texts.get(migration.path);
-        if (committed === undefined || extractForwardText(committed) === migration.text) return [];
+        if (committed === undefined || getForwardText(committed) === migration.text) return [];
         return [
             {
                 file: migration.path,

@@ -18,7 +18,7 @@ import {
 } from '#cli/config/configurations/shared.ts';
 import {
     listFilesHoldingNames,
-    listSingleCallExports,
+    listSingleCallFindings,
 } from '#cli/configurations/general/structure/checks/exported-functions.ts';
 import {
     FUNCTION_LABEL,
@@ -38,7 +38,7 @@ import {
     TRIVIAL_FUNCTION_EXPLANATIONS,
 } from '#cli/config/configurations/structure.ts';
 
-function extractFunctionBody(node: Node, language: ParsedLanguage): Node[] {
+function listBodyStatements(node: Node, language: ParsedLanguage): Node[] {
     const body = node.childForFieldName('body') ?? node;
     const siblings =
         language === 'swift'
@@ -99,7 +99,7 @@ function countNodeStatements(node: Node, language: ParsedLanguage): number {
         return STATEMENT_COUNTS[language](node) + countExecutableStatements(node.namedChildren, language);
     return node.type === 'lambda'
         ? 1 + countExecutableStatements(node.namedChildren, language)
-        : countExecutableStatements(extractFunctionBody(node, language), language);
+        : countExecutableStatements(listBodyStatements(node, language), language);
 }
 
 function countExecutableStatements(nodes: Node[], language: ParsedLanguage): number {
@@ -150,7 +150,7 @@ function listTrivialFunctions(planned: PlannedCheck, source: ParsedSource): Triv
         (node) => node.parent?.type !== DECORATED_PYTHON_NODE,
     );
     return functions.flatMap((node) => {
-        const count = countExecutableStatements(extractFunctionBody(node, source.language), source.language);
+        const count = countExecutableStatements(listBodyStatements(node, source.language), source.language);
         if (count > limit) return [];
         const named = node.childForFieldName('name')?.text;
         const finding = {
@@ -232,7 +232,7 @@ async function checkTrivialFunctions(session: Session, planned: PlannedCheck): P
     const functions = trivialFunctions
         .filter(({ language, name }) => name === undefined || (uses.get(JSON.stringify([language, name])) ?? 0) <= 1)
         .map(({ finding }) => finding);
-    return [...functions, ...files, ...(await listSingleCallExports(session, planned))];
+    return [...functions, ...files, ...(await listSingleCallFindings(session, planned))];
 }
 
 export const STRUCTURE_TRIVIAL_FUNCTIONS_CHECKS: Readonly<Record<string, CheckCode>> = {

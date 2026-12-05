@@ -32,7 +32,7 @@ function listLineStarts(text: string, body: BodyStatement): number[] {
     return starts;
 }
 
-function matchesQuery(text: string, start: number, query: string): boolean {
+function isQueryAt(text: string, start: number, query: string): boolean {
     for (const [index, character] of query.split('').entries()) {
         // The parser blanks an INTO clause of the query, so a blank matches any source character.
         if (character === ' ') continue;
@@ -72,7 +72,7 @@ function findQueryStart({ text, body, covered }: BodyText, from: number, search:
     const end = body.start + body.text.length;
     for (let at = from; at < end; at += 1) {
         if (covered[at - body.start] === TOKEN_INSIDE || !isWordEdge(text, at)) continue;
-        if (matchesQuery(text, at, search)) return at;
+        if (isQueryAt(text, at, search)) return at;
     }
     return undefined;
 }

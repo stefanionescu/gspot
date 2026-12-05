@@ -82,7 +82,7 @@ function listFileEnvironmentReads(
     });
 }
 
-function listMissingEnvironmentKeys(
+function listMissingKeyFindings(
     path: string,
     environmentReads: EnvironmentRead[],
     exampleKeys: Set<string>,
@@ -198,7 +198,7 @@ async function checkEnvironmentExamples(session: Session, planned: PlannedCheck)
         }),
     );
     const files = await listFileEnvironmentReads(session, planned);
-    return files.flatMap(({ path, reads }) => listMissingEnvironmentKeys(path, reads, exampleKeys));
+    return files.flatMap(({ path, reads }) => listMissingKeyFindings(path, reads, exampleKeys));
 }
 
 async function checkEnvironmentDefaults(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {

@@ -2,14 +2,14 @@ import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
-import { createRunCache } from '#cli/system/cache.ts';
+import { buildRunCache } from '#cli/system/cache.ts';
 import { readScopeAliases, readPackageAliases } from '#cli/configurations/language/javascript/aliases.ts';
 import { ALIAS_PROJECT, SCOPE_ALIASES } from '#tests/config/configurations/language/javascript/checks.ts';
 
 test('root and child aliases read their own files, and tsconfig paths win', async () => {
     await using sandbox = await testdir(ALIAS_PROJECT);
-    expect(readScopeAliases(sandbox.path, '', createRunCache(sandbox.path))).toStrictEqual(SCOPE_ALIASES);
-    expect(readScopeAliases(sandbox.path, 'web', createRunCache(sandbox.path))).toStrictEqual({
+    expect(readScopeAliases(sandbox.path, '', buildRunCache(sandbox.path))).toStrictEqual(SCOPE_ALIASES);
+    expect(readScopeAliases(sandbox.path, 'web', buildRunCache(sandbox.path))).toStrictEqual({
         '#app/*': 'web/src/*',
         '@web/*': 'web/typed/*',
         '#shared/*': 'web/compiler/*',
@@ -22,14 +22,14 @@ test('inherited aliases are read relative to the file that declares them', async
         'configs/tsconfig.json': '{"compilerOptions":{"paths":{"@app/*":["../src/*"]}}}',
     });
 
-    expect(readScopeAliases(sandbox.path, '', createRunCache(sandbox.path))).toStrictEqual({
+    expect(readScopeAliases(sandbox.path, '', buildRunCache(sandbox.path))).toStrictEqual({
         '@app/*': 'src/*',
     });
     await writeFile(
         join(sandbox.path, 'configs/tsconfig.json'),
         '{"compilerOptions":{"baseUrl":"../app","paths":{"@app/*":["src/*"]}}}',
     );
-    expect(readScopeAliases(sandbox.path, '', createRunCache(sandbox.path))).toStrictEqual({
+    expect(readScopeAliases(sandbox.path, '', buildRunCache(sandbox.path))).toStrictEqual({
         '@app/*': 'app/src/*',
     });
 });

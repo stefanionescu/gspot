@@ -1,11 +1,11 @@
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
-import { prepareReleaseAge, writeBunReleaseAge } from '#cli/tools/installers/npm/release-age.ts';
+import { writeBunReleaseAge, buildReleaseAgeCommand } from '#cli/tools/installers/npm/release-age.ts';
 
 test('a Bun run reads the release age from the bunfig.toml that it gets with --config', async () => {
     await using sandbox = await testdir();
-    const hold = prepareReleaseAge(['install', '--lockfile-only'], { name: 'bun', version: '1.4.3' }, 7);
+    const hold = buildReleaseAgeCommand(['install', '--lockfile-only'], { name: 'bun', version: '1.4.3' }, 7);
     expect(hold).toStrictEqual(['install', '--lockfile-only']);
     const path = writeBunReleaseAge(sandbox.path, 7);
     const contents = Bun.TOML.parse(await readFile(path, 'utf8'));
@@ -36,7 +36,7 @@ test.each([
         ],
     },
 ] as const)('$name install gets the minimum release age and the gspot exclusions as flags', ({ name, flags }) => {
-    expect(prepareReleaseAge(['install', '--lockfile-only'], { name, version: '11.0.0' }, 7)).toStrictEqual([
+    expect(buildReleaseAgeCommand(['install', '--lockfile-only'], { name, version: '11.0.0' }, 7)).toStrictEqual([
         'install',
         '--lockfile-only',
         ...flags,

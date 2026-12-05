@@ -50,7 +50,7 @@ export function hasFingerprints(check: Check, code: CheckCode | undefined): bool
 
 export function canIgnoreRule(check: Check, code: CheckCode | undefined): boolean {
     return (
-        OUTPUT_FORMATS[check.output.format].namesRules(check.output) ||
+        OUTPUT_FORMATS[check.output.format].canNameRules(check.output) ||
         code?.explanations !== undefined ||
         hasFingerprints(check, code)
     );
@@ -60,7 +60,7 @@ export function canIgnoreRule(check: Check, code: CheckCode | undefined): boolea
 Find the tool whose rules gspot reads: the tool of a check whose output names lint rules.
 */
 export function findRuleTool(check: Check): string | undefined {
-    return OUTPUT_FORMATS[check.output.format].namesRules(check.output) ? findToolName(check) : undefined;
+    return OUTPUT_FORMATS[check.output.format].canNameRules(check.output) ? findToolName(check) : undefined;
 }
 
 /**

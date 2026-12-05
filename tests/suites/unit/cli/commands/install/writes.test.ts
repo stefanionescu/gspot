@@ -10,7 +10,7 @@ import * as installers from '#cli/tools/installers/install.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { EMPTY_TOOL_INSTALL } from '#tests/config/setup/sandboxes.ts';
-import { runBlockingCommand } from '#tests/setup/system/processes.ts';
+import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { rm, stat, chmod, symlink, readFile, writeFile } from 'node:fs/promises';
@@ -74,7 +74,7 @@ test('a fresh Git clone keeps the committed generated files byte for byte and mo
     const reconciled = await runGspot(original.path, ['install', '--json']);
     expect(reconciled.code, reconciled.stdout + reconciled.stderr).toBe(0);
     commitAll(original.path);
-    const cloned = runBlockingCommand(['git', 'clone', '--quiet', '--no-local', original.path, clone.path], {
+    const cloned = spawnBlockingCommand(['git', 'clone', '--quiet', '--no-local', original.path, clone.path], {
         cwd: original.path,
         env: {},
     });
@@ -93,7 +93,7 @@ test('a fresh Git clone keeps the committed generated files byte for byte and mo
     const repeated = await runGspot(clone.path, ['install', '--json']);
     expect(repeated.code, repeated.stdout + repeated.stderr).toBe(0);
     expect(installOutputSchema.parse(JSON.parse(repeated.stdout)).written).toStrictEqual([]);
-    const unchanged = runBlockingCommand(['git', 'diff', '--exit-code'], { cwd: clone.path, env: {} });
+    const unchanged = spawnBlockingCommand(['git', 'diff', '--exit-code'], { cwd: clone.path, env: {} });
     expect(unchanged.code, unchanged.stdout + unchanged.stderr).toBe(0);
 });
 

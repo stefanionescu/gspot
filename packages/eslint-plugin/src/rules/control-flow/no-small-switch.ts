@@ -1,7 +1,7 @@
 import { createRule } from '../../rule.ts';
 import { getTypes } from '../../language/checker.ts';
 import type { TypeReader } from '../../types/plugin.ts';
-import { haveSameTokens } from '../../language/syntax.ts';
+import { hasSameTokens } from '../../language/syntax.ts';
 import { NEVER_TYPE, SMALL_SWITCH_CASES } from '../../config/control-flow.ts';
 import { type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
@@ -27,7 +27,7 @@ function isNeverCall(
         const parameter = parameters[index];
         return (
             parameter !== undefined &&
-            haveSameTokens(argument, discriminant, source) &&
+            hasSameTokens(argument, discriminant, source) &&
             checker.typeToString(types.get(argument)) === NEVER_TYPE &&
             checker.typeToString(checker.getTypeOfSymbol(parameter)) === NEVER_TYPE
         );
@@ -72,7 +72,7 @@ export const noSmallSwitch = createRule<[], 'small'>({
                                 id.type === AST_NODE_TYPES.Identifier &&
                                 id.typeAnnotation?.typeAnnotation.type === AST_NODE_TYPES.TSNeverKeyword &&
                                 init !== null &&
-                                haveSameTokens(init, discriminant, source),
+                                hasSameTokens(init, discriminant, source),
                         )
                     );
                 });

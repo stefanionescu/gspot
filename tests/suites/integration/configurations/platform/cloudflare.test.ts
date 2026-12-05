@@ -3,7 +3,7 @@ import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { spawnCheck } from '#tests/setup/cli/commands.ts';
-import { runCommand } from '#tests/setup/system/processes.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -21,7 +21,7 @@ test('cloudflare/stale-types passes on the file that wrangler types writes, and 
         'worker.ts': 'export default { fetch() { return new Response("Ready"); } };',
     });
     await linkInstalledModules(join(sandbox.path, 'node_modules'));
-    const generated = await runCommand(
+    const generated = await spawnCommand(
         [
             'node',
             join(sandbox.path, 'node_modules/wrangler/bin/wrangler.js'),

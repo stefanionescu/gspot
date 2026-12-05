@@ -10,8 +10,8 @@ import { isWindows } from '#tests/setup/system/platform.ts';
 import { buildCheckSession } from '#cli/engine/run/checks.ts';
 import { BROKEN_IF_SCRIPT } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { runBlockingCommand } from '#tests/setup/system/processes.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
+import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { expandCommand } from '#cli/engine/run/tool-runs/placeholders.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { parseCommandFindings } from '#cli/engine/run/tool-runs/output.ts';
@@ -111,7 +111,7 @@ test('partial ShellCheck output beside an unreadable file gives a note that name
         root: sandbox.path,
     }).filter((argument) => typeof argument === 'string');
     const paths = { cwd: sandbox.path, root: sandbox.path };
-    const broken = runBlockingCommand(command, { cwd: sandbox.path });
+    const broken = spawnBlockingCommand(command, { cwd: sandbox.path });
     expect(broken.code, broken.stderr).toBe(2);
     const note = parseCommandFindings(planned, broken, paths, {}).note ?? '';
     expect(note).toContain('missing.sh');

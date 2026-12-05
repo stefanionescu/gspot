@@ -72,7 +72,7 @@ function listTables(statement: SqlStatement<'GrantStmt'>): string[] {
 Tell whether a table grant lists its privileges out of order, or comes after a grant on the same table whose first
 privilege comes later. It records the first privilege of each grant in `reached`.
 */
-function breaksPrivilegeOrder(statement: SqlStatement<'GrantStmt'>, reached: Map<string, number>): boolean {
+function isPrivilegeOrderBroken(statement: SqlStatement<'GrantStmt'>, reached: Map<string, number>): boolean {
     const ranks = listPrivilegeRanks(statement);
     const isSorted = ranks.every((rank, index) => index === 0 || rank > (ranks[index - 1] ?? -1));
     const [first] = ranks;
@@ -87,12 +87,12 @@ function listPrivilegeFindings(migration: Migration, statements: readonly SqlSta
     const reached = new Map<string, number>();
     return statements.flatMap((statement) => {
         if (statement.kind !== 'GrantStmt' || !TABLE_GRANT_KINDS.has(statement.fields.objtype ?? '')) return [];
-        if (!breaksPrivilegeOrder(statement, reached)) return [];
+        if (!isPrivilegeOrderBroken(statement, reached)) return [];
         return [buildStatementFinding(migration, statement, GRANT_ORDER_RULES.privileges, PRIVILEGE_ORDER_MESSAGE)];
     });
 }
 
-function breaksColumnOrder(statement: SqlStatement<'GrantStmt'>, order: readonly string[]): boolean {
+function isColumnOrderBroken(statement: SqlStatement<'GrantStmt'>, order: readonly string[]): boolean {
     return listNodeFields(statement.fields.privileges, 'AccessPriv').some(({ cols }) => {
         const ranks = listNodeFields(cols, 'String').map(({ sval = '' }) => order.indexOf(sval));
         return !ranks.includes(-1) && ranks.some((rank, index) => index > 0 && rank < (ranks[index - 1] ?? -1));
@@ -112,7 +112,7 @@ function listColumnFindings(
         if (statement.kind !== 'GrantStmt') return [];
         return listTables(statement).flatMap((table) => {
             const order = columns.get(table);
-            if (order === undefined || !breaksColumnOrder(statement, order)) return [];
+            if (order === undefined || !isColumnOrderBroken(statement, order)) return [];
             const message = `List the columns in the order ${table} defines them.`;
             return [buildStatementFinding(migration, statement, GRANT_ORDER_RULES.columns, message)];
         });

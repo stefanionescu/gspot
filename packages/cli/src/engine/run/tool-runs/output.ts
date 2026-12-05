@@ -43,7 +43,7 @@ function isSilentCrash(check: Check, result: SpawnResult, parsed: Finding[], pat
         return false;
     const output = check.output;
     return (
-        OUTPUT_FORMATS[output.format].namesFiles(output) &&
+        OUTPUT_FORMATS[output.format].canNameFiles(output) &&
         parsed.every((finding) => finding.file !== '' && !isOnDisk(finding.file, [paths.cwd, paths.root]))
     );
 }
@@ -76,7 +76,7 @@ export function buildCheckResult(
     const output = check.output;
     const descriptor = OUTPUT_FORMATS[output.format];
     const isEveryFindingKept =
-        state.failed || (configuration !== undefined && check.runs !== 'history' && !descriptor.namesFiles(output));
+        state.failed || (configuration !== undefined && check.runs !== 'history' && !descriptor.canNameFiles(output));
     const findings = isEveryFindingKept
         ? state.findings
         : state.findings.filter((finding) => finding.file !== '' || finding.line !== undefined);

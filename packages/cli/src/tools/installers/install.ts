@@ -15,9 +15,14 @@ import { installHooks, readHookStatus } from '#cli/tools/installers/hooks.ts';
 import { readRegistryEnvironment } from '#cli/tools/installers/npm/registry.ts';
 import { installMiseTools, reinstallMiseTools } from '#cli/tools/installers/mise.ts';
 import type { Session, BrokenTool, ToolInstall, InstallResult } from '#cli/types/tools.ts';
-import { lookUpTool, inspectTool, formatToolName, buildToolAvailability } from '#cli/tools/programs/inspect.ts';
 import { readToolPackageManager, assertPackageManagerVersion } from '#cli/tools/installers/npm/package-manager.ts';
 
+import {
+    formatToolName,
+    readToolInspection,
+    buildToolAvailability,
+    readUncachedToolInspection,
+} from '#cli/tools/programs/inspect.ts';
 import {
     repairToolProjects,
     isEveryLockfileFresh,
@@ -34,7 +39,10 @@ async function listBrokenTools(install: ToolInstall, tools: Tool[], miseBinPaths
             .filter((tool) => findMissingBuild(tool, host) === undefined)
             .map(async (tool) => ({
                 tool,
-                inspection: await inspectTool({ ...session, miseBinPaths, runsVersionCommand: true }, tool),
+                inspection: await readUncachedToolInspection(
+                    { ...session, miseBinPaths, runsVersionCommand: true },
+                    tool,
+                ),
             })),
     );
     return inspected.filter(
@@ -76,7 +84,7 @@ async function isEveryToolInstalled(install: ToolInstall): Promise<boolean> {
                         (findMisePin(tool) !== undefined && checkTools.has(tool.name))),
             )
             .map(async (tool) =>
-                buildToolAvailability(tool, await lookUpTool(search, tool, session.root), session.toolCache),
+                buildToolAvailability(tool, await readToolInspection(search, tool, session.root), session.toolCache),
             ),
     );
     if (availabilities.some((availability) => 'status' in availability)) return false;

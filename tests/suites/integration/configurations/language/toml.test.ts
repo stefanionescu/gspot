@@ -3,8 +3,8 @@ import { test, expect } from 'bun:test';
 import { pathToFileURL } from 'node:url';
 import { writeFile } from 'node:fs/promises';
 import { buildJsonSchema } from '#cli/settings/reference.ts';
-import { runCommand } from '#tests/setup/system/processes.ts';
 import { assertCheckSample } from '#tests/setup/cli/samples.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
@@ -67,10 +67,10 @@ test('Taplo validates test file patterns and tool rule options against the local
         pathToFileURL(join(root, 'editor.schema.json')).href,
         'editor-settings.toml',
     ];
-    const valid = await runCommand(command, { cwd: root });
+    const valid = await spawnCommand(command, { cwd: root });
     expect(valid.code, valid.stdout + valid.stderr).toBe(0);
     await writeFile(join(root, 'editor-settings.toml'), text.replace('["**/*.spec.ts"]', '42'));
-    const invalid = await runCommand(command, { cwd: root });
+    const invalid = await spawnCommand(command, { cwd: root });
     expect(invalid.code, invalid.stdout + invalid.stderr).toBe(1);
     expect(invalid.stderr).toContain('test_files');
 });

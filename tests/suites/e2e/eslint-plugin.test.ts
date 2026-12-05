@@ -5,7 +5,7 @@ import { listPackagePins } from '#cli/tools/pins.ts';
 import { cp, mkdir, writeFile } from 'node:fs/promises';
 import { PLUGIN_TYPES_SOURCE } from '#tests/config/e2e.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { runCommand } from '#tests/setup/system/processes.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { NPM_INSTALL_FLAGS } from '#tests/config/setup/sandboxes.ts';
 import eslintPluginPackage from '#eslint-plugin-package' with { type: 'json' };
@@ -15,11 +15,11 @@ async function assertPluginExports(consumer: string): Promise<void> {
     await cp(join(REPOSITORY_ROOT, 'tests/setup/programs/checks/eslint-plugin.ts'), join(consumer, 'consumer.ts'));
     await writeFile(join(consumer, 'consumer.mts'), PLUGIN_TYPES_SOURCE);
     const options = { cwd: consumer, env: isolatedEnvironment };
-    const checked = await runCommand(['node', 'consumer.ts'], options);
+    const checked = await spawnCommand(['node', 'consumer.ts'], options);
     expect(checked.code, checked.stdout + checked.stderr).toBe(0);
     const finding = [{ line: 2, messageId: 'private' }];
     expect(JSON.parse(checked.stdout)).toStrictEqual([finding, finding, finding, finding]);
-    const typed = await runCommand(
+    const typed = await spawnCommand(
         [
             'node',
             'node_modules/typescript/bin/tsc',
@@ -47,7 +47,7 @@ test('the installed ESLint plugin loads through import and require and enforces 
         `typescript@${pins['typescript']!}`,
         `typescript-eslint@${pins['typescript-eslint']!}`,
     ];
-    const installed = await runCommand(
+    const installed = await spawnCommand(
         [
             'npm',
             'install',

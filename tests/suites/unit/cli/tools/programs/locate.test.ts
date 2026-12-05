@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { rm, writeFile } from 'node:fs/promises';
-import { createRunCache } from '#cli/system/cache.ts';
+import { buildRunCache } from '#cli/system/cache.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { listExecutablePaths } from '#cli/tools/programs/locate.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
@@ -19,7 +19,7 @@ test('project pytest is found in its virtual environment, and the global executa
     const search = {
         folders: [join(sandbox.path, 'project')],
         timeoutSeconds: 1,
-        toolCache: createRunCache(sandbox.path),
+        toolCache: buildRunCache(sandbox.path),
     };
     const project = await listExecutablePaths(sandbox.path, 'pytest', search);
     expect(project.paths).toStrictEqual([join(sandbox.path, 'project', executable)]);
@@ -38,7 +38,7 @@ test('a program in a folder that mise lists is found without asking mise for its
         folders: [join(sandbox.path, '.gspot')],
         miseBinPaths: [installs],
         timeoutSeconds: 1,
-        toolCache: createRunCache(sandbox.path),
+        toolCache: buildRunCache(sandbox.path),
     });
     expect(paths).toStrictEqual([join(installs, isWindows ? 'vale.exe' : 'vale')]);
     expect(spawn).not.toHaveBeenCalled();

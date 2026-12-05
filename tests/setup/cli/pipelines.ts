@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { join, delimiter } from 'node:path';
 import type { Pipeline } from '#cli/types/generation.ts';
 import type { CiProvider } from '#cli/types/repository.ts';
-import { runCommand } from '#tests/setup/system/processes.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { CI_JOB_NAME } from '#cli/config/generation/builders.ts';
 import { readEnvironmentVariable } from '#cli/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -43,7 +43,7 @@ export async function runPipelineScript(
                   options.job ?? CI_JOB_NAME
               ]!.steps.flatMap((step) => step.run ?? [])
             : (parse(buildGitlabWorkflow(configured).content) as GitlabPipeline).gspot.script;
-    const result = await runCommand(['bash', '-e', '-c', script.join('\n')], {
+    const result = await spawnCommand(['bash', '-e', '-c', script.join('\n')], {
         cwd: sandbox.path,
         env: {
             PATH: `${bin}${delimiter}${readEnvironmentVariable('PATH') ?? ''}`,

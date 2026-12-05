@@ -3,7 +3,7 @@ import { FOLDER_CONTENTS } from '#cli/config/system.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { IgnoreRecord } from '#cli/types/settings.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
-import { isInFolder, extractParentFolder } from '#cli/system/paths.ts';
+import { isInFolder, getParentFolder } from '#cli/system/paths.ts';
 import { IGNORE_NEGATION_START } from '#cli/config/repository/files.ts';
 import type { CarryoverInput, CarryoverSection } from '#cli/types/generation.ts';
 import { convertToGlob, listIgnoreLines } from '#cli/repository/files/gitignore.ts';
@@ -16,7 +16,7 @@ import {
 } from '#cli/config/generation/setup.ts';
 
 function convertIgnoreFile(path: string, text: string, tracked: string[]): { paths: string[]; dropped: string[] } {
-    const folder = extractParentFolder(path);
+    const folder = getParentFolder(path);
     const patterns = listIgnoreLines(text);
     const kept = patterns.filter((pattern) => !pattern.startsWith(IGNORE_NEGATION_START));
     const paths = kept.flatMap((pattern) => convertIgnorePattern(pattern, folder, tracked) ?? []);

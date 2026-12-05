@@ -6,7 +6,7 @@ import { isGlobExclusion } from '#cli/system/patterns.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import type { ParsedTsconfig } from '#cli/types/parsers.ts';
 import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
-import { extractExtension, buildRelativePath } from '#cli/system/paths.ts';
+import { getExtension, buildRelativePath } from '#cli/system/paths.ts';
 import { JSCONFIG_FILE, TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { readTsconfig, readLoadableTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { convertToGlobs, removeExclusionIgnores } from '#cli/configurations/ignores.ts';
@@ -57,8 +57,7 @@ function listTrackedDeclarationFiles(planned: PlannedConfig, authored: ParsedTsc
     const generatedFolder = join(root, dirname(planned.targetPath));
     return authored.fileNames
         .filter(
-            (path) =>
-                DECLARATION_EXTENSIONS.includes(extractExtension(path)) && tracked.has(buildRelativePath(root, path)),
+            (path) => DECLARATION_EXTENSIONS.includes(getExtension(path)) && tracked.has(buildRelativePath(root, path)),
         )
         .map((path) => buildRelativePath(generatedFolder, path));
 }

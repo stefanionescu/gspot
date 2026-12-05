@@ -38,7 +38,7 @@ function parseDevelopmentDependencies(
     return pins;
 }
 
-function getBunPackageName(key: string): string {
+function parseBunPackageName(key: string): string {
     const scope = posix.basename(posix.dirname(key));
     const name = posix.basename(key);
     return scope.startsWith('@') ? `${scope}/${name}` : name;
@@ -47,7 +47,7 @@ function getBunPackageName(key: string): string {
 function listBunTarballs(packages: Record<string, unknown>): Array<LockedTarball | undefined> {
     return Object.entries(packages).map(([key, value]) => {
         const tarball = parseBunPackage(value);
-        return tarball?.name === getBunPackageName(key) ? tarball : undefined;
+        return tarball?.name === parseBunPackageName(key) ? tarball : undefined;
     });
 }
 

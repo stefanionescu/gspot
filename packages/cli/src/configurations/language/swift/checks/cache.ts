@@ -16,7 +16,7 @@ import { isProcessRunning } from '#cli/system/processes/stop.ts';
 import { CheckStop, GspotError, hasErrorCode } from '#cli/system/errors.ts';
 import type { SwiftBuildPlan, SwiftBuildSetup } from '#cli/types/configurations/language.ts';
 import { rmSync, statSync, lstatSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
-import { convertToPosixPath, extractParentFolder, listEnclosingFolders } from '#cli/system/paths.ts';
+import { getParentFolder, convertToPosixPath, listEnclosingFolders } from '#cli/system/paths.ts';
 import { MODE_BITS, PRIVATE_FILE, PRIVATE_FOLDER, MISSING_TRACKED_FILE_MESSAGE } from '#cli/config/system.ts';
 
 import {
@@ -69,9 +69,7 @@ function readBuildSources(root: string, paths: string[]): Map<string, FileConten
 }
 
 function deleteStaleSources(folder: string, files: Files, wantedFiles: Map<string, FileContents>): void {
-    const wantedFolders = new Set(
-        wantedFiles.keys().flatMap((path) => listEnclosingFolders(extractParentFolder(path))),
-    );
+    const wantedFolders = new Set(wantedFiles.keys().flatMap((path) => listEnclosingFolders(getParentFolder(path))));
     const empty: string[] = [];
     walkFiles(files, BUILD_SOURCE_FOLDER, (path) => {
         const stats = lstatSync(join(folder, path));

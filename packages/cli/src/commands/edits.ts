@@ -1,7 +1,7 @@
 import { relative } from 'node:path';
 import { GspotError } from '#cli/system/errors.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { createRunCache } from '#cli/system/cache.ts';
+import { buildRunCache } from '#cli/system/cache.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
 import { selectScope } from '#cli/repository/scopes.ts';
@@ -126,7 +126,7 @@ async function writeEditedFiles(
 
 export async function readEditContext(root: string, selecting?: readonly string[]): Promise<EditContext> {
     const file = readSettingsFile(root);
-    const cache = createRunCache(root);
+    const cache = buildRunCache(root);
     cache.sources.set(SETTINGS_FILE, Buffer.from(file.text));
     const settings = parseSettings(file.text, root, selecting);
     const listing = await listRepositoryFiles(cache);

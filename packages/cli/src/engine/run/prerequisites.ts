@@ -5,10 +5,10 @@ import { joinScope } from '#cli/repository/scopes.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { getSessionTool } from '#cli/manifests/read.ts';
 import { listEnclosingFolders } from '#cli/system/paths.ts';
-import { findToolPath } from '#cli/tools/programs/inspect.ts';
 import type { PrerequisiteFailure } from '#cli/types/engine.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { GSPOT_PACKAGES } from '#cli/config/repository/projects.ts';
+import { readToolAvailability } from '#cli/tools/programs/inspect.ts';
 import { PROJECT_ENVIRONMENT_MESSAGE } from '#cli/config/tools/programs.ts';
 import { formatMissingDependencies } from '#cli/tools/programs/packages.ts';
 import type { Session, ScopeCheck, ToolLookupSession } from '#cli/types/tools.ts';
@@ -57,7 +57,7 @@ export async function findMissingDocker(
     planned: Pick<ScopeCheck, 'check'>,
 ): Promise<PrerequisiteFailure | undefined> {
     if (planned.check.needs?.includes('docker') !== true) return undefined;
-    const docker = await findToolPath(session, getSessionTool(session, DOCKER_TOOL), session.root);
+    const docker = await readToolAvailability(session, getSessionTool(session, DOCKER_TOOL), session.root);
     if ('status' in docker) return { status: 'missing', note: DOCKER_MISSING_MESSAGE };
     const result = await remember(session.cache, DOCKER_AVAILABILITY, session.root, () =>
         runTool([docker.path, 'info'], {

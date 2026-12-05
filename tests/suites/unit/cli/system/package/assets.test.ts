@@ -4,8 +4,8 @@ import { testdir, createFileTree } from 'testdirs';
 import { BASH_MANIFEST } from '#tests/config/system.ts';
 import { cp, symlink, readFile } from 'node:fs/promises';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
-import { runBlockingCommand } from '#tests/setup/system/processes.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
+import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 
 const PACKAGE_FOLDER = 'workspace % café';
 
@@ -50,7 +50,7 @@ async function writePackageFolder(folder: string): Promise<string> {
 test('a package folder with spaces, percent signs, and Unicode reads and lists its assets', async () => {
     await using sandbox = await testdir();
     const cwd = await writePackageFolder(sandbox.path);
-    const result = runBlockingCommand([process.execPath, '--no-install', join(cwd, 'assets.ts')], {
+    const result = spawnBlockingCommand([process.execPath, '--no-install', join(cwd, 'assets.ts')], {
         cwd,
     });
     expect(result.code, result.stderr).toBe(0);

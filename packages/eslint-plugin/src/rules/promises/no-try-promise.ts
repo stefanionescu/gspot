@@ -18,7 +18,7 @@ function isCatchCall(call: TSESTree.Node): boolean {
     return callee.type === AST_NODE_TYPES.MemberExpression && ASTUtils.getPropertyName(callee) === CATCH_METHOD;
 }
 
-function classifyCall(call: TSESTree.Node, types: TypeReader): PromiseUse {
+function detectPromiseUse(call: TSESTree.Node, types: TypeReader): PromiseUse {
     if (call.type === AST_NODE_TYPES.AwaitExpression || !isThenable(types, call)) return 'blocking';
     const parentType = call.parent?.type;
     return isCatchCall(call) || (parentType !== undefined && HANDLING_PARENTS.has(parentType))
@@ -55,7 +55,7 @@ export const noTryPromise = createRule<[], 'open' | 'caught'>({
                 const uses = new Set(
                     listBodyNodes(node.block, context.sourceCode)
                         .filter((each) => CALL_NODES.has(each.type))
-                        .map((call) => classifyCall(call, types)),
+                        .map((call) => detectPromiseUse(call, types)),
                 );
                 if (node.handler === null || uses.has('blocking')) return;
                 const loc = { start: node.loc.start, end: node.block.loc.start };

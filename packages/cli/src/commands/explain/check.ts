@@ -1,13 +1,13 @@
 import { findCheck } from '#cli/manifests/checks.ts';
 import { CODE_MARK } from '#cli/config/commands/help.ts';
-import { describeCheck } from '#cli/engine/reference.ts';
 import { quoteCommand } from '#cli/system/text/quoting.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import type { Session, ScopeCheck } from '#cli/types/tools.ts';
+import { buildCheckDescription } from '#cli/engine/reference.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
+import { readRuleFiles } from '#cli/generation/builders/rules.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
-import { selectRuleFiles } from '#cli/generation/builders/rules.ts';
 import type { Check, Configuration } from '#cli/types/manifests.ts';
 import { SETTINGS_BY_CONFIGURATION } from '#cli/settings/available.ts';
 import type { CheckIgnore, Explanation, CheckExplanation } from '#cli/types/commands.ts';
@@ -101,17 +101,17 @@ function listToolSettings(configuration: Configuration | undefined, toolName: st
 
 function listInstalledRuleFiles(check: Check, session: Session | undefined): string[] {
     if (check.rules === undefined || session === undefined) return [];
-    const installedRules = new Set(selectRuleFiles(session).map((file) => file.path));
+    const installedRules = new Set(readRuleFiles(session).map((file) => file.path));
     return check.rules.filter((path) => installedRules.has(path));
 }
 
-function buildCheckExplanation(
+function buildCheckFacts(
     found: Pick<ScopeCheck, 'check' | 'configuration'>,
     session: Session | undefined,
     cwd: string,
 ): CheckExplanation {
     const { check, configuration } = found;
-    const { toolName, crashPattern, minVersions, turnOff } = describeCheck(
+    const { toolName, crashPattern, minVersions, turnOff } = buildCheckDescription(
         check,
         readConfigurations().values().toArray(),
         selectCheckCode(check)?.explanations,
@@ -140,9 +140,13 @@ function buildCheckExplanation(
     };
 }
 
-export function explainCheck(session: Session | undefined, checkId: string, cwd: string): Explanation | undefined {
+export function buildCheckExplanation(
+    session: Session | undefined,
+    checkId: string,
+    cwd: string,
+): Explanation | undefined {
     const found = findCheck(checkId, session?.settings.commandChecks);
     if (found === undefined) return undefined;
-    const facts = buildCheckExplanation(found, session, cwd);
+    const facts = buildCheckFacts(found, session, cwd);
     return { kind: 'check', subject: checkId, text: formatCheckExplanation(facts), facts };
 }

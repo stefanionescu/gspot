@@ -9,7 +9,7 @@ import type { TypeScriptProject } from '#cli/types/parsers.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { writeScopeTsconfig } from '#cli/configurations/tsc/scope-tsconfig.ts';
-import { listEnforcedTsconfigOptions } from '#cli/configurations/tsc/options.ts';
+import { buildEnforcedTsconfigOptions } from '#cli/configurations/tsc/options.ts';
 import type { CheckResult, PlannedCheck, CheckSession } from '#cli/types/engine.ts';
 
 import {
@@ -57,7 +57,7 @@ export async function runTsc(
     tsbuildinfoFolder: string,
     project: TypeScriptProject | undefined,
 ): Promise<CheckResult> {
-    const required = listEnforcedTsconfigOptions(session.settings.level, planned.scope);
+    const required = buildEnforcedTsconfigOptions(session.settings.level, planned.scope);
     const target = project === undefined ? join(session.root, planned.scope.path, TSCONFIG_FILE) : project.path;
     if (
         !claimProjectCheck(session.cache, {

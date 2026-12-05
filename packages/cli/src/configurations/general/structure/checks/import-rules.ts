@@ -17,7 +17,7 @@ import { SWIFT_CONFIGURATION, PYTHON_CONFIGURATION } from '#cli/config/settings/
 import { buildRuleLookup } from '#cli/configurations/general/structure/checks/rule-lookup.ts';
 import { listSwiftModules } from '#cli/configurations/general/structure/checks/swift-modules.ts';
 import { formatRefusedImport } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
-import { listRefusedSwiftTypes } from '#cli/configurations/general/structure/checks/refused-types.ts';
+import { listRefusedTypeFindings } from '#cli/configurations/general/structure/checks/refused-types.ts';
 import { NODE_SHEBANG_TAG, IMPORT_RULE_CATEGORY, ESLINT_SETTINGS_TABLE } from '#cli/config/configurations/shared.ts';
 
 import {
@@ -43,7 +43,7 @@ function buildExemption(planned: PlannedCheck): (file: TrackedFile) => boolean {
     return (file) => isExemptPath(file.path) || file.tags.includes(NODE_SHEBANG_TAG);
 }
 
-function listUncoveredFiles(planned: PlannedCheck, lookup: RuleLookup): CheckFinding[] {
+function listUncoveredFileFindings(planned: PlannedCheck, lookup: RuleLookup): CheckFinding[] {
     const isExempt = buildExemption(planned);
     return planned.files
         .filter(
@@ -157,7 +157,7 @@ async function validateSwiftImports(
             ),
         ),
     );
-    return [...findings.flat(), ...(await listRefusedSwiftTypes(session, planned, lookup))];
+    return [...findings.flat(), ...(await listRefusedTypeFindings(session, planned, lookup))];
 }
 
 /**
@@ -168,7 +168,7 @@ async function checkImportRules(session: Session, planned: PlannedCheck): Promis
     const lookup = buildRuleLookup(session.settings.import_rule);
     const python = await validatePythonImports(session, planned, lookup);
     const swift = await validateSwiftImports(session, planned, lookup);
-    return [...listUncoveredFiles(planned, lookup), ...python, ...swift];
+    return [...listUncoveredFileFindings(planned, lookup), ...python, ...swift];
 }
 
 export const STRUCTURE_IMPORT_RULES_CHECKS: Readonly<Record<string, CheckCode>> = {

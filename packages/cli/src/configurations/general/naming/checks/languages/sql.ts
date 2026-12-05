@@ -178,7 +178,7 @@ function buildSqlIdentifier(sqlName: SqlName, location: { file: string; source: 
     };
 }
 
-function extractStatementIdentifiers({
+function listStatementIdentifiers({
     file,
     source,
     statement,
@@ -208,7 +208,7 @@ function extractStatementIdentifiers({
         });
 }
 
-export async function extractSqlIdentifiers(file: string, source: string, cache: RunCache): Promise<IdentifierRead> {
+export async function listSqlIdentifiers(file: string, source: string, cache: RunCache): Promise<IdentifierRead> {
     const parsed = await parseSqlFile(source, cache);
     if (parsed.error !== undefined) return { identifiers: [], error: parsed.error };
     let lexicalSource = parsed.source;
@@ -217,7 +217,7 @@ export async function extractSqlIdentifiers(file: string, source: string, cache:
             lexicalSource = `${lexicalSource.slice(0, token.start)}${' '.repeat(token.end - token.start)}${lexicalSource.slice(token.end)}`;
     return {
         identifiers: parsed.statements.flatMap((statement) =>
-            extractStatementIdentifiers({
+            listStatementIdentifiers({
                 file,
                 source,
                 statement,

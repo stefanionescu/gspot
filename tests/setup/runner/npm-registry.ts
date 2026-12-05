@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
-import { runCommand } from '#tests/setup/system/processes.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { TEST_RUN_FOLDER } from '#tests/setup/runner/run-folder.ts';
 import { NPM_DEFAULT_REGISTRY } from '#cli/config/tools/installers.ts';
 import type { NpmRegistry, PackedPackage, RegistryPackage } from '#tests/types/setup.ts';
@@ -51,9 +51,12 @@ function buildPackageDocument(packed: PackedPackage, tarball: string): Record<st
 export async function runNpmPack(workFolder: string, declarations: readonly RegistryPackage[]): Promise<string> {
     const packages: PackedPackage[] = [];
     for (const { source, ...declaration } of declarations) {
-        const result = await runCommand(['npm', 'pack', source, ...NPM_PACK_FLAGS, '--pack-destination', workFolder], {
-            cwd: workFolder,
-        });
+        const result = await spawnCommand(
+            ['npm', 'pack', source, ...NPM_PACK_FLAGS, '--pack-destination', workFolder],
+            {
+                cwd: workFolder,
+            },
+        );
         if (result.code !== 0) throw new Error(`Package packing failed: ${result.stdout}${result.stderr}`);
         const { filename } = (JSON.parse(result.stdout) as [{ filename: string }])[0];
         const archive = await readFile(join(workFolder, filename));

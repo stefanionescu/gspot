@@ -21,7 +21,7 @@ import type {
     PostgresLayoutFinding,
 } from '#cli/types/configurations/postgres.ts';
 import {
-    extractForwardText,
+    getForwardText,
     readParsedMigrations,
     listUnfrozenMigrations,
 } from '#cli/configurations/database/postgres/checks/migrations.ts';
@@ -54,11 +54,11 @@ function listBodyTexts(statements: readonly SqlStatement[]): Map<unknown, string
 }
 
 /**
-Write the statements without their positions. A grant on several objects reads as one grant for each object, so that a
-fix may split it. For `comments`, the body of each function and DO block reads without its line comments and with each
-run of white space as one space, so that a fix may refill its comments, and every other string reads as it is.
+Serialize the statements without their positions. A grant on several objects reads as one grant for each object, so
+that a fix may split it. For `comments`, the body of each function and DO block reads without its line comments and with
+each run of white space as one space, so that a fix may refill its comments, and every other string reads as it is.
 */
-function writeStatements(statements: readonly SqlStatement[], compare: RewriteCompare): string[] {
+function serializeStatements(statements: readonly SqlStatement[], compare: RewriteCompare): string[] {
     const bodies = compare === 'comments' ? listBodyTexts(statements) : new Map<unknown, string>();
     const replaceValue = (key: string, value: unknown): unknown => {
         if (POSITION_KEYS.has(key)) return undefined;
@@ -72,9 +72,12 @@ function writeStatements(statements: readonly SqlStatement[], compare: RewriteCo
     });
 }
 
-function keepsStatements(before: SqlFile, after: SqlFile, compare: RewriteCompare): boolean {
+function hasSameStatements(before: SqlFile, after: SqlFile, compare: RewriteCompare): boolean {
     if (after.error !== undefined) return false;
-    const [previous, next] = [writeStatements(before.statements, compare), writeStatements(after.statements, compare)];
+    const [previous, next] = [
+        serializeStatements(before.statements, compare),
+        serializeStatements(after.statements, compare),
+    ];
     if (compare !== 'reordered') return previous.join('\n') === next.join('\n');
     return previous.toSorted().join('\n') === next.toSorted().join('\n');
 }
@@ -103,12 +106,12 @@ async function rewriteMigration(
     const contents = files.read(migration.path);
     const source = contents === undefined ? undefined : decodeUtf8(contents.bytes);
     if (contents === undefined || source === undefined) return false;
-    const forward = extractForwardText(source);
+    const forward = getForwardText(source);
     const { text, lineEnd } = convertLineEnds(forward);
     const before = await parseSqlFile(text, session.cache);
     if (before.error !== undefined) return false;
     const rewritten = edit({ ...migration, text, statements: before.statements });
-    if (rewritten === text || !keepsStatements(before, await parseSqlFile(rewritten, session.cache), compare))
+    if (rewritten === text || !hasSameStatements(before, await parseSqlFile(rewritten, session.cache), compare))
         return false;
     const written = rewritten.split('\n').join(lineEnd);
     files.write(migration.path, { bytes: Buffer.from(written + source.slice(forward.length)), mode: contents.mode });

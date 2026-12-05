@@ -1,5 +1,5 @@
 import { posix } from 'node:path';
-import { extractExtension } from '#cli/system/paths.ts';
+import { getExtension } from '#cli/system/paths.ts';
 import { JSON_EXTENSION } from '#cli/config/parsers/formats.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 
@@ -11,7 +11,7 @@ import {
 
 export function formatHeader(path: string, notes: string[] = []): string {
     if (isGspotPath(path)) return '';
-    const extension = extractExtension(path);
+    const extension = getExtension(path);
     const isSlashComment = SLASH_COMMENT_EXTENSIONS.has(extension) || SLASH_COMMENT_FILES.has(posix.basename(path));
     if (!isSlashComment && extension === JSON_EXTENSION) return '';
     const lines = [GENERATED_HEADER_TEXT, ...notes];

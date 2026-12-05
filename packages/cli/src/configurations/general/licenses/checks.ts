@@ -57,7 +57,11 @@ async function readLockedPackages(session: CheckSession, planned: PlannedCheck):
 Report each ignore that names this check and whose paths cover neither a lockfile nor gspot.toml. The check reports
 at no other file, so such an ignore hides nothing.
 */
-function listUnmatchedIgnores(session: CheckSession, planned: ShippedPlannedCheck, text: string): CheckFinding[] {
+function listUnmatchedIgnoreFindings(
+    session: CheckSession,
+    planned: ShippedPlannedCheck,
+    text: string,
+): CheckFinding[] {
     const isLockfile = buildFilenameMatcher(planned.configuration.files.filenames);
     const reported = [
         SETTINGS_FILE,
@@ -116,7 +120,7 @@ async function checkAllowed(session: CheckSession, planned: PlannedCheck): Promi
                   },
               ],
     );
-    return [...disallowed, ...unused, ...listUnmatchedIgnores(session, planned, text)];
+    return [...disallowed, ...unused, ...listUnmatchedIgnoreFindings(session, planned, text)];
 }
 
 export const LICENSES_CHECKS: Readonly<Record<string, CheckCode>> = {

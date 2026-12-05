@@ -14,7 +14,7 @@ flag of that name replaces. Jest 30 matches it against the path from `rootDir`, 
 path. With the nested tests gone, the scope may hold none. A push check runs inside a copy, where every absolute path
 holds the copies folder, so the copies pattern starts at the root.
 */
-async function runJest(
+async function checkJest(
     session: CheckSession,
     planned: ShippedPlannedCheck,
     options: CheckRunOptions,
@@ -37,5 +37,5 @@ async function runJest(
 }
 
 export const JEST_CHECKS: Readonly<Record<string, CheckCode>> = {
-    'jest/tests': { run: runJest },
+    'jest/tests': { run: checkJest },
 };

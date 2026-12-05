@@ -39,7 +39,7 @@ import {
     GIT_CHANGED_COMMITS_ARGUMENTS,
 } from '#cli/config/repository/revisions.ts';
 
-async function explainInvalidBase(root: string, compared: string, cancelSignal?: AbortSignal): Promise<MergeBase> {
+async function readInvalidBase(root: string, compared: string, cancelSignal?: AbortSignal): Promise<MergeBase> {
     const help = (await isShallowClone(root, cancelSignal)) ? SHALLOW_CLONE_HELP : '';
     if (HASH_PATTERN.test(compared)) {
         const presence = await runGit(root, [...GIT_HASH_EXISTS_ARGUMENTS, compared], { cancelSignal });
@@ -108,7 +108,7 @@ export async function readMergeBase(
     const commit = await runGit(root, [...GIT_VERIFY_COMMIT_ARGUMENTS, `${compared}${COMMIT_SUFFIX}`], {
         cancelSignal,
     });
-    if (commit.code !== 0) return explainInvalidBase(root, compared, cancelSignal);
+    if (commit.code !== 0) return readInvalidBase(root, compared, cancelSignal);
     const base = await runGit(root, [...GIT_MERGE_BASE_ARGUMENTS, commit.stdout.trim(), head], {
         cancelSignal,
     });

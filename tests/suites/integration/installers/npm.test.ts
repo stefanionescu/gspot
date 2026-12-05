@@ -22,7 +22,7 @@ import type { NpmRegistry, ToolProjectFiles } from '#tests/types/setup.ts';
 import { readRegistryEnvironment } from '#cli/tools/installers/npm/registry.ts';
 import { chmod, mkdir, readFile, writeFile, appendFile } from 'node:fs/promises';
 import { doctorOutputSchema, installOutputSchema } from '#tests/schemas/setup.ts';
-import { runCommand, runBlockingCommand } from '#tests/setup/system/processes.ts';
+import { spawnCommand, spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { spawnGspot, runGspotStep, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { REGISTRY_HOST, AUTHENTICATION_REQUIRED_MESSAGE } from '#tests/config/setup/runner.ts';
 
@@ -41,7 +41,7 @@ async function writeNpmProject(options: {
     packageManager: ToolPackageManager['name'];
 }): Promise<string> {
     const { root, artifacts, registry, packageManager } = options;
-    const version = await runCommand([packageManager, '--version'], { cwd: artifacts });
+    const version = await spawnCommand([packageManager, '--version'], { cwd: artifacts });
     if (version.code !== 0) throw new Error(`Package manager version failed: ${version.stdout}${version.stderr}`);
     const rootPackage = JSON.stringify({
         ...NPM_PROJECT_ROOT_PACKAGE,
@@ -107,7 +107,7 @@ async function assertFreshClone(
     for (let round = 0; round < 2; round++) {
         const cloneInstall = await spawnGspot(clone, ['install']);
         expect(cloneInstall.code, cloneInstall.stdout + cloneInstall.stderr).toBe(0);
-        const status = runBlockingCommand(['git', 'status', '--porcelain'], { cwd: clone, env: {} });
+        const status = spawnBlockingCommand(['git', 'status', '--porcelain'], { cwd: clone, env: {} });
         expect(status, status.stderr).toMatchObject({ code: 0, stdout: '' });
         const contents = await readFile(join(clone, GSPOT_FOLDER, basename(lockfilePath)));
         expect(contents).toStrictEqual(Buffer.from(lockfile));
@@ -156,7 +156,7 @@ test.concurrent.each([...PACKAGE_MANAGERS])(
         const { root, rootPackage, registry } = sandbox;
         const installed = await spawnGspot(root, ['install', '--json']);
         expect(installed.code, installed.stdout + installed.stderr).toBe(0);
-        const version = await runCommand([packageManager, '--version'], { cwd: root });
+        const version = await spawnCommand([packageManager, '--version'], { cwd: root });
         expect(installOutputSchema.parse(JSON.parse(installed.stdout)).installed).toContain(
             `installed 1 npm tool in ${GSPOT_PATHS.nodeModules} (${packageManager} ${version.stdout.trim()})`,
         );

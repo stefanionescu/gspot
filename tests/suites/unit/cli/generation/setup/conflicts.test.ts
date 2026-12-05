@@ -4,8 +4,8 @@ import { join, posix } from 'node:path';
 import { createFileTree } from 'testdirs';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { runCommand } from '#tests/setup/system/processes.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { assertFilesCommitted } from '#cli/generation/setup/conflicts.ts';
@@ -128,7 +128,7 @@ test.each([...STYLELINT_REPLACEMENT_CASES])(
         });
         await linkInstalledModules(join(sandbox.path, GSPOT_PATHS.nodeModules));
         const command = buildProgramCommand('checks/stylelint', stylesheet);
-        const before = await runCommand(command, { cwd: sandbox.path });
+        const before = await spawnCommand(command, { cwd: sandbox.path });
         expect(before, before.stderr).toMatchObject({ code: 0, stdout: '[]' });
         const { plan } = await applySandboxInit(sandbox.path, { configurations: [...configurations] });
         expect(plan.deleted).toContainEqual({
@@ -146,11 +146,11 @@ test.each([...STYLELINT_REPLACEMENT_CASES])(
             const saved = await readFile(join(sandbox.path, path), 'utf8');
             expect(JSON.parse(saved)).toMatchObject(JSON.parse(text) as object);
         }
-        const invalid = await runCommand(command, { cwd: sandbox.path });
+        const invalid = await spawnCommand(command, { cwd: sandbox.path });
         expect(invalid.code, invalid.stdout + invalid.stderr).toBe(0);
         expect(invalid.stdout).toBe('[{"rule":"property-no-unknown","line":2,"column":5,"severity":"error"}]');
         await writeFile(join(sandbox.path, stylesheet), 'a {\n    opacity: 1;\n}\n');
-        const corrected = await runCommand(command, { cwd: sandbox.path });
+        const corrected = await spawnCommand(command, { cwd: sandbox.path });
         expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
         expect(corrected.stdout).toBe('[]');
     },

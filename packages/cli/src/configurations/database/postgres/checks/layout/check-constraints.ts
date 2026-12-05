@@ -39,11 +39,12 @@ function splitConditions(condition: string): number[] {
 }
 
 /**
-Write a CHECK on one line when that line fits the print width. Otherwise its bracket ends the line, each condition starts
-a line one step deeper, and the closing bracket returns to the indent of the line where the CHECK opens. A condition
-stands on one line when that line fits, and keeps its own lines otherwise, as SQLFluff breaks a line past the width.
+List the edits that put a CHECK on one line when that line fits the print width. Otherwise its bracket ends the line,
+each condition starts a line one step deeper, and the closing bracket returns to the indent of the line where the CHECK
+opens. A condition stands on one line when that line fits, and keeps its own lines otherwise, as SQLFluff breaks a line
+past the width.
 */
-function layOutCheck(text: string, constraint: CheckConstraint, format: LayoutFormat): LayoutEdit[] {
+function listConstraintEdits(text: string, constraint: CheckConstraint, format: LayoutFormat): LayoutEdit[] {
     const { start, open, close } = constraint;
     const lineStart = text.lastIndexOf('\n', start - 1) + 1;
     const lineEnd = text.indexOf('\n', close);
@@ -97,5 +98,5 @@ lines, keeps its layout.
 */
 export function listCheckEdits(text: string, statement: SqlStatement, format: LayoutFormat): LayoutEdit[] {
     if (!CHECK_STATEMENTS.has(statement.kind)) return [];
-    return listCheckConstraints(text, statement).flatMap((constraint) => layOutCheck(text, constraint, format));
+    return listCheckConstraints(text, statement).flatMap((constraint) => listConstraintEdits(text, constraint, format));
 }

@@ -16,7 +16,7 @@ export type SuppressionSyntax = {
     tool: string;
     marker: RegExp;
     inlineMarker: RegExp;
-    extractReason: (text: string) => string | undefined;
+    parseReason: (text: string) => string | undefined;
     forbidden: boolean;
     separator: RegExp | undefined;
     allRules: RegExp | undefined;

@@ -7,9 +7,9 @@ import { compareText } from '#cli/system/text/order.ts';
 import { detectSwiftTags } from '#cli/parsers/code/swift.ts';
 import { detectGrammar } from '#cli/parsers/code/grammars.ts';
 import { gitIndexFileSchema } from '#cli/schemas/repository.ts';
-import { classifyFile } from '#cli/repository/files/classify.ts';
 import { parseListingLine } from '#cli/repository/git/output.ts';
 import { listTrackedFiles } from '#cli/repository/files/tracked.ts';
+import { buildTrackedFile } from '#cli/repository/files/classify.ts';
 import { parsePathAttributes } from '#cli/repository/git/attributes.ts';
 import { detectScopeFolders } from '#cli/repository/detection/scopes.ts';
 import { readBytes, findReadableText } from '#cli/system/files/reads.ts';
@@ -83,7 +83,7 @@ export async function readRepository(
     const files = openFiles(root);
     const tracked: TrackedFile[] = [];
     for (const listedFile of listing.files) {
-        const file = classifyFile(root, listedFile, { generatedPaths, attributes });
+        const file = buildTrackedFile(root, listedFile, { generatedPaths, attributes });
         if (!listedFile.isSymlink && file.kind === 'source' && detectGrammar(file) === 'swift') {
             const text = findReadableText(cache, file.path);
             if (text !== undefined) file.tags.push(...(await detectSwiftTags(file.path, text)));

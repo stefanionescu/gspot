@@ -4,10 +4,10 @@ import { RAN_STATUSES } from '#cli/config/engine.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { readBytes } from '#cli/system/files/reads.ts';
 import { listOwnFiles } from '#cli/repository/scopes.ts';
+import { getConfigName } from '#cli/manifests/configs.ts';
 import type { ParsedTsconfig } from '#cli/types/parsers.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { join, dirname, extname, relative } from 'node:path';
-import { extractConfigName } from '#cli/manifests/configs.ts';
 import { JSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { readTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
@@ -22,7 +22,7 @@ import { listTypeRoots, readAuthoredTypes } from '#cli/configurations/tsc/scope-
 import type { CheckCode, CheckResult, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 import { buildBaseResult, mergeCheckResults, keepListedFindings } from '#cli/engine/results.ts';
 import { TSC_PROJECT_COMMAND, TSC_UNFORMATTED_OUTPUT } from '#cli/config/configurations/shared.ts';
-import { isInside, extractExtension, buildRelativePath, convertToPosixPath } from '#cli/system/paths.ts';
+import { isInside, getExtension, buildRelativePath, convertToPosixPath } from '#cli/system/paths.ts';
 
 function buildScopeCompilerProject(
     session: Session,
@@ -36,7 +36,7 @@ function buildScopeCompilerProject(
     );
     return {
         fileNames: config.fileNames.filter(
-            (path) => DECLARATION_EXTENSIONS.includes(extractExtension(path)) || files.has(path),
+            (path) => DECLARATION_EXTENSIONS.includes(getExtension(path)) || files.has(path),
         ),
         options: {
             ...config.options,
@@ -50,7 +50,7 @@ function buildScopeCompilerProject(
 async function checkJavascriptTsc(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
     const scopePath = planned.scope.path;
     if (listCheckedFiles(planned).length === 0) return { ...buildBaseResult(planned), fileCount: 0 };
-    const target = getConfigPath(session, planned, extractConfigName(JSCONFIG_FILE));
+    const target = getConfigPath(session, planned, getConfigName(JSCONFIG_FILE));
     const generated = readTsconfig(session.root, join(session.root, target), session.cache);
     if (generated === undefined) throw buildMissingFileStop(target);
     const project = {

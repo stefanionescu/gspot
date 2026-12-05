@@ -5,8 +5,8 @@ import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { getMaxFileBytes } from '#cli/engine/plan/files.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import { lstatSync, readlinkSync, realpathSync } from 'node:fs';
+import { isInside, getParentFolder } from '#cli/system/paths.ts';
 import { readBytes, isUtf8File } from '#cli/system/files/reads.ts';
-import { isInside, extractParentFolder } from '#cli/system/paths.ts';
 import { listConflictMarkerLines } from '#cli/repository/files/conflicts.ts';
 import { join, posix, dirname, resolve, relative, isAbsolute } from 'node:path';
 import { BYTES_PER_KILOBYTE, FILE_ENCODING_MESSAGE } from '#cli/config/system.ts';
@@ -54,7 +54,7 @@ function listLinkFindings(root: string, path: string): CheckFinding[] {
           ];
 }
 
-function listInvalidLinks(session: Session, narrowedLinks: string[] | undefined): CheckFinding[] {
+function listInvalidLinkFindings(session: Session, narrowedLinks: string[] | undefined): CheckFinding[] {
     return session.repository.index
         .filter((file) => file.mode === SYMLINK_MODE && (narrowedLinks?.includes(file.path) ?? true))
         .flatMap(({ path }) => listLinkFindings(session.root, path));
@@ -88,7 +88,7 @@ function checkLocalFiles(session: CheckSession, planned: PlannedCheck): CheckFin
             return [
                 scopePath,
                 (path) => {
-                    const parent = extractParentFolder(path);
+                    const parent = getParentFolder(path);
                     return (
                         isIgnored(path) &&
                         (!examples.has(posix.basename(path)) || isIgnored(parent === '' ? parent : `${parent}/`))
@@ -110,7 +110,7 @@ function checkLocalFiles(session: CheckSession, planned: PlannedCheck): CheckFin
             rule: REPOSITORY_RULES.trackedFile,
             message: `${path} is tracked; its selected configuration declares it untracked. Remove it from the Git index and add it to .gitignore.`,
         }));
-    const links = listInvalidLinks(session, planned.narrowedLinks);
+    const links = listInvalidLinkFindings(session, planned.narrowedLinks);
     return [...tracked, ...links];
 }
 

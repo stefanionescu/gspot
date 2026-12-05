@@ -78,7 +78,7 @@ function validateLockfileHosts(session: Session, path: string, hosts: Set<string
     });
 }
 
-function listForeignLockfiles(files: PlannedCheck['files']): CheckFinding[] {
+function listForeignLockfileFindings(files: PlannedCheck['files']): CheckFinding[] {
     const pathsByPackageManager = new Map<string, string>();
     for (const file of files) {
         const lockfile = LOCKFILES.find((each) => each.file === posix.basename(file.path));
@@ -153,7 +153,7 @@ function compareSpecifiers(
     return [...changed, ...removed];
 }
 
-function listMissingPins(session: Session, planned: PlannedCheck): CheckFinding[] {
+function listMissingPinFindings(session: Session, planned: PlannedCheck): CheckFinding[] {
     const folder = planned.scope.path;
     const packageJsonPath = posix.join(folder, PACKAGE_JSON);
     return LOCKFILES.filter(
@@ -177,7 +177,7 @@ function checkLockfiles(session: Session, planned: PlannedCheck): CheckFinding[]
     const hosts = new Set(getTable(planned.scope.settings, 'dependencies').allowed_registries);
     const files = planned.files.filter(({ path }) => !isGspotPath(path));
     return [
-        ...listForeignLockfiles(files),
+        ...listForeignLockfileFindings(files),
         ...files.flatMap(({ path }) => {
             return (JAVASCRIPT_LOCKFILES as readonly string[]).includes(posix.basename(path))
                 ? validateLockfileHosts(session, path, hosts)
@@ -202,7 +202,7 @@ function readComparedPin(session: Session, packageJsonPath: string): { name: str
 function checkPackageManagerPin(session: Session, planned: PlannedCheck): CheckFinding[] {
     const packageJsonPath = posix.join(planned.scope.path, PACKAGE_JSON);
     const writtenPin = readComparedPin(session, packageJsonPath);
-    if (writtenPin === undefined) return listMissingPins(session, planned);
+    if (writtenPin === undefined) return listMissingPinFindings(session, planned);
     const { name, version } = writtenPin;
     const { pin, findings } = readScopeMisePin(session, planned, name);
     if (pin?.version === undefined || pin.version === version) return findings;

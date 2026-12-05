@@ -6,7 +6,7 @@ import { createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
-import { runCommand } from '#tests/setup/system/processes.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { XCTEST_SOURCE } from '#tests/config/setup/languages.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -78,7 +78,7 @@ test('JavaScript pointer files import modules from folders with URI characters a
         });
         paths.push(pathToFileURL(join(sandbox.path, output!.path)).href);
     }
-    const toolResult = await runCommand(['node', ...buildProgramCommand('processes/modules', ...paths).slice(1)], {
+    const toolResult = await spawnCommand(['node', ...buildProgramCommand('processes/modules', ...paths).slice(1)], {
         cwd: sandbox.path,
     });
     expect(toolResult.code, toolResult.stderr).toBe(0);

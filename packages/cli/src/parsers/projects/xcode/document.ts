@@ -30,7 +30,7 @@ function parseProjectString(token: string | undefined): string {
     });
 }
 
-function expectProjectToken(tokens: ProjectTokens, expected: string): void {
+function assertProjectToken(tokens: ProjectTokens, expected: string): void {
     if (tokens.tokens[tokens.index] !== expected) throw new Error(`The Xcode project requires ${expected}.`);
     tokens.index += 1;
 }
@@ -42,7 +42,7 @@ function parseProjectArray(tokens: ProjectTokens): unknown[] {
         if (tokens.tokens[tokens.index] !== ',') break;
         tokens.index += 1;
     }
-    expectProjectToken(tokens, ')');
+    assertProjectToken(tokens, ')');
     return values;
 }
 
@@ -50,11 +50,11 @@ function parseProjectDictionary(tokens: ProjectTokens): Record<string, unknown> 
     const pairs: Array<[string, unknown]> = [];
     while (tokens.tokens[tokens.index] !== '}') {
         const key = parseProjectString(tokens.tokens[tokens.index++]);
-        expectProjectToken(tokens, '=');
+        assertProjectToken(tokens, '=');
         pairs.push([key, parseProjectValue(tokens)]);
-        expectProjectToken(tokens, ';');
+        assertProjectToken(tokens, ';');
     }
-    expectProjectToken(tokens, '}');
+    assertProjectToken(tokens, '}');
     return Object.fromEntries(pairs);
 }
 

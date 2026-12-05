@@ -55,7 +55,7 @@ function buildFinding(context: ShapeContext, line: number, rule: string, message
     return { file: context.entry.migration.path, line: context.entry.firstLine + line - 1, rule, message };
 }
 
-function findImmediateReturn(
+function listAssignmentFindings(
     context: ShapeContext,
     statement: PlpgsqlStatement,
     next: PlpgsqlStatement | undefined,
@@ -69,15 +69,15 @@ function findImmediateReturn(
     return [buildFinding(context, statement.line, FUNCTION_SHAPE_RULES.immediateReturn, message)];
 }
 
-function listImmediateReturns(context: ShapeContext): CheckFinding[] {
+function listImmediateReturnFindings(context: ShapeContext): CheckFinding[] {
     return walkBlocks(context.parsed.body)
         .flatMap((block) =>
-            block.flatMap((statement, index) => findImmediateReturn(context, statement, block[index + 1])),
+            block.flatMap((statement, index) => listAssignmentFindings(context, statement, block[index + 1])),
         )
         .toArray();
 }
 
-function findCopiedParameter(
+function listCopiedParameterFindings(
     context: ShapeContext,
     variable: PlpgsqlVariable,
     writes: readonly PlpgsqlStatement[],
@@ -89,7 +89,7 @@ function findCopiedParameter(
     return [buildFinding(context, variable.line, FUNCTION_SHAPE_RULES.copiedParameter, message)];
 }
 
-function findLiteralVariable(
+function listLiteralVariableFindings(
     context: ShapeContext,
     variable: PlpgsqlVariable,
     writes: readonly PlpgsqlStatement[],
@@ -107,7 +107,7 @@ function findLiteralVariable(
     return [buildFinding(context, line, FUNCTION_SHAPE_RULES.literalVariable, message)];
 }
 
-function findVariableIssue(
+function listVariableUseFindings(
     context: ShapeContext,
     variable: PlpgsqlVariable,
     writes: readonly PlpgsqlStatement[],
@@ -117,20 +117,20 @@ function findVariableIssue(
         const message = `${variable.name} is never read. Use it or delete it.`;
         return [buildFinding(context, variable.line, FUNCTION_SHAPE_RULES.unusedVariable, message)];
     }
-    const copied = findCopiedParameter(context, variable, writes);
-    return copied.length > 0 ? copied : findLiteralVariable(context, variable, writes, reads);
+    const copied = listCopiedParameterFindings(context, variable, writes);
+    return copied.length > 0 ? copied : listLiteralVariableFindings(context, variable, writes, reads);
 }
 
-function listVariableIssues(context: ShapeContext): CheckFinding[] {
+function listVariableFindings(context: ShapeContext): CheckFinding[] {
     const statements = walkStatements(context.parsed.body).toArray();
     return context.parsed.variables.flatMap((variable) => {
         const target = variable.name.toLowerCase();
         const writes = statements.filter(({ targets }) => targets.some((written) => written.toLowerCase() === target));
-        return findVariableIssue(context, variable, writes);
+        return listVariableUseFindings(context, variable, writes);
     });
 }
 
-function listUnusedParameters(context: ShapeContext): CheckFinding[] {
+function listUnusedParameterFindings(context: ShapeContext): CheckFinding[] {
     const { entry } = context;
     return entry.inputs.flatMap((input, index) => {
         if (input === '' || input.startsWith(UNUSED_PARAMETER_PREFIX)) return [];
@@ -142,7 +142,7 @@ function listUnusedParameters(context: ShapeContext): CheckFinding[] {
     });
 }
 
-function keepsError(caught: PlpgsqlCatch): boolean {
+function isErrorKept(caught: PlpgsqlCatch): boolean {
     return walkStatements(caught.statements).some(
         ({ raiseLevel, stacked, expressions }) =>
             raiseLevel === RAISE_EXCEPTION_LEVEL ||
@@ -151,14 +151,14 @@ function keepsError(caught: PlpgsqlCatch): boolean {
     );
 }
 
-function listLostErrors(context: ShapeContext): CheckFinding[] {
+function listLostErrorFindings(context: ShapeContext): CheckFinding[] {
     return walkStatements(context.parsed.body)
         .flatMap((statement) =>
             statement.catches
                 .filter(({ conditions }) =>
                     conditions.some((condition) => condition.toLowerCase() === OTHERS_CONDITION),
                 )
-                .filter((caught) => !keepsError(caught))
+                .filter((caught) => !isErrorKept(caught))
                 .map((caught) =>
                     buildFinding(
                         context,
@@ -175,7 +175,7 @@ function listLostErrors(context: ShapeContext): CheckFinding[] {
 Report a function whose AS clause holds its body between single quotes. findFunctionBody finds a body only between
 dollar quotes, so neither the function checks nor SQLFluff read any other.
 */
-function findQuotedBody({ migration, statement, language = '', body }: FunctionBody): CheckFinding[] {
+function listQuotedBodyFindings({ migration, statement, language = '', body }: FunctionBody): CheckFinding[] {
     const hasSource = listNodeFields(statement.fields.options, 'DefElem').some(({ defname }) => defname === 'as');
     if (body !== undefined || !hasSource || COMPILED_LANGUAGES.has(language)) return [];
     return [buildStatementFinding(migration, statement, FUNCTION_SHAPE_RULES.quotedBody, QUOTED_BODY_MESSAGE)];
@@ -186,17 +186,17 @@ async function checkFunctionShape(session: Session, planned: PlannedCheck): Prom
     return functions.flatMap((entry) => {
         const { plpgsql: parsed } = entry;
         // Only a body between dollar quotes is parsed, so a quoted body never reaches the PL/pgSQL rules.
-        if (parsed === undefined) return findQuotedBody(entry);
+        if (parsed === undefined) return listQuotedBodyFindings(entry);
         const texts = [
             ...walkStatements(parsed.body).flatMap(({ expressions }) => expressions),
             ...parsed.variables.flatMap(({ initial }) => (initial === undefined ? [] : [initial])),
         ].map((text) => blankLiterals(text));
         const context = { entry, parsed, texts };
         return [
-            ...listImmediateReturns(context),
-            ...listVariableIssues(context),
-            ...listUnusedParameters(context),
-            ...listLostErrors(context),
+            ...listImmediateReturnFindings(context),
+            ...listVariableFindings(context),
+            ...listUnusedParameterFindings(context),
+            ...listLostErrorFindings(context),
         ];
     });
 }

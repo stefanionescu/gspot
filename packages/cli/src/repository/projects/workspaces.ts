@@ -19,7 +19,7 @@ import { PnpmTool, RushTool, LernaTool, InvalidMonorepoError } from '@manypkg/to
 import { listMatchingPaths, assertInsideFolder } from '#cli/system/files/folders.ts';
 import { listSourceFiles, readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
 import { readPackageJson, listAllDependencies } from '#cli/parsers/projects/dependencies.ts';
-import { isInFolder, convertToPosixPath, extractParentFolder, listEnclosingFolders } from '#cli/system/paths.ts';
+import { isInFolder, getParentFolder, convertToPosixPath, listEnclosingFolders } from '#cli/system/paths.ts';
 
 import {
     RUSH_FILE,
@@ -155,7 +155,7 @@ export function listWorkspaceSources(cache: RunCache, scopePath: string, files: 
         .find((path) => tracked.has(path));
     if (packageJsonPath === undefined) return [];
     return remember(cache, WORKSPACE_SOURCES, JSON.stringify([root, packageJsonPath]), () => {
-        const projectRoot = extractParentFolder(packageJsonPath);
+        const projectRoot = getParentFolder(packageJsonPath);
         const ordered = [...new Set([projectRoot, ...listWorkspaceMembers(cache)])].toSorted(
             (left, right) => right.length - left.length,
         );

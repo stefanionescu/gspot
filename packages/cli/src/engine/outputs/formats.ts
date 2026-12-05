@@ -15,31 +15,31 @@ import { listRootPrefixes, stripRootPrefixes, buildRootRelativePath } from '#cli
 import { FILE_GROUP, RULE_GROUP, TAPLO_OUTPUTS, MISSING_RULE_HELP, MISSING_RULE_MESSAGE } from '#cli/config/engine.ts';
 
 export const OUTPUT_FORMATS = {
-    none: { parse: () => [], namesFiles: () => false, namesRules: () => false },
+    none: { parse: () => [], canNameFiles: () => false, canNameRules: () => false },
     json: {
         parse: parseJsonFindings,
-        namesFiles: (output) => output.fields?.file !== undefined,
-        namesRules: (output) => output.fields?.rule !== undefined,
+        canNameFiles: (output) => output.fields?.file !== undefined,
+        canNameRules: (output) => output.fields?.rule !== undefined,
     },
-    typos: { parse: parseTyposFindings, namesFiles: () => true, namesRules: () => false },
+    typos: { parse: parseTyposFindings, canNameFiles: () => true, canNameRules: () => false },
     taplo: {
         parse: (output) => TAPLO_OUTPUTS.flatMap((format) => parseRegexFindings({ ...output, output: format })),
-        namesFiles: () => true,
-        namesRules: () => false,
+        canNameFiles: () => true,
+        canNameRules: () => false,
     },
-    knip: { parse: parseKnipFindings, namesFiles: () => true, namesRules: () => true },
-    'osv-scanner': { parse: parseOsvScannerFindings, namesFiles: () => true, namesRules: () => true },
-    semgrep: { parse: parseSemgrepFindings, namesFiles: () => true, namesRules: () => true },
-    vale: { parse: parseValeFindings, namesFiles: () => true, namesRules: () => true },
+    knip: { parse: parseKnipFindings, canNameFiles: () => true, canNameRules: () => true },
+    'osv-scanner': { parse: parseOsvScannerFindings, canNameFiles: () => true, canNameRules: () => true },
+    semgrep: { parse: parseSemgrepFindings, canNameFiles: () => true, canNameRules: () => true },
+    vale: { parse: parseValeFindings, canNameFiles: () => true, canNameRules: () => true },
     regex: {
         parse: parseRegexFindings,
-        namesFiles: (output) => (output.pattern ?? '').includes(FILE_GROUP),
-        namesRules: (output) => (output.pattern ?? '').includes(RULE_GROUP),
+        canNameFiles: (output) => (output.pattern ?? '').includes(FILE_GROUP),
+        canNameRules: (output) => (output.pattern ?? '').includes(RULE_GROUP),
     },
     grouped: {
         parse: (output) => parseGroupedFindings(output).kept,
-        namesFiles: (output) => (output.file_pattern ?? '').includes(FILE_GROUP),
-        namesRules: (output) => (output.pattern ?? '').includes(RULE_GROUP),
+        canNameFiles: (output) => (output.file_pattern ?? '').includes(FILE_GROUP),
+        canNameRules: (output) => (output.pattern ?? '').includes(RULE_GROUP),
     },
 } satisfies Record<CheckOutput['format'], OutputParser>;
 

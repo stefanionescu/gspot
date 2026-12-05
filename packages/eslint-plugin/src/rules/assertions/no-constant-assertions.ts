@@ -39,7 +39,7 @@ function getPredicateFinding(
         : undefined;
 }
 
-function areEqual(left: unknown, right: unknown, assertion: Assertion & { kind: 'comparison' }): boolean {
+function isEqualValue(left: unknown, right: unknown, assertion: Assertion & { kind: 'comparison' }): boolean {
     const isIdentityComparison = assertion.comparison === 'strict' && IDENTITY_STYLES.has(assertion.style);
     const isBothNullish = assertion.comparison === 'loose' && (left ?? null) === null && (right ?? null) === null;
     return isIdentityComparison ? Object.is(left, right) : left === right || isBothNullish;
@@ -64,7 +64,7 @@ function getComparisonFinding(
     const left = getValue(assertion.received, source);
     const right = getValue(assertion.expected, source);
     const isAlways =
-        left.isConstant && right.isConstant && areEqual(left.value, right.value, assertion) !== assertion.negated;
+        left.isConstant && right.isConstant && isEqualValue(left.value, right.value, assertion) !== assertion.negated;
     return isAlways ? { node: assertion.received, messageId: 'constant' } : undefined;
 }
 

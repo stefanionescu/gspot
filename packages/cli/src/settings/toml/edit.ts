@@ -1,5 +1,5 @@
 import { GspotError } from '#cli/system/errors.ts';
-import { extractKeyName } from '#cli/settings/lookup.ts';
+import { getKeyName } from '#cli/settings/lookup.ts';
 import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { findSetting } from '#cli/settings/values/inherit.ts';
 import { buildSettingsText } from '#cli/settings/toml/text.ts';
@@ -28,7 +28,7 @@ import type {
 
 function splitKey(key: string): SettingKey {
     const boundary = key.lastIndexOf('.');
-    return { path: boundary === -1 ? [] : key.slice(0, boundary).split('.'), name: extractKeyName(key) };
+    return { path: boundary === -1 ? [] : key.slice(0, boundary).split('.'), name: getKeyName(key) };
 }
 
 function setSettingValue(scopeTable: TomlTable, change: ParsedSettingValue, setting: Setting, key: string): void {

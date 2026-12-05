@@ -1,6 +1,6 @@
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { REACT_FILES } from '#cli/config/configurations/shared.ts';
-import { extractParentFolder, findEnclosingFolder } from '#cli/system/paths.ts';
+import { getParentFolder, findEnclosingFolder } from '#cli/system/paths.ts';
 import type { EslintScope, EslintBlockBuilder, ConfigurationBlocks } from '#cli/types/configurations/javascript.ts';
 
 import {
@@ -17,7 +17,7 @@ function buildNextjsBlocks(
     const { path, eslintFiles, dependencyFiles, sourceFiles } = scope;
     const nextProjects = dependencyFiles
         .filter((file) => file.kind === PACKAGE_JSON && file.dependencies[NEXT_PACKAGE] !== undefined)
-        .map((file) => extractParentFolder(file.path));
+        .map((file) => getParentFolder(file.path));
     const scopePath = findEnclosingFolder(path, new Set(nextProjects)) ?? path;
     const prefix = scopePath === '' ? '' : `${scopePath}/`;
     const hasPages = sourceFiles.some((path) => NEXT_PAGES_FOLDERS.some((folder) => path.startsWith(prefix + folder)));

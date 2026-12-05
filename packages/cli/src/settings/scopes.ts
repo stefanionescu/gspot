@@ -1,8 +1,8 @@
 import { GspotError } from '#cli/system/errors.ts';
 import { readShippedChecks } from '#cli/manifests/checks.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
+import { isInFolder, getParentFolder } from '#cli/system/paths.ts';
 import { NO_ROOT_SCOPE_MESSAGE } from '#cli/config/settings/file.ts';
-import { isInFolder, extractParentFolder } from '#cli/system/paths.ts';
 import { selectScopePath, compareScopeDepth } from '#cli/repository/scopes.ts';
 import { listAlwaysSelected, selectConfigurations, formatUnselectedConfiguration } from '#cli/manifests/select.ts';
 
@@ -18,7 +18,7 @@ import type {
 
 export function findParentScope(scopes: Scope[], path: string): Scope | undefined {
     if (path === '') return undefined;
-    const parent = selectScopePath(extractParentFolder(path), scopes);
+    const parent = selectScopePath(getParentFolder(path), scopes);
     return scopes.find((scope) => scope.path === parent);
 }
 

@@ -9,10 +9,10 @@ import { listHookNames } from '#cli/tools/installers/hooks.ts';
 import type { Session, Generation } from '#cli/types/tools.ts';
 import { buildConfigs } from '#cli/generation/configs/build.ts';
 import { buildToolProjects } from '#cli/tools/project-files.ts';
+import { readRuleFiles } from '#cli/generation/builders/rules.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { GSPOT_FOLDER, NODE_PROGRAM } from '#cli/config/system.ts';
 import { buildHookFiles } from '#cli/generation/builders/hooks.ts';
-import { selectRuleFiles } from '#cli/generation/builders/rules.ts';
 import { listWrittenPaths } from '#cli/generation/configs/paths.ts';
 import { stripBlock } from '#cli/parsers/formats/managed-blocks.ts';
 import { SWIFT_CONFIGURATION } from '#cli/config/settings/detected.ts';
@@ -118,7 +118,7 @@ export function buildGeneratedFiles(session: Session): Generation {
         ...buildToolProjects(session),
     );
     addWorkflow(session, generated);
-    const rules = selectRuleFiles(session);
+    const rules = readRuleFiles(session);
     generated.files.push(...rules.map(({ target: path, content }) => ({ path, content })));
     addManagedBlocks(session, rules, generated, configs);
     generated.files = generated.files.toSorted((left, right) => compareText(left.path, right.path));

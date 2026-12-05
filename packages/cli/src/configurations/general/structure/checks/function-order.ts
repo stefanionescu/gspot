@@ -16,7 +16,7 @@ import {
     SCRIPT_FUNCTION_DECLARATIONS,
 } from '#cli/config/configurations/structure.ts';
 
-function describePythonFunction(statement: Node): TopLevelFunction | undefined {
+function getPythonFunction(statement: Node): TopLevelFunction | undefined {
     const declaration =
         statement.type === 'decorated_definition' ? statement.childForFieldName('definition') : statement;
     const name = declaration?.type === 'function_definition' ? declaration.childForFieldName('name')?.text : undefined;
@@ -25,7 +25,7 @@ function describePythonFunction(statement: Node): TopLevelFunction | undefined {
         : { name, isPrivate: name.startsWith('_') && !(name.startsWith('__') && name.endsWith('__')) };
 }
 
-function describeSwiftFunction(statement: Node): TopLevelFunction | undefined {
+function getSwiftFunction(statement: Node): TopLevelFunction | undefined {
     const name = statement.type === 'function_declaration' ? statement.childForFieldName('name')?.text : undefined;
     if (name === undefined) return undefined;
     return { name, isPrivate: isPrivateSwiftDeclaration(statement) };
@@ -41,7 +41,7 @@ function findScriptFunctionName(node: Node): string | undefined {
     return declarator?.childForFieldName('name')?.text;
 }
 
-function describeScriptFunction(statement: Node, listed: ReadonlySet<string>): TopLevelFunction | undefined {
+function getScriptFunction(statement: Node, listed: ReadonlySet<string>): TopLevelFunction | undefined {
     const isExport = statement.type === 'export_statement';
     const declaration = isExport
         ? (statement.childForFieldName('declaration') ?? statement.childForFieldName('value'))
@@ -64,13 +64,13 @@ function listExportedNames(rootNode: Node): Set<string> {
     );
 }
 
-function describeTopLevelFunction(
+function getTopLevelFunction(
     statement: Node,
     grammar: GrammarName,
     listed: ReadonlySet<string>,
 ): TopLevelFunction | undefined {
-    if (grammar === 'python') return describePythonFunction(statement);
-    return grammar === 'swift' ? describeSwiftFunction(statement) : describeScriptFunction(statement, listed);
+    if (grammar === 'python') return getPythonFunction(statement);
+    return grammar === 'swift' ? getSwiftFunction(statement) : getScriptFunction(statement, listed);
 }
 
 function findCallee(call: Node): Node | null {
@@ -93,7 +93,7 @@ function listFunctionOrderFindings(source: SourceTree, { isTest }: { isTest: boo
     const hasTestCalls = isTest && grammar !== 'python' && grammar !== 'swift';
     const statements = rootNode.namedChildren.map((statement) => ({
         statement,
-        described: describeTopLevelFunction(statement, grammar, listed),
+        described: getTopLevelFunction(statement, grammar, listed),
     }));
     const start = statements.findIndex(({ statement, described }) =>
         described === undefined ? hasTestCalls && isTestCall(statement) : !described.isPrivate,

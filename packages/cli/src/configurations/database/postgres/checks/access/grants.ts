@@ -17,7 +17,7 @@ import {
     GRANT_EXPLANATIONS,
 } from '#cli/config/configurations/postgres/access.ts';
 
-function listGrantAll(migrations: Migration[], planned: PlannedCheck): CheckFinding[] {
+function listGrantAllFindings(migrations: Migration[], planned: PlannedCheck): CheckFinding[] {
     return listUnfrozenMigrations(migrations, planned)
         .flatMap((migration) => migration.statements.map((statement) => ({ migration, statement })))
         .filter(({ statement }) => {
@@ -71,7 +71,10 @@ export const POSTGRES_GRANTS_CHECKS: Readonly<Record<string, CheckCode>> = {
     'postgres/grants': {
         check: async (session, planned) => {
             const migrations = await readParsedMigrations(session, planned);
-            return [...listGrantAll(migrations, planned), ...listCallerFindings(migrations, session.settings.level)];
+            return [
+                ...listGrantAllFindings(migrations, planned),
+                ...listCallerFindings(migrations, session.settings.level),
+            ];
         },
         explanations: GRANT_EXPLANATIONS,
     },

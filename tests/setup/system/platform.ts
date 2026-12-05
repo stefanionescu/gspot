@@ -1,4 +1,4 @@
-import { runBlockingCommand } from '#tests/setup/system/processes.ts';
+import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 
 export const isWindows = process.platform === 'win32';
 
@@ -12,7 +12,7 @@ image, fails the probe, and Docker Desktop on macOS passes it.
 */
 export function hasLinuxDocker(): boolean {
     if (Bun.which('docker') === null) return false;
-    const daemon = runBlockingCommand(['docker', 'info', '--format', '{{.OSType}}'], { cwd: process.cwd() });
+    const daemon = spawnBlockingCommand(['docker', 'info', '--format', '{{.OSType}}'], { cwd: process.cwd() });
     return daemon.code === 0 && daemon.stdout.trim() === 'linux';
 }
 

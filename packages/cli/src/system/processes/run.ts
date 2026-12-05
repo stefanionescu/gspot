@@ -190,10 +190,10 @@ async function readOutputFiles(
 }
 
 /**
-Run a command and return its whole output. The command writes to two files, not to pipes, because Node.js and Bun
+Spawn a command and return its whole output. The command writes to two files, not to pipes, because Node.js and Bun
 drop the output that a pipe has not yet taken when a program calls `process.exit`.
 */
-export async function runProcess(command: readonly string[], options: CancelableSpawnOptions): Promise<SpawnResult> {
+export async function spawnProcess(command: readonly string[], options: CancelableSpawnOptions): Promise<SpawnResult> {
     const started = performance.now();
     const program = findProgramCommand(command, options.env);
     const unstarted = findUnstartedProcess(command, program, options, started);

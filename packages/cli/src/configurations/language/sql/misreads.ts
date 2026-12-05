@@ -177,10 +177,10 @@ export function buildSqlfluffSource(text: string): SqlfluffSource {
 }
 
 /**
-Keep a finding of SQLFluff unless it misreads valid Postgres. The source is the text that SQLFluff read: the file, or
-the copy of its function bodies.
+Tell whether a finding of SQLFluff stays: it goes when it misreads valid Postgres. The source is the text that SQLFluff
+read: the file, or the copy of its function bodies.
 */
-export function keepsSqlfluffFinding(finding: Finding, source: SqlfluffSource): boolean {
+export function isSqlfluffFindingKept(finding: Finding, source: SqlfluffSource): boolean {
     const { rule = '', line = 1, column = 1 } = finding;
     const offset = (source.starts[line - 1] ?? 0) + column - 1;
     const place = { rule, line: source.lines[line - 1] ?? '', column, offset, source };
@@ -204,12 +204,12 @@ export function listSelectRanges(query: PlacedQuery): TextRange[] {
 }
 
 /**
-Keep a finding of the copy of function bodies unless the copy causes it:
+Tell whether a finding of the copy of function bodies stays: it goes when the copy causes it:
 - a finding in the text that the copy blanks in front of a body on its line;
 - LT01 on a run of spaces that holds source text that the copy leaves blank, such as an INTO target mid-query;
 - AM04, AL03, or AL08 in the top select list of a query that fills variables or the function result by position.
 */
-export function keepsCopyFinding(finding: Finding, lines: readonly string[], bodies: CopiedBodies): boolean {
+export function isCopyFindingKept(finding: Finding, lines: readonly string[], bodies: CopiedBodies): boolean {
     const { rule = '', line = 1, column = 1 } = finding;
     const text = lines[line - 1] ?? '';
     if (text.slice(0, column).trim() === '') return false;

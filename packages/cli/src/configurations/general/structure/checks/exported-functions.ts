@@ -161,7 +161,7 @@ that place calls it. `gspot/no-trivial-functions` reports the functions that a m
 `javascript.entry_files` is left alone, because a tool calls its exports. A name that two files export is left alone
 too, because its uses do not tell the two apart.
 */
-export async function listSingleCallExports(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
+export async function listSingleCallFindings(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const functions = Map.groupBy(await listExportedFunctions(session, planned), ({ name }) => name);
     if (functions.size === 0) return [];
     const found = await listNameUses(session, planned, new Set(functions.keys()));

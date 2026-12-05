@@ -2,8 +2,8 @@ import { test, expect } from 'bun:test';
 import { join, delimiter } from 'node:path';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { runCommand } from '#tests/setup/system/processes.ts';
 import { chmod, realpath, writeFile } from 'node:fs/promises';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { HOOKS_SETTINGS } from '#tests/config/setup/sandboxes.ts';
 import { buildHookFiles } from '#cli/generation/builders/hooks.ts';
@@ -66,7 +66,7 @@ test.each(START_COMMANDS)(
             const path = join(sandbox.path, name);
             await writeFile(path, file.content);
             await chmod(path, 0o755);
-            const result = await runCommand(
+            const result = await spawnCommand(
                 ['git', '-c', `core.hooksPath=${sandbox.path}`, 'hook', 'run', name, '--', ...commandArguments],
                 {
                     cwd: sandbox.path,

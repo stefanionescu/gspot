@@ -1,5 +1,5 @@
 import { createRule } from '../../rule.ts';
-import { haveSameTokens } from '../../language/syntax.ts';
+import { hasSameTokens } from '../../language/syntax.ts';
 import type { Branch, BranchSet } from '../../types/control-flow.ts';
 import { type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
@@ -39,7 +39,7 @@ function listSwitchBranches(node: TSESTree.SwitchStatement): BranchSet {
 
 function isUniform(branches: readonly Branch[], source: TSESLint.SourceCode): boolean {
     const [first, ...rest] = branches;
-    return first !== undefined && rest.length > 0 && rest.every(({ body }) => haveSameTokens(body, first.body, source));
+    return first !== undefined && rest.length > 0 && rest.every(({ body }) => hasSameTokens(body, first.body, source));
 }
 
 function listRepeats(
@@ -50,7 +50,7 @@ function listRepeats(
         if (index === 0 || (!isChain && !isMultiline(branch.body, source))) return [];
         const first = isChain
             ? branches[index - 1]
-            : branches.slice(0, index).find((earlier) => haveSameTokens(branch.body, earlier.body, source));
+            : branches.slice(0, index).find((earlier) => hasSameTokens(branch.body, earlier.body, source));
         return first === undefined ? [] : [{ branch, first }];
     });
 }
@@ -99,7 +99,7 @@ export const noDuplicatedBranches = createRule<[], 'branch' | 'all' | 'ternary'>
                 for (const issue of listBranchIssues(node, source)) context.report(issue);
             },
             ConditionalExpression(node) {
-                if (!haveSameTokens(node.consequent, node.alternate, source)) return;
+                if (!hasSameTokens(node.consequent, node.alternate, source)) return;
                 context.report({ node, messageId: 'ternary' });
             },
         };

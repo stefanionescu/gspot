@@ -6,8 +6,8 @@ import { readText } from '#cli/system/files/reads.ts';
 import type { PythonIndexSettings } from '#cli/types/tools.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
+import { listUrlPasswords } from '#cli/tools/installers/credentials.ts';
 import { TOOL_PROJECT_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
-import { extractUrlPasswords } from '#cli/tools/installers/credentials.ts';
 import { uvSettingsSchema, uvProjectSettingsSchema } from '#cli/schemas/tools.ts';
 import { URL_SCHEME, INDEX_SETTINGS, UV_SETTINGS_FILE } from '#cli/config/tools/installers.ts';
 
@@ -39,7 +39,7 @@ export function readPythonSettings(root: string): PythonIndexSettings {
             key === 'index'
                 ? indexes.map((index) => index.url)
                 : values.filter((element) => typeof element === 'string');
-        return settingValues.flatMap((value) => extractUrlPasswords(value));
+        return settingValues.flatMap((value) => listUrlPasswords(value));
     });
     return { settings: selected, credentials };
 }

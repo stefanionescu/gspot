@@ -5,8 +5,8 @@ import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { findReadableText } from '#cli/system/files/reads.ts';
 import { listPointerPatterns } from '#cli/manifests/configs.ts';
+import { isInFolder, getExtension } from '#cli/system/paths.ts';
 import { stripBlock } from '#cli/parsers/formats/managed-blocks.ts';
-import { isInFolder, extractExtension } from '#cli/system/paths.ts';
 import { MARKERS, GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
 import { isGspotPath, hasGeneratedHeader } from '#cli/repository/files/ownership.ts';
 
@@ -59,7 +59,7 @@ function findAttributeKind(attributes: Record<string, string> | undefined): File
 
 function isLicenseFile(path: string): boolean {
     const name = posix.basename(path);
-    const tags = EXTENSION_TAGS[extractExtension(name)] ?? [];
+    const tags = EXTENSION_TAGS[getExtension(name)] ?? [];
     return (LICENSE_FILE.test(name) || NOTICE_FILE.test(name)) && tags.every((tag) => LICENSE_TAGS.has(tag));
 }
 
@@ -73,7 +73,7 @@ function findGeneratedKind(path: string, prefix: Buffer): FileClassification | u
         : undefined;
 }
 
-function classifyManagedDocument(root: string, file: RepositoryListing['files'][number]): FileClassification {
+function detectManagedDocument(root: string, file: RepositoryListing['files'][number]): FileClassification {
     if (file.isSymlink || !file.path.endsWith(MARKDOWN_EXTENSION) || !file.prefix.includes(MARKERS.markdown.start))
         return SOURCE_KIND;
     const text = findReadableText(root, file.path);
@@ -84,7 +84,7 @@ function classifyManagedDocument(root: string, file: RepositoryListing['files'][
         : { kind: 'generated', origin: KIND_ORIGINS.gspot };
 }
 
-function classifyKind(
+function detectFileKind(
     file: { root: string; listed: RepositoryListing['files'][number]; isBinary: boolean },
     rules: FileKindRules,
 ): FileClassification {
@@ -104,16 +104,16 @@ function classifyKind(
             .some((segment) => VENDORED_FOLDERS.has(segment))
     )
         return { kind: 'vendored', origin: KIND_ORIGINS.vendoredFolder };
-    return classifyManagedDocument(root, listed);
+    return detectManagedDocument(root, listed);
 }
 
-export function classifyFile(
+export function buildTrackedFile(
     root: string,
     file: RepositoryListing['files'][number],
     rules: FileKindRules,
 ): TrackedFile {
     const tagged = tagFile(file);
-    const kind = classifyKind({ root, listed: file, isBinary: tagged.isBinary }, rules);
+    const kind = detectFileKind({ root, listed: file, isBinary: tagged.isBinary }, rules);
     return {
         path: file.path,
         kind: kind.kind,

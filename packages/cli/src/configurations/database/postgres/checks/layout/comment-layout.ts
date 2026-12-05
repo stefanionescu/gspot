@@ -164,7 +164,7 @@ function listSpacingEdits(
 Tell whether a comment line continues a paragraph: it has the indent of the paragraph, hangs under its text, and starts
 no paragraph of its own, as a list item, a label line, and an empty line do.
 */
-function continues(paragraph: Paragraph, comment: CommentLine): boolean {
+function isContinuation(paragraph: Paragraph, comment: CommentLine): boolean {
     const [first] = paragraph.lines;
     const hanging = ' '.repeat(paragraph.marker.length);
     const isStart = LIST_MARKER.test(comment.text) || COMMENT_LABEL.test(comment.text) || comment.text === '';
@@ -177,7 +177,7 @@ function listParagraphs(comments: ReadonlyArray<CommentLine | undefined>): Parag
     let last: Paragraph | undefined;
     for (const comment of comments) {
         if (comment === undefined || comment.text === '') last = undefined;
-        else if (last !== undefined && continues(last, comment)) last.lines.push(comment);
+        else if (last !== undefined && isContinuation(last, comment)) last.lines.push(comment);
         else {
             last = { lines: [comment], marker: LIST_MARKER.exec(comment.text)?.[0] ?? '' };
             paragraphs.push(last);

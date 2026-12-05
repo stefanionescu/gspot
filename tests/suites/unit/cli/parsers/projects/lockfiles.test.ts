@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
-import { createRunCache } from '#cli/system/cache.ts';
+import { buildRunCache } from '#cli/system/cache.ts';
 import type { GspotError } from '#cli/system/errors.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { PACKAGE_LINE_CASES, LOCKED_VERSION_CASES } from '#tests/config/parsers/projects.ts';
@@ -14,7 +14,7 @@ test.each([...LOCKED_VERSION_CASES])(
             [posix.join(folder, 'package.json')]: '{"dependencies":{"react":"^18.3.0","react-dom":"18.3.1"}}',
             [file]: text,
         });
-        expect(readLockedVersions(createRunCache(sandbox.path), folder)).toStrictEqual(
+        expect(readLockedVersions(buildRunCache(sandbox.path), folder)).toStrictEqual(
             new Map([
                 ['react', '18.3.1'],
                 ['react-dom', '18.3.1'],
@@ -25,7 +25,7 @@ test.each([...LOCKED_VERSION_CASES])(
 
 test('a pnpm lockfile that is not valid YAML gives a parse error of one line', async () => {
     await using sandbox = await testdir({ 'pnpm-lock.yaml': 'importers:\n  .: {dependencies: [}\n' });
-    expect(() => readLockedVersions(createRunCache(sandbox.path), '')).toThrow(
+    expect(() => readLockedVersions(buildRunCache(sandbox.path), '')).toThrow(
         matchFields<GspotError>({ code: 'parse', message: expect.not.stringContaining('\n') as string }),
     );
 });

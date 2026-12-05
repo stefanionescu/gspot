@@ -3,13 +3,13 @@ import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
-import { createRunCache } from '#cli/system/cache.ts';
+import { buildRunCache } from '#cli/system/cache.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
-import { classifyFile } from '#cli/repository/files/classify.ts';
 import { readTestRepository } from '#tests/setup/cli/repository.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { buildTrackedFile } from '#cli/repository/files/classify.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { readRepository, listRepositoryFiles } from '#cli/repository/read.ts';
 import { detectConfigurations } from '#cli/repository/detection/configurations.ts';
@@ -63,7 +63,7 @@ test('tags and kinds come from the extension, the file name, and the content', a
 
 test.each([...SHEBANGS])('a $name shebang gives only its language and runtime tags', ({ source, tags }) => {
     const prefix = Buffer.from(source);
-    const result = classifyFile(
+    const result = buildTrackedFile(
         '.',
         { path: 'script', size: prefix.length, executable: false, isSymlink: false, prefix },
         { attributes: new Map(), generatedPaths: [] },
@@ -75,7 +75,7 @@ test.each([...SHEBANGS])('a $name shebang gives only its language and runtime ta
 test('binary content gets no shebang language or runtime tags', () => {
     const prefix = Buffer.from('#!/usr/bin/env bun\n\0');
     expect(
-        classifyFile(
+        buildTrackedFile(
             '.',
             { path: 'script', size: prefix.length, executable: true, isSymlink: false, prefix },
             {
@@ -119,7 +119,7 @@ test('.gitattributes wins, then the files configurations declare, then banners, 
             configuration: 'example',
         },
     ];
-    const cache = createRunCache(sandbox.path);
+    const cache = buildRunCache(sandbox.path);
     const configuredRepository = await readRepository(cache, await listRepositoryFiles(cache), {
         generatedPaths: declarations,
         scopes: [],

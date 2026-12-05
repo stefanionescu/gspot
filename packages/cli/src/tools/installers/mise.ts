@@ -116,7 +116,7 @@ function isLockedRelease(pin: MiseToolPin, locked: object): boolean {
     });
 }
 
-function writeChecksums(lockfile: string, pins: MiseToolPin[], rerun: string): string {
+function buildChecksummedLockfile(lockfile: string, pins: MiseToolPin[], rerun: string): string {
     const document = parseMiseLockfile(GSPOT_PATHS.miseLockfile, lockfile);
     if (document === undefined)
         throw new GspotError('install', `mise lock produced no tool records. Run ${rerun} again.`);
@@ -152,7 +152,11 @@ async function writeMiseLockfile(install: ToolInstall, project: GeneratedFile): 
             'install',
             `The command ${MISE_LOCK_ARGUMENTS.join(' ')} failed (${formatExit(result)}):\n${output}${tokenAdvice}`,
         );
-    const content = writeChecksums(readFileSync(join(scratch.path, MISE_LOCKFILE), 'utf8'), pins, install.rerun);
+    const content = buildChecksummedLockfile(
+        readFileSync(join(scratch.path, MISE_LOCKFILE), 'utf8'),
+        pins,
+        install.rerun,
+    );
     const missing = pins.filter((pin) => !isMiseLockfileFresh([pin], content));
     const names = missing.map((pin) => `${pin.name} ${pin.version}`).join(', ');
     if (missing.length > 0)

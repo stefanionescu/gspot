@@ -2,7 +2,7 @@ import semver from 'semver';
 import { isTable } from '#cli/system/tables.ts';
 import type { Files } from '#cli/types/system.ts';
 import { GspotError } from '#cli/system/errors.ts';
-import { createRunCache } from '#cli/system/cache.ts';
+import { buildRunCache } from '#cli/system/cache.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { readGitPaths } from '#cli/repository/git/run.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
@@ -80,7 +80,7 @@ export function writeMisePin(root: string): void {
 export function readGspotPin(root: string): string | undefined {
     const specifier = readCliSpecifier(root);
     if (specifier === undefined) return readMisePin(root, GSPOT_MISE_TOOL)?.version;
-    const locked = readLockedVersions(createRunCache(root), '')?.get(cliPackage.name);
+    const locked = readLockedVersions(buildRunCache(root), '')?.get(cliPackage.name);
     return locked ?? semver.valid(specifier) ?? undefined;
 }
 

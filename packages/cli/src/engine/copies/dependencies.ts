@@ -1,6 +1,6 @@
 import { cp } from 'node:fs/promises';
+import { buildRunCache } from '#cli/system/cache.ts';
 import type { RunCache } from '#cli/types/system.ts';
-import { createRunCache } from '#cli/system/cache.ts';
 import type { GitFile } from '#cli/types/repository.ts';
 import type { ParsedTsconfig } from '#cli/types/parsers.ts';
 import { join, posix, dirname, basename, relative } from 'node:path';
@@ -9,7 +9,7 @@ import type { CopyPlan, DeclarationDependencies } from '#cli/types/engine.ts';
 import { JSCONFIG_FILE, TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { listSourceFiles, readLoadableTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { NODE_MODULES, DECLARATION_EXTENSIONS, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
-import { isInside, isInFolder, splitSystemPath, extractExtension, convertToPosixPath } from '#cli/system/paths.ts';
+import { isInside, isInFolder, getExtension, splitSystemPath, convertToPosixPath } from '#cli/system/paths.ts';
 
 import {
     statSync,
@@ -27,11 +27,11 @@ function listUntrackedDeclarations(root: string, tracked: ReadonlySet<string>, p
     return paths.flatMap((path) => {
         const local = convertToPosixPath(relative(root, path));
         if (!isInside(local) || tracked.has(local)) return [];
-        return DECLARATION_EXTENSIONS.includes(extractExtension(local)) ? [local] : [];
+        return DECLARATION_EXTENSIONS.includes(getExtension(local)) ? [local] : [];
     });
 }
 
-function findDependencyTarget(plan: Pick<CopyPlan, 'root' | 'target'>, installed: string): string {
+function readDependencyTarget(plan: Pick<CopyPlan, 'root' | 'target'>, installed: string): string {
     const targetPath = realpathSync(installed);
     const local = relative(plan.root, targetPath);
     return isInside(local) && (local === '' || !splitSystemPath(convertToPosixPath(local)).includes(NODE_MODULES))
@@ -42,7 +42,7 @@ function findDependencyTarget(plan: Pick<CopyPlan, 'root' | 'target'>, installed
 function linkInstalledDependency(plan: Pick<CopyPlan, 'root' | 'target'>, child: string): void {
     const installed = join(plan.root, child);
     if (!existsSync(installed)) return;
-    const destination = findDependencyTarget(plan, installed);
+    const destination = readDependencyTarget(plan, installed);
     if (!existsSync(destination)) return;
     const isFolder = statSync(destination).isDirectory();
     const output = join(plan.target, child);
@@ -161,7 +161,7 @@ export async function readDeclarationDependencies(
     cancelSignal?: AbortSignal,
 ): Promise<DeclarationDependencies> {
     const tracked = new Set(indexFiles.map(({ path }) => path));
-    const cache = createRunCache(root);
+    const cache = buildRunCache(root);
     let paths = new Set<string>();
     let isMismatched = false;
     for (const indexFile of listCheckedTsconfigs(indexFiles, checkedPaths)) {

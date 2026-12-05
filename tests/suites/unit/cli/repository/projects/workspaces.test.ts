@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
-import { createRunCache } from '#cli/system/cache.ts';
+import { buildRunCache } from '#cli/system/cache.ts';
 import { symlink, writeFile } from 'node:fs/promises';
 import { compareText } from '#cli/system/text/order.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
@@ -52,7 +52,7 @@ test.each([...WORKSPACE_FILE_CASES])('each workspace file lists its package fold
         'packages/lint/package.json': '{"devDependencies":{"eslint":"10.0.0"}}',
     });
 
-    expect(listWorkspaceMembers(createRunCache(sandbox.path)).toSorted(compareText)).toStrictEqual([
+    expect(listWorkspaceMembers(buildRunCache(sandbox.path)).toSorted(compareText)).toStrictEqual([
         'packages/api',
         'packages/lint',
     ]);
@@ -63,10 +63,10 @@ test('workspace detection stays inside the folder', async () => {
 
     for (const folder of ['child', 'empty']) {
         const root = join(sandbox.path, folder);
-        expect(listWorkspaceMembers(createRunCache(root))).toStrictEqual([]);
+        expect(listWorkspaceMembers(buildRunCache(root))).toStrictEqual([]);
     }
     await writeFile(join(sandbox.path, 'pnpm-workspace.yaml'), UNCLOSED_PACKAGES);
-    const cache = createRunCache(join(sandbox.path, 'empty'));
+    const cache = buildRunCache(join(sandbox.path, 'empty'));
     expect(listWorkspaceMembers(cache)).toStrictEqual([]);
 });
 
@@ -84,7 +84,7 @@ test.each([...OUTSIDE_WORKSPACE_FILES])(
         const root = join(sandbox.path, 'project');
         await symlink('../../outside', join(root, 'packages/linked'), 'dir');
         const refusal = await captureRejection(
-            Promise.try(() => listWorkspaceMembers(createRunCache(root), workspaceFolder)),
+            Promise.try(() => listWorkspaceMembers(buildRunCache(root), workspaceFolder)),
         );
         expect(refusal).toMatchObject({ name: 'GspotError', code: 'filesystem' });
         expect(refusal.message).toContain(message);
@@ -97,7 +97,7 @@ test('a nested workspace lists a member outside its folder but inside the reposi
         'tools/site/package.json': '{}',
         'shared/package.json': '{}',
     });
-    expect(listWorkspaceMembers(createRunCache(sandbox.path), 'tools')).toStrictEqual(['shared', 'tools/site']);
+    expect(listWorkspaceMembers(buildRunCache(sandbox.path), 'tools')).toStrictEqual(['shared', 'tools/site']);
 });
 
 test('a workspace package.json that starts with a byte order mark stays a workspace folder', async () => {
@@ -108,7 +108,7 @@ test('a workspace package.json that starts with a byte order mark stays a worksp
         'packages/plain/package.json': '{"name":"plain"}',
     });
 
-    expect(listWorkspaceMembers(createRunCache(sandbox.path))).toStrictEqual(['packages/marked', 'packages/plain']);
+    expect(listWorkspaceMembers(buildRunCache(sandbox.path))).toStrictEqual(['packages/marked', 'packages/plain']);
 });
 
 test('a ** workspace pattern leaves out .gspot', async () => {
@@ -118,19 +118,19 @@ test('a ** workspace pattern leaves out .gspot', async () => {
         '.gspot/package.json': '{"name":"private-tools"}',
     });
 
-    expect(listWorkspaceMembers(createRunCache(sandbox.path))).toStrictEqual(['packages/app']);
+    expect(listWorkspaceMembers(buildRunCache(sandbox.path))).toStrictEqual(['packages/app']);
 });
 
 test('workspace detection does not parse an unused lower-priority file', async () => {
     await using sandbox = await testdir(INACTIVE_LERNA_FILES);
 
-    expect(listWorkspaceMembers(createRunCache(sandbox.path))).toStrictEqual(['packages/app']);
+    expect(listWorkspaceMembers(buildRunCache(sandbox.path))).toStrictEqual(['packages/app']);
 });
 
 test('an invalid pnpm-workspace.yaml is a GspotError that names the file', async () => {
     await using sandbox = await testdir({ 'package.json': '{}', 'pnpm-workspace.yaml': '{' });
 
-    const invalid = await captureRejection(Promise.try(() => listWorkspaceMembers(createRunCache(sandbox.path))));
+    const invalid = await captureRejection(Promise.try(() => listWorkspaceMembers(buildRunCache(sandbox.path))));
     expect(invalid).toMatchObject({ name: 'GspotError', code: 'filesystem', cause: expect.any(Error) as Error });
     expect(invalid.message).toContain('pnpm-workspace.yaml');
 });
@@ -138,6 +138,6 @@ test('an invalid pnpm-workspace.yaml is a GspotError that names the file', async
 test('a pnpm-workspace.yaml that cannot be read as a file keeps its read error', async () => {
     await using sandbox = await testdir({ 'package.json': '{}', 'pnpm-workspace.yaml/.keep': '' });
 
-    const unreadable = await captureRejection(Promise.try(() => listWorkspaceMembers(createRunCache(sandbox.path))));
+    const unreadable = await captureRejection(Promise.try(() => listWorkspaceMembers(buildRunCache(sandbox.path))));
     expect(unreadable).toMatchObject({ code: 'EISDIR' });
 });

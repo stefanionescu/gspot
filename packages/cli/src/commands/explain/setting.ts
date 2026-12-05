@@ -131,7 +131,7 @@ function findSessionSetting(session: Session, key: string): ExplainedSetting | u
     };
 }
 
-export function explainSetting(session: Session | undefined, key: string): Explanation | undefined {
+export function buildSettingExplanation(session: Session | undefined, key: string): Explanation | undefined {
     const explained = session === undefined ? readShippedSetting(key) : findSessionSetting(session, key);
     if (explained === undefined) return undefined;
     const { setting, text: explanation, scopes } = explained;

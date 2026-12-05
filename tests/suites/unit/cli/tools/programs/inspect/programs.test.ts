@@ -17,7 +17,7 @@ import { linkTypescript } from '#tests/setup/sandboxes/node-modules.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
-import { inspectTool, formatUnavailableNote } from '#cli/tools/programs/inspect.ts';
+import { formatUnavailableNote, readUncachedToolInspection } from '#cli/tools/programs/inspect.ts';
 import { fakeNpmPackage, buildProgramPin, buildToolSearch, buildVenvExecutablePath } from '#tests/setup/cli/tools.ts';
 
 import {
@@ -42,12 +42,12 @@ test('tool inspection finds the project compiler, and the repository compiler fr
     const compiler = getShippedTool('tsc');
     const projectPath = join(work, 'node_modules/typescript/package.json');
     const project = parseJsonFile(projectPath, await readFile(projectPath, 'utf8'), packageJsonSchema);
-    expect(await inspectTool(buildToolSearch(work), compiler)).toMatchObject({
+    expect(await readUncachedToolInspection(buildToolSearch(work), compiler)).toMatchObject({
         state: 'system',
         found: project.version,
         path: join(work, 'node_modules/.bin', isWindows ? 'tsc.exe' : 'tsc'),
     });
-    expect(await inspectTool(buildToolSearch(snapshot, { toolsRoot: work }), compiler)).toMatchObject({
+    expect(await readUncachedToolInspection(buildToolSearch(snapshot, { toolsRoot: work }), compiler)).toMatchObject({
         state: 'system',
         found: project.version,
         path: join(work, 'node_modules/.bin', isWindows ? 'tsc.exe' : 'tsc'),
@@ -69,7 +69,7 @@ test('a mise-pinned program in the repository node_modules or .venv is missing a
     const venv = buildVenvExecutablePath('.venv', 'gitleaks');
     await writeProgramCommand(sandbox.path, venv, 'fakes/tool', '--write', 'venv-ran=', ...version);
     using _which = fakeExecutableLookup(null);
-    const inspection = await inspectTool(buildToolSearch(sandbox.path), tool);
+    const inspection = await readUncachedToolInspection(buildToolSearch(sandbox.path), tool);
     expect(inspection.state).toBe('missing');
     expect(existsSync(join(sandbox.path, 'npm-ran'))).toBe(false);
     expect(existsSync(join(sandbox.path, 'venv-ran'))).toBe(false);
@@ -82,7 +82,7 @@ test('a program on PATH wins over an unrelated mise shim', async () => {
     const active = join(sandbox.path, 'active', isWindows ? 'tsc.cmd' : 'tsc');
     using _environment = overrideEnvironment({ MISE_DATA_DIR: join(sandbox.path, 'mise') });
     using _which = fakeExecutableLookup(active);
-    const inspection = await inspectTool(buildToolSearch(sandbox.path), getShippedTool('tsc'));
+    const inspection = await readUncachedToolInspection(buildToolSearch(sandbox.path), getShippedTool('tsc'));
     expect(inspection.state).toBe('system');
     expect(inspection.path).toBe(active);
 });
@@ -99,7 +99,10 @@ test('a pinned program whose only executable is a mise shim that mise cannot res
     using _which = fakeExecutableLookup((name) =>
         join(root, name === 'mise' ? 'bin' : 'mise/shims', `${name}${isWindows ? '.cmd' : ''}`),
     );
-    const inspection = await inspectTool(buildToolSearch(join(root, 'work')), buildProgramPin('vale', '0.0.0-test'));
+    const inspection = await readUncachedToolInspection(
+        buildToolSearch(join(root, 'work')),
+        buildProgramPin('vale', '0.0.0-test'),
+    );
     expect(inspection).toStrictEqual({
         name: 'vale',
         state: 'missing',
@@ -126,12 +129,16 @@ test('a tool project program linked outside the repository is refused before it 
         '1.2.3',
     );
     await symlink('../../../../outside/teller', binary);
-    const rejection = await captureRejection(inspectTool(buildToolSearch(root), buildProgramPin('teller', '1.2.3')));
+    const rejection = await captureRejection(
+        readUncachedToolInspection(buildToolSearch(root), buildProgramPin('teller', '1.2.3')),
+    );
     expect(rejection).toMatchObject({ name: 'GspotError', code: 'filesystem' });
     expect(existsSync(ranMarker)).toBe(false);
     await unlink(binary);
     await symlink('../teller/run.sh', binary);
-    expect(await inspectTool(buildToolSearch(root), buildProgramPin('teller', '1.2.3'))).toMatchObject({ state: 'ok' });
+    expect(await readUncachedToolInspection(buildToolSearch(root), buildProgramPin('teller', '1.2.3'))).toMatchObject({
+        state: 'ok',
+    });
 });
 
 test('a missing npm tool does not fall back to the program in the repository node_modules', async () => {
@@ -149,11 +156,11 @@ test('a missing npm tool does not fall back to the program in the repository nod
         '5.0.1',
     );
     const tool = buildProgramPin('teller', '5.0.1', 'teller');
-    const missing = await inspectTool(buildToolSearch(sandbox.path), tool);
+    const missing = await readUncachedToolInspection(buildToolSearch(sandbox.path), tool);
     expect(missing.state).toBe('missing');
     expect(existsSync(join(sandbox.path, 'fallback-ran'))).toBe(false);
     await fakeNpmPackage(sandbox.path, { name: 'teller', version: '5.0.1', toolArguments: ['--line', '5.0.1'] });
-    expect(await inspectTool(buildToolSearch(sandbox.path), tool)).toMatchObject({
+    expect(await readUncachedToolInspection(buildToolSearch(sandbox.path), tool)).toMatchObject({
         state: 'ok',
         found: '5.0.1',
     });
@@ -173,7 +180,7 @@ test('a Python tool uses the tool project environment, not the repository .venv'
     );
     const tool = buildProgramPin('teller', '1.2.3');
     tool.installers.pypi = { name: 'teller', version: '1.2.3' };
-    expect(await inspectTool(buildToolSearch(sandbox.path), tool)).toMatchObject({ state: 'missing' });
+    expect(await readUncachedToolInspection(buildToolSearch(sandbox.path), tool)).toMatchObject({ state: 'missing' });
     await writeProgramCommand(
         sandbox.path,
         buildVenvExecutablePath(GSPOT_PATHS.pythonEnvironment, 'teller'),
@@ -181,7 +188,7 @@ test('a Python tool uses the tool project environment, not the repository .venv'
         '--line',
         '1.2.3',
     );
-    expect(await inspectTool(buildToolSearch(sandbox.path), tool)).toMatchObject({
+    expect(await readUncachedToolInspection(buildToolSearch(sandbox.path), tool)).toMatchObject({
         state: 'ok',
         found: '1.2.3',
     });
@@ -194,7 +201,7 @@ test('a missing managed program names mise being absent from PATH instead of cla
     const tool = buildProgramPin('scanner', '0.0.0-test');
     tool.installers.mise = { name: 'scanner', version: '0.0.0-test', checksums: {} };
     const search = buildToolSearch(sandbox.path);
-    const inspection = await inspectTool(search, tool);
+    const inspection = await readUncachedToolInspection(search, tool);
     expect(inspection.state).toBe('missing');
     const note = formatUnavailableNote(tool, inspection, search.toolCache);
     expect(note).toStartWith('mise is not on PATH.');
@@ -208,7 +215,7 @@ test('a project tool names the install command of its package manager, or the mi
     const helps = await Promise.all(
         Object.keys(PROJECT_TOOL_HELP.helps).map(async (folder) => {
             const search = buildToolSearch(sandbox.path, { cwd: join(sandbox.path, folder) });
-            const { help } = await inspectTool(search, tool);
+            const { help } = await readUncachedToolInspection(search, tool);
             return [folder, help];
         }),
     );
@@ -221,7 +228,7 @@ test('a project tool names the package manager of the tracked lockfile in a nest
     await using sandbox = await createGitSandbox(NESTED_LOCKFILE_HELP.files, { commit: true });
     const repository = await readTestRepository(sandbox.path);
     const cwd = join(sandbox.path, NESTED_LOCKFILE_HELP.folder);
-    const { help } = await inspectTool(buildToolSearch(sandbox.path, { cwd, repository }), tool);
+    const { help } = await readUncachedToolInspection(buildToolSearch(sandbox.path, { cwd, repository }), tool);
     expect(help).toBe(NESTED_LOCKFILE_HELP.help);
 });
 
@@ -232,9 +239,12 @@ test.each([...OUTDATED_TOOL_CASES])(
         await writeProgramCommand(sandbox.path, 'node_modules/.bin/teller', 'fakes/tool', '--line', '1.0.0');
         using _which = fakeExecutableLookup(null);
         const tool: Tool = { ...OUTDATED_TOOL, ...fields };
-        const root = await inspectTool(buildToolSearch(sandbox.path), tool);
+        const root = await readUncachedToolInspection(buildToolSearch(sandbox.path), tool);
         expect(root).toMatchObject({ state: 'outdated', help: help.root });
-        const inProject = await inspectTool(buildToolSearch(sandbox.path, { cwd: join(sandbox.path, 'app') }), tool);
+        const inProject = await readUncachedToolInspection(
+            buildToolSearch(sandbox.path, { cwd: join(sandbox.path, 'app') }),
+            tool,
+        );
         expect(inProject).toMatchObject({ state: 'outdated', help: help.project });
     },
 );
@@ -243,7 +253,7 @@ test('a malformed package.json of the project fails the tool lookup with a parse
     await using sandbox = await testdir(MALFORMED_PACKAGES.files);
     using _which = fakeExecutableLookup(null);
     const search = buildToolSearch(sandbox.path, { cwd: join(sandbox.path, 'app') });
-    const error = await captureRejection(inspectTool(search, TELLER_NPM_TOOL));
+    const error = await captureRejection(readUncachedToolInspection(search, TELLER_NPM_TOOL));
     expect(error.message).toBe(MALFORMED_PACKAGES.errors.project);
 });
 
@@ -259,7 +269,7 @@ test('a mise-pinned program keeps the refusal of the mise lookup when PATH holds
     };
     const refusal = 'gspot may not read the mise tool project.';
     const search = buildToolSearch(sandbox.path, { miseFailure: refusal });
-    const inspection = await inspectTool(search, tool);
+    const inspection = await readUncachedToolInspection(search, tool);
     expect(inspection.state).toBe('missing');
     expect(formatUnavailableNote(tool, inspection, search.toolCache)).toBe(refusal);
 });

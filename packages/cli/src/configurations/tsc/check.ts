@@ -1,6 +1,6 @@
 import type { Session } from '#cli/types/tools.ts';
 import { join, dirname, relative } from 'node:path';
-import { createRunCache } from '#cli/system/cache.ts';
+import { buildRunCache } from '#cli/system/cache.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import { runTsc } from '#cli/configurations/tsc/compiler.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
@@ -81,7 +81,7 @@ async function checkTsc(session: CheckSession, planned: PlannedCheck): Promise<C
             cache: session.cache,
             projects: references.projects,
         });
-        scratchSession = { ...session, root: scratch.path, cache: createRunCache(scratch.path) };
+        scratchSession = { ...session, root: scratch.path, cache: buildRunCache(scratch.path) };
         scopeProject = { ...references, path: join(scratch.path, relative(session.root, references.path)) };
     }
     const result = restoreCommandPaths(

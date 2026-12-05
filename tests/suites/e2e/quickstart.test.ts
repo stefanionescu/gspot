@@ -14,7 +14,7 @@ import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { SWIFT_TUTORIAL, PYTHON_TUTORIAL } from '#tests/config/e2e.ts';
 import { buildMiseFolderEnvironment } from '#tests/setup/system/environment.ts';
 import { listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
-import { runCommand, runBlockingCommand } from '#tests/setup/system/processes.ts';
+import { spawnCommand, spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 
 async function runQuickstart(tutorial: typeof PYTHON_TUTORIAL | typeof SWIFT_TUTORIAL): Promise<void> {
     await using sandbox = await testdir();
@@ -34,7 +34,7 @@ async function runQuickstart(tutorial: typeof PYTHON_TUTORIAL | typeof SWIFT_TUT
         ...tutorial.projectCommands,
         ['git', 'init', '--quiet'],
     ]) {
-        const created = await runCommand([...command], { cwd: root, env: environment });
+        const created = await spawnCommand([...command], { cwd: root, env: environment });
         expect(created.code, created.stdout + created.stderr).toBe(0);
     }
     await createFileTree(root, tutorial.files);
@@ -47,32 +47,32 @@ async function runQuickstart(tutorial: typeof PYTHON_TUTORIAL | typeof SWIFT_TUT
         { gspotArguments: ['check'], code: 0 },
     ]) {
         const command = [...gspotCommand, ...gspotArguments];
-        const result = await runCommand(command, { cwd: root, env: environment });
+        const result = await spawnCommand(command, { cwd: root, env: environment });
         expect(result.code, `${command.join(' ')}\n${result.stdout}${result.stderr}`).toBe(code);
     }
     const source = join(root, tutorial.sourcePath);
     runGitStep(root, ['add', '-A']);
-    const committed = runBlockingCommand(['git', 'commit', '-qm', 'chore: Set up gspot'], {
+    const committed = spawnBlockingCommand(['git', 'commit', '-qm', 'chore: Set up gspot'], {
         cwd: root,
         env: environment,
     });
     expect(committed.code, committed.stdout + committed.stderr).toBe(0);
     await writeFile(source, tutorial.invalidSource);
     const command = [...gspotCommand, 'check', '--only', tutorial.check, '--json'];
-    const rejected = await runCommand(command, { cwd: root, env: environment });
+    const rejected = await spawnCommand(command, { cwd: root, env: environment });
     expect(rejected.code, rejected.stdout + rejected.stderr).toBe(1);
     expect(listFindingRows(parseCheckReport(rejected).report)).toStrictEqual([
         { file: tutorial.sourcePath, line: tutorial.line, rule: tutorial.rule },
     ]);
     assertCommitRejected(root, tutorial.rule, environment);
     runGitStep(root, ['restore', '--source=HEAD', '--staged', '--worktree', '--', tutorial.sourcePath]);
-    const corrected = await runCommand(command, { cwd: root, env: environment });
+    const corrected = await spawnCommand(command, { cwd: root, env: environment });
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
 }
 
 function assertCommitRejected(root: string, rule: string, environment: Record<string, string | undefined>): void {
     runGitStep(root, ['add', '-A']);
-    const refused = runBlockingCommand(['git', 'commit', '-qm', 'feat: Add invalid source'], {
+    const refused = spawnBlockingCommand(['git', 'commit', '-qm', 'feat: Add invalid source'], {
         cwd: root,
         env: environment,
     });

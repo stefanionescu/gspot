@@ -93,11 +93,11 @@ export function listNpmReleases(pins: PackagePins['npm'], environment: Record<st
 }
 
 /**
-Say why the registry refused pinned tools that a failed resolution names. A release inside the hold waits for its age,
+Read why the registry refused pinned tools that a failed resolution names. A release inside the hold waits for its age,
 and a release that the registry does not have needs another pin. A registry that answers with an error or with a page gspot
 cannot read, that gspot cannot reach, or that does not answer in time adds nothing.
 */
-export async function explainReleaseAgeHold(
+export async function readReleaseAgeHold(
     install: ToolInstall,
     output: string,
     releases: readonly ToolRelease[],

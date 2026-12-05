@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test';
 import { join, dirname } from 'node:path';
 import { createFileTree } from 'testdirs';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
-import { createRunCache } from '#cli/system/cache.ts';
+import { buildRunCache } from '#cli/system/cache.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
@@ -22,7 +22,7 @@ test('tool discovery finds nested config files and skips root .gspot and vendore
     });
 
     const repository = await readTestRepository(sandbox.path);
-    const discovered = await readRepositorySetup(createRunCache(sandbox.path), { files: repository.files });
+    const discovered = await readRepositorySetup(buildRunCache(sandbox.path), { files: repository.files });
     expect(discovered.conflictingConfigs.map((conflictingConfig) => conflictingConfig.path)).toStrictEqual([
         'src/.prettierrc.json',
     ]);
@@ -33,7 +33,7 @@ test('tool discovery reads tool sections through a link inside the repository', 
     const source = '[tool.ruff]\nline-length = 100\n';
     await createFileTree(sandbox.path, { 'settings/python.toml': source });
     await symlink('settings/python.toml', join(sandbox.path, 'pyproject.toml'));
-    const repositorySetup = await readRepositorySetup(createRunCache(sandbox.path), { files: [] });
+    const repositorySetup = await readRepositorySetup(buildRunCache(sandbox.path), { files: [] });
     expect(repositorySetup.conflictingConfigs).toStrictEqual([LINKED_RUFF_SECTION]);
 });
 
@@ -48,11 +48,11 @@ test('a linked .claude/rules counts as present without reading a rules folder ou
     runGitStep(root, ['init', '-q']);
     await mkdir(dirname(join(root, path)), { recursive: true });
     await symlink(join(sandbox.path, 'outside'), join(root, path), 'dir');
-    const linked = await readRepositorySetup(createRunCache(root), { files: [] });
+    const linked = await readRepositorySetup(buildRunCache(root), { files: [] });
     expect(linked.ruleFolders).toStrictEqual([path]);
     await unlink(join(root, path));
     await createFileTree(root, { [`${path}/guide.md`]: 'authored rules\n' });
-    const authored = await readRepositorySetup(createRunCache(root), { files: [] });
+    const authored = await readRepositorySetup(buildRunCache(root), { files: [] });
     expect(authored.ruleFolders).toStrictEqual([path]);
 });
 

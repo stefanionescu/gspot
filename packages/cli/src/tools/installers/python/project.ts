@@ -21,7 +21,7 @@ import { UV_LOCKFILE, PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { isMiseOnPath, findRepositoryPython } from '#cli/tools/programs/mise.ts';
 import type { UvCommand, ToolInstall, GeneratedFile } from '#cli/types/tools.ts';
 import { runInstallStep, runRequiredInstallStep } from '#cli/tools/installers/steps.ts';
-import { listPythonReleases, explainReleaseAgeHold } from '#cli/tools/installers/network/releases.ts';
+import { listPythonReleases, readReleaseAgeHold } from '#cli/tools/installers/network/releases.ts';
 import { redactInstallOutput, assertCredentialFreeLockfile } from '#cli/tools/installers/credentials.ts';
 import { hasLockedPythonPins, hasAllowedPythonOrigins } from '#cli/tools/installers/python/lockfiles.ts';
 import { UV_PROGRAM, GSPOT_FOLDER, OWNER_WRITABLE_FILE, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
@@ -68,7 +68,7 @@ async function runUv(
     if (result.code !== 0) {
         const output = redactInstallOutput(result, install.pythonSettings.credentials);
         const pins = listPackagePins(install.session.toolConfigurations).python;
-        const explanation = await explainReleaseAgeHold(install, output, listPythonReleases(pins));
+        const explanation = await readReleaseAgeHold(install, output, listPythonReleases(pins));
         throw new GspotError(
             'install',
             `${explanation}uv ${String(commandArguments[0])} failed (${formatExit(result)}).\n${output}`,

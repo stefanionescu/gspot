@@ -18,7 +18,7 @@ export function assertCredentialFreeLockfile(lockfile: string, credentials: stri
     }
 }
 
-export function extractUrlPasswords(url: string): string[] {
+export function listUrlPasswords(url: string): string[] {
     if (!URL.canParse(url)) return [];
     const password = new URL(url).password;
     return password.length === 0 ? [] : [password, unescape(password)];

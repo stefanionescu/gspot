@@ -3,8 +3,8 @@ import { ESLint, type Linter } from 'eslint';
 import { openSession } from '#cli/engine/session.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
+import { getConfigName } from '#cli/manifests/configs.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
-import { extractConfigName } from '#cli/manifests/configs.ts';
 import { getConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
@@ -53,7 +53,7 @@ export async function prepareEslint(root: string, options?: Pick<ESLint.Options,
     using session = await openSession(root);
     const scope = session.scopes.find((each) =>
         each.configurations.some((configuration) =>
-            configuration.configs.some((file) => extractConfigName(file.file) === 'eslint'),
+            configuration.configs.some((file) => getConfigName(file.file) === 'eslint'),
         ),
     )?.path;
     if (scope === undefined) throw new Error('The sandbox selects no ESLint config file.');

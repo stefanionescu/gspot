@@ -1,5 +1,5 @@
 import { createRule } from '../../rule.ts';
-import { haveSameTokens } from '../../language/syntax.ts';
+import { hasSameTokens } from '../../language/syntax.ts';
 import type { FunctionNode } from '../../types/plugin.ts';
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
 import { DEFAULT_IDENTICAL_LINES, IDENTICAL_FUNCTIONS_OPTIONS_SCHEMA } from '../../config/functions.ts';
@@ -33,7 +33,7 @@ export const noIdenticalFunctions = createRule<[{ minLines: number }], 'identica
         const seen: FunctionNode[] = [];
         const inspect = (node: FunctionNode) => {
             if (countBodyLines(node.body, source) < minLines) return;
-            const first = seen.find((earlier) => haveSameTokens(earlier.body, node.body, source));
+            const first = seen.find((earlier) => hasSameTokens(earlier.body, node.body, source));
             seen.push(node);
             if (first !== undefined)
                 context.report({ node, messageId: 'identical', data: { line: first.loc.start.line } });
