@@ -1,9 +1,10 @@
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
-import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
+import { test, spyOn, expect } from 'bun:test';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
+import { listPackagePins } from '#cli/tools/pins.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { captureRejection } from '#tests/setup/matchers.ts';
@@ -19,6 +20,13 @@ import {
     LOCKFILE_CREDENTIAL_MESSAGE,
     NPM_LOCKFILE_CREDENTIAL_MESSAGE,
 } from '#cli/config/tools/installers.ts';
+import {
+    HELD_PLUGIN_OUTPUT,
+    HELD_PLUGIN_SENTENCE,
+    SCOPE_REGISTRY_FILES,
+    PLUGIN_PACKAGE_TABLES,
+    SCOPE_REGISTRY_RELEASE_URL,
+} from '#tests/config/tools/installers.ts';
 
 const CREDENTIAL_TOKEN = 'synthetic-generated-lockfile-token';
 
@@ -42,6 +50,25 @@ async function captureLockfileRefusal(root: string, packageJson: string, lockfil
     return captureRejection(
         planNpmLockfile(install, { path: GSPOT_PATHS.npmProject, content: CREDENTIAL_PACKAGE_JSON }),
     );
+}
+
+async function installHeldPlugin(files: Record<string, string>): Promise<{ error: Error; urls: unknown[] }> {
+    await using sandbox = await createGitSandbox({
+        ...files,
+        'package.json': '{"private":true,"packageManager":"npm@11.19.0"}',
+        'gspot.toml': buildSandboxSettings(['javascript'], { tables: PLUGIN_PACKAGE_TABLES }),
+    });
+    using _npm = fakeCommands('mise', () =>
+        Promise.resolve(buildProcessResult({ code: 1, stderr: HELD_PLUGIN_OUTPUT })),
+    );
+    using registry = spyOn(globalThis, 'fetch').mockImplementation(
+        Object.assign(() => Promise.resolve(Response.json({ time: { '1.2.3': new Date() } })), {
+            preconnect: fetch.preconnect,
+        }),
+    );
+    const install = await buildNpmToolInstall(await openSession(sandbox.path));
+    const error = await captureRejection(installNpmTools(install));
+    return { error, urls: registry.mock.calls.map(([url]) => url) };
 }
 
 test('a failed installation hides credentials', async () => {
@@ -210,3 +237,25 @@ test.each(['.npmrc', '.yarnrc.yml', 'pnpm-workspace.yaml', 'bunfig.toml'])(
         expect(install.steps).toStrictEqual([]);
     },
 );
+
+test('a failed install gives the hold sentence of a plugin pinned inside the release age', async () => {
+    const { error } = await installHeldPlugin({});
+    expect(error).toMatchObject({ name: 'GspotError', code: 'install' });
+    expect(error.message).toStartWith(HELD_PLUGIN_SENTENCE);
+});
+
+test('a failed install looks up a scoped plugin in the registry of its scope', async () => {
+    const { urls } = await installHeldPlugin(SCOPE_REGISTRY_FILES);
+    expect(urls).toStrictEqual([SCOPE_REGISTRY_RELEASE_URL]);
+});
+
+test('a successful install counts a plugin package among the npm tools', async () => {
+    await using sandbox = await createGitSandbox({
+        'package.json': '{"private":true,"packageManager":"npm@11.19.0"}',
+        'gspot.toml': buildSandboxSettings(['javascript'], { tables: PLUGIN_PACKAGE_TABLES }),
+    });
+    using _npm = fakeCommands('mise', () => Promise.resolve(buildProcessResult()));
+    const install = await buildNpmToolInstall(await openSession(sandbox.path));
+    const configurationTools = Object.keys(listPackagePins(install.session.toolConfigurations).npm).length;
+    expect(await installNpmTools(install)).toStartWith(`installed ${String(configurationTools + 1)} `);
+});

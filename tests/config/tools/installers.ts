@@ -68,6 +68,18 @@ mise ERROR Version: 2026.12.0 macos-arm64 (2026-12-01)
 mise ERROR Run with --verbose or MISE_VERBOSE=1 for more information
 `;
 
+// npm installer
+export const HELD_PLUGIN_OUTPUT = 'npm error notarget No matching version found for @acme/eslint-plugin@1.2.3.';
+export const HELD_PLUGIN_SENTENCE = '@acme/eslint-plugin@1.2.3 came out less than';
+export const PLUGIN_PACKAGE_TABLES = `[[tools.eslint.plugins]]
+name = "acme"
+package = "@acme/eslint-plugin"
+version = "1.2.3"
+rules = {}
+`;
+export const SCOPE_REGISTRY_FILES = { '.npmrc': '@acme:registry=https://npm.example.com/acme/\n' };
+export const SCOPE_REGISTRY_RELEASE_URL = 'https://npm.example.com/acme/@acme%2feslint-plugin';
+
 // python installer
 export const INVALID_UV_SETTINGS = [
     { file: 'uv.toml', field: 'find-links', text: 'find-links = "https://example.com/wheels"\n' },

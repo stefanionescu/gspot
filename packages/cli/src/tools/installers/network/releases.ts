@@ -2,15 +2,10 @@ import { tryParseFile } from '#cli/parsers/validation.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { prepareProxy } from '#cli/tools/installers/network/downloads.ts';
 import { npmReleaseSchema, pypiReleaseSchema } from '#cli/schemas/tools.ts';
+import { findPackageRegistry } from '#cli/tools/installers/npm/lockfiles.ts';
 import type { PackagePins, ToolInstall, ToolRelease } from '#cli/types/tools.ts';
 import { MILLISECONDS_PER_DAY, MILLISECONDS_PER_SECOND } from '#cli/config/system.ts';
-
-import {
-    NOT_FOUND_STATUS,
-    NPM_SETTING_PREFIX,
-    NPM_DEFAULT_REGISTRY,
-    PYTHON_DEFAULT_INDEX_ORIGIN,
-} from '#cli/config/tools/installers.ts';
+import { NOT_FOUND_STATUS, NPM_DEFAULT_REGISTRY, PYTHON_DEFAULT_INDEX_ORIGIN } from '#cli/config/tools/installers.ts';
 
 /**
 Read the registry page of a release. A registry that gspot cannot reach, or that does not answer in time, gives no
@@ -62,16 +57,18 @@ export function listPythonReleases(pins: readonly string[]): ToolRelease[] {
 }
 
 /**
-List the releases of the npm pins in the registry that the package manager environment names.
+List the releases of the npm pins, each in the registry that the package manager environment names for its package.
 */
 export function listNpmReleases(pins: PackagePins['npm'], environment: Record<string, string>): ToolRelease[] {
-    const registry = environment[`${NPM_SETTING_PREFIX}registry`] ?? NPM_DEFAULT_REGISTRY;
-    return Object.entries(pins).map(([name, version]): ToolRelease => ({
-        label: `${name}@${version}`,
-        kind: 'npm',
-        version,
-        url: new URL(name.replace('/', '%2f'), registry.endsWith('/') ? registry : `${registry}/`).href,
-    }));
+    return Object.entries(pins).map(([name, version]): ToolRelease => {
+        const registry = findPackageRegistry(name, environment) ?? NPM_DEFAULT_REGISTRY;
+        return {
+            label: `${name}@${version}`,
+            kind: 'npm',
+            version,
+            url: new URL(name.replace('/', '%2f'), registry.endsWith('/') ? registry : `${registry}/`).href,
+        };
+    });
 }
 
 /**

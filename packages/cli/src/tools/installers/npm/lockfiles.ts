@@ -26,12 +26,6 @@ import {
     PNPM_ROOT_IMPORTER,
 } from '#cli/config/parsers/projects.ts';
 
-function findPackageRegistry(name: string, environment: Record<string, string>): string | undefined {
-    const scope = name.startsWith('@') ? name.split('/', 1)[0] : undefined;
-    const scopeRegistry = scope === undefined ? undefined : environment[`${NPM_SETTING_PREFIX}${scope}:registry`];
-    return scopeRegistry ?? environment[`${NPM_SETTING_PREFIX}registry`];
-}
-
 function isStandardTarball(tarball: LockedTarball, environment: Record<string, string>): boolean {
     const { name, version, address, integrity } = tarball;
     if (semver.valid(version) === null || !INTEGRITY.test(integrity)) return false;
@@ -146,6 +140,16 @@ function isPinLocked(
         locked.split(PNPM_PEER_START, 1)[0] === version &&
         Object.hasOwn(packages, `${name}@${version}`)
     );
+}
+
+/**
+Find the registry that the package manager environment names for a package: the registry of its scope, or else the
+root registry.
+*/
+export function findPackageRegistry(name: string, environment: Record<string, string>): string | undefined {
+    const scope = name.startsWith('@') ? name.split('/', 1)[0] : undefined;
+    const scopeRegistry = scope === undefined ? undefined : environment[`${NPM_SETTING_PREFIX}${scope}:registry`];
+    return scopeRegistry ?? environment[`${NPM_SETTING_PREFIX}registry`];
 }
 
 export function stripBunRegistryUrls(lockfile: string, environment: Record<string, string>): string {

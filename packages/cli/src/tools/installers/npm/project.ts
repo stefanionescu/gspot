@@ -2,12 +2,12 @@ import { join } from 'node:path';
 import { GspotError } from '#cli/system/errors.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import { listNpmProjectPins } from '#cli/tools/pins.ts';
 import { formatCount } from '#cli/system/text/messages.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { findProgram } from '#cli/system/processes/programs.ts';
 import type { ReplacementRequest } from '#cli/types/repository.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
-import { listPackagePins, listNpmProjectPins } from '#cli/tools/pins.ts';
 import { formatExit, runInstallStep } from '#cli/tools/installers/steps.ts';
 import { GSPOT_FOLDER, NODE_PROGRAM, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 import { buildPackageManagerCommand } from '#cli/repository/projects/package-manager.ts';
@@ -84,7 +84,7 @@ async function runPackageManager(install: NpmToolInstall, request: PackageManage
     });
     if (result.code !== 0) {
         const output = redactInstallOutput(result, credentials);
-        const releases = listNpmReleases(listPackagePins(install.session.toolConfigurations).npm, env);
+        const releases = listNpmReleases(listNpmProjectPins(install.session), env);
         const explanation = await explainReleaseAgeHold(install, output, releases);
         throw new GspotError(
             'install',
@@ -95,7 +95,7 @@ async function runPackageManager(install: NpmToolInstall, request: PackageManage
 }
 
 function formatInstalledTools({ session, packageManager }: NpmToolInstall): string {
-    const count = Object.keys(listPackagePins(session.toolConfigurations).npm).length;
+    const count = Object.keys(listNpmProjectPins(session)).length;
     return `installed ${formatCount(count, NPM_TOOL_NOUN)} in ${GSPOT_PATHS.nodeModules} (${packageManager.name} ${packageManager.version})`;
 }
 
