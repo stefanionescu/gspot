@@ -51,7 +51,7 @@ function extractAssetSetName(path: string): string {
 
 function checkFilesWithoutTarget(session: Session, planned: PlannedCheck): CheckFinding[] {
     const projects = listSourcePaths(planned.files, [PBXPROJ_SUFFIX]).map((path) =>
-        parseProjectSources(readText(session.cache, path), path),
+        parseProjectSources(readText(session.cache, path), path, session.cache),
     );
     if (projects.length === 0) return [];
     const referenced = new Set(projects.flatMap((project) => [...project.sources]));
@@ -196,7 +196,9 @@ function checkAppTransportSecurity(session: Session, planned: PlannedCheck): Che
 
 function checkBuildSettings(session: Session, planned: PlannedCheck): CheckFinding[] {
     return listSourcePaths(planned.files, [PBXPROJ_SUFFIX]).flatMap((path) => {
-        const parsed = parseCheckedFile(path, () => parseBuildTargets(readText(session.cache, path), path));
+        const parsed = parseCheckedFile(path, () =>
+            parseBuildTargets(readText(session.cache, path), path, session.cache),
+        );
         if ('error' in parsed) return [parsed.error];
         return parsed.value.flatMap((target) =>
             [

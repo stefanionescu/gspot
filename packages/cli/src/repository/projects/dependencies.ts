@@ -29,7 +29,7 @@ async function readDependencyFile(cache: RunCache, file: TrackedFile): Promise<D
         : DEPENDENCY_FILE_PARSERS.get(posix.basename(file.path));
     if (parse === undefined) return undefined;
     const text = findReadableText(cache, file.path);
-    return text === undefined ? undefined : await tryParseFile(() => parse(file.path, text));
+    return text === undefined ? undefined : await tryParseFile(() => parse(file.path, text, cache));
 }
 
 /**

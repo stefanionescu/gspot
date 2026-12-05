@@ -9,7 +9,7 @@ import { PACKAGE_SWIFT, PBXPROJ_SUFFIX } from '#cli/config/parsers/projects.ts';
 import { isInTargetFolder, parseProjectSources } from '#cli/parsers/projects/xcode/sources.ts';
 
 function listXcodeModules(session: Session, path: string, swiftFiles: string[]): SwiftModule[] {
-    const project = parseProjectSources(readText(session.cache, path), path);
+    const project = parseProjectSources(readText(session.cache, path), path, session.cache);
     return project.targets.map((target) => ({
         name: target.name.replaceAll(NON_WORD_CHARACTERS, '_'),
         files: swiftFiles.filter((file) => target.sources.includes(file) || isInTargetFolder(file, target.folders)),
@@ -20,7 +20,7 @@ export async function listSwiftModules(session: Session): Promise<SwiftModule[]>
     const paths = session.repository.files.map((file) => file.path);
     const swiftFiles = paths.filter((path) => path.endsWith(SWIFT_EXTENSION) && posix.basename(path) !== PACKAGE_SWIFT);
     const packages = paths.filter((path) => posix.basename(path) === PACKAGE_SWIFT);
-    const modules = await Promise.all(packages.map((path) => listPackageModules(session, path, swiftFiles)));
+    const modules = await Promise.all(packages.map((path) => listPackageModules(session.cache, path, swiftFiles)));
     return [
         ...modules.flat(),
         ...paths

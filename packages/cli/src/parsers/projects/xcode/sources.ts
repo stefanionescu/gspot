@@ -1,4 +1,5 @@
 import { posix } from 'node:path';
+import type { RunCache } from '#cli/types/system.ts';
 import { extractParentFolder } from '#cli/system/paths.ts';
 import { SWIFT_EXTENSION } from '#cli/config/parsers/code.ts';
 import type { PbxElement, TargetFolder, XcodeProject, ProjectSources } from '#cli/types/parsers.ts';
@@ -75,8 +76,8 @@ function listTargetFolders(project: XcodeProject, id: string, target: PbxElement
     });
 }
 
-export function parseProjectSources(text: string, path: string): ProjectSources {
-    const parsed = parsePbxproj(text, path);
+export function parseProjectSources(text: string, path: string, cache: RunCache): ProjectSources {
+    const parsed = parsePbxproj(text, path, cache);
     try {
         const folder = extractParentFolder(path.slice(0, path.indexOf(PBXPROJ_SUFFIX)));
         const root = parsed.root;

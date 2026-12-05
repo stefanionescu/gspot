@@ -1,6 +1,9 @@
 import { posix } from 'node:path';
 import type { Node } from 'web-tree-sitter';
+import { remember } from '#cli/system/cache.ts';
+import type { RunCache } from '#cli/types/system.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
+import type { SwiftMemberCall } from '#cli/types/parsers.ts';
 import { PACKAGE_SWIFT } from '#cli/config/parsers/projects.ts';
 
 import {
@@ -18,6 +21,16 @@ import {
     SWIFT_TEST_TARGET_CALLS,
     PRIVATE_SWIFT_VISIBILITIES,
 } from '#cli/config/parsers/code.ts';
+
+const SWIFT_MEMBER_CALLS = Symbol('swift member calls');
+
+function readStringLiteral(node: Node | null): string | undefined {
+    if (node?.type !== 'line_string_literal') return undefined;
+    const children = node.namedChildren;
+    return children.every((child) => child.type === 'line_str_text')
+        ? children.map((child) => child.text).join('')
+        : undefined;
+}
 
 /**
 Identify Swift imports, test declarations, and package targets without matching comment or string text.
@@ -62,4 +75,26 @@ export function listSwiftCallArguments(call: Node): Node[] {
         .find((node) => node.type === 'call_suffix')
         ?.namedChildren.find((node) => node.type === 'value_arguments');
     return argumentsNode?.namedChildren ?? [];
+}
+
+/**
+List the calls of a member after a dot in a Swift text, such as `.target(name: "App")`, with their string arguments by
+label. A string that interpolates a value or escapes a character is left out, because its text is not its value. The
+run cache keeps the calls of each text, so the readers of one `Package.swift` parse it once.
+*/
+export function listSwiftMemberCalls(cache: RunCache, text: string): Promise<SwiftMemberCall[]> {
+    return remember(cache, SWIFT_MEMBER_CALLS, text, async (): Promise<SwiftMemberCall[]> => {
+        using tree = await parseSource('swift', text);
+        return tree.rootNode.descendantsOfType(SWIFT_CALL_NODE).flatMap((call) => {
+            const callee = call.firstNamedChild;
+            const member = callee?.type === 'prefix_expression' ? callee.childForFieldName('target')?.text : undefined;
+            if (member === undefined) return [];
+            const strings = listSwiftCallArguments(call).flatMap((argument) => {
+                const label = argument.childForFieldName('name')?.text;
+                const value = readStringLiteral(argument.childForFieldName('value'));
+                return label === undefined || value === undefined ? [] : [[label, value] as const];
+            });
+            return [{ member, strings: new Map(strings) }];
+        });
+    });
 }

@@ -1,3 +1,4 @@
+import type { RunCache } from '#cli/types/system.ts';
 import { SWIFT_SIX_PREFIX, STRICT_CONCURRENCY } from '#cli/config/parsers/projects.ts';
 import { getElement, parsePbxproj, buildProjectParseError } from '#cli/parsers/projects/xcode/document.ts';
 import type { PbxElement, ParsedPbxproj, ProjectBuildTarget, ProjectBuildSettings } from '#cli/types/parsers.ts';
@@ -20,8 +21,8 @@ function isStrictConfiguration(project: ParsedPbxproj, list: string | undefined)
     });
 }
 
-export function parseBuildTargets(text: string, path: string): ProjectBuildTarget[] {
-    const project = parsePbxproj(text, path);
+export function parseBuildTargets(text: string, path: string, cache: RunCache): ProjectBuildTarget[] {
+    const project = parsePbxproj(text, path, cache);
     try {
         return (project.root.targets ?? []).flatMap((id) => {
             const target = getElement(project, id);
@@ -51,8 +52,8 @@ export function parseBuildTargets(text: string, path: string): ProjectBuildTarge
     }
 }
 
-export function parseBuildSettings(text: string, path: string): ProjectBuildSettings {
-    const project = parsePbxproj(text, path);
+export function parseBuildSettings(text: string, path: string, cache: RunCache): ProjectBuildSettings {
+    const project = parsePbxproj(text, path, cache);
     const settings = Object.values(project.objects).flatMap((record) => record.buildSettings ?? []);
     return {
         sdkRoot: settings.find((setting) => setting.SDKROOT !== undefined)?.SDKROOT,

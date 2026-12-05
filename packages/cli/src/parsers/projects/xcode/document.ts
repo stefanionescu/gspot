@@ -1,4 +1,6 @@
+import { remember } from '#cli/system/cache.ts';
 import { GspotError } from '#cli/system/errors.ts';
+import type { RunCache } from '#cli/types/system.ts';
 import { pbxprojSchema } from '#cli/schemas/parsers.ts';
 import { OCTAL_RADIX, HEXADECIMAL_RADIX } from '#cli/config/system.ts';
 import type { PbxElement, XcodeProject, ParsedPbxproj, ProjectTokens } from '#cli/types/parsers.ts';
@@ -13,6 +15,8 @@ import {
     TRAILING_TEXT_MESSAGE,
     INVALID_STRING_MESSAGE,
 } from '#cli/config/parsers/projects.ts';
+
+const PARSED_PBXPROJ_FILES = Symbol('parsed pbxproj files');
 
 function parseProjectString(token: string | undefined): string {
     if (token === undefined || PROJECT_PUNCTUATION.has(token)) throw new Error(INVALID_STRING_MESSAGE);
@@ -100,15 +104,20 @@ export function buildProjectParseError(path: string, error: unknown): GspotError
     );
 }
 
-export function parsePbxproj(text: string, path: string): ParsedPbxproj {
-    try {
-        const project = pbxprojSchema.parse(parseProjectDocument(text));
-        const root = Object.hasOwn(project.objects, project.rootObject)
-            ? project.objects[project.rootObject]
-            : undefined;
-        if (root?.isa !== 'PBXProject') throw new Error(MISSING_ROOT_MESSAGE);
-        return { objects: project.objects, root };
-    } catch (error) {
-        throw buildProjectParseError(path, error);
-    }
+/**
+Parse an Xcode project once per text in a run. The callers read the result and never change it.
+*/
+export function parsePbxproj(text: string, path: string, cache: RunCache): ParsedPbxproj {
+    return remember(cache, PARSED_PBXPROJ_FILES, text, () => {
+        try {
+            const project = pbxprojSchema.parse(parseProjectDocument(text));
+            const root = Object.hasOwn(project.objects, project.rootObject)
+                ? project.objects[project.rootObject]
+                : undefined;
+            if (root?.isa !== 'PBXProject') throw new Error(MISSING_ROOT_MESSAGE);
+            return { objects: project.objects, root };
+        } catch (error) {
+            throw buildProjectParseError(path, error);
+        }
+    });
 }

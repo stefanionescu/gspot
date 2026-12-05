@@ -150,6 +150,24 @@ let example = """
 """
 `;
 
+// swift packages
+export const INTERPOLATED_TARGET_PACKAGE = {
+    path: 'Package.swift',
+    text: String.raw`// swift-tools-version:5.9
+import PackageDescription
+let suffix = "Pro"
+let package = Package(
+    name: "App",
+    targets: [
+        .target(name: "App\(suffix)"),
+        .target(name: "Core"),
+    ]
+)
+`,
+    files: ['Sources/App/View.swift', 'Sources/Core/Model.swift'],
+    names: ['Core'],
+} as const;
+
 // xcode projects
 export const FIRST_GROUP_SWIFT_PATH = '/repo/First Group/Shared.swift';
 export const PROJECT_SYNTAX_CASES = [

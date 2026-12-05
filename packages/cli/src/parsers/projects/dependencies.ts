@@ -3,10 +3,9 @@ import { LINE_BREAK } from '#cli/config/system.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { findText } from '#cli/system/files/reads.ts';
-import { parseSource } from '#cli/parsers/code/grammars.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
+import { listSwiftMemberCalls } from '#cli/parsers/code/swift.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
-import { listSwiftCallArguments } from '#cli/parsers/code/swift.ts';
 import { pipfileSchema, pyprojectSchema, packageJsonSchema } from '#cli/schemas/parsers.ts';
 
 import type {
@@ -124,20 +123,12 @@ function parsePyproject(path: string, text: string): DependencyFile {
     };
 }
 
-async function parseSwiftPackage(path: string, text: string): Promise<DependencyFile> {
+async function parseSwiftPackage(path: string, text: string, cache: RunCache): Promise<DependencyFile> {
     const dependencies: Dependencies = {};
-    using tree = await parseSource('swift', text);
-    const calls = tree.rootNode
-        .descendantsOfType('call_expression')
-        .filter((call) => call.namedChild(0)?.text === '.package');
+    const calls = await listSwiftMemberCalls(cache, text);
     for (const call of calls) {
-        const value = listSwiftCallArguments(call)
-            .find((argument) => argument.childForFieldName('name')?.text === 'url')
-            ?.childForFieldName('value');
-        if (value?.type !== 'line_string_literal' || value.namedChildren.some((node) => node.type !== 'line_str_text'))
-            continue;
-        const url = value.namedChildren.map((node) => node.text).join('');
-        dependencies[posix.basename(url, GIT_SUFFIX)] = url;
+        const url = call.member === 'package' ? call.strings.get('url') : undefined;
+        if (url !== undefined) dependencies[posix.basename(url, GIT_SUFFIX)] = url;
     }
     return {
         path,

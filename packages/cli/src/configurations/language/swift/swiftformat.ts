@@ -22,7 +22,7 @@ function readSwiftVersion(cache: RunCache, scopePath: string, projectPath: strin
     const projectText = projectPath === '' ? undefined : findText(cache, join(projectPath, PBXPROJ_FILE));
     return projectText === undefined
         ? undefined
-        : parseBuildSettings(projectText, join(projectPath, PBXPROJ_FILE)).swiftVersion;
+        : parseBuildSettings(projectText, join(projectPath, PBXPROJ_FILE), cache).swiftVersion;
 }
 
 function buildSwiftformatFile(planned: PlannedConfig): string {

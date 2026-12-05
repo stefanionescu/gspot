@@ -1,18 +1,10 @@
 import { posix } from 'node:path';
-import type { Node } from 'web-tree-sitter';
+import type { RunCache } from '#cli/types/system.ts';
 import { readText } from '#cli/system/files/reads.ts';
+import type { SwiftModule } from '#cli/types/parsers.ts';
 import { extractParentFolder } from '#cli/system/paths.ts';
-import { parseSource } from '#cli/parsers/code/grammars.ts';
-import { listSwiftCallArguments } from '#cli/parsers/code/swift.ts';
-import type { ParseCache, SwiftModule } from '#cli/types/parsers.ts';
+import { listSwiftMemberCalls } from '#cli/parsers/code/swift.ts';
 import { SWIFTPM_TARGET_FOLDERS } from '#cli/config/parsers/projects.ts';
-
-function findStringArgument(call: Node, label: string): string | undefined {
-    const value = listSwiftCallArguments(call)
-        .find((argument) => argument.childForFieldName('name')?.text === label)
-        ?.childForFieldName('value');
-    return value?.type === 'line_string_literal' ? (value.childForFieldName('text')?.text ?? '') : undefined;
-}
 
 function selectDefaultFolder(folders: readonly string[], packageFolder: string, swiftFiles: string[]): string {
     const present = folders.find((folder) =>
@@ -21,24 +13,17 @@ function selectDefaultFolder(folders: readonly string[], packageFolder: string, 
     return present ?? folders[0] ?? '';
 }
 
-export async function listPackageModules(
-    sources: ParseCache,
-    path: string,
-    swiftFiles: string[],
-): Promise<SwiftModule[]> {
-    using tree = await parseSource('swift', readText(sources.cache, path), sources);
+export async function listPackageModules(cache: RunCache, path: string, swiftFiles: string[]): Promise<SwiftModule[]> {
     const packageFolder = extractParentFolder(path);
-    return tree.rootNode.descendantsOfType('call_expression').flatMap((call) => {
-        const callee = call.namedChildren[0];
-        const kind = callee?.type === 'prefix_expression' ? callee.childForFieldName('target')?.text : undefined;
-        const folders = SWIFTPM_TARGET_FOLDERS[kind ?? ''];
+    const calls = await listSwiftMemberCalls(cache, readText(cache, path));
+    return calls.flatMap((call) => {
+        const folders = SWIFTPM_TARGET_FOLDERS[call.member];
         if (folders === undefined) return [];
-        const name = findStringArgument(call, 'name');
+        const name = call.strings.get('name');
         if (name === undefined) return [];
         const folder = posix.join(
             packageFolder,
-            findStringArgument(call, 'path') ??
-                posix.join(selectDefaultFolder(folders, packageFolder, swiftFiles), name),
+            call.strings.get('path') ?? posix.join(selectDefaultFolder(folders, packageFolder, swiftFiles), name),
         );
         return [{ name, files: swiftFiles.filter((file) => file.startsWith(`${folder}/`)) }];
     });

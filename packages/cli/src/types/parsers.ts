@@ -224,6 +224,8 @@ export type EditableFile = {
 
 export type SwiftModule = { name: string; files: string[] };
 
+export type SwiftMemberCall = { member: string; strings: ReadonlyMap<string, string> };
+
 export type EditorconfigSection = { files: string; fields: Record<string, string> };
 
 export type CodeFence = { language: string; attributes: string; body: string; startLine: number; endLine: number };
@@ -316,7 +318,11 @@ export type DependencyFile = {
     moduleType?: string;
 };
 
-export type DependencyFileParser = (path: string, text: string) => DependencyFile | Promise<DependencyFile>;
+export type DependencyFileParser = (
+    path: string,
+    text: string,
+    cache: RunCache,
+) => DependencyFile | Promise<DependencyFile>;
 
 export type PythonDependency = NonNullable<z.infer<typeof pipfileSchema>['packages']>[string];
 

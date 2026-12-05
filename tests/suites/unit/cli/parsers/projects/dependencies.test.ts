@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { writeFile } from 'node:fs/promises';
+import { createRunCache } from '#cli/system/cache.ts';
 import { matchFields } from '#tests/setup/matchers.ts';
 import type { GspotError } from '#cli/system/errors.ts';
 import { SWIFT_DEPENDENCY_CALLS } from '#tests/config/parsers/formats.ts';
@@ -16,26 +17,42 @@ const PACKAGE_FIELDS = {
 } as const;
 
 test('Swift dependencies include package calls and exclude comments, strings, local paths, and binary targets', async () => {
-    const parsed = await DEPENDENCY_FILE_PARSERS.get('Package.swift')!('Package.swift', SWIFT_DEPENDENCY_CALLS);
+    const parsed = await DEPENDENCY_FILE_PARSERS.get('Package.swift')!(
+        'Package.swift',
+        SWIFT_DEPENDENCY_CALLS,
+        createRunCache(process.cwd()),
+    );
     expect(parsed.dependencies).toStrictEqual({ live: 'https://example.com/live.git' });
     expect(parsed.installed).toStrictEqual(parsed.dependencies);
 });
 
 test('Python dependency groups with includes keep every dependency', async () => {
     const text = '[dependency-groups]\ntest = ["pytest>=8"]\ndev = [{include-group = "test"}, "ruff>=1"]\n';
-    const parsed = await DEPENDENCY_FILE_PARSERS.get('pyproject.toml')!('pyproject.toml', text);
+    const parsed = await DEPENDENCY_FILE_PARSERS.get('pyproject.toml')!(
+        'pyproject.toml',
+        text,
+        createRunCache(process.cwd()),
+    );
     expect(parsed.dependencies).toStrictEqual({ pytest: 'pytest>=8', ruff: 'ruff>=1' });
 });
 
 test('a pytest table counts as a pytest dependency', async () => {
     const text = '[tool.pytest.ini_options]\ntestpaths = ["tests"]\n';
-    const parsed = await DEPENDENCY_FILE_PARSERS.get('pyproject.toml')!('pyproject.toml', text);
+    const parsed = await DEPENDENCY_FILE_PARSERS.get('pyproject.toml')!(
+        'pyproject.toml',
+        text,
+        createRunCache(process.cwd()),
+    );
     expect(parsed.dependencies).toStrictEqual({ pytest: 'tool.pytest' });
 });
 
 test('optional runtime dependencies remain installed beside development tools', async () => {
     const text = '{"devDependencies":{"eslint":"9.0.0"},"optionalDependencies":{"react":"19.0.0"}}';
-    const parsed = await DEPENDENCY_FILE_PARSERS.get('package.json')!('package.json', text);
+    const parsed = await DEPENDENCY_FILE_PARSERS.get('package.json')!(
+        'package.json',
+        text,
+        createRunCache(process.cwd()),
+    );
     expect(parsed.installed).toStrictEqual({ eslint: '9.0.0', react: '19.0.0' });
 });
 

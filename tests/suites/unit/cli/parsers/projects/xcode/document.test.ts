@@ -1,4 +1,5 @@
 import { test, expect } from 'bun:test';
+import { createRunCache } from '#cli/system/cache.ts';
 import { matchFields } from '#tests/setup/matchers.ts';
 import type { GspotError } from '#cli/system/errors.ts';
 import { parseBuildSettings } from '#cli/parsers/projects/xcode/targets.ts';
@@ -7,7 +8,7 @@ import { parseProjectSources } from '#cli/parsers/projects/xcode/sources.ts';
 test.each([{ parse: parseProjectSources }, { parse: parseBuildSettings }])(
     'invalid Xcode syntax names the file and its fix once',
     ({ parse }) => {
-        expect(() => parse('{broken', 'App.xcodeproj/project.pbxproj')).toThrow(
+        expect(() => parse('{broken', 'App.xcodeproj/project.pbxproj', createRunCache(process.cwd()))).toThrow(
             matchFields<GspotError>({
                 name: 'GspotError',
                 code: 'parse',
