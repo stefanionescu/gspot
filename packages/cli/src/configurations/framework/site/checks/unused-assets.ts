@@ -1,4 +1,4 @@
-import { posix } from 'node:path';
+import { join, posix } from 'node:path';
 import type { Node } from 'web-tree-sitter';
 import type { Session } from '#cli/types/tools.ts';
 import { findText } from '#cli/system/files/reads.ts';
@@ -6,6 +6,8 @@ import { extractParentFolder } from '#cli/system/paths.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
 import type { ComponentBlock } from '#cli/types/parsers.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
+import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
+import { readTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { GLOB_EXCLUDE, WHITESPACE_RUN } from '#cli/config/system.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { readScopeAliases } from '#cli/configurations/language/javascript/aliases.ts';
@@ -94,6 +96,9 @@ async function checkSiteUnusedAssets(session: Session, planned: PlannedCheck): P
             )
             .map((indexFile) => indexFile.path),
     ]);
+    // readScopeAliases skips a tsconfig that fails to load. Without its paths, the assets that they name count as
+    // unused, so the strict read stops the check first.
+    readTsconfig(session.root, join(session.root, planned.scope.path, TSCONFIG_FILE), session.cache);
     const aliases = readScopeAliases(session.root, planned.scope.path, session.cache);
     const texts: AssetSource[] = [];
     for (const path of paths) {

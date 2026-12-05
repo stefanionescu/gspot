@@ -3,6 +3,7 @@ import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { unlink } from 'node:fs/promises';
 import { commitAll } from '#tests/setup/system/git.ts';
+import { captureRejection } from '#tests/setup/matchers.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -47,6 +48,21 @@ test('an asset that a package import alias names counts as used', async () => {
     expect(await runSandboxCheck(sandbox.path, 'site/unused-assets')).toMatchObject([
         { file: 'src/assets/unused.svg', rule: 'unused-asset' },
     ]);
+});
+
+test('a tsconfig that extends an uninstalled package stops the check', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['site'], { level: 'all' }),
+        'tsconfig.json': '{"extends":"astro/tsconfigs/strict","compilerOptions":{"paths":{"@/*":["./src/*"]}}}\n',
+        'src/components/Hero.astro': "---\nimport hero from '@/assets/hero.png';\n---\n<img src={hero.src} />\n",
+        'src/assets/hero.png': new Uint8Array([0, 1, 2, 3]),
+    });
+    expect(await captureRejection(runSandboxCheck(sandbox.path, 'site/unused-assets'))).toMatchObject({
+        name: 'GspotError',
+        code: 'configuration',
+        message:
+            'tsconfig.json extends astro/tsconfigs/strict, which is not installed. Install the project dependencies, then run the command again.',
+    });
 });
 
 test('an unstaged deletion removes the reference without failing the asset check', async () => {
