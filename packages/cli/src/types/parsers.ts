@@ -128,7 +128,6 @@ export type ReaderNames = { environmentFunctions: string[]; readerVariables: Set
 
 export type PythonModule = {
     path: string;
-    lines: string[];
     tree: Tree & Disposable;
     statements: Node[];
 };
@@ -181,6 +180,8 @@ export type PlpgsqlSource = { text: string; mode: number; line: number };
 
 export type PlpgsqlCatch = { conditions: string[]; line: number; statements: PlpgsqlStatement[] };
 
+export type StatementNode = { kind: string; fields: Record<string, unknown> };
+
 export type PlpgsqlStatement = {
     kind: string;
     line: number;
@@ -209,6 +210,14 @@ export type PlpgsqlFunction = {
 export type CodeBlock = SqlStatement<'CreateFunctionStmt'> | SqlStatement<'DoStmt'>;
 
 export type BodyStatement = { start: number; text: string };
+
+// A source of a body with the facts of its statement that decide how it is placed: the text that the body holds for
+// it, how far into that text it starts, and whether its select list fills variables by position. The parser hands the
+// query of a PERFORM back as SELECT, so the body holds PERFORM for it, and the query starts one character in.
+export type BodySource = PlpgsqlSource & { search: string; shift: number; fills: boolean };
+
+// The file text, the body in it, and the body with the inside of each string and comment covered.
+export type BodyText = { text: string; body: BodyStatement; covered: string };
 
 // A query or an expression of a function body, written as SQL at its file offset. Its source is the range of the body
 // that a SQL linter reads through it. It fills when its select list fills PL/pgSQL variables or the function result by

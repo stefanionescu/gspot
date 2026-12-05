@@ -6,6 +6,7 @@ export const INLINE_COMMENT = /\s#/u;
 export const JAVASCRIPT_RUNTIMES = ['node', 'bun', 'deno'] as const;
 export const LINE_CONTINUATION = /\\\r?\n/gu;
 export const PYTEST_TABLE = 'tool.pytest';
+export const PYTHON_NAME_SEPARATORS = /[._-]+/gu;
 export const REQUIREMENT_NAME = /^[A-Za-z0-9](?:[\w.-]*[A-Za-z0-9])?$/u;
 export const REQUIREMENT_NAME_END = /[\s<>=!~;[@]/u;
 export const RUNTIME_COMMAND = new RegExp(String.raw`^\s*(${JAVASCRIPT_RUNTIMES.join('|')})(?:\s|$)`, 'u');
@@ -29,9 +30,11 @@ export const LOCKFILES = [
     { file: 'Package.resolved', configuration: 'swift', packageManager: 'swift', copied: true },
     { file: 'Podfile.lock', packageManager: 'cocoapods' },
 ] as const;
-export const IMPORTER_LOCKFILES = ['bun.lock', 'package-lock.json', 'pnpm-lock.yaml'] as const satisfies ReadonlyArray<
-    (typeof LOCKFILES)[number]['file']
->;
+export const IMPORTER_LOCKFILES = [
+    BUN_LOCKFILE,
+    'package-lock.json',
+    'pnpm-lock.yaml',
+] as const satisfies ReadonlyArray<(typeof LOCKFILES)[number]['file']>;
 export const INSTALLED_DEPENDENCY_SECTIONS = ['dependencies', 'devDependencies', 'optionalDependencies'] as const;
 export const JAVASCRIPT_LOCKFILES = LOCKFILES.flatMap((row) =>
     'configuration' in row && row.configuration === 'javascript' && !('binary' in row) ? [row.file] : [],
@@ -42,7 +45,6 @@ export const LOCKFILE_WORKSPACE_KEYS = { npm: 'packages', bun: 'workspaces', pnp
 export const NPM_PACKAGE_FOLDER = `${NODE_MODULES}/`;
 export const PNPM_PEER_START = '(';
 export const PNPM_ROOT_IMPORTER = '.';
-export const PYTHON_NAME_SEPARATORS = /[._-]+/gu;
 export const YARN_CLASSIC_HEADER = '# yarn lockfile v1\n';
 export const YARN_CLASSIC_PROPERTY = /^[\t ]+(?:version|resolved|integrity)[\t ]+"/mu;
 

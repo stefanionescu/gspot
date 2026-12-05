@@ -1,9 +1,16 @@
 import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { RunCache, TextRange } from '#cli/types/system.ts';
-import type { CodeBlock, PlacedQuery, BodyStatement, PlpgsqlSource, PlpgsqlFunction } from '#cli/types/parsers.ts';
 import { parsePlpgsql, walkStatements, findFunctionBody, readFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 
+import type {
+    BodyText,
+    CodeBlock,
+    BodySource,
+    PlacedQuery,
+    BodyStatement,
+    PlpgsqlFunction,
+} from '#cli/types/parsers.ts';
 import {
     LIST_COMMA,
     PARSE_MODES,
@@ -16,14 +23,6 @@ import {
     DISCARDED_QUERY_SHIFT,
     PLPGSQL_FILLING_KINDS,
 } from '#cli/config/parsers/code.ts';
-
-// A source of a body with the facts of its statement that decide how it is placed: the text that the body holds for
-// it, how far into that text it starts, and whether its select list fills variables by position. The parser hands the
-// query of a PERFORM back as SELECT, so the body holds PERFORM for it, and the query starts one character in.
-type BodySource = PlpgsqlSource & { search: string; shift: number; fills: boolean };
-
-// The file text, the body in it, and the body with the inside of each string and comment covered.
-type BodyText = { text: string; body: BodyStatement; covered: string };
 
 function listLineStarts(text: string, body: BodyStatement): number[] {
     const starts = [body.start];

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { INSTALLED_DEPENDENCY_SECTIONS } from '#cli/config/parsers/projects.ts';
 
 const stringsSchema = z.string().array();
 
@@ -31,20 +32,28 @@ const devEnginesSchema = z.object({
     packageManager: z.union([devEngineSchema, devEngineSchema.array()]).optional(),
 });
 
+/**
+Build the dependency sections of a package.json or of a lockfile importer, each read with the given schema: the sections
+that the project installs, then the peer dependencies.
+*/
+function buildDependencySections<Section extends z.ZodType>(section: Section) {
+    const installed = Object.fromEntries(
+        INSTALLED_DEPENDENCY_SECTIONS.map((name) => [name, section.optional()]),
+    ) as Record<(typeof INSTALLED_DEPENDENCY_SECTIONS)[number], z.ZodOptional<Section>>;
+    return { ...installed, peerDependencies: section.optional() };
+}
+
 export const packageJsonSchema = z.looseObject({
     name: z.string().optional(),
     version: z.string().optional(),
     type: z.string().optional(),
     bin: z.union([z.string(), stringRecordSchema]).optional(),
-    imports: z.record(z.string(), z.unknown()).optional(),
+    imports: configTableSchema.optional(),
     files: stringsSchema.optional(),
     packageManager: z.string().optional(),
     devEngines: devEnginesSchema.optional(),
     workspaces: z.union([stringsSchema, workspacePackagesSchema]).optional(),
-    dependencies: stringRecordSchema.optional(),
-    devDependencies: stringRecordSchema.optional(),
-    peerDependencies: stringRecordSchema.optional(),
-    optionalDependencies: stringRecordSchema.optional(),
+    ...buildDependencySections(stringRecordSchema),
     scripts: stringValuesSchema.optional().catch(undefined),
     engines: stringRecordSchema.optional(),
     'lint-staged': stringListSchema.optional().catch(undefined),
@@ -69,11 +78,9 @@ const projectTableSchema = z.object({
     scripts: z.record(z.string(), z.string()).optional(),
 });
 
-const pythonDependencyDetailSchema = z.record(z.string(), z.unknown());
-
 const pythonDependenciesSchema = z.record(
     z.string(),
-    z.union([z.string(), pythonDependencyDetailSchema, pythonDependencyDetailSchema.array()]),
+    z.union([z.string(), configTableSchema, configTableSchema.array()]),
 );
 
 const poetryGroupSchema = z.object({
@@ -101,12 +108,7 @@ export const pyprojectSchema = z.object({
     tool: toolSettingsSchema.optional(),
 });
 
-export const dependencySectionsSchema = z.looseObject({
-    peerDependencies: z.record(z.string(), z.unknown()).optional(),
-    dependencies: z.record(z.string(), z.unknown()).optional(),
-    devDependencies: z.record(z.string(), z.unknown()).optional(),
-    optionalDependencies: z.record(z.string(), z.unknown()).optional(),
-});
+export const dependencySectionsSchema = z.looseObject(buildDependencySections(configTableSchema));
 
 export const importerSectionsSchema = dependencySectionsSchema.catch({});
 
@@ -119,23 +121,21 @@ export const npmLockfileSchema = z.looseObject({
 });
 
 export const bunLockfileSchema = z.looseObject({
-    workspaces: z.record(z.string(), z.unknown()).default({}),
+    workspaces: configTableSchema.default({}),
     packages: z.record(z.string(), z.unknown().array()).default({}),
 });
 
 export const pnpmLockfileSchema = z.looseObject({
-    importers: z.record(z.string(), z.unknown()).default({}),
-    packages: z.record(z.string(), z.unknown()).default({}),
+    importers: configTableSchema.default({}),
+    packages: configTableSchema.default({}),
 });
-
-export const yarnLockfileSchema = z.record(z.string(), z.unknown());
 
 export const yarnPackageSchema = z.looseObject({
     version: z.string().optional(),
     resolved: z.string().optional(),
 });
 
-export const bunPackageSchema = z.tuple([z.string(), z.string(), z.record(z.string(), z.unknown()), z.string()]);
+export const bunPackageSchema = z.tuple([z.string(), z.string(), configTableSchema, z.string()]);
 
 export const npmToolLockSchemas = { npm: npmLockfileSchema, bun: bunLockfileSchema, pnpm: pnpmLockfileSchema } as const;
 
@@ -191,7 +191,7 @@ export const uvLockfileSchema = z.looseObject({
 });
 
 export const tsconfigSchema = z.looseObject({
-    compilerOptions: z.record(z.string(), z.unknown()).optional(),
+    compilerOptions: configTableSchema.optional(),
 });
 
 const buildSettingsSchema = z.object({

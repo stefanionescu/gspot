@@ -133,7 +133,6 @@ export async function parsePythonModule(path: string, text: string, cache: Parse
     const statements = tree.rootNode.namedChildren.filter((child) => child.type !== 'comment');
     return {
         path,
-        lines: text.split('\n'),
         tree,
         statements: statements.map((node) =>
             node.type === 'decorated_definition' ? (node.childForFieldName('definition') ?? node) : node,

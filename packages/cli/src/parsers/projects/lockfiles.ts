@@ -18,12 +18,14 @@ import {
     bunLockfileSchema,
     npmLockfileSchema,
     yarnPackageSchema,
+    configTableSchema,
     pnpmLockfileSchema,
-    yarnLockfileSchema,
     importerSectionsSchema,
     dependencySectionsSchema,
 } from '#cli/schemas/parsers.ts';
 import {
+    UV_LOCKFILE,
+    BUN_LOCKFILE,
     PACKAGE_JSON,
     PNPM_PEER_START,
     NPM_PACKAGE_FOLDER,
@@ -93,14 +95,14 @@ function parseYarnLockfile(path: string, text: string): Record<string, unknown> 
     } catch (error) {
         throw new GspotError('parse', `${path} is not valid Yarn lock syntax. Fix the lockfile.`, { cause: error });
     }
-    return parseFileFields(path, parsed, yarnLockfileSchema);
+    return parseFileFields(path, parsed, configTableSchema);
 }
 
 function parseLockfileDocument(path: string, text: string): unknown {
     const name = posix.basename(path);
     if (name === 'yarn.lock') return parseYarnLockfile(path, text);
     if (name.endsWith('.yaml')) return parsePnpmProjectLock(path, text);
-    return name === 'uv.lock' ? parseTomlFile(path, text) : parseJsonFile(path, text);
+    return name === UV_LOCKFILE ? parseTomlFile(path, text) : parseJsonFile(path, text);
 }
 
 function listUrlChildren(value: unknown): Array<[string, unknown]> {
@@ -235,7 +237,7 @@ export function findLockedPackageLine(text: string, name: string, version: strin
 
 export function listLockfileUrls(path: string, text: string): string[] {
     const parsed = parseLockfileDocument(path, text);
-    const urls = posix.basename(path) === 'bun.lock' ? listBunUrls(parsed) : [];
+    const urls = posix.basename(path) === BUN_LOCKFILE ? listBunUrls(parsed) : [];
     const pending: unknown[] = [parsed];
     while (pending.length > 0) {
         const fields = listDownloadFields(pending.pop());

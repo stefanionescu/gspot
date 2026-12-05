@@ -9,6 +9,7 @@ import type {
     PlpgsqlCatch,
     SqlNodeFields,
     BodyStatement,
+    StatementNode,
     PlpgsqlFunction,
     PlpgsqlVariable,
     PlpgsqlStatement,
@@ -23,8 +24,6 @@ import {
     PLPGSQL_STATEMENT_PREFIX,
     PLPGSQL_IMPLICIT_VARIABLES,
 } from '#cli/config/parsers/code.ts';
-
-type StatementNode = { kind: string; fields: Record<string, unknown> };
 
 const PARSED_PLPGSQL = Symbol('parsed plpgsql functions');
 
