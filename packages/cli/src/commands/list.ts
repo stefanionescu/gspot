@@ -9,8 +9,8 @@ import { findSettingSchema } from '#cli/settings/lookup.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { Scope, Settings } from '#cli/types/settings.ts';
-import { planChecks, buildCheckState } from '#cli/engine/plan/checks.ts';
 import { isRepositoryRun, isRootOnlyCheck } from '#cli/manifests/checks.ts';
+import { planChecks, buildCheckState, formatCheckStatus } from '#cli/engine/plan/checks.ts';
 import { formatSettingSource, listInheritedSettings } from '#cli/settings/values/inherit.ts';
 import { listRemovedConfigurations, listSelectedConfigurations } from '#cli/settings/scopes.ts';
 import type { SettingsListJson, CommandDefinition, ConfigurationsListJson } from '#cli/types/commands.ts';
@@ -89,7 +89,7 @@ function listCheckStates(
 }
 
 function formatCheckStates(checks: ConfigurationsListJson['selected'][number]['checks']): string {
-    const states = [...Map.groupBy(checks, (state) => (state.status === 'on' ? 'on' : `skipped (${state.cause})`))];
+    const states = [...Map.groupBy(checks, (state) => formatCheckStatus(state))];
     const [only] = states as [[string, typeof checks]];
     if (states.length > 1)
         return states

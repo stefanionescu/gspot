@@ -158,6 +158,10 @@ export function buildCheckState(planned: PlannedCheck | undefined): CheckState {
     return isActive(planned) ? { status: 'on' } : { status: 'skipped', cause: 'no-files' };
 }
 
+export function formatCheckStatus({ status, cause }: { status: string; cause?: string | undefined }): string {
+    return cause === undefined ? status : `${status} (${cause})`;
+}
+
 /**
 Narrow a check that a configuration ships. Only a [[command_check]] has no configuration.
 */

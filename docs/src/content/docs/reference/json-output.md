@@ -312,6 +312,9 @@ its name after its check, such as `gspot explain javascript/eslint no-console --
 | `unchecked`      | Why no check reads it, or `null`.                                             |
 | `remedy`         | What to do about it, or `null`.                                               |
 
+Each item of `checks` has `check`, `stage`, and `status`: `on`, or `skipped` with a `cause`, as in
+[`gspot check`](#gspot-check). The item of a check that a configuration ships also has `configuration`.
+
 ## `gspot doctor`
 
 `exitCode` holds `1` when a tool, an environment, or a hook needs you to act, or when the repository pins another gspot

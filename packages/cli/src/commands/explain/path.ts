@@ -3,12 +3,14 @@ import type { Session } from '#cli/types/tools.ts';
 import { buildArgumentPath } from '#cli/system/paths.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
-import { listCheckedFiles } from '#cli/engine/plan/files.ts';
+import { formatNameList } from '#cli/system/text/messages.ts';
+import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { EVERY_CHECK } from '#cli/config/configurations/gspot.ts';
 import { formatScope, selectScope } from '#cli/repository/scopes.ts';
-import { planChecks, buildCheckState } from '#cli/engine/plan/checks.ts';
 import type { Explanation, PathExplanation } from '#cli/types/commands.ts';
+import { planChecks, buildCheckState, formatCheckStatus } from '#cli/engine/plan/checks.ts';
+import { isIgnoredFile, listCheckedFiles, buildCheckedFileMatcher } from '#cli/engine/plan/files.ts';
 
 import {
     UNCHECKED_REASON,
@@ -25,10 +27,30 @@ function formatUncheckedKind(file: TrackedFile): string | null {
     return file.kind === 'vendored' ? VENDORED_ELIGIBLE_MESSAGE : null;
 }
 
-function buildPathExplanation(session: Session, file: TrackedFile): PathExplanation {
+/**
+Name the gspot unignore command of each ignore that keeps a check from reading the file, with its paths written from
+the current folder. Such an ignore drops the file, and it names no check or a planned check whose files table covers
+the file. With no such ignore, tell how to mark a generated or copied file.
+*/
+function formatRemedy(session: Session, file: TrackedFile, planned: PlannedCheck[], cwd: string): string {
+    const readers = new Set(
+        planned.filter((check) => buildCheckedFileMatcher(session.scopes, check)(file)).map(({ check }) => check.id),
+    );
+    const undos = session.settings.ignore
+        .filter(
+            (ignore) => isIgnoredFile(ignore, file.path) && (ignore.check === undefined || readers.has(ignore.check)),
+        )
+        .map((ignore) => formatIgnoreCommand('unignore', ignore, { root: session.root, cwd }));
+    if (undos.length === 0) return MARK_GENERATED_MESSAGE;
+    const ignores = undos.length === 1 ? 'An ignore in gspot.toml covers' : 'Ignores in gspot.toml cover';
+    return `${ignores} this file. To check it, run ${formatNameList(undos)}.`;
+}
+
+function buildPathExplanation(session: Session, file: TrackedFile, cwd: string): PathExplanation {
     const { path } = file;
     const scope = selectScope(path, session.scopes);
-    const checks = planChecks(session, { stage: 'any', keepLevelOff: true }).filter((check) =>
+    const planned = planChecks(session, { stage: 'any', keepLevelOff: true });
+    const checks = planned.filter((check) =>
         listCheckedFiles(session.scopes, check).some((checkedFile) => checkedFile.path === file.path),
     );
     const running = checks.filter(({ skip }) => skip?.cause !== 'level');
@@ -41,15 +63,12 @@ function buildPathExplanation(session: Session, file: TrackedFile): PathExplanat
         fileKind: file.kind,
         tags: file.tags,
         configurations: scope.configurations.map(({ name }) => name).filter((name) => covering.has(name)),
-        checks: checks.map((check) => {
-            const state = buildCheckState(check);
-            return {
-                check: check.check.id,
-                stage: check.check.stage,
-                state: state.status === 'on' ? 'on' : `skipped (${state.cause})`,
-                ...(check.configuration !== undefined && { configuration: check.configuration.name }),
-            };
-        }),
+        checks: checks.map((check) => ({
+            check: check.check.id,
+            stage: check.check.stage,
+            ...buildCheckState(check),
+            ...(check.configuration !== undefined && { configuration: check.configuration.name }),
+        })),
         ignores: session.settings.ignore
             .filter((ignore) => ignore.paths === undefined || buildPathMatcher(ignore.paths)(path))
             .map((ignore) => ({
@@ -63,16 +82,13 @@ function buildPathExplanation(session: Session, file: TrackedFile): PathExplanat
     };
     if (running.length === 0 && file.kind === 'source') {
         report.unchecked = UNCHECKED_REASON;
-        report.remedy =
-            report.ignores.length > 0
-                ? `An ignore in gspot.toml covers this file. To check it, run ${formatIgnoreCommand('unignore', { paths: ['<path>'] })} with the path that the ignore names.`
-                : MARK_GENERATED_MESSAGE;
+        report.remedy = formatRemedy(session, file, planned, cwd);
     }
     return report;
 }
 
 function formatPathExplanation(explanation: PathExplanation): string {
-    const checks = explanation.checks.map((check) => `  ${check.check}  ${check.stage}  ${check.state}`);
+    const checks = explanation.checks.map((check) => `  ${check.check}  ${check.stage}  ${formatCheckStatus(check)}`);
     const ignores = explanation.ignores.map((ignore) => {
         const rule = ignore.rule === undefined ? '' : ` ${ignore.rule}`;
         const reason = `  ${ignore.reason}`;
@@ -102,6 +118,6 @@ export function explainPath(session: Session | undefined, subject: string, cwd: 
         if (isPath) throw new GspotError('arguments', `${path} is not a file in this repository.`);
         return undefined;
     }
-    const report = buildPathExplanation(session, file);
+    const report = buildPathExplanation(session, file, cwd);
     return { kind: 'path', subject: path, text: formatPathExplanation(report), facts: report };
 }

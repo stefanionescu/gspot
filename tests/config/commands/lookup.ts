@@ -80,6 +80,28 @@ rule = "${PATH_IGNORE.rule}"
 paths = ["api/build.sh"]
 reason = "${PATH_IGNORE.reason}"
 `;
+export const IGNORED_FILE_REMEDY = {
+    tables: `[[ignore]]
+paths = ["drafts"]
+reason = "The drafts folder holds notes that no check reads."
+
+[[ignore]]
+check = "secrets/gitleaks-staged"
+paths = ["drafts"]
+reason = "The drafts folder holds notes that no check reads."
+
+[[ignore]]
+check = "secrets/gitleaks-pushed"
+paths = ["drafts"]
+reason = "The drafts folder holds notes that no check reads."
+
+[[ignore]]
+check = "python/ruff"
+paths = ["drafts"]
+reason = "The drafts folder holds notes that no check reads."
+`,
+    remedy: 'Ignores in gspot.toml cover this file. To check it, run gspot unignore --paths drafts, gspot unignore secrets/gitleaks-staged --paths drafts, and gspot unignore secrets/gitleaks-pushed --paths drafts.',
+} as const;
 export const SUBFOLDER_UNDO_CASES = [
     {
         tables: `[[ignore]]

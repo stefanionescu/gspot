@@ -15,6 +15,7 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import {
     PATH_IGNORE,
     EXPLAIN_SETTINGS,
+    IGNORED_FILE_REMEDY,
     SYNTAX_CHECK_TABLES,
     SUBFOLDER_UNDO_CASES,
     UNKNOWN_SUBJECT_CASES,
@@ -61,12 +62,22 @@ test('a path explanation lists the command checks and the ignores that apply', a
     expect(explanation.checks.find(({ check }) => check === 'project/syntax')).toStrictEqual({
         check: 'project/syntax',
         stage: 'manual',
-        state: 'on',
+        status: 'on',
     });
     expect(explanation.unchecked).toBeNull();
     expect(pathOutputSchema.parse(JSON.parse(ignored.stdout)).checks.map(({ check }) => check)).toStrictEqual(
         explanation.checks.map(({ check }) => check),
     );
+});
+
+test('the remedy for a file that ignores keep from every check names the undo of each ignore that keeps a check from reading it, and none for Ruff', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['python'], { tables: IGNORED_FILE_REMEDY.tables }),
+        'drafts/notes.txt': 'notes\n',
+    });
+    const result = await runGspot(sandbox.path, ['explain', './drafts/notes.txt', '--json']);
+    expect(result.code, result.stdout + result.stderr).toBe(0);
+    expect(pathOutputSchema.parse(JSON.parse(result.stdout)).remedy).toBe(IGNORED_FILE_REMEDY.remedy);
 });
 
 test('a configuration name stays a name, and a tracked or ./ path explains the file', async () => {

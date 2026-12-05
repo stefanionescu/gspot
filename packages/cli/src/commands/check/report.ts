@@ -2,6 +2,7 @@ import { styleText } from 'node:util';
 import { LINE_BREAK } from '#cli/config/system.ts';
 import { CODE_MARK } from '#cli/config/commands/help.ts';
 import { quoteArgument } from '#cli/system/text/quoting.ts';
+import { formatCheckStatus } from '#cli/engine/plan/checks.ts';
 import { EVERY_CHECK } from '#cli/config/configurations/gspot.ts';
 import { formatCount, formatSeconds } from '#cli/system/text/messages.ts';
 import { PROJECT_ENVIRONMENT_MESSAGE } from '#cli/config/tools/programs.ts';
@@ -97,9 +98,7 @@ function formatFindings(result: CheckResult, { verbose }: { verbose: boolean }):
 }
 
 function formatReportLine(result: CheckResult, tail: string): string {
-    const label =
-        result.status === 'skipped' && result.cause !== undefined ? `skipped (${result.cause})` : result.status;
-    const status = label.padEnd(STATUS_LABEL_WIDTH);
+    const status = formatCheckStatus(result).padEnd(STATUS_LABEL_WIDTH);
     const shown = styleText(CHECK_STATUS_COLORS[result.status], status, { stream: process.stdout });
     return `${shown}  ${formatScopePrefix(result.scope)}${result.check}  ${tail}`.trimEnd();
 }

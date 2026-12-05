@@ -32,14 +32,16 @@ export const doctorReportSchema = z.strictObject({
     pin: z.string().nullable(),
 });
 
-const LISTED_CHECK_FIELDS = { check: z.string(), scope: z.string() };
-
 const [onCheckSchema, skippedCheckSchema] = checkStateSchema.options;
 
-const listedCheckSchema = z.discriminatedUnion('status', [
-    onCheckSchema.extend(LISTED_CHECK_FIELDS),
-    skippedCheckSchema.extend(LISTED_CHECK_FIELDS),
-]);
+/**
+Build the schema of a check row that carries the state of the check: `on`, or `skipped` with its cause.
+*/
+function buildCheckStateSchema<Shape extends z.ZodRawShape>(shape: Shape) {
+    return z.discriminatedUnion('status', [onCheckSchema.extend(shape), skippedCheckSchema.extend(shape)]);
+}
+
+const listedCheckSchema = buildCheckStateSchema({ check: z.string(), scope: z.string() });
 
 export const configurationsListSchema = z.strictObject({
     selected: z.strictObject({ name: z.string(), checks: listedCheckSchema.array() }).array(),
@@ -196,9 +198,11 @@ export const pathExplanationSchema = z.strictObject({
     fileKindOrigin: z.string(),
     tags: z.string().array(),
     configurations: z.string().array(),
-    checks: z
-        .strictObject({ check: z.string(), stage: z.string(), state: z.string(), configuration: z.string().optional() })
-        .array(),
+    checks: buildCheckStateSchema({
+        check: z.string(),
+        stage: z.string(),
+        configuration: z.string().optional(),
+    }).array(),
     ignores: z.strictObject({ check: z.string().optional(), rule: z.string().optional(), reason: z.string() }).array(),
     unchecked: z.string().nullable(),
     remedy: z.string().nullable(),
