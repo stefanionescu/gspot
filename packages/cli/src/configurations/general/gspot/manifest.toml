@@ -34,7 +34,7 @@ why = "A generated file that drifts from gspot.toml runs a tool with settings no
 
 [[check]]
 example = "An `[[ignore]]` record with `paths = [\"nowhere/**\"]` that matches no file reports `unmatched-path`. Remove the record, or correct its path and keep the reason."
-help = "Correct the path or the record, or remove it. Each message names the path, the import rule, or the ignore, and how to fix it."
+help = "Correct the path or the record, or remove it. Each message names the path, the import rule, or the ignore."
 name = "unmatched-paths"
 rules = ["SUPPRESSIONS.md"]
 runs = "once"
