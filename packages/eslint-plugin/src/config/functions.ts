@@ -1,5 +1,5 @@
 import { TEST_KINDS } from './testing.ts';
-import { FUNCTION_NODES, TYPE_ASSERTION_NODES } from './plugin.ts';
+import { TYPE_ASSERTION_NODES } from './plugin.ts';
 import type { JSONSchema4 } from '@typescript-eslint/utils/json-schema';
 
 // no-async-constructor rule
@@ -260,15 +260,17 @@ export const NAMED_ARGUMENT_MINIMUM = 2;
 
 // no-trivial-functions rule
 export const EXECUTABLE_DECLARATIONS = new Set(['VariableDeclaration', 'TSEnumDeclaration', 'ClassDeclaration']);
-export const EXPORT_REFERENCE_PARENTS: ReadonlySet<string> = new Set(['ExportSpecifier', 'ExportDefaultDeclaration']);
-export const FUNCTION_SELECTOR = `:matches(${[...FUNCTION_NODES].join(', ')})`;
-export const INLINE_VALUE_PARENTS = new Set<string>([
-    'ArrayExpression',
-    'ReturnStatement',
-    'JSXExpressionContainer',
-    'ArrowFunctionExpression',
-    'AssignmentPattern',
-]);
+// These places give a function a name of its own that other code calls. A function inside any other expression sits at
+// its one use.
+export const NAMED_FUNCTION_SELECTOR = [
+    'FunctionDeclaration',
+    'VariableDeclarator > .init',
+    'AssignmentExpression[left.type="Identifier"] > .right',
+    'ExportDefaultDeclaration > .declaration',
+    'MethodDefinition > .value',
+    'PropertyDefinition > .value',
+    'AccessorProperty > .value',
+].join(', ');
 export const NON_EXECUTABLE_STATEMENTS = new Set(['BlockStatement', 'EmptyStatement']);
 export const ONE_STATEMENT = '1 statement';
 export const TRANSPARENT_EXPRESSIONS = ['ConditionalExpression', 'LogicalExpression', ...TYPE_ASSERTION_NODES] as const;

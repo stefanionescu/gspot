@@ -28,11 +28,6 @@ required_tools = ["@darraghor/eslint-plugin-nestjs-typed"]
 files = ["**/*.module.ts"]
 reason = "A Nest module is an empty decorated class that registers providers and controllers, which is the shape Nest asks for."
 
-[[eslint.rules_off]]
-files = ["**/*.module.ts"]
-reason = "A Nest module is an empty decorated class that registers providers and controllers, which is the shape Nest asks for."
-rules = ["gspot/no-trivial-functions"]
-
 [[eslint.selectors]]
 level = "all"
 message = "forwardRef hides a cycle between two modules that import each other. Move what both need into a third module."

@@ -6,12 +6,10 @@ import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescr
 
 import {
     ONE_STATEMENT,
-    FUNCTION_SELECTOR,
     TYPE_DECLARATIONS,
-    INLINE_VALUE_PARENTS,
     EXECUTABLE_DECLARATIONS,
     TRANSPARENT_EXPRESSIONS,
-    EXPORT_REFERENCE_PARENTS,
+    NAMED_FUNCTION_SELECTOR,
     NON_EXECUTABLE_STATEMENTS,
     TRIVIAL_FUNCTION_STATEMENTS,
     TRIVIAL_FUNCTION_OPTIONS_SCHEMA,
@@ -27,99 +25,14 @@ function countStatements(node: TSESTree.Node, visitorKeys: TSESLint.SourceCode['
     return listChildren(node, visitorKeys).reduce((total, child) => total + countStatements(child, visitorKeys), own);
 }
 
-function getOutermostValue(node: TSESTree.Expression): TSESTree.Expression {
-    let value = node;
-    while (isTransparentExpression(value.parent)) value = value.parent;
-    return value;
-}
-
-function isValueSlot(value: TSESTree.Expression): boolean {
-    const { parent } = value;
-    switch (parent.type) {
-        case AST_NODE_TYPES.AssignmentExpression: {
-            return parent.left.type === AST_NODE_TYPES.MemberExpression;
-        }
-        case AST_NODE_TYPES.CallExpression:
-        case AST_NODE_TYPES.NewExpression: {
-            return parent.arguments.includes(value);
-        }
-        default: {
-            return false;
-        }
-    }
-}
-
-function isFrameworkMember(node: FunctionNode): boolean {
-    const { parent } = node;
-    return (
-        parent.type === AST_NODE_TYPES.MethodDefinition &&
-        (('decorators' in parent && parent.decorators.length > 0) ||
-            node.params.some((parameter) => parameter.type === AST_NODE_TYPES.TSParameterProperty))
-    );
-}
-
-function isOverloadedMethod(node: FunctionNode): boolean {
-    const { parent } = node;
-    if (parent.type !== AST_NODE_TYPES.MethodDefinition) return false;
-    const name = ASTUtils.getPropertyName(parent);
-    return (
-        name !== null &&
-        parent.parent.body.some(
-            (member) =>
-                member.type === AST_NODE_TYPES.MethodDefinition &&
-                member.value.type === AST_NODE_TYPES.TSEmptyBodyFunctionExpression &&
-                ASTUtils.getPropertyName(member) === name,
-        )
-    );
-}
-
-function isOverloadedFunction(node: FunctionNode): boolean {
-    if (node.type !== AST_NODE_TYPES.FunctionDeclaration || node.id === null) return false;
-    const { id, parent } = node;
-    const statement = parent.type === AST_NODE_TYPES.ExportNamedDeclaration ? parent : node;
-    const siblings: readonly TSESTree.Node[] = 'body' in statement.parent ? [statement.parent.body].flat() : [];
-    return siblings.some((sibling) => {
-        const declaration = sibling.type === AST_NODE_TYPES.ExportNamedDeclaration ? sibling.declaration : sibling;
-        return declaration?.type === AST_NODE_TYPES.TSDeclareFunction && declaration.id?.name === id.name;
-    });
-}
-
-function getExportName(node: FunctionNode): string | undefined {
-    const { parent } = node.type === AST_NODE_TYPES.FunctionDeclaration ? node : getOutermostValue(node);
-    if (parent.type === AST_NODE_TYPES.ExportDefaultDeclaration) return 'default';
-    if (parent.type === AST_NODE_TYPES.ExportNamedDeclaration) return node.id?.name;
-    const isExportedConstant =
-        parent.type === AST_NODE_TYPES.VariableDeclarator &&
-        parent.parent.parent.type === AST_NODE_TYPES.ExportNamedDeclaration;
-    return isExportedConstant && parent.id.type === AST_NODE_TYPES.Identifier ? parent.id.name : undefined;
-}
-
-function findVariable(node: FunctionNode, source: TSESLint.SourceCode): TSESLint.Scope.Variable | undefined {
-    const holder = node.type === AST_NODE_TYPES.FunctionDeclaration ? undefined : getOutermostValue(node).parent;
-    if (holder?.type === AST_NODE_TYPES.VariableDeclarator && holder.id.type === AST_NODE_TYPES.Identifier)
-        return source.getDeclaredVariables(holder)[0];
-    const name = node.id?.name;
-    return name === undefined
-        ? undefined
-        : source.getDeclaredVariables(node).find((variable) => variable.name === name);
-}
-
-function isShared(node: FunctionNode, source: TSESLint.SourceCode): boolean {
-    if (getExportName(node) !== undefined) return true;
-    const references = findVariable(node, source)?.references.filter((reference) => reference.init !== true) ?? [];
-    return (
-        references.length > 1 ||
-        references.some(({ identifier }) => EXPORT_REFERENCE_PARENTS.has(identifier.parent.type))
-    );
-}
-
-function isInlineValue(node: FunctionNode): boolean {
-    if (node.type === AST_NODE_TYPES.FunctionDeclaration) return false;
-    const value = getOutermostValue(node);
-    return (
-        value.parent.type === AST_NODE_TYPES.Property ||
-        (node.id === null && (INLINE_VALUE_PARENTS.has(value.parent.type) || isValueSlot(value)))
-    );
+/**
+List the functions that a named place holds: the place itself when it is a function, or each function that a
+conditional, a logical expression, or a type assertion there can evaluate to.
+*/
+function listNamedFunctions(value: TSESTree.Node, visitorKeys: TSESLint.SourceCode['visitorKeys']): FunctionNode[] {
+    if (ASTUtils.isFunction(value)) return [value];
+    if (!isTransparentExpression(value)) return [];
+    return listChildren(value, visitorKeys).flatMap((child) => listNamedFunctions(child, visitorKeys));
 }
 
 export const noTrivialFunctions = createRule<TrivialFunctionsOptions, 'trivial'>({
@@ -129,12 +42,12 @@ export const noTrivialFunctions = createRule<TrivialFunctionsOptions, 'trivial'>
         type: 'suggestion',
         docs: {
             example:
-                'The function `function one() { return 1; }` with the one call `total(one())` reports `trivial`. Replace the call with `total(1)` and delete the function. A function that two places use, or that the module exports, is not reported.',
+                'An exported `function one() { return 1; }` that two calls use reports `trivial`, and each call `one()` becomes `1`.',
             level: 'all',
             description:
-                'Reports a function of `trivialFunctionStatements` statements or fewer, nested callbacks included, that the module does not export and that at most one place in the file uses, and a class method of that size.',
+                'Reports each function declaration, function bound to a variable or to `export default`, and class member of `trivialFunctionStatements` statements or fewer, nested functions included.',
             why: 'An unnecessary function adds another name and another place to read.',
-            fix: 'Inline the function at its call site and delete it. Keep a function whose identity matters, such as a listener that code adds and removes by name, and give its suppression that reason.',
+            fix: 'Inline the function into each of its callers and delete it.',
         },
         schema: [TRIVIAL_FUNCTION_OPTIONS_SCHEMA],
         messages: {
@@ -145,18 +58,19 @@ export const noTrivialFunctions = createRule<TrivialFunctionsOptions, 'trivial'>
         const limit = options.trivialFunctionStatements;
         const source = context.sourceCode;
         return {
-            [`${FUNCTION_SELECTOR}:exit`](node: FunctionNode) {
-                const count = countStatements(node, source.visitorKeys);
-                const isRequired = isFrameworkMember(node) || isOverloadedMethod(node) || isOverloadedFunction(node);
-                if (isRequired || count > limit || isInlineValue(node) || isShared(node, source)) return;
-                context.report({
-                    node,
-                    messageId: 'trivial',
-                    data: {
-                        name: ASTUtils.getFunctionNameWithKind(node, source),
-                        statements: count === 1 ? ONE_STATEMENT : `${String(count)} statements`,
-                    },
-                });
+            [NAMED_FUNCTION_SELECTOR](value: TSESTree.Node) {
+                for (const node of listNamedFunctions(value, source.visitorKeys)) {
+                    const count = countStatements(node, source.visitorKeys);
+                    if (count > limit) continue;
+                    context.report({
+                        node,
+                        messageId: 'trivial',
+                        data: {
+                            name: ASTUtils.getFunctionNameWithKind(node, source),
+                            statements: count === 1 ? ONE_STATEMENT : `${String(count)} statements`,
+                        },
+                    });
+                }
             },
         };
     },

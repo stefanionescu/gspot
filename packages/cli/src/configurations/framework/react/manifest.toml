@@ -67,11 +67,6 @@ files = ["**/*.tsx", "**/*.jsx"]
 reason = "A short component is normal React code, even alone in its file."
 
 [[eslint.rules_off]]
-files = ["**/*.tsx", "**/*.jsx"]
-reason = "A short component is normal React code, even alone in its file."
-rules = ["gspot/no-trivial-functions"]
-
-[[eslint.rules_off]]
 reason = "eslint-plugin-react-hooks reports the same hook mistakes under its react-hooks/ names."
 rules = ["@eslint-react/error-boundaries", "@eslint-react/exhaustive-deps", "@eslint-react/purity", "@eslint-react/rules-of-hooks", "@eslint-react/set-state-in-effect", "@eslint-react/set-state-in-render", "@eslint-react/static-components", "@eslint-react/unsupported-syntax", "@eslint-react/use-memo"]
 
