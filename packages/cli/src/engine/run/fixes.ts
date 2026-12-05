@@ -17,6 +17,7 @@ import type { PathBytes, SpawnResult, FileContents } from '#cli/types/system.ts'
 import { prepareCommandLaunch, runPooledToolProcess } from '#cli/engine/run/tool-runs/launch.ts';
 
 import type {
+    FixRun,
     FixReport,
     FixResult,
     FixRounds,
@@ -38,8 +39,7 @@ function listPlannedPaths(planned: PlannedCheck): string[] {
     return [...new Set([...planned.files.map((file) => file.path), ...planned.triggerPaths])];
 }
 
-async function runFixCommands(session: CheckSession, planned: PlannedCheck, setup: CommandLaunch): Promise<FixResult> {
-    const check = planned.check.id;
+async function runFixCommands(session: CheckSession, planned: PlannedCheck, setup: CommandLaunch): Promise<FixRun> {
     const paths = listPlannedPaths(planned);
     const before = readContents(setup.root, paths);
     let note: string | undefined;
@@ -53,8 +53,8 @@ async function runFixCommands(session: CheckSession, planned: PlannedCheck, setu
         note = failure?.note ?? findFixFailure(planned, result);
         if (note !== undefined) break;
     }
-    const changed = listChangedPaths(before, readContents(setup.root, paths));
-    return buildFixResult(check, changed, note, session.cancelSignal);
+    const contents = readContents(setup.root, paths);
+    return { result: buildFixResult(session, planned, listChangedPaths(before, contents), note), contents };
 }
 
 function mergeFixResults(first: FixResult | undefined, next: FixResult): FixResult {
@@ -68,29 +68,38 @@ async function runFixTool(
     session: CheckSession,
     planned: PlannedCheck,
     { command, tool }: { command: string[]; tool: Tool },
-): Promise<FixResult> {
+): Promise<FixRun> {
     const selected = { ...planned, tool };
     const setup = await prepareCommandLaunch(session, selected, { tool, command });
-    if ('status' in setup) return { check: planned.check.id, status: 'failed', changed: [], note: setup.note };
+    if ('status' in setup)
+        return { result: { check: planned.check.id, status: 'failed', changed: [], note: setup.note } };
     using launch = setup;
-    const result = await runFixCommands(session, selected, launch);
-    if (launch.root === session.root) return result;
+    const run = await runFixCommands(session, selected, launch);
+    if (launch.root === session.root) return run;
     const files = openFiles(session.root);
     const corrected = openFiles(launch.root);
-    for (const path of result.changed) {
+    for (const path of run.result.changed) {
         const value = corrected.read(path);
         if (value === undefined) files.deleteFile(path);
         else files.write(path, value);
     }
-    return result;
+    return run;
 }
 
-async function runFixer(session: CheckSession, planned: FixerPlannedCheck): Promise<FixResult> {
-    const check = planned.check.id;
-    if (session.cancelSignal?.aborted === true)
-        return { check, status: 'canceled', changed: [], note: FIX_CANCELED_MESSAGE };
-    if (planned.skip !== undefined || planned.files.length + planned.triggerPaths.length === 0)
-        return { check, status: 'skipped', changed: [] };
+/**
+Find the result of a fix that does not run: canceled once the run is interrupted, or skipped for a check that a skip
+turns off or that has nothing to check.
+*/
+function findIdleFix(session: CheckSession, planned: PlannedCheck): FixResult | undefined {
+    if (session.cancelSignal?.aborted === true) return buildFixResult(session, planned, []);
+    if (planned.skip !== undefined || !isActive(planned, session.selection))
+        return { check: planned.check.id, status: 'skipped', changed: [] };
+    return undefined;
+}
+
+async function runFixer(session: CheckSession, planned: FixerPlannedCheck): Promise<FixRun> {
+    const idle = findIdleFix(session, planned);
+    if (idle !== undefined) return { result: idle };
     const command = planned.check.fix;
     const [name] = command;
     const tool = planned.tool?.name === name ? planned.tool : findCommandTool(readConfigurations().values(), name);
@@ -99,13 +108,12 @@ async function runFixer(session: CheckSession, planned: FixerPlannedCheck): Prom
 
 async function runBuiltInFix(session: CheckSession, planned: PlannedCheck, fix: BuiltInFix): Promise<FixResult> {
     const check = planned.check.id;
-    if (session.cancelSignal?.aborted === true)
-        return { check, status: 'canceled', changed: [], note: FIX_CANCELED_MESSAGE };
+    const idle = findIdleFix(session, planned);
+    if (idle !== undefined) return idle;
     // A fix in code writes to the working tree, and a copy of a revision is not the working tree.
-    if (planned.skip !== undefined || !isActive(planned, session.selection) || session.root !== session.toolsRoot)
-        return { check, status: 'skipped', changed: [] };
+    if (session.root !== session.toolsRoot) return { check, status: 'skipped', changed: [] };
     try {
-        return buildFixResult(check, await fix(session, planned), undefined, session.cancelSignal);
+        return buildFixResult(session, planned, await fix(session, planned));
     } catch (error) {
         if (!(error instanceof GspotError)) throw error;
         return { check, status: 'failed', changed: [], note: error.message };
@@ -144,12 +152,12 @@ function listPendingFixes({
 }: {
     checks: FixerPlannedCheck[];
     results: Map<number, FixResult>;
-    fixedContents: Map<number, PathBytes>;
+    fixedContents: Map<number, PathBytes | undefined>;
     after: PathBytes;
 }): Array<{ check: FixerPlannedCheck; index: number }> {
     return checks.flatMap((check, index) => {
         const status = results.get(index)?.status;
-        if (status === 'failed' || status === 'canceled') return [];
+        if (status !== 'changed' && status !== 'unchanged') return [];
         const changed = new Set(listChangedPaths(getRequired(fixedContents, index, 'fixed contents'), after));
         const files = check.files.filter((file) => changed.has(file.path) && after.get(file.path) !== undefined);
         return files.length === 0 ? [] : [{ check: { ...check, files, triggerPaths: [] }, index }];
@@ -160,7 +168,7 @@ async function runFixerRounds(session: CheckSession, checks: FixerPlannedCheck[]
     const results = new Map<number, FixResult>();
     let firstBefore: PathBytes | undefined;
     let after: PathBytes = new Map();
-    const fixedContents = new Map<number, PathBytes>();
+    const fixedContents = new Map<number, PathBytes | undefined>();
     let pending = checks.map((check, index) => ({ check, index }));
     for (let round = 0; round < FIX_ROUNDS && pending.length > 0; round += 1) {
         const before = readContents(session.root, paths);
@@ -169,8 +177,9 @@ async function runFixerRounds(session: CheckSession, checks: FixerPlannedCheck[]
         for (const group of groups) {
             const fixed = await Promise.all(group.map(({ check }) => runFixer(session, check)));
             for (const [position, { index }] of group.entries()) {
-                results.set(index, mergeFixResults(results.get(index), fixed[position] as FixResult));
-                fixedContents.set(index, readContents(session.root, listPlannedPaths(checks[index] as PlannedCheck)));
+                const { result, contents } = fixed[position] as FixRun;
+                results.set(index, mergeFixResults(results.get(index), result));
+                fixedContents.set(index, contents);
             }
         }
         after = readContents(session.root, paths);
@@ -204,13 +213,10 @@ function restoreBrokenFiles(root: string, broken: string[], rounds: FixRounds): 
     }
 }
 
-function buildFixResult(
-    check: string,
-    changed: string[],
-    note: string | undefined,
-    signal: AbortSignal | undefined,
-): FixResult {
-    if (signal?.aborted === true) return { check, changed, status: 'canceled', note: note ?? FIX_CANCELED_MESSAGE };
+function buildFixResult(session: CheckSession, planned: PlannedCheck, changed: string[], note?: string): FixResult {
+    const check = planned.check.id;
+    if (session.cancelSignal?.aborted === true)
+        return { check, changed, status: 'canceled', note: note ?? FIX_CANCELED_MESSAGE };
     if (note !== undefined) return { check, changed, status: 'failed', note };
     return { check, changed, status: changed.length === 0 ? 'unchanged' : 'changed' };
 }

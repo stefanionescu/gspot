@@ -140,6 +140,30 @@ test('a skipped fixer reports skipped, and a fixer whose program is missing fail
     });
 });
 
+test('a skipped fixer stays skipped when a later fixer writes its file', async () => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildFixerSettings(), 'source.txt': 'original' });
+
+    const session = await openSession(sandbox.path);
+    const writer = planFixer(session, buildProgramCommand('fakes/tool', '--write', 'source.txt=fixed'));
+    const fixed = await runFixers(
+        buildCheckSession(session, CHECK_GENERATION),
+        [
+            {
+                ...writer,
+                check: { ...writer.check, id: 'sandbox/skipped' },
+                skip: { cause: 'level', note: 'Not selected.' },
+            },
+            writer,
+        ],
+        selectCheckCode,
+    );
+    expect(fixed.results).toStrictEqual([
+        { check: 'sandbox/skipped', status: 'skipped', changed: [] },
+        { check: 'sandbox/fixer', status: 'changed', changed: ['source.txt'] },
+    ]);
+    expect(await readFile(join(sandbox.path, 'source.txt'), 'utf8')).toBe('fixed');
+});
+
 test('a fixer runs its own program when the check program is missing', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildFixerSettings(), 'source.txt': 'original' });
 

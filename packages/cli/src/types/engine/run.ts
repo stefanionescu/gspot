@@ -42,6 +42,8 @@ export type FixReport = z.infer<typeof fixReportSchema>;
 
 export type FixResult = z.infer<typeof fixResultSchema>;
 
+export type FixRun = { result: FixResult; contents?: PathBytes };
+
 export type CheckProgress = {
     finished: number;
     total: number;
