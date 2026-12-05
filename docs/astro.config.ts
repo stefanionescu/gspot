@@ -8,7 +8,7 @@ import cliPackage from '#cli-package' with { type: 'json' };
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { defineConfig, passthroughImageService } from 'astro/config';
 import { type HastNode, defineHastPlugin, type HastPluginEntry } from 'satteri';
-import { SIDEBAR, EDIT_URL, SITE_TITLE, REPOSITORY_URL, README_OPENING_BLOCKS } from '#docs/config/site.ts';
+import { PALETTE, SIDEBAR, EDIT_URL, SITE_TITLE, REPOSITORY_URL, README_OPENING_BLOCKS } from '#docs/config/site.ts';
 
 const FAVICON = '/favicon.ico';
 // A stylesheet up to this size goes into the page, so the first paint does not wait for it. The home page styles fit,
@@ -33,37 +33,25 @@ function readReadmeSentence(): string {
 
 const README_OPENING = readReadmeSentence();
 
-// Mermaid computes its derived colors from literal values, so these repeat the colors of src/theme.css.
-const MERMAID_THEMES = {
-    light: {
-        background: '#fafafa',
-        mainBkg: '#edf1ff',
-        primaryColor: '#edf1ff',
-        primaryTextColor: '#141b30',
-        primaryBorderColor: '#2457ff',
-        secondaryColor: '#f5f5f5',
-        tertiaryColor: '#f5f5f5',
-        lineColor: '#606060',
-        textColor: '#141b30',
-        edgeLabelBackground: '#fafafa',
-        clusterBkg: '#f5f5f5',
-        clusterBorder: '#a3a3a3',
-    },
-    dark: {
-        background: '#0b1020',
-        mainBkg: '#192754',
-        primaryColor: '#192754',
-        primaryTextColor: '#fafafa',
-        primaryBorderColor: '#88a5ff',
-        secondaryColor: '#141b30',
-        tertiaryColor: '#141b30',
-        lineColor: '#a3a3a3',
-        textColor: '#fafafa',
-        edgeLabelBackground: '#0b1020',
-        clusterBkg: '#141b30',
-        clusterBorder: '#525252',
-    },
-} as const;
+const MERMAID_THEMES = Object.fromEntries(
+    Object.entries(PALETTE).map(([theme, colors]) => [
+        theme,
+        {
+            background: colors.black,
+            mainBkg: colors['accent-low'],
+            primaryColor: colors['accent-low'],
+            primaryTextColor: colors.white,
+            primaryBorderColor: colors.accent,
+            secondaryColor: colors['gray-6'],
+            tertiaryColor: colors['gray-6'],
+            lineColor: colors['gray-3'],
+            textColor: colors.white,
+            edgeLabelBackground: colors.black,
+            clusterBkg: colors['gray-6'],
+            clusterBorder: colors['gray-4'],
+        },
+    ]),
+);
 const MERMAID_FONT = '"Geist Variable", sans-serif';
 const MERMAID_FONT_STYLES = new URL('node_modules/@fontsource-variable/geist/index.css', import.meta.url);
 const PLAYWRIGHT_CLI = fileURLToPath(new URL('node_modules/playwright/cli.js', import.meta.url));
@@ -108,7 +96,7 @@ const MERMAID_SOURCE_PLUGIN = defineHastPlugin({
     },
 });
 
-async function drawMermaidTheme(diagrams: string[], theme: keyof typeof MERMAID_THEMES): Promise<string[]> {
+async function drawMermaidTheme(diagrams: string[], theme: keyof typeof PALETTE): Promise<string[]> {
     const drawDiagrams = createMermaidRenderer({ browserType: chromium });
     const results = await drawDiagrams(diagrams, {
         css: MERMAID_FONT_STYLES,

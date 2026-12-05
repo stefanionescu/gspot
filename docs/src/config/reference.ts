@@ -13,8 +13,9 @@ export const CHECK_NEEDS_LABELS = {
     dependencies: 'the installed npm dependencies',
     docker: 'a running Docker daemon',
     network: 'network access',
+    'project-code': 'loads your code',
     'python-environment': 'the Python environment of the project',
-} as const satisfies Record<Exclude<CheckNeed, 'project-code'>, string>;
+} as const satisfies Record<CheckNeed, string>;
 export const CHECK_RUN_LABELS = {
     once: 'once for the repository',
     scope: 'once per scope',
@@ -96,6 +97,7 @@ export const RULE_FILE_HEADING = 'Rule file';
 export const SELECTED_HEADING = 'Selected when';
 export const SELF_INSTALL_LABEL = ', install it yourself';
 export const SETS_HEADING = 'What it sets';
+export const SETTINGS_HEADING = 'Settings';
 export const TOOLS_VERSIONS_HEADING = 'Tools and versions';
 
 // content collections
@@ -144,23 +146,22 @@ export const COMMAND_JSON_FIELDS = new Set(['exitCode', 'notes', 'version']);
 
 // levels
 const LEVEL_ADVICE = {
-    basic: 'Choose it for an existing codebase or a first try, where a wrong finding on correct code costs the most.',
-    all: 'Choose it for a new repository or one that coding agents write, where the code can follow the strict style rules from the start.',
+    basic: 'an existing codebase',
+    all: 'a new repository or one that coding agents write',
 } as const;
 export const LEVEL_ROWS = [
     {
         level: 'basic',
-        description: `${CLI_REFERENCE.levelSummaries.basic} ${LEVEL_ADVICE.basic}`,
+        description: `${CLI_REFERENCE.levelSummaries.basic} Choose it for ${LEVEL_ADVICE.basic} or a first try, where a wrong finding on correct code costs the most.`,
         tools: 'None',
     },
     {
         level: 'all',
-        description: `${CLI_REFERENCE.levelSummaries.all} ${LEVEL_ADVICE.all}`,
+        description: `${CLI_REFERENCE.levelSummaries.all} Choose it for ${LEVEL_ADVICE.all}, where the code can follow the strict style rules from the start.`,
         tools: CLI_REFERENCE.allLevelTools.join(', '),
     },
 ];
-const LEVEL_SUGGESTION =
-    '`basic` for an existing codebase, and `all` for a new repository or one that coding agents write';
+const LEVEL_SUGGESTION = `\`basic\` for ${LEVEL_ADVICE.basic}, and \`all\` for ${LEVEL_ADVICE.all}`;
 
 // reference markdown
 export const LITERAL_CONSTRUCTS = ['htmlFlow', 'htmlText', 'autolink', 'attention', 'characterReference'];

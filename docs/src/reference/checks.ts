@@ -31,7 +31,7 @@ import {
 function formatCheckRequirements(needs: CliReference['checks'][number]['needs']): string {
     const resources = needs.flatMap((need) => (need === 'project-code' ? [] : [CHECK_NEEDS_LABELS[need]]));
     return formatNameList([
-        ...(needs.includes('project-code') ? ['loads your code'] : []),
+        ...(needs.includes('project-code') ? [CHECK_NEEDS_LABELS['project-code']] : []),
         ...(resources.length === 0 ? [] : [`needs ${formatNameList(resources)}`]),
     ]);
 }

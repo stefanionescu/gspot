@@ -15,6 +15,7 @@ import {
     SETS_HEADING,
     CHECKS_HEADING,
     ALL_FILES_LABEL,
+    SETTINGS_HEADING,
     DEFAULTS_HEADING,
     SELECTED_HEADING,
     INSTALLED_HEADING,
@@ -130,7 +131,7 @@ function buildConfigurationPage(
                 .map((reference) => formatCheckSection(reference))
                 .join(''),
         ],
-        ['Settings', formatTable(['Setting', SETS_HEADING], settings)],
+        [SETTINGS_HEADING, formatTable(['Setting', SETS_HEADING], settings)],
         [RULES_OFF_HEADING, formatLintRulesOff(configuration)],
         [DEFAULTS_HEADING, formatTable(['Setting', 'Value'], defaults)],
         [RULE_FILES_HEADING, formatRuleFiles(configuration)],

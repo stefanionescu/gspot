@@ -3,6 +3,29 @@ import cliPackage from '#cli-package' with { type: 'json' };
 // inline text
 export const INLINE_CODE_SPAN = /(`[^`]+`)/u;
 
+// palette
+// Mermaid computes its derived colors from literal values, so these repeat the colors of src/theme.css.
+export const PALETTE = {
+    light: {
+        accent: '#2457ff',
+        'accent-low': '#edf1ff',
+        black: '#fafafa',
+        'gray-3': '#606060',
+        'gray-4': '#a3a3a3',
+        'gray-6': '#f5f5f5',
+        white: '#141b30',
+    },
+    dark: {
+        accent: '#88a5ff',
+        'accent-low': '#192754',
+        black: '#0b1020',
+        'gray-3': '#a3a3a3',
+        'gray-4': '#525252',
+        'gray-6': '#141b30',
+        white: '#fafafa',
+    },
+} as const;
+
 // readme opening
 export const README_OPENING_BLOCKS = 2;
 
@@ -106,7 +129,6 @@ export const SIDEBAR = [
 export const WIDE_SCREEN_QUERY = '(min-width: 50em)';
 
 // site identity
-export const BACKGROUND_COLOR = '#0b1020';
 export const SITE_TITLE = 'gspot';
 
 // site links
