@@ -1,7 +1,6 @@
 import type { RuleExplanations } from '#cli/types/tools.ts';
 import { SYNTAX_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
 import { GSPOT_FOLDER, NODE_MODULES, GIT_METADATA_NAME } from '#cli/config/system.ts';
-import type { InstructionPattern } from '#cli/types/configurations/infrastructure.ts';
 
 // compose check
 export const COMPOSE_CHECK = 'docker/compose';
@@ -65,10 +64,10 @@ export const INSTRUCTION_MESSAGES = {
 Instructions that a pattern of their text reports: an `ADD` of a URL without `--checksum`, and the Docker socket as a
 `VOLUME`.
 */
-export const INSTRUCTION_PATTERNS: readonly InstructionPattern[] = [
+export const INSTRUCTION_PATTERNS = [
     { name: 'ADD', hit: 'remoteAdd', pattern: /^(?!.*--checksum=).*\bhttps?:\/\//u },
     { name: 'VOLUME', hit: 'dockerSocket', pattern: /docker\.sock/u },
-];
+] as const;
 export const INSTRUCTION_RULES = {
     lockfile: 'lockfile-install',
     pipedDownload: 'piped-download',
