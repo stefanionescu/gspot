@@ -53,14 +53,16 @@ test('npm in place of Yarn 1 below the release age floor names its upgrade comma
     expect(versionError.message).toEndWith('Run npm install --global npm@latest.');
 });
 
-test('an install with an unpinned package manager runs its version command once', async () => {
+test('an install with an unpinned package manager runs its version command once and lists that run in its steps', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
     const session = await openSession(sandbox.path);
     using run = fakeCommands('npm', () =>
         Promise.resolve(buildProcessResult({ stdout: `${RELEASE_AGE_VERSIONS.npm}\n` })),
     );
-    await assertPackageManagerVersion(await buildSandboxToolInstall(session));
+    const install = await buildSandboxToolInstall(session);
+    await assertPackageManagerVersion(install);
     expect(run.mock.calls.map(([command]) => command)).toStrictEqual([['npm', '--version']]);
+    expect(install.steps).toStrictEqual([['npm', '--version']]);
 });
 
 test.each(PNPM_AGE_CASES)('a pinned pnpm $name', async ({ version, outcome }) => {
@@ -110,7 +112,7 @@ test('without a packageManager field, the tool project uses npm at the version i
     await writeProgramCommand(bin.path, 'npm', 'fakes/tool', '--line', '10.9.0');
     const session = await openSession(sandbox.path);
     using _environment = overrideEnvironment({ PATH: bin.path });
-    expect(await readToolPackageManager(session)).toStrictEqual({
+    expect(await readToolPackageManager(session, [])).toStrictEqual({
         name: 'npm',
         version: '10.9.0',
         command: { name: 'npm' },
@@ -124,7 +126,7 @@ test('Yarn uses npm without querying Yarn', async () => {
     });
     const session = await openSession(sandbox.path);
     using run = fakeCommands(undefined, () => Promise.resolve(buildProcessResult({ stdout: '11.19.0\n' })));
-    expect(await readToolPackageManager(session)).toStrictEqual({
+    expect(await readToolPackageManager(session, [])).toStrictEqual({
         name: 'npm',
         version: '11.19.0',
         command: { name: 'npm' },
@@ -136,7 +138,7 @@ test('the package manager version read runs npm with the tool environment', asyn
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
     const session = await openSession(sandbox.path);
     using run = fakeCommands('npm', () => Promise.resolve(buildProcessResult({ stdout: '11.19.0\n' })));
-    await readToolPackageManager(session);
+    await readToolPackageManager(session, []);
     expect(run.mock.calls.map(([command, options]) => ({ command, env: options.env }))).toMatchObject([
         { command: ['npm', '--version'], env: TOOL_ENVIRONMENT },
     ]);
@@ -180,7 +182,7 @@ test.each([
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]), ...files });
     const session = await openSession(sandbox.path);
     using _manager = fakeCommands(program, () => Promise.resolve(buildProcessResult(run)));
-    const error = await captureRejection(readToolPackageManager(session));
+    const error = await captureRejection(readToolPackageManager(session, []));
     expect(error).toMatchObject({ name: 'GspotError', code: 'install', message });
 });
 
@@ -196,7 +198,7 @@ test('a pnpm only inside the repository fails the version read, and the error na
     // The program search skips the repository of the current folder, not of the session.
     process.chdir(sandbox.path);
     try {
-        const error = await captureRejection(readToolPackageManager(session));
+        const error = await captureRejection(readToolPackageManager(session, []));
         expect(error).toMatchObject({ name: 'GspotError', code: 'install' });
         expect(error.message).toBe(
             'Cannot determine the pnpm version for the tool project: gspot cannot start pnpm from a PATH folder outside the repository. Install pnpm there, or pin an exact pnpm version in the packageManager field of package.json for gspot to start through mise, then run the command again.',

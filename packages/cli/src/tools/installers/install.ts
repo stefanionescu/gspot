@@ -91,7 +91,7 @@ export async function buildToolInstall(
     const configurations = session.toolConfigurations;
     const steps: Array<readonly string[]> = [];
     const tools = listDistinctTools(configurations);
-    const packageManager = await readToolPackageManager(session);
+    const packageManager = await readToolPackageManager(session, steps);
     return {
         session,
         packageManager,

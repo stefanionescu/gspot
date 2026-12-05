@@ -60,15 +60,21 @@ async function readVersionThroughMise(install: ToolInstall, packageManager: Tool
 
 /**
 Read the package manager of the tool project and its version. A session without npm tools has none. A pin gives the
-version, and without a pin the package manager prints it.
+version. Without a pin, the package manager prints it, and that version command joins `steps`, which the JSON output
+reports as the commands that the install ran.
 */
-export async function readToolPackageManager(session: Session): Promise<ToolPackageManager | undefined> {
+export async function readToolPackageManager(
+    session: Session,
+    steps: Array<readonly string[]>,
+): Promise<ToolPackageManager | undefined> {
     const { packageManager: pin, toolPackageManager: name } = session;
     if (pin === undefined || name === undefined) return undefined;
     const command: PackageManagerCommand = name === pin.name ? pin : { name };
     if (command.version !== undefined) return { name, version: command.version, command };
     const timeoutSeconds = session.settings.tool_timeout_seconds;
-    const result = await runTool([name, VERSION_FLAG], { cwd: session.toolsRoot, timeoutSeconds });
+    const versionCommand = [name, VERSION_FLAG];
+    steps.push(versionCommand);
+    const result = await runTool(versionCommand, { cwd: session.toolsRoot, timeoutSeconds });
     if (result.code !== 0) throw new GspotError('install', formatVersionFailure(result, name, pin, timeoutSeconds));
     const parsed = packageManagerSchema.safeParse({ name, version: result.stdout.trim() });
     if (!parsed.success)

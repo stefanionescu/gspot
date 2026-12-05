@@ -64,10 +64,11 @@ test('a changed Vale archive is refused before sync and preserves installed pack
     const miseBin = await writeValeProgram(sandbox.path);
     using _request = spyOn(globalThis, 'fetch').mockResolvedValue(new Response('replaced archive'));
     const install = await buildSandboxToolInstall(session);
+    const steps = [...install.steps];
     const error = await captureRejection(installValePackages(install, [miseBin]));
     expect(error).toMatchObject({ name: 'GspotError', code: 'install' });
     expect(error.message).toContain('Google');
-    expect(install.steps).toStrictEqual([]);
+    expect(install.steps).toStrictEqual(steps);
     expect(await readFile(join(sandbox.path, `${GSPOT_PATHS.valePackages}/Google/terms.yml`), 'utf8')).toBe(
         PREVIOUS_BYTES,
     );

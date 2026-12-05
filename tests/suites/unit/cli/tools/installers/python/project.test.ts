@@ -64,7 +64,9 @@ test('install syncs each project that has a uv lockfile, and only those', async 
     using _boundary = fakeCommands('project-uv', () => Promise.resolve(buildProcessResult()));
     const install = await buildSandboxToolInstall(await openSession(sandbox.path));
     const lines = await installPythonProjects(install, 'project-uv');
-    expect(install.steps).toStrictEqual([['project-uv', 'sync', '--locked', '--inexact']]);
+    expect(install.steps.filter(([program]) => program === 'project-uv')).toStrictEqual([
+        ['project-uv', 'sync', '--locked', '--inexact'],
+    ]);
     expect(lines).toStrictEqual(['installed the Python environment of the repository root']);
 });
 
@@ -116,7 +118,9 @@ test.each([
     );
     const install = await buildSandboxToolInstall(session);
     await installPythonProjects(install, 'project-uv');
-    expect(install.steps).toStrictEqual([['project-uv', 'sync', '--locked', '--inexact', ...flags]]);
+    expect(install.steps.filter(([program]) => program === 'project-uv')).toStrictEqual([
+        ['project-uv', 'sync', '--locked', '--inexact', ...flags],
+    ]);
 });
 
 test('a uv sync held by the release age names the PyPI release and its age', async () => {

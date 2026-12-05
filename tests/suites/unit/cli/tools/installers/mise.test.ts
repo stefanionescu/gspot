@@ -295,5 +295,7 @@ test('a failed mise tool installs again at its pin with the force flag', async (
     const [pin] = listMisePins(session.toolConfigurations) as [MiseToolPin];
     using _commands = fakeCommands('mise', () => Promise.resolve(buildProcessResult()));
     await reinstallMiseTools(install, [pin]);
-    expect(install.steps).toStrictEqual([['mise', 'install', '--force', `${pin.name}@${pin.version}`]]);
+    expect(install.steps.filter((command) => command[1] === 'install')).toStrictEqual([
+        ['mise', 'install', '--force', `${pin.name}@${pin.version}`],
+    ]);
 });
