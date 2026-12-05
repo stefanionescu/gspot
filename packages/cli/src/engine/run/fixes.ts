@@ -55,6 +55,7 @@ async function runFixCommands(session: Session, planned: PlannedCheck, setup: Co
             timeoutSeconds: session.settings.tool_timeout_seconds,
             name: planned.check.id,
         });
+        if (failure?.status === 'canceled') break;
         note = failure?.note ?? findFixFailure(planned, result);
         if (note !== undefined) break;
     }

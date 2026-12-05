@@ -7,9 +7,9 @@ import { runFixers } from '#cli/engine/run/fixes.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { planFixer } from '#tests/setup/cli/checks.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
-import { CANCELED_CHECK_NOTE } from '#cli/config/engine.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { FIXER_RESULTS } from '#tests/config/engine/run.ts';
+import { FIX_CANCELED_MESSAGE } from '#cli/config/engine.ts';
 import { unlink, readFile, writeFile } from 'node:fs/promises';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -87,7 +87,7 @@ test('a fixer canceled while it runs keeps its changed paths and cancels the lat
     expect(results[0]).toMatchObject({
         status: 'canceled',
         changed: ['source.txt'],
-        note: CANCELED_CHECK_NOTE,
+        note: FIX_CANCELED_MESSAGE,
     });
     expect(results[1]?.status).toBe('canceled');
     await waitForExit(Number(await readFile(marker, 'utf8')));
