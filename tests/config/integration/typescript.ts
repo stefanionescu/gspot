@@ -218,7 +218,7 @@ export const KEPT_DECLARATION_FILES = [
     'app/vendor/dependency.ts',
     '.gspot/node_modules/@types/private/index.d.ts',
 ] as const;
-export const PRIVATE_GLOBAL_FINDING = {
+const PRIVATE_GLOBAL_FINDING = {
     file: 'app/source.ts',
     line: 1,
     column: 22,

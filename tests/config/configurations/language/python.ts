@@ -57,7 +57,7 @@ export const REQUIREMENTS_FILE_FINDINGS = [
 ] as const;
 
 // placeholder docstrings
-export const CLEAN_PYTHON_MODULE = `"""Prices."""
+const CLEAN_PYTHON_MODULE = `"""Prices."""
 
 
 def _rounded(amount: float) -> float:

@@ -2,12 +2,12 @@ import { NEXT_MESSAGES } from '#tests/config/setup/configurations.ts';
 import { STRICT_COMPILER_OPTIONS } from '#tests/config/setup/languages.ts';
 
 // nextjs
-export const NEXT_CONFIG_SOURCE = `// The framework configuration.
+const NEXT_CONFIG_SOURCE = `// The framework configuration.
 const config = { reactStrictMode: true };
 
 export default config;
 `;
-export const NEXT_LAYOUT = `// The root layout.
+const NEXT_LAYOUT = `// The root layout.
 import type { ReactNode } from 'react';
 
 /**
@@ -37,7 +37,7 @@ export const NEXT_PACKAGE = {
         'next-intl': '4.3.9',
     },
 } as const;
-export const NEXT_PAGE = `// The home page.
+const NEXT_PAGE = `// The home page.
 
 /**
 Renders the home page.
@@ -102,9 +102,9 @@ export const BUILT_HTML_SITES = [
     { name: 'a root HTML configuration', configurations: ['html'], files: { 'index.html': ALT_TEXT_PAGE } },
     { name: 'site-only child configurations', configurations: [], files: {} },
 ] as const;
-export const CORRECTED_INDEX_PAGE =
+const CORRECTED_INDEX_PAGE =
     '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Example</title></head><body><p class="unused">Example</p></body></html>';
-export const INDEX_LINK_FINDING = { check: 'site/lychee', file: 'dist/index.html', rule: 'ERROR', line: 1 } as const;
+const INDEX_LINK_FINDING = { check: 'site/lychee', file: 'dist/index.html', rule: 'ERROR', line: 1 } as const;
 export const MISSING_ALT_PAGE = `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><title>Example</title></head>
@@ -116,7 +116,7 @@ export const MISSING_ALT_PAGE = `<!doctype html>
 </body>
 </html>
 `;
-export const SELECTOR_FINDING = {
+const SELECTOR_FINDING = {
     file: 'dist/style.css',
     rule: 'unused-selector',
     line: 1,
@@ -198,7 +198,7 @@ allowed_classes = { value = ["reviewed"], reason = "The script adds this reviewe
         },
     },
 ] as const;
-export const STATIC_SITE_FILES = {
+const STATIC_SITE_FILES = {
     '.gitignore': 'node_modules\ndist\n',
     'package.json': `{
     "name": "example",

@@ -26,7 +26,7 @@ export function Greeting({ name }: Readonly<{ name: string }>): ReactNode {
     return <p>{name}</p>;
 }
 `;
-export const COUNTER = `// A test component.
+const COUNTER = `// A test component.
 import { useState, type ReactNode } from "react";
 
 /**

@@ -32,7 +32,7 @@ def lookup():
 `;
 
 // python libraries
-export const PYTHON_RULE_SOURCES = {
+const PYTHON_RULE_SOURCES = {
     django: `import os
 from pathlib import Path
 

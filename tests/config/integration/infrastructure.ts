@@ -152,7 +152,7 @@ export const NGINX_SERVER = `server {
 `;
 
 // openapi
-export const OPENAPI_DOCUMENT = `openapi: 3.1.0
+const OPENAPI_DOCUMENT = `openapi: 3.1.0
 info:
     title: Test
     version: 1.0.0

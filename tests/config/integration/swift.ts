@@ -1,7 +1,7 @@
 import { CLEAN_SWIFT } from '#tests/config/setup/languages.ts';
 
 // swift build
-export const PAIR_SIZE_SOURCE = `/// The size of a pair.
+const PAIR_SIZE_SOURCE = `/// The size of a pair.
 public func pairSize(of count: Int) -> Int {
     count * 2
 }
