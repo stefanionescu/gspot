@@ -248,7 +248,7 @@ export type TomlCommentNode = Extract<TomlBlock, { type: 'Comment' }>;
 
 export type SourceRange = { range?: readonly [number, number] };
 
-export type TomlTableOptions = { filePath: string; keys: KeyPath; create: boolean };
+export type TomlTableOptions = { keys: KeyPath; create: boolean };
 
 export type TomlPathNode = { path: KeyPath } & (
     | { kind: 'key'; node: TomlKeyValue }

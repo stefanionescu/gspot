@@ -6,12 +6,13 @@ import { findText } from '#cli/system/files/reads.ts';
 import type { PythonIndexSettings } from '#cli/types/tools.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
+import { TOOL_PROJECT_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
 import { extractUrlPasswords } from '#cli/tools/installers/credentials.ts';
 import { uvSettingsSchema, uvProjectSettingsSchema } from '#cli/schemas/tools.ts';
 import { URL_SCHEME, INDEX_SETTINGS, UV_SETTINGS_FILE } from '#cli/config/tools/installers.ts';
 
 export function writeUvSettings(folder: string, indexes: PythonIndexSettings['settings'], days: number): void {
-    const settings = stringify({ ...indexes, 'exclude-newer': `${String(days)} days` });
+    const settings = stringify({ ...indexes, 'exclude-newer': `${String(days)} days` }, TOOL_PROJECT_TOML_FORMAT);
     writeFileSync(join(folder, UV_SETTINGS_FILE), settings, { mode: PRIVATE_FILE });
 }
 

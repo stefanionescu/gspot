@@ -32,7 +32,6 @@ export const SETTINGS_PREFACE_LINES = [
     '# Change these settings with `gspot set`, `unset`, `ignore`, or `unignore`, and the configurations with `gspot add` or `remove`.',
     '# Run gspot list settings to see each setting. Records such as [[scope]] and [[command_check]] are written by hand.',
 ] as const;
-export const TOML_FORMAT = { inlineTableStart: 1, bracketSpacing: false, trailingComma: false } as const;
 
 // file read
 export const NO_SETTINGS_MESSAGE = 'There is no gspot.toml here. Run gspot init to create one.';

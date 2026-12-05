@@ -1,5 +1,5 @@
 import { listIgnores } from '#cli/settings/tables.ts';
-import { CONFIG_TOML_FORMAT } from '#cli/config/tools/programs.ts';
+import { CONFIG_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
 import { stringify as stringifyToml } from '@decimalturn/toml-patch';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { OSV_SCANNER_CHECK, OSV_SCANNER_NOTES } from '#cli/config/configurations/dependencies.ts';

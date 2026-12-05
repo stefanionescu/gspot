@@ -1,5 +1,5 @@
 import { stringify } from '@decimalturn/toml-patch';
-import { CONFIG_TOML_FORMAT } from '#cli/config/tools/programs.ts';
+import { CONFIG_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
 import type { ConfigBuilder } from '#cli/types/configurations/shared.ts';
 import { TAPLO_FORMATTING } from '#cli/config/configurations/language.ts';
 

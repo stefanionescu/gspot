@@ -1,8 +1,9 @@
 import { stringify } from '@decimalturn/toml-patch';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { compareText } from '#cli/system/text/order.ts';
+import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
-import { JSON_INDENT, CONFIG_TOML_FORMAT } from '#cli/config/tools/programs.ts';
+import { TOOL_PROJECT_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
 import type { Session, GeneratedFile, PythonToolProject } from '#cli/types/tools.ts';
 import { listMisePins, listPackagePins, listNpmProjectPins } from '#cli/tools/pins.ts';
 import { NPM_TOOL_PROJECT, PYTHON_TOOL_PROJECT } from '#cli/config/tools/installers.ts';
@@ -18,7 +19,7 @@ export function buildMiseInstall(configurations: Configuration[]): GeneratedFile
     );
     return {
         path: GSPOT_PATHS.miseProject,
-        content: stringify({ tools }, { ...CONFIG_TOML_FORMAT, inlineTableStart: 1 }),
+        content: stringify({ tools }, TOOL_PROJECT_TOML_FORMAT),
     };
 }
 
@@ -33,7 +34,7 @@ export function buildToolProjects(
     const project = { ...NPM_TOOL_PROJECT, devDependencies: listNpmProjectPins(session) };
     const npmProject = { path: GSPOT_PATHS.npmProject, content: `${JSON.stringify(project, null, JSON_INDENT)}\n` };
     const python = buildPythonProjectTable(toolConfigurations);
-    const pythonContent = stringify({ project: python }, CONFIG_TOML_FORMAT);
+    const pythonContent = stringify({ project: python }, TOOL_PROJECT_TOML_FORMAT);
     return [
         ...(packageManager === undefined ? [] : [npmProject]),
         ...(python.dependencies.length === 0 ? [] : [{ path: GSPOT_PATHS.pythonProject, content: pythonContent }]),

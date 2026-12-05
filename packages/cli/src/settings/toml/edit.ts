@@ -3,11 +3,12 @@ import { GspotError } from '#cli/system/errors.ts';
 import { extractKeyName } from '#cli/settings/lookup.ts';
 import { safeParseSettings } from '#cli/settings/parse.ts';
 import { stripTrailingSlashes } from '#cli/system/paths.ts';
+import { isTable, findValueAt } from '#cli/system/tables.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { findSetting } from '#cli/settings/values/inherit.ts';
 import { buildSettingsText } from '#cli/settings/toml/text.ts';
 import { listUnselectedIgnores } from '#cli/settings/scopes.ts';
-import { isTable, addTable, findValueAt } from '#cli/system/tables.ts';
+import { findTomlTable } from '#cli/parsers/formats/toml/edit.ts';
 import { isReasonedValue, listWrittenKeys } from '#cli/settings/values/written.ts';
 import { SETTINGS_PREFACE, SETTINGS_PAGE_SENTENCE, ESCAPED_GLOB_CHARACTERS } from '#cli/config/settings/file.ts';
 
@@ -72,7 +73,7 @@ export function buildEditedSettings(root: string, edit: SettingsFile): EditedSet
 
 export function setKey(table: TomlTable, key: string, value: unknown): void {
     const { path, name } = splitKey(key);
-    const parent = addTable(table, path);
+    const parent = findTomlTable(table, { keys: path, create: true });
     if (parent === undefined) throw new GspotError('arguments', `${key} runs through a value that is not a table.`);
     parent[name] = value;
 }

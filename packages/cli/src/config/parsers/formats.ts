@@ -33,10 +33,13 @@ export const WORD_START_STOPS = /[\s"'{};#\\]/u;
 export const WORD_STOPS = /[\s{};\\]/u;
 
 // toml
+export const CONFIG_TOML_FORMAT = { inlineTableStart: Number.MAX_SAFE_INTEGER, bracketSpacing: false } as const;
+export const EDITED_TOML_FORMAT = { inlineTableStart: 2, bracketSpacing: false, trailingComma: false } as const;
 export const MESSAGE_END = /[.:]$/u;
 export const MISSING_RANGE_MESSAGE = 'The TOML parser omitted a source range.';
-export const PATCH_FORMAT = { inlineTableStart: 2, bracketSpacing: false, trailingComma: false } as const;
+export const SETTINGS_TOML_FORMAT = { inlineTableStart: 1, bracketSpacing: false, trailingComma: false } as const;
 export const TABLE_PROPERTY_FLAGS = { enumerable: true, writable: true, configurable: true } as const;
+export const TOOL_PROJECT_TOML_FORMAT = { inlineTableStart: 1, bracketSpacing: false } as const;
 
 // yaml
 export const YAML_OPTIONS = { merge: true, logLevel: 'error' } as const;

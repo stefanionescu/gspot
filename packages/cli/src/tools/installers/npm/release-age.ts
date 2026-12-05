@@ -5,6 +5,7 @@ import type { PackageManager } from '#cli/types/repository.ts';
 import { GSPOT_PACKAGES } from '#cli/config/repository/projects.ts';
 import { stringify as stringifyToml } from '@decimalturn/toml-patch';
 import { MINUTES_PER_DAY, SECONDS_PER_DAY } from '#cli/config/system.ts';
+import { TOOL_PROJECT_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
 
 /**
 Add the minimum release age to an npm or pnpm command. Bun reads the file that writeBunReleaseAge writes.
@@ -33,6 +34,6 @@ export function writeBunReleaseAge(folder: string, days: number): string {
         minimumReleaseAgeExcludes: [...GSPOT_PACKAGES],
     };
     const path = join(folder, BUNFIG_FILE);
-    writeFileSync(path, stringifyToml({ install }));
+    writeFileSync(path, stringifyToml({ install }, TOOL_PROJECT_TOML_FORMAT));
     return path;
 }

@@ -6,9 +6,10 @@ import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { buildPatchedToml } from '#cli/parsers/formats/toml/edit.ts';
 import { findValueAt, normalizeTables } from '#cli/system/tables.ts';
+import { SETTINGS_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
 import type { KeyPath, TomlBlock, TomlValue } from '#cli/types/parsers.ts';
 import type { Settings, TomlTable, TaploLayout } from '#cli/types/settings.ts';
-import { ROOT_KEYS, LAST_TABLES, TOML_FORMAT, FIRST_TABLES } from '#cli/config/settings/file.ts';
+import { ROOT_KEYS, LAST_TABLES, FIRST_TABLES } from '#cli/config/settings/file.ts';
 import { isTomlKind, getTomlRange, parseTomlSyntax, parseTomlDocument } from '#cli/parsers/formats/toml/syntax.ts';
 
 function sortTable(table: TomlTable): TomlTable {
@@ -90,7 +91,7 @@ function insertTopLevelSetting(
     setting: { key: string; value: unknown },
     order: readonly string[],
 ): string {
-    const written = stringify({ [setting.key]: setting.value }, TOML_FORMAT).trimEnd();
+    const written = stringify({ [setting.key]: setting.value }, SETTINGS_TOML_FORMAT).trimEnd();
     const blocks = parseTomlDocument(text).cst;
     const rank = order.indexOf(setting.key);
     const ranked = blocks.flatMap((block) => {
@@ -172,7 +173,7 @@ export function buildSettingsText(template: string, written: TomlTable): string 
     const order = Object.keys(sorted);
     const added = order.filter((key) => !Object.hasOwn(syntax.value, key));
     const kept = Object.fromEntries(Object.entries(sorted).filter(([key]) => !added.includes(key)));
-    let text = buildPatchedToml(syntax, kept, TOML_FORMAT);
+    let text = buildPatchedToml(syntax, kept, SETTINGS_TOML_FORMAT);
     for (const key of added) text = insertTopLevelSetting(text, { key, value: sorted[key] }, order);
     return formatTaploValues(text, syntax.value, getTaploLayout(written));
 }

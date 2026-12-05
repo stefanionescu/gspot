@@ -8,7 +8,6 @@ export const DOCKER_TOOL = 'docker';
 
 // generated configs
 export const CONFIG_FLAG = '--config';
-export const CONFIG_TOML_FORMAT = { inlineTableStart: Number.MAX_SAFE_INTEGER, bracketSpacing: false } as const;
 export const JSON_INDENT = 4;
 
 // npm bin folder

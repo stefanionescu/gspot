@@ -3,8 +3,8 @@ import { GspotError } from '#cli/system/errors.ts';
 import { detectLineEnd } from '#cli/system/text/positions.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { isTable, findValueAt, normalizeTables } from '#cli/system/tables.ts';
-import { PATCH_FORMAT, TABLE_PROPERTY_FLAGS } from '#cli/config/parsers/formats.ts';
 import { getTomlRange, parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
+import { EDITED_TOML_FORMAT, TABLE_PROPERTY_FLAGS } from '#cli/config/parsers/formats.ts';
 
 import type {
     KeyPath,
@@ -18,30 +18,6 @@ import type {
     TomlTableOptions,
     TomlAnchoredComment,
 } from '#cli/types/parsers.ts';
-
-function findTomlTable(
-    document: Record<string, unknown>,
-    options: TomlTableOptions,
-): Record<string, unknown> | undefined {
-    let table = document;
-    for (const key of options.keys) {
-        if (!Object.hasOwn(table, key)) {
-            if (!options.create) return undefined;
-            Object.defineProperty(table, key, {
-                value: normalizeTables({}),
-                ...TABLE_PROPERTY_FLAGS,
-            });
-        }
-        const child = table[key];
-        if (!isTable(child))
-            throw new GspotError(
-                'parse',
-                `${options.filePath} has a TOML field that is not a table: ${String(key)}. Fix the field, then run gspot install.`,
-            );
-        table = child;
-    }
-    return table;
-}
 
 function findCommentAnchor(syntax: TomlSyntax, comment: TomlCommentNode): TomlPathNode | undefined {
     const inline = syntax.pathNodes
@@ -107,10 +83,42 @@ function setTomlValue({
     if (keys.some((key) => typeof key !== 'string')) throw new Error(`${path} requires TOML table keys.`);
     const key = keys.at(-1);
     if (key === undefined) throw new Error(`${path} has an empty key path.`);
-    const table = findTomlTable(document, { filePath: path, keys: keys.slice(0, -1), create: value !== undefined });
-    if (table === undefined) return;
+    const parents = keys.slice(0, -1);
+    const table = findTomlTable(document, { keys: parents, create: value !== undefined });
+    if (table === undefined) {
+        if (value === undefined) return;
+        const field = parents.find((_, index) => !isTable(findValueAt(document, parents.slice(0, index + 1))));
+        throw new GspotError(
+            'parse',
+            `${path} has a TOML field that is not a table: ${String(field)}. Fix the field, then run gspot install.`,
+        );
+    }
     if (value === undefined) Reflect.deleteProperty(table, key);
     else Object.defineProperty(table, key, { value: normalizeTables(value), ...TABLE_PROPERTY_FLAGS });
+}
+
+/**
+Find the table that the keys name in a TOML document, and with create, add each missing table to the document. A
+missing table without create, or a value along the keys that is not a table, gives undefined.
+*/
+export function findTomlTable(
+    document: Record<string, unknown>,
+    options: TomlTableOptions,
+): Record<string, unknown> | undefined {
+    let table = document;
+    for (const key of options.keys) {
+        if (!Object.hasOwn(table, key)) {
+            if (!options.create) return undefined;
+            Object.defineProperty(table, key, {
+                value: normalizeTables({}),
+                ...TABLE_PROPERTY_FLAGS,
+            });
+        }
+        const child = table[key];
+        if (!isTable(child)) return undefined;
+        table = child;
+    }
+    return table;
 }
 
 export function buildPatchedToml(
@@ -163,6 +171,6 @@ export function openTomlFile(path: string, text: string): EditableFile {
             setTomlValue({ document, path, keys, value });
         },
 
-        getText: () => buildPatchedToml(previous, document, PATCH_FORMAT),
+        getText: () => buildPatchedToml(previous, document, EDITED_TOML_FORMAT),
     };
 }

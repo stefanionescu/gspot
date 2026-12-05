@@ -1,5 +1,6 @@
+import { findValueAt } from '#cli/system/tables.ts';
 import { isScopeCovered } from '#cli/repository/scopes.ts';
-import { addTable, findValueAt } from '#cli/system/tables.ts';
+import { findTomlTable } from '#cli/parsers/formats/toml/edit.ts';
 import { rootSettingSchemas } from '#cli/schemas/settings/file.ts';
 import type { Check, Configuration } from '#cli/types/manifests.ts';
 import { namingCategorySchema } from '#cli/schemas/settings/fields.ts';
@@ -49,12 +50,12 @@ function fillTableValues(tables: Record<string, unknown>, rows: InheritedSetting
         );
     const empty = valueRows.filter(({ row }) => row.value === undefined);
     for (const { row, name } of empty) {
-        if (addTable(tables, [name]) === undefined)
+        if (findTomlTable(tables, { keys: [name], create: true }) === undefined)
             throw new Error(`The setting ${row.key} runs through a non-table value.`);
     }
     const written = valueRows.filter(({ row }) => row.value !== undefined);
     for (const { row, name, path, field } of written) {
-        const table = addTable(tables, [name, ...path]);
+        const table = findTomlTable(tables, { keys: [name, ...path], create: true });
         if (table === undefined) throw new Error(`The setting ${row.key} runs through a non-table value.`);
         table[field] = row.reason === undefined ? row.value : { value: row.value, reason: row.reason };
     }

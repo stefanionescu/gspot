@@ -1,5 +1,5 @@
 import { getTable } from '#cli/settings/tables.ts';
-import { CONFIG_TOML_FORMAT } from '#cli/config/tools/programs.ts';
+import { CONFIG_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
 import { stringify as stringifyToml } from '@decimalturn/toml-patch';
 import { SITE_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';

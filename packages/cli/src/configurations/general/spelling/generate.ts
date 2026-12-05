@@ -2,7 +2,7 @@ import { getTable } from '#cli/settings/tables.ts';
 import { stringify } from '@decimalturn/toml-patch';
 import { escapeGlob } from '#cli/system/patterns.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { CONFIG_TOML_FORMAT } from '#cli/config/tools/programs.ts';
+import { CONFIG_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
 import { MESSAGE_FILE_SUFFIX, TRANSLATIONS_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import type { ConfigBuilder, IgnoreSection, PlannedConfig } from '#cli/types/configurations/shared.ts';
 

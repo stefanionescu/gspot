@@ -21,23 +21,6 @@ export function normalizeTables(value: unknown): unknown {
     return table;
 }
 
-export function addTable(
-    document: Record<string, unknown>,
-    keys: readonly string[],
-): Record<string, unknown> | undefined {
-    let node = document;
-    for (const segment of keys) {
-        let next = node[segment];
-        if (next === undefined) {
-            next = {};
-            node[segment] = next;
-        }
-        if (!isTable(next)) return undefined;
-        node = next;
-    }
-    return node;
-}
-
 export function getRequired<Key, Value>(map: ReadonlyMap<Key, Value | undefined>, key: Key, label: string): Value {
     const value = map.get(key);
     if (value === undefined) throw new Error(`Missing ${label}: ${String(key)}.`);
