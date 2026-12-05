@@ -2,16 +2,21 @@ import semver from 'semver';
 import { posix } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
+import { bunLockfileSchema } from '#cli/schemas/parsers.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { modify, applyEdits } from 'jsonc-parser/lib/esm/main.js';
-import { splitIdentity } from '#cli/parsers/projects/lockfiles.ts';
 import type { ToolPackageManagerName } from '#cli/types/repository.ts';
 import type { Dependencies, LockedTarball } from '#cli/types/parsers.ts';
 import { LOCKFILES, BUN_LOCKFILE } from '#cli/config/parsers/projects.ts';
-import { bunPackageSchema, bunLockfileSchema } from '#cli/schemas/parsers.ts';
+import type { Lockfile, ToolProjectLockfileName } from '#cli/types/tools.ts';
 import { INTEGRITY, NPM_SETTING_PREFIX } from '#cli/config/tools/installers.ts';
-import type { Lockfile, BunPackage, ToolProjectLockfileName } from '#cli/types/tools.ts';
-import { isPinLocked, listLockedTarballs, parseRootDependencies } from '#cli/parsers/projects/tool-lockfiles.ts';
+
+import {
+    isPinLocked,
+    parseBunPackage,
+    listLockedTarballs,
+    parseRootDependencies,
+} from '#cli/parsers/projects/tool-lockfiles.ts';
 
 function isStandardTarball(tarball: LockedTarball, environment: Record<string, string>): boolean {
     const { name, version, address, integrity } = tarball;
@@ -21,12 +26,6 @@ function isStandardTarball(tarball: LockedTarball, environment: Record<string, s
     const base = registry.endsWith('/') ? registry : `${registry}/`;
     const filename = posix.basename(name);
     return address === '' || address === new URL(`${name}/-/${filename}-${version}.tgz`, base).href;
-}
-
-function isStandardBunTarball(bunPackage: BunPackage, environment: Record<string, string>): boolean {
-    const [identity, address, , integrity] = bunPackage;
-    const [name, version] = splitIdentity(identity) ?? ['', ''];
-    return isStandardTarball({ name, version, address, integrity }, environment);
 }
 
 /**
@@ -43,8 +42,8 @@ export function stripBunRegistryUrls(lockfile: string, environment: Record<strin
     const parsed = parseJsonFile(BUN_LOCKFILE, lockfile, bunLockfileSchema);
     let edited = lockfile;
     for (const [key, bunPackage] of Object.entries(parsed.packages)) {
-        const npm = bunPackageSchema.safeParse(bunPackage);
-        if (!npm.success || !isStandardBunTarball(npm.data, environment)) continue;
+        const tarball = parseBunPackage(bunPackage);
+        if (tarball === undefined || !isStandardTarball(tarball, environment)) continue;
         edited = applyEdits(edited, modify(edited, ['packages', key, 1], '', {}));
     }
     return edited;

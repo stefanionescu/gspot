@@ -1,6 +1,5 @@
 import type { z } from 'zod';
 import type { Scope, Settings } from '#cli/types/settings.ts';
-import type { bunPackageSchema } from '#cli/schemas/parsers.ts';
 import type { LOCKFILES } from '#cli/config/parsers/projects.ts';
 import type { CHECK_HOOKS } from '#cli/config/tools/installers.ts';
 import type { Files, RunCache, CancelableSpawnOptions } from '#cli/types/system.ts';
@@ -197,8 +196,6 @@ export type PackageManagerRun = {
     environment: Record<string, string>;
     credentials: string[];
 };
-
-export type BunPackage = z.infer<typeof bunPackageSchema>;
 
 export type Lockfile = (typeof LOCKFILES)[number];
 

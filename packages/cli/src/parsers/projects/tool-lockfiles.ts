@@ -46,11 +46,8 @@ function getBunPackageName(key: string): string {
 
 function listBunTarballs(packages: Record<string, unknown>): Array<LockedTarball | undefined> {
     return Object.entries(packages).map(([key, value]) => {
-        const parsed = bunPackageSchema.safeParse(value);
-        const identity = parsed.success ? splitIdentity(parsed.data[0]) : undefined;
-        if (!parsed.success || identity?.[0] !== getBunPackageName(key)) return undefined;
-        const [, address, , integrity] = parsed.data;
-        return { name: identity[0], version: identity[1], address, integrity };
+        const tarball = parseBunPackage(value);
+        return tarball?.name === getBunPackageName(key) ? tarball : undefined;
     });
 }
 
@@ -152,6 +149,18 @@ export function isPinLocked(
         locked.split(PNPM_PEER_START, 1)[0] === version &&
         Object.hasOwn(packages, `${name}@${version}`)
     );
+}
+
+/**
+Parse the name, version, download address, and integrity of a Bun package entry, or return nothing when the entry does
+not parse or its identity holds no version.
+*/
+export function parseBunPackage(value: unknown): LockedTarball | undefined {
+    const parsed = bunPackageSchema.safeParse(value);
+    const identity = parsed.success ? splitIdentity(parsed.data[0]) : undefined;
+    if (!parsed.success || identity === undefined) return undefined;
+    const [, address, , integrity] = parsed.data;
+    return { name: identity[0], version: identity[1], address, integrity };
 }
 
 /**
