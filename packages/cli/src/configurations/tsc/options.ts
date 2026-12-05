@@ -1,6 +1,7 @@
 import { listIgnoredRules } from '#cli/settings/tables.ts';
 import type { Level, Scope } from '#cli/types/settings.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
+import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { NESTJS_CONFIGURATION } from '#cli/config/settings/detected.ts';
 
 import {
@@ -12,7 +13,7 @@ import {
 
 export function selectRequiredTsconfigOptions(level: Level, configurations: Configuration[]): Record<string, boolean> {
     const options: Record<string, boolean> = { ...(level === 'all' ? COMPILER_OPTIONS : DEFAULT_LEVEL_OPTIONS) };
-    if (configurations.some((configuration) => configuration.name === NESTJS_CONFIGURATION))
+    if (isConfigurationSelected([{ configurations }], NESTJS_CONFIGURATION))
         Object.assign(options, NESTJS_COMPILER_OPTIONS);
     return options;
 }

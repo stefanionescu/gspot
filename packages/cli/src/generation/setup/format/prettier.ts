@@ -8,6 +8,7 @@ import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { parseYamlFile } from '#cli/parsers/formats/yaml.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
+import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { convertToGlob } from '#cli/repository/files/gitignore.ts';
@@ -207,7 +208,7 @@ export function readScopeFormat(
     draft: SettingsDraft,
     repository: Repository,
 ): TomlTable {
-    if (!configurations.some((configuration) => configuration.name === FORMAT_CONFIGURATION)) return {};
+    if (!isConfigurationSelected([{ configurations }], FORMAT_CONFIGURATION)) return {};
     const read = readFormatOptions(scopePath, draft, repository);
     const options = scopePath === '' && hasCode(repository) ? { ...PRETTIER_DEFAULTS, ...read } : read;
     const fields = options === null ? {} : convertPrettierFormat(options);
