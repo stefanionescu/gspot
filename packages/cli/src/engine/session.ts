@@ -5,11 +5,11 @@ import type { RunCache } from '#cli/types/system.ts';
 import { createRunCache } from '#cli/system/cache.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
 import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
+import { scopeSchema } from '#cli/schemas/settings/file.ts';
+import { findSettingSchema } from '#cli/settings/lookup.ts';
 import { buildScopeSettings } from '#cli/settings/tables.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
-import { listAlwaysSelected } from '#cli/manifests/select.ts';
 import { readSettingsText } from '#cli/settings/toml/file.ts';
-import type { Scope, Settings } from '#cli/types/settings.ts';
 import { listEnabledChecks } from '#cli/engine/plan/checks.ts';
 import type { SessionOptions } from '#cli/types/engine/plan.ts';
 import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
@@ -23,23 +23,44 @@ import { detectGrammar, buildGrammarPath } from '#cli/parsers/code/grammars.ts';
 import type { Session, SessionBase, DownloadSession } from '#cli/types/tools.ts';
 import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
 import { listConfigurationGeneratedPaths } from '#cli/repository/files/classify.ts';
-import { listWrittenSelections, selectConfigurationsForScope } from '#cli/settings/scopes.ts';
+import type { Level, Scope, Settings, AvailableSettings } from '#cli/types/settings.ts';
 import type { Repository, UntrackedFiles, RepositoryListing } from '#cli/types/repository.ts';
 
+import {
+    listWrittenSelections,
+    listSelectedConfigurations,
+    selectConfigurationsForScope,
+} from '#cli/settings/scopes.ts';
+
+/**
+Offer at the root the root-only settings of every selected configuration, with their defaults. A root-only key is
+written at the root alone, so the root scope resolves it also when only a child scope selects the configuration that
+offers it.
+*/
+function addRootOnlySettings(available: AvailableSettings, everySelected: Configuration[], level: Level): void {
+    const offered = buildAvailableSettings(everySelected, level);
+    for (const [name, setting] of offered.settings) {
+        if (findSettingSchema(name, scopeSchema) !== undefined) continue;
+        available.settings.set(name, setting);
+        const shipped = offered.defaults.get(name);
+        if (shipped !== undefined) available.defaults.set(name, shipped);
+    }
+}
+
 function buildScopes(settings: Settings, repository: Repository): Scope[] {
-    const { scopeFolders } = repository;
-    const automatic = listAlwaysSelected();
-    const active = { ...settings, configurations: [...new Set([...settings.configurations, ...automatic])] };
-    return scopeFolders.map((scope) => {
-        const selected = selectConfigurationsForScope(active, scope.path);
-        const available = buildAvailableSettings(selected, settings.level);
-        const scopeSettings = buildScopeSettings(available, active, selected, scope.path);
+    const scopes = repository.scopeFolders.map(({ path, origin }) => ({
+        path,
+        origin,
+        configurations: selectConfigurationsForScope(settings, path),
+    }));
+    const everySelected = listSelectedConfigurations(scopes);
+    return scopes.map((scope) => {
+        const available = buildAvailableSettings(scope.configurations, settings.level);
+        if (scope.path === '') addRootOnlySettings(available, everySelected, settings.level);
         return {
-            path: scope.path,
-            origin: scope.origin,
-            configurations: selected,
+            ...scope,
             availableSettings: available,
-            settings: scopeSettings,
+            settings: buildScopeSettings(available, settings, scope.configurations, scope.path),
         };
     });
 }

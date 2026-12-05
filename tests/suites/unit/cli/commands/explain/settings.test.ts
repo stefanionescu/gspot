@@ -175,6 +175,18 @@ test('explain shows a setting that no scope accepts, such as level, only at the 
     ]);
 });
 
+test('explain shows the root default of a root-only setting whose configuration only a [[scope]] selects', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([], { scopes: [{ path: 'ios', configurations: ['swift'] }] }),
+        'ios/README.md': '# App\n',
+    });
+    const explained = await runGspot(sandbox.path, ['explain', 'coverage.swift_target', '--json']);
+    expect(explained.code, explained.stdout + explained.stderr).toBe(0);
+    expect(settingOutputSchema.parse(JSON.parse(explained.stdout)).scopes).toStrictEqual([
+        { scope: '', default: [], value: [], source: { kind: 'configuration', name: 'swift' } },
+    ]);
+});
+
 test('explain reads a shipped default before init and prints plain command examples', async () => {
     await using sandbox = await createGitSandbox({});
     const result = await runGspot(sandbox.path, ['explain', 'limits.max_file_lines', '--json']);
