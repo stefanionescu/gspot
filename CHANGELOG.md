@@ -1,5 +1,585 @@
 # Changelog
 
+## 0.4.8
+
+gspot 0.4.8 accepts a found secret only through an `[[ignore]]` that names the secret scan. Import rules now bind
+JavaScript test files and the files under a folder path, and `postgres/edited-migrations` reports a deleted or renamed
+migration. One ignore can name one storage bucket or one foreign key by its fingerprint. The generated CI runs each test
+suite in full and pins mise 2026.12.0, and the settings `ci.operating_systems` and `ci.linux_runner` are gone. SQLFluff
+runs on up to four processes, and the line counts leave out docstrings and the comments of components and SQL function
+bodies. After the upgrade, run `gspot install` and commit what it writes.
+
+### Breaking changes
+
+Upgrade steps:
+
+- Run `gspot install`, and commit what it writes. Until then, `gspot/generated-files` reports each generated file that
+  0.4.8 writes in a new form.
+    - The generated workflow runs each test suite in full on every event and pins mise 2026.12.0. A generated GitLab job
+      writes each command on one line. (5a066a1, 5416cdd, af70786, 0e0e33d, 8d37675)
+    - The rule files `POSTGRES.md`, `SUPPRESSIONS.md`, and `SUPABASE.md` change, and `POSTGRES.md` prints the value of
+      each limit in place of `undefined`. (3c07ff7, 2e24d5f, ee77ce1, 6790404, 32e6753, d2e2b39, 3d84656, 8f020ef)
+    - In a Bun project, the `AGENTS.md` block starts gspot with `bun x --no-install gspot`. (c037fc6)
+    - A rule file names only the scopes whose own files meet its condition, and gspot writes no rule file that no scope
+      calls for. (371d15d)
+    - gspot writes the config of a scope only when a check that runs in that scope reads one of its files. (37be697)
+    - The commitlint config lists its rules in name order. At level `all`, the ESLint config lists `vitest/valid-title`
+      after the other Vitest rules. (df1e539, 40a2a8e)
+- gspot no longer cleans up after gspot 0.3.7 or earlier. Delete the old block of the root `.gitignore`, from
+  `# >>> gspot managed >>>` to `# <<< gspot managed <<<`, by hand. (bfc5993)
+- gspot starts pnpm, Bun, Yarn, and `taskkill` only from outside the user's repository, so a package manager that exists
+  only in `node_modules/.bin` no longer starts. Install it on `PATH`, or pin an exact pnpm or Bun version in the
+  `packageManager` field of `package.json`. (2ad35c9, cad6a5b)
+- When your own pipeline runs gspot, update it from the CI page. The lint checks compare with the base, a second
+  `gspot check --only` runs the test checks in full with no base, and mise is 2026.12.0 or later. (5a066a1, 5416cdd,
+  af70786, 02af942)
+- The docs site no longer redirects old page URLs, such as `/start/overview` and `/use/baseline`. Update a link that
+  still names one. (887aecc, 090443e)
+
+Settings and ignores:
+
+- `ci.operating_systems` and `ci.linux_runner` are gone. A `gspot.toml` that sets either one fails with
+  `There is no setting called ci.operating_systems.`, so delete the line. To run the checks on more systems or another
+  runner, run gspot in your own pipeline. (08651f5)
+- An `[[ignore]]` that names no check no longer reaches the secret scans, and a secret scan keeps its findings in the
+  files that gspot writes. To accept a sample key, run
+  `gspot ignore secrets/gitleaks-staged --rule <rule> --paths <path> --reason "<why>"`, and the same for
+  `secrets/gitleaks-pushed`. (cef68f2)
+- Gitleaks runs with `--ignore-gitleaks-allow`, so a `gitleaks:allow` comment no longer hides a secret. A
+  `.gitleaksignore` file at the root now fails both scans. Rotate each real key that it lists, give each sample key an
+  ignore in both scans, and delete the file. (6790404)
+- An ignore with `paths` no longer accepts a finding that names no file, such as a finding on a commit message or the
+  `.gitleaksignore` finding. Leave out `--paths` for such a finding. (eaca7b2, d856546)
+- `gspot/unmatched-paths` now reports `unselected-check` for an ignore of a check that no scope selects. Run
+  `gspot unignore`, or select the configuration with `gspot add`. `gspot ignore` refuses such a check, `gspot remove`
+  deletes its ignores, and `gspot init --from` leaves them out. (8df260a, e306577, 07fdf8d, d84324c)
+- A finding of `postgres/foreign-key-indexes` or `supabase/storage-policies` carries a fingerprint, and its message
+  starts with it, such as `public.orders(customer_id)` or `storage.buckets.avatars`. An existing ignore by rule or path
+  still matches. To ignore one object, run `gspot ignore <check> --rule <fingerprint>`. (ee77ce1, 7058ce4, 137944a)
+- gspot now refuses two ESLint or Stylelint plugin records that name one package at two versions, at the `version` key
+  of the later one. Records in a `[[scope]]` whose folder is missing, and root records that no scope uses, count too.
+  Use one version. (eb2c5cf, 01bfefa)
+
+JSON output:
+
+- `gspot explain <file> --json` replaces the `state` field of each check with `status` and `cause`, as in `gspot list`
+  and `gspot check`. Update a script that reads `state`. (fe65f49)
+- `supabase/stale-types` reports a stopped local database as `missing`, not `error`, in the JSON `status`, with a note
+  that says how to start it. (bc34072, 32e6753)
+- `gspot/weakenings` reports `skipped` with a note, not `passed`, when it has nothing to compare. That happens with no
+  base and `gspot.toml` as in HEAD, or with no earlier `gspot.toml`. The exit code stays. (e4717f5, 7640417)
+- `sql/keywords` reports `skipped` with a note in a scope whose `sql.dialect` is not `postgres`, where it reported
+  `passed`. (0f62727)
+- `gspot scan` no longer prints its note about an unstaged lockfile, because init and scan now pick the same package
+  manager. (8b7e675)
+- A commit of a large file marked as generated or vendored reports `repository/large-files` as `skipped`, where it
+  reported `passed`. (37be697)
+
+Checks that newly fail at every level:
+
+- JavaScript and TypeScript test files now belong to the first import rule whose paths match them, as Python and Swift
+  files do. `javascript/eslint` reports a test that imports outside its rule. Widen the rule's `can_import`, or add a
+  rule for the tests above it. (7fa79ad)
+- An `[[import_rule]]`, `test_files`, or `trpc.server_files` path that names a folder, such as `app`, now binds the
+  files under it in ESLint, as it does in gspot. Those files now get the import findings of their rule. (3c6ca71,
+  053f284)
+- A path of an `[[import_rule]]` must now match a tracked file. A path such as `src/*` that matches only folders gets
+  `matches no tracked file` from `gspot/unmatched-paths`. (174efb5)
+- Neither `*` nor `**` in an import rule path matches a name that starts with a dot, as in ESLint.
+  `structure/import-rules` reports a file in a dot folder as uncovered, so name the dot segment, as in `.storybook/**`.
+  (9d40ac8)
+- `gspot/unmatched-paths` reports `empty-import-rule` for an import rule that owns no file, because rules above it own
+  all its files. Move the rule above them, or delete it, which needs no reason. (25ad0a8, fa24f82)
+- `postgres/edited-migrations` reports a deleted or renamed committed migration under rule `frozen`. Restore the
+  migration, and write the change as a new migration. (2e24d5f)
+- `postgres/row-level-security` now reads the policies of the migrations at or before `postgres.frozen_through`. Fix
+  such a finding with `ALTER POLICY` in a new migration. (6c5df63)
+- `secrets/gitleaks-staged` and `secrets/gitleaks-pushed` now scan a file over `repository.max_file_kilobytes` and a
+  file that is not UTF-8. With Git 2.40 or later, a `-diff` line in `.gitattributes` no longer hides a file from them.
+  (a00a49d, b79ffa8)
+- On macOS, a full run of Gitleaks or of a JavaScript tool keeps a finding in a file whose name the disk returns in
+  decomposed Unicode. (a801636)
+- `postgres/grants` keeps the EXECUTE of a function after a `REVOKE GRANT OPTION FOR EXECUTE`, so `public-execute` and
+  `trigger-execute-grant` report it again. A grant to `CURRENT_USER` on a trigger function reports
+  `trigger-execute-grant`. Revoke the privilege itself. (dd02876, 1b011e1)
+- `gspot/conflicting-configs` reports a `.markdownlint.cjs` or `.markdownlint.mjs` file, which markdownlint-cli2 reads
+  over the generated config. Delete it, and move each rule that you need into `gspot.toml`. (232de7d)
+- `docker/hadolint` and `docker/instructions` read every Dockerfile, also one named like `Dockerfile-dev` or
+  `Dockerfile_base`, and `docker/trivy-config` runs on each scope that holds one. `docker/instructions` unquotes `RUN`
+  arguments as the shell does, so `RUN npm "install"` gets its lockfile finding. (ca76a96)
+    - `gspot init` still detects `docker` only from a file named `Dockerfile`, `Dockerfile.<suffix>`, or
+      `<name>.dockerfile`, or from a Compose file. When each Dockerfile has a name like `Dockerfile-dev`, run
+      `gspot add docker`.
+- `bash/safety` and `github-actions/workflow-shape` read a flag that joins literal pieces, such as `rm -r"f"` or
+  `curl -"f"`. `bash/safety` matches `--login` only as a whole argument. (ca76a96)
+- `gspot/suppressions` reads the `<style>` comments of Vue, Svelte, and Astro files, Astro `{/* */}` comments in markup,
+  and a comment that follows `<!-->`. Give each suppression there a reason. (df4bd38, e94ab31, 6d7175c)
+- `gspot/suppressions` reads an SCSS block comment that follows a `//` line that holds `/*`. (b6abc4e)
+- `gspot/suppressions` refuses a suppression of the SwiftLint rule `closure_body_length`, as it refuses those of the
+  other size limits. Split the closure, or raise `limits.swift.max_closure_lines` with a reason. (c4cf553)
+- `html/inline-scripts` reads the markup after `<!-->` or `<!--->`, which a browser closes at once as an empty comment.
+  (6d7175c)
+- `repository/conflict-markers` reports the `=======` line of a conflict in a file with CRLF line ends. (e14c9e2)
+- `dependencies/package-manager-pin` reads the mise pins of `.mise/conf.d` and of every root mise file, and takes each
+  tool from the first file that names it. Its message names that file. (e7cf62c)
+- When a declaration file of a scope sits outside its parent tsconfig, the tsc checks and `svelte/svelte-check` now
+  check the whole parent project. Before, the scope checked only its own files, and each sibling scope under that
+  tsconfig went unchecked. (ade0744, c71999a, 6948dc0)
+- `docs/missing-paths` reads the `.gitignore` files from the root down, as Git does, so it checks a path that a deeper
+  `.gitignore` puts back. (f222451)
+- `supabase/verify-jwt` reads `supabase/config.toml` as TOML, and reports a dotted, inline-table, or quoted key that
+  sets `verify_jwt = false` without a reason on its line. A `#` with no text no longer counts as a reason. (f8915d6)
+    - A `supabase/config.toml` that does not parse gets a syntax finding from this check too. Fix the syntax, and the
+      check then reads its `verify_jwt` lines.
+- A commit that changes only an edge function written in TSX runs `supabase/deno-lint`. A commit of one TypeScript file
+  runs `typescript/tsconfig` on every tsconfig of its scope, not only on the tsconfig of the scope. A vendored or
+  generated tsconfig stays out. (37be697, ec9c851)
+- `bash/unread-arguments` reads a `.ksh` file without a shebang. (ec9c851)
+
+Checks that newly fail at level `all`:
+
+- `postgres/sections` reports the new rule `row-security-length` on an `ALTER TABLE` line of row level security that is
+  shorter than the line above it in its run. `gspot check --fix` sorts each run, shortest first. (8f020ef)
+    - A run holds the neighboring `ALTER TABLE` lines of one kind, so the `ENABLE`, `DISABLE`, `FORCE`, and `NO FORCE`
+      lines each form their own runs. A blank line or a comment ends a run.
+    - `row-security-order` no longer orders these lines by table. The policies of each role keep that order.
+- `postgres/function-size` and `postgres/trivial-functions` count the lines that hold only `DECLARE`, `BEGIN`, or `END`,
+  so the count of a PL/pgSQL function goes up by those lines. (536b580)
+- `naming/identifiers` reads a Node.js script without an extension. `structure/function-order` and the Python checks
+  read a file with an upper-case extension, such as `MAIN.PY`. These checks planned such files and then skipped them.
+  (e2c6b3f)
+- `python/pip-installs` reads every shell script, Dockerfile, YAML file, and TOML file, so a pip install in
+  `Dockerfile.prod` or in a script without an extension gets its finding. (ca76a96)
+    - A file named like `api-Dockerfile` no longer counts as a Dockerfile. Rename it to `Dockerfile-api` or
+      `api.dockerfile`, which the Docker checks read too.
+- `structure/environment-readers` reads a Python script without an extension, and `bash/unused-functions` reads a `.ksh`
+  file without a shebang. (ec9c851)
+- A Vue, Svelte, or Astro file over its limit reports `structure/long-files` rule `file-lines`, not ESLint `max-lines`,
+  and counts against `limits.typescript.max_file_lines`. Rewrite an `[[ignore]]` of `max-lines` on a component path for
+  `structure/long-files`. (ce95335)
+
+### Highlights
+
+#### Ignores and paths
+
+- gspot tests each ignore on its own when it plans a check, so a `!` path in one ignore no longer puts back a file that
+  another ignore covers. A check whose files are all ignored now skips. (27211d1)
+- An ignore with a `!` path, such as `paths = ["src/**", "!src/keep.py"]`, stays out of the Ruff, basedpyright,
+  jsconfig, and jscpd configs. Those tools read every file, and gspot drops their findings in the ignored files.
+  (cfb4aa9)
+    - In an editor, Ruff, basedpyright, and tsc report those files, and `gspot check --fix` can apply Ruff fixes to
+      them.
+- An ignore that names no check reaches the Ruff and basedpyright configs once. A path that ends in neither `/**` nor a
+  Python extension, such as `legacy`, no longer reaches them, and gspot drops the basedpyright findings there after the
+  run. (2470bf7)
+- An extglob such as `!(generated)/**` now works in `gspot/unmatched-paths`, `gspot ignore --paths`, the ESLint file
+  lists, and the Prettier overrides. The ESLint config writes it as `@(!(generated))/**`. (658086d, e743ab8, 34e6ec6)
+- `gspot ignore --rule` accepts the fingerprint of a `[[command_check]]` whose `output.fields` names `fingerprint`,
+  where it refused one whose findings name no rule. (1db5458)
+- `gspot ignore python/ruff --rule <prefix>` takes a prefix only when a rule of the installed Ruff starts with it.
+  `gspot ignore` wrote a prefix such as `TYPO` into `gspot.toml`, and Ruff refused it at its next run. (e79dfe3)
+    - The refusal says to leave out `--rule` to ignore every rule of the check. When `ruff rule --all` fails, the error
+      names its exit and the end of its error output. (3832fd3)
+- `gspot ignore --paths` reads each path from the current folder before it tests the ignore, so `../../scripts/a.ts`
+  from a subfolder no longer exits 2. (452eb21, 44cb603)
+- `gspot explain <file>` names the `gspot unignore` command of each ignore that keeps the file out. The old advice,
+  `gspot unignore --paths`, removed nothing when the ignore names a check. (fe65f49)
+- Every printed `gspot ignore` and `gspot unignore` command quotes its check, rule, and paths for the shell. The command
+  that a `python/vulture` finding prints ends with `--reason "<why>"`. (9194832)
+    - The help and the messages that show such a command with placeholders quote them too, as in `'<check>'`. (d72cf2f)
+
+#### Postgres and Supabase
+
+- `postgres/foreign-key-indexes` counts a primary key, a `UNIQUE` constraint, or a full unique index as the index of a
+  foreign key. Its columns must all belong to the foreign key, in any order. (4aa8501)
+- The Postgres checks replay every migration to build the schema. The replay drops the foreign keys that reference a
+  dropped table, also under `DROP SCHEMA`, and the views of a dropped schema. A foreign key follows a rename of the
+  table that it references. (74d07fb, 2c66504, 94ebc41)
+- The replay renames the key that owns an index on `ALTER INDEX ... RENAME`. It gives an unnamed index the name that
+  Postgres gives it, with its `INCLUDE` columns, so `DROP INDEX` and `DROP CONSTRAINT` find it. An index on `((column))`
+  covers the column. (3941621, 66f8fb9, a5b5607)
+- In the replay, a key column or a unique index dropped with `CASCADE` drops the foreign keys that reference it. Only a
+  unique index without a predicate cascades, and dropping an `INCLUDE` column drops its index. (3941621, 9744a16)
+- In the replay, `DROP SCHEMA` drops the keys, indexes, row level security, and default privileges of its tables, also
+  of tables that no migration creates. (3a9a3bc)
+- In the replay, the state of a view follows `RENAME` and `SET SCHEMA`, so `security_invoker` on the new name clears the
+  finding. (683d43c)
+- The Postgres checks read schema-qualified calls and operators, such as `postgres.auth.uid()` and
+  `OPERATOR(pg_catalog.=)`. (94ff45c)
+- `postgres/grants` follows a function through `RENAME`, `SET SCHEMA`, a drop by name alone, `DROP PROCEDURE`,
+  `DROP ROUTINE`, and `DROP SCHEMA`, and the argument types `int4` and `integer` match. (6c5df63, 4794c6d)
+- `postgres/policy-names` accepts a name that starts with `current_user` for a policy for `CURRENT_USER`. (1b011e1)
+- The migration checks and `supabase/storage-policies` read only migration files, so a change to another SQL file no
+  longer runs them. A `.down.sql` file stays out. (6fbdee7)
+- `supabase gen types` runs in the copy of the check and writes nothing into the user's repository. The example of
+  `supabase/stale-types` applies the migrations with `supabase migration up` first. (bc34072, 3014b24)
+- `postgres/trivial-functions` skips the files that every check skips, such as a file that is not UTF-8, which stopped
+  it with an error under `--only`. (808d215)
+- A finding of `postgres/trivial-functions` ends with the advice of `structure/trivial-functions`:
+  `Inline it into its caller, or record the API it serves with gspot ignore.` (cc349bb)
+
+#### Generated CI and the CI page
+
+- The tests job runs `gspot check --only` with each test check and no base, on every event. A test check, also
+  `swift/tests`, starts on any file of its scope, and a path ignore keeps a folder out. (5a066a1, 5416cdd)
+- The GitLab job runs the lint checks against the base, then the tests, and writes each command on one line. (5a066a1,
+  0e0e33d)
+- mise 2026.12.0 retries the failed GitHub downloads that broke tool installs with a checksum mismatch. (af70786)
+- A setup command such as `next typegen` runs after the JavaScript install that covers its scope, with that package
+  manager. It works in a workspace package without a lockfile and under Yarn Plug'n'Play. (8d37675)
+- A Node.js pin in `.mise.toml` or `.config/mise.toml` reaches the workflow, and `gspot scan` no longer asks for a pin
+  that one of them holds. The workflow reads no local mise file, such as `mise.local.toml`. (e7cf62c, b8da0ff)
+- In a shallow clone, the notes about a missing base and a stopped push check name the fix: `git fetch --unshallow`, or
+  a checkout fetch depth of 0. (2730685, 153400b)
+
+#### Line counts and comments
+
+- `structure/long-files` leaves the docstrings of a Python file out of its count, as `python/function-size` does.
+  (6069957)
+- `structure/long-files` leaves out the comments in the body of a PL/pgSQL or SQL function and of a DO block. A body in
+  another language, such as PL/v8, keeps its lines. A DO block without a `LANGUAGE` clause counts as PL/pgSQL. (507bd44,
+  d98adfd)
+- An MDX comment ends at its first `*/`, and a `{/* */}` inside a multiline import or export reads as code. (b194a10,
+  eedd624)
+- `<!--` in a quoted attribute and `/*` in a CSS string read as text, not as the start of a comment. (e74d8ff)
+- A component with an upper-case extension, such as `App.VUE`, reads as a component, and `site/purgecss` ignores a
+  `<style>` string in Astro front matter. (2cc63fd, 2e2d593)
+- In a component style, a `//` line that holds `/*` no longer hides the next block comment, whose lines counted as code.
+  (b6abc4e)
+
+#### Findings that were wrong
+
+- A script without an extension that starts with a bats shebang no longer gets the ShellCheck warnings that misread bats
+  files. `bash/unused-functions` and `bash/unread-arguments` skip the functions of a zsh file. (9a8eacc)
+- At level `all`, `no-new` and `no-labels` report every case of `gspot/no-unthrown-error` and
+  `gspot/no-switch-case-labels`, so the gspot rules turn off. They stay on when the settings ignore the ESLint rule or
+  give it options. (bad107d)
+- `jest/tests` in the root scope skips the check copies, where it ran their tests a second time or failed when a copy
+  went away. (f81f957)
+- The Swift checks leave out a Swift Package Manager target whose name or path interpolates a value. A target named
+  `App\(suffix)` took the files of `Sources/App`. (ecea7c4, 2a9716f)
+- `supabase/service-role-key` escapes `supabase.functions_folder` in its glob, so a folder such as `fn[1]` allows the
+  files of `fn[1]/` and no longer those of `fn1/`. (6bfc155)
+- `docs/missing-paths` counts the generator outputs of every scope, such as the Supabase types file of a child scope. A
+  generator output that is a folder counts as present, and a path under a file reports missing in place of a crash.
+  (1a59ce0)
+- `docs/missing-paths` no longer reports `mise run lint` for a task file named `lint.sh`. (23dce8d)
+- A crashed `deno check` no longer reports its first line of output as a type error. An exit code that Deno does not use
+  for findings stops the check with an error. (09c6607)
+    - `supabase/deno-check` also reports a crash that exits 1 as a failed tool, when its output holds no Deno error
+      line. (caa741d)
+- With `coverage.min_line_percent` at 0, `gspot install` leaves out pytest-cov, and `pytest/tests` no longer stops as
+  missing without it. The root `vitest/tests` counts the test files of a nested scope that it runs. (9258a9a)
+    - A nested scope that holds a runner config and does not select the runner keeps its test files in the count of the
+      root run. (0dd427a)
+- `json/v8r` skips `.config/mise.toml` and `mise/config.toml`, as it skips the other mise files. (e7cf62c)
+- `bash/script-layout` no longer reports `shebang` on a `#!/usr/bin/env bash` line with a CRLF line end. (e14c9e2)
+- A pre-commit hook in a `.pre-commit-config.yaml` written as JSON reports at line 1, not line 0. (7363d6f)
+- The syntax finding of a JSON, TOML, or YAML file names the line and the column of the parse error, in place of line 1.
+  (bdcd607)
+- `dependencies/stale-lockfile` accepts a workspace member outside the folder of its workspace, such as `../shared` in
+  `tools/package.json`. (db5320e)
+- A staged run uses the index copy whenever a tracked file has unstaged edits. An unstaged fix in one file no longer
+  hides a finding of the staged change in another. (1a80015)
+- In a check copy, such as the one that a hook checks, `javascript/tsc` finds the globals that an installed `@types`
+  package declares, as `typescript/tsc` does. (df905e6)
+
+#### Fixers
+
+- Fixers run with their secondary tools inside the process pool. (46a78b0)
+    - A fixer finds its secondary tools on `PATH` as its check does. A fixer whose generated config or secondary tool is
+      missing fails with the note to run `gspot install`, in place of running.
+    - The fixers of one check share the process pool across scopes, so 40 scopes no longer start 40 processes at once. A
+      check that runs a tool from its code stops when a secondary tool is missing.
+    - `ansible/ansible-lint` runs once per project and reports the findings of a nested project in that project. A
+      missing config stops it with the note to run `gspot install`.
+- Ruff, SwiftFormat, SwiftLint, SQLFluff, the Postgres layout check, and the lists that gspot writes into `gspot.toml`
+  apply every matching `[[format.override]]` in file order, and the later one wins. An override for `**/*` or `**` now
+  reaches them. (087bc7f)
+    - The taplo config and the layout of `gspot.toml` read the overrides too. With `indent_width = 2` and a `**/*.toml`
+      override of 4, taplo now indents by 4, as `.editorconfig` does.
+    - An override for one folder, such as `src/**`, still leaves the tool configs alone.
+
+#### Settings
+
+- When only a `[[scope]]` selects a configuration, `gspot list settings` and `gspot explain` show its root-only keys,
+  such as `[[coverage.swift_target]]`, at the root. `gspot explain` no longer says that no scope selects them. (d1afa56)
+- When only a scope selects `javascript`, a root `[[tools.eslint.override]]` record with a runtime adds its runtime
+  blocks to the ESLint config. Every file keeps its runtime. (d1afa56)
+- `gspot explain` and the settings errors name both `structure.reexports` and `limits.max_index_exports` for
+  `gspot/no-trivial-files`. (075d007)
+    - `gspot explain markdown/markdownlint <rule>` prints the `tools.markdownlint.rules` command with a table of
+      options. `gspot explain javascript/import-cycles <rule>` no longer says to change its options.
+    - The refusal of a commitlint `type-enum` or `scope-enum` in `tools.commitlint.rules` gives the command that changes
+      `commits.types` or `commits.scopes`, as for the other rules whose options gspot writes.
+- A refused edit of `gspot.toml` names its line. A percentage asks for a number from 0 to 100. An unused
+  `[[licenses.allowed_package]]` or `[[naming.exception]]` entry reports at the line of its record. (f5e0ebf)
+- For a key, a check, or a rule of a configuration that no scope selects, the settings errors, `gspot check --only`, and
+  `gspot explain` name the configuration and `gspot add`. (d207e80)
+- A `[[command_check]]` that names `{config_file:<name>}` of a configuration that no scope selects now names that
+  configuration and its `gspot add` command. It reported the generated file as missing and asked for `gspot install`,
+  which writes nothing for that configuration. (d27dad9)
+    - When several configurations write one config, such as `semgrep.yml`, a check takes the one of a configuration that
+      its own scope selects first. (cb0b95e)
+- The default of `limits.sql.max_file_lines` is 2000, up from 400. Set it to keep a lower limit. (40c1514)
+- `gspot set` and `gspot explain` no longer call a setting unread when its own value causes the only skip, as with
+  `licenses.allowed`. The skip notes read as sentences, such as `Level basic turns it off.` (9258a9a)
+    - The note that a setting changes nothing names the level only when the level turns off each reader of the setting.
+      Otherwise it names each reader and what turns it off, such as an ignore or an empty setting. (0dd427a)
+- `gspot set` refuses a one-word `--reason` before it reads `gspot.toml`, as `gspot ignore` and `gspot remove` do.
+  `gspot add` and `gspot remove` refuse an unknown or always-selected configuration before they read `gspot.toml`, so a
+  broken `gspot.toml` no longer hides these refusals. (452eb21, 44cb603)
+    - The `--reason` refusals of the three commands name `--reason`. `gspot unignore --rule` without a check gives the
+      refusal that `gspot ignore` gives.
+- An edit of a CRLF TOML file, such as `gspot set` on `gspot.toml`, keeps CRLF in the lines that it adds and in the
+  comments that it moves. (e14c9e2)
+
+#### Install, init, and scan
+
+- gspot ignores an empty or relative `XDG_CACHE_HOME`, as the XDG Base Directory specification says, and uses the
+  default cache folder. (0eb008c)
+- A tsconfig that extends a package that is not installed no longer stops `gspot install` or `gspot init`, and
+  `typescript/tsconfig` reports it. (12a2369)
+    - `site/unused-assets` still stops at such a tsconfig with the error that names the package, and a `jsconfig.json`
+      that fails to load still stops the command. (cca8719, 3d25893)
+- When the package manager fails, the explanation of a release that `dependencies.min_release_age_days` holds back also
+  covers ESLint and Stylelint plugins, and asks the registry of the package scope. Ctrl-C stops these lookups. (783ad14,
+  f9d395e)
+    - The count of installed npm tools includes the ESLint and Stylelint plugin packages.
+    - A registry page over the size limit of the lookup gives no explanation, as a page that gspot cannot read gives
+      none.
+- A workspace glob that leaves the repository, such as `../../**`, is refused with
+  `A path pattern cannot leave its folder` before gspot reads any folder outside the repository. So is an absolute glob
+  outside it, such as `/etc/*`, and an exclusion that leaves it, such as `!../../x`. (51c1e9f, 54b4ec5)
+- A `.venv` that links to a folder counts as the Python environment, so `gspot install` no longer runs mise, the package
+  manager, and `uv sync` again on each run. A `.venv` link whose target is gone no longer counts. (a332466)
+- The lint command scan reads `lefthook.jsonc`, every mise config file, and a foreign CI file such as a `Jenkinsfile`. A
+  command after a `#`, or on a line that starts with `//`, no longer counts. (829049c, c34f552)
+    - The scan reads the words of a command the same way in every source, such as package scripts, lint-staged, and CI
+      steps.
+    - A foreign YAML CI file that fails to parse gets an unreadable row in the init plan.
+- The lint command scan follows `mise run build` into `.mise/tasks/build/_default`. (23dce8d)
+- The install messages of `gspot scan` name `gspot scan`, where they named `gspot install`, which needs a `gspot.toml`.
+  Without mise, a pinned package manager reports mise as missing, with the address of its install guide. (0b5ca36)
+    - When `gspot scan` cannot verify the Swift grammar, its refusal names `gspot scan` too. (7344fb9)
+- A failed mise install with a checksum mismatch advises to run the install again and to report the tool if the mismatch
+  stays. The advice repeats the mise lines that name the download address and both checksums. (af70786, 0b5ca36)
+    - The repeated lines hide the credentials of the download address, as the rest of the output does. (6081094)
+- `gspot install` reads the npm registry settings once, before the package manager check, so a broken `.npmrc` stops the
+  install before mise installs its tools. (c7ad82b)
+- Under Node.js, gspot reads the npm settings with the Node.js that runs it, not the first Node.js on `PATH`. (7741ce3)
+- gspot picks the package manager from the lockfiles that Git tracks, nearest the root first. A `pnpm-lock.yaml` that
+  `.gitignore` leaves out no longer wins, and init and scan pick the same one. (8b7e675)
+    - The help for a missing project tool gives the install command of that package manager, so a repository whose only
+      lockfile is `apps/web/pnpm-lock.yaml` gets a pnpm command.
+- `gspot init` detects the configurations of a scope from the files that the scope owns, so a Next.js app in
+  `backend/admin` no longer puts `nextjs` into the scope `backend`. (9a753ee)
+- `gspot init` leaves no `gspot.toml` behind when it refuses to write, so a rerun works. (378eef2)
+- A nested `package.json` whose fields do not fit the schema gives no lint command rows and no Prettier options, as the
+  other readers of `package.json` refuse it. Fix the field that does not fit, such as a `devDependencies` entry that is
+  not a string. (5a2457f)
+- `gspot install` syncs only the uv projects whose `uv.lock` Git tracks, so every clone syncs the same projects.
+  (73f3685)
+- A stray file in `.gspot/` named like a lockfile that no tool project uses, such as `.gspot/yarn.lock`, gets the help
+  `Run gspot check --fix or gspot install to delete it.` (3f6d9fa)
+- `gspot init --from` leaves out an empty `removed_configurations = {}` of the template, as it leaves out
+  `configurations = []`. (0ab51ec)
+- `gspot init` carries over the config that each tool reads first: `.markdownlint.jsonc` over `.markdownlint.json`, and
+  `.ruff.toml` over `ruff.toml`. It also carries the `commitlint` key of `package.json`. (232de7d)
+    - The commitlint configs follow the order in which commitlint searches, such as `.commitlintrc.yaml` before
+      `.commitlintrc.yml`. (2ab4afa)
+    - The `gspot ignore` command that `gspot scan` offers for an ESLint or Stylelint rule gives the reason that init
+      writes.
+    - Init carries no ignore file from a vendored folder, and it carries an ignore file at the root that Git does not
+      track.
+    - A `pyproject.toml` that does not parse gets no Ruff row in the init plan, where the row named the whole file as
+      unreadable. Fix its syntax to carry its Ruff settings.
+    - `gspot init` and `gspot scan` compare the Stylelint rules of the user's repository with the config that gspot
+      writes for the scope of the CSS sample, also in a nested scope.
+- A pattern that init carries over from an ignore file names only a folder when it ends with a slash. It keeps the
+  leading spaces of its line, as Git does. (f222451)
+- `gspot install`, `gspot init`, and `gspot scan` test the SHA-256 value of the Swift grammar and replace a damaged
+  file. A session tests only that the grammar exists. (0420ad4, bf63b72, f8c5821)
+    - A file named only `.swift` no longer counts as Swift, and `App.SWIFT` does.
+- A `package.json`, `pyproject.toml`, `Package.swift`, or Markdown file with gspot markers that is not UTF-8 no longer
+  stops every command, and `repository/encoding` reports it. (f26ec84, 886a452, 0af0e2c, 840bbed, 3091f4e)
+    - `gspot init` pins gspot in `mise.toml` beside such a `package.json`, and stops only when it has to edit a managed
+      key in it.
+    - The tool install still stops on such a `pyproject.toml`, because it reads the package index settings there.
+    - The migration checks and `gspot/weakenings` refuse a committed text that is not UTF-8, and ask to commit it as
+      UTF-8. (bec0edb)
+    - An unstaged change to a file whose name is not UTF-8 makes a staged check run in a copy.
+- A key that gspot adds to a JSON file goes on its own line at the indent of the file, in order when the keys are
+  sorted. A new gspot pin in `mise.toml` is a `[tools."npm:@gspothq/cli"]` table. (af20a4d)
+- gspot reads its own pin from every root mise file, such as `.mise.toml`, and takes it from the first file that names
+  gspot, as mise does. The message about two gspot pins that differ names that file. (e7cf62c, b8da0ff)
+    - `gspot init` adds a Node.js pin to `mise.toml` only when no root mise file pins Node.js. A local file, such as
+      `mise.local.toml`, does not count.
+- The help for an outdated system tool, such as supabase or next, names the minimum version. It says to raise the
+  version in `package.json` and install the dependencies. (96e2568, 08e63c5)
+- The install help, the start command, and the file where init pins gspot count `optionalDependencies`. (f879f29)
+- Inside a Git hook, a tool in a check copy or outside the work tree runs without the Git variables of the hook. The
+  Docker probe and the version read of the package manager get the tool environment, such as `NO_COLOR`. (e609b92)
+- On Windows, gspot finds a program with the suffixes of `PATHEXT` in their order, so it also finds a `.bat` or `.com`
+  program. When `taskkill` is not on `PATH`, stopping a tool fails with a message that says so. (2ad35c9)
+- Temporary files and Vale downloads that gspot 0.3.7 or earlier left without a process ID in their names are no longer
+  deleted. (bfc5993)
+
+#### Messages and crashes
+
+- `gspot install` and `gspot init` print each note with the `note` label, as `gspot check` and the setting commands do.
+  (7bb7833)
+- The row of an error or canceled check prints its note once, on the row. (f6c95e5)
+- When Git cannot list the committed paths, `gspot/weakenings` says that gspot cannot read the committed Git history.
+  (f9f7b55)
+- A probe that throws before a check, such as the Docker lookup on a link loop in `node_modules/.bin`, ends that check
+  as an error, and the other checks still report. (20f5751)
+- A malformed `package.json` in a tool lookup is named by its path, such as `node_modules/supabase/package.json`.
+  (fea36da)
+- A refused import of a test file or of a `trpc.server_files` value names the imported file, says why the import fails,
+  and says what to change. (c38f045)
+- Every message quotes the names of import rules, and a list of names reads as prose. (ce58b95)
+- The summary of `gspot remove` lists the deleted setting keys as prose, such as
+  `Removed settings licenses.allowed and licenses.allowed_package.` (c88c237)
+- An unreadable tool output outside a check, such as that of `mise ls --json`, stops with the error code `tool`, not
+  with the report of an internal error. A YAML parse error shows its first line only. (d541a59)
+- A failed mise, Git, version, or tool command names the signal that stopped it, such as `stopped by SIGKILL`, where it
+  read `exit 1`. A failed install shows the last 20 lines of each stream. (a10d925)
+    - An install step past `tool_timeout_seconds` ends with the advice that a check gives.
+    - A failed version read of the package manager names how it ended and shows the end of its output, also past
+      `tool_timeout_seconds`. It said only to check that `<name> --version` runs. (cad6a5b, f9126c8)
+    - A canceled check reads `The check was canceled.`, and a fix canceled before or while its command runs reads
+      `The fix was canceled.` (9842aa9)
+- A message about a failed tool opens with the tool and how it ended, such as `trivy failed (exit 1)`. A fixer that
+  fails without output names its tool. (09c6607)
+    - A failed `nginx/syntax` names `docker`, which runs nginx, and a failed `docker/trivy-image` no longer names the
+      image.
+    - A failed `next typegen` or `svelte/svelte-check` shows the end of its output.
+    - Without installed dependencies, `expo/expo-doctor` names the folder where `node_modules` is missing.
+- Nine messages state their fact without a hedge, such as the advice after a tool runs out of memory and the warning
+  about a path that gspot did not remove. (88e2bbb)
+- When Git cannot list committed paths, read HEAD, or read a revision, the error gives the advice, then the Git command,
+  its exit code, and its error output. `gspot scan` reports a failed write of `core.hooksPath` with the code `install`,
+  as `gspot install` does. (58b5f0e, 08e7b18)
+- Making a check copy stops after a fixed number of tries when other runs keep removing the copies folder, where it
+  looped forever. A revision copy skips a dangling `node_modules` link and follows a project folder that links inside
+  the repository. (b6956df)
+- The Swift checks name each file from the root of the repository, also in their messages, where a message kept the
+  absolute path. A file outside the root starts with `../`. (838de39)
+- The help of `gspot check` and the CLI reference list `--hook`. (f09ee45)
+- The help of `gspot/unmatched-paths` no longer says that each message tells how to fix it. (8e69509)
+- `licenses/allowed` names the tool OSV-Scanner when it cannot read the report. (976e2b1)
+- A check canceled while it stops shows `canceled`, and a skip carries its measured duration in place of 0. (0f62727)
+- A finding of a `[[command_check]]` whose output names the rules of a tool that gspot can explain prints
+  `gspot explain <check> <rule>`, as a finding of a shipped check does. (98154e4)
+- The description and the summary of the `security` configuration, and the description of `security.semgrep_rules`, name
+  the Semgrep rules of every selected configuration, where they named only `fastapi`. The configurations `django`,
+  `flask`, `machine-learning`, and `pyjwt` ship Semgrep rules too. (defd44c)
+
+#### Speed
+
+- `sql/sqlfluff` and its fixer run SQLFluff on up to four processes, and the run of function bodies skips the rules that
+  gspot drops there. (8ea7d77, d7e5323, b4e7969)
+- `postgres/edited-migrations` and `postgres/migration-order` share one read of the committed migrations. (b3841c2)
+- A run parses each `Package.swift` and each Xcode project once. (ecea7c4)
+- `xcode/assets` no longer runs when only a Swift file changes. (37be697)
+- An install with an unpinned package manager runs its version command once, where it ran it twice. (c7ad82b, 0650cab)
+
+#### Rules for coding agents
+
+- `POSTGRES.md` asks for a lock wait of 1 second and says why. A `CREATE INDEX CONCURRENTLY` migration sets
+  `lock_timeout` to 0, and drops the invalid index before a failed build runs again. (3c07ff7)
+- `POSTGRES.md` says to leave a committed migration as it is, and to sort each run of the `ALTER TABLE` lines of row
+  level security by length. (2e24d5f, 8f020ef)
+- `SUPPRESSIONS.md` says that an ignore by fingerprint covers one finding, and that gspot reads no `gitleaks:allow`
+  comment or `.gitleaksignore` file. (ee77ce1, 6790404)
+- `SUPABASE.md` says to apply the migrations with `supabase migration up` before generating the types. (32e6753)
+- `POSTGRES.md` prints the value of each limit, also for a configuration that only a sub-scope selects. (d2e2b39,
+  3d84656)
+- In a Bun project, the `AGENTS.md` block names `bun x --no-install gspot`. (c037fc6)
+- A rule file names only the scopes whose own files meet its condition, so `TAILWIND.md` no longer names a scope without
+  Tailwind. (371d15d)
+
+#### ESLint plugin
+
+- `gspot/no-generated-keys` reports a key built from `performance.now()`. (57fe9d2)
+- Rules that kept their own copies of the shared helpers now call the helpers, and read these cases right. (4303248)
+    - `gspot/prefer-native-axios` reports a `cancelToken` in a config variable.
+    - `gspot/aws-open-admin-ports` reports a port from a constant object, and from a variable that one later assignment
+      or a parameter default writes.
+    - `gspot/no-leaked-jsx-number` reports a numeric enum.
+    - `gspot/no-vue-updated-writes` and `gspot/require-test-assertions` no longer read a parameter as the function that
+      declares it.
+    - The Cypress rules take only the global `cy` for Cypress.
+    - `gspot/require-session-regeneration` also skips a route whose session variable one later assignment sets to
+      `false`.
+- The testing rules detect the test framework of a file from one table. (a9d6a44)
+    - `gspot/require-test-assertions` checks a Jasmine spec in a repository that lists `karma-jasmine`.
+    - In a repository that lists Vitest, a global `expect` takes the Jest-like assertion style, so
+      `gspot/no-constant-assertions` and `gspot/prefer-matcher-assertions` check it.
+    - `gspot/no-exclusive-tests` reports `it.only.each(table)(...)`, and `gspot/no-ui-test-debugging` matches a Testing
+      Library subpath such as `@testing-library/react/pure`.
+    - `gspot/no-unexplained-test-skips` takes the framework that a file imports in the order Playwright, node:test,
+      Vitest, Jest, Mocha, Jasmine, Cypress. (07c6b01)
+- The AWS rules read the props of a CDK construct one way, and follow a conditional and a member of an object that the
+  file writes. They now also report a value behind a conditional or in such a member. (42d5f2e)
+    - A finding sits at the value, or at the props argument for props from a variable or a spread.
+    - `gspot/aws-rds-unencrypted-databases` reads props in a variable, in a member such as `config.db`, and in each
+      branch of a conditional. Props that it cannot read, such as `props()`, and a conditional with such a branch, still
+      report `omitted` at the construction. (a455288)
+- The docs of `gspot/no-ignored-catch` name the exception that the rule reports, and the example shows a catch that it
+  reports. (b42f287)
+
+#### Docs
+
+- The CI page opens with the steps for your own pipeline: the frozen install, `gspot install`, the check that it changed
+  no file, and `gspot check` against the base. Tabs show the steps per package manager. (02af942, 47e73aa, e8fd2cd)
+- The example workflow and GitLab job of the CI page come from the workflow generator, so they show the steps that gspot
+  writes. The GitLab job keys its cache on `.gspot/mise.toml` and the file that pins gspot, as the page advises.
+  (68ad335, 48d2601, 18b81cf, ac4b4ce)
+- The CI page states the time limit of each generated job, which covers the installs too. (997adf4)
+- The CI page says to run `gspot add github-actions` and `gspot install` in the commit that adds a hand-written
+  workflow. (3253253)
+- For a pipeline that runs `supabase/stale-types` in its own job, the CI page names the `--skip` list of the command
+  that compares with the base. (b921080)
+- The ignore page names the checks that take a fingerprint, and says that a finding with no file needs an ignore without
+  paths. It shows how to accept a sample key in both secret scans. (cef68f2, 137944a, 1db5458, d856546)
+- The troubleshooting page renders the mise install messages and the minimum mise version from the CLI reference.
+  (d03ac1a, 92d95c1, aa8f169)
+- The HTML page has a section on email templates for classic Outlook, with one ignore command for each rule that they
+  trip. (b6df3e2)
+- The SQL page has a section "Migration history" that says what `postgres.frozen_through` skips. (2e24d5f)
+- The JSON output page lists the fields of each command from its schema, with a description of each field. The tables of
+  generated files, statuses, skip causes, and setting sources are gone, because the descriptions say the same. (b220cd5)
+    - The page marks each field that an object can lack as optional. The descriptions of the `gspot doctor` hook and
+      tool fields say what gspot fills in. (f5af8c7)
+- The Prose, Security, Spelling, and Tests pages show the table of their checks, as the other topic pages do. The
+  Security page no longer says that Semgrep runs only the FastAPI rules. (defd44c)
+- The quickstart lists every language that gspot checks, where it listed 9 of the 13. The firewall list of the install
+  page names `dl.deno.land`. (64b83ce, fcbf165)
+- The setup prompt for a coding agent asks it to show the summary line that holds `Passed:`. That line starts with
+  `Missing tools:` or `Errors:` when those counts are not zero. (64b83ce)
+- A page that gave the default of a setting names the setting and links its row in the settings reference, which shows
+  the default. The ignore page no longer says that each `gspot unignore --paths` value must match a file, which
+  `gspot unignore` does not check. (64b83ce)
+- The table of environment variables in the commands reference adds `VIRTUAL_ENV`, `TERM`, `GIT_DIR`, and
+  `GIT_WORK_TREE`. (64b83ce)
+- The generated files page and the commands reference say that gspot ignores any other value of `XDG_CACHE_HOME`.
+  (0eb008c)
+- The install page says that gspot uses the package manager whose lockfile Git tracks, nearest the root first. (8b7e675)
+
+### Development
+
+This repository runs gspot 0.4.7. Its lockfile takes cross-spawn 7.1.0 for GHSA-ghv9-86vm-4v8m, and the docs site takes
+DOMPurify 3.5.0 for GHSA-qm7q-q8h9-jg8q and GHSA-hrxw-jjj6-2g2j. `gspot.toml` ignores GHSA-qxr8-q827-836c in glob 13.0.6
+and GHSA-c859-jr93-m5j4 in minimatch 10.2.6, which no caller reaches. `AGENTS.md` says that the docs site serves only
+the pages of the current version. (623a78c, dd48d8f, 08772bb, 3a4bf1c, 0eaa52f, 090443e)
+
+The integration tests run each check through `gspot check`. The unit tests fake each tool by name and start no shell,
+commit their sandboxes through one helper, and read the values that their assertions compare from `tests/config/`. The
+test files and helpers sit by what they test, and new tests cover the TanStack Query block and the generator checks.
+(21caa8b, 2e8cb5c, b866ac0, b3164a1, 66f50b3, f008234, d389815)
+
 ## 0.4.7
 
 gspot 0.4.7 stops reporting valid Postgres that SQLFluff misreads, and asks procedures and inlined SQL functions only
