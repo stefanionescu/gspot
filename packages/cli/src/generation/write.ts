@@ -88,9 +88,10 @@ function listExpectedPaths(session: Pick<Session, 'toolPackageManager'>, generat
 }
 
 /**
-Plan every write that brings the generated files up to date, and write none. The stale check and the install read this
-one plan, so the check reports what the install changes. `reviewed` holds the contents that the user saw before agreeing
-to a replacement.
+Plan the writes that bring the generated files up to date, and write none. The plan covers each generated file, each
+managed key and block in a file that the user owns, and the removal of each file or block that gspot wrote and no
+longer generates. The stale check and the install read this one plan, so the check reports what the install changes.
+`reviewed` holds the contents that the user saw before agreeing to a replacement.
 */
 export function planGeneratedWrites(
     session: Session,
@@ -100,6 +101,7 @@ export function planGeneratedWrites(
 ): GeneratedWritePlans {
     const expected = listExpectedPaths(session, generated);
     return {
+        expected,
         replacements: planReplacements(
             writer,
             generated.files.map((file) => ({
@@ -118,14 +120,14 @@ export function planGeneratedWrites(
 }
 
 /**
-Plan, write, and report generated file changes. When the settings turn the hooks off, unset core.hooksPath at once, so
-Git does not keep pointing at the removed hooks folder until the next install.
+Finish the generated writes after their plans are written: delete the tool folders that no generated project uses, and
+report what changed. When the settings turn the hooks off, unset core.hooksPath at once, so Git does not keep pointing
+at the removed hooks folder until the next install.
 */
-export async function writeGeneratedFiles(
+export async function finishGeneratedWrites(
     session: Session,
-    generated: Generation,
     writer: Files,
-    options?: { reviewed?: ReadonlyMap<string, FileContents | undefined> | undefined },
+    plans: GeneratedWritePlans,
 ): Promise<ApplyReport> {
     const report: ApplyReport = {
         written: [],
@@ -134,14 +136,8 @@ export async function writeGeneratedFiles(
         updated: [],
         notes: [],
     };
-    const { replacements, managedKeys, blocks, removals } = planGeneratedWrites(
-        session,
-        generated,
-        writer,
-        options?.reviewed,
-    );
-    writePlans(writer, [...replacements, ...managedKeys, ...blocks, ...removals]);
-    deleteUnusedToolFolders(writer, listExpectedPaths(session, generated));
+    const { expected, replacements, managedKeys, blocks, removals } = plans;
+    deleteUnusedToolFolders(writer, expected);
     report.written.push(...replacements.filter((plan) => plan.status === 'changed').map((plan) => plan.path));
     report.unchanged.push(...replacements.filter((plan) => plan.status === 'unchanged').map((plan) => plan.path));
     report.updated.push(
@@ -155,6 +151,16 @@ export async function writeGeneratedFiles(
         if (note !== '') report.notes.push(note);
     }
     return report;
+}
+
+export async function writeGeneratedFiles(
+    session: Session,
+    generated: Generation,
+    writer: Files,
+): Promise<ApplyReport> {
+    const plans = planGeneratedWrites(session, generated, writer);
+    writePlans(writer, [...plans.replacements, ...plans.managedKeys, ...plans.blocks, ...plans.removals]);
+    return finishGeneratedWrites(session, writer, plans);
 }
 
 export async function writeEveryGeneratedFile(session: Session, writer: Files): Promise<ApplyReport> {

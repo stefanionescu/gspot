@@ -5,12 +5,11 @@ import { listToolNames } from '#cli/manifests/tools.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
 import { readRepository } from '#cli/repository/read.ts';
-import { writeSettings } from '#cli/settings/toml/file.ts';
 import type { Repository } from '#cli/types/repository.ts';
 import { MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
+import { OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 import { includeParentFolders } from '#cli/system/paths.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
-import { writeGeneratedFiles } from '#cli/generation/write.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import type { SessionOptions } from '#cli/types/engine/plan.ts';
 import { listReplacedTools } from '#cli/tools/replaced-tools.ts';
@@ -25,8 +24,10 @@ import { openSession, listSessionFiles } from '#cli/engine/session.ts';
 import { readCarryover } from '#cli/generation/setup/carryover/read.ts';
 import { listCrlfIndexPaths } from '#cli/repository/revisions/files.ts';
 import { readPrettierScripts } from '#cli/generation/setup/format/prettier.ts';
+import { writePlans, planReplacements } from '#cli/repository/files/writes.ts';
 import { CODE_LANGUAGES } from '#cli/config/configurations/javascript/projects.ts';
 import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
+import { planGeneratedWrites, finishGeneratedWrites } from '#cli/generation/write.ts';
 import { selectProposedConfigurations } from '#cli/repository/detection/proposals.ts';
 import { buildInitSettings, buildSettingsDraft } from '#cli/generation/setup/settings.ts';
 import { readGspotPin, writeMisePin, writePackagePin } from '#cli/repository/projects/pin.ts';
@@ -150,14 +151,28 @@ export async function planInit(root: string, options: InitOptions): Promise<Init
     };
 }
 
+/**
+Write gspot.toml and the generated files in one batch, which refuses before its first write, so that a refused init
+writes no file and can run again. The pin edits its file after the batch, because a managed key of the generated files
+can edit the same package.json, and of two plans made from the same bytes, the one written last drops the edit of the
+other.
+*/
 export async function writeInitFiles(root: string, initPlan: InitPlanning): Promise<ApplyReport> {
     const writer = openFiles(root);
-    const { session, generated } = initPlan;
-    writeSettings(writer, initPlan.settingsText, initPlan.reviewed.get(SETTINGS_FILE));
+    const { session, generated, reviewed } = initPlan;
+    const next = { bytes: Buffer.from(initPlan.settingsText), mode: OWNER_WRITABLE_FILE };
+    const plans = planGeneratedWrites(session, generated, writer, reviewed);
+    writePlans(writer, [
+        ...planReplacements(writer, [{ path: SETTINGS_FILE, next }]),
+        ...plans.replacements,
+        ...plans.managedKeys,
+        ...plans.blocks,
+        ...plans.removals,
+    ]);
     if (initPlan.pinPath === PACKAGE_JSON) writePackagePin(writer);
     if (initPlan.pinPath === MISE_CONFIG_FILE) writeMisePin(writer);
-    const applied = await writeGeneratedFiles(session, generated, writer, { reviewed: initPlan.reviewed });
-    const kept = deleteConflictingConfigs(writer, initPlan.plan.deleted, initPlan.reviewed);
-    applied.notes.push(...kept.map((path) => `kept ${path}: it changed after init read it`));
+    const applied = await finishGeneratedWrites(session, writer, plans);
+    const skippedDeletions = deleteConflictingConfigs(writer, initPlan.plan.deleted, reviewed);
+    applied.notes.push(...skippedDeletions.map((path) => `kept ${path}: it changed after init read it`));
     return applied;
 }

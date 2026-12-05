@@ -86,13 +86,14 @@ export function deleteConflictingConfigs(
     deleted: InitPlan['deleted'],
     reviewed: ReadonlyMap<string, FileContents | undefined>,
 ): string[] {
-    const kept: string[] = [];
+    const skippedDeletions: string[] = [];
     const plans: WritePlan[] = [];
     for (const file of deleted) {
         const previous = reviewed.get(file.path);
-        if (previous === undefined || !isSameContents(writer.read(file.path), previous)) kept.push(file.path);
+        if (previous === undefined || !isSameContents(writer.read(file.path), previous))
+            skippedDeletions.push(file.path);
         else plans.push({ path: file.path, status: 'changed' });
     }
     writePlans(writer, plans);
-    return kept;
+    return skippedDeletions;
 }

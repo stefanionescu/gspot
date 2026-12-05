@@ -64,9 +64,11 @@ export type UsedNames = { tools: Set<string>; checks: Set<string> };
 export type ApplyReport = z.infer<typeof generatedFilesSchema>;
 
 /**
-The writes that bring the generated files of a repository up to date, one list per kind of plan.
+The writes that bring the generated files of a repository up to date, one list per kind of plan. `expected` holds the
+paths of the generated files, of the files that hold a managed key or block, and of the lockfiles of the tool projects.
 */
 export type GeneratedWritePlans = {
+    expected: ReadonlySet<string>;
     replacements: WritePlan[];
     managedKeys: WritePlan[];
     blocks: WritePlan[];
