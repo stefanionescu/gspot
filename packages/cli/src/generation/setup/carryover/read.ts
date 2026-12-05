@@ -1,19 +1,14 @@
 import { posix } from 'node:path';
 import { findText } from '#cli/system/files/reads.ts';
-import { getSessionTool } from '#cli/manifests/read.ts';
 import { readRuffCarryover } from '#cli/generation/setup/carryover/ruff.ts';
 import { listUnparsedCiFiles } from '#cli/repository/setup/lint-commands.ts';
 import { readIgnoreFiles } from '#cli/generation/setup/carryover/ignore-files.ts';
 import { readPyrightCarryover } from '#cli/generation/setup/carryover/pyright.ts';
 import { listUnparsedDependencyFiles } from '#cli/repository/projects/dependencies.ts';
 import type { Carryover, CarryoverRow, CarryoverInput } from '#cli/types/generation.ts';
+import { parsePrettierFile, buildPrettierOverrides } from '#cli/generation/setup/format/prettier.ts';
 import { readCommitlintCarryover, readMarkdownlintCarryover } from '#cli/generation/setup/carryover/rules.ts';
 
-import {
-    parsePrettierFile,
-    readPrettierOptions,
-    buildPrettierOverrides,
-} from '#cli/generation/setup/format/prettier.ts';
 import {
     CARRIED_TOOLS,
     EMPTY_CARRYOVER,
@@ -64,11 +59,10 @@ function useEditorconfigWords(row: CarryoverRow): CarryoverRow {
 }
 
 function listPrettierRows(input: CarryoverInput): CarryoverRow[] {
-    const { repository, session, prettierScripts, trackedPaths, tools } = input;
+    const { session, formatSources, trackedPaths, tools } = input;
     if (!tools.has('prettier')) return [];
-    const prettierFiles = getSessionTool(session, 'prettier').replace as string[];
     return session.scopes.flatMap(({ path: scopePath }) => {
-        const sources = readPrettierOptions(repository.root, scopePath, prettierScripts, prettierFiles);
+        const sources = formatSources.prettier.get(scopePath) ?? [];
         const readPath = sources[0]?.path;
         const readKeys = new Set(sources.slice(0, 1).flatMap(({ options }) => Object.keys(options)));
         return sources.map(({ path, options }) => {

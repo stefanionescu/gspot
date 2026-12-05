@@ -44,7 +44,11 @@ export function buildInitSettings(draft: SettingsDraft, repository: Repository):
 export function buildSettingsDraft(
     configurations: ProposedConfigurations,
     options: Pick<InitOptions, 'level' | 'template'>,
-    { prettierScripts, trackedPaths }: Pick<SettingsDraft, 'prettierScripts' | 'trackedPaths'>,
+    {
+        prettierScripts,
+        formatSources,
+        trackedPaths,
+    }: Pick<SettingsDraft, 'prettierScripts' | 'formatSources' | 'trackedPaths'>,
 ): SettingsDraft {
     const scopes = configurations.scopes.filter((scope) => scope.path !== '');
     const template =
@@ -59,6 +63,7 @@ export function buildSettingsDraft(
         level: options.level,
         template,
         prettierScripts,
+        formatSources,
         trackedPaths,
     };
 }

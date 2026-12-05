@@ -23,7 +23,6 @@ import { buildStartRunner } from '#cli/repository/projects/runner.ts';
 import { openSession, listVerifiedFiles } from '#cli/engine/session.ts';
 import { readCarryover } from '#cli/generation/setup/carryover/read.ts';
 import { listCrlfIndexPaths } from '#cli/repository/revisions/files.ts';
-import { readPrettierScripts } from '#cli/generation/setup/format/prettier.ts';
 import { writePlans, planReplacements } from '#cli/repository/files/writes.ts';
 import { CODE_LANGUAGES } from '#cli/config/configurations/javascript/projects.ts';
 import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
@@ -31,6 +30,7 @@ import { selectProposedConfigurations } from '#cli/repository/detection/proposal
 import { buildInitSettings, buildSettingsDraft } from '#cli/generation/setup/settings.ts';
 import { planGeneratedWrites, deleteUnusedInstallations } from '#cli/generation/write.ts';
 import { readGspotPin, writeMisePin, writePackagePin } from '#cli/repository/projects/pin.ts';
+import { readFormatSources, readPrettierScripts } from '#cli/generation/setup/format/prettier.ts';
 import { listLintCommands, listOtherFormatScripts } from '#cli/repository/setup/lint-commands.ts';
 import { readPackageJson, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 import { readConflictingConfigs, deleteConflictingConfigs } from '#cli/generation/setup/conflicts.ts';
@@ -73,6 +73,7 @@ async function planSettings(plan: SettingsPlan): Promise<PlannedSettings & Pick<
         session,
         tools: listToolNames(session.toolConfigurations),
         prettierScripts: draft.prettierScripts,
+        formatSources: draft.formatSources,
         trackedPaths: draft.trackedPaths,
         templateIgnore: (draft.template?.table['ignore'] ?? []) as TomlTable[],
     });
@@ -99,18 +100,18 @@ export async function planInit(root: string, options: InitOptions, rerun: string
     const proposed = selectProposedConfigurations({ repository, options });
     const repositorySetup = await readRepositorySetup(cache, repository);
     const prettierScripts = await readPrettierScripts(root, repository.files, proposed.scopes);
+    const formatSources = readFormatSources(root, proposed.scopes, prettierScripts, repositorySetup.conflictingConfigs);
     const trackedPaths = [...includeParentFolders(repository.files.map(({ path }) => path))];
     const { startRunner, pinPath } = choosePin(root, repository);
     const { carryover, settingsText, settings, session, template } = await planSettings({
         root,
-        draft: buildSettingsDraft(proposed, options, { prettierScripts, trackedPaths }),
+        draft: buildSettingsDraft(proposed, options, { prettierScripts, formatSources, trackedPaths }),
         repository,
         conflictingConfigs: repositorySetup.conflictingConfigs,
         sessionOptions: { cache, listing },
         startRunner,
     });
-    const applicable = session.toolConfigurations;
-    const tools = listToolNames(applicable);
+    const tools = listToolNames(session.toolConfigurations);
     const detected = [...new Set(repositorySetup.conflictingConfigs.map(({ tool }) => tool))].toSorted(compareText);
     const generated = buildGeneratedFiles(session);
     const conflicts = readConflictingConfigs(root, repositorySetup, {
@@ -118,7 +119,7 @@ export async function planInit(root: string, options: InitOptions, rerun: string
         managedKeys: generated.managedKeys,
         prettierScripts,
     });
-    const lintSearch = { root, files: repository.files, ...listReplacedTools(applicable) };
+    const lintSearch = { root, files: repository.files, ...listReplacedTools(session.toolConfigurations) };
     const planning: InitScan = {
         repository: session.repository,
         repositorySetup,
@@ -132,7 +133,7 @@ export async function planInit(root: string, options: InitOptions, rerun: string
         carryover: carryover.rows,
         crlfPaths: await listCrlfIndexPaths(root),
     };
-    const plan = planInitFiles(planning, { settings, requirements: applicable, generated });
+    const plan = planInitFiles(planning, { settings, requirements: session.toolConfigurations, generated });
     return {
         detection: {
             files: repository.files,

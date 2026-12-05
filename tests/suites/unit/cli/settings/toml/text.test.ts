@@ -51,7 +51,14 @@ test('setting level keeps the opening init comments first', async () => {
         scopes: [],
     });
     const text = buildInitSettings(
-        { configurations: [], scopes: [], base: '', prettierScripts: new Map(), trackedPaths: [] },
+        {
+            configurations: [],
+            scopes: [],
+            base: '',
+            prettierScripts: new Map(),
+            formatSources: { prettier: new Map(), ruff: undefined },
+            trackedPaths: [],
+        },
         repository,
     );
     await createFileTree(sandbox.path, { 'gspot.toml': text });

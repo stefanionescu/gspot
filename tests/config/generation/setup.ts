@@ -74,3 +74,17 @@ export const INIT_PIN_CASES = [
         pinPath: 'package.json',
     },
 ] as const;
+
+// markdownlint carryover
+export const MARKDOWNLINT_FILE_ORDER_SAMPLE = {
+    files: {
+        '.markdownlint.json': '{ "MD001": false }\n',
+        '.markdownlint.jsonc': '{ "MD024": { "siblings_only": false } }\n',
+    },
+    tools: { markdownlint: { rules: { MD024: { siblings_only: false } } } },
+    unread: '.markdownlint.json',
+} as const;
+export const MARKDOWNLINT_SCRIPT_SAMPLE = {
+    files: { '.markdownlint.cjs': 'module.exports = { MD013: false };\n' },
+    path: '.markdownlint.cjs',
+} as const;

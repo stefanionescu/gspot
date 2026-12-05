@@ -8,14 +8,9 @@ import { PYRIGHT_CONFIG_FILE } from '#cli/config/generation/builders.ts';
 import { BASEDPYRIGHT_CHECK } from '#cli/config/configurations/python.ts';
 import { buildPathMatcher, stripGlobExclusion } from '#cli/system/patterns.ts';
 import type { CarryoverInput, CarryoverSection } from '#cli/types/generation.ts';
+import { buildCarriedIgnore } from '#cli/generation/setup/carryover/ignore-files.ts';
 import { pyrightScopeSchema, pyrightProjectSchema } from '#cli/schemas/generation.ts';
-
-import {
-    PYRIGHT_TABLES,
-    EMPTY_CARRYOVER,
-    CARRYOVER_ROW_START,
-    IGNORE_REASON_START,
-} from '#cli/config/generation/setup.ts';
+import { PYRIGHT_TABLES, EMPTY_CARRYOVER, CARRYOVER_ROW_START } from '#cli/config/generation/setup.ts';
 
 function readPyrightOptions(
     root: string,
@@ -66,11 +61,7 @@ export function readPyrightCarryover({ repository, tools, trackedPaths }: Carryo
         tools: {},
         ignore: [unchecked, excluded]
             .filter((list) => list.length > 0)
-            .map((list) => ({
-                check: BASEDPYRIGHT_CHECK,
-                paths: list,
-                reason: `${IGNORE_REASON_START} ${found.path}.`,
-            })),
+            .map((list) => buildCarriedIgnore(found.path, { check: BASEDPYRIGHT_CHECK, paths: list })),
         rows: [
             {
                 ...CARRYOVER_ROW_START,

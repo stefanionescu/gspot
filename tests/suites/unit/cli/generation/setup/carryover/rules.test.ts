@@ -1,7 +1,9 @@
 import { test, expect } from 'bun:test';
 import { planSandboxInit } from '#tests/setup/cli/commands.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
+import { UNREAD_CONFIG_MESSAGE } from '#cli/config/generation/setup.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { MARKDOWNLINT_SCRIPT_SAMPLE, MARKDOWNLINT_FILE_ORDER_SAMPLE } from '#tests/config/generation/setup.ts';
 
 test('init compares the markdownlint table with what gspot runs', async () => {
     await using sandbox = await createGitSandbox({
@@ -17,6 +19,29 @@ test('init compares the markdownlint table with what gspot runs', async () => {
         covered: 1,
         carried: ['MD024', 'ignore MD001'],
         reasons: [],
+    });
+});
+
+test('init carries .markdownlint.jsonc, which markdownlint-cli2 reads before .markdownlint.json', async () => {
+    await using sandbox = await createGitSandbox({
+        ...MARKDOWNLINT_FILE_ORDER_SAMPLE.files,
+        'README.md': '# Example\n',
+    });
+    const { plan, settings } = await planSandboxInit(sandbox.path);
+    expect(settings['tools']).toStrictEqual(MARKDOWNLINT_FILE_ORDER_SAMPLE.tools);
+    expect(settings['ignore']).toBeUndefined();
+    expect(plan.carryover.find(({ path }) => path === MARKDOWNLINT_FILE_ORDER_SAMPLE.unread)).toMatchObject({
+        dropped: [UNREAD_CONFIG_MESSAGE],
+    });
+});
+
+test('init replaces a markdownlint script config and names it unread', async () => {
+    await using sandbox = await createGitSandbox({ ...MARKDOWNLINT_SCRIPT_SAMPLE.files, 'README.md': '# Example\n' });
+    const { plan } = await planSandboxInit(sandbox.path);
+    expect(plan.deleted.map(({ path }) => path)).toContain(MARKDOWNLINT_SCRIPT_SAMPLE.path);
+    expect(plan.carryover.find(({ path }) => path === MARKDOWNLINT_SCRIPT_SAMPLE.path)).toMatchObject({
+        tool: 'markdownlint-cli2',
+        dropped: [UNREAD_CONFIG_MESSAGE],
     });
 });
 

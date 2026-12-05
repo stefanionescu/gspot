@@ -44,8 +44,8 @@ test('scan sorts the ESLint rules of the repository by what gspot runs', async (
             carried: [],
             differing: ['semi ["never"]'],
             reasons: [
-                'gspot ignore javascript/eslint --rule curly --reason "<why>"',
-                'gspot ignore javascript/eslint --rule max-depth --reason "<why>"',
+                "gspot ignore javascript/eslint --rule curly --reason 'Carried over from eslint.config.js.'",
+                "gspot ignore javascript/eslint --rule max-depth --reason 'Carried over from eslint.config.js.'",
             ],
             plugins: ['acme/no-legacy []'],
             commandChecks: [],
@@ -109,7 +109,7 @@ test('scan compares only the rules that the config file names, not the rules of 
         {
             covered: 0,
             differing: [],
-            reasons: ['gspot ignore javascript/eslint --rule semi --reason "<why>"'],
+            reasons: ["gspot ignore javascript/eslint --rule semi --reason 'Carried over from eslint.config.js.'"],
         },
     ]);
 });

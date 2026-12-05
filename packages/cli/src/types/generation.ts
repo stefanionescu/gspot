@@ -147,7 +147,7 @@ export type InitPlan = z.infer<typeof initPlanSchema>;
 export type CarryoverRow = z.infer<typeof carryoverRowSchema>;
 
 export type RuleRead = {
-    definition: (typeof PRINTED_RULE_TOOLS)[number];
+    definition: Omit<(typeof PRINTED_RULE_TOOLS)[number], 'gspotArguments'> & { gspotArguments: readonly string[] };
     path: string;
     others: string[];
     text: string;
@@ -177,6 +177,7 @@ export type CarryoverInput = {
     session: Session;
     tools: ReadonlySet<string>;
     prettierScripts: PrettierScripts;
+    formatSources: FormatSources;
     trackedPaths: readonly string[];
     templateIgnore: readonly TomlTable[];
 };
@@ -232,6 +233,7 @@ export type SettingsDraft = {
     configurations: string[];
     scopes: ScopeFolder[];
     prettierScripts: PrettierScripts;
+    formatSources: FormatSources;
     trackedPaths: readonly string[];
     carried?: TomlTable | undefined;
 };
@@ -271,6 +273,12 @@ export type PrettierStyle = Omit<PrettierOptions, 'dropped'>;
 export type PrettierScripts = ReadonlyMap<string, PrettierOptions>;
 
 export type FormatSearch = { root: string; scopePath: string; scripts: PrettierScripts };
+
+// `prettier` holds the Prettier sources of each scope, first the one whose settings init carries over.
+export type FormatSources = {
+    prettier: ReadonlyMap<string, ReadonlyArray<{ path: string; options: PrettierOptions }>>;
+    ruff: { path: string; options: RuffOptions } | undefined;
+};
 
 export type RuffOptions = z.infer<typeof ruffOptionsSchema>;
 

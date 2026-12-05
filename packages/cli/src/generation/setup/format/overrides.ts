@@ -3,22 +3,22 @@ import { compareText } from '#cli/system/text/order.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
-import type { Repository } from '#cli/types/repository.ts';
-import type { RuffOptions } from '#cli/types/generation.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { readPyproject } from '#cli/parsers/projects/pyproject.ts';
 import { findText, findReadableText } from '#cli/system/files/reads.ts';
-import { readEditorconfig } from '#cli/generation/setup/format/editorconfig.ts';
+import { findRootConfig } from '#cli/generation/setup/carryover/rules.ts';
+import type { Repository, ConflictingConfig } from '#cli/types/repository.ts';
 import { ruffOptionsSchema, ruffProjectSchema } from '#cli/schemas/generation.ts';
+import type { RuffOptions, FormatSources, SettingsDraft } from '#cli/types/generation.ts';
 
 import {
     TAB_STEP,
     PYTHON_TAG,
     SCRIPT_FILES,
+    EDITORCONFIG_FILE,
     SCRIPT_EXTENSIONS,
     FORMATTER_DEFAULTS,
-    RUFF_SETTINGS_FILES,
     UNREADABLE_CONFIG_MESSAGE,
 } from '#cli/config/generation/setup.ts';
 
@@ -83,23 +83,28 @@ function readRuffFile(root: string, path: string): RuffOptions | null {
     return text === undefined ? null : parseTomlFile(path, text, ruffOptionsSchema);
 }
 
-export function readRuffOptions(root: string): { path: string; options: RuffOptions } | undefined {
-    for (const path of RUFF_SETTINGS_FILES) {
-        const options = tryParseFile(() => readRuffFile(root, path));
-        if (options === undefined) return { path, options: { dropped: [UNREADABLE_CONFIG_MESSAGE] } };
-        if (options !== null) return { path, options };
-    }
-    return undefined;
+/**
+Read the Ruff config in the root folder that Ruff reads first: `.ruff.toml`, `ruff.toml`, or the `tool.ruff` table of
+pyproject.toml. A config that does not parse drops the whole file.
+*/
+export function readRuffSource(root: string, conflictingConfigs: readonly ConflictingConfig[]): FormatSources['ruff'] {
+    const config = findRootConfig(conflictingConfigs, 'ruff');
+    if (config === undefined) return undefined;
+    const options = tryParseFile(() => readRuffFile(root, config.path));
+    return options === null
+        ? undefined
+        : { path: config.path, options: options ?? { dropped: [UNREADABLE_CONFIG_MESSAGE] } };
 }
 
 export function buildFormatterOverrides(
     fields: TomlTable,
     repository: Repository,
-    trackedPaths: readonly string[],
+    { trackedPaths, formatSources }: Pick<SettingsDraft, 'trackedPaths' | 'formatSources'>,
 ): TomlTable[] {
     const tags = new Set(repository.files.filter((file) => file.kind === 'source').flatMap((file) => file.tags));
-    const ruff = readRuffOptions(repository.root)?.options;
-    const printWidth = readEditorconfig(repository.root)?.printWidth;
+    const ruff = formatSources.ruff?.options;
+    const printWidth = formatSources.prettier.get('')?.find(({ path }) => path === EDITORCONFIG_FILE)
+        ?.options.printWidth;
     const written = printWidth === undefined ? {} : { print_width: printWidth };
     return [
         ...FORMATTER_DEFAULTS.filter(({ tag }) => tags.has(tag)).flatMap(({ tag, paths, format }) => {

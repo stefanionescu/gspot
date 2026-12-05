@@ -1,8 +1,7 @@
 import { RUFF_CHECK } from '#cli/config/configurations/python.ts';
 import { convertToGlob } from '#cli/repository/files/gitignore.ts';
-import { readRuffOptions } from '#cli/generation/setup/format/overrides.ts';
-import { convertIgnorePattern } from '#cli/generation/setup/carryover/ignore-files.ts';
 import { RUFF_SELECTOR, RUFF_IMPORT_ORDER_SELECTOR } from '#cli/config/settings/tables.ts';
+import { buildCarriedIgnore, convertIgnorePattern } from '#cli/generation/setup/carryover/ignore-files.ts';
 
 import type {
     RuffRules,
@@ -19,7 +18,6 @@ import {
     RUFF_FORMAT_KEYS,
     RUFF_ALL_SELECTOR,
     CARRYOVER_ROW_START,
-    IGNORE_REASON_START,
 } from '#cli/config/generation/setup.ts';
 
 /**
@@ -67,9 +65,9 @@ function compareRuffRules(input: RuffRuleInput): RuffRules {
 }
 
 export function readRuffCarryover(input: CarryoverInput): CarryoverSection {
-    const { repository, tools, session } = input;
+    const { repository, tools, session, formatSources } = input;
     const { level } = session.settings;
-    const found = tools.has('ruff') ? readRuffOptions(repository.root) : undefined;
+    const found = tools.has('ruff') ? formatSources.ruff : undefined;
     if (found === undefined) return EMPTY_CARRYOVER;
     const { path, options } = found;
     const shipped = session.toolConfigurations.flatMap(({ ruff }) => [
@@ -80,7 +78,6 @@ export function readRuffCarryover(input: CarryoverInput): CarryoverSection {
     const tracked = repository.files.map((file) => file.path);
     const excludes = [...(options.exclude ?? []), ...(options['extend-exclude'] ?? [])];
     const paths = excludes.flatMap((pattern) => convertIgnorePattern(pattern, '', tracked) ?? []);
-    const reason = `${IGNORE_REASON_START} ${path}.`;
     const format = [
         ...RUFF_FORMAT_KEYS.filter((key) => options[key] !== undefined),
         ...RUFF_STYLE_KEYS.filter((key) => options.format?.[key] !== undefined).map((key) => `format.${key}`),
@@ -88,13 +85,10 @@ export function readRuffCarryover(input: CarryoverInput): CarryoverSection {
     return {
         tools: rules.length === 0 ? {} : { ruff: { rules } },
         ignore: [
-            ...(paths.length === 0 ? [] : RUFF_CHECK_IDS.map((check) => ({ check, paths, reason }))),
-            ...ignores.map(({ rule, file }) => ({
-                check: RUFF_CHECK,
-                rule,
-                ...(file !== undefined && { paths: [file] }),
-                reason,
-            })),
+            ...(paths.length === 0 ? [] : RUFF_CHECK_IDS.map((check) => buildCarriedIgnore(path, { check, paths }))),
+            ...ignores.map(({ rule, file }) =>
+                buildCarriedIgnore(path, { check: RUFF_CHECK, rule, ...(file !== undefined && { paths: [file] }) }),
+            ),
         ],
         rows: [{ ...row, carried: [...row.carried, ...format, ...paths] }],
     };

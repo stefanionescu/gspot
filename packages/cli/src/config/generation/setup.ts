@@ -1,6 +1,6 @@
+import { DOCS_PATHS } from '#cli/config/manifests.ts';
 import { SQL_FILES } from '#cli/config/configurations/sql.ts';
 import { SWIFT_FILES } from '#cli/config/configurations/swift.ts';
-import { DOCS_PATHS, GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
 import { RUFF_CHECK, PYTHON_FILES } from '#cli/config/configurations/python.ts';
 import { GITHUB_WORKFLOW, GITLAB_WORKFLOW } from '#cli/config/generation/builders.ts';
@@ -24,8 +24,6 @@ export const CARRYOVER_ROW_START = {
     dropped: [],
 } as const;
 export const COMMITLINT_CHECK = 'commits/commitlint';
-export const COMMITLINT_CONFIG_PATH = /^(?:\.commitlintrc|commitlint\.config)/u;
-export const COMMITLINT_TARGET = `${GSPOT_PATHS.configurations}/commits/commitlint.json`;
 export const PRETTIER_OVERRIDES_KEY = 'overrides';
 export const EDITORCONFIG_WORDS: Readonly<Record<string, string>> = {
     tabWidth: 'indent_size',
@@ -94,14 +92,6 @@ export const MARKDOWNLINT_ALIASES: Readonly<Record<string, string>> = {
     'table-column-style': 'MD060',
 };
 export const MARKDOWNLINT_CHECK = 'markdown/markdownlint';
-export const MARKDOWNLINT_CONFIG_FILES = [
-    '.markdownlint.json',
-    '.markdownlint.jsonc',
-    '.markdownlint.yaml',
-    '.markdownlint.yml',
-    '.markdownlint-cli2.jsonc',
-    '.markdownlint-cli2.yaml',
-] as const;
 export const MARKDOWNLINT_RETIRED_RULES: ReadonlySet<string> = new Set([
     'MD002',
     'MD006',
@@ -112,13 +102,13 @@ export const MARKDOWNLINT_RETIRED_RULES: ReadonlySet<string> = new Set([
     'MD057',
 ]);
 export const MARKDOWNLINT_RUNNER_FILE = /cli2/u;
-export const MARKDOWNLINT_TARGET = `${GSPOT_PATHS.configurations}/markdown/markdownlint.jsonc`;
 export const PRETTIER_EXCLUDE_KEY = 'excludeFiles';
 export const PYRIGHT_TABLES = ['basedpyright', 'pyright'] as const;
 export const RUFF_CHECK_IDS = [RUFF_CHECK, 'python/ruff-format'] as const;
 export const RUFF_FORMAT_KEYS = ['line-length', 'indent-width'] as const;
 export const RUFF_STYLE_KEYS = ['indent-style', 'quote-style'] as const;
 export const SCAN_FIRST_MESSAGE = 'its rules; gspot scan compares them before init';
+export const SCRIPT_CONFIG_FILE = /\.[cm]?[jt]s$/u;
 export const UNREADABLE_CONFIG_MESSAGE = 'the whole file, which gspot could not read';
 export const UNREAD_CONFIG_MESSAGE = 'its settings, because init does not read this config';
 export const UNREAD_TYPOS_MESSAGE =
@@ -126,9 +116,10 @@ export const UNREAD_TYPOS_MESSAGE =
 
 // carryover ignore files
 export const IGNORE_FILES = [
-    { file: '.prettierignore', tool: 'prettier', check: 'format/prettier' },
-    { file: '.eslintignore', tool: 'eslint', check: 'javascript/eslint' },
+    { tool: 'prettier', check: 'format/prettier' },
+    { tool: 'eslint', check: 'javascript/eslint' },
 ] as const;
+export const IGNORE_FILE_NAME = /ignore$/u;
 
 // carryover lint rules
 export const FIRST_NUMBER = /\d+/u;
@@ -148,7 +139,7 @@ export const PRINTED_RULE_TOOLS = [
         check: 'css/stylelint',
         sample: /\.css$/u,
         hasSeverity: false,
-        gspotArguments: ['--config', `${GSPOT_PATHS.configurations}/css/stylelint.json`],
+        gspotArguments: ['--config', '{config_file:stylelint}'],
     },
 ] as const;
 export const PRINT_TIMEOUT_SECONDS = 60;
@@ -177,11 +168,9 @@ export const PRETTIER_FILE_FORMATS: Readonly<Record<string, 'yaml' | 'json' | 't
     '.prettierrc.toml': 'toml',
 };
 export const PRETTIER_PACKAGE_KEY = 'prettier';
-export const PRETTIER_SCRIPT_FILE = /\.[cm]?[jt]s$/u;
 export const PRETTIER_SCRIPT_NAME = /^(?:\.prettierrc|prettier\.config)\.[cm]?[jt]s$/u;
 export const PROSE_TAGS: ReadonlySet<string> = new Set(['text', 'markdown']);
 export const PYTHON_TAG = 'python';
-export const RUFF_SETTINGS_FILES = ['.ruff.toml', 'ruff.toml', 'pyproject.toml'] as const;
 
 // init plan
 export const ADDS_BLOCK_NOTE = 'adds the gspot block';

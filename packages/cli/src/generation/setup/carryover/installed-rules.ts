@@ -1,14 +1,16 @@
-import { posix } from 'node:path';
 import { findText } from '#cli/system/files/reads.ts';
 import { escapeRegExp } from '#cli/system/patterns.ts';
 import { listToolNames } from '#cli/manifests/tools.ts';
+import { CONFIG_PLACEHOLDER } from '#cli/config/engine.ts';
+import { selectScopePath } from '#cli/repository/scopes.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
+import { buildCarriedIgnore } from '#cli/generation/setup/carryover/ignore-files.ts';
 import type { RuleRead, CarryoverRow, InitPlanning } from '#cli/types/generation.ts';
-import { compareRules, readPrintedRules } from '#cli/generation/setup/carryover/rules.ts';
+import { compareRules, readPrintedRules, findConfigTarget } from '#cli/generation/setup/carryover/rules.ts';
 
 import {
-    IGNORE_FILES,
     RULE_PRINT_FLAG,
+    IGNORE_FILE_NAME,
     PRINTED_RULE_TOOLS,
     CARRYOVER_ROW_START,
     NOT_COMPARED_MESSAGE,
@@ -18,7 +20,8 @@ import {
 /**
 Read the rules that the ESLint and Stylelint of the repository resolve. Call this before init replaces their configs.
 Each tool reads one config, the first in the order of its manifest, which is the order in which the tool looks for
-one. The read names the other configs of the tool, whose rules it does not hold.
+one. The read names the other configs of the tool, whose rules it does not hold. The gspot arguments of the read name
+the config that gspot writes for the scope of the sample.
 */
 export async function readUserRules(planning: InitPlanning): Promise<RuleRead[]> {
     const { detection, session } = planning;
@@ -26,14 +29,25 @@ export async function readUserRules(planning: InitPlanning): Promise<RuleRead[]>
     const tools = listToolNames(toolConfigurations);
     const reads = PRINTED_RULE_TOOLS.flatMap((definition) => {
         const [config, ...others] = detection.repositorySetup.conflictingConfigs.filter(
-            ({ tool, shared, path }) =>
-                tool === definition.tool && !shared && IGNORE_FILES.every(({ file }) => posix.basename(path) !== file),
+            ({ tool, shared, path }) => tool === definition.tool && !shared && !IGNORE_FILE_NAME.test(path),
         );
         const sample = repository.files.find(({ path }) => definition.sample.test(path))?.path;
         if (config === undefined || sample === undefined || !tools.has(definition.tool)) return [];
         const { path } = config;
+        const scopePath = selectScopePath(sample, session.scopes);
+        const gspotArguments = definition.gspotArguments.map((argument) =>
+            argument.replaceAll(CONFIG_PLACEHOLDER, (_placeholder, name: string) =>
+                findConfigTarget(session, scopePath, name),
+            ),
+        );
         return [
-            { definition, path, others: others.map((other) => other.path), text: findText(root, path) ?? '', sample },
+            {
+                definition: { ...definition, gspotArguments },
+                path,
+                others: others.map((other) => other.path),
+                text: findText(root, path) ?? '',
+                sample,
+            },
         ];
     });
     return await Promise.all(
@@ -96,7 +110,9 @@ export async function compareInstalledRules(root: string, reads: RuleRead[]): Pr
                 tool,
                 covered: compared.covered,
                 differing: [...compared.options].map(([rule, options]) => `${rule} ${JSON.stringify(options)}`),
-                reasons: compared.weakened.map((rule) => formatIgnoreCommand('ignore', { check, rule })),
+                reasons: compared.weakened.map((rule) =>
+                    formatIgnoreCommand('ignore', buildCarriedIgnore(path, { check, rule })),
+                ),
                 plugins: (added.get(true) ?? []).map((rule) => `${rule} ${JSON.stringify(user.get(rule)?.options)}`),
                 commandChecks: added.get(false) ?? [],
             };

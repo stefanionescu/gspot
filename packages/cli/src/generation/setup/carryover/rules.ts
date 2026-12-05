@@ -2,6 +2,7 @@ import { runTool } from '#cli/tools/run.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { isTable } from '#cli/system/tables.ts';
 import { GspotError } from '#cli/system/errors.ts';
+import type { Session } from '#cli/types/tools.ts';
 import { findText } from '#cli/system/files/reads.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { configTableSchema } from '#cli/schemas/parsers.ts';
@@ -10,9 +11,12 @@ import { parseYamlFile } from '#cli/parsers/formats/yaml.ts';
 import { toolsSchema } from '#cli/schemas/settings/tools.ts';
 import { buildConfigs } from '#cli/generation/configs/build.ts';
 import { printedRulesSchema } from '#cli/schemas/generation.ts';
+import type { ConflictingConfig } from '#cli/types/repository.ts';
 import { MARKDOWNLINT_RULE_ID } from '#cli/config/settings/tables.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { listRepositoryExecutablePaths } from '#cli/tools/programs/locate.ts';
+import { getConfigTarget, extractConfigName } from '#cli/manifests/configs.ts';
+import { buildCarriedIgnore } from '#cli/generation/setup/carryover/ignore-files.ts';
 import { MARKDOWNLINT_PRETTIER_DISABLED } from '#cli/config/configurations/markdown.ts';
 
 import type {
@@ -32,16 +36,12 @@ import {
     FIRST_NUMBER,
     EMPTY_CARRYOVER,
     COMMITLINT_CHECK,
-    COMMITLINT_TARGET,
+    SCRIPT_CONFIG_FILE,
     MARKDOWNLINT_CHECK,
     CARRYOVER_ROW_START,
-    IGNORE_REASON_START,
-    MARKDOWNLINT_TARGET,
     MARKDOWNLINT_ALIASES,
     PRINT_TIMEOUT_SECONDS,
-    COMMITLINT_CONFIG_PATH,
     MARKDOWNLINT_RUNNER_FILE,
-    MARKDOWNLINT_CONFIG_FILES,
     UNREADABLE_CONFIG_MESSAGE,
     MARKDOWNLINT_RETIRED_RULES,
 } from '#cli/config/generation/setup.ts';
@@ -64,20 +64,18 @@ function splitMarkdownlintTable(path: string, table: Record<string, unknown>): M
     return { path, rules: isTable(config) ? config : {}, dropped: Object.keys(others) };
 }
 
-function readMarkdownlintFile(root: string): MarkdownlintConfig | undefined {
-    for (const path of MARKDOWNLINT_CONFIG_FILES) {
-        const text = findText(root, path);
-        if (text === undefined) continue;
-        const parse = path.includes('.json') ? parseJsonFile : parseYamlFile;
-        const table = tryParseFile(() => parse(path, text, configTableSchema));
-        return table === undefined
-            ? { path, rules: {}, dropped: [UNREADABLE_CONFIG_MESSAGE] }
-            : splitMarkdownlintTable(path, table);
-    }
-    return undefined;
+function readMarkdownlintFile(root: string, path: string): MarkdownlintConfig | undefined {
+    // markdownlint-cli2 runs a script config, which init does not run, so the table names it unread.
+    if (SCRIPT_CONFIG_FILE.test(path)) return undefined;
+    const parse = path.includes('.json') ? parseJsonFile : parseYamlFile;
+    const table = tryParseFile(() => parse(path, findText(root, path) ?? '', configTableSchema));
+    return table === undefined
+        ? { path, rules: {}, dropped: [UNREADABLE_CONFIG_MESSAGE] }
+        : splitMarkdownlintTable(path, table);
 }
 
-function parseGeneratedConfig(session: CarryoverInput['session'], target: string): Record<string, unknown> {
+function parseGeneratedConfig(session: Session, name: string): Record<string, unknown> {
+    const target = findConfigTarget(session, '', name);
     const generated = buildConfigs(session).files.find(({ path }) => path === target);
     return parseJsonFile(target, generated?.content ?? '{}');
 }
@@ -98,12 +96,32 @@ function buildToolCarryover(input: ToolCarryoverInput): CarryoverSection {
         dropped: [...dropped, ...compared.added, ...(held.get(false) ?? []).map(([rule]) => rule)],
     };
     const rules = Object.fromEntries(carried);
-    const reason = `${IGNORE_REASON_START} ${path}.`;
     return {
         tools: carried.length === 0 ? {} : { [setting]: { rules } },
-        ignore: compared.weakened.map((rule) => ({ check, rule, reason })),
+        ignore: compared.weakened.map((rule) => buildCarriedIgnore(path, { check, rule })),
         rows: [row],
     };
+}
+
+/**
+Find the config of a tool in the root folder that the tool reads first. The conflicting configs follow the order of the
+`replace` list of the tool, which is the order in which the tool picks a file, and then its `replace_key` files.
+*/
+export function findRootConfig(configs: readonly ConflictingConfig[], tool: string): ConflictingConfig | undefined {
+    return configs.find((config) => config.tool === tool && !config.path.includes('/'));
+}
+
+/**
+Find where gspot writes the config that `{config_file:<name>}` names, for the files of a scope.
+
+@throws Error when no selected configuration writes the config, because the caller reads it only for a selected tool.
+*/
+export function findConfigTarget(session: Session, scopePath: string, name: string): string {
+    const config = session.scopes
+        .flatMap(({ configurations }) => configurations.flatMap(({ configs }) => configs))
+        .find((each) => extractConfigName(each.file) === name);
+    if (config === undefined) throw new Error(`No selected configuration writes the ${name} config.`);
+    return getConfigTarget(scopePath, config, buildConfigs(session));
 }
 
 export function convertRule(value: unknown, { hasSeverity }: { hasSeverity: boolean }): RuleState {
@@ -143,12 +161,14 @@ export async function readPrintedRules(input: PrintedRules): Promise<RuleTable |
     }
 }
 
-export function readMarkdownlintCarryover({ repository, session, tools }: CarryoverInput): CarryoverSection {
-    const found = tools.has('markdownlint-cli2') ? readMarkdownlintFile(repository.root) : undefined;
+export function readMarkdownlintCarryover(input: CarryoverInput): CarryoverSection {
+    const { repository, session, tools, conflictingConfigs } = input;
+    const config = tools.has('markdownlint-cli2') ? findRootConfig(conflictingConfigs, 'markdownlint-cli2') : undefined;
+    const found = config === undefined ? undefined : readMarkdownlintFile(repository.root, config.path);
     if (found === undefined) return EMPTY_CARRYOVER;
     const document = {
         ...Object.fromEntries(MARKDOWNLINT_PRETTIER_DISABLED.map((rule) => [rule, false])),
-        ...parseGeneratedConfig(session, MARKDOWNLINT_TARGET),
+        ...parseGeneratedConfig(session, 'markdownlint'),
     };
     const rules = Object.entries(found.rules).map(
         ([rule, value]) => [MARKDOWNLINT_ALIASES[rule] ?? rule, value] as const,
@@ -177,12 +197,9 @@ export function readMarkdownlintCarryover({ repository, session, tools }: Carryo
     });
 }
 
-export async function readCommitlintCarryover({
-    repository,
-    session,
-    tools,
-}: CarryoverInput): Promise<CarryoverSection> {
-    const config = repository.files.find(({ path }) => COMMITLINT_CONFIG_PATH.test(path));
+export async function readCommitlintCarryover(input: CarryoverInput): Promise<CarryoverSection> {
+    const { repository, session, tools, conflictingConfigs } = input;
+    const config = findRootConfig(conflictingConfigs, 'commitlint');
     if (config === undefined || !tools.has('commitlint')) return EMPTY_CARRYOVER;
     const user = await readPrintedRules({
         root: repository.root,
@@ -192,7 +209,7 @@ export async function readCommitlintCarryover({
         hasSeverity: true,
     });
     if (user === undefined) return EMPTY_CARRYOVER;
-    const shipped = parseGeneratedConfig(session, COMMITLINT_TARGET)['rules'] as Record<string, readonly unknown[]>;
+    const shipped = parseGeneratedConfig(session, 'commitlint')['rules'] as Record<string, readonly unknown[]>;
     const compared = compareRules({
         check: COMMITLINT_CHECK,
         user,
