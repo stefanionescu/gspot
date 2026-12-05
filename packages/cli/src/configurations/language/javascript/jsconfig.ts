@@ -6,10 +6,10 @@ import { isGlobExclusion } from '#cli/system/patterns.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import type { ParsedTsconfig } from '#cli/types/parsers.ts';
 import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
-import { findTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { STANDALONE_OPTIONS } from '#cli/config/configurations/shared.ts';
 import { extractExtension, buildRelativePath } from '#cli/system/paths.ts';
 import { JSCONFIG_FILE, TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
+import { readTsconfig, findTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { convertToGlobs, removeExclusionIgnores } from '#cli/configurations/ignores.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 
@@ -100,7 +100,8 @@ function buildJsconfigFile(planned: PlannedConfig): string {
             if (path.startsWith('**/')) return [`${scopePrefix}${path}`];
             return scopePath === '' || path.startsWith(`${scopePath}/`) ? [`${rootPrefix}${path}`] : [];
         });
-    const jsconfigOwner = findTsconfig(root, join(root, scopePath, JSCONFIG_FILE), cache);
+    // No check reports a jsconfig.json that fails to load, so this read stops the command with the error.
+    const jsconfigOwner = readTsconfig(root, join(root, scopePath, JSCONFIG_FILE), cache);
     const owner = jsconfigOwner === undefined ? TSCONFIG_FILE : JSCONFIG_FILE;
     const authored = jsconfigOwner ?? findTsconfig(root, join(root, scopePath, owner), cache);
     const compilerOptions: Record<string, unknown> = {
