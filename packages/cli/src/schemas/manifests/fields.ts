@@ -27,7 +27,6 @@ export const conditionSchema = z.strictObject({
     dependencies: z.string().min(1).array().min(1).meta({
         description: 'Project dependencies, one of which the scope declares.',
     }),
-    absent_dependencies: z.string().min(1).array().min(1),
     filenames: z.string().min(1).array().min(1).meta({
         description: 'File names, one of which a file of the scope has.',
     }),

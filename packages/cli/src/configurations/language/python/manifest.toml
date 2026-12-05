@@ -369,7 +369,6 @@ why = "One layout everywhere keeps a diff about the change."
 
 [[check]]
 command = ["basedpyright", "--outputjson"]
-cwd = "scope"
 example = "`count: int = \"one\"` reports an incompatible type. Assign a number, such as `count: int = 1`, or change the annotation to `str`."
 exit_codes = [1]
 files = { extensions = [".py", ".pyi"] }
@@ -395,7 +394,6 @@ tool = "pydoclint"
 why = "A docstring that contradicts the signature misleads more than none, because people trust it."
 
 [[check]]
-cwd = "scope"
 env = { PYTHONDONTWRITEBYTECODE = "1" }
 example = "An import of a third-party package missing from the project dependencies reports a finding. Declare the package and update the lockfile, or remove the import."
 files = { extensions = [".py"], filenames = ["pyproject.toml"] }

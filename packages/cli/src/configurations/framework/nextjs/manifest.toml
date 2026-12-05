@@ -77,7 +77,6 @@ message = "A key under env is written into the client bundle. Read this secret o
 selector = 'Property[key.name="env"] > ObjectExpression.value > Property:matches([key.name=/^(?=[A-Z\d_]*(?:SECRET|TOKEN|PASSWORD|PRIVATE_KEY|API_KEY))[A-Z][A-Z\d_]*$/], [key.value=/^(?=[A-Z\d_]*(?:SECRET|TOKEN|PASSWORD|PRIVATE_KEY|API_KEY))[A-Z][A-Z\d_]*$/])'
 
 [[check]]
-cwd = "scope"
 example = "`const count: number = \"one\";` reports an incompatible assignment. Assign a number, such as `const count: number = 1;`."
 help = "Fix the first error tsc prints; later errors often come from the same mistake."
 instead_of = "typescript/tsc"

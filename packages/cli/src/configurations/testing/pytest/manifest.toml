@@ -46,7 +46,6 @@ basic = ["PT008", "PT009", "PT010", "PT011", "PT012", "PT013", "PT014", "PT015",
 [[check]]
 command = ["pytest", "-q", "--strict-markers", "--strict-config", "--cov", "--cov-config={config_file:coveragerc}", "--cov-fail-under={setting:coverage.min_line_percent}", "--no-header", "-p", "no:cacheprovider"]
 coverage_arguments = ["--cov", "--cov-config", "--cov-fail-under"]
-cwd = "scope"
 example = "pytest-cov reports `FAIL Required test coverage of 90% not reached. Total coverage: 85%`. Add a Python test for the uncovered behavior."
 exit_codes = [1, 5]
 files = { paths = ["**"], kinds = ["source", "generated", "vendored", "binary"] }

@@ -52,7 +52,6 @@ reason = "Vue compiles each component to a default export."
 rules = ["import-x/no-default-export"]
 
 [[check]]
-cwd = "scope"
 example = "`const count: number = 'one';` in a component script reports an incompatible assignment. Assign a number, such as `const count: number = 1;`."
 files = { extensions = [".vue"] }
 help = "Fix the first error vue-tsc prints; later errors often come from the same mistake."

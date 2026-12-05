@@ -44,7 +44,6 @@ reason = "A declaration file describes the default export of its module."
 rules = ["import-x/no-default-export"]
 
 [[check]]
-cwd = "scope"
 example = "`const count: number = \"one\";` reports an incompatible assignment. Assign a number, such as `const count: number = 1;`."
 help = "Fix the first error tsc prints; later errors often come from the same mistake."
 name = "tsc"

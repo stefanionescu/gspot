@@ -77,7 +77,6 @@ rules = ["import-x/no-default-export"]
 
 [[check]]
 command = ["astro-check", "astro", "check", "--minimumSeverity", "warning", "--minimumFailingSeverity", "warning"]
-cwd = "scope"
 example = "A component whose frontmatter holds `const count: number = 'three';` reports `ts(2322)`. Give the value the declared type, such as `const count: number = 3;`."
 exit_codes = [1]
 files = { extensions = [".astro"] }
