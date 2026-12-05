@@ -73,18 +73,21 @@ export const ACCESSOR_DECLARATIONS = `class A {
         let f = { x in x + 1 }
     }
 }`;
+const TWO_STATEMENT_ADVICE =
+    'Functions with 2 or fewer statements are reported. Inline it into its callers and delete it.';
+export const ACCESSOR_FINDINGS = [
+    { line: 2, message: `init has 0 statements. ${TWO_STATEMENT_ADVICE}` },
+    { line: 4, message: `getter of value has 1 statement. ${TWO_STATEMENT_ADVICE}` },
+    { line: 5, message: `setter of value has 1 statement. ${TWO_STATEMENT_ADVICE}` },
+    { line: 7, message: `method has 1 statement. ${TWO_STATEMENT_ADVICE}` },
+] as const;
+const TOTAL_MESSAGE = `total has 1 statement. ${TWO_STATEMENT_ADVICE}`;
 export const CALLER_CASES = [
     {
         language: 'python',
         definition: 'shared.py',
         source: 'def total():\n    return 1\n',
-        single: {
-            'first.py': `from shared import total
-
-VALUE = total()
-`,
-        },
-        shared: {
+        callers: {
             'first.py': `from shared import total
 
 VALUE = total()
@@ -94,6 +97,7 @@ VALUE = total()
 OTHER = total() + 1
 `,
         },
+        message: TOTAL_MESSAGE,
     },
     {
         language: 'swift',
@@ -102,8 +106,8 @@ OTHER = total() + 1
     return 1
 }
 `,
-        single: { 'First.swift': 'let value = total()\n' },
-        shared: { 'First.swift': 'let value = total()\n', 'Second.swift': 'let other = total() + 1\n' },
+        callers: { 'First.swift': 'let value = total()\n', 'Second.swift': 'let other = total() + 1\n' },
+        message: TOTAL_MESSAGE,
     },
     {
         language: 'bash',
@@ -112,13 +116,13 @@ OTHER = total() + 1
   echo 1
 }
 `,
-        single: { 'run.sh': '. ./shared.sh\ntotal\n' },
-        shared: {
+        callers: {
             'run.sh': `. ./shared.sh
 total
 trap total EXIT
 `,
         },
+        message: TOTAL_MESSAGE,
     },
 ] as const;
 export const NESTED_PYTHON_FUNCTIONS = `class A:

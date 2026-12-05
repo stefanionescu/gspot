@@ -3,34 +3,22 @@ import type { Node } from 'web-tree-sitter';
 import { getLimit } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { isDocstring } from '#cli/parsers/code/python.ts';
-import { buildPathMatcher } from '#cli/system/patterns.ts';
-import { formatCount } from '#cli/system/text/messages.ts';
 import type { ParsedLanguage } from '#cli/types/parsers.ts';
 import { BASH_COMMAND_NODES } from '#cli/config/parsers/code.ts';
+import type { ParsedSource } from '#cli/types/configurations/structure.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
-import type { ParsedSource, TrivialFunction } from '#cli/types/configurations/structure.ts';
+import { PYTHON_PACKAGE_FILE, BASH_SOURCE_COMMANDS } from '#cli/config/configurations/shared.ts';
 import { visitQueriedSources } from '#cli/configurations/general/structure/checks/parsed-sources.ts';
 
-import {
-    PYTHON_PACKAGE_FILE,
-    BASH_SOURCE_COMMANDS,
-    TRIVIAL_FUNCTION_ADVICE,
-} from '#cli/config/configurations/shared.ts';
-import {
-    listFilesHoldingNames,
-    listSingleCallFindings,
-} from '#cli/configurations/general/structure/checks/exported-functions.ts';
 import {
     FUNCTION_LABEL,
     BARE_NAME_NODES,
     FORWARDING_NODES,
     TYPE_ALIAS_NODES,
     PYTHON_EXPORT_LIST,
-    LANGUAGE_NAME_NODES,
     SWIFT_ACCESSOR_NODES,
     TRIVIAL_FILE_MESSAGE,
     TYPE_REFERENCE_NODES,
-    DECORATED_PYTHON_NODE,
     SWIFT_ACCESSOR_OWNERS,
     SWIFT_FUNCTION_LABELS,
     COUNTED_FUNCTION_NODES,
@@ -130,88 +118,34 @@ function formatAccessorName(node: Node, label: string): string {
     return name === undefined ? label : `${label} of ${name}`;
 }
 
-/**
-Describe a function at the statement limit. A named function counts its callers, and an accessor, which code reaches
-without its name, does not.
-*/
-function formatTrivialFunction(node: Node, count: number, limit: number): string {
-    const named = node.childForFieldName('name')?.text;
-    const label = named ?? SWIFT_FUNCTION_LABELS[node.type] ?? FUNCTION_LABEL;
-    const name = SWIFT_ACCESSOR_NODES.has(node.type) ? formatAccessorName(node, label) : label;
-    const statements = formatCount(count, 'statement');
-    return named === undefined
-        ? `${name} has ${statements}. Functions with ${String(limit)} or fewer are reported. Inline it into its callers, or record the API it serves with gspot ignore.`
-        : `${name} has ${statements}, and one place calls it at most. Functions with ${String(limit)} or fewer statements and one caller are reported. ${TRIVIAL_FUNCTION_ADVICE}`;
-}
-
-function listTrivialFunctions(planned: PlannedCheck, source: ParsedSource): TrivialFunction[] {
+function listTrivialFunctions(planned: PlannedCheck, source: ParsedSource): CheckFinding[] {
     const limit = getLimit(planned.scope.settings, 'trivial_function_statements', source.language);
-    const functions = (source.captures.get(FUNCTION_LABEL) ?? []).filter(
-        (node) => node.parent?.type !== DECORATED_PYTHON_NODE,
-    );
-    return functions.flatMap((node) => {
+    return (source.captures.get(FUNCTION_LABEL) ?? []).flatMap((node) => {
         const count = countExecutableStatements(listBodyStatements(node, source.language), source.language);
         if (count > limit) return [];
-        const named = node.childForFieldName('name')?.text;
-        const finding = {
-            file: source.path,
-            line: node.startPosition.row + 1,
-            column: node.startPosition.column + 1,
-            rule: TRIVIAL_FUNCTION_RULES.trivialFunction,
-            message: formatTrivialFunction(node, count, limit),
-        };
-        return [{ finding, language: source.language, ...(named !== undefined && { name: named }) }];
+        const label = node.childForFieldName('name')?.text ?? SWIFT_FUNCTION_LABELS[node.type] ?? FUNCTION_LABEL;
+        const name = SWIFT_ACCESSOR_NODES.has(node.type) ? formatAccessorName(node, label) : label;
+        return [
+            {
+                file: source.path,
+                line: node.startPosition.row + 1,
+                column: node.startPosition.column + 1,
+                rule: TRIVIAL_FUNCTION_RULES.trivialFunction,
+                message: `${name} has ${String(count)} statement${count === 1 ? '' : 's'}. Functions with ${String(limit)} or fewer statements are reported. Inline it into its callers and delete it.`,
+            },
+        ];
     });
 }
 
-function isImportedName(node: Node): boolean {
-    for (let parent = node.parent; parent !== null; parent = parent.parent)
-        if (parent.type.startsWith('import')) return true;
-    return false;
-}
-
 /**
-Count the places that name each function in the files of the check in the scope, apart from the definitions and the
-imports. Only a file whose text holds one of the names gets parsed.
-*/
-async function countNameUses(
-    session: Session,
-    planned: PlannedCheck,
-    functions: ReadonlyArray<Required<Pick<TrivialFunction, 'language' | 'name'>>>,
-): Promise<Map<string, number>> {
-    const keys = new Set(functions.map(({ language, name }) => JSON.stringify([language, name])));
-    const files = listFilesHoldingNames(
-        session,
-        planned,
-        functions.map(({ name }) => name),
-    );
-    const uses = new Map<string, number>();
-    await visitQueriedSources(session, { ...planned, files }, (source) => {
-        const definitions = new Set(
-            (source.captures.get(FUNCTION_LABEL) ?? []).map((node) => node.childForFieldName('name')?.id),
-        );
-        const nameNodes = source.rootNode.descendantsOfType(LANGUAGE_NAME_NODES[source.language]);
-        for (const node of nameNodes) {
-            const key = JSON.stringify([source.language, node.text]);
-            if (keys.has(key) && !definitions.has(node.id) && !isImportedName(node))
-                uses.set(key, (uses.get(key) ?? 0) + 1);
-        }
-    });
-    return uses;
-}
-
-/**
-Report named functions at the statement limit that one place calls at most, accessors at the limit, and files that
-only forward code. A function counts the places in the scope that name it, so a helper that two places share passes.
+Report each function at the statement limit, and each file that holds only imports, re-exports, and aliases.
 */
 async function checkTrivialFunctions(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const isTest = buildPathMatcher(planned.scope.settings.test_files);
     const hasPackageExports = session.settings.structure.reexports === 'index-only';
-    const trivialFunctions: TrivialFunction[] = [];
+    const functions: CheckFinding[] = [];
     const trivialFiles: Array<{ path: string; line: number }> = [];
     await visitQueriedSources(session, planned, (source) => {
-        if (source.language === 'python' && isTest(source.path)) return;
-        trivialFunctions.push(...listTrivialFunctions(planned, source));
+        functions.push(...listTrivialFunctions(planned, source));
         if (!isTrivialFile(source.rootNode, source.language)) return;
         const statement = source.rootNode.namedChildren.find((node) => !node.type.includes('comment'));
         trivialFiles.push({
@@ -227,12 +161,7 @@ async function checkTrivialFunctions(session: Session, planned: PlannedCheck): P
             rule: TRIVIAL_FUNCTION_RULES.trivialFile,
             message: TRIVIAL_FILE_MESSAGE,
         }));
-    const named = trivialFunctions.flatMap(({ language, name }) => (name === undefined ? [] : [{ language, name }]));
-    const uses = named.length === 0 ? new Map<string, number>() : await countNameUses(session, planned, named);
-    const functions = trivialFunctions
-        .filter(({ language, name }) => name === undefined || (uses.get(JSON.stringify([language, name])) ?? 0) <= 1)
-        .map(({ finding }) => finding);
-    return [...functions, ...files, ...(await listSingleCallFindings(session, planned))];
+    return [...functions, ...files];
 }
 
 export const STRUCTURE_TRIVIAL_FUNCTIONS_CHECKS: Readonly<Record<string, CheckCode>> = {

@@ -1,5 +1,4 @@
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import type { ParsedLanguage } from '#cli/types/parsers.ts';
 import type { RuleExplanations } from '#cli/types/tools.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { TYPE_NODES } from '#cli/config/configurations/general.ts';
@@ -150,45 +149,9 @@ export const COUNTED_FUNCTION_NODES = new Set([
     'willset_clause',
     'didset_clause',
 ]);
-export const DECORATED_PYTHON_NODE = 'decorated_definition';
 export const FORWARDING_NODES: ReadonlySet<string> = new Set(['future_import_statement', 'hash_bang_line']);
 export const FUNCTION_LABEL = 'function';
-// The syntax node of a name in a call, a reference, or a definition; a Bash function runs as a command word.
-export const LANGUAGE_NAME_NODES: Readonly<Record<ParsedLanguage, string>> = {
-    python: 'identifier',
-    swift: 'simple_identifier',
-    bash: 'word',
-};
 export const PYTHON_EXPORT_LIST = '__all__';
-export const SCRIPT_COUNTED_DECLARATIONS: ReadonlySet<string> = new Set([
-    'abstract_class_declaration',
-    'class_declaration',
-    'enum_declaration',
-    'lexical_declaration',
-    'variable_declaration',
-]);
-export const SCRIPT_GRAMMARS: ReadonlySet<string> = new Set(['javascript', 'typescript', 'tsx']);
-export const SCRIPT_MODULE_NAME_PARENTS: ReadonlySet<string> = new Set([
-    'export_specifier',
-    'import_clause',
-    'import_specifier',
-    'namespace_import',
-]);
-// The declarations that name the code inside them: the caller of a call, or the definition of a name.
-export const SCRIPT_NAMED_NODES: ReadonlySet<string> = new Set([
-    'class_declaration',
-    'function_declaration',
-    'function_signature',
-    'generator_function_declaration',
-    'variable_declarator',
-]);
-export const SCRIPT_NAME_NODES = ['identifier', 'shorthand_property_identifier'];
-export const SCRIPT_TYPE_DECLARATIONS: ReadonlySet<string> = new Set([
-    'function_signature',
-    'interface_declaration',
-    'type_alias_declaration',
-]);
-export const SCRIPT_UNCOUNTED_STATEMENTS: ReadonlySet<string> = new Set(['empty_statement']);
 export const SWIFT_ACCESSOR_NODES = new Set([
     'computed_getter',
     'computed_setter',
@@ -207,20 +170,17 @@ export const SWIFT_FUNCTION_LABELS: Readonly<Record<string, string>> = {
     willset_clause: 'willSet observer',
     didset_clause: 'didSet observer',
 };
-// A component file calls script functions, and no grammar parses it, so its text is searched for names.
-export const TEMPLATE_EXTENSIONS: ReadonlySet<string> = new Set(['.astro', '.mdx']);
-export const TEMPLATE_IMPORT_CLAUSE = /\bimport\s[^;'"]*\bfrom\s/gu;
-export const TEMPLATE_NAME = /([\w$]+)(\s*\()?/gu;
 export const TRIVIAL_FILE_MESSAGE =
     'This file only imports, re-exports, or renames code. Import from the module that defines it, and delete this file.';
 export const TRIVIAL_FUNCTION_RULES = { trivialFunction: 'trivial-function', trivialFile: 'trivial-file' } as const;
 export const TRIVIAL_FUNCTION_EXPLANATIONS = {
     [TRIVIAL_FUNCTION_RULES.trivialFunction]: {
         description:
-            'A named function has `limits.<language>.trivial_function_statements` statements or fewer, and one place in the scope calls it at most.',
+            'A Python, Swift, or Bash function has `limits.<language>.trivial_function_statements` statements or fewer, nested functions included.',
         why: 'A function of one or two statements adds a name to read and hides the code that it calls.',
-        fix: 'Move the body into its caller, and delete the function. When a framework calls it by name, ignore the finding.',
-        example: 'A Python `def full_name(user): return user.name` that one line calls reports `trivial-function`.',
+        fix: 'Inline the function into each of its callers, and delete it.',
+        example:
+            'A Python `def full_name(user): return user.name` reports `trivial-function`, and each call `full_name(user)` becomes `user.name`.',
     },
     [TRIVIAL_FUNCTION_RULES.trivialFile]: {
         description: 'A file holds only imports, re-exports, and aliases, and no code of its own.',
