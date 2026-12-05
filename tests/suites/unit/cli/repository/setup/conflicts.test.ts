@@ -1,5 +1,7 @@
+import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
+import { writeFile } from 'node:fs/promises';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { INI_HEADING_CASES } from '#tests/config/repository/projects.ts';
@@ -67,4 +69,18 @@ test('conflict candidates retain replacement order, project boundaries, shared f
         { tool: 'second', path: '.toolrc', shared: false },
         { tool: 'second', path: 'nested/.toolrc', shared: false },
     ]);
+});
+
+test('a replaced package.json that is not UTF-8 gives no conflict, tracked or untracked', async () => {
+    await using sandbox = await testdir();
+    await writeFile(
+        join(sandbox.path, 'package.json'),
+        Buffer.from('{"prettier":{"semi":false},"name":"\u{E9}"}', 'latin1'),
+    );
+    const format = readConfigurations().get('format')!;
+    const tracked: TrackedFile[] = [
+        { path: 'package.json', kind: 'source', kindOrigin: 'test', tags: [], executable: false, size: 0 },
+    ];
+    expect(listConflictingConfigs(sandbox.path, tracked, [format])).toStrictEqual([]);
+    expect(listConflictingConfigs(sandbox.path, [], [format])).toStrictEqual([]);
 });

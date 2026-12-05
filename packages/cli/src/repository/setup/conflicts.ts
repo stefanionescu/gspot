@@ -1,9 +1,9 @@
 import picomatch from 'picomatch';
 import { posix, extname } from 'node:path';
 import { isTable } from '#cli/system/tables.ts';
-import { findText } from '#cli/system/files/reads.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
+import { findReadableText } from '#cli/system/files/reads.ts';
 import { INI_EXTENSIONS } from '#cli/config/parsers/formats.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { parseSharedFile } from '#cli/parsers/formats/shared-files.ts';
@@ -14,7 +14,7 @@ import type { TrackedFile, ConflictingConfig } from '#cli/types/repository.ts';
 function listReplacementConflicts(root: string, paths: string[], replacement: ConflictingConfig): ConflictingConfig[] {
     return paths
         .filter((path) => {
-            const source = findText(root, path);
+            const source = findReadableText(root, path);
             if (source === undefined) return false;
             return (
                 (replacement.table === undefined && replacement.key === undefined) ||
@@ -55,7 +55,7 @@ function listConfigurationConflicts(
         const isRootOnly =
             !picomatch.scan(replacement.path).isGlob &&
             !files.inventory.has(replacement.path) &&
-            findText(root, replacement.path) !== undefined;
+            findReadableText(root, replacement.path) !== undefined;
         return listReplacementConflicts(root, [...paths, ...(isRootOnly ? [replacement.path] : [])], replacement);
     });
 }
@@ -79,6 +79,9 @@ export function hasToolSection(
     return true;
 }
 
+/**
+A replaced file that is not UTF-8 reads as absent, as a missing file does, and `repository/encoding` reports it.
+*/
 export function listConflictingConfigs(
     root: string,
     files: TrackedFile[],
