@@ -165,7 +165,7 @@ Scans each pushed commit with Gitleaks, so a secret removed before the last comm
 */
 async function checkGitleaksPushed(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
     const commits = await readSelectedCommits(session.toolsRoot, session.selection?.commits, session.cancelSignal);
-    if (commits.length === 0) return buildBaseResult(planned, session);
+    if (commits.length === 0) return buildBaseResult(planned);
     const range = session.selection?.range ?? (await readPushedRange(session.toolsRoot, session.cancelSignal));
     assertCommandCheck(planned);
     const result = await runGitleaksGitScan(session, planned, {

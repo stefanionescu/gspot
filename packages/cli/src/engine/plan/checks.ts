@@ -5,8 +5,10 @@ import { getRootScope } from '#cli/settings/scopes.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { listNestedScopes } from '#cli/repository/scopes.ts';
 import type { Scope, Settings } from '#cli/types/settings.ts';
+import { listSecondaryTools } from '#cli/engine/plan/tools.ts';
 import type { Session, ScopeCheck } from '#cli/types/tools.ts';
 import { isRunElsewhere } from '#cli/engine/plan/test-scopes.ts';
+import { selectCheckCommand } from '#cli/engine/plan/coverage.ts';
 import { findToolName, findCommandTool } from '#cli/manifests/tools.ts';
 import { SHALLOW_CLONE_HELP } from '#cli/config/repository/revisions.ts';
 import { findFirstSkip, findSettingsSkip } from '#cli/engine/plan/skips.ts';
@@ -56,12 +58,17 @@ function planCheck(planned: PlannedScope, scopeCheck: ScopeCheck): PlannedCheck 
         name === undefined
             ? undefined
             : findCommandTool([...session.toolConfigurations, ...readConfigurations().values()], name);
+    const checkScope = isRepositoryRun(check) ? rootScope : scope;
+    const command = selectCheckCommand({ check, scope: checkScope, configuration }, undefined);
     const plannedCheck: PlannedCheck = {
-        scope: isRepositoryRun(check) ? rootScope : scope,
+        scope: checkScope,
         check,
         ...selectCheckFiles(planned, scopeCheck),
         configuration,
         tool,
+        command,
+        secondaryTools: listSecondaryTools(checkScope, check, command),
+        children: planned.children,
     };
     const skip = findFirstSkip(plannedCheck, planned);
     return skip === undefined ? plannedCheck : { ...plannedCheck, skip };
@@ -85,7 +92,7 @@ function skipReplacedChecks(planned: PlannedCheck[], selection: RunSelection | u
         const replacer = replacers.get(check.check.id);
         return replacer === undefined || check.skip
             ? check
-            : { ...check, skip: { cause: 'replaced', note: `${replacer} runs it here` } };
+            : { ...check, skip: { cause: 'replaced', note: `The check ${replacer} runs in its place.` } };
     });
 }
 
@@ -152,10 +159,14 @@ export function isActive(planned: PlannedCheck, selection?: RunSelection): boole
     );
 }
 
-export function buildCheckState(planned: PlannedCheck | undefined): CheckState {
+/**
+Build the state of a planned check: on when it runs, or else skipped with its cause. A run that compares commits
+passes its selection, which starts a check of pushed history.
+*/
+export function buildCheckState(planned: PlannedCheck | undefined, selection?: RunSelection): CheckState {
     if (planned === undefined) return { status: 'skipped', cause: 'replaced' };
     if (planned.skip !== undefined) return { status: 'skipped', cause: planned.skip.cause };
-    return isActive(planned) ? { status: 'on' } : { status: 'skipped', cause: 'no-files' };
+    return isActive(planned, selection) ? { status: 'on' } : { status: 'skipped', cause: 'no-files' };
 }
 
 export function formatCheckStatus({ status, cause }: { status: string; cause?: string | undefined }): string {

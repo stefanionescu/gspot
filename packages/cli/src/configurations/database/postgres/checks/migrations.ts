@@ -61,7 +61,7 @@ function extractMigrationVersion(path: string): string | undefined {
 }
 
 export async function readMigrations(session: Session, planned: PlannedCheck): Promise<MigrationRead> {
-    const paths = listCheckedFiles(session.scopes, planned)
+    const paths = listCheckedFiles(planned)
         .map(({ path }) => path)
         .filter((path) => isForwardMigration(path));
     if (paths.length === 0) return { migrations: [], findings: [] };
@@ -163,7 +163,7 @@ export async function readCommittedMigrations(
     if (commit === undefined) return new Map<string, string>();
     const key = JSON.stringify([commit, planned.check.files ?? planned.configuration?.files, planned.scope.path]);
     return remember(session.cache, COMMITTED_MIGRATIONS, key, async () => {
-        const isChecked = buildCheckedFileMatcher(session.scopes, planned);
+        const isChecked = buildCheckedFileMatcher(planned);
         return readCommittedTexts(
             session.root,
             (path) => isForwardMigration(path) && isChecked(buildFileFromPath(path)),

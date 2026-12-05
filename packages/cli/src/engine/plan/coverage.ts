@@ -1,33 +1,30 @@
 import { getTable } from '#cli/settings/tables.ts';
-import type { Scope } from '#cli/types/settings.ts';
-import type { Check } from '#cli/types/manifests.ts';
+import type { ScopeCheck } from '#cli/types/tools.ts';
 import { COVERAGE_DIMENSIONS } from '#cli/config/engine.ts';
-import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 
+/**
+Select the command of a check: the command that its caller builds, or else the manifest command. The manifest command
+drops its coverage arguments when every coverage minimum that it names is 0.
+*/
 export function selectCheckCommand(
-    planned: Pick<PlannedCheck, 'check' | 'scope' | 'configuration'>,
-    authored: Pick<Check, 'command'>,
+    scopeCheck: Pick<ScopeCheck, 'check' | 'scope' | 'configuration'>,
+    command: string[] | undefined,
 ): string[] | undefined {
-    if (authored.command !== undefined) return authored.command;
-    const { command } = planned.check;
-    const coverageArguments = planned.check.coverage_arguments;
+    if (command !== undefined) return command;
+    const manifestCommand = scopeCheck.check.command;
+    const coverageArguments = scopeCheck.check.coverage_arguments;
     if (
-        command === undefined ||
-        planned.configuration === undefined ||
-        !hasCoverageArguments(command, coverageArguments) ||
+        manifestCommand === undefined ||
+        scopeCheck.configuration === undefined ||
+        !hasCoverageArguments(manifestCommand, coverageArguments) ||
         COVERAGE_DIMENSIONS.some(
             (name) =>
-                command.some((word) => word.includes(`{setting:coverage.${name}}`)) &&
-                getTable(planned.scope.settings, 'coverage')[name] > 0,
+                manifestCommand.some((word) => word.includes(`{setting:coverage.${name}}`)) &&
+                getTable(scopeCheck.scope.settings, 'coverage')[name] > 0,
         )
     )
-        return command;
-    return command.filter((argument) => !hasCoverageArguments([argument], coverageArguments));
-}
-
-export function isCoverageOff(scope: Scope): boolean {
-    const coverage = getTable(scope.settings, 'coverage');
-    return COVERAGE_DIMENSIONS.every((name) => coverage[name] === 0);
+        return manifestCommand;
+    return manifestCommand.filter((argument) => !hasCoverageArguments([argument], coverageArguments));
 }
 
 export function hasCoverageArguments(

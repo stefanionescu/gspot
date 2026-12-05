@@ -28,7 +28,7 @@ async function runVitest(
         `${convertToPosixPath(join(root, path))}/**`,
     ]);
     const command = [
-        ...(selectCheckCommand(planned, options) as string[]),
+        ...(selectCheckCommand(planned, options.command) as string[]),
         EXCLUDE_FLAG,
         `**/${COPIES_FOLDER}/**`,
         ...excludes,

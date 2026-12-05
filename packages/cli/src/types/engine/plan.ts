@@ -48,14 +48,23 @@ export type PlannedScope = {
 export type PlanInventory = {
     narrowedFiles: TrackedFile[] | undefined;
     scopeFiles: Map<string, TrackedFile[]>;
+    // Keyed by the scope path and the child scopes, which differ between the configurations of one scope.
     ownFiles: Map<string, TrackedFile[]>;
 };
 
+/**
+A check as the plan decides it, which the run reads. `command` is the manifest command after the coverage choice, and
+`children` are the nested scopes whose files a check that runs per scope leaves out: each nested scope, apart from one
+whose tests this check runs.
+*/
 export type PlannedCheck = ScopeCheck & {
     files: TrackedFile[];
     skip?: Skip | undefined;
     triggerPaths: string[];
     narrowedLinks?: string[] | undefined;
+    command: string[] | undefined;
+    secondaryTools: string[];
+    children: string[];
 };
 
 export type ShippedPlannedCheck = PlannedCheck & { configuration: Configuration };

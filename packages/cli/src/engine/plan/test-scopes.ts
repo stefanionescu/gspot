@@ -1,23 +1,34 @@
-import { isInFolder } from '#cli/system/paths.ts';
-import type { Session } from '#cli/types/tools.ts';
+import { remember } from '#cli/system/cache.ts';
 import type { Scope } from '#cli/types/settings.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { CONFIG_BOUND_RUNNERS } from '#cli/config/engine.ts';
 import { listNestedScopes } from '#cli/repository/scopes.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
+import type { Session, SessionBase } from '#cli/types/tools.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import type { ShippedPlannedCheck } from '#cli/types/engine/plan.ts';
+import { isInFolder, extractParentFolder } from '#cli/system/paths.ts';
 
-function holdsTestConfig(session: Session, scopePath: string, configuration: Configuration): boolean {
-    const isConfig = buildPathMatcher(configuration.files.paths);
-    const prefix = scopePath === '' ? '' : `${scopePath}/`;
-    return session.repository.files.some(
-        ({ path }) => path.startsWith(prefix) && !path.slice(prefix.length).includes('/') && isConfig(path),
-    );
+const TEST_CONFIG_FOLDERS = Symbol('test config folders');
+
+/**
+List the folders that hold a config of a test runner. The plan asks for each check and each nested scope, and the
+runners ask again when they run, so a session lists them once.
+*/
+function listTestConfigFolders(session: SessionBase, configuration: Configuration): ReadonlySet<string> {
+    return remember(session.cache, TEST_CONFIG_FOLDERS, configuration.name, () => {
+        const isConfig = buildPathMatcher(configuration.files.paths);
+        return new Set(
+            session.repository.files.filter(({ path }) => isConfig(path)).map(({ path }) => extractParentFolder(path)),
+        );
+    });
 }
 
 function runsTestsItself(session: Session, scope: Scope, configuration: Configuration): boolean {
-    return isConfigurationSelected([scope], configuration.name) && holdsTestConfig(session, scope.path, configuration);
+    return (
+        isConfigurationSelected([scope], configuration.name) &&
+        listTestConfigFolders(session, configuration).has(scope.path)
+    );
 }
 
 /**
@@ -27,7 +38,7 @@ hold one.
 */
 export function isRunElsewhere(session: Session, scopePath: string, configuration: Configuration | undefined): boolean {
     if (configuration === undefined || !CONFIG_BOUND_RUNNERS.has(configuration.name)) return false;
-    if (holdsTestConfig(session, scopePath, configuration)) return false;
+    if (listTestConfigFolders(session, configuration).has(scopePath)) return false;
     return session.scopes.some(
         (scope) =>
             scope.path !== scopePath &&

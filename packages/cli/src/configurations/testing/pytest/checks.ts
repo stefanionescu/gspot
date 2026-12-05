@@ -26,7 +26,7 @@ async function checkPytestTests(
 ): Promise<CheckResult> {
     if (options.command !== undefined || !hasProjectCoverage(session, planned.scope.path))
         return runCommandCheck(session, planned, options);
-    const command = (selectCheckCommand(planned, options) as string[]).filter(
+    const command = (selectCheckCommand(planned, options.command) as string[]).filter(
         (argument) => !argument.startsWith('--cov-config='),
     );
     return runCommandCheck(session, planned, { ...options, command });

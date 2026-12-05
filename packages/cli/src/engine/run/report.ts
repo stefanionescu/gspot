@@ -1,6 +1,8 @@
+import { getRequired } from '#cli/system/maps.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { buildBaseResult } from '#cli/engine/results.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
+import { buildCheckState } from '#cli/engine/plan/checks.ts';
 import { EXIT_ERROR, EXIT_FINDINGS } from '#cli/config/system.ts';
 import { formatExplainCommand } from '#cli/engine/outputs/rules.ts';
 import { listUnparsedDependencyFiles } from '#cli/repository/projects/dependencies.ts';
@@ -58,25 +60,23 @@ export function buildEmptyRunReport(stage: RunOptions['stage'], started: Date, n
 export function buildRunReport(run: FinishedRun): RunReport {
     const { session, options, comparison, started, planned, results: ran, fixes } = run;
     const results = new Map(run.active.map((check, index) => [check, ran[index] as CheckResult]));
-    const checks = planned.map((check) =>
-        addFindingExplanations(
-            results.get(check) ?? {
-                ...buildBaseResult(check, session),
-                status: 'skipped',
-                cause: check.skip?.cause ?? 'no-files',
-                note: check.skip?.note ?? NO_FILES_MESSAGE,
-            },
-            { help: check.check.help, selectCheckCode: options.selectCheckCode },
-        ),
-    );
+    const checks = planned.map((check) => {
+        const state = buildCheckState(check, options.selection);
+        const result =
+            state.status === 'on'
+                ? getRequired(results, check, 'check result')
+                : { ...buildBaseResult(check), ...state, note: check.skip?.note ?? NO_FILES_MESSAGE };
+        return addFindingExplanations(result, { help: check.check.help, selectCheckCode: options.selectCheckCode });
+    });
     const ranChecks = new Set(checks.filter(({ status }) => status !== 'skipped').map(({ check }) => check));
+    // Only a skipped row carries a cause: the plan gives it, or the check code that stopped as skipped.
     const skipped = Map.groupBy(
         new Map(
-            checks
-                .filter(({ check, status }) => status === 'skipped' && !ranChecks.has(check))
-                .map((row) => [row.check, row]),
+            checks.flatMap(({ check, cause }) =>
+                cause === undefined || ranChecks.has(check) ? [] : [[check, cause] as const],
+            ),
         ).values(),
-        ({ cause = 'no-files' }) => cause,
+        (cause) => cause,
     );
     const failed = listFailedChecks(checks, fixes);
     let code = failed.length > 0 ? EXIT_FINDINGS : 0;

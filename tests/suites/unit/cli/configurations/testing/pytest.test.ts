@@ -21,7 +21,7 @@ async function runPytest(root: string): Promise<{ result: CheckResult; commands:
     const session = await openSession(root);
     const planned = planChecks(session, { only: ['pytest/tests'], stage: 'push' })[0]!;
     planned.tool = { name: process.execPath, kind: 'program', installers: {} };
-    planned.check = { ...planned.check, tool: process.execPath, secondary_tools: [] };
+    planned.secondaryTools = [];
     const commands: string[][] = [];
     using _spawn = fakeCommands(process.execPath, (command) => {
         commands.push([...command]);

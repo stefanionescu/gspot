@@ -30,7 +30,7 @@ import {
 
 async function readLockedPackages(session: CheckSession, planned: PlannedCheck): Promise<LockedPackage[]> {
     const { allowed } = getTable(planned.scope.settings, 'licenses');
-    const lockfiles = listCheckedFiles(session.scopes, planned).filter(({ path }) => !isGspotPath(path));
+    const lockfiles = listCheckedFiles(planned).filter(({ path }) => !isGspotPath(path));
     const cwd = join(session.root, planned.scope.path);
     const result = await runCheckTool(
         session,

@@ -130,12 +130,12 @@ function formatReproduceCommand(
     return words.join(' ');
 }
 
-export function buildBaseResult(planned: PlannedCheck, session: Pick<Session, 'scopes'>): CheckResult {
+export function buildBaseResult(planned: PlannedCheck): CheckResult {
     return {
         check: planned.check.id,
         scope: planned.scope.path,
         status: 'passed',
-        fileCount: listCheckedFiles(session.scopes, planned).length,
+        fileCount: listCheckedFiles(planned).length,
         duration: 0,
         findings: [],
     };

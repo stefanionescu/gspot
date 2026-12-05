@@ -7,7 +7,6 @@ import { createCopy } from '#cli/engine/copies/files.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import { findToolPath } from '#cli/tools/programs/inspect.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import { listSecondaryTools } from '#cli/engine/plan/tools.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import type { RunCache, SpawnResult } from '#cli/types/system.ts';
 import { RAISE_TIMEOUT_MESSAGE } from '#cli/config/tools/programs.ts';
@@ -248,7 +247,7 @@ export async function prepareCommandLaunch(
     if (missing !== undefined) return missing;
     const found = await findLaunchTools(session, {
         tool,
-        secondaryTools: listSecondaryTools(planned.scope, planned.check, command),
+        secondaryTools: planned.secondaryTools,
         cwd: cwd ?? selectCommandFolder(session.cache, session.root, planned),
     });
     if ('status' in found) return found;

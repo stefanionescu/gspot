@@ -81,11 +81,9 @@ test('declared exit codes tell partial findings from a fatal {file} run', async 
     expect(finding.findings).toStrictEqual([
         matchFields({ file: source, line: 1, message: 'Located defect before exit' }),
     ]);
-    planned.check = {
-        ...planned.check,
+    const fatal = await runCommandCheck(buildCheckSession(session, CHECK_GENERATION), planned, {
         command: buildProgramCommand('fakes/tool', '--line', located, '--exit', '7', '{file}'),
-    };
-    const fatal = await runCommandCheck(buildCheckSession(session, CHECK_GENERATION), planned);
+    });
     expect(fatal.status).toBe('error');
     expect(fatal.findings).toStrictEqual([]);
     expect(fatal.note).toContain(located);
@@ -117,8 +115,9 @@ test('a run that exits nonzero only on file links that leave the root passes, an
     planned.tool = { name: process.execPath, installers: {}, kind: 'program' };
     const passed = await runCommandCheck(buildCheckSession(session, CHECK_GENERATION), planned);
     expect(passed).toMatchObject({ status: 'passed', findings: [] });
-    planned.check = { ...planned.check, command: buildLinkReport('The config file cannot load') };
-    const crashed = await runCommandCheck(buildCheckSession(session, CHECK_GENERATION), planned);
+    const crashed = await runCommandCheck(buildCheckSession(session, CHECK_GENERATION), planned, {
+        command: buildLinkReport('The config file cannot load'),
+    });
     expect(crashed.status).toBe('error');
 });
 
@@ -166,6 +165,13 @@ test('a finding in a folder outside the scope keeps its repository path when the
     planned.tool = { name: process.execPath, installers: {}, kind: 'program' };
     planned.check = {
         ...planned.check,
+        output: {
+            ...LOCATED_CHECK.output,
+            pattern: FILE_LINE_PATTERN,
+        },
+    };
+
+    const checked = await runCommandCheck(buildCheckSession(session, CHECK_GENERATION), planned, {
         command: buildProgramCommand(
             'fakes/tool',
             '--line',
@@ -173,13 +179,7 @@ test('a finding in a folder outside the scope keeps its repository path when the
             '--line',
             'src/a.swift:2: inside',
         ),
-        output: {
-            ...LOCATED_CHECK.output,
-            pattern: FILE_LINE_PATTERN,
-        },
-    };
-
-    const checked = await runCommandCheck(buildCheckSession(session, CHECK_GENERATION), planned);
+    });
 
     expect(checked.findings.map(({ file }) => file)).toStrictEqual(['lib/x.ts', 'app/src/a.swift']);
 });

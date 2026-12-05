@@ -5,13 +5,13 @@ import { listIgnores } from '#cli/settings/tables.ts';
 import { LIMIT_READERS } from '#cli/manifests/limits.ts';
 import { isRepositoryRun } from '#cli/manifests/checks.ts';
 import { isScopeCovered } from '#cli/repository/scopes.ts';
-import type { Repository } from '#cli/types/repository.ts';
 import { findMissingBuild } from '#cli/tools/host-builds.ts';
 import { formatNameList } from '#cli/system/text/messages.ts';
 import { buildFilenameMatcher } from '#cli/system/patterns.ts';
 import { isSettingEmpty } from '#cli/settings/values/written.ts';
 import type { Tool, Check, Config } from '#cli/types/manifests.ts';
 import type { Level, Scope, Settings } from '#cli/types/settings.ts';
+import type { Repository, TrackedFile } from '#cli/types/repository.ts';
 import { LOCAL_RULES_SETTING, LOCAL_RULE_EXTENSION } from '#cli/config/engine.ts';
 import { listProjectDependencyNames } from '#cli/repository/projects/dependencies.ts';
 import type { Skip, PlannedCheck, PlannedScope, SettingReader } from '#cli/types/engine/plan.ts';
@@ -28,39 +28,40 @@ function findDependencySkip(
         : { cause: 'condition', note: `Needs a project dependency: ${dependencies.join(', ')}.` };
 }
 
-function findTagSkip(tags: string[] | undefined, scopePath: string, files: Repository['files']): Skip | undefined {
-    if (tags === undefined) return undefined;
-    const isMarked = files.some(
-        (file) =>
-            file.kind === 'source' && isInFolder(file.path, scopePath) && file.tags.some((tag) => tags.includes(tag)),
-    );
-    return isMarked
-        ? undefined
-        : { cause: 'condition', note: `Needs files marked ${formatNameList(tags, 'disjunction')} in this scope.` };
-}
-
-function findFilenameSkip(
-    filenames: string[] | undefined,
-    scopePath: string,
-    files: Repository['files'],
+/**
+Find the skip of a check that needs a source file of its scope that a test accepts, such as a file name or a tag.
+*/
+function findSourceFileSkip(
+    { scopePath, files }: { scopePath: string; files: Repository['files'] },
+    isAccepted: (file: TrackedFile) => boolean,
+    note: string,
 ): Skip | undefined {
-    if (filenames === undefined) return undefined;
-    const isNamed = buildFilenameMatcher(filenames);
-    const hasNamedFile = files.some(
-        (file) => file.kind === 'source' && isInFolder(file.path, scopePath) && isNamed(file.path),
+    const hasFile = files.some(
+        (file) => file.kind === 'source' && isInFolder(file.path, scopePath) && isAccepted(file),
     );
-    return hasNamedFile
-        ? undefined
-        : { cause: 'condition', note: `Needs a file named ${formatNameList(filenames, 'disjunction')} in this scope.` };
+    return hasFile ? undefined : { cause: 'condition', note };
 }
 
 function findConditionSkip(planned: PlannedCheck, repository: Repository): Skip | undefined {
     const { dependencies, filenames, tags } = { ...planned.check.when };
-    const scopePath = planned.scope.path;
+    const search = { scopePath: planned.scope.path, files: repository.files };
+    const isNamed = buildFilenameMatcher(filenames ?? []);
     return (
-        findDependencySkip(dependencies, scopePath, repository.dependencyFiles) ??
-        findFilenameSkip(filenames, scopePath, repository.files) ??
-        findTagSkip(tags, scopePath, repository.files)
+        findDependencySkip(dependencies, search.scopePath, repository.dependencyFiles) ??
+        (filenames === undefined
+            ? undefined
+            : findSourceFileSkip(
+                  search,
+                  (file) => isNamed(file.path),
+                  `Needs a file named ${formatNameList(filenames, 'disjunction')} in this scope.`,
+              )) ??
+        (tags === undefined
+            ? undefined
+            : findSourceFileSkip(
+                  search,
+                  (file) => file.tags.some((tag) => tags.includes(tag)),
+                  `Needs files marked ${formatNameList(tags, 'disjunction')} in this scope.`,
+              ))
     );
 }
 
@@ -71,7 +72,7 @@ function findIgnoreSkip(scope: Scope, check: Check): Skip | undefined {
     );
     return ignored === undefined
         ? undefined
-        : { cause: 'ignore', note: `turned off by an ignore in gspot.toml: ${ignored.reason}` };
+        : { cause: 'ignore', note: `An ignore in gspot.toml turns it off: ${ignored.reason}` };
 }
 
 function findLocalRulesSkip(settings: Settings, scope: Scope, check: Check): Skip | undefined {
@@ -87,6 +88,23 @@ function findConfigurationSkip(scope: Scope, check: Check): Skip | undefined {
     const configuration = check.when?.configuration;
     if (configuration === undefined || scope.settings.configurations.includes(configuration)) return undefined;
     return { cause: 'condition', note: `Needs the ${configuration} configuration, which this scope does not select.` };
+}
+
+/**
+Find what turns off a check that reads a setting, leaving out the skip that the setting itself causes through the `when`
+record of the check: a `setting` that names it, or a `config_file` that waits for local rules when it is
+`security.semgrep_rules`.
+*/
+function findReaderSkip(settings: Settings, scope: Scope, check: Check, key: string): Skip | undefined {
+    const { setting, config_file: configFile, ...conditions } = { ...check.when };
+    return findSettingsSkip(settings, scope, {
+        ...check,
+        when: {
+            ...conditions,
+            ...(setting !== undefined && setting !== key && { setting }),
+            ...(configFile !== undefined && key !== LOCAL_RULES_SETTING && { config_file: configFile }),
+        },
+    });
 }
 
 /**
@@ -107,15 +125,16 @@ export function findSystemSkip(check: Check, tool: Tool | undefined, host: Host)
     if (check.operating_systems && !(check.operating_systems as readonly string[]).includes(host.platform))
         return {
             cause: 'system',
-            note: `runs on ${check.operating_systems.join(', ')} only; this is ${host.platform}`,
+            note: `Runs on ${formatNameList(check.operating_systems)} only, and this machine runs ${host.platform}.`,
         };
     if (tool === undefined) return undefined;
     const missing = findMissingBuild(tool, host);
-    return missing === undefined ? undefined : { cause: 'system', note: `${tool.name} has no ${missing} build` };
+    return missing === undefined ? undefined : { cause: 'system', note: `${tool.name} has no ${missing} build.` };
 }
 
 export function findSettingsSkip(settings: Settings, scope: Scope, check: Check): Skip | undefined {
-    if (settings.level !== 'all' && check.level !== 'basic') return { cause: 'level', note: 'off at level basic' };
+    if (settings.level !== 'all' && check.level !== 'basic')
+        return { cause: 'level', note: `Level ${settings.level} turns it off.` };
     const unselected = findConfigurationSkip(scope, check);
     if (unselected !== undefined) return unselected;
     const ignored = findIgnoreSkip(scope, check);
@@ -123,7 +142,7 @@ export function findSettingsSkip(settings: Settings, scope: Scope, check: Check)
     const ruleFiles = findLocalRulesSkip(settings, scope, check);
     if (ruleFiles !== undefined) return ruleFiles;
     const setting = findEmptySetting(settings, scope, check);
-    return setting === undefined ? undefined : { cause: 'setting', note: `needs the setting ${setting}` };
+    return setting === undefined ? undefined : { cause: 'setting', note: `Needs the setting ${setting}.` };
 }
 
 export function findFirstSkip(check: PlannedCheck, planned: PlannedScope): Skip | undefined {
@@ -150,13 +169,14 @@ export function findEmptySetting(settings: Settings, scope: Scope, check: Check)
 }
 
 /**
-Tell whether a setting changes nothing at this level: every check that reads it is off, and at least one exists.
+Tell whether a setting changes nothing at this level: every check that reads it is skipped by the settings. The limit
+readers read a key of `limits`, and the checks of the configuration that names any other key read it, if it has any.
 */
 export function isSettingUnread(settings: Settings, scope: Scope, key: string): boolean {
     if (key.startsWith('limits.')) return listSettingReaders(settings, scope, key).every(({ enabled }) => !enabled);
     const owner = scope.configurations.find((configuration) => key.startsWith(`${configuration.name}.`));
     const checks = owner?.checks ?? [];
-    return checks.length > 0 && settings.level !== 'all' && checks.every((check) => check.level === 'all');
+    return checks.length > 0 && checks.every((check) => findReaderSkip(settings, scope, check, key) !== undefined);
 }
 
 export function listSettingReaders(settings: Settings, scope: Scope, key: string): SettingReader[] {
@@ -170,8 +190,10 @@ export function listSettingReaders(settings: Settings, scope: Scope, key: string
     ).flatMap((reader) => {
         const check = checks.find((check) => check.id === reader.check);
         if (check === undefined) return [];
-        const skip = findSettingsSkip(settings, scope, check);
-        const note = settings.level === 'all' ? skip?.note : `off at level ${settings.level}`;
+        const note =
+            settings.level === 'all'
+                ? findReaderSkip(settings, scope, check, key)?.note
+                : `Level ${settings.level} turns it off.`;
         return [{ check: check.id, enabled: note === undefined, ...(note !== undefined && { note }) }];
     });
 }

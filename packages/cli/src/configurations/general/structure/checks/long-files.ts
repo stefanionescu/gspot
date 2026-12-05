@@ -10,7 +10,7 @@ import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { FILE_LINES_RULE } from '#cli/config/configurations/structure.ts';
 
 async function checkLongFiles(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const sources = listCheckedFiles(session.scopes, planned).flatMap((file) => {
+    const sources = listCheckedFiles(planned).flatMap((file) => {
         const detected = file.tags.includes('sql') ? 'sql' : detectGrammar(file);
         // A component takes the TypeScript limit, which the ESLint limit rules apply to the rest of its code.
         const language = COMPONENT_EXTENSION.test(file.path) ? 'typescript' : detected;

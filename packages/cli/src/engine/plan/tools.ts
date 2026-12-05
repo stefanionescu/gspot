@@ -11,7 +11,7 @@ import type { ScopeCheck, SessionBase } from '#cli/types/tools.ts';
 import { listSelectedConfigurations } from '#cli/settings/scopes.ts';
 import type { Tool, Check, Configuration } from '#cli/types/manifests.ts';
 import { getTool, findTool, listToolNames } from '#cli/manifests/tools.ts';
-import { isCoverageOff, hasCoverageArguments } from '#cli/engine/plan/coverage.ts';
+import { selectCheckCommand, hasCoverageArguments } from '#cli/engine/plan/coverage.ts';
 
 function isToolUsed(scopes: Scope[], conditions: Tool['when']): boolean {
     return (
@@ -41,10 +41,13 @@ function addPeerPackages(names: Set<string>, configurations: readonly Configurat
     }
 }
 
-export function listSecondaryTools(scope: Scope, check: Check, command?: string[]): string[] {
+/**
+List the secondary tools of a check. The command comes from selectCheckCommand: when it has dropped the coverage
+arguments of the manifest command, the coverage tools go too.
+*/
+export function listSecondaryTools(scope: Scope, check: Check, command: string[] | undefined): string[] {
     const isCoverageDropped =
         hasCoverageArguments(check.command, check.coverage_arguments) &&
-        isCoverageOff(scope) &&
         !hasCoverageArguments(command, check.coverage_arguments);
     const secondaryTools = isCoverageDropped ? [] : (check.secondary_tools ?? []);
     const tools = [
@@ -63,10 +66,9 @@ export function listSecondaryTools(scope: Scope, check: Check, command?: string[
 }
 
 export function listCheckTools(planned: ScopeCheck): string[] {
+    const secondaryTools = listSecondaryTools(planned.scope, planned.check, selectCheckCommand(planned, undefined));
     const names = new Set(
-        [planned.tool?.name, ...listSecondaryTools(planned.scope, planned.check), planned.check.fix?.[0]].filter(
-            (name) => name !== undefined,
-        ),
+        [planned.tool?.name, ...secondaryTools, planned.check.fix?.[0]].filter((name) => name !== undefined),
     );
     addPeerPackages(names, planned.scope.configurations);
     return [...names];

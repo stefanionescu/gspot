@@ -157,7 +157,7 @@ test.each(['basic', 'all'] as const)('set and explain report whether a limit run
         scopes: [
             {
                 scope: '',
-                readBy: [level === 'basic' ? 'bash/function-size (off at level basic)' : 'bash/function-size'],
+                readBy: [level === 'basic' ? 'bash/function-size (Level basic turns it off.)' : 'bash/function-size'],
             },
         ],
     });

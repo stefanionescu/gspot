@@ -11,8 +11,8 @@ import type { Scope, IgnoreRecord } from '#cli/types/settings.ts';
 import type { ScopeCheck, SessionBase } from '#cli/types/tools.ts';
 import { isRepositoryRun, isRootOnlyCheck } from '#cli/manifests/checks.ts';
 import { SYMLINK_MODE, SETTINGS_FILE } from '#cli/config/repository/files.ts';
+import { selectScope, isOutsideChildScopes } from '#cli/repository/scopes.ts';
 import { FILES_PLACEHOLDER, IGNORED_PATHS_MESSAGE } from '#cli/config/engine.ts';
-import { selectScope, listNestedScopes, isOutsideChildScopes } from '#cli/repository/scopes.ts';
 import type { PlannedCheck, PlannedScope, RunSelection, PlanInventory } from '#cli/types/engine/plan.ts';
 import { listCoveredFiles, buildFileFromPath, buildCoveredFileMatcher } from '#cli/repository/files/selection.ts';
 
@@ -24,10 +24,11 @@ function listScopeFiles(planned: PlannedScope, scopePath: string, runs: Check['r
         inventory.scopeFiles.set(scopePath, files);
     }
     if (runs !== 'scope') return files;
-    let own = inventory.ownFiles.get(scopePath);
+    const key = JSON.stringify([scopePath, children]);
+    let own = inventory.ownFiles.get(key);
     if (own === undefined) {
         own = files.filter((file) => isOutsideChildScopes(file.path, children));
-        inventory.ownFiles.set(scopePath, own);
+        inventory.ownFiles.set(key, own);
     }
     return own;
 }
@@ -215,22 +216,15 @@ export function buildPlanInventory(
 }
 
 /**
-Build the test of whether a planned check reads a file. A check that runs per scope leaves out the files of its child
-scopes, and the files table of the check, or else of its configuration, selects among the rest. A check with no files
-table, or with an empty one, reads every file.
+Build the test of whether a planned check reads a file. A check that runs per scope leaves out the files of the child
+scopes that its plan leaves out, and the files table of the check, or else of its configuration, selects among the rest.
+A check with no files table, or with an empty one, reads every file.
 */
 export function buildCheckedFileMatcher(
-    scopes: Scope[],
     planned: PlannedCheck,
 ): (file: Pick<TrackedFile, 'path' | 'tags' | 'kind'>) => boolean {
     const table = planned.check.files ?? planned.configuration?.files;
-    const children =
-        planned.check.runs === 'scope'
-            ? listNestedScopes(
-                  scopes.map(({ path }) => path),
-                  planned.scope.path,
-              )
-            : [];
+    const children = planned.check.runs === 'scope' ? planned.children : [];
     const isEveryFile =
         table === undefined ||
         [table.extensions, table.filenames, table.paths, table.tags, table.languages].every((values) =>
@@ -240,8 +234,8 @@ export function buildCheckedFileMatcher(
     return (file) => isOutsideChildScopes(file.path, children) && (isCovered === undefined || isCovered(file));
 }
 
-export function listCheckedFiles(scopes: Scope[], planned: PlannedCheck): TrackedFile[] {
-    const isChecked = buildCheckedFileMatcher(scopes, planned);
+export function listCheckedFiles(planned: PlannedCheck): TrackedFile[] {
+    const isChecked = buildCheckedFileMatcher(planned);
     return planned.files.filter((file) => isChecked(file));
 }
 
@@ -252,17 +246,12 @@ the copy holds them. A check that runs per file plans only the files that its to
 */
 export function listUnreadFiles(
     session: Pick<SessionBase, 'scopes' | 'cache' | 'repository'>,
-    { check, scope }: Pick<PlannedCheck, 'check' | 'scope'>,
+    planned: Pick<PlannedCheck, 'check' | 'scope' | 'children'>,
 ): TrackedFile[] {
+    const { check, scope } = planned;
     if (check.runs === 'files') return [];
     const scopePath = isRepositoryRun(check) ? '' : scope.path;
-    const children =
-        check.runs === 'scope'
-            ? listNestedScopes(
-                  session.scopes.map(({ path }) => path),
-                  scopePath,
-              )
-            : [];
+    const children = check.runs === 'scope' ? planned.children : [];
     return session.repository.files.filter(
         (file) =>
             isInFolder(file.path, scopePath) &&

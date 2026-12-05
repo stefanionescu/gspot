@@ -51,7 +51,7 @@ function buildPathExplanation(session: Session, file: TrackedFile, cwd: string):
     const scope = selectScope(path, session.scopes);
     const planned = planChecks(session, { stage: 'any', keepLevelOff: true });
     const checks = planned.filter((check) =>
-        listCheckedFiles(session.scopes, check).some((checkedFile) => checkedFile.path === file.path),
+        listCheckedFiles(check).some((checkedFile) => checkedFile.path === file.path),
     );
     const running = checks.filter(({ skip }) => skip?.cause !== 'level');
     const covering = new Set(

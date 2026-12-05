@@ -55,7 +55,7 @@ async function checkTsc(session: CheckSession, planned: PlannedCheck): Promise<C
     const project = readTsconfigProject(
         session.root,
         planned.scope.path,
-        listCheckedFiles(session.scopes, planned)
+        listCheckedFiles(planned)
             .filter((file) => file.tags.includes(TYPESCRIPT_TAG))
             .map((file) => file.path),
         session.cache,

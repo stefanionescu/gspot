@@ -3,8 +3,6 @@ import type { Tool } from '#cli/types/manifests.ts';
 import { getSessionTool } from '#cli/manifests/read.ts';
 import { lookUpTool } from '#cli/tools/programs/inspect.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
-import { listSecondaryTools } from '#cli/engine/plan/tools.ts';
-import { selectCheckCommand } from '#cli/engine/plan/coverage.ts';
 import { RAN_STATUSES, MISSING_GENERATED_FILE_MESSAGE } from '#cli/config/engine.ts';
 import type { CheckCode, CheckResult, CheckSession, CommandLaunch } from '#cli/types/engine/run.ts';
 import type { CommandRun, CommandBatch, CommandCheckOptions } from '#cli/types/engine/tool-runs.ts';
@@ -92,11 +90,11 @@ export async function runCommandCheck(
 ): Promise<CheckResult> {
     const selected = options.files === undefined ? planned : { ...planned, files: options.files };
     const { tool } = selected;
-    const command = selectCheckCommand(selected, options);
+    const command = options.command ?? selected.command;
     // The plan gives a tool to each check with a command, and a check without one passes the command it builds.
     if (tool === undefined || command === undefined)
         throw new Error(`${planned.check.id} runs a command, but it has no command or no tool.`);
-    const base = buildBaseResult(selected, session);
+    const base = buildBaseResult(selected);
     const { root, cwd } = options;
     const setup = await prepareCommandLaunch(session, selected, { tool, command, root, cwd });
     if ('status' in setup) return { ...base, ...setup };
@@ -114,8 +112,7 @@ export async function lookUpCommandTools(
         checks.flatMap((planned) => {
             if (planned.tool === undefined || codes.get(planned)?.check !== undefined) return [];
             const cwd = selectCommandFolder(session.cache, session.root, planned);
-            const names = listSecondaryTools(planned.scope, planned.check, selectCheckCommand(planned, {}));
-            const tools = [planned.tool, ...names.map((name) => getSessionTool(session, name))];
+            const tools = [planned.tool, ...planned.secondaryTools.map((name) => getSessionTool(session, name))];
             return tools.map((tool) => lookUpTool(session, tool, cwd));
         }),
     );
@@ -129,7 +126,7 @@ export async function runCommandBatches(
     planned: PlannedCheck,
     batches: CommandBatch[],
 ): Promise<CheckResult> {
-    let merged = buildBaseResult(planned, session);
+    let merged = buildBaseResult(planned);
     for (const { files, command } of batches) {
         merged = mergeCheckResults(merged, await runCommandCheck(session, planned, { files, command }));
         if (!RAN_STATUSES.has(merged.status)) break;

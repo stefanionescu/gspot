@@ -1,12 +1,19 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { symlink } from 'node:fs/promises';
+import { getTool } from '#cli/manifests/tools.ts';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
+import { runChecks } from '#cli/engine/run/checks.ts';
 import { compareText } from '#cli/system/text/order.ts';
+import { buildRunOptions } from '#tests/setup/cli/run.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
+import { fakeCommands } from '#tests/setup/system/fakes.ts';
+import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { isActive, planChecks } from '#cli/engine/plan/checks.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { listCheckedFiles, isAcceptedFinding } from '#cli/engine/plan/files.ts';
 
@@ -98,9 +105,24 @@ test(`a scope's test check plans and covers every file of its scope, apart from 
         'apps/web/jest.config.json',
         'apps/web/value.test.js',
     ]);
-    expect(listCheckedFiles(session.scopes, project).map((file) => file.path)).toStrictEqual(
-        project.files.map((file) => file.path),
-    );
+    expect(listCheckedFiles(project).map((file) => file.path)).toStrictEqual(project.files.map((file) => file.path));
+});
+
+test('a root vitest that runs the tests of a nested scope counts the files of that scope', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['vitest'], { scopes: [{ path: 'packages/a' }] }),
+        'vitest.config.mjs': 'export default {};\n',
+        'packages/a/a.test.js': 'test("a", () => {});\n',
+    });
+    using _pins = fakeToolExecutables([getTool(readConfigurations().values(), 'vitest')]);
+    using _run = fakeCommands().mockResolvedValue(buildProcessResult());
+    const session = await openSession(sandbox.path);
+    // With no --only, a JavaScript check plans the root scope first, and it leaves out the nested scope.
+    const { report } = await runChecks(session, buildRunOptions({ cwd: sandbox.path, stage: 'push' }));
+    expect(report.checks.find(({ check }) => check === 'vitest/tests')).toMatchObject({
+        scope: '',
+        fileCount: session.repository.files.length,
+    });
 });
 
 test('deleting a file starts a check that any edit starts, with the deleted path as its trigger', async () => {

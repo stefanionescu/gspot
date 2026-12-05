@@ -54,8 +54,7 @@ function buildScopeCompilerProject(
 
 async function checkJavascriptTsc(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
     const scopePath = planned.scope.path;
-    if (listCheckedFiles(session.scopes, planned).length === 0)
-        return { ...buildBaseResult(planned, session), fileCount: 0 };
+    if (listCheckedFiles(planned).length === 0) return { ...buildBaseResult(planned), fileCount: 0 };
     const target = getConfigPath(session, planned, extractConfigName(JSCONFIG_FILE));
     const generated = readTsconfig(session.root, join(session.root, target), session.cache);
     if (generated === undefined) throw buildMissingFileStop(target);
@@ -63,7 +62,7 @@ async function checkJavascriptTsc(session: CheckSession, planned: PlannedCheck):
         ...generated,
         ...buildScopeCompilerProject(session, scopePath, generated),
     };
-    if (project.fileNames.length === 0) return { ...buildBaseResult(planned, session), fileCount: 0 };
+    if (project.fileNames.length === 0) return { ...buildBaseResult(planned), fileCount: 0 };
     const prerequisites = listCompilerFiles(session, [[scopePath, project]]);
     using folder = await createCheckCopy(session, planned, [target, ...prerequisites]);
     const generatedPath = join(folder.path, target);
@@ -98,11 +97,11 @@ async function checkJavascriptTsc(session: CheckSession, planned: PlannedCheck):
 }
 
 async function checkJavascriptBiome(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
-    const files = listCheckedFiles(session.scopes, planned);
+    const files = listCheckedFiles(planned);
     const biomeExtensions = new Set(planned.check.files?.extensions);
     const groups = Map.groupBy(files, (file) => biomeExtensions.has(extname(file.path).toLowerCase()));
     const regular = groups.get(true) ?? [];
-    let result = buildBaseResult(planned, session);
+    let result = buildBaseResult(planned);
     if (regular.length > 0)
         result = mergeCheckResults(result, await runCommandCheck(session, planned, { files: regular }));
     const scripts = groups.get(false) ?? [];

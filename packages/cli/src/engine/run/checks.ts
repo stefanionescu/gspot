@@ -10,9 +10,9 @@ import { holdCopyFolder } from '#cli/engine/copies/folders.ts';
 import { formatUnexpectedError } from '#cli/system/terminal.ts';
 import { finishResult, buildBaseResult } from '#cli/engine/results.ts';
 import type { PlannedCheck, RunSelection } from '#cli/types/engine/plan.ts';
-import { isActive, planChecks, assertShippedCheck } from '#cli/engine/plan/checks.ts';
 import { runCommandCheck, lookUpCommandTools } from '#cli/engine/run/tool-runs/check.ts';
 import { CANCELED_CHECK_NOTE, PROGRESS_INTERVAL_MILLISECONDS } from '#cli/config/engine.ts';
+import { planChecks, buildCheckState, assertShippedCheck } from '#cli/engine/plan/checks.ts';
 import { findMissingDocker, findMissingEnvironment, findMissingDependencies } from '#cli/engine/run/prerequisites.ts';
 
 import type {
@@ -62,7 +62,7 @@ function classifyCheckError(
 
 async function runPlannedCheck(run: Run, planned: PlannedCheck): Promise<CheckResult> {
     const { session } = run;
-    const base = buildBaseResult(planned, session);
+    const base = buildBaseResult(planned);
     const started = performance.now();
     try {
         const unrunnable = await findUnrunnableResult(session, planned, base);
@@ -156,7 +156,7 @@ export async function runChecks(session: Session, options: RunOptions): Promise<
         planned,
         fixes,
     } = await planAfterFixes(buildCheckSession(session, options.generation, selection), options);
-    const active = planned.filter((check) => isActive(check, selection) && check.skip === undefined);
+    const active = planned.filter((check) => buildCheckState(check, selection).status === 'on');
     const codes = new Map(active.map((check) => [check, options.selectCheckCode(check.check)]));
     const run: Run = {
         session: checked,
@@ -203,7 +203,7 @@ export async function runBuiltInCheck(
     }));
     const files = Array.isArray(result) ? undefined : [...new Set(result.files)];
     return {
-        ...buildBaseResult(planned, session),
+        ...buildBaseResult(planned),
         findings,
         ...(files !== undefined && { files, fileCount: files.length }),
         ...(!Array.isArray(result) && result.notes !== undefined && { reportNotes: result.notes }),

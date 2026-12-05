@@ -54,7 +54,7 @@ async function checkCommitlintPushed(session: CheckSession, planned: PlannedChec
             };
         }),
     );
-    let result = { ...buildBaseResult(planned, session), fileCount: 0 };
+    let result = { ...buildBaseResult(planned), fileCount: 0 };
     for (const next of results) result = mergeCheckResults(result, next);
     return result.status === 'passed' || result.status === 'failed'
         ? { ...result, note: `Checked ${formatCount(commits.length, 'commit message')}.` }

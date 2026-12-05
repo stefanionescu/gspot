@@ -279,6 +279,13 @@ test('an edit in one scope does not say it turns off a check that the other scop
     expect(result.stdout).not.toContain('This turns off');
 });
 
+test('a setting that turns its own check on is not reported as unread', async () => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['licenses']) });
+    const result = await runGspot(sandbox.path, ['set', 'licenses.allowed', 'MIT']);
+    expect(result.code, result.stdout + result.stderr).toBe(0);
+    expect(result.stdout).not.toContain('No selected check reads');
+});
+
 test('an unchanged settings edit that writes generated files does not say No change', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': `level = "basic"\n${buildSandboxSettings([])}` });
     const result = await runGspot(sandbox.path, ['set', 'level', 'basic']);

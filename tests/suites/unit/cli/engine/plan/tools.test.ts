@@ -43,6 +43,18 @@ test.each([0, 80])(
     },
 );
 
+test('a zero line limit at level all leaves pytest-cov out of the install plan', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['python', 'pytest'], {
+            level: 'all',
+            tables: '[coverage]\nmin_line_percent = 0\n',
+        }),
+        'test_math.py': '',
+    });
+    const tools = listHostCheckTools(await openSession(sandbox.path));
+    expect(['pytest', 'pytest-cov'].filter((name) => tools.has(name))).toStrictEqual(['pytest']);
+});
+
 test('install adds dotenv-linter once an env file exists, and the mise project pins it either way', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
     const before = await openSession(sandbox.path);

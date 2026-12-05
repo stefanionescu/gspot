@@ -21,8 +21,8 @@ test('coverage stripping leaves your own checks and given arguments unchanged', 
     });
     const session = await openSession(sandbox.path);
     const planned = planChecks(session, { stage: 'push', only: ['project/tests'] })[0]!;
-    expect(selectCheckCommand(planned, {})).toStrictEqual(command);
-    expect(selectCheckCommand(planned, { command: ['echo', '', TWO_WORDS] })).toStrictEqual(['echo', '', TWO_WORDS]);
+    expect(selectCheckCommand(planned, undefined)).toStrictEqual(command);
+    expect(selectCheckCommand(planned, ['echo', '', TWO_WORDS])).toStrictEqual(['echo', '', TWO_WORDS]);
 });
 
 test('a shared function coverage limit enables Jest coverage without enabling pytest coverage', async () => {
@@ -39,6 +39,6 @@ test('a shared function coverage limit enables Jest coverage without enabling py
     });
     const jestPlan = plans.find(({ check }) => check.id === 'jest/tests')!;
     const pytestPlan = plans.find(({ check }) => check.id === 'pytest/tests')!;
-    expect(selectCheckCommand(jestPlan, {})).toContain('--coverage');
-    expect(selectCheckCommand(pytestPlan, {})).not.toContain('--cov');
+    expect(selectCheckCommand(jestPlan, undefined)).toContain('--coverage');
+    expect(selectCheckCommand(pytestPlan, undefined)).not.toContain('--cov');
 });

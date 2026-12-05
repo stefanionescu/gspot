@@ -31,7 +31,7 @@ async function runJest(
         ...(isRoot ? [`(?!(?:${root}/)?${escapeRegExp(COPIES_FOLDER)}/)`] : []),
     ];
     const command = [
-        ...(selectCheckCommand(planned, options) as string[]),
+        ...(selectCheckCommand(planned, options.command) as string[]),
         ...(nested.length === 0 ? [] : ['--passWithNoTests']),
         `^${lookaheads.join('')}`,
     ];

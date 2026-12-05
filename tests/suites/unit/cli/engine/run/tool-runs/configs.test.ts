@@ -39,9 +39,9 @@ test('a command check that names the config of an unselected configuration names
         'README.md': '# Example\n',
     });
     const session = buildCheckSession(await openSession(sandbox.path), CHECK_GENERATION);
-    const input = planChecks(session, { stage: 'commit', only: ['markdown/markdownlint'] })[0]!;
-    const planned = { ...input, check: { ...input.check, command: ['markdownlint-cli2', '{config_file:eslint}'] } };
-    const error = await captureRejection(runCheckCode(session, planned, selectCheckCode(planned.check), {}));
+    const planned = planChecks(session, { stage: 'commit', only: ['markdown/markdownlint'] })[0]!;
+    const command = ['markdownlint-cli2', '{config_file:eslint}'];
+    const error = await captureRejection(runCheckCode(session, planned, selectCheckCode(planned.check), { command }));
     expect(error).toMatchObject({
         name: 'GspotError',
         code: 'settings',
