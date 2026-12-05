@@ -18,11 +18,6 @@ import { stringsFileSchema, assetContentsSchema } from '#cli/schemas/configurati
 import { isInTargetFolder, parseProjectSources } from '#cli/parsers/projects/xcode/sources.ts';
 
 import {
-    ASSET_EXPLANATIONS,
-    XCSTRINGS_EXPLANATIONS,
-    BUILD_SETTING_EXPLANATIONS,
-} from '#cli/configurations/infrastructure/xcode/explanations.ts';
-import {
     IMAGE_SET,
     PLIST_KEY,
     NAMED_SETS,
@@ -35,12 +30,15 @@ import {
     XCSTRINGS_SUFFIX,
     ASSET_KIND_SUFFIX,
     EMPTY_SET_MESSAGE,
+    ASSET_EXPLANATIONS,
     ENTITLEMENTS_SUFFIX,
+    XCSTRINGS_EXPLANATIONS,
     ASSET_REFERENCE_ENDINGS,
     DEFAULT_SOURCE_LANGUAGE,
     UNTARGETED_FILE_MESSAGE,
     INSECURE_TRANSPORT_MESSAGE,
     INSECURE_TRANSPORT_SETTING,
+    BUILD_SETTING_EXPLANATIONS,
 } from '#cli/config/configurations/xcode.ts';
 
 function extractAssetSetName(path: string): string {

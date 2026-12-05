@@ -1,3 +1,6 @@
+import type { RuleExplanations } from '#cli/types/tools.ts';
+import { SYNTAX_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
+
 // edited-migrations check
 export const DELETED_MIGRATION_MESSAGE =
     'This committed migration is deleted or renamed. Restore it, and write the change as a new migration.';
@@ -7,12 +10,49 @@ export const DRIFT_GUARD_RULE = 'drift-guard';
 export const FROZEN_EDIT_MESSAGE =
     'This migration differs from its committed text. Restore it and write a new migration.';
 export const FROZEN_RULE = 'frozen';
+export const EDITED_MIGRATION_EXPLANATIONS = {
+    [FROZEN_RULE]: {
+        description: 'A committed migration keeps its path and its committed text.',
+        why: 'A database that already ran the migration skips the new text, so it drifts from a new database.',
+        fix: 'Undo the edit, the rename, or the deletion, and put the change in a new migration.',
+        example:
+            'A changed column type in a committed `20260101_create_orders.sql` reports `frozen`, and so does deleting that file.',
+    },
+    [DRIFT_GUARD_RULE]: {
+        description:
+            'No migration after `postgres.frozen_through` uses `IF NOT EXISTS`, except `CREATE INDEX CONCURRENTLY`.',
+        why: 'The guard skips the statement when the object exists in another shape, so the schema drifts unnoticed.',
+        fix: 'Remove `IF NOT EXISTS`, so that the migration fails when the object already exists.',
+        example: '`CREATE TABLE IF NOT EXISTS orders (id bigint)` reports `drift-guard`.',
+    },
+} as const satisfies RuleExplanations;
 
 // generated config
 export const SQUAWK_ALL_LEVEL_ON = ['require-table-schema'] as const;
 
 // migration-order check
 export const MIGRATION_RULES = { version: 'version', duplicateVersion: 'duplicate-version', order: 'order' } as const;
+export const MIGRATION_ORDER_EXPLANATIONS = {
+    [MIGRATION_RULES.order]: {
+        description: 'A new migration sorts after every committed migration.',
+        why: 'A database that already ran the committed migrations skips an older version, or runs it out of order.',
+        fix: 'Rename the new migration with a version after the newest committed one.',
+        example: 'A new `20250101_add_index.sql` after a committed `20260101_create_orders.sql` reports `order`.',
+    },
+    [MIGRATION_RULES.version]: {
+        description: 'Each migration file name starts with a version number.',
+        why: 'The version sets the order in which the migrations run.',
+        fix: 'Rename the file with a version prefix, such as a timestamp.',
+        example: '`add_orders.sql` reports `version`; `20260103120000_add_orders.sql` does not.',
+    },
+    [MIGRATION_RULES.duplicateVersion]: {
+        description: 'Each migration has its own version.',
+        why: 'Two files with one version run in an order that the migration tool does not define.',
+        fix: 'Give one of the files a new version.',
+        example: '`20260101_create_orders.sql` and `20260101_create_users.sql` report `duplicate-version`.',
+    },
+    ...SYNTAX_EXPLANATIONS,
+} as const satisfies RuleExplanations;
 export const MISSING_VERSION_MESSAGE = 'The file name starts with no version number.';
 
 // migrations check

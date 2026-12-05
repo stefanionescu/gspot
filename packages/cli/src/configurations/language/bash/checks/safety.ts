@@ -3,7 +3,6 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { ScriptFile } from '#cli/types/configurations/language.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { readScripts } from '#cli/configurations/language/bash/checks/scripts.ts';
-import { SAFETY_EXPLANATIONS } from '#cli/configurations/language/bash/explanations.ts';
 
 import {
     SAFETY_RULES,
@@ -12,9 +11,10 @@ import {
     ALL_LEVEL_FORMS,
     BASH_FORM_MESSAGES,
     BROAD_KILL_COMMANDS,
+    SAFETY_EXPLANATIONS,
     IGNORED_FAILURE_MESSAGE,
     RECURSIVE_REMOVE_MESSAGE,
-} from '#cli/config/configurations/bash.ts';
+} from '#cli/config/configurations/bash/safety.ts';
 
 function findCommandForm(
     command: ScriptFile['commands'][number],

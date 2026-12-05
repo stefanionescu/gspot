@@ -14,7 +14,7 @@ import {
     SWIFTFORMAT_OPTIONS,
     SWIFTFORMAT_OFF_REASONS,
     SWIFTFORMAT_ALL_LEVEL_ON,
-} from '#cli/config/configurations/swift.ts';
+} from '#cli/config/configurations/swift/linters.ts';
 
 function readSwiftVersion(cache: RunCache, scopePath: string, projectPath: string): string | undefined {
     const packageText = findReadableText(cache, join(scopePath, PACKAGE_SWIFT));

@@ -11,7 +11,7 @@ import {
     SWIFTLINT_COMMENTS,
     SWIFTLINT_LEVEL_NOTE,
     SWIFTLINT_FUNCTION_NESTING,
-} from '#cli/config/configurations/swift.ts';
+} from '#cli/config/configurations/swift/linters.ts';
 
 function buildSeverityLimit(planned: PlannedConfig, name: string): { warning: number; error: number } {
     const limit = getLimit(planned.scope.settings, name, 'swift');

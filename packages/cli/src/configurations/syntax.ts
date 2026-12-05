@@ -1,6 +1,5 @@
 import { GspotError } from '#cli/system/errors.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
-import type { RuleExplanations } from '#cli/types/tools.ts';
 import type { CheckFinding } from '#cli/types/engine/run.ts';
 import { detectGrammar } from '#cli/parsers/code/grammars.ts';
 import type { Parsed, GrammarName } from '#cli/types/parsers.ts';
@@ -35,12 +34,3 @@ export function selectGrammar(file: Pick<TrackedFile, 'path' | 'tags'>, language
     const found = detectGrammar(file);
     return found === language || (language === 'typescript' && found === 'tsx') ? found : undefined;
 }
-
-export const SYNTAX_EXPLANATIONS = {
-    [SYNTAX_RULE]: {
-        description: 'A file that the check reads parses without errors.',
-        why: 'The check cannot judge a file that it cannot parse.',
-        fix: 'Fix the syntax at the reported line.',
-        example: 'A JSON file that ends after `{ "name": "app"` reports `syntax`.',
-    },
-} as const satisfies RuleExplanations;

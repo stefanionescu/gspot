@@ -14,7 +14,6 @@ import { buildAvailableSettings } from '#cli/settings/available.ts';
 import type { Weakening } from '#cli/types/configurations/general.ts';
 import type { Settings, IgnoreRecord, SettingsTable } from '#cli/types/settings.ts';
 import { listWrittenKeys, listSettingsTables } from '#cli/settings/values/written.ts';
-import { WEAKENING_EXPLANATIONS } from '#cli/configurations/general/gspot/explanations.ts';
 import type { CheckCode, CheckSession, BuiltInCheckResult } from '#cli/types/engine/run.ts';
 import { buildRuleLookup } from '#cli/configurations/general/structure/checks/rule-lookup.ts';
 import { listRemovedConfigurations, selectConfigurationsForScope } from '#cli/settings/scopes.ts';
@@ -26,6 +25,7 @@ import {
     WEAKENING_FIXES,
     WEAKENING_RULES,
     SHIPPED_ESLINT_RULES,
+    WEAKENING_EXPLANATIONS,
     WEAKENING_UNCHANGED_NOTE,
     WEAKENING_ADDED_FILE_NOTE,
 } from '#cli/config/configurations/gspot.ts';

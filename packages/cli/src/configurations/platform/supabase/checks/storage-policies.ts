@@ -8,7 +8,6 @@ import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
-import { STORAGE_POLICY_EXPLANATIONS } from '#cli/configurations/platform/supabase/explanations.ts';
 import { readSupabaseProjectFile } from '#cli/configurations/platform/supabase/checks/project-file.ts';
 
 import {
@@ -21,6 +20,7 @@ import {
     STORAGE_POLICY_TABLE,
     SUPABASE_CHECK_RULES,
     SUPABASE_PROJECT_FILE,
+    STORAGE_POLICY_EXPLANATIONS,
 } from '#cli/config/configurations/supabase.ts';
 
 function isBucketColumn(node: Node | undefined): boolean {

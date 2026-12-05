@@ -2,20 +2,20 @@ import type { Session } from '#cli/types/tools.ts';
 import { stripVTControlCharacters } from 'node:util';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
-import { DENO_CHECK_EXPLANATIONS } from '#cli/configurations/platform/supabase/explanations.ts';
 import { readSupabaseProjectFile } from '#cli/configurations/platform/supabase/checks/project-file.ts';
 
-import {
-    DENO_LOCATION,
-    DENO_CHECK_COMMAND,
-    SUPABASE_CHECK_RULES,
-    DENO_CHECK_FAILED_MESSAGE,
-} from '#cli/config/configurations/supabase.ts';
 import {
     runDenoFunction,
     normalizeDenoPath,
     listFunctionEntrypoints,
 } from '#cli/configurations/platform/supabase/checks/deno/edge-functions.ts';
+import {
+    DENO_LOCATION,
+    DENO_CHECK_COMMAND,
+    SUPABASE_CHECK_RULES,
+    DENO_CHECK_EXPLANATIONS,
+    DENO_CHECK_FAILED_MESSAGE,
+} from '#cli/config/configurations/supabase.ts';
 
 function parseDenoCheckError(session: Session, entrypoint: string, stderr: string): CheckFinding {
     const output = stripVTControlCharacters(stderr);

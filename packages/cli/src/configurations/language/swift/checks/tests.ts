@@ -16,9 +16,9 @@ import { buildRootRelativePath } from '#cli/engine/outputs/paths.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
 import { join, resolve, basename, relative, isAbsolute } from 'node:path';
+import { SCRATCH_PATH_FLAG } from '#cli/config/configurations/swift/build.ts';
 import { planSwiftBuild } from '#cli/configurations/language/swift/checks/cache.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
-import { SWIFT_TEST_EXPLANATIONS } from '#cli/configurations/language/swift/explanations.ts';
 import { runSwiftBuild, stripPrivatePrefix } from '#cli/configurations/language/swift/checks/runners.ts';
 import type { CoverageRun, CoverageOutput, SwiftBuildPlan } from '#cli/types/configurations/language.ts';
 import { xccovSchema, swiftCoverageSchema, packageDescriptionSchema } from '#cli/schemas/configurations.ts';
@@ -32,7 +32,6 @@ import {
     TEST_TARGET_TYPE,
     APP_TARGET_SUFFIX,
     FAILED_BUILD_NOTE,
-    SCRATCH_PATH_FLAG,
     SWIFT_PACKAGE_NAME,
     SWIFT_TARGET_MODULE,
     SWIFT_TESTS_MESSAGE,
@@ -41,9 +40,10 @@ import {
     XCODE_COVERAGE_FLAGS,
     SWIFT_CODECOV_COMMAND,
     SWIFT_DESCRIBE_COMMAND,
+    SWIFT_TEST_EXPLANATIONS,
     MISSING_COVERAGE_MESSAGE,
     SWIFT_TESTING_FAILURE_LINE,
-} from '#cli/config/configurations/swift.ts';
+} from '#cli/config/configurations/swift/tests.ts';
 
 function findFailureFile(planned: PlannedCheck, file: string, { root, cwd }: OutputPaths): string | undefined {
     const restored = stripPrivatePrefix(file);

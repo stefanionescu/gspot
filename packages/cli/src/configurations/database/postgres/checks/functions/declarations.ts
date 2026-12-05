@@ -6,7 +6,6 @@ import { parseSqlFile, walkSqlNodes } from '#cli/parsers/code/sql.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import type { DatabaseFunction, FunctionDefinition } from '#cli/types/configurations/postgres.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
-import { FUNCTION_DECLARATION_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 import { parsePlpgsql, walkStatements, findFunctionBody, readFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 
 import {
@@ -22,6 +21,7 @@ import {
     SCALAR_SELECT_CLAUSES,
     TRANSACTION_CONTROL_KINDS,
     FUNCTION_DECLARATION_RULES,
+    FUNCTION_DECLARATION_EXPLANATIONS,
 } from '#cli/config/configurations/postgres/functions.ts';
 
 /**

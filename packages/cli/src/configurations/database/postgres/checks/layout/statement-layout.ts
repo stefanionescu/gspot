@@ -5,7 +5,6 @@ import { canLayOut } from '#cli/configurations/database/postgres/checks/layout/m
 import { listValuesEdits } from '#cli/configurations/database/postgres/checks/layout/value-rows.ts';
 import { listCheckEdits } from '#cli/configurations/database/postgres/checks/layout/check-constraints.ts';
 import type { Migration, LayoutFormat, PostgresLayoutFinding } from '#cli/types/configurations/postgres.ts';
-import { STATEMENT_LAYOUT_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 
 import {
     listClauseEdits,
@@ -21,6 +20,7 @@ import {
     STATEMENT_CLAUSES,
     STATEMENT_LAYOUT_RULES,
     STATEMENT_COMMENT_MESSAGE,
+    STATEMENT_LAYOUT_EXPLANATIONS,
 } from '#cli/config/configurations/postgres/layout.ts';
 
 /**

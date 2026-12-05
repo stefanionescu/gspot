@@ -15,7 +15,6 @@ import { buildPathMatcher, buildFilenameMatcher } from '#cli/system/patterns.ts'
 import type { PlannedCheck, ShippedPlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import type { LockedPackage, AllowedPackage } from '#cli/types/configurations/general.ts';
-import { LICENSE_EXPLANATIONS } from '#cli/configurations/general/licenses/explanations.ts';
 
 import {
     ANY_VERSION,
@@ -26,6 +25,7 @@ import {
     EMPTY_SCAN_MESSAGE,
     OSV_LICENSE_COMMAND,
     OSV_PYTHON_ECOSYSTEM,
+    LICENSE_EXPLANATIONS,
 } from '#cli/config/configurations/general.ts';
 
 async function readLockedPackages(session: CheckSession, planned: PlannedCheck): Promise<LockedPackage[]> {

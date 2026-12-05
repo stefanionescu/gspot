@@ -6,7 +6,6 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { visitParsedSources } from '#cli/parsers/code/grammars.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import type { MarkupAttribute } from '#cli/types/configurations/language.ts';
-import { HTML_EXPLANATIONS } from '#cli/configurations/language/html/explanations.ts';
 
 import {
     HTML_RULES,
@@ -14,6 +13,7 @@ import {
     URL_ATTRIBUTES,
     EVENT_ATTRIBUTE,
     RELATIVE_URL_BASE,
+    HTML_EXPLANATIONS,
     SURROUNDING_QUOTES,
     ACTIVE_DOCUMENT_TYPES,
     INLINE_SCRIPT_MESSAGE,

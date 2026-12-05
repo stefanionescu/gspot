@@ -6,7 +6,6 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { DatabasePolicy } from '#cli/types/configurations/postgres.ts';
-import { ROW_SECURITY_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 import { splitName, qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
@@ -23,6 +22,7 @@ import {
     POLICY_ROLES_MESSAGE,
     IDENTITY_CALL_MESSAGE,
     SECURITY_INVOKER_MESSAGE,
+    ROW_SECURITY_EXPLANATIONS,
 } from '#cli/config/configurations/postgres/access.ts';
 
 function listIdentityCalls(node: unknown): string[] {

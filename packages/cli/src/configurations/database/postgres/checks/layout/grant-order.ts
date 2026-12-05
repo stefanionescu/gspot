@@ -10,7 +10,6 @@ import { qualifyRelation } from '#cli/configurations/database/postgres/checks/sc
 import { fixLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 import { buildMigrationLayout } from '#cli/configurations/database/postgres/checks/layout/banners.ts';
-import { GRANT_ORDER_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 
 import {
     listRuns,
@@ -31,6 +30,7 @@ import {
     GRANT_ORDER_RULES,
     TABLE_GRANT_KINDS,
     PRIVILEGE_ORDER_MESSAGE,
+    GRANT_ORDER_EXPLANATIONS,
 } from '#cli/config/configurations/postgres/layout.ts';
 
 /**

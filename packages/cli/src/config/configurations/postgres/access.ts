@@ -1,8 +1,32 @@
+import type { RuleExplanations } from '#cli/types/tools.ts';
+
 // grants check
 export const GRANT_ALL_MESSAGE = 'GRANT ALL gives every privilege, present and future; name the privileges.';
 export const GRANT_ALL_RULE = 'grant-all';
 export const PUBLIC_CALL_RULE = 'public-execute';
 export const TRIGGER_GRANT_RULE = 'trigger-execute-grant';
+export const GRANT_EXPLANATIONS = {
+    [GRANT_ALL_RULE]: {
+        description: 'A migration names the privileges it grants instead of `ALL`.',
+        why: 'A full grant includes truncating the table, adding triggers, and each privilege a later Postgres adds.',
+        fix: 'Name the privileges that the role needs, such as `SELECT` alone.',
+        example: '`GRANT ALL ON TABLE public.items TO app_reader;` reports `grant-all`.',
+    },
+    [PUBLIC_CALL_RULE]: {
+        description: 'PUBLIC cannot run a `SECURITY DEFINER` function, and at level all, no function.',
+        why: 'Postgres lets every role run a new function, and a definer function runs with the rights of its owner.',
+        fix: 'Revoke EXECUTE from PUBLIC on the function, then grant it to the roles that call it.',
+        example:
+            '`CREATE FUNCTION app.promote(p uuid) ... SECURITY DEFINER ...` without `REVOKE EXECUTE ... FROM PUBLIC` reports `public-execute`.',
+    },
+    [TRIGGER_GRANT_RULE]: {
+        description: 'No role holds an EXECUTE grant on a trigger function.',
+        why: 'A trigger runs its function without the grant, so the grant only lets clients call the function directly.',
+        fix: 'Revoke the grant in a new migration.',
+        example:
+            '`GRANT EXECUTE ON FUNCTION app.touch() TO authenticated;` on a trigger function reports `trigger-execute-grant`.',
+    },
+} as const satisfies RuleExplanations;
 
 // policy-names check
 // A policy names its action with these words, after the command it covers.
@@ -14,6 +38,16 @@ export const POLICY_ACTIONS: Readonly<Record<string, string>> = {
     all: 'manage',
 };
 export const POLICY_NAME_RULE = 'policy-name';
+export const POLICY_NAME_EXPLANATIONS = {
+    [POLICY_NAME_RULE]: {
+        description:
+            'A policy is named `<role>_can_<action>_<subject>`: its role, `read`, `insert`, `update`, `delete`, or `manage` for `FOR ALL`, and what it guards. `user` may stand for the `authenticated` role.',
+        why: 'A name that says who may do what lets a reader find the policy of a role and an action without reading its expressions.',
+        fix: 'Rename the policy in the migration that creates it, or with `ALTER POLICY ... RENAME TO` in a new migration.',
+        example:
+            '`CREATE POLICY reads_orders ON app.orders FOR SELECT TO shopper ...` reports `policy-name`. Name it `shopper_can_read_orders`.',
+    },
+} as const satisfies RuleExplanations;
 export const POLICY_NAME_VERB = '_can_';
 export const POLICY_ROLE_JOINER = '_and_';
 // A policy name may write a role with this word, such as `user_can_read_cards` for the authenticated role.
@@ -39,6 +73,39 @@ export const POLICY_RULES = {
     view: 'view-without-security-invoker',
 } as const;
 export const ROW_SECURITY_RULE = 'row-security';
+export const ROW_SECURITY_EXPLANATIONS = {
+    [ROW_SECURITY_RULE]: {
+        description: 'Each table in a schema of `postgres.client_schemas` turns on row level security.',
+        why: 'Without it, any role that has a grant on the table reads and writes every row.',
+        fix: 'Run `ALTER TABLE <table> ENABLE ROW LEVEL SECURITY;` in a migration, and add policies.',
+        example: 'A `public.orders` table without `ENABLE ROW LEVEL SECURITY` reports `row-security`.',
+    },
+    [POLICY_RULES.view]: {
+        description: 'Each view in a client schema sets `security_invoker = true`.',
+        why: 'A view runs as its owner by default, so it skips the row level security of its tables.',
+        fix: 'Create the view `WITH (security_invoker = true)`.',
+        example:
+            '`CREATE VIEW public.order_totals AS SELECT ...` without the option reports `view-without-security-invoker`.',
+    },
+    [POLICY_RULES.roles]: {
+        description: 'Each policy names its roles with `TO`.',
+        why: 'A policy without `TO` applies to every role, `anon` included.',
+        fix: 'Name the roles after `TO`, such as `TO authenticated`, or run `ALTER POLICY ... TO authenticated` in a new migration.',
+        example: '`CREATE POLICY read_own ON orders USING (...)` without `TO` reports `policy-without-roles`.',
+    },
+    [POLICY_RULES.identityCall]: {
+        description: 'A policy wraps `auth.uid()` and `current_setting()` in `(select ...)`.',
+        why: 'A bare call runs once for each row, which slows queries on large tables.',
+        fix: 'Write `(select auth.uid())` instead of `auth.uid()`, or run `ALTER POLICY` with that expression in a new migration.',
+        example: '`USING (user_id = auth.uid())` reports `per-row-identity-call`.',
+    },
+    [POLICY_RULES.open]: {
+        description: 'A `USING (true)` policy has a comment that gives the reason.',
+        why: 'An open policy gives the covered roles every row, and a reader needs to know that it is on purpose.',
+        fix: 'Write a `--` comment next to the policy with the reason. For a policy of a committed migration, put the comment above an `ALTER POLICY ... USING (true)` in a new migration.',
+        example: '`CREATE POLICY read_all ON plans USING (true);` with no comment reports `open-policy`.',
+    },
+} as const satisfies RuleExplanations;
 export const SECURITY_INVOKER_MESSAGE =
     'Clients can read this view, and it skips the row security of its tables. Set `security_invoker = true`.';
 export const SQL_COMMENT = /--|\/\*/u;

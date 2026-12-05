@@ -14,7 +14,6 @@ import { parseSource, detectGrammar } from '#cli/parsers/code/grammars.ts';
 import { PYTHON_EXTENSIONS, SWIFT_IMPORT_NODE } from '#cli/config/parsers/code.ts';
 import { listScriptFiles } from '#cli/configurations/language/javascript/sources.ts';
 import type { RuleLookup, ImportOwners } from '#cli/types/configurations/structure.ts';
-import { IMPORT_EXPLANATIONS } from '#cli/configurations/general/structure/explanations.ts';
 import { SWIFT_CONFIGURATION, PYTHON_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { buildRuleLookup } from '#cli/configurations/general/structure/checks/rule-lookup.ts';
 import { listSwiftModules } from '#cli/configurations/general/structure/checks/swift-modules.ts';
@@ -25,6 +24,7 @@ import { NODE_SHEBANG_TAG, IMPORT_RULE_CATEGORY, ESLINT_SETTINGS_TABLE } from '#
 import {
     CONFIG_PATTERNS,
     PYTHON_SOURCE_ROOTS,
+    IMPORT_EXPLANATIONS,
     IMPORT_RULE_EXTENSIONS,
     UNCOVERED_FILE_MESSAGE,
     IMPORT_RULE_CHECK_RULES,

@@ -1,8 +1,9 @@
 import { CheckStop } from '#cli/system/errors.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
+import { checkGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
+import { GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { SUPABASE_DATABASE_NOTE, SUPABASE_DATABASE_ERROR } from '#cli/config/configurations/supabase.ts';
-import { checkGeneratorOutputs, GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/configurations/generator-outputs.ts';
 
 /**
 Compare the types file with what the Supabase CLI generates from the local database. Without a running local stack,

@@ -1,4 +1,5 @@
 import type { GrammarName } from '#cli/types/parsers.ts';
+import type { RuleExplanations } from '#cli/types/tools.ts';
 import { GSPOT_PATHS, SHEBANG_TAG } from '#cli/config/manifests.ts';
 import { NODE_MODULES, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 
@@ -45,6 +46,26 @@ export const FUNCTION_SIZE_LIMITS = [
 // generator outputs
 export const GENERATOR_IGNORED_FOLDERS = [NODE_MODULES, PYTHON_ENVIRONMENT_FOLDER] as const;
 export const GENERATOR_OUTPUT_RULES = { stale: 'stale', missing: 'missing', untracked: 'untracked' } as const;
+export const GENERATOR_OUTPUT_EXPLANATIONS = {
+    [GENERATOR_OUTPUT_RULES.stale]: {
+        description: 'Each committed file holds what the generator command writes now.',
+        why: 'A stale file describes code or a schema that has changed since.',
+        fix: 'Run the generator command, and commit the new file after you read the diff.',
+        example: 'A schema change without the new generated file reports `stale`.',
+    },
+    [GENERATOR_OUTPUT_RULES.missing]: {
+        description: 'Each file that the check compares with the generator output exists.',
+        why: 'The code and the checks that read the file need it in the repository.',
+        fix: 'Run the generator command, then add the file to Git.',
+        example: 'A deleted types file that the generator writes reports `missing`.',
+    },
+    [GENERATOR_OUTPUT_RULES.untracked]: {
+        description: 'Git tracks each file that the generator writes.',
+        why: 'A file that only one clone holds differs between clones, and the checks read the committed one.',
+        fix: 'Add the file with `git add`, and commit it.',
+        example: 'A generated migration that nobody added to Git reports `untracked`.',
+    },
+} as const satisfies RuleExplanations;
 
 // grammar selection
 export const GRAMMAR_CONFIGURATIONS: ReadonlySet<string> = new Set([
@@ -89,6 +110,14 @@ export const BUCKETS_TABLE = 'storage.buckets';
 
 // syntax findings
 export const SYNTAX_RULE = 'syntax';
+export const SYNTAX_EXPLANATIONS = {
+    [SYNTAX_RULE]: {
+        description: 'A file that the check reads parses without errors.',
+        why: 'The check cannot judge a file that it cannot parse.',
+        fix: 'Fix the syntax at the reported line.',
+        example: 'A JSON file that ends after `{ "name": "app"` reports `syntax`.',
+    },
+} as const satisfies RuleExplanations;
 
 // trivial functions
 export const TRIVIAL_FUNCTION_ADVICE = 'Inline it into its caller, or record the API it serves with gspot ignore.';

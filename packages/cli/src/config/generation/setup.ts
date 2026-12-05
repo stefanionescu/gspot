@@ -1,7 +1,7 @@
 import { DOCS_PATHS } from '#cli/config/manifests.ts';
 import { SQL_FILES } from '#cli/config/configurations/sql.ts';
-import { SWIFT_FILES } from '#cli/config/configurations/swift.ts';
 import { GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
+import { SWIFT_FILES } from '#cli/config/configurations/swift/linters.ts';
 import { RUFF_CHECK, PYTHON_FILES } from '#cli/config/configurations/python.ts';
 import { GITHUB_WORKFLOW, GITLAB_WORKFLOW } from '#cli/config/generation/builders.ts';
 

@@ -1,3 +1,6 @@
+import type { RuleExplanations } from '#cli/types/tools.ts';
+import { SYNTAX_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
+
 // checks
 // A storage policy names a bucket by this column of storage.objects.
 export const BUCKET_COLUMN = 'bucket_id';
@@ -28,6 +31,24 @@ export const SUPABASE_CHECK_RULES = {
     serviceRoleKey: 'service-role-key',
     verifyJwt: 'verify-jwt',
 } as const;
+export const DENO_CHECK_EXPLANATIONS = {
+    [SUPABASE_CHECK_RULES.typeError]: {
+        description: 'The entry file of each edge function passes `deno check`.',
+        why: 'A type error in an edge function fails when the function deploys or runs.',
+        fix: 'Fix the type error at the reported line.',
+        example: 'Passing a number where the handler expects a `Request` reports `type-error`.',
+    },
+    ...SYNTAX_EXPLANATIONS,
+} as const satisfies RuleExplanations;
+export const STORAGE_POLICY_EXPLANATIONS = {
+    [SUPABASE_CHECK_RULES.bucketPolicy]: {
+        description: 'A migration policy on `storage.objects` names each bucket of `supabase/config.toml`.',
+        why: 'A bucket that no policy names has access rules that nobody wrote down.',
+        fix: 'Add a policy on `storage.objects` that checks `bucket_id` for the bucket.',
+        example: 'A bucket `avatars` that no policy names reports `bucket-policy`.',
+    },
+    ...SYNTAX_EXPLANATIONS,
+} as const satisfies RuleExplanations;
 export const SUPABASE_DATABASE_ERROR = /supabase start is not running\./u;
 export const SUPABASE_DATABASE_NOTE =
     'The local Supabase database is not running. Start it with `supabase start`, then check again. In CI, start it in the script that `ci.setup_command` names, or run this check in your own pipeline, in a job that starts it.';

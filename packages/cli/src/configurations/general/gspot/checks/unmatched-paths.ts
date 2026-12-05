@@ -15,9 +15,14 @@ import { buildPathMatcher, stripGlobExclusion } from '#cli/system/patterns.ts';
 import { joinScopeSelector, visitWrittenPaths } from '#cli/settings/values/paths.ts';
 import { listWrittenSelections, listUnselectedIgnores } from '#cli/settings/scopes.ts';
 import { buildRuleLookup } from '#cli/configurations/general/structure/checks/rule-lookup.ts';
-import { UNMATCHED_PATH_EXPLANATIONS } from '#cli/configurations/general/gspot/explanations.ts';
 import { quoteRuleNames } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
-import { GSPOT_RULES, BRACKET_HELP, UNESCAPED_BRACKET } from '#cli/config/configurations/gspot.ts';
+
+import {
+    GSPOT_RULES,
+    BRACKET_HELP,
+    UNESCAPED_BRACKET,
+    UNMATCHED_PATH_EXPLANATIONS,
+} from '#cli/config/configurations/gspot.ts';
 
 /**
 Name the scope-relative form of a pattern that starts at the repository root. The pattern qualifies only when it

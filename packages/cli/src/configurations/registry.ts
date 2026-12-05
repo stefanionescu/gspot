@@ -17,6 +17,7 @@ import { COMMITS_CHECKS } from '#cli/configurations/general/commits/checks.ts';
 import { SECRETS_CHECKS } from '#cli/configurations/general/secrets/checks.ts';
 import { LICENSES_CHECKS } from '#cli/configurations/general/licenses/checks.ts';
 import { SECURITY_CHECKS } from '#cli/configurations/general/security/checks.ts';
+import { checkGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
 import { NGINX_CHECKS } from '#cli/configurations/infrastructure/nginx/checks.ts';
 import { XCODE_CHECKS } from '#cli/configurations/infrastructure/xcode/checks.ts';
 import { MARKDOWN_CHECKS } from '#cli/configurations/language/markdown/checks.ts';
@@ -24,6 +25,7 @@ import { SQL_KEYWORD_CHECKS } from '#cli/configurations/language/sql/keywords.ts
 import { CSS_CONFIG_BUILDERS } from '#cli/configurations/language/css/generate.ts';
 import { SQL_CONFIG_BUILDERS } from '#cli/configurations/language/sql/generate.ts';
 import { DOCS_CONFIG_BUILDERS } from '#cli/configurations/general/docs/generate.ts';
+import { GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
 import { REACT_DOM_CHECKS } from '#cli/configurations/framework/react-dom/checks.ts';
 import { REPOSITORY_CHECKS } from '#cli/configurations/general/repository/checks.ts';
 import { BASH_CONFIG_BUILDERS } from '#cli/configurations/language/bash/generate.ts';
@@ -113,7 +115,6 @@ import { DOCKER_DOCKERIGNORE_CHECKS } from '#cli/configurations/infrastructure/d
 import { DOCKER_INSTRUCTIONS_CHECKS } from '#cli/configurations/infrastructure/docker/checks/instructions.ts';
 import { POSTGRES_FUNCTION_SIZE_CHECKS } from '#cli/configurations/database/postgres/checks/functions/size.ts';
 import { STRUCTURE_EMPTY_FOLDERS_CHECKS } from '#cli/configurations/general/structure/checks/empty-folders.ts';
-import { checkGeneratorOutputs, GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/configurations/generator-outputs.ts';
 import { SWIFT_SWIFTLINT_ANALYZE_CHECKS } from '#cli/configurations/language/swift/checks/swiftlint-analyze.ts';
 import { FOREIGN_KEY_INDEXES_CHECKS } from '#cli/configurations/database/postgres/checks/foreign-key-indexes.ts';
 import { POSTGRES_FUNCTION_SHAPE_CHECKS } from '#cli/configurations/database/postgres/checks/functions/shape.ts';

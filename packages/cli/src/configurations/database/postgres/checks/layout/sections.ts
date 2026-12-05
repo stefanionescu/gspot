@@ -10,7 +10,6 @@ import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
 import { TRIGGER_RETURN_TYPES } from '#cli/config/configurations/postgres/schema.ts';
 import { fixLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import { buildMigrationLayout } from '#cli/configurations/database/postgres/checks/layout/banners.ts';
-import { SECTION_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 import type { Sections, Migration, MigrationLayout, MigrationSection } from '#cli/types/configurations/postgres.ts';
 
 import {
@@ -41,6 +40,7 @@ import {
     BANNER_LINE_MESSAGE,
     PREAMBLE_STATEMENTS,
     BANNER_TITLE_MESSAGE,
+    SECTION_EXPLANATIONS,
     ROW_SECURITY_SUBTYPES,
     SECTION_TOPIC_SEPARATOR,
 } from '#cli/config/configurations/postgres/sections.ts';

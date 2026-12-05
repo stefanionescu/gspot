@@ -2,7 +2,6 @@ import { posix } from 'node:path';
 import { readText } from '#cli/system/files/reads.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { parseYamlPositions } from '#cli/parsers/formats/yaml.ts';
-import { YAML_EXPLANATIONS } from '#cli/configurations/language/yaml/explanations.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import type { YamlFinding, YamlAnchorToken } from '#cli/types/configurations/language.ts';
 import { CST, visit, isNode, isAlias, isScalar, type Node, type Alias, type Scalar, type Document } from 'yaml';
@@ -13,6 +12,7 @@ import {
     YAML_MESSAGES,
     YAML_COMMIT_USE,
     YAML_LEADING_ZERO,
+    YAML_EXPLANATIONS,
     YAML_TRAILING_ZERO,
     YAML_REQUIRED_NAMES,
     YAML_VERSION_COMMENT,

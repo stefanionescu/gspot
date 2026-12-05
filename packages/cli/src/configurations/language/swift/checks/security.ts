@@ -4,7 +4,6 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { visitParsedSources } from '#cli/parsers/code/grammars.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { listSwiftSources, listSwiftCallArguments } from '#cli/parsers/code/swift.ts';
-import { SWIFT_SECURITY_EXPLANATIONS } from '#cli/configurations/language/swift/explanations.ts';
 
 import {
     LOG_METHODS,
@@ -21,7 +20,8 @@ import {
     USER_DEFAULTS_RECEIVER,
     SQL_INTERPOLATION_FINDING,
     USER_DEFAULTS_DECLARATION,
-} from '#cli/config/configurations/swift.ts';
+    SWIFT_SECURITY_EXPLANATIONS,
+} from '#cli/config/configurations/swift/security.ts';
 
 function listCallValues(call: Node): Node[] {
     return listSwiftCallArguments(call).flatMap((node) => node.childForFieldName('value') ?? []);

@@ -1,3 +1,5 @@
+import type { RuleExplanations } from '#cli/types/tools.ts';
+
 // deptry check
 export const DEPTRY_COMMAND = ['deptry', '.', '--no-ansi'] as const;
 export const DEPTRY_EXCLUDE_FLAG = '--extend-exclude';
@@ -113,11 +115,33 @@ export const RUFF_TIDY_IMPORTS = {
 // F401 reports a side-effect import as unused, such as import readline, and its fix deletes the import.
 export const RUFF_UNFIXABLE = ['F401'];
 
+// python rules
+export const PYTHON_RULES = {
+    requirementsFile: 'requirements-file',
+    pipInstall: 'pip-install',
+    placeholderDocstring: 'placeholder-docstring',
+    unreachableCode: 'unreachable-code',
+} as const;
+
 // pip-installs check
 export const INSTALL_FILE_TAGS = ['shell', 'dockerfile', 'yaml', 'toml'] as const;
 export const NO_LOCKFILE_NOTE = 'This check needs uv.lock, poetry.lock, or pdm.lock in this scope.';
 export const PIP_INSTALL = /\bpip3? install\b/u;
 export const PIP_INSTALL_MESSAGE = 'Add the package to pyproject.toml and install it from the lockfile.';
+export const PIP_INSTALL_EXPLANATIONS = {
+    [PYTHON_RULES.requirementsFile]: {
+        description: 'The scope keeps no requirements file by hand beside its lockfile.',
+        why: 'A second list of dependencies drifts from `pyproject.toml` and the lockfile.',
+        fix: 'Generate the file from the lockfile and mark it generated in `.gitattributes`, or delete it.',
+        example: 'A hand-written `requirements.txt` beside `uv.lock` reports `requirements-file`.',
+    },
+    [PYTHON_RULES.pipInstall]: {
+        description: 'No shell script, YAML or TOML file, or Dockerfile installs a package with `pip install`.',
+        why: 'A package that `pip install` adds is missing from `pyproject.toml` and the lockfile.',
+        fix: PIP_INSTALL_MESSAGE,
+        example: '`pip install requests` in `scripts/setup.sh` reports `pip-install`.',
+    },
+} as const satisfies RuleExplanations;
 export const REQUIREMENTS_FILE_MESSAGE =
     'A hand-kept requirements file is a second owner of the dependencies. Export it from the lockfile and declare it generated, or delete it.';
 export const REQUIREMENTS_FOLDER_FILE = /(?:^|\/)requirements\/[^/]+\.txt$/u;
@@ -145,14 +169,6 @@ export const RAISES_MISMATCH_HELP =
     'Under `Raises:`, list each name that the finding prints for the body. pydoclint reads the name that follows `raise`, so for `raise build_error(...)` or `raise error` it expects the function or the variable, not the exception class.';
 export const RAISES_MISMATCH_RULE = 'DOC503';
 
-// python rules
-export const PYTHON_RULES = {
-    requirementsFile: 'requirements-file',
-    pipInstall: 'pip-install',
-    placeholderDocstring: 'placeholder-docstring',
-    unreachableCode: 'unreachable-code',
-} as const;
-
 // vulture check
 export const VULTURE_COMMAND = [
     'vulture',
@@ -160,5 +176,43 @@ export const VULTURE_COMMAND = [
     '@*.get,@*.post,@*.put,@*.patch,@*.delete,@*.head,@*.options,@*.api_route,@*.route,@*.websocket',
 ] as const;
 export const VULTURE_DEAD_CODE = 3;
+export const VULTURE_EXPLANATIONS = {
+    [PYTHON_RULES.unreachableCode]: {
+        description: 'No code follows a `return`, `raise`, `break`, or `continue` in the same block.',
+        why: 'Code that never runs misleads the reader about what the function does.',
+        fix: 'Remove the lines after that statement, or move them before it.',
+        example: 'A line after `return result` in the same block reports `unreachable-code`.',
+    },
+    'unused-attribute': {
+        description: 'Code reads each attribute that it sets.',
+        why: 'An attribute that nothing reads is dead code that a reader still has to understand.',
+        fix: 'Delete the attribute. When code reads it by name, ignore the finding with a reason.',
+        example: '`self.retries = 3`, which nothing reads, reports `unused-attribute`.',
+    },
+    'unused-class': {
+        description: 'Code uses each class that it defines.',
+        why: 'A class that nothing uses is dead code that a reader still has to understand.',
+        fix: 'Delete the class. When code loads it by name, ignore the finding with a reason.',
+        example: 'A `LegacyExporter` class that no module imports reports `unused-class`.',
+    },
+    'unused-function': {
+        description: 'Code calls each function that it defines.',
+        why: 'A function that nothing calls is dead code that a reader still has to understand.',
+        fix: 'Delete the function. When code calls it by name, ignore the finding with a reason.',
+        example: 'A `format_legacy_date()` that no module calls reports `unused-function`.',
+    },
+    'unused-method': {
+        description: 'Code calls each method that a class defines.',
+        why: 'A method that nothing calls is dead code that a reader still has to understand.',
+        fix: 'Delete the method. When code calls it by name, ignore the finding with a reason.',
+        example: 'A `Report.to_xml()` that nothing calls reports `unused-method`.',
+    },
+    'unused-property': {
+        description: 'Code reads each property that a class defines.',
+        why: 'A property that nothing reads is dead code that a reader still has to understand.',
+        fix: 'Delete the property. When code reads it by name, ignore the finding with a reason.',
+        example: 'A `@property def legacy_id(self)` that nothing reads reports `unused-property`.',
+    },
+} as const satisfies RuleExplanations;
 export const VULTURE_FINDING =
     /^(?<file>.+?):(?<line>\d+): (?:unused (?<kind>attribute|class|function|method|property) '(?<name>[^']+)'|unreachable code after '(?<statement>[^']+)') \(\d+% confidence/u;

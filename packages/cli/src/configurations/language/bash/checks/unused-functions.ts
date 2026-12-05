@@ -2,7 +2,14 @@ import type { Session } from '#cli/types/tools.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { readScripts } from '#cli/configurations/language/bash/checks/scripts.ts';
-import { ZSH_TAG, BATS_TAG, BATS_HOOKS, MAIN_FUNCTION, NEVER_CALLED_RULE } from '#cli/config/configurations/bash.ts';
+
+import {
+    ZSH_TAG,
+    BATS_TAG,
+    BATS_HOOKS,
+    MAIN_FUNCTION,
+    NEVER_CALLED_RULE,
+} from '#cli/config/configurations/bash/scripts.ts';
 
 /**
 Report functions that no script in the scope calls. A script can call a function that another script defines, because

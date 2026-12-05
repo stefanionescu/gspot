@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join, posix } from 'node:path';
+import type { Session } from '#cli/types/tools.ts';
 import type { Scope } from '#cli/types/settings.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { joinScope } from '#cli/repository/scopes.ts';
@@ -9,7 +10,6 @@ import { createCheckCopy } from '#cli/engine/copies/files.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { listMatchingPaths } from '#cli/system/files/folders.ts';
-import type { Session, RuleExplanations } from '#cli/types/tools.ts';
 import { SETTING_PLACEHOLDER } from '#cli/config/repository/files.ts';
 import { fillSettingGlobs } from '#cli/repository/files/selection.ts';
 import { escapeGlob, buildPathMatcher } from '#cli/system/patterns.ts';
@@ -180,24 +180,3 @@ export async function checkGeneratorOutputs(session: CheckSession, planned: Plan
             message: `Running ${commandText} changes this generated file; commit what it writes.`,
         }));
 }
-
-export const GENERATOR_OUTPUT_EXPLANATIONS = {
-    [GENERATOR_OUTPUT_RULES.stale]: {
-        description: 'Each committed file holds what the generator command writes now.',
-        why: 'A stale file describes code or a schema that has changed since.',
-        fix: 'Run the generator command, and commit the new file after you read the diff.',
-        example: 'A schema change without the new generated file reports `stale`.',
-    },
-    [GENERATOR_OUTPUT_RULES.missing]: {
-        description: 'Each file that the check compares with the generator output exists.',
-        why: 'The code and the checks that read the file need it in the repository.',
-        fix: 'Run the generator command, then add the file to Git.',
-        example: 'A deleted types file that the generator writes reports `missing`.',
-    },
-    [GENERATOR_OUTPUT_RULES.untracked]: {
-        description: 'Git tracks each file that the generator writes.',
-        why: 'A file that only one clone holds differs between clones, and the checks read the committed one.',
-        fix: 'Add the file with `git add`, and commit it.',
-        example: 'A generated migration that nobody added to Git reports `untracked`.',
-    },
-} as const satisfies RuleExplanations;

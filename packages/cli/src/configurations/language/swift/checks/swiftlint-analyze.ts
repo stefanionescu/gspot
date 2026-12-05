@@ -12,7 +12,7 @@ import {
     SWIFTLINT_TOOL,
     COMPILER_LOG_FLAG,
     SWIFTLINT_ANALYZE_COMMAND,
-} from '#cli/config/configurations/swift.ts';
+} from '#cli/config/configurations/swift/linters.ts';
 
 async function checkSwiftlintAnalyze(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
     const plan = planSwiftBuild(session, planned);

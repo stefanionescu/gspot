@@ -6,7 +6,6 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { listMatchingLines } from '#cli/system/text/positions.ts';
 import { REQUIREMENTS_FILE } from '#cli/config/repository/projects.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
-import { PIP_INSTALL_EXPLANATIONS } from '#cli/configurations/language/python/explanations.ts';
 
 import {
     PIP_INSTALL,
@@ -15,6 +14,7 @@ import {
     INSTALL_FILE_TAGS,
     PIP_INSTALL_MESSAGE,
     REQUIREMENTS_FOLDER_FILE,
+    PIP_INSTALL_EXPLANATIONS,
     REQUIREMENTS_FILE_MESSAGE,
 } from '#cli/config/configurations/python.ts';
 

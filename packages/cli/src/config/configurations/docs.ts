@@ -1,3 +1,4 @@
+import type { RuleExplanations } from '#cli/types/tools.ts';
 import { RUNNER_NAMES } from '#cli/config/repository/setup.ts';
 
 // generated config
@@ -22,6 +23,20 @@ export const DOCS_RULES = {
 } as const;
 export const FILE_EXTENSION = /\.[a-z0-9]+$/iu;
 export const MISE_RUN = 'mise run ';
+export const MISSING_PATH_EXPLANATIONS = {
+    [DOCS_RULES.missingPath]: {
+        description: 'Each path in Markdown prose or in a shell code block leads to a tracked file or folder.',
+        why: 'A reader who follows a missing path finds nothing.',
+        fix: 'Correct the path, or put example paths in a code block with a `title=` attribute.',
+        example: '`Edit src/old-name.ts` after a rename to `src/name.ts` reports `missing-path`.',
+    },
+    [DOCS_RULES.missingTask]: {
+        description: 'Each `mise run`, `npm run`, `pnpm run`, `yarn run`, or `bun run` runs a task that exists.',
+        why: 'A reader who runs a missing task gets an error.',
+        fix: 'Correct the task name, or add the task.',
+        example: '`mise run tests` in a project whose task is `test` reports `missing-task`.',
+    },
+} as const satisfies RuleExplanations;
 export const PATH_CHARACTERS = /^[\w./-]+$/u;
 export const PATH_TOKEN_SKIPS = [/^\.\.?\/?$/u, /^\d+\/\d+$/u, /^\//u] as const;
 export const RELATIVE_PATH_PREFIXES = ['./', '../'] as const;

@@ -10,14 +10,7 @@ import { MESSAGE_FILE_SUFFIX } from '#cli/config/settings/detected.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { parseTranslationFile } from '#cli/parsers/formats/translations.ts';
 import type { MessageFiles, ParsedMessage } from '#cli/types/configurations/library.ts';
-import { TRANSLATION_EXPLANATIONS } from '#cli/configurations/library/translations/explanations.ts';
 
-import {
-    EMPTY_MESSAGE,
-    PLURAL_FORMAT,
-    ARGUMENT_FORMATS,
-    TRANSLATION_RULES,
-} from '#cli/config/configurations/library.ts';
 import {
     TYPE,
     parse,
@@ -25,6 +18,13 @@ import {
     type SelectElement,
     type MessageFormatElement,
 } from '@formatjs/icu-messageformat-parser';
+import {
+    EMPTY_MESSAGE,
+    PLURAL_FORMAT,
+    ARGUMENT_FORMATS,
+    TRANSLATION_RULES,
+    TRANSLATION_EXPLANATIONS,
+} from '#cli/config/configurations/library.ts';
 
 function parseMessage(text: string, line: number): ParsedMessage {
     try {

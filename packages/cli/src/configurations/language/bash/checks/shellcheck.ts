@@ -4,7 +4,7 @@ import { assertCommandCheck } from '#cli/engine/plan/checks.ts';
 import { runCommandBatches } from '#cli/engine/run/tool-runs/check.ts';
 import { SHEBANG_PREFIX, DEFAULT_DIALECT } from '#cli/config/repository/files.ts';
 import type { CheckCode, CheckResult, CheckSession } from '#cli/types/engine/run.ts';
-import { BATS_TAG, BATS_FLAG, SHELLCHECK_DIALECT_FLAG } from '#cli/config/configurations/bash.ts';
+import { BATS_TAG, BATS_FLAG, SHELLCHECK_DIALECT_FLAG } from '#cli/config/configurations/bash/scripts.ts';
 
 /**
 Runs ShellCheck. It passes a dialect only for scripts without a shebang, and leaves out the warnings that do not fit

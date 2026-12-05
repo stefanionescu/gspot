@@ -5,7 +5,6 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { PUBLIC_ROLE } from '#cli/config/configurations/postgres/schema.ts';
 import { getRoleName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
-import { POLICY_NAME_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 
 import {
     readParsedMigrations,
@@ -19,6 +18,7 @@ import {
     POLICY_ROLE_WORDS,
     POLICY_ROLE_JOINER,
     POLICY_SUBJECT_PATTERN,
+    POLICY_NAME_EXPLANATIONS,
 } from '#cli/config/configurations/postgres/access.ts';
 
 /**

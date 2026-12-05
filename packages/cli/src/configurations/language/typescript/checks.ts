@@ -11,7 +11,6 @@ import type { TsconfigProject } from '#cli/types/configurations/language.ts';
 import { readTsconfig, readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
 import { selectRequiredTsconfigOptions } from '#cli/configurations/tsc/scope-tsconfig.ts';
 import { TYPESCRIPT_TAG, PARENT_TSCONFIG_SKIP } from '#cli/config/configurations/shared.ts';
-import { TSCONFIG_EXPLANATIONS } from '#cli/configurations/language/typescript/explanations.ts';
 
 import {
     OPTION_HELP,
@@ -19,6 +18,7 @@ import {
     MISSING_TSCONFIG_HELP,
     MISSING_TSCONFIG_RULE,
     STRICT_FAMILY_OPTIONS,
+    TSCONFIG_EXPLANATIONS,
     MISSING_TSCONFIG_MESSAGE,
     UNREADABLE_TSCONFIG_HELP,
     UNREADABLE_TSCONFIG_RULE,

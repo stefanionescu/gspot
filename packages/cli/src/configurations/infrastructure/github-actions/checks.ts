@@ -11,7 +11,6 @@ import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { PRIVATE_FILE, GIT_METADATA_NAME } from '#cli/config/system.ts';
 import type { WorkflowShapeHit } from '#cli/types/configurations/infrastructure.ts';
 import type { CheckCode, CheckResult, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
-import { WORKFLOW_SHAPE_EXPLANATIONS } from '#cli/configurations/infrastructure/github-actions/explanations.ts';
 import { isMap, isSeq, isAlias, isScalar, type Scalar, type YAMLMap, type Document, parseDocument } from 'yaml';
 
 import {
@@ -29,6 +28,7 @@ import {
     SELF_REPOSITORY_MARKER,
     UPLOAD_ARTIFACT_ACTION,
     WORKFLOW_SHAPE_MESSAGES,
+    WORKFLOW_SHAPE_EXPLANATIONS,
 } from '#cli/config/configurations/github-actions.ts';
 
 function listStepReferences(steps: unknown): unknown[] {

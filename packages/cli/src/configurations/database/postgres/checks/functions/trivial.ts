@@ -11,13 +11,16 @@ import { blankText, replaceRanges } from '#cli/system/text/positions.ts';
 import { TRIVIAL_FUNCTION_ADVICE } from '#cli/config/configurations/shared.ts';
 import { splitName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { readFunctionBodies } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
-import { TRIVIAL_FUNCTION_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
-import { MANAGING_STATEMENTS, TRIVIAL_FUNCTION_RULE } from '#cli/config/configurations/postgres/functions.ts';
 
 import {
     readParsedMigrations,
     buildStatementFinding,
 } from '#cli/configurations/database/postgres/checks/migrations.ts';
+import {
+    MANAGING_STATEMENTS,
+    TRIVIAL_FUNCTION_RULE,
+    TRIVIAL_FUNCTION_EXPLANATIONS,
+} from '#cli/config/configurations/postgres/functions.ts';
 
 /**
 Read the texts where a function may be called: every source file of the repository that the check reads, so that

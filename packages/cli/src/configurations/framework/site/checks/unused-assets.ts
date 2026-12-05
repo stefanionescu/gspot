@@ -15,7 +15,6 @@ import { readScopeAliases } from '#cli/configurations/language/javascript/aliase
 import { getStringLiteral, listJavascriptSources } from '#cli/parsers/code/javascript.ts';
 import type { AssetSource, AssetGlobImport } from '#cli/types/configurations/framework.ts';
 import { SYMLINK_MODE, FILENAME_TAGS, GIT_FILE_MODES } from '#cli/config/repository/files.ts';
-import { UNUSED_ASSET_EXPLANATIONS } from '#cli/configurations/framework/site/explanations.ts';
 
 import {
     ASSET_FOLDER,
@@ -27,6 +26,7 @@ import {
     UNUSED_ASSET_MESSAGE,
     ASSET_REFERENCE_PREFIX,
     ASSET_REFERENCE_SUFFIX,
+    UNUSED_ASSET_EXPLANATIONS,
 } from '#cli/config/configurations/site.ts';
 
 function getGlobPatterns(node: Node): string[] | undefined {

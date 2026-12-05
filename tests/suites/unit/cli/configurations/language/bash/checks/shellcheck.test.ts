@@ -7,7 +7,7 @@ import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { BATS_FLAG, SHELLCHECK_DIALECT_FLAG } from '#cli/config/configurations/bash.ts';
+import { BATS_FLAG, SHELLCHECK_DIALECT_FLAG } from '#cli/config/configurations/bash/scripts.ts';
 
 async function runShellcheck(files: Record<string, string>): Promise<string[][]> {
     await using sandbox = await createGitSandbox({

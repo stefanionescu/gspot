@@ -7,7 +7,6 @@ import { listSourcePaths } from '#cli/repository/files/selection.ts';
 import type { HeaderBlock, NumberedLine } from '#cli/types/parsers.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { parseHeadersFile, splitContentLines } from '#cli/parsers/formats/cloudflare.ts';
-import { HEADER_EXPLANATIONS } from '#cli/configurations/platform/cloudflare/explanations.ts';
 
 import {
     HEADERS_FILE,
@@ -16,6 +15,7 @@ import {
     REDIRECT_FIELDS,
     REQUIRED_HEADERS,
     MISSING_HEADER_RULE,
+    HEADER_EXPLANATIONS,
     REDIRECT_STATUS_CODES,
     REDIRECT_FIELDS_MESSAGE,
     REDIRECT_SOURCE_MESSAGE,

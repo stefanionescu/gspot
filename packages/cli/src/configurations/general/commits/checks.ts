@@ -11,7 +11,6 @@ import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { readSelectedCommits } from '#cli/repository/revisions/push.ts';
 import type { CommitMessage } from '#cli/types/configurations/general.ts';
 import { buildBaseResult, mergeCheckResults } from '#cli/engine/results.ts';
-import { REFERENCE_EXPLANATIONS } from '#cli/configurations/general/commits/explanations.ts';
 import type { CheckCode, CheckResult, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 
 import {
@@ -20,6 +19,7 @@ import {
     COMMIT_FIELD_END,
     COMMIT_RECORD_END,
     MESSAGE_REFERENCES,
+    REFERENCE_EXPLANATIONS,
     GIT_COMMIT_MESSAGE_ARGUMENTS,
 } from '#cli/config/configurations/general.ts';
 

@@ -18,7 +18,7 @@ import {
     WARNING_LEVELS,
     SWIFT_BUILD_NAME,
     XCODE_WARNINGS_MARKER,
-} from '#cli/config/configurations/swift.ts';
+} from '#cli/config/configurations/swift/build.ts';
 
 /**
 Build the package or the Xcode scheme, and report the compiler errors. A package build passes `-warnings-as-errors`.

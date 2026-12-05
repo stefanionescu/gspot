@@ -15,7 +15,6 @@ import { listDockerInstructions } from '#cli/parsers/formats/dockerfile.ts';
 import { listDockerignorePatterns } from '#cli/parsers/formats/dockerignore.ts';
 import type { DockerIgnoredSource } from '#cli/types/configurations/infrastructure.ts';
 import { readComposeDocuments } from '#cli/configurations/infrastructure/docker/checks/compose.ts';
-import { DOCKERIGNORE_EXPLANATIONS } from '#cli/configurations/infrastructure/docker/explanations.ts';
 
 import {
     DOCKER_RULES,
@@ -23,6 +22,7 @@ import {
     EXCLUDE_ALL_LINES,
     IGNORE_PATTERN_FORMS,
     DOCKERIGNORE_PATTERNS,
+    DOCKERIGNORE_EXPLANATIONS,
 } from '#cli/config/configurations/docker.ts';
 
 function isPatternExcluded(pattern: string, lines: DockerignorePattern[]): boolean {

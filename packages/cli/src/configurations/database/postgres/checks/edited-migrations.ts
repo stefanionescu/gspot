@@ -2,15 +2,7 @@ import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
-import { EDITED_MIGRATION_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 
-import {
-    FROZEN_RULE,
-    DRIFT_GUARD_RULE,
-    DRIFT_GUARD_MESSAGE,
-    FROZEN_EDIT_MESSAGE,
-    DELETED_MIGRATION_MESSAGE,
-} from '#cli/config/configurations/postgres/migrations.ts';
 import {
     extractForwardText,
     readParsedMigrations,
@@ -18,6 +10,14 @@ import {
     listUnfrozenMigrations,
     readCommittedMigrations,
 } from '#cli/configurations/database/postgres/checks/migrations.ts';
+import {
+    FROZEN_RULE,
+    DRIFT_GUARD_RULE,
+    DRIFT_GUARD_MESSAGE,
+    FROZEN_EDIT_MESSAGE,
+    DELETED_MIGRATION_MESSAGE,
+    EDITED_MIGRATION_EXPLANATIONS,
+} from '#cli/config/configurations/postgres/migrations.ts';
 
 function hasDriftGuard(statement: SqlStatement): boolean {
     if (statement.kind === 'IndexStmt')

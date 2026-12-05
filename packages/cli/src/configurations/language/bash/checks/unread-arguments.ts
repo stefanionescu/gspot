@@ -4,7 +4,7 @@ import { BASH_SOURCE_COMMANDS } from '#cli/config/configurations/shared.ts';
 import { formatCount, formatNameState } from '#cli/system/text/messages.ts';
 import { readScripts } from '#cli/configurations/language/bash/checks/scripts.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
-import { ZSH_TAG, READS_NO_POSITIONAL, UNREAD_ARGUMENTS_RULE } from '#cli/config/configurations/bash.ts';
+import { ZSH_TAG, READS_NO_POSITIONAL, UNREAD_ARGUMENTS_RULE } from '#cli/config/configurations/bash/scripts.ts';
 
 function listFunctionCalls(scripts: ScriptFile[], target: ScriptFile, name: string): ScriptFile['calls'] {
     const callers = scripts.filter(

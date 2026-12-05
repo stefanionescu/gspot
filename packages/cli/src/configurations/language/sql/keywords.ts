@@ -11,7 +11,6 @@ import { parseSqlFile, maskSqlTokens } from '#cli/parsers/code/sql.ts';
 import { listPlacedQueries } from '#cli/parsers/code/placed-queries.ts';
 import type { PlacedQuery, BodyStatement } from '#cli/types/parsers.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
-import { KEYWORD_EXPLANATIONS } from '#cli/configurations/language/sql/explanations.ts';
 import { SQL_WORD, POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
 import { parsePlpgsql, findFunctionBody, readFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 
@@ -24,6 +23,7 @@ import {
     KEYWORD_MESSAGES,
     PLPGSQL_KEYWORDS,
     KEYWORD_DIALECT_NOTE,
+    KEYWORD_EXPLANATIONS,
 } from '#cli/config/configurations/sql.ts';
 
 function buildEdit(rule: keyof typeof KEYWORD_RULES, start: number, written: string, form: string): LayoutEdit[] {

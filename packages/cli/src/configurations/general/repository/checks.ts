@@ -13,8 +13,14 @@ import { join, posix, dirname, resolve, relative, isAbsolute } from 'node:path';
 import { BYTES_PER_KILOBYTE, FILE_ENCODING_MESSAGE } from '#cli/config/system.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
 import { LFS_FILTER, SYMLINK_MODE, FILTER_ATTRIBUTE } from '#cli/config/repository/files.ts';
-import { REPOSITORY_RULES, OUTWARD_LINK_HELP, ABSOLUTE_LINK_HELP } from '#cli/config/configurations/general.ts';
-import { ENCODING_EXPLANATIONS, LOCAL_FILE_EXPLANATIONS } from '#cli/configurations/general/repository/explanations.ts';
+
+import {
+    REPOSITORY_RULES,
+    OUTWARD_LINK_HELP,
+    ABSOLUTE_LINK_HELP,
+    ENCODING_EXPLANATIONS,
+    LOCAL_FILE_EXPLANATIONS,
+} from '#cli/config/configurations/general.ts';
 
 function listLinkFindings(root: string, path: string): CheckFinding[] {
     const source = join(root, path);

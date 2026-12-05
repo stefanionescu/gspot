@@ -11,7 +11,6 @@ import { BASH_COMMAND_NODES } from '#cli/config/parsers/code.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import type { ParsedSource, TrivialFunction } from '#cli/types/configurations/structure.ts';
 import { visitQueriedSources } from '#cli/configurations/general/structure/checks/parsed-sources.ts';
-import { TRIVIAL_FUNCTION_EXPLANATIONS } from '#cli/configurations/general/structure/explanations.ts';
 
 import {
     PYTHON_PACKAGE_FILE,
@@ -37,6 +36,7 @@ import {
     SWIFT_FUNCTION_LABELS,
     COUNTED_FUNCTION_NODES,
     TRIVIAL_FUNCTION_RULES,
+    TRIVIAL_FUNCTION_EXPLANATIONS,
 } from '#cli/config/configurations/structure.ts';
 
 function extractFunctionBody(node: Node, language: ParsedLanguage): Node[] {

@@ -46,7 +46,7 @@ import {
     XCODE_DESTINATION_FLAG,
     XCODE_WORKSPACE_SUFFIX,
     BUILD_LOCK_WAIT_MILLISECONDS,
-} from '#cli/config/configurations/swift.ts';
+} from '#cli/config/configurations/swift/build.ts';
 
 function readBuildSources(root: string, paths: string[]): Map<string, FileContents> {
     const source = openFiles(root);

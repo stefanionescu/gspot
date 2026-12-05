@@ -1,4 +1,6 @@
+import type { RuleExplanation, RuleExplanations } from '#cli/types/tools.ts';
 import { PUBLIC_SCHEMA } from '#cli/config/configurations/postgres/schema.ts';
+import type { FUNCTION_SIZE_LIMITS } from '#cli/config/configurations/shared.ts';
 
 // definer-search-path check
 export const COPIED_PATH_MESSAGE =
@@ -12,11 +14,38 @@ export const CONCATENATION_OPERATOR = '||';
 export const DYNAMIC_SQL_MESSAGE =
     'This EXECUTE builds SQL from joined text. Use format() with %I for names and %L for values, or pass values with EXECUTE ... USING.';
 export const DYNAMIC_SQL_RULE = 'dynamic-sql';
+export const DYNAMIC_SQL_EXPLANATIONS = {
+    [DYNAMIC_SQL_RULE]: {
+        description:
+            'An EXECUTE in a function builds its SQL with `format()` and `%I` or `%L`, or passes values with `USING`.',
+        why: 'Text joined into SQL lets a value that holds a quote change the statement, which is SQL injection.',
+        fix: 'Write `format()` with `%I` for names and `%L` for values, or pass the values with `EXECUTE ... USING`.',
+        example:
+            "`EXECUTE 'SELECT * FROM ' || p_table;` reports `dynamic-sql`. Write `EXECUTE format('SELECT * FROM %I', p_table);`.",
+    },
+} as const satisfies RuleExplanations;
 export const FORMAT_FUNCTION = 'format';
 export const UNQUOTED_FORMAT = '%s';
 
 // function-declarations check
 export const FUNCTION_DECLARATION_RULES = { searchPath: 'search-path', volatility: 'volatility' } as const;
+export const FUNCTION_DECLARATION_EXPLANATIONS = {
+    [FUNCTION_DECLARATION_RULES.searchPath]: {
+        description:
+            "Each function sets a search_path that names no schema but `pg_catalog` and `pg_temp`, such as `SET search_path = ''`. A procedure that commits or rolls back needs none, because Postgres refuses transaction control in a procedure with a `SET` clause. A SQL function that the planner inlines needs none, because a `SET` clause of any setting stops the inlining. A function with a SQL-standard body, `BEGIN ATOMIC ... END` or `RETURN`, needs none, because Postgres resolves its names when it creates the function.",
+        why: 'A function that resolves names through the search path of its caller runs the objects that the caller puts first. A search_path that names a schema lets each role that can create objects there choose what the function runs.',
+        fix: "Add `SET search_path = ''` to the definition and qualify every name in the body, or run `ALTER FUNCTION ... SET search_path = ''` in a new migration. In a SQL function that the planner inlines, qualify every name instead.",
+        example:
+            '`CREATE FUNCTION app.count_items() ... AS $$ SELECT count(*) FROM app.items $$;` without `SET search_path`, or with `SET search_path = app`, reports `search-path`.',
+    },
+    [FUNCTION_DECLARATION_RULES.volatility]: {
+        description:
+            'Each function that is not a trigger function or a procedure declares `IMMUTABLE`, `STABLE`, or `VOLATILE`.',
+        why: 'Postgres treats an undeclared function as `VOLATILE`, so it calls it again for every row and cannot use it in an index.',
+        fix: 'Mark the function `IMMUTABLE` or `STABLE` when it only reads, and `VOLATILE` when it writes, or run `ALTER FUNCTION ... STABLE` in a new migration.',
+        example: '`CREATE FUNCTION app.count_items() RETURNS bigint LANGUAGE sql AS $$ ... $$;` reports `volatility`.',
+    },
+} as const satisfies RuleExplanations;
 // The planner inlines a set-returning SQL function only when it is STABLE or IMMUTABLE.
 export const INLINED_VOLATILITIES: ReadonlySet<string> = new Set(['stable', 'immutable']);
 // The planner inlines a scalar SQL function only when its SELECT holds none of these clauses.
@@ -49,6 +78,53 @@ export const FUNCTION_SHAPE_RULES = {
     lostError: 'lost-error',
     quotedBody: 'quoted-body',
 } as const;
+export const FUNCTION_SHAPE_EXPLANATIONS = {
+    [FUNCTION_SHAPE_RULES.immediateReturn]: {
+        description: 'A PL/pgSQL function returns an expression instead of assigning it to a variable first.',
+        why: 'A variable that only carries a value to the next line adds a name without adding meaning.',
+        fix: 'Write `RETURN <expression>;` and delete the variable.',
+        example: '`v_valid := p_text ~* pattern; RETURN v_valid;` reports `immediate-return`.',
+    },
+    [FUNCTION_SHAPE_RULES.copiedParameter]: {
+        description: 'No variable copies a parameter that it never changes.',
+        why: 'Two names for one value make a reader check whether they ever differ.',
+        fix: 'Use the parameter, and delete the variable.',
+        example: '`v_text TEXT := p_value;` with no later assignment to `v_text` reports `copied-parameter`.',
+    },
+    [FUNCTION_SHAPE_RULES.literalVariable]: {
+        description: 'A variable that holds one literal for one reader is a `CONSTANT` or the literal itself.',
+        why: 'A plain variable may change, so a reader searches the body for other assignments.',
+        fix: 'Write the literal where the variable is read, or declare the variable `CONSTANT`.',
+        example: "`v_title := '*Call Started*';` read once reports `literal-variable`.",
+    },
+    [FUNCTION_SHAPE_RULES.unusedVariable]: {
+        description: 'A PL/pgSQL function reads each variable that it declares.',
+        why: 'A variable that nothing reads is dead code, or the trace of a step that went missing.',
+        fix: 'Use the variable where the function needs it, or delete it.',
+        example: '`v_count int;` that only an `INTO` writes reports `unused-variable`.',
+    },
+    [FUNCTION_SHAPE_RULES.unusedParameter]: {
+        description:
+            'A PL/pgSQL function reads each parameter, unless its name starts with `_` because callers must still pass it.',
+        why: 'A parameter that nothing reads makes callers pass a value that changes nothing.',
+        fix: 'Use the parameter, delete it in a new migration, or rename it with a leading `_`.',
+        example: '`app.settle(p_order uuid, p_note text)` that never reads `p_note` reports `unused-parameter`.',
+    },
+    [FUNCTION_SHAPE_RULES.lostError]: {
+        description: 'A `WHEN OTHERS` handler re-raises the error, or reads `SQLERRM` or `SQLSTATE`.',
+        why: 'A handler that catches every error and keeps none of it leaves no trace of why the work failed.',
+        fix: 'Re-raise with `RAISE;`, or put `SQLERRM` and `SQLSTATE` in the warning or the result.',
+        example: "`WHEN OTHERS THEN RAISE WARNING 'Failed to send';` reports `lost-error`.",
+    },
+    [FUNCTION_SHAPE_RULES.quotedBody]: {
+        description:
+            'A function after the frozen migrations writes its body between dollar quotes, such as `$$`. A function in `LANGUAGE c` or `LANGUAGE internal` names compiled code instead, and is exempt.',
+        why: 'gspot and SQLFluff read only a body between dollar quotes, so they skip every line of a body between single quotes.',
+        fix: "Write the body between `$$` quotes, and turn each doubled quote `''` inside it back into one quote.",
+        example:
+            "`CREATE FUNCTION app.one() RETURNS int LANGUAGE sql AS 'SELECT 1';` reports `quoted-body`. Write `AS $$ SELECT 1 $$`.",
+    },
+} as const satisfies RuleExplanations;
 export const LITERAL_PATTERNS = [/^[+-]?\d+(?:\.\d+)?$/u, /^E?'(?:[^']|'')*'$/iu, /^(?:true|false|null)$/iu] as const;
 export const LOST_ERROR_MESSAGE =
     'This WHEN OTHERS handler drops the error. Re-raise it, or put SQLERRM and SQLSTATE in what it logs or returns.';
@@ -72,6 +148,43 @@ export const NESTING_STATEMENTS: ReadonlySet<string> = new Set([
     'foreach_a',
     'dynfors',
 ]);
+export const POSTGRES_FUNCTION_SIZE_EXPLANATIONS = {
+    'function-lines': {
+        description: 'A function has at most `limits.sql.max_function_lines` code lines.',
+        why: 'A long function does several jobs, and none of them can be read or tested alone.',
+        fix: 'Move each job into a helper function, or the query that builds the result into a view.',
+        example: 'A function of 140 code lines with a limit of 100 reports `function-lines`.',
+    },
+    'function-statements': {
+        description: 'A function has at most `limits.sql.max_function_statements` statements.',
+        why: 'Each statement is a step that a reader must follow and a test must reach.',
+        fix: 'Group the steps that belong together into a helper function.',
+        example: 'A PL/pgSQL function of 41 statements with a limit of 30 reports `function-statements`.',
+    },
+    'block-nesting': {
+        description: 'Blocks nest at most `limits.sql.max_block_nesting` levels deep in a function.',
+        why: 'Each level adds a condition that a reader must hold in mind for every line inside it.',
+        fix: 'Return early, or move the inner block into a helper function.',
+        example: 'An `IF` inside a `LOOP` inside an `IF` inside a `FOR` with a limit of 3 reports `block-nesting`.',
+    },
+    'function-parameters': {
+        description: 'A function takes at most `limits.sql.max_function_parameters` parameters.',
+        why: 'Callers pass long argument lists in the wrong order, and Postgres matches them by type, not by name.',
+        fix: 'Pass a composite type or a `jsonb` document, or split the function.',
+        example: 'A function of 9 parameters with a limit of 7 reports `function-parameters`.',
+    },
+} as const satisfies Readonly<
+    Record<
+        Extract<
+            (typeof FUNCTION_SIZE_LIMITS)[number],
+            {
+                limit:
+                    'max_function_lines' | 'max_function_statements' | 'max_block_nesting' | 'max_function_parameters';
+            }
+        >['rule'],
+        RuleExplanation
+    >
+>;
 
 // search path
 export const COPIED_SEARCH_PATH = 'search_path FROM CURRENT';
@@ -92,3 +205,13 @@ export const MANAGING_STATEMENTS: ReadonlySet<string> = new Set([
     'RenameStmt',
 ]);
 export const TRIVIAL_FUNCTION_RULE = 'trivial-function';
+export const TRIVIAL_FUNCTION_EXPLANATIONS = {
+    [TRIVIAL_FUNCTION_RULE]: {
+        description:
+            'A function of `limits.sql.trivial_function_lines` code lines or fewer has more than one caller, a trigger, or a grant.',
+        why: 'A tiny function with one caller adds a name and a jump to read, and hides what the caller does.',
+        fix: 'Move its code into the one place that calls it, and drop the function in a new migration.',
+        example:
+            'A one-line `app.double(p int)` that only `app.total()` calls reports `trivial-function`. Write `p * 2` in `app.total()`.',
+    },
+} as const satisfies RuleExplanations;

@@ -6,13 +6,13 @@ import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
-import { VULTURE_EXPLANATIONS } from '#cli/configurations/language/python/explanations.ts';
 
 import {
     PYTHON_RULES,
     VULTURE_COMMAND,
     VULTURE_FINDING,
     VULTURE_DEAD_CODE,
+    VULTURE_EXPLANATIONS,
 } from '#cli/config/configurations/python.ts';
 
 function parseVultureFinding(line: string, selected: ReadonlySet<string>): CheckFinding[] {

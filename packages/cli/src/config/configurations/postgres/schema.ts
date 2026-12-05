@@ -1,5 +1,17 @@
+import type { RuleExplanations } from '#cli/types/tools.ts';
+
 // foreign-key-indexes check
 export const FOREIGN_KEY_INDEX_RULE = 'foreign-key-index';
+export const FOREIGN_KEY_INDEX_EXPLANATIONS = {
+    [FOREIGN_KEY_INDEX_RULE]: {
+        description:
+            'Each foreign key has an index that starts with all its columns, in any order, or a primary or unique key whose columns all belong to the foreign key.',
+        why: 'Deleting or updating a parent row looks up the child rows by every column of the foreign key. Without such an index, that lookup reads the whole child table.',
+        fix: 'Create an index that starts with all columns of the foreign key, in a new migration.',
+        example:
+            'A foreign key on `orders.customer_id` with no index that starts with `customer_id` reports `foreign-key-index`.',
+    },
+} as const satisfies RuleExplanations;
 
 // schema check
 // The schema of the built-in types. The grammar writes it before the SQL spellings of a type, such as `integer`.

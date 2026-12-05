@@ -2,7 +2,7 @@ import type { Session } from '#cli/types/tools.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { readScripts } from '#cli/configurations/language/bash/checks/scripts.ts';
-import { RUNTIME_EMBEDS, RUNTIME_EMBED_RULE } from '#cli/config/configurations/bash.ts';
+import { RUNTIME_EMBEDS, RUNTIME_EMBED_RULE } from '#cli/config/configurations/bash/scripts.ts';
 
 async function checkBashInlineScripts(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const scripts = await readScripts(session, planned);

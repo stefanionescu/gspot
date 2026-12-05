@@ -21,10 +21,6 @@ import { findWrittenPackageManager } from '#cli/repository/projects/package-mana
 import { readPackageJson, listAllDependencies, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 
 import {
-    LOCKFILE_EXPLANATIONS,
-    PACKAGE_MANAGER_PIN_EXPLANATIONS,
-} from '#cli/configurations/general/dependencies/explanations.ts';
-import {
     listSpecifiers,
     listLockfileUrls,
     SPECIFIER_PARSERS,
@@ -42,9 +38,11 @@ import {
     DEPENDENCY_RULES,
     DOWNLOAD_PROTOCOLS,
     LOCKFILE_KEY_SUFFIX,
+    LOCKFILE_EXPLANATIONS,
     LOCKFILE_WITHOUT_PEERS,
     LOCKFILE_UPDATE_COMMANDS,
     UNBUNDLED_PACKAGE_MANAGERS,
+    PACKAGE_MANAGER_PIN_EXPLANATIONS,
 } from '#cli/config/configurations/dependencies.ts';
 
 function validateUrl(url: URL, hosts: Set<string>): string | undefined {

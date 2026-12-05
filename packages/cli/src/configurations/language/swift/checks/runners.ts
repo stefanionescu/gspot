@@ -20,7 +20,7 @@ import {
     REPORTED_LEVELS,
     MACOS_PRIVATE_PATH,
     XCODE_CLEAN_ACTION,
-} from '#cli/config/configurations/swift.ts';
+} from '#cli/config/configurations/swift/build.ts';
 
 const SWIFT_BUILD_OUTPUTS = Symbol('swift build outputs');
 

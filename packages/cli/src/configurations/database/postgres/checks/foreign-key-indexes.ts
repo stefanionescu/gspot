@@ -1,9 +1,8 @@
 import type { Session } from '#cli/types/tools.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
-import { FOREIGN_KEY_INDEX_RULE } from '#cli/config/configurations/postgres/schema.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
-import { FOREIGN_KEY_INDEX_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
+import { FOREIGN_KEY_INDEX_RULE, FOREIGN_KEY_INDEX_EXPLANATIONS } from '#cli/config/configurations/postgres/schema.ts';
 
 import {
     readParsedMigrations,

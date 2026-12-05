@@ -3,7 +3,6 @@ import type { SqlStatement } from '#cli/types/parsers.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { listSqlTokens, maskSqlTokens } from '#cli/parsers/code/sql.ts';
 import type { SqlList, Migration, LayoutFormat, WrittenLists } from '#cli/types/configurations/postgres.ts';
-import { LIST_LAYOUT_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 import { splitEntries, listTopParentheses } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 
 import {
@@ -17,6 +16,7 @@ import {
     LIST_PARENTHESES,
     LIST_JOIN_MESSAGE,
     LIST_LAYOUT_MESSAGE,
+    LIST_LAYOUT_EXPLANATIONS,
 } from '#cli/config/configurations/postgres/layout.ts';
 
 /**

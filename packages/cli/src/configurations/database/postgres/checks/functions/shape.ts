@@ -8,7 +8,6 @@ import { blankText, replaceRanges } from '#cli/system/text/positions.ts';
 import type { FunctionBody, ShapeContext } from '#cli/types/configurations/postgres.ts';
 import type { PlpgsqlCatch, PlpgsqlVariable, PlpgsqlStatement } from '#cli/types/parsers.ts';
 import { buildStatementFinding } from '#cli/configurations/database/postgres/checks/migrations.ts';
-import { FUNCTION_SHAPE_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 import { readFunctionBodies } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
 
 import {
@@ -22,6 +21,7 @@ import {
     STRING_LITERAL_START,
     RAISE_EXCEPTION_LEVEL,
     UNUSED_PARAMETER_PREFIX,
+    FUNCTION_SHAPE_EXPLANATIONS,
 } from '#cli/config/configurations/postgres/functions.ts';
 
 /**

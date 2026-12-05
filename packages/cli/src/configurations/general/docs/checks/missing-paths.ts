@@ -27,7 +27,6 @@ import { listGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
 import type { PathIndex, TaskNames } from '#cli/types/configurations/general.ts';
 import { includeParentFolders, listEnclosingFolders } from '#cli/system/paths.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
-import { MISSING_PATH_EXPLANATIONS } from '#cli/configurations/general/docs/explanations.ts';
 
 import {
     BUN_RUN,
@@ -45,6 +44,7 @@ import {
     TOKEN_SEPARATORS,
     TRAILING_PUNCTUATION,
     RELATIVE_PATH_PREFIXES,
+    MISSING_PATH_EXPLANATIONS,
 } from '#cli/config/configurations/docs.ts';
 
 /**

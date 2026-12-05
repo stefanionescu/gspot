@@ -8,7 +8,6 @@ import { NPM_PROGRAM, WHITESPACE_RUN } from '#cli/config/system.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { listDockerInstructions } from '#cli/parsers/formats/dockerfile.ts';
 import type { ScriptSyntax, DockerInstruction } from '#cli/types/parsers.ts';
-import { INSTRUCTION_EXPLANATIONS } from '#cli/configurations/infrastructure/docker/explanations.ts';
 
 import {
     NGINX_IMAGE,
@@ -20,6 +19,7 @@ import {
     PATCH_LEVEL_VERSION,
     INSTRUCTION_MESSAGES,
     INSTRUCTION_PATTERNS,
+    INSTRUCTION_EXPLANATIONS,
 } from '#cli/config/configurations/docker.ts';
 
 /**

@@ -7,7 +7,6 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { listSitemapLocations } from '#cli/parsers/formats/sitemap.ts';
 import type { SitemapUrls } from '#cli/types/configurations/framework.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine/run.ts';
-import { SITEMAP_EXPLANATIONS } from '#cli/configurations/framework/site/explanations.ts';
 import { convertToBuildPath, readSuccessfulBuild } from '#cli/configurations/framework/site/checks/build.ts';
 
 import {
@@ -16,6 +15,7 @@ import {
     SITEMAP_FILE,
     HTML_EXTENSION,
     SITEMAP_EXTENSION,
+    SITEMAP_EXPLANATIONS,
     UNLISTED_PAGE_MESSAGE,
 } from '#cli/config/configurations/site.ts';
 

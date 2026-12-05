@@ -5,7 +5,6 @@ import { walkStatements } from '#cli/parsers/code/plpgsql.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { parseSqlFile, walkSqlNodes } from '#cli/parsers/code/sql.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
-import { DYNAMIC_SQL_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 import { readFunctionBodies } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
 import { splitName, qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
@@ -15,6 +14,7 @@ import {
     DYNAMIC_SQL_RULE,
     DYNAMIC_SQL_MESSAGE,
     CONCATENATION_OPERATOR,
+    DYNAMIC_SQL_EXPLANATIONS,
 } from '#cli/config/configurations/postgres/functions.ts';
 
 function listStrings(value: unknown): string[] {

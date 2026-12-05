@@ -7,7 +7,6 @@ import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import type { Migration, Paragraph, SourceLine, CommentLine } from '#cli/types/configurations/postgres.ts';
-import { COMMENT_LAYOUT_EXPLANATIONS } from '#cli/configurations/database/postgres/checks/layout/explanations.ts';
 
 import {
     fixLayoutEdits,
@@ -22,6 +21,7 @@ import {
     COMMENT_LAYOUT_RULES,
     POSTGRES_COMMENT_LINE,
     COMMENT_LAYOUT_MESSAGES,
+    COMMENT_LAYOUT_EXPLANATIONS,
 } from '#cli/config/configurations/postgres/layout.ts';
 
 function listSourceLines(text: string): SourceLine[] {

@@ -3,20 +3,20 @@ import type { Level } from '#cli/types/settings.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import type { Migration, DatabaseFunction } from '#cli/types/configurations/postgres.ts';
-import { GRANT_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 
-import {
-    GRANT_ALL_RULE,
-    PUBLIC_CALL_RULE,
-    GRANT_ALL_MESSAGE,
-    TRIGGER_GRANT_RULE,
-} from '#cli/config/configurations/postgres/access.ts';
 import {
     readParsedMigrations,
     buildStatementFinding,
     listUnfrozenMigrations,
 } from '#cli/configurations/database/postgres/checks/migrations.ts';
+import {
+    GRANT_ALL_RULE,
+    PUBLIC_CALL_RULE,
+    GRANT_ALL_MESSAGE,
+    TRIGGER_GRANT_RULE,
+    GRANT_EXPLANATIONS,
+} from '#cli/config/configurations/postgres/access.ts';
 
 function listGrantAll(migrations: Migration[], planned: PlannedCheck): CheckFinding[] {
     return listUnfrozenMigrations(migrations, planned)

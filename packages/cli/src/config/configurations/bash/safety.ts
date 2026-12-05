@@ -1,43 +1,70 @@
 import type { BashForm } from '#cli/types/parsers.ts';
-import type { RuleExplanation, RuleExplanations } from '#cli/types/tools.ts';
-import type { FUNCTION_SIZE_LIMITS } from '#cli/config/configurations/shared.ts';
-import { SAFETY_RULES, BASH_FORM_MESSAGES, SCRIPT_LAYOUT_RULES } from '#cli/config/configurations/bash.ts';
+import type { RuleExplanation } from '#cli/types/tools.ts';
+import type { BashCommandForm } from '#cli/types/configurations/language.ts';
 
-export const FUNCTION_SIZE_EXPLANATIONS = {
-    'function-lines': {
-        description: 'A function has at most `limits.bash.max_function_lines` code lines.',
-        why: 'A long function does several steps that a reader must keep apart.',
-        fix: 'Split the function by the steps it performs.',
-        example: 'A function of 60 code lines with a limit of 50 reports `function-lines`.',
+export const ALL_LEVEL_FORMS: ReadonlySet<BashForm> = new Set([
+    'function-keyword',
+    'combined-redirect',
+    'seq-loop',
+    'script-ifs',
+]);
+export const BASH_FORM_MESSAGES: Readonly<Record<BashForm, string>> = {
+    'function-keyword': 'Write `name() { ...; }`, without the `function` keyword.',
+    typeset: 'Use `local`, `declare`, or `readonly` instead of `typeset`.',
+    'combined-redirect': 'Write `>file 2>&1` instead of `&>`.',
+    'combined-pipe': 'Write `2>&1 |` instead of `|&`.',
+    'brace-for': 'Write `for arg in "$@"; do ... done`.',
+    'seq-loop': 'Count with `for (( index = 0; index < count; index++ ))`, not `seq`.',
+    'script-ifs': 'Set `IFS` with `local IFS` in a function or in a subshell, and do not save it to restore it.',
+    'curl-pipe-shell':
+        'Nobody can read a script that runs as it downloads. Download it to a file, check it, then run it.',
+};
+export const BROAD_KILL_COMMANDS = new Map([
+    ['pkill', '`pkill -f` stops every process whose command line matches. Stop the one process by its ID.'],
+    ['killall', '`killall` stops every process with this name. Stop the one process by its ID.'],
+]);
+export const SAFETY_RULES = {
+    broadKill: 'broad-kill',
+    recursiveRemove: 'recursive-remove',
+    ignoredFailure: 'ignored-failure',
+    echo: 'echo',
+    loginShell: 'login-shell',
+    gnuTimeout: 'gnu-timeout',
+    curlFail: 'curl-fail',
+    traceMode: 'trace-mode',
+    evalCommand: 'eval',
+} as const;
+const GNU_TIMEOUT = {
+    rule: SAFETY_RULES.gnuTimeout,
+    message: 'macOS has no `timeout`. Use the time limit of the tool, such as `--max-time` or `ConnectTimeout`.',
+};
+export const COMMAND_FORMS: Readonly<Record<string, BashCommandForm | undefined>> = {
+    echo: { rule: SAFETY_RULES.echo, message: 'Write messages with `printf`, not `echo`.', allLevel: true },
+    eval: { rule: SAFETY_RULES.evalCommand, message: '`eval` runs a string as code. Build the command in an array.' },
+    timeout: GNU_TIMEOUT,
+    gtimeout: GNU_TIMEOUT,
+    curl: {
+        rule: SAFETY_RULES.curlFail,
+        message: 'Pass `--fail`, so that an HTTP error stops the script.',
+        absent: /^(?:--fail(?:-with-body)?|-[A-Za-eg-z]*f[A-Za-z]*)$/u,
     },
-    'function-branches': {
-        description: 'A function has at most `limits.bash.max_function_branches` branches.',
-        why: 'Each branch adds a path that a reader and a test must follow.',
-        fix: 'Move the branches of one decision into a function of their own.',
-        example: 'A function with 12 `if` and `case` branches with a limit of 10 reports `function-branches`.',
+    bash: {
+        rule: SAFETY_RULES.loginShell,
+        message: 'Run the command without a login shell, which reads the profile of the host.',
+        present: [/^(?:--login$|-(?=[a-z]*l))/u, /^-(?=[a-z]*c)/u],
     },
-    'block-nesting': {
-        description: 'A function nests blocks at most `limits.bash.max_block_nesting` levels deep.',
-        why: 'Deep nesting hides which condition a line runs under.',
-        fix: 'Return early, or move the inner block into a function of its own.',
-        example: 'A `for` inside an `if` inside a `while` inside a `case` with a limit of 3 reports `block-nesting`.',
+    set: {
+        rule: SAFETY_RULES.traceMode,
+        message: 'Keep `set -x` out of committed code.',
+        present: [/^(?:xtrace|-[A-Za-wyz]*x[A-Za-z]*)$/u],
+        allLevel: true,
     },
-    'function-assignments': {
-        description: 'A function assigns at most `limits.bash.max_function_assignments` variables.',
-        why: 'Many assignments mean much state that a reader must track.',
-        fix: 'Split the function by the steps it performs, and pass values between them.',
-        example: 'A function with 20 assignments with a limit of 15 reports `function-assignments`.',
-    },
-} as const satisfies Readonly<
-    Record<
-        Extract<
-            (typeof FUNCTION_SIZE_LIMITS)[number],
-            { limit: 'max_function_lines' | 'max_function_branches' | 'max_block_nesting' | 'max_function_assignments' }
-        >['rule'],
-        RuleExplanation
-    >
->;
-
+};
+export const IGNORED_FAILURE_MESSAGE =
+    '`|| true` hides the failure of this command. Handle the failure, or let it stop the script.';
+export const RECURSIVE_FLAG = /^(?:--recursive|-[^-Rr]*[Rr][^-]*)$/u;
+export const RECURSIVE_REMOVE_MESSAGE =
+    'This line deletes files recursively. Delete only a mktemp path in a trap, or ignore this rule with a reason.';
 export const SAFETY_EXPLANATIONS = {
     [SAFETY_RULES.broadKill]: {
         description: 'No command stops processes by name with `pkill` or `killall`.',
@@ -142,66 +169,3 @@ export const SAFETY_EXPLANATIONS = {
         example: '`curl -fsSL https://example.com/install.sh | bash` reports `curl-pipe-shell`.',
     },
 } as const satisfies Readonly<Record<(typeof SAFETY_RULES)[keyof typeof SAFETY_RULES] | BashForm, RuleExplanation>>;
-
-export const SCRIPT_LAYOUT_EXPLANATIONS = {
-    [SCRIPT_LAYOUT_RULES.shebang]: {
-        description: 'A Bash script starts with the shebang `#!/usr/bin/env bash` or `#!/bin/bash`.',
-        why: 'The shebang picks the shell, and the rules of BASH.md hold only for Bash.',
-        fix: 'Write `#!/usr/bin/env bash` on the first line.',
-        example: '`#!/bin/sh` on the first line reports `shebang`.',
-    },
-    [SCRIPT_LAYOUT_RULES.strictMode]: {
-        description: 'An executable script runs `set -euo pipefail` before its first command.',
-        why: 'Without strict mode, a failed command or an unset variable lets the script go on.',
-        fix: 'Add `set -euo pipefail` as the first command after the shebang.',
-        example: 'A script that runs `cd build` before `set -euo pipefail` reports `strict-mode`.',
-    },
-    [SCRIPT_LAYOUT_RULES.mainFunction]: {
-        description: 'A script with functions has one entry point, a function named `main`.',
-        why: 'One entry point lets a reader find where the script starts.',
-        fix: 'Move the top-level commands into one `main` function.',
-        example: 'A script with functions and no `main()` reports `main-function`.',
-    },
-    [SCRIPT_LAYOUT_RULES.mainCall]: {
-        description: 'The last line of a script with functions calls `main "$@"`.',
-        why: 'The last line then shows the reader that the script starts at `main`, with all its arguments.',
-        fix: 'End the script with `main "$@"`.',
-        example: 'A script that ends with `main` and no `"$@"` reports `main-call`.',
-    },
-    [SCRIPT_LAYOUT_RULES.executableBit]: {
-        description: 'A script that ends with `main "$@"` has the executable bit.',
-        why: 'Without the bit, gspot reads the script as a sourced library, and Git checks it out as not executable.',
-        fix: 'Run `git update-index --chmod=+x <path>`.',
-        example: 'A `scripts/deploy.sh` with mode 100644 that ends with `main "$@"` reports `executable-bit`.',
-    },
-    [SCRIPT_LAYOUT_RULES.libraryFlow]: {
-        description: 'A sourced library only declares functions and variables at the top level.',
-        why: 'A command at the top level runs in every script that sources the library.',
-        fix: 'Move the command into a function, and let the script that sources the library call it.',
-        example: 'A library with `cd "$root"` at the top level reports `library-flow`.',
-    },
-    [SCRIPT_LAYOUT_RULES.libraryOptions]: {
-        description: 'Only the executable script sets shell options, never a library that it sources.',
-        why: 'A changed option holds in the script that sources the library, and changes how that script runs.',
-        fix: 'Remove the `set` command, and let the executable script set its options.',
-        example: 'A library with `set -e` at the top level reports `library-options`.',
-    },
-    [SCRIPT_LAYOUT_RULES.libraryMain]: {
-        description: 'Only an executable script defines and calls `main`.',
-        why: 'A `main` in a library clashes with the `main` of the script that sources it.',
-        fix: 'Rename the function after what it does, and remove the call.',
-        example: 'A library that defines `main()` reports `library-main`.',
-    },
-    [SCRIPT_LAYOUT_RULES.libraryExit]: {
-        description: 'No top-level `exit` runs in a sourced library.',
-        why: '`exit` in a sourced file stops the script that sources it.',
-        fix: 'Return a status from a function instead.',
-        example: 'A library with `exit 1` at the top level reports `library-exit`.',
-    },
-    [SCRIPT_LAYOUT_RULES.mktempTrap]: {
-        description: 'A trap removes each path that `mktemp` creates.',
-        why: 'Without a trap, a failed run leaves the temporary file or folder behind.',
-        fix: 'Add `trap \'rm -rf -- "$<name>"\' EXIT` after the `mktemp` line.',
-        example: '`work_dir="$(mktemp -d)"` with no trap that removes `$work_dir` reports `mktemp-trap`.',
-    },
-} as const satisfies RuleExplanations;

@@ -8,7 +8,6 @@ import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { BASH_SOURCE_COMMANDS } from '#cli/config/configurations/shared.ts';
 import { readScripts } from '#cli/configurations/language/bash/checks/scripts.ts';
 import type { ScriptFile, LayoutFinding } from '#cli/types/configurations/language.ts';
-import { SCRIPT_LAYOUT_EXPLANATIONS } from '#cli/configurations/language/bash/explanations.ts';
 
 import {
     MAIN_CALL,
@@ -23,7 +22,8 @@ import {
     MAIN_FUNCTION_MESSAGE,
     EXECUTABLE_BIT_MESSAGE,
     LIBRARY_COMMAND_FINDINGS,
-} from '#cli/config/configurations/bash.ts';
+    SCRIPT_LAYOUT_EXPLANATIONS,
+} from '#cli/config/configurations/bash/scripts.ts';
 
 function validateStrictMode(codeLines: NumberedLine[]): LayoutFinding[] {
     const first = codeLines.findIndex((line) => OPTION_COMMANDS.every((command) => !line.text.startsWith(command)));
