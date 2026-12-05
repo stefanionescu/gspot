@@ -47,7 +47,7 @@ function validateFieldReasons({
     child: unknown;
     keys: KeyPath;
 }): SettingsError[] {
-    if (field === undefined || (key === 'rules' && keys.includes('tools'))) return [];
+    if (field === undefined) return [];
     if (key === 'reason') return validateReasonValue(child, keys, [...keys, key]);
     return key === REMOVED_CONFIGURATIONS || field.meta()?.reason_values === true
         ? validateReasonTable(child, [...keys, key])

@@ -11,9 +11,8 @@ import { listSettingsTables } from '#cli/settings/values/written.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { formatUnselectedConfiguration } from '#cli/manifests/select.ts';
 import type { PathVisitor, SettingLocation } from '#cli/types/settings.ts';
-import { scopeSchema, settingsSchema } from '#cli/schemas/settings/file.ts';
 import { buildPathMatcher, stripGlobExclusion } from '#cli/system/patterns.ts';
-import { mapSettingPaths, joinScopeSelector } from '#cli/settings/values/paths.ts';
+import { joinScopeSelector, visitWrittenPaths } from '#cli/settings/values/paths.ts';
 import { listWrittenSelections, listUnselectedIgnores } from '#cli/settings/scopes.ts';
 import { buildRuleLookup } from '#cli/configurations/general/structure/checks/rule-lookup.ts';
 import { UNMATCHED_PATH_EXPLANATIONS } from '#cli/configurations/general/gspot/explanations.ts';
@@ -78,11 +77,7 @@ function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFin
                 sources.push({ pattern, selector, location, isRule: location.keys[0] === 'import_rule' });
             return pattern;
         };
-        const settings = Object.entries(table.written).filter(([key]) => key !== 'scope');
-        mapSettingPaths(scopePath === '' ? settingsSchema : scopeSchema, Object.fromEntries(settings), visit, {
-            keys: [],
-            names: [],
-        });
+        visitWrittenPaths({ table, scopePath }, visit);
         // An import rule owns files, not folders, and its paths skip names that start with a dot, as in its lookup.
         const isUnmatched = ({ selector, isRule }: (typeof sources)[number]): boolean => {
             const isMatched = buildPathMatcher([stripGlobExclusion(selector)], { dot: !isRule });

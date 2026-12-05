@@ -7,9 +7,8 @@ import { stripTrailingSlashes } from '#cli/system/paths.ts';
 import { FIRST_READ } from '#cli/config/settings/validation.ts';
 import { listSettingsTables } from '#cli/settings/values/written.ts';
 import { listRuleFiles, readConfigurations } from '#cli/manifests/read.ts';
-import { scopeSchema, settingsSchema } from '#cli/schemas/settings/file.ts';
 import { formatCodeList, formatSimilarNames } from '#cli/system/text/messages.ts';
-import { mapSettingPaths, joinScopeSelector, isRuleFileExcluded } from '#cli/settings/values/paths.ts';
+import { joinScopeSelector, visitWrittenPaths, isRuleFileExcluded } from '#cli/settings/values/paths.ts';
 
 import type {
     Settings,
@@ -39,17 +38,13 @@ function listPluginRecords(table: SettingsTable, path: KeyPath) {
     );
 }
 
-function listFilePaths({ table, scopePath }: WrittenScopeTable) {
+function listFilePaths(settingsTable: WrittenScopeTable) {
     const paths: Array<{ value: string; location: SettingLocation }> = [];
     const visit: PathVisitor = (value, location, role) => {
         if (role === 'file') paths.push({ value, location });
         return value;
     };
-    const written = Object.entries(table.written).filter(([key]) => key !== 'scope');
-    mapSettingPaths(scopePath === '' ? settingsSchema : scopeSchema, Object.fromEntries(written), visit, {
-        keys: [],
-        names: [],
-    });
+    visitWrittenPaths(settingsTable, visit);
     return paths;
 }
 

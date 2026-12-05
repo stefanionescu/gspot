@@ -5,10 +5,11 @@ import { isTable } from '#cli/system/tables.ts';
 import { GLOB_EXCLUDE } from '#cli/config/system.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { isReasonedValue } from '#cli/settings/values/written.ts';
-import type { PathVisitor, SettingLocation } from '#cli/types/settings.ts';
+import { scopeSchema, settingsSchema } from '#cli/schemas/settings/file.ts';
 import { findSettingSchema, unwrapSchemaPipes } from '#cli/settings/lookup.ts';
 import { escapeGlob, isGlobExclusion, stripGlobExclusion } from '#cli/system/patterns.ts';
 import { isInFolder, buildArgumentPath, stripTrailingSlashes } from '#cli/system/paths.ts';
+import type { PathVisitor, SettingLocation, WrittenScopeTable } from '#cli/types/settings.ts';
 import { GLOB_BRACKETS, RECORD_PATHS_KEY, REASONED_VALUE_KEY } from '#cli/config/settings/values.ts';
 
 function escapeLiteralPath(root: string, path: string): string {
@@ -56,16 +57,26 @@ function mapNestedPaths(schema: z.ZodType, value: unknown, visit: PathVisitor, l
     return value;
 }
 
-export function mapSettingPaths(
-    schema: z.ZodType,
-    value: unknown,
-    visit: PathVisitor,
-    location: SettingLocation,
-): unknown {
+function mapSettingPaths(schema: z.ZodType, value: unknown, visit: PathVisitor, location: SettingLocation): unknown {
     const input = unwrapSchemaPipes(schema);
     const role = input.meta()?.path_role;
     if (typeof value === 'string' && role !== undefined) return visit(value, location, role);
     return mapNestedPaths(input, value, visit, location);
+}
+
+/**
+Visit each path that a settings table writes, through the schema of the root or of a [[scope]] record. The walk of the
+root leaves out its [[scope]] records, which `listSettingsTables` lists as tables of their own.
+*/
+export function visitWrittenPaths(
+    { table, scopePath }: Pick<WrittenScopeTable, 'table' | 'scopePath'>,
+    visit: PathVisitor,
+): void {
+    const written = Object.entries(table.written).filter(([key]) => key !== 'scope');
+    mapSettingPaths(scopePath === '' ? settingsSchema : scopeSchema, Object.fromEntries(written), visit, {
+        keys: [],
+        names: [],
+    });
 }
 
 export function joinScopeSelector(path: string, scopePath: string): string {
