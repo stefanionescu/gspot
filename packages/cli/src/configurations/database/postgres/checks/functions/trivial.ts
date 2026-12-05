@@ -8,6 +8,7 @@ import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
 import type { Migration } from '#cli/types/configurations/database.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import { blankText, replaceRanges } from '#cli/system/text/positions.ts';
+import { TRIVIAL_FUNCTION_ADVICE } from '#cli/config/configurations/shared.ts';
 import { splitName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { readFunctionBodies } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
 import { TRIVIAL_FUNCTION_EXPLANATIONS } from '#cli/configurations/database/postgres/explanations.ts';
@@ -78,7 +79,7 @@ async function checkTrivialFunctions(session: Session, planned: PlannedCheck): P
                 migration,
                 statement,
                 TRIVIAL_FUNCTION_RULE,
-                `${name} has ${String(codeLines)} code lines, and one place calls it at most. Inline it into its caller and delete it.`,
+                `${name} has ${String(codeLines)} code lines, and one place calls it at most. ${TRIVIAL_FUNCTION_ADVICE}`,
             ),
         );
 }

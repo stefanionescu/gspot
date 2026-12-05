@@ -91,7 +91,7 @@ test('trivial_function_lines sets how many code lines a trivial function may hav
         {
             rule: 'trivial-function',
             message:
-                'app.clamp has 5 code lines, and one place calls it at most. Inline it into its caller and delete it.',
+                'app.clamp has 5 code lines, and one place calls it at most. Inline it into its caller, or record the API it serves with gspot ignore.',
         },
     ]);
 });
@@ -106,7 +106,7 @@ test('trivial-functions counts BEGIN and END, so BEGIN, one statement, and END r
         {
             rule: 'trivial-function',
             message:
-                'app.bump has 3 code lines, and one place calls it at most. Inline it into its caller and delete it.',
+                'app.bump has 3 code lines, and one place calls it at most. Inline it into its caller, or record the API it serves with gspot ignore.',
         },
     ]);
 });

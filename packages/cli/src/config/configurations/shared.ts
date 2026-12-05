@@ -80,6 +80,9 @@ export const BUCKETS_TABLE = 'storage.buckets';
 // syntax findings
 export const SYNTAX_RULE = 'syntax';
 
+// trivial functions
+export const TRIVIAL_FUNCTION_ADVICE = 'Inline it into its caller, or record the API it serves with gspot ignore.';
+
 // tsc compiler
 export const TSBUILDINFO_FLAG = '--tsBuildInfoFile';
 export const TSCONFIG_TSBUILDINFO = 'tsconfig.tsbuildinfo';

@@ -2,20 +2,25 @@ import { basename } from 'node:path';
 import type { Node } from 'web-tree-sitter';
 import { getLimit } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import { isDocstring } from '#cli/parsers/code/python.ts';
-import { listCheckFiles } from '#cli/engine/plan/files.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { formatCount } from '#cli/system/text/messages.ts';
 import type { ParsedLanguage } from '#cli/types/parsers.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine/run.ts';
 import type { ParsedSource, TrivialFunction } from '#cli/types/configurations/structure.ts';
-import { PYTHON_PACKAGE_FILE, BASH_SOURCE_COMMANDS } from '#cli/config/configurations/shared.ts';
 import { visitQueriedSources } from '#cli/configurations/general/structure/checks/parsed-sources.ts';
 import { TRIVIAL_FUNCTION_EXPLANATIONS } from '#cli/configurations/general/structure/explanations.ts';
-import { listSingleCallExports } from '#cli/configurations/general/structure/checks/exported-functions.ts';
 
+import {
+    PYTHON_PACKAGE_FILE,
+    BASH_SOURCE_COMMANDS,
+    TRIVIAL_FUNCTION_ADVICE,
+} from '#cli/config/configurations/shared.ts';
+import {
+    listFilesHoldingNames,
+    listSingleCallExports,
+} from '#cli/configurations/general/structure/checks/exported-functions.ts';
 import {
     FUNCTION_LABEL,
     BARE_NAME_NODES,
@@ -137,7 +142,7 @@ function formatTrivialFunction(node: Node, count: number, limit: number): string
     const statements = formatCount(count, 'statement');
     return named === undefined
         ? `${name} has ${statements}. Functions with ${String(limit)} or fewer are reported. Inline it into its callers, or record the API it serves with gspot ignore.`
-        : `${name} has ${statements}, and one place calls it at most. Functions with ${String(limit)} or fewer statements and one caller are reported. Inline it into its caller, or record the API it serves with gspot ignore.`;
+        : `${name} has ${statements}, and one place calls it at most. Functions with ${String(limit)} or fewer statements and one caller are reported. ${TRIVIAL_FUNCTION_ADVICE}`;
 }
 
 function listTrivialFunctions(planned: PlannedCheck, source: ParsedSource): TrivialFunction[] {
@@ -176,11 +181,10 @@ async function countNameUses(
     functions: ReadonlyArray<Required<Pick<TrivialFunction, 'language' | 'name'>>>,
 ): Promise<Map<string, number>> {
     const keys = new Set(functions.map(({ language, name }) => JSON.stringify([language, name])));
-    const files = listCheckFiles({ scope: planned.scope, files: session.repository.files }, planned.check.id).filter(
-        (file) => {
-            const text = readText(session.cache, file.path);
-            return functions.some(({ name }) => text.includes(name));
-        },
+    const files = listFilesHoldingNames(
+        session,
+        planned,
+        functions.map(({ name }) => name),
     );
     const uses = new Map<string, number>();
     await visitQueriedSources(session, { ...planned, files }, (source) => {

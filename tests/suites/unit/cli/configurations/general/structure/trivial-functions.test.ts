@@ -138,6 +138,9 @@ test.each([...CALLER_CASES])(
         await using reported = await createGitSandbox({ [definition]: source, ...single, 'gspot.toml': settings });
         const findings = await runSandboxCheck(reported.path, 'structure/trivial-functions');
         expect(findings.map(({ file, line }) => ({ file, line }))).toStrictEqual([{ file: definition, line: 1 }]);
+        expect(findings[0]?.message).toEndWith(
+            'Inline it into its caller, or record the API it serves with gspot ignore.',
+        );
         await using kept = await createGitSandbox({ [definition]: source, ...shared, 'gspot.toml': settings });
         expect(await runSandboxCheck(kept.path, 'structure/trivial-functions')).toStrictEqual([]);
     },

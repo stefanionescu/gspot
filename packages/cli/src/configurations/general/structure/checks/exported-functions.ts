@@ -97,19 +97,11 @@ function listScriptUses(rootNode: Node, path: string, names: ReadonlySet<string>
 
 /**
 List the uses of the names in the script files and the component files of the scope, apart from the definitions, the
-imports, and the exports. Only a file whose text holds one of the names gets read.
+imports, and the exports. Only a file whose text holds one of the names gets parsed.
 */
 async function listNameUses(session: Session, planned: PlannedCheck, names: ReadonlySet<string>): Promise<ScriptUse[]> {
     const { scope } = planned;
-    const hasName = (file: TrackedFile): boolean => {
-        const text = readText(session.cache, file.path);
-        return names.values().some((name) => text.includes(name));
-    };
-    const sources = listCheckFiles({ scope, files: session.repository.files }, planned.check.id);
-    const files = listScriptFiles(
-        sources.filter((file) => hasName(file)),
-        planned,
-    );
+    const files = listScriptFiles(listFilesHoldingNames(session, planned, [...names]), planned);
     const uses: ScriptUse[] = [];
     await visitParsedSources({ cache: session.cache, resources: session.resources, files }, (source) => {
         uses.push(...listScriptUses(source.rootNode, source.path, names));
@@ -146,6 +138,22 @@ async function listExportedFunctions(session: Session, planned: PlannedCheck): P
         }
     });
     return functions;
+}
+
+/**
+List the files of the check in the scope whose text holds one of the names, so that a name-use scan parses only those.
+*/
+export function listFilesHoldingNames(
+    session: Session,
+    planned: PlannedCheck,
+    names: readonly string[],
+): TrackedFile[] {
+    return listCheckFiles({ scope: planned.scope, files: session.repository.files }, planned.check.id).filter(
+        (file) => {
+            const text = readText(session.cache, file.path);
+            return names.some((name) => text.includes(name));
+        },
+    );
 }
 
 /**
