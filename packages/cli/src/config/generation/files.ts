@@ -10,11 +10,6 @@ export const TARGET_PLACEHOLDER = /\{target_(?:json|module)\}/gu;
 export const TS_EXTENSION = '.ts';
 
 // file writes
-export const INSTALLED_TOOL_FOLDERS = {
-    npm: GSPOT_PATHS.nodeModules,
-    python: GSPOT_PATHS.pythonEnvironment,
-    vale: GSPOT_PATHS.valePackages,
-} as const;
 export const LEADING_PATH_SEGMENTS = 2;
 
 // gitattributes
@@ -40,8 +35,3 @@ export const STALE_LOCKFILE_NOTE =
     'The tool lockfile is absent or stale. Run gspot install; until then gspot/generated-files fails on it.';
 export const TOOLS_CHANGED_NOTE =
     'The tools changed. Run gspot install; until then gspot/generated-files fails on the tool lockfile.';
-export const TOOL_PROJECT_FILES: readonly string[] = [
-    GSPOT_PATHS.npmProject,
-    GSPOT_PATHS.pythonProject,
-    GSPOT_PATHS.miseProject,
-];

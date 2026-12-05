@@ -4,6 +4,7 @@ import { readHooks } from '#cli/repository/setup/read.ts';
 import { formatCount } from '#cli/system/text/messages.ts';
 import type { ApplyReport } from '#cli/types/generation.ts';
 import type { Session, Generation } from '#cli/types/tools.ts';
+import { TOOL_PROJECTS } from '#cli/config/tools/installers.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { GENERATED_FILE_NOUN } from '#cli/config/generation/setup.ts';
 import { listStaleLockfiles } from '#cli/tools/installers/projects.ts';
@@ -11,7 +12,6 @@ import { listStaleLockfiles } from '#cli/tools/installers/projects.ts';
 import {
     CHANGE_LABEL_WIDTH,
     HOOKS_CHANGED_NOTE,
-    TOOL_PROJECT_FILES,
     TOOLS_CHANGED_NOTE,
     STALE_LOCKFILE_NOTE,
 } from '#cli/config/generation/files.ts';
@@ -52,6 +52,8 @@ export async function listInstallNotes(
     )
         notes.push(HOOKS_CHANGED_NOTE);
     if (listStaleLockfiles(session, generated.files).length === 0) return notes;
-    const hasToolChanges = report.written.some((path) => TOOL_PROJECT_FILES.includes(path));
+    const hasToolChanges = TOOL_PROJECTS.some(
+        ({ file, lockfiles }) => lockfiles.length > 0 && report.written.includes(file),
+    );
     return [...notes, hasToolChanges ? TOOLS_CHANGED_NOTE : STALE_LOCKFILE_NOTE];
 }

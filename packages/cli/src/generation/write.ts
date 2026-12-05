@@ -1,23 +1,23 @@
 import { lstatSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { isInScope } from '#cli/repository/scopes.ts';
-import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { Repository } from '#cli/types/repository.ts';
 import { installHooks } from '#cli/tools/installers/hooks.ts';
 import type { Session, Generation } from '#cli/types/tools.ts';
+import { TOOL_PROJECTS } from '#cli/config/tools/installers.ts';
 import { VALE_TEMPORARY_NAME } from '#cli/config/tools/vale.ts';
 import type { Files, FileContents } from '#cli/types/system.ts';
 import { openFiles, walkFiles } from '#cli/system/files/open.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { listOwnablePaths } from '#cli/generation/configs/paths.ts';
 import { findBlockSpan } from '#cli/parsers/formats/managed-blocks.ts';
+import { LEADING_PATH_SEGMENTS } from '#cli/config/generation/files.ts';
 import { deleteStaleTemporaryPaths } from '#cli/system/files/temporary.ts';
 import { buildLockfilePath } from '#cli/tools/installers/npm/lockfiles.ts';
 import { isGspotPath, isGspotOwned } from '#cli/repository/files/ownership.ts';
 import { readGspotGeneratedPatterns } from '#cli/repository/git/attributes.ts';
 import { AGENTS_FILE, GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
 import type { ApplyReport, GeneratedWritePlans } from '#cli/types/generation.ts';
-import { LEADING_PATH_SEGMENTS, INSTALLED_TOOL_FOLDERS } from '#cli/config/generation/files.ts';
 import { GSPOT_FOLDER, EXECUTABLE_FILE, OWNER_WRITABLE_FILE, TEMPORARY_FILE_NAME } from '#cli/config/system.ts';
 
 import {
@@ -41,7 +41,7 @@ function listStrayPaths(
 ): string[] {
     const disk = openFiles(session.root);
     const blockPaths = new Set([AGENTS_FILE, GITATTRIBUTES_FILE]);
-    const installations = Object.values(INSTALLED_TOOL_FOLDERS);
+    const installations = TOOL_PROJECTS.flatMap(({ folder }) => folder ?? []);
     const ownPaths: string[] = [];
     walkFiles(disk, GSPOT_FOLDER, (path) => {
         if (isTemporaryPath(path) || installations.some((folder) => isInScope(path, folder))) return false;
@@ -72,25 +72,22 @@ function listStrayPaths(
 }
 
 function deleteUnusedToolFolders(writer: Files, paths: ReadonlySet<string>): void {
-    for (const [path, keep] of [
-        [INSTALLED_TOOL_FOLDERS.npm, paths.has(GSPOT_PATHS.npmProject)],
-        [INSTALLED_TOOL_FOLDERS.python, paths.has(GSPOT_PATHS.pythonProject)],
-        [INSTALLED_TOOL_FOLDERS.vale, paths.has(GSPOT_PATHS.valeConfig)],
-    ] as const) {
-        if (!keep) writer.deleteTree(path);
-    }
+    for (const { file, folder } of TOOL_PROJECTS)
+        if (folder !== undefined && !paths.has(file)) writer.deleteTree(folder);
 }
 
+/**
+List the paths that the generation writes, with the lockfile of each tool project among them. The npm tool project has
+one lockfile for each package manager, and the tool package manager of the session picks it.
+*/
 function listExpectedPaths(session: Pick<Session, 'toolPackageManager'>, generated: Generation): Set<string> {
     const paths = new Set([...generated.files, ...generated.blocks, ...generated.managedKeys].map((file) => file.path));
     const { toolPackageManager } = session;
-    const project = generated.files.find((file) => file.path === GSPOT_PATHS.npmProject);
-    if (toolPackageManager !== undefined && project !== undefined) paths.add(buildLockfilePath(toolPackageManager));
-    for (const file of generated.files) {
-        if (file.path === GSPOT_PATHS.miseProject) paths.add(GSPOT_PATHS.miseLockfile);
-        else if (file.path === GSPOT_PATHS.pythonProject) paths.add(GSPOT_PATHS.uvLockfile);
-    }
-    return paths;
+    const npmLockfile = toolPackageManager === undefined ? undefined : buildLockfilePath(toolPackageManager);
+    const lockfiles = TOOL_PROJECTS.filter(({ file }) => paths.has(file)).flatMap((project) =>
+        project.lockfiles.filter((lockfile) => project.lockfiles.length === 1 || lockfile === npmLockfile),
+    );
+    return new Set([...paths, ...lockfiles]);
 }
 
 /**

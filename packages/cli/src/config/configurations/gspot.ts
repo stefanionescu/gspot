@@ -1,7 +1,3 @@
-import { GSPOT_FOLDER } from '#cli/config/system.ts';
-import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { LOCKFILES } from '#cli/config/parsers/projects.ts';
-
 import {
     BASE_RULES,
     NODE_RULES,
@@ -41,10 +37,6 @@ export const GENERATED_FILE_FINDINGS = {
         help: 'Run gspot check --fix or gspot install to delete it.',
     },
 } as const;
-export const TOOL_LOCKFILES = new Set([
-    ...LOCKFILES.map(({ file }) => `${GSPOT_FOLDER}/${file}`),
-    GSPOT_PATHS.miseLockfile,
-]);
 
 // ignores
 export const EVERY_CHECK = 'every check but the secret scans';

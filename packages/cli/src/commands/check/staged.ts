@@ -3,8 +3,8 @@ import type { CommandResult } from '#cli/types/system.ts';
 import { runTreeCheck } from '#cli/commands/check/tree.ts';
 import { copyRevision } from '#cli/engine/copies/revision.ts';
 import { formatNameState } from '#cli/system/text/messages.ts';
+import { TOOL_PROJECTS } from '#cli/config/tools/installers.ts';
 import { buildEmptyRunReport } from '#cli/engine/run/report.ts';
-import { TOOL_PROJECT_FILES } from '#cli/config/generation/files.ts';
 import { readTreeStatus } from '#cli/repository/revisions/changes.ts';
 import type { CheckOptions, CheckCommandJson } from '#cli/types/commands.ts';
 import { writeIndexTree, listUnstagedSetupPaths } from '#cli/repository/revisions/files.ts';
@@ -43,8 +43,11 @@ export async function runStagedCheck(
             selection: { ...selection, reference: await writeIndexTree(root, cancelSignal) },
         });
     using copy = await copyRevision(root, { kind: 'index', paths: stagedPaths }, cancelSignal);
-    // The tools on disk follow the tool files on disk, and the copy asks for the tools of the staged settings.
-    const toolFiles = TOOL_PROJECT_FILES.filter((path) => unstagedPaths.has(path));
+    // The tools on disk follow the tool files on disk, and the copy asks for the tools of the staged settings. Only a
+    // tool project with a lockfile installs the tools that its file names.
+    const toolFiles = TOOL_PROJECTS.filter(
+        ({ file, lockfiles }) => lockfiles.length > 0 && unstagedPaths.has(file),
+    ).map(({ file }) => file);
     return await runTreeCheck(copy.path, options, cancelSignal, {
         session: { toolsRoot: root, unreadablePaths: copy.unreadablePaths },
         started,

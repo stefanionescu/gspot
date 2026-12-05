@@ -4,7 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { buildMiseInstall } from '#cli/tools/projects.ts';
+import { buildMiseInstall } from '#cli/tools/project-files.ts';
 import { NODE_REQUIREMENTS } from '#tests/config/engine/plan.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';

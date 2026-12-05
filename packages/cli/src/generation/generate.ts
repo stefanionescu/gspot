@@ -2,14 +2,13 @@ import { findText } from '#cli/system/files/reads.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { RuleFile } from '#cli/types/generation.ts';
-import { CI_NODE } from '#cli/config/tools/installers.ts';
-import { buildToolProjects } from '#cli/tools/projects.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import type { ConfigTargets } from '#cli/types/manifests.ts';
 import { readMisePin } from '#cli/repository/projects/pin.ts';
 import { listHookNames } from '#cli/tools/installers/hooks.ts';
 import type { Session, Generation } from '#cli/types/tools.ts';
 import { buildConfigs } from '#cli/generation/configs/build.ts';
+import { buildToolProjects } from '#cli/tools/project-files.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { GSPOT_FOLDER, NODE_PROGRAM } from '#cli/config/system.ts';
 import { buildHookFiles } from '#cli/generation/builders/hooks.ts';
@@ -17,6 +16,7 @@ import { selectRuleFiles } from '#cli/generation/builders/rules.ts';
 import { listWrittenPaths } from '#cli/generation/configs/paths.ts';
 import { stripBlock } from '#cli/parsers/formats/managed-blocks.ts';
 import { SWIFT_CONFIGURATION } from '#cli/config/settings/detected.ts';
+import { CI_NODE, TOOL_PROJECTS } from '#cli/config/tools/installers.ts';
 import { buildPointerFieldEdits } from '#cli/generation/configs/pointers.ts';
 import { LFS_FILTER, FILTER_ATTRIBUTE } from '#cli/config/repository/files.ts';
 import { AGENTS_FILE, GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
@@ -24,17 +24,16 @@ import { hasTopHeading, buildAgentsBlock } from '#cli/generation/builders/agents
 import { buildBunScannerEdits } from '#cli/configurations/general/dependencies/bunfig.ts';
 
 import {
+    GIT_ATTRIBUTES_BLOCK,
+    ATTRIBUTE_GLOB_CHARACTERS,
+    ATTRIBUTE_QUOTED_CHARACTERS,
+} from '#cli/config/generation/files.ts';
+import {
     listTestChecks,
     buildGithubWorkflow,
     buildGitlabWorkflow,
     listProjectInstallLines,
 } from '#cli/generation/builders/ci.ts';
-import {
-    GIT_ATTRIBUTES_BLOCK,
-    INSTALLED_TOOL_FOLDERS,
-    ATTRIBUTE_GLOB_CHARACTERS,
-    ATTRIBUTE_QUOTED_CHARACTERS,
-} from '#cli/config/generation/files.ts';
 
 function addWorkflow(session: Session, generated: Generation): void {
     const { settings, scopes } = session;
@@ -88,9 +87,9 @@ export function buildGeneratedFiles(session: Session): Generation {
         files: [
             {
                 path: GSPOT_PATHS.gitignore,
-                content: Object.values(INSTALLED_TOOL_FOLDERS)
-                    .map((folder) => `${folder.slice(GSPOT_FOLDER.length + 1)}/\n`)
-                    .join(''),
+                content: TOOL_PROJECTS.flatMap(({ folder }) =>
+                    folder === undefined ? [] : [`${folder.slice(GSPOT_FOLDER.length + 1)}/\n`],
+                ).join(''),
             },
         ],
         blocks: [],

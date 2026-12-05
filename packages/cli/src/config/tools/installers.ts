@@ -1,6 +1,8 @@
-import { BYTES_PER_MEGABYTE } from '#cli/config/system.ts';
+import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import { LOCKFILES } from '#cli/config/parsers/projects.ts';
 import { NPM_BIN_FOLDER } from '#cli/config/tools/programs.ts';
 import type { ToolPackageManagerName } from '#cli/types/repository.ts';
+import { GSPOT_FOLDER, BYTES_PER_MEGABYTE } from '#cli/config/system.ts';
 import { FENCE_GRAMMARS, type GRAMMAR_NAMES } from '#cli/config/parsers/code.ts';
 
 // credentials
@@ -226,3 +228,15 @@ export const PYTHON_TOOL_PROJECT = {
     version: '0.0.0',
     'requires-python': `==${PYTHON_VERSION}`,
 } as const;
+export const TOOL_PROJECTS: ReadonlyArray<{ file: string; folder?: string; lockfiles: readonly string[] }> = [
+    {
+        file: GSPOT_PATHS.npmProject,
+        folder: GSPOT_PATHS.nodeModules,
+        lockfiles: LOCKFILES.flatMap((lockfile) =>
+            'toolProject' in lockfile ? [`${GSPOT_FOLDER}/${lockfile.file}`] : [],
+        ),
+    },
+    { file: GSPOT_PATHS.pythonProject, folder: GSPOT_PATHS.pythonEnvironment, lockfiles: [GSPOT_PATHS.uvLockfile] },
+    { file: GSPOT_PATHS.miseProject, lockfiles: [GSPOT_PATHS.miseLockfile] },
+    { file: GSPOT_PATHS.valeConfig, folder: GSPOT_PATHS.valePackages, lockfiles: [] },
+];
