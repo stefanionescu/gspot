@@ -1,5 +1,6 @@
 import { compareText } from '#cli/system/text/order.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
 import type { DependencyFile } from '#cli/types/parsers.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { LINT_FOLDERS } from '#cli/config/repository/setup.ts';
@@ -11,13 +12,8 @@ import {
     listUnparsedDependencyFiles,
 } from '#cli/repository/projects/dependencies.ts';
 
-export function detectScopeFolders(
-    files: TrackedFile[],
-    dependencyFiles: DependencyFile[],
-    configurations: Iterable<Configuration>,
-): ScopeFolder[] {
-    const selected = [...configurations];
-    const toolOnlyPackages = listToolOnlyPackages(dependencyFiles, selected);
+export function detectScopeFolders(files: TrackedFile[], dependencyFiles: DependencyFile[]): ScopeFolder[] {
+    const toolOnlyPackages = listToolOnlyPackages(dependencyFiles);
     const unparsed = new Set(listUnparsedDependencyFiles(files, dependencyFiles));
     const sources = files.filter(
         (file) =>
@@ -28,7 +24,7 @@ export function detectScopeFolders(
     );
     const folders = listProjectFolders(
         sources.map((file) => file.path),
-        selected,
+        readConfigurations().values().toArray(),
     );
     return [...folders]
         .filter((path) => path !== '')

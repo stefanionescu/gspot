@@ -26,6 +26,7 @@ export type ProposedConfigurations = {
     scopes: ScopeFolder[];
     rootNames: string[];
     scopeConfigurations: Map<string, string[]>;
+    scopeEvidence: Map<string, ConfigurationEvidence[]>;
     detected: ConfigurationEvidence[];
     origins: Map<string, ConfigurationOrigin>;
 };

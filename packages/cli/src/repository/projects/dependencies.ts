@@ -2,9 +2,9 @@ import { posix } from 'node:path';
 import type { RunCache } from '#cli/types/system.ts';
 import { readText } from '#cli/system/files/reads.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
 import type { DependencyFile } from '#cli/types/parsers.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
-import type { Configuration } from '#cli/types/manifests.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { isInInstalledFolder, listEnclosingFolders } from '#cli/system/paths.ts';
@@ -15,10 +15,12 @@ import { HOOK_PACKAGES, GSPOT_PACKAGES, REQUIREMENTS_FILE } from '#cli/config/re
 List the exact npm package names of the tools that the configurations declare. A package that a configuration detects
 as a dependency, such as vitest, is left out: the project uses it, so it marks a real project.
 */
-function listNpmToolNames(configurations: Iterable<Configuration>): Set<string> {
-    const selected = [...configurations];
-    const toolNames = selected.flatMap(({ tools }) => tools.flatMap((tool) => tool.installers['npm']?.name ?? []));
-    return new Set(toolNames).difference(new Set(selected.flatMap(({ detect }) => detect.dependencies)));
+function listNpmToolNames(): Set<string> {
+    const configurations = readConfigurations().values().toArray();
+    const toolNames = configurations.flatMap(({ tools }) =>
+        tools.flatMap((tool) => tool.installers['npm']?.name ?? []),
+    );
+    return new Set(toolNames).difference(new Set(configurations.flatMap(({ detect }) => detect.dependencies)));
 }
 
 async function readDependencyFile(cache: RunCache, file: TrackedFile): Promise<DependencyFile | undefined> {
@@ -59,11 +61,8 @@ export function listUnparsedDependencyFiles(files: TrackedFile[], dependencyFile
         .map(({ path }) => path);
 }
 
-export function listToolOnlyPackages(
-    dependencyFiles: DependencyFile[],
-    configurations: Iterable<Configuration>,
-): Set<string> {
-    const npmNames = listNpmToolNames(configurations);
+export function listToolOnlyPackages(dependencyFiles: DependencyFile[]): Set<string> {
+    const npmNames = listNpmToolNames();
     return new Set(
         dependencyFiles
             .filter((dependencyFile) => {

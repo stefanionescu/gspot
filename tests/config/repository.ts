@@ -217,6 +217,18 @@ export const ESLINT_SCRIPT_RUNS = {
 };
 
 // project scopes
+export const NESTED_NEXT_APP = {
+    files: {
+        'backend/pyproject.toml': '[project]\nname = "backend"\n',
+        'backend/main.py': 'VALUE = 1\n',
+        'backend/admin/package.json': '{"name":"admin","private":true,"dependencies":{"next":"16.0.0"}}\n',
+        'backend/admin/app/page.js': 'export const dynamic = "force-static";\n',
+    },
+    scopes: [
+        { path: 'backend', configurations: ['python'] },
+        { path: 'backend/admin', configurations: ['javascript', 'nextjs'] },
+    ],
+} as const;
 export const PROJECT_FILE_FOLDERS = [
     ['api/package.json', 'package.json', 'api'],
     ['package.json', 'package.json', ''],

@@ -159,7 +159,7 @@ export function detectConfigurations(
     scopePath = '',
 ): ConfigurationEvidence[] {
     const { root, files, dependencyFiles } = repository;
-    const toolOnlyPackages = listToolOnlyPackages(dependencyFiles, readConfigurations().values());
+    const toolOnlyPackages = listToolOnlyPackages(dependencyFiles);
     const contents = buildScopeContents(
         files.filter((file) => !toolOnlyPackages.has(file.path)),
         dependencyFiles.filter((dependencyFile) => !toolOnlyPackages.has(dependencyFile.path)),

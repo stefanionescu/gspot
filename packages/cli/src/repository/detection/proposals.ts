@@ -2,6 +2,7 @@ import { getRequired } from '#cli/system/tables.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { isInScope, listOwnFiles } from '#cli/repository/scopes.ts';
+import { buildFileMatcher } from '#cli/repository/files/selection.ts';
 import { detectConfigurations } from '#cli/repository/detection/configurations.ts';
 
 import {
@@ -11,7 +12,6 @@ import {
     assertConfigurationsExist,
 } from '#cli/manifests/select.ts';
 import type {
-    Repository,
     ScopeFolder,
     ConfigurationOrigin,
     ConfigurationChoices,
@@ -40,26 +40,14 @@ function selectRootConfigurations(
     );
 }
 
-/**
-Detect the configurations of one scope from its own files. The root owns the files outside every scope folder.
-*/
-function detectScopeConfigurations(repository: Repository, scopePath: string): ConfigurationEvidence[] {
-    if (scopePath !== '') return detectConfigurations(repository, scopePath);
-    return detectConfigurations({
-        ...repository,
-        files: listOwnFiles(repository.files, repository.scopeFolders, ''),
-        dependencyFiles: listOwnFiles(repository.dependencyFiles, repository.scopeFolders, ''),
-    });
-}
-
 function selectScopeConfigurations(
     request: ConfigurationRequest,
-    scopeFolder: ScopeFolder,
+    evidence: ConfigurationEvidence[],
     rootNames: string[],
 ): string[] {
     const atRoot = new Set(rootNames);
-    return detectScopeConfigurations(request.repository, scopeFolder.path)
-        .map((evidence) => evidence.configuration)
+    return evidence
+        .map((found) => found.configuration)
         .filter(
             ({ name, group, always_selected }) =>
                 group !== 'general' &&
@@ -75,11 +63,12 @@ function hasSourceOutsideScopes(
     configuration: Configuration,
     scopeFolders: ScopeFolder[],
 ): boolean {
+    const isConfigurationFile = buildFileMatcher(configuration.files);
     return request.repository.files.some(
         (file) =>
             file.kind === 'source' &&
             scopeFolders.every((scope) => scope.path === '' || !isInScope(file.path, scope.path)) &&
-            configuration.files.extensions.some((extension) => file.path.endsWith(extension)),
+            isConfigurationFile(file),
     );
 }
 
@@ -97,9 +86,21 @@ export function selectProposedConfigurations(request: ConfigurationRequest): Pro
     const hasScopes = scopes.length > 1;
     const detected = detectConfigurations(repository);
     const detectedNames = new Set(detected.map((evidence) => evidence.configuration.name));
-    const rootDetected = new Set(
-        selectScopeConfigurations(request, { path: '', origin: 'root', configurations: [] }, []),
+    // A scope reads only the files it owns, so a project in a nested scope is no evidence for the scope above it.
+    const scopeEvidence = new Map(
+        scopes.map(({ path }) => [
+            path,
+            detectConfigurations(
+                {
+                    ...repository,
+                    files: listOwnFiles(repository.files, scopes, path),
+                    dependencyFiles: listOwnFiles(repository.dependencyFiles, scopes, path),
+                },
+                path,
+            ),
+        ]),
     );
+    const rootDetected = new Set(selectScopeConfigurations(request, getRequired(scopeEvidence, '', 'scope'), []));
     const proposedRoot = selectRootConfigurations(request, detected, rootDetected);
     const scopeConfigurations = new Map<string, string[]>();
     const heldAtRoot = proposedRoot.filter((name) => {
@@ -111,9 +112,9 @@ export function selectProposedConfigurations(request: ConfigurationRequest): Pro
             hasSourceOutsideScopes(request, configuration, scopes)
         );
     });
-    for (const scope of scopes)
-        if (scope.path !== '')
-            scopeConfigurations.set(scope.path, selectScopeConfigurations(request, scope, heldAtRoot));
+    for (const [scopePath, evidence] of scopeEvidence)
+        if (scopePath !== '')
+            scopeConfigurations.set(scopePath, selectScopeConfigurations(request, evidence, heldAtRoot));
     const inScopes = new Set(scopeConfigurations.values().toArray().flat());
     const named = new Set(options.configurations);
     const template = new Set(options.template?.configurations);
@@ -134,7 +135,7 @@ export function selectProposedConfigurations(request: ConfigurationRequest): Pro
             ],
         ),
     );
-    return { scopes, rootNames, scopeConfigurations, detected, origins };
+    return { scopes, rootNames, scopeConfigurations, scopeEvidence, detected, origins };
 }
 
 /**
@@ -161,7 +162,7 @@ export function listDetectedAdditions(
             (name) => !removed.has(name) && selected.every((configuration) => configuration.name !== name),
         );
         if (configurations.length === 0) return [];
-        const own = detectScopeConfigurations(session.repository, scopePath);
+        const own = getRequired(proposed.scopeEvidence, scopePath, 'scope');
         const evidence = proposed.detected
             .filter((match) => configurations.includes(match.configuration.name))
             .map((match) => own.find((found) => found.configuration.name === match.configuration.name) ?? match);

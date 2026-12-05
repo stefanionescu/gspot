@@ -4,7 +4,6 @@ import { GspotError } from '#cli/system/errors.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
 import { detectSwiftTags } from '#cli/parsers/code/swift.ts';
 import { SWIFT_EXTENSION } from '#cli/config/parsers/code.ts';
 import { gitIndexFileSchema } from '#cli/schemas/repository.ts';
@@ -92,7 +91,7 @@ export async function readRepository(
         tracked.push(file);
     }
     const dependencyFiles = await readDependencyFiles(cache, tracked);
-    const discovered = detectScopeFolders(tracked, dependencyFiles, readConfigurations().values());
+    const discovered = detectScopeFolders(tracked, dependencyFiles);
     const written: ScopeFolder[] = [
         { ...ROOT_SCOPE, configurations: [] },
         ...scopes
