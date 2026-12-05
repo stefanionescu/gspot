@@ -1,19 +1,8 @@
 import { listIgnores } from '#cli/settings/tables.ts';
 import { GLOB_EXCLUSION } from '#cli/config/system.ts';
 import type { ScopeSettings } from '#cli/types/settings.ts';
-import { isAnchoredPattern } from '#cli/repository/files/gitignore.ts';
+import { convertToGlob } from '#cli/repository/files/gitignore.ts';
 import type { IgnoreSection, PlannedConfig } from '#cli/types/configurations/shared.ts';
-
-export function convertToGlob(pattern: string): string {
-    const negative = GLOB_EXCLUSION.test(pattern) ? '!' : '';
-    let path = negative === '' ? pattern : pattern.slice(1);
-    const isAnchored = path.startsWith('/');
-    if (isAnchored) path = path.slice(1);
-    const isFolder = path.endsWith('/');
-    const bare = isFolder ? path.slice(0, -1) : path;
-    const prefix = isAnchored || isAnchoredPattern(path) ? '' : '**/';
-    return `${negative}${prefix}${bare}${isFolder ? '/**' : ''}`;
-}
 
 export function listCheckIgnoreSections(scopeSettings: ScopeSettings, checkId: string): IgnoreSection[] {
     return listIgnores(scopeSettings, { id: checkId })
@@ -58,7 +47,7 @@ export function convertToGlobs(sections: IgnoreSection[]): string[] {
         ...section.patterns.filter((pattern) => !GLOB_EXCLUSION.test(pattern)),
         ...section.patterns.filter((pattern) => GLOB_EXCLUSION.test(pattern)),
     ]);
-    return [...new Set(patterns.map((pattern) => convertToGlob(pattern)))];
+    return [...new Set(patterns.map((pattern) => convertToGlob(pattern, '')))];
 }
 
 /**

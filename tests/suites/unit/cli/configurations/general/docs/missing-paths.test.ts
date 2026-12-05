@@ -20,6 +20,7 @@ import {
     MALFORMED_TASK_FILES,
     COVERAGE_CHECK_TABLES,
     EXTERNAL_COMMAND_GUIDE,
+    NESTED_GITIGNORE_FILES,
 } from '#tests/config/configurations/general/docs.ts';
 
 const DOC_TASK_SCOPES = ['app', 'app/nested', 'app/empty', 'sibling'].map((path) => ({
@@ -111,6 +112,13 @@ test('missing-paths: gitignored paths and paths inside ignored folders count as 
     expect(found.map(({ file, line, rule, message }) => ({ file, line, rule, message }))).toStrictEqual([
         { file: 'a.md', line: 2, rule: 'missing-path', message: expect.stringContaining('app/private.ts') as string },
         { file: 'a.md', line: 2, rule: 'missing-path', message: expect.stringContaining('src/gone.ts') as string },
+    ]);
+});
+
+test('missing-paths: a path that a deeper .gitignore puts back is reported, as Git keeps it', async () => {
+    const found = await runMissingPathsCheck(NESTED_GITIGNORE_FILES);
+    expect(found.map(({ file, message }) => [file, message])).toStrictEqual([
+        ['app/(marketing)/guide.md', expect.stringContaining('./page.ts') as string],
     ]);
 });
 

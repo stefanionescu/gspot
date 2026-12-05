@@ -1,9 +1,11 @@
 import { posix } from 'node:path';
 import { readText } from '#cli/system/files/reads.ts';
+import { extractParentFolder } from '#cli/system/paths.ts';
 import type { Files, RunCache } from '#cli/types/system.ts';
 import type { AttributePattern } from '#cli/types/repository.ts';
+import { convertToGlob } from '#cli/repository/files/gitignore.ts';
 import { GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
-import { OCTAL_RADIX, LEADING_SLASH, WHITESPACE_RUN } from '#cli/config/system.ts';
+import { OCTAL_RADIX, WHITESPACE_RUN } from '#cli/config/system.ts';
 import { stripBlock, findBlockBody } from '#cli/parsers/formats/managed-blocks.ts';
 
 import {
@@ -18,7 +20,6 @@ import {
     ATTRIBUTE_LINE,
     OCTAL_PATH_BYTE,
     ATTRIBUTE_FIELDS,
-    ANY_FOLDER_PREFIX,
     QUOTED_PATH_CHUNKS,
     IGNORED_ATTRIBUTE_LINE,
     QUOTED_ATTRIBUTE_PATTERN,
@@ -61,11 +62,9 @@ function buildAttributePattern(match: RegExpExecArray, line: string, folder: str
     const quoted = match[1] as string;
     const pattern = quoted.startsWith('"') ? decodeQuotedPattern(quoted) : quoted;
     if (pattern === undefined || IGNORED_ATTRIBUTE_PATTERN.test(pattern)) return [];
-    const bare = pattern.replace(LEADING_SLASH, '');
-    const local = LEADING_SLASH.test(pattern) || bare.includes('/') ? bare : `${ANY_FOLDER_PREFIX}${bare}`;
     return [
         {
-            pattern: posix.join(folder, local),
+            pattern: convertToGlob(pattern, folder),
             attributes: line.slice(match[0].length).split(WHITESPACE_RUN).filter(Boolean),
         },
     ];
@@ -110,7 +109,7 @@ export function readGspotGeneratedPatterns(files: Files): string[] {
     const attributesFile = files.read(GITATTRIBUTES_FILE);
     if (attributesFile === undefined) return [];
     const block = findBlockBody(attributesFile.bytes.toString('utf8'), GITATTRIBUTES_FILE) ?? '';
-    return listSetPatterns(block, '.', [GENERATED_ATTRIBUTE]);
+    return listSetPatterns(block, '', [GENERATED_ATTRIBUTE]);
 }
 
 /**
@@ -123,7 +122,7 @@ export function readAuthoredLinguistPatterns(cache: RunCache, paths: string[]): 
             paths
                 .filter((path) => posix.basename(path) === GITATTRIBUTES_FILE)
                 .flatMap((path) =>
-                    listSetPatterns(stripBlock(readText(cache, path), path), posix.dirname(path), [
+                    listSetPatterns(stripBlock(readText(cache, path), path), extractParentFolder(path), [
                         GENERATED_ATTRIBUTE,
                         VENDORED_ATTRIBUTE,
                     ]),

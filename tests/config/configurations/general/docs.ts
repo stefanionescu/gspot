@@ -104,6 +104,12 @@ run = "true"
         files: { '.mise/conf.d/project.toml': '[tasks.included-task]\nrun = "true"\n' },
     },
 ] as const;
+// The index lists app/(marketing)/.gitignore before app/.gitignore, and Git still applies the deeper file last.
+export const NESTED_GITIGNORE_FILES = {
+    'app/.gitignore': '*.ts\n',
+    'app/(marketing)/.gitignore': '!page.ts\n',
+    'app/(marketing)/guide.md': 'See `./page.ts` and `./layout.ts`.\n',
+} as const;
 export const RELATIVE_PATH_FILES = {
     'docs/guide.md': `See \`./examples/good.ts\`, \`../src/here.ts\`, and \`src/here.ts\`.
 See \`./examples/gone.ts\` and \`../src/gone.ts\`.

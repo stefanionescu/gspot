@@ -1,4 +1,5 @@
 import { RUFF_CHECK } from '#cli/config/configurations/python.ts';
+import { convertToGlob } from '#cli/repository/files/gitignore.ts';
 import { readRuffOptions } from '#cli/generation/setup/format/overrides.ts';
 import { convertIgnorePattern } from '#cli/generation/setup/carryover/ignore-files.ts';
 import { RUFF_SELECTOR, RUFF_IMPORT_ORDER_SELECTOR } from '#cli/config/settings/tables.ts';
@@ -44,7 +45,7 @@ function compareRuffRules(input: RuffRuleInput): RuffRules {
     ];
     const ignores = turnedOff
         .filter(({ rule }) => runsAfterInit.test(rule))
-        .map(({ rule, file }) => ({ rule, file: file === undefined || file.includes('/') ? file : `**/${file}` }));
+        .map(({ rule, file }) => ({ rule, file: file === undefined ? file : convertToGlob(file, '') }));
     const row: CarryoverRow = {
         ...CARRYOVER_ROW_START,
         path,

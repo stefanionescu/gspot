@@ -10,6 +10,7 @@ import { parseYamlFile } from '#cli/parsers/formats/yaml.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
+import { convertToGlob } from '#cli/repository/files/gitignore.ts';
 import { joinScope, listOwnFiles } from '#cli/repository/scopes.ts';
 import { prettierSettingsSchema } from '#cli/schemas/generation.ts';
 import { FORMAT_CONFIGURATION } from '#cli/config/settings/detected.ts';
@@ -109,7 +110,7 @@ export function buildPrettierOverrides(
         .map((override) => ({
             paths: [override.files]
                 .flat()
-                .map((glob) => (glob.includes('/') ? glob : `**/${glob}`))
+                .map((glob) => convertToGlob(glob, ''))
                 .filter((glob) => trackedPaths.some(buildPathMatcher([joinScopeSelector(glob, scopePath)]))),
             ...convertPrettierFormat(override.options),
         }))

@@ -29,7 +29,7 @@ import {
 test.each([...ATTRIBUTE_LINES])(
     'a .gitattributes line in C quoting decodes its octal bytes, and an [attr] macro line gives no pattern: $line',
     ({ line, expected }) => {
-        expect(parseAttributePatterns(line, '.')).toStrictEqual(expected);
+        expect(parseAttributePatterns(line, '')).toStrictEqual(expected);
     },
 );
 

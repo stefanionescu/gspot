@@ -1,7 +1,6 @@
 import { GIT_PROGRAM } from '#cli/config/system.ts';
 
 // git output
-export const ANY_FOLDER_PREFIX = '**/';
 export const ATTRIBUTE_ASSIGNMENT_SIDES = 2;
 export const ATTRIBUTE_FIELDS = 3;
 export const ATTRIBUTE_LINE = /^("(?:[^"\\]|\\.)*"|\S+)(?:\s+|$)/u;

@@ -14,15 +14,17 @@ export const CONFLICT_START = /^<{7}(?: |$)/u;
 export const SETTING_PLACEHOLDER = /\{setting:(?<name>[a-z\d_.-]+)\}/gu;
 
 // listing
+export const ANY_FOLDER_PREFIX = '**/';
 export const FILE_PREFIX_BYTES = 4096;
 export const GITIGNORE_FILE = '.gitignore';
 export const GIT_CHECK_IGNORE_ARGUMENTS = ['check-ignore', '--no-index', '-z', '--stdin'] as const;
 export const GIT_INDEX_FILES_ARGUMENTS = ['ls-files', '--stage', '-z'] as const;
 export const GIT_UNTRACKED_FILES_ARGUMENTS = ['ls-files', '--others', '--exclude-standard', '-z'] as const;
+export const IGNORE_COMMENT_START = '#';
+export const IGNORE_NEGATION_START = '!';
 export const NEEDS_GIT_MESSAGE = 'gspot needs a Git repository. Run git init, then gspot init.';
 export const ROOT_SCOPE = { path: '', origin: 'root' } as const;
 export const SETTINGS_FILE = 'gspot.toml';
-export const SKIPPED_PATTERN_STARTS = ['#', '!'] as const;
 
 // file tags and kinds
 export const BANNER_BYTES = 1024;

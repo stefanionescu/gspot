@@ -125,7 +125,6 @@ export const UNREAD_TYPOS_MESSAGE =
     'its words and settings; keep a word with gspot set spelling.allowed_words <word> --reason "<why>"';
 
 // carryover ignore files
-export const COMMENT_PATTERN = /^#/u;
 export const IGNORE_FILES = [
     { file: '.prettierignore', tool: 'prettier', check: 'format/prettier' },
     { file: '.eslintignore', tool: 'eslint', check: 'javascript/eslint' },
