@@ -138,8 +138,7 @@ export function getMaxFileBytes(scopes: Scope[], path: string): number {
 }
 
 /**
-Tell whether a check reads a file. A check skips a file over `repository.max_file_kilobytes`, unless it reads large
-files, and a text file that is not UTF-8. A check that reads binary files reads every file.
+Tell whether a check reads a file.
 */
 export function isReadableFile(
     session: Pick<SessionBase, 'scopes' | 'cache'>,
@@ -176,9 +175,6 @@ export function isIgnoredFile(ignore: IgnoreRecord, path: string): boolean {
     return ignore.paths !== undefined && isIgnoredFinding([ignore], { file: path });
 }
 
-/**
-Drop the files that an ignore keeps out of this check.
-*/
 export function stripIgnoredFiles<File extends Pick<TrackedFile, 'path'>>(
     files: File[],
     check: Check,

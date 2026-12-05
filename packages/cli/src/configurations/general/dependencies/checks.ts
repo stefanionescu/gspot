@@ -103,9 +103,9 @@ function listForeignLockfileFindings(files: PlannedCheck['files']): CheckFinding
 }
 
 /**
-Read the pin of a tool from the mise files of the scope folder and of the folders above it, nearest folder first, and
-report each of them that does not parse. A conf.d file has no fixed name, so the conf.d files of the scope folder come
-from planned.files.
+Read the pin of a tool from the mise files of the scope folder and the folders above it, nearest first, and report each
+file that does not parse. A conf.d file has no fixed name, so the conf.d files of the scope folder come from
+planned.files.
 */
 function readScopeMisePin(
     session: Session,

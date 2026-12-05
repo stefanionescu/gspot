@@ -75,9 +75,6 @@ function isTableTest(call: TestCall | undefined, context: FileContext): call is 
     );
 }
 
-/**
-Check whether a package.json file up to the root lists a dependency of one of `frameworks`.
-*/
 function isFrameworkListed(context: FileContext, frameworks: readonly TestFramework[]): boolean {
     const listed = readPackageFacts(context).dependencies;
     return TEST_FRAMEWORKS.some(
@@ -201,9 +198,6 @@ export function selectFrameworkInOrder<Framework extends TestFramework>(
     );
 }
 
-/**
-Check whether a file imports a module of one of `frameworks`.
-*/
 export function isFrameworkImported(context: FileContext, frameworks: readonly TestFramework[]): boolean {
     const imported = listImportedModules(context.sourceCode);
     return TEST_FRAMEWORKS.some(
@@ -222,8 +216,8 @@ export function isFrameworkModule(module: string | undefined, frameworks: readon
 }
 
 /**
-Check whether a node reads the export `name` of a Testing Library package, also through a subpath such as
-`@testing-library/react/pure`.
+Check whether a node reads `name`, such as `prettyDOM` or `screen.debug`, from a Testing Library package, also through
+a subpath such as `@testing-library/react/pure`.
 */
 export function isLibraryName(node: TSESTree.Node, name: string, source: TSESLint.SourceCode): boolean {
     const qualified = getModuleName(node, source) ?? '';
@@ -246,8 +240,7 @@ export function isLocatorQuery(node: TSESTree.Node): node is MemberCall {
 }
 
 /**
-Check whether a chain of members and calls starts at the global `cy` of Cypress. A local variable named `cy` is not
-Cypress.
+Check whether a chain of members and calls starts at the global `cy` of Cypress.
 */
 export function isCypressChain(node: TSESTree.Node, source: TSESLint.SourceCode): boolean {
     let value = node;

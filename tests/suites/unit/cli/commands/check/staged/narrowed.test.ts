@@ -65,8 +65,7 @@ test('an unstaged deletion of a file whose name is not UTF-8 makes a staged chec
     commitAll(sandbox.path);
     await writeFile(join(sandbox.path, 'notes.txt'), 'second\n');
     runGitStep(sandbox.path, ['add', 'notes.txt']);
-    // macOS and Windows refuse a file name that is not UTF-8, so only the index holds the name, and Git reports the
-    // missing file as an unstaged deletion.
+    // Only the index holds this name, so Git reports the missing file as an unstaged deletion.
     stageQuotedPath(sandbox.path, 'notes.txt', String.raw`"notes-\377.txt"`);
     const result = await runGspot(sandbox.path, ['check', '--staged', '--only', 'project/writes', '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(0);

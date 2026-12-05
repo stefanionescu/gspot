@@ -221,9 +221,6 @@ function buildInspectedTool(search: ToolSearch, tool: Tool): InspectedTool {
     };
 }
 
-/**
-Name a tool with its version, when it has one.
-*/
 export function formatToolName(tool: Tool): string {
     return tool.version === undefined ? tool.name : `${tool.name} ${tool.version}`;
 }

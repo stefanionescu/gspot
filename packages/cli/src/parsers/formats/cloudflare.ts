@@ -20,9 +20,6 @@ function addHeader(block: HeaderBlock | undefined, line: NumberedLine): Numbered
     return [];
 }
 
-/**
-List the lines of a `_headers` or `_redirects` file that are neither blank nor a `#` comment, numbered from 1.
-*/
 export function splitContentLines(text: string): NumberedLine[] {
     return text
         .split('\n')

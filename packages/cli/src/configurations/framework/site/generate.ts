@@ -11,8 +11,8 @@ import {
 } from '#cli/config/configurations/site.ts';
 
 /**
-List the rules that report the markup of Starlight and Expressive Code when the scope builds its site with them. The
-built pages leave those rules out, because the user does not write that markup.
+List the rules that report the markup of a package in GENERATED_MARKUP_PACKAGES when the scope depends on one. The built
+pages leave those rules out, because the user does not write that markup.
 */
 function listGeneratedMarkupRules(planned: PlannedConfig): readonly string[] {
     const dependencies = listProjectDependencyNames(planned.session.repository.dependencyFiles, planned.scope.path);

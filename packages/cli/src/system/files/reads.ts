@@ -142,9 +142,6 @@ export function decodeUtf8File(path: string, bytes: Buffer, message = FILE_ENCOD
     return text;
 }
 
-/**
-Tell whether the bytes of a file are UTF-8. The run cache keeps the answer, so a run tests each file once.
-*/
 export function isUtf8File(cache: RunCache, path: string): boolean {
     return remember(cache, UTF8_FILES, path, () => isUtf8(readBytes(cache, path)));
 }

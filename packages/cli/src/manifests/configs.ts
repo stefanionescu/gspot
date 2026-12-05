@@ -8,8 +8,7 @@ export function getConfigName(file: string): string {
 }
 
 /**
-List the configs that `{config_file:<name>}` names, each with the configuration that writes it, in the order of the
-configurations.
+List the configs that `{config_file:<name>}` names.
 */
 export function listNamedConfigs(
     configurations: readonly Configuration[],
@@ -29,8 +28,7 @@ export function getConfigTarget(scopePath: string, config: Config, configs: Conf
 }
 
 /**
-Get where a config file puts its pointer for the files of a scope. The path starts at the scope folder, or at the root
-for a pointer with overrides or a config file that is not built per scope.
+Get where a config file puts its pointer for the files of a scope.
 
 @param folder a folder pattern of the pointer, or an empty string for a pointer without folders.
 */

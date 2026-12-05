@@ -183,10 +183,6 @@ export function listCdkTableIssues(
     );
 }
 
-/**
-Build the visitor of a rule that checks the constructions of a table, and reports each issue with the message of its
-kind.
-*/
 export function buildCdkTableVisitor<MessageId extends string>(
     context: Readonly<TSESLint.RuleContext<MessageId, []>>,
     table: Readonly<Record<string, readonly CdkPropertyCheck[]>>,
@@ -223,16 +219,16 @@ export function getCdkProperty(source: Readonly<TSESLint.SourceCode>, result: Cd
 }
 
 /**
-List the object literals that a value gives, each with the node to report, as the property checks of a table read them.
-A value that nothing in the file gives, such as a parameter or the result of a call, gives none.
+List the object literals that a value gives. A value that nothing in the file gives, such as a parameter or the result
+of a call, gives none.
 */
 export function listCdkLiterals(source: Readonly<TSESLint.SourceCode>, target: CdkTarget): CdkLiteralTarget[] {
     return isUnresolved(source, target.value) ? [] : listLiteralTargets(source, target);
 }
 
 /**
-Read a property of an object literal, as the property checks of a table do. Its value is reported where it stands when
-the call writes the property in that literal, and otherwise where the literal is reported.
+Get the property `key` of the literal. Its value is reported where it stands when the call writes the property in that
+literal, and otherwise where the literal is reported.
 */
 export function getCdkPropertyTarget(
     source: Readonly<TSESLint.SourceCode>,

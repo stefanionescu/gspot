@@ -58,9 +58,10 @@ async function readWorkTreeVariables(
 }
 
 /**
-Build the environment for one Git command. Git lists the repository-local variables and the work tree once for each
-working folder of the process. A command in that work tree inherits the variables with absolute paths. A command in a
-check copy under .gspot-copies, or outside the work tree, runs without them. The caller overrides apply last.
+Build the environment of one command that gspot starts, Git or a tool. Git lists the repository-local variables and the
+work tree once for each working folder of the process. A command in that work tree inherits the variables with absolute
+paths. `git init`, `git clone`, and a command in a check copy under .gspot-copies or outside the work tree run without
+them. The caller overrides apply last.
 */
 export async function buildGitEnvironment(
     cwd: string,

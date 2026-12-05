@@ -111,8 +111,7 @@ export function removeIgnores(
 }
 
 /**
-Delete the ignores whose check belongs to a configuration that no scope selects, and list them. Each record deletes every
-ignore of its check, so a later record of the same check finds nothing left.
+Delete the ignores whose check belongs to a configuration that no scope selects, and list them.
 */
 export function removeUnselectedIgnores(
     table: TomlTable,

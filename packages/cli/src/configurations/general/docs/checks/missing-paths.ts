@@ -47,8 +47,8 @@ import {
 } from '#cli/config/configurations/docs.ts';
 
 /**
-List the files that the generator checks of every scope write, as each scope fills their settings, because a document
-may name a file that a configuration of a child scope generates.
+List the files that the generator checks of every scope write, with the settings of each scope, because a document may
+name a file that a child scope generates.
 */
 function listGeneratorPaths(session: Session): string[] {
     return session.scopes.flatMap((scope) =>

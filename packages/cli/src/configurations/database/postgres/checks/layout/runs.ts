@@ -4,7 +4,7 @@ import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { RUN_GAP } from '#cli/config/configurations/postgres/layout.ts';
 
 /**
-Measure a statement as one line: its text with each run of whitespace written as one space.
+Measure a statement as if it stood on one line.
 */
 function measureStatement(text: string, statement: SqlStatement): number {
     return text.slice(statement.start, statement.end).replaceAll(WHITESPACE_RUN, ' ').length;
@@ -45,8 +45,7 @@ export function listShorterStatements(text: string, runs: readonly SqlStatement[
 }
 
 /**
-List the edits that sort each run by length, shortest first, under the rule that reports the run. The text between the
-members of a run, a semicolon and a line break, stays as it is.
+List the edits that sort each run by length, shortest first. The text between the first two members joins every member.
 */
 export function listRunEdits(
     text: string,

@@ -3,8 +3,8 @@ import { readContents } from '#cli/system/files/reads.ts';
 import { CONFLICT_END, CONFLICT_START, CONFLICT_SEPARATOR } from '#cli/config/repository/files.ts';
 
 /**
-List the merge-conflict marker lines of a text. A `=======` line counts only between a `<<<<<<<` line and a later
-`>>>>>>>` line, because Markdown and reStructuredText underline a seven-letter title with it. Line numbers start at 1.
+A `=======` line counts only between a `<<<<<<<` line and a later `>>>>>>>` line, because Markdown and reStructuredText
+underline a seven-letter title with it. Line numbers start at 1.
 */
 export function listConflictMarkerLines(text: string): number[] {
     const markers: number[] = [];

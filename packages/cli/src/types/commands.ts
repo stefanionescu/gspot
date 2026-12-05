@@ -64,7 +64,8 @@ export type CommandDefinition<
     */
     checksPin?: true;
     /**
-    Take values that start with `-`, so an unknown option error says to put `--` before such a value.
+    Mark a command whose values can start with `-`, so that an unknown option error says to put `--` before such a
+    value.
     */
     dashValues?: true;
     /**

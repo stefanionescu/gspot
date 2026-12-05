@@ -32,10 +32,6 @@ const devEnginesSchema = z.object({
     packageManager: z.union([devEngineSchema, devEngineSchema.array()]).optional(),
 });
 
-/**
-Build the dependency sections of a package.json or of a lockfile importer, each read with the given schema: the sections
-that the project installs, then the peer dependencies.
-*/
 function buildDependencySections<Section extends z.ZodType>(section: Section) {
     const installed = Object.fromEntries(
         INSTALLED_DEPENDENCY_SECTIONS.map((name) => [name, section.optional()]),

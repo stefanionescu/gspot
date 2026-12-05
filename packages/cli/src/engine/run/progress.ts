@@ -18,9 +18,6 @@ function formatRunningChecks(running: Array<Pick<CheckResult, 'check' | 'scope'>
     return formatNameList(hidden > 0 ? [...names, `${String(hidden)} more`] : names);
 }
 
-/**
-Format the scope that stands before a check name in a progress or report line. The root scope gets no prefix.
-*/
 export function formatScopePrefix(path: string): string {
     return path === '' ? '' : `${path}  `;
 }

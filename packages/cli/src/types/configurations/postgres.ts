@@ -149,7 +149,8 @@ export type TableCalls = { qualified: Set<string>; bare: Set<string> };
 
 export type CheckFunction = { statement: SqlStatement; qualified: string; name: string };
 
-// The furthest table that the policies of each role have reached in the order of the tables.
+// The tables in the order that the migration creates them, the furthest of them that the policies of each role list
+// have reached, and whether a policy has come yet.
 export type SecurityOrder = { order: string[]; reached: Map<string, number>; isAfterPolicy: boolean };
 
 // A grant on several objects, split at its object list: the text through ON and the kind, the targets, and the rest.

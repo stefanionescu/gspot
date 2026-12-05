@@ -92,9 +92,8 @@ export const TEST_FILE_EXTENSIONS = ['js', 'mjs', 'cjs', 'jsx', 'vue', 'ts', 'mt
 export const TEST_FILE_MARKERS = ['test', 'spec', 'cy', 'e2e', 'mock'];
 export const TEST_FOLDERS = new Set(['__tests__', '__mocks__']);
 /**
-The order decides which framework a file uses: the first whose modules it imports or, without one, the first whose
-dependencies a package.json file lists. A file that imports no framework runs its tests as globals, so the frameworks
-whose tests run as globals, as `globals` says, come first.
+The order decides which framework `selectFramework` selects. A file that imports no framework runs its tests as
+globals, so the frameworks with `globals: true` come first.
 */
 export const TEST_FRAMEWORKS = [
     { framework: 'jest', modules: ['jest', '@jest/globals'], dependencies: ['jest', '@jest/globals'], globals: true },
@@ -109,8 +108,6 @@ export const TEST_FRAMEWORKS = [
     { framework: 'bun', modules: ['bun:test'], dependencies: [], globals: false },
     { framework: 'uvu', modules: ['uvu', 'uvu/assert'], dependencies: ['uvu'], globals: false },
     { framework: 'chai', modules: ['chai'], dependencies: ['chai'], globals: false },
-    // A register module adds the `expect`, `assert`, or `should` of chai as a global, which require-test-assertions
-    // does not count as an assertion, so the module is no evidence that a file asserts.
     {
         framework: 'chaiRegister',
         modules: ['chai/register-assert', 'chai/register-expect', 'chai/register-should'],

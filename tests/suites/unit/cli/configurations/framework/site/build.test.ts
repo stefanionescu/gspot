@@ -21,9 +21,6 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runSandboxCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { readSuccessfulBuild } from '#cli/configurations/framework/site/checks/build.ts';
 
-/**
-Read the files of a site build that writes a local file, a file outside its build folder, a folder, and the links.
-*/
 async function readBuiltFiles(root: string, links: Record<string, string>): Promise<string[]> {
     using _build = fakeCommands().mockImplementation(async (_argv, options) => {
         await createFileTree(options.cwd, { 'dist/local.txt': 'local', 'external.txt': 'external' });
@@ -39,9 +36,6 @@ async function readBuiltFiles(root: string, links: Record<string, string>): Prom
     return build.files;
 }
 
-/**
-Create a repository that holds one page, and whose site build runs the fake tool.
-*/
 async function createSiteSandbox(): Promise<TestdirResult> {
     const buildCommand = buildProgramCommand('fakes/tool');
     return await createGitSandbox({

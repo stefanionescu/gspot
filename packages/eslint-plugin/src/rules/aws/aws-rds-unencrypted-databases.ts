@@ -22,10 +22,6 @@ function findUnencryptedStorage(
     return isOff ? { node: encrypted.report, messageId: 'unencrypted' } : undefined;
 }
 
-/**
-Tell whether the rule cannot read props: they give no object literal in the file and are not a bare name that leads to
-no value in the file, such as a parameter.
-*/
 function isUnreadable(source: Readonly<TSESLint.SourceCode>, value: TSESTree.Node): boolean {
     const props = getCdkResult(source, value);
     const isBareName = props.status === 'found' && ASTUtils.isIdentifier(props.node);

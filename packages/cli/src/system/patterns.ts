@@ -20,7 +20,7 @@ export function isGlobExclusion(pattern: string): boolean {
 }
 
 /**
-Remove the ! of an exclusion. An extglob such as !(generated)/** keeps its !.
+An extglob such as !(generated)/** keeps its !.
 */
 export function stripGlobExclusion(pattern: string): string {
     return pattern.replace(GLOB_EXCLUSION, '');

@@ -19,7 +19,7 @@ import {
 
 /**
 Read the type error that deno check printed first, at its location or else at the entrypoint. Output without a Deno
-error line, such as the banner of a crash, gives no finding, so the failed run stops the check.
+error line gives no finding, so the failed run stops the check.
 */
 function parseDenoCheckFindings(session: Session, entrypoint: string, stderr: string): CheckFinding[] {
     const output = stripVTControlCharacters(stderr);

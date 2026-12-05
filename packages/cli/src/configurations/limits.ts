@@ -2,9 +2,6 @@ import { getLimit } from '#cli/settings/tables.ts';
 import type { PlannedCheck } from '#cli/types/engine.ts';
 import { FUNCTION_SIZE_LIMITS } from '#cli/config/configurations/shared.ts';
 
-/**
-List the rule and the message of each count of a function that is over its limit in the settings of the scope.
-*/
 export function listLimitFindings(
     planned: PlannedCheck,
     language: string,

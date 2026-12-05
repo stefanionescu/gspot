@@ -86,9 +86,6 @@ function listOmissions(value: unknown, path: KeyPath = []): Array<{ path: KeyPat
     ]);
 }
 
-/**
-List the platforms of the systems that a tool builds on where its mise pin has no checksum.
-*/
 function listMissingChecksums({ name, builds, installers: { mise } }: Tool): string[] {
     if (mise === undefined) return [];
     const platforms = MISE_PLATFORMS.filter(

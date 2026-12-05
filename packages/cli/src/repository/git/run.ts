@@ -127,8 +127,8 @@ export async function readGitPaths(
 }
 
 /**
-Build the error of a failed Git command. It ends with Git's reason, the last lines of its error output. The advice,
-when the caller gives one, stands on the line before the reason.
+The error ends with Git's reason, the last lines of its error output. The advice, when the caller gives one, stands on
+the line before the reason.
 */
 export function buildGitError(
     commandArguments: readonly string[],

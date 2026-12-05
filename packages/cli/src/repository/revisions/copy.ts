@@ -128,8 +128,9 @@ export async function listUnchangedDependencies(
 
 /**
 Give a scan copy an unborn HEAD and the hooks that Git runs in the repository. The copy has a Git folder of its own, so
-without the hooks the plan of init names no hook of the repository. A hooks folder that core.hooksPath names holds its
-tracked files in the copy.
+without the hooks the plan of init names no hook of the repository. A core.hooksPath inside the repository points the
+copy at the same folder of its own checkout, which holds only the tracked files. A core.hooksPath outside the repository
+stays absolute.
 */
 export async function prepareScanCopy(root: string, copyRoot: string, cancelSignal: AbortSignal): Promise<void> {
     // With no commit behind the index, Git counts every tracked file as staged, so the secret scan reads every file.

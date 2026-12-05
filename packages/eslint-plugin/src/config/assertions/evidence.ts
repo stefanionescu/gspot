@@ -1,6 +1,8 @@
 import { MARKED_TEST_MODIFIERS, RUNNING_TEST_MODIFIERS } from '../testing.ts';
 
 // assertion evidence
+// `chaiRegister` is not listed, because its modules add the `expect`, `assert`, or `should` of chai as a global,
+// which require-test-assertions does not count as an assertion.
 export const EVIDENCE_FRAMEWORKS = [
     'angularHttpTesting',
     'bun',

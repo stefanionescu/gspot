@@ -8,7 +8,6 @@ export const CHECKSUM_MISMATCH_MESSAGE = `A downloaded file does not match the c
 export const GITHUB_RATE_LIMIT = /rate limit|No lockfile URL found/iu;
 export const GITHUB_TOKEN_MESSAGE =
     'GitHub limits the release lookups of mise without a token. Set GITHUB_TOKEN to a GitHub token, then run <command> again.';
-// The advice repeats the mismatch line, which names the download address, and the checksum lines below it.
 export const MISE_CHECKSUM_MISMATCH = /^.*Checksum mismatch for file.*(?:\n(?:Expected|Actual):.*)*/mu;
 export const MISE_CHECKSUM_PATTERN = /^(?:sha256|blake3):[a-f0-9]{64}$/u;
 export const MISE_FORCE_FLAG = '--force';

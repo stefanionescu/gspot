@@ -17,9 +17,8 @@ export function findActiveEnvironment(): string | undefined {
 }
 
 /**
-Find the .venv folder of a scope. A link to a folder counts, and a link whose target is gone does not.
-
-@returns the absolute path of the .venv, or undefined when it holds no folder.
+Find the .venv folder of a scope and return its absolute path. A link to a folder counts, and a link whose target is
+gone does not.
 */
 export function findProjectEnvironment(root: string, scopePath: string): string | undefined {
     const environment = join(root, scopePath, PYTHON_ENVIRONMENT_FOLDER);

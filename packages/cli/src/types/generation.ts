@@ -274,7 +274,7 @@ export type PrettierScripts = ReadonlyMap<string, PrettierOptions>;
 
 export type FormatSearch = { root: string; scopePath: string; scripts: PrettierScripts };
 
-// `prettier` holds the Prettier sources of each scope, first the one whose settings init carries over.
+// The first Prettier source of each scope is the one whose settings init carries over.
 export type FormatSources = {
     prettier: ReadonlyMap<string, ReadonlyArray<{ path: string; options: PrettierOptions }>>;
     ruff: { path: string; options: RuffOptions } | undefined;

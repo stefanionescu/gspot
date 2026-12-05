@@ -195,7 +195,6 @@ export const ASSIGNMENT_TARGET = /^[^:=]*(?::=|=)/u;
 export const DISCARDED_QUERY_SHIFT = 'PERFORM'.length - 'SELECT'.length;
 // The keyword that turns an expression of a body into a statement that a SQL linter reads.
 export const EXPRESSION_SELECT = 'SELECT ';
-// The comma between two expressions of one list, such as the arguments of a RAISE or the rows of a VALUES.
 export const LIST_COMMA = /^\s*,\s*$/u;
 export const NOT_WHITE_SPACE = /\S/u;
 // How the PL/pgSQL parser reads the text of an expression.

@@ -133,7 +133,7 @@ export type ArchiveDownload = {
 export type HookStatus = { ready: boolean; text: string; tool?: string | undefined; lines?: string[] | undefined };
 
 /**
-A plan of the hooks install. `write` sets core.hooksPath to its path, or unsets it when the path is undefined.
+`write` sets core.hooksPath to its path, or unsets it when the path is undefined.
 */
 export type HookPlan = { write?: { path: string | undefined }; note: string };
 

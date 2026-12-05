@@ -161,9 +161,6 @@ function selectRowSecuritySubtype(statement: SqlStatement): string | undefined {
     return subtypes.size === 1 && ROW_SECURITY_SUBTYPES.has(subtype ?? '') ? subtype : undefined;
 }
 
-/**
-List the statements of the Row Level Security sections of a migration, in file order.
-*/
 function listRowSecurityStatements(layout: MigrationLayout): SqlStatement[] {
     return layout.sections.filter(({ name }) => name === ROW_SECURITY_SECTION).flatMap(({ statements }) => statements);
 }

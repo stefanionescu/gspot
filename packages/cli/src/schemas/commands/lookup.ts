@@ -53,9 +53,6 @@ export const doctorReportSchema = z.strictObject({
 
 const [onCheckSchema, skippedCheckSchema] = checkStateSchema.options;
 
-/**
-Build the schema of a check row that carries the state of the check: `on`, or `skipped` with its cause.
-*/
 function buildCheckStateSchema<Shape extends z.ZodRawShape>(shape: Shape) {
     return z.discriminatedUnion('status', [onCheckSchema.extend(shape), skippedCheckSchema.extend(shape)]);
 }

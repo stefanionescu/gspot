@@ -42,10 +42,9 @@ export function restoreSourcePaths(output: string, source: string, root: string)
 }
 
 /**
-Report each distinct line of Swift tool output at one of `levels`. A message that ends in a rule in parentheses reports
-that rule, and any other message the default rule. Paths of the root, in the file and in the message, become relative to
-it, as parseOutput gives them, so a file outside the root starts with `../`. The line pattern matches only absolute
-paths, so the root also serves as the cwd of buildRootRelativePath.
+Report each distinct line of Swift tool output at one of `levels`. Paths of the root, in the file and in the message,
+become relative to it, as parseOutput gives them, so a file outside the root starts with `../`. The line pattern matches
+only absolute paths, so the root also serves as the cwd of buildRootRelativePath.
 */
 export function parseOutputFindings(
     session: Session,

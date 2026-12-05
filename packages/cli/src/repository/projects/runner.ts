@@ -32,9 +32,6 @@ export function selectInstallCommand(name: StartRunner['name'], folder: string):
         : PACKAGE_MANAGER_RUNNERS[name].installCommand;
 }
 
-/**
-Fill the template of an add command with a package, at an exact version when one is given.
-*/
 export function buildInstallCommand(template: string, name: string, version?: string): string {
     const specifier = version === undefined ? name : `${name}@${version}`;
     return template.replace('<package>@<version>', () => specifier);
@@ -47,8 +44,7 @@ export function buildStartRunner(name: StartRunner['name'], root: string): Start
 }
 
 /**
-Select the runner that starts gspot. The pin sits in the root package.json, so only the package manager of the root
-package counts, and a lockfile of a nested package does not.
+The gspot pin sits in the root package.json, so only the package manager of the root package counts.
 */
 export function selectStartRunner(root: string, trackedPaths: string[]): StartRunner {
     const name = readCliSpecifier(root) === undefined ? 'mise' : detectPackageManager(root, trackedPaths, []).name;

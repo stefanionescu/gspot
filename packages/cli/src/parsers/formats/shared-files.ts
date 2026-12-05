@@ -5,8 +5,7 @@ import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { JSON_EXTENSION, TOML_EXTENSION, JSONC_EXTENSION, YAML_EXTENSIONS } from '#cli/config/parsers/formats.ts';
 
 /**
-Parse a settings file that several tools share, as JSON, JSONC, YAML, or TOML by its extension. Another extension is
-a `parse` error.
+Parse a settings file that several tools share.
 */
 export function parseSharedFile(path: string, text: string, extension: string): unknown {
     if (extension === JSON_EXTENSION || extension === JSONC_EXTENSION) return parseJsonFile(path, text);

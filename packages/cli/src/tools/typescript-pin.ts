@@ -9,8 +9,7 @@ import { PACKAGE_JSON, JAVASCRIPT_LOCKFILES } from '#cli/config/parsers/projects
 import { TYPESCRIPT_PACKAGE, TYPESCRIPT_ESLINT_TOOL } from '#cli/config/tools/programs.ts';
 
 /**
-Read the TypeScript version that the tracked root lockfile resolves. An untracked lockfile does not count, so every
-clone reads the same version.
+Read the TypeScript version that the root lockfile resolves when Git tracks it, so every clone reads the same version.
 */
 function readLockedTypescript(session: Pick<SessionBase, 'cache' | 'repository'>): string | undefined {
     const { cache, repository } = session;
@@ -28,9 +27,10 @@ function readProjectTypescript(session: Pick<SessionBase, 'cache' | 'repository'
 }
 
 /**
-Pin the TypeScript of the tool project to the version that the root package.json declares, when typescript-eslint
-supports that version, so that type-aware ESLint reads the project with the compiler that builds it. Otherwise the
-shipped pin stays. The tool project, its lockfile, doctor, and the TypeScript checks all read this pin.
+Pin the tool project to the TypeScript version of the root package.json, so that type-aware ESLint reads the project
+with the compiler that builds it. For a specifier that is not an exact version, such as a range, that version is the one
+that the tracked root lockfile resolves. Without a version that typescript-eslint supports, the shipped pin stays. The
+tool project, its lockfile, doctor, and the TypeScript checks all read this pin.
 */
 export function pinProjectTypescript(
     configurations: Configuration[],

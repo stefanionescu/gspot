@@ -63,10 +63,6 @@ export function formatCrash(
     return detail === '' ? `${failure} and printed nothing.` : addInstallAdvice(`${failure}:\n${detail}`, result);
 }
 
-/**
-Tell whether a tool exited with a code that its list leaves out. Exit 0 is always expected, and a tool with no list may
-exit with any code.
-*/
 export function isUnlistedExit(code: number, exitCodes: readonly number[] | undefined): boolean {
     return code !== 0 && exitCodes !== undefined && !exitCodes.includes(code);
 }
@@ -78,7 +74,7 @@ export function isReportedCrash(check: Check, tool: Tool | undefined, result: Sp
 }
 
 /**
-Keep the end of the output of a tool, or name the memory limit when the tool ran out of memory.
+Keep the end of the output of a tool, or say that the tool ran out of memory.
 */
 export function formatToolOutput(
     result: Pick<SpawnResult, 'stdout' | 'stderr'>,
@@ -89,9 +85,6 @@ export function formatToolOutput(
     return formatOutputTail(result, emptyOutputText, options);
 }
 
-/**
-Name a tool and how it ended. Each message about a tool that failed opens with this phrase.
-*/
 export function formatToolExit(name: string, result: Pick<SpawnResult, 'code' | 'signal'>): string {
     return `${name} failed (${formatExit(result)})`;
 }

@@ -129,10 +129,6 @@ function buildCommandLaunch(
     };
 }
 
-/**
-Make the copy of a check that runs in one, and build the launch of its command there, with the folders of the secondary
-tools first on PATH. Disposing the launch removes the copy, and a launch that fails to build removes it at once.
-*/
 async function createCommandLaunch(
     session: CheckSession,
     planned: PlannedCheck,
@@ -171,8 +167,7 @@ export function selectCommandFolder(cache: RunCache, root: string, planned: Plan
 }
 
 /**
-Build what a command of a check reads in a root: the values of its placeholders, and the one environment of the launch,
-which holds the check's variables with their placeholders filled and the Python environment that the check needs.
+Build the placeholder values and the environment of a command of a check in a root.
 */
 export function buildCommandSetup(
     session: CheckSession,
@@ -231,9 +226,8 @@ export function addToolFolders(
 }
 
 /**
-Prepare the command of a check or a fixer: test the generated configs that it names, find its tool and the secondary
-tools, make the copy of a check that runs in one, and build its environment once, with the folders of the secondary
-tools first on PATH. Disposing the launch removes its copy. A missing config or tool gives its failure instead.
+Prepare the command of a check or a fixer. Disposing the launch removes the copy of a check that runs in one. A missing
+config or tool gives its failure instead.
 */
 export async function prepareCommandLaunch(
     session: CheckSession,

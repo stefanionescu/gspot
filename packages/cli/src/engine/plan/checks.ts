@@ -160,8 +160,7 @@ export function isActive(planned: PlannedCheck, selection?: RunSelection): boole
 }
 
 /**
-Build the state of a planned check: on when it runs, or else skipped with its cause. A run that compares commits
-passes its selection, which starts a check of pushed history.
+A run that compares commits passes its selection, which starts a check of pushed history.
 */
 export function buildCheckState(planned: PlannedCheck | undefined, selection?: RunSelection): CheckState {
     if (planned === undefined) return { status: 'skipped', cause: 'replaced' };

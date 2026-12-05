@@ -107,9 +107,6 @@ function selectPackageManagers(
     return { packageManager, toolPackageManager: packageManager.name === 'yarn' ? NPM_PROGRAM : packageManager.name };
 }
 
-/**
-Tell whether a listing holds a Swift file, which the read of the repository parses with the Swift grammar.
-*/
 function hasSwiftFile(listing: RepositoryListing): boolean {
     return listing.files.some(({ path }) => detectGrammar({ path, tags: [] }) === 'swift');
 }
@@ -131,8 +128,7 @@ async function listSessionFiles(
 
 /**
 List the files of the repository for install, init, and scan, which repair a damaged Swift grammar before the read of
-the repository stops on it. When the listing holds a Swift file, download the grammar unless the shared folder holds it
-with its SHA-256 value. A failed verification names `rerun`, the command that downloads it again.
+the repository stops on it.
 */
 export async function listVerifiedFiles(
     cache: RunCache,

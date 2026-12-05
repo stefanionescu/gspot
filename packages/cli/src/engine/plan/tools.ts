@@ -42,8 +42,9 @@ function addPeerPackages(names: Set<string>, configurations: readonly Configurat
 }
 
 /**
-List the secondary tools of a check. The command comes from selectCheckCommand: when it has dropped the coverage
-arguments of the manifest command, the coverage tools go too.
+List the secondary tools of a check. The command comes from selectCheckCommand. When it has dropped the coverage
+arguments of the manifest command, every secondary tool of the manifest goes too. A check with coverage arguments lists
+only its coverage tool as a secondary tool.
 */
 export function listSecondaryTools(scope: Scope, check: Check, command: string[] | undefined): string[] {
     const isCoverageDropped =

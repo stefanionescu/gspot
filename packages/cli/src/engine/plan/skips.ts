@@ -28,9 +28,6 @@ function findDependencySkip(
         : { cause: 'condition', note: `Needs a project dependency: ${dependencies.join(', ')}.` };
 }
 
-/**
-Find the skip of a check that needs a source file of its scope that a test accepts, such as a file name or a tag.
-*/
 function findSourceFileSkip(
     { scopePath, files }: { scopePath: string; files: Repository['files'] },
     isAccepted: (file: TrackedFile) => boolean,
@@ -212,9 +209,8 @@ export function formatSettingReader({ check, note }: Pick<SettingReader, 'check'
 }
 
 /**
-Say that a setting changes nothing, when every check that reads it is off. The note names the level only when the level
-turns each reader off, and else names what turns each one off. A key outside `limits` whose configuration has no check
-gets no note.
+Say that a setting changes nothing, when every check that reads it is off. A key outside `limits` whose configuration
+has no check gets no note.
 */
 export function formatUnreadNote(settings: Settings, scope: Scope, key: string): string | undefined {
     const readers = listReaderSkips(settings, scope, key);

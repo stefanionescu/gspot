@@ -72,7 +72,7 @@ export function convertToGlob(pattern: string, folder: string): string {
 }
 
 /**
-Build a test of whether Git ignores a path. A deeper .gitignore overrides the ones above it, so its matcher runs last.
+A deeper .gitignore overrides the ones above it, so its matcher runs last.
 */
 export function buildGitignoreMatcher(cache: RunCache, trackedPaths: string[]): (path: string) => boolean {
     const ignores: GitignoreMatcher[] = trackedPaths

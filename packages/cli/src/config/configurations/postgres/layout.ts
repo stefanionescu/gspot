@@ -154,7 +154,6 @@ export const MASK_FILLER = '_';
 export const OPENING_BRACKETS: ReadonlySet<string> = new Set(['(', '[']);
 
 // statement runs
-// Two statements of a run have only their semicolon and a line break between them.
 export const RUN_GAP = /^;[ \t]*\r?\n[ \t]*$/u;
 
 // statement-layout check

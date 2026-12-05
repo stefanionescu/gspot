@@ -60,10 +60,6 @@ export const INSTRUCTION_MESSAGES = {
     remoteAdd: 'Pass `--checksum=sha256:<hash>` to this `ADD`, or download the file in a `RUN` and check its hash.',
     dockerSocket: 'Do not give the container the Docker socket. A process that reads it controls the host.',
 } as const;
-/**
-Instructions that a pattern of their text reports: an `ADD` of a URL without `--checksum`, and the Docker socket as a
-`VOLUME`.
-*/
 export const INSTRUCTION_PATTERNS = [
     { name: 'ADD', match: 'remoteAdd', pattern: /^(?!.*--checksum=).*\bhttps?:\/\//u },
     { name: 'VOLUME', match: 'dockerSocket', pattern: /docker\.sock/u },

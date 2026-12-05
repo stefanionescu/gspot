@@ -177,8 +177,8 @@ export const BATS_TAG = 'bats';
 export const ZSH_TAG = 'zsh';
 
 // shellcheck check
-// bats runs each test in a subshell, defines tests below the helpers they call, and reads variables from loaded
-// helpers, so these warnings misread a bats file.
+// bats runs each test in a subshell, and a test may call a helper defined below it. Loaded helpers read the variables
+// that the file sets, so these warnings misread a bats file.
 export const BATS_FLAG = '--exclude=SC2030,SC2031,SC2034,SC2218';
 export const SHELLCHECK_DIALECT_FLAG = '--shell=';
 

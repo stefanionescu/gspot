@@ -52,10 +52,9 @@ export function unwrapFieldSchema(schema: z.ZodType): z.ZodType {
 }
 
 /**
-Unwrap a setting schema down to the schema of its value. Optional, nullable, readonly, default, and prefault layers fall
-away, and a pipe gives its schema side: the input of a transform, or the output of a preprocess. A union of a setting
-lists its plain value first and the other forms that a user may write after it, such as a table of the value with its
-reason, so the unwrap takes the first option.
+Unwrap a setting schema down to the schema of its value. A pipe gives its schema side: the input of a transform, or the
+output of a preprocess. A setting union lists the plain value first and then the other forms that a user may write, such
+as a table of the value and its reason. The unwrap takes that first option.
 */
 export function unwrapSetting(schema: z.ZodType): z.ZodType {
     let inner = unwrapFieldSchema(schema);
@@ -88,9 +87,6 @@ export function findSettingSchema(key: string, root?: z.ZodType): z.ZodType | un
     return findSchemaAt(key.split('.'), root);
 }
 
-/**
-Tell whether a setting is written at the root alone, because the table of a [[scope]] record has no such key.
-*/
 export function isRootOnlySetting(key: string): boolean {
     return findSettingSchema(key, scopeSchema) === undefined;
 }

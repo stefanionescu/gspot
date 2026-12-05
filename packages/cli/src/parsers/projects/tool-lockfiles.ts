@@ -80,9 +80,6 @@ export function parseMiseLockfile(path: string, text: string): MiseLockfile | un
     return tryParseFile(() => parseTomlFile(path, text, miseLockfileSchema));
 }
 
-/**
-Parse a uv lockfile, or return nothing when it does not parse or has a format version other than 1.
-*/
 export function parseUvLockfile(path: string, text: string): UvLockfile | undefined {
     const parsed = tryParseFile(() => parseTomlFile(path, text, uvLockfileSchema));
     return parsed?.version === 1 ? parsed : undefined;
@@ -99,8 +96,7 @@ export function listPythonPackageAddresses(lockfile: UvLockfile): string[] {
 }
 
 /**
-Parse the lockfile of the npm tool project in the format of its package manager, or return nothing when it does not
-parse.
+Parse the lockfile of the npm tool project.
 */
 export function parseToolLockfile(
     path: string,
@@ -152,8 +148,7 @@ export function isPinLocked(
 }
 
 /**
-Parse the name, version, download address, and integrity of a Bun package entry, or return nothing when the entry does
-not parse or its identity holds no version.
+Parse a Bun package entry, or return nothing when the entry does not parse or its identity holds no version.
 */
 export function parseBunPackage(value: unknown): LockedTarball | undefined {
     const parsed = bunPackageSchema.safeParse(value);
@@ -164,8 +159,8 @@ export function parseBunPackage(value: unknown): LockedTarball | undefined {
 }
 
 /**
-List the name, version, download address, and integrity of each package of a tool lockfile, or return nothing when a
-package entry does not parse or names another package than its key.
+List the packages of a tool lockfile, or return nothing when a package entry does not parse or names another package
+than its key.
 */
 export function listLockedTarballs(
     packageManager: keyof typeof LOCKFILE_WORKSPACE_KEYS,

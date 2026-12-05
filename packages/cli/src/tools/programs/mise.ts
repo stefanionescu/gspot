@@ -32,9 +32,6 @@ import {
 const MISE_FOLDERS = Symbol('mise folders');
 const MISE_PRESENCE = Symbol('mise presence');
 
-/**
-Tell whether mise is on PATH. The run cache keeps the answer, so one run looks mise up once.
-*/
 export function isMiseOnPath(cache: RunCache): boolean {
     return remember(cache, MISE_PRESENCE, MISE_PROGRAM, () => findProgram(MISE_PROGRAM) !== undefined);
 }

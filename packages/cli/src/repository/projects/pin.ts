@@ -108,7 +108,7 @@ export async function findGspotPinMismatch(
 
 /**
 Refuse a command of a repository whose pin differs from this gspot. This runs before the command reads the index, so it
-reads the index itself, and only for a pin that differs.
+reads the index itself.
 */
 export async function assertGspotPin(root: string): Promise<void> {
     const mismatch = await findGspotPinMismatch(root, () => readGitPaths(root, GIT_COMMITTED_PATHS_ARGUMENTS, {}));

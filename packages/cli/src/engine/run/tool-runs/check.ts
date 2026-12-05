@@ -71,8 +71,7 @@ async function runCommands(
 }
 
 /**
-Build the stop of a code check from the failure of a tool that it launched or of a command check that it ran: missing
-when the tool is missing, and an error for any other failure.
+Build the stop of a code check from the failure of a tool that it launched or of a command check that it ran.
 */
 export function buildFailureStop({ status, note = '' }: Pick<CheckResult, 'status' | 'note'>): CheckStop {
     return new CheckStop(status === 'missing' ? 'missing' : 'error', note);
@@ -80,8 +79,7 @@ export function buildFailureStop({ status, note = '' }: Pick<CheckResult, 'statu
 
 /**
 Run the command of a check. A caller that runs it in a copy of its own passes the root of the copy, and the result then
-names the paths of the working tree. A caller that runs it on part of the files, or in another folder, passes those
-files or that folder.
+names the paths under the root of the session.
 */
 export async function runCommandCheck(
     session: CheckSession,

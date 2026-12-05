@@ -101,8 +101,6 @@ export function readNamingDefaults(): NonNullable<Configuration['naming']> {
 }
 
 /**
-Get a tool that gspot ships by its name.
-
 @throws Error when no configuration declares it.
 */
 export function getShippedTool(name: string): Tool {

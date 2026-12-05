@@ -48,8 +48,8 @@ function parsePackageManagerField(written: string): WrittenPackageManager {
 
 /**
 Read the package manager of the first package that names one, nearest the root first: the root, then the folder of each
-source package.json among files. A package names one with the pin of its package.json, else with a tracked lockfile
-beside it. A lockfile that Git does not track stays out, so every clone reads the same package manager.
+source package.json among files. A package names one with the pin of its package.json, else with a lockfile beside it
+that Git tracks, so every clone reads the same package manager.
 */
 function readFirstPackageManager(
     root: string,

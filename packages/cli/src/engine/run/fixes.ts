@@ -88,8 +88,7 @@ async function runFixTool(
 }
 
 /**
-Find the result of a fix that does not run: canceled once the run is interrupted, or skipped for a check that a skip
-turns off or that has nothing to check.
+Find the result of a fix that does not run: canceled once the run is interrupted, or else skipped.
 */
 function findIdleFix(session: CheckSession, planned: PlannedCheck): FixResult | undefined {
     if (session.cancelSignal?.aborted === true) return buildFixResult(session, planned, []);

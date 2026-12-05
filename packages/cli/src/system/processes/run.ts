@@ -250,9 +250,6 @@ export async function streamProcess(
     return finishProcess(child, supervision, started, readProcessOutput(child, options, readStdout));
 }
 
-/**
-Format how a process ended: its exit code, or the signal that stopped it.
-*/
 export function formatExit(result: Pick<SpawnResult, 'code' | 'signal'>): string {
     return result.signal === undefined ? `exit ${String(result.code)}` : `stopped by ${result.signal}`;
 }

@@ -32,8 +32,7 @@ function formatUncheckedKind(file: TrackedFile): string | null {
 
 /**
 Name the gspot unignore command of each ignore that keeps a check from reading the file, with its paths written from
-the current folder. Such an ignore drops the file, and it names no check or a planned check whose files table selects
-the file. With no such ignore, tell how to mark a generated or copied file.
+the current folder.
 */
 function formatRemedy(session: Session, file: TrackedFile, plannedChecks: PlannedCheck[], cwd: string): string {
     const readers = new Set(

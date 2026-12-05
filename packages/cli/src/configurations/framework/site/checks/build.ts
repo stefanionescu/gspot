@@ -26,7 +26,6 @@ async function runSiteBuild(session: CheckSession, planned: PlannedCheck, copyRo
     const folderPath = site.build_folder;
     const cwd = join(copyRoot, planned.scope.path);
     const { repository } = session;
-    // The build script runs with the package manager of the repository when the settings name no command.
     const command = site.build_command ?? [
         detectPackageManager(repository.root, listTrackedPaths(repository), repository.files).name,
         ...BUILD_SCRIPT,

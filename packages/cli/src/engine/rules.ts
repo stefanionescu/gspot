@@ -57,7 +57,7 @@ export function canIgnoreRule(check: Check, code: CheckCode | undefined): boolea
 }
 
 /**
-Find the tool whose rules gspot reads: the tool of a check whose output names lint rules.
+Find the tool whose rules gspot reads.
 */
 export function findRuleTool(check: Check): string | undefined {
     return OUTPUT_FORMATS[check.output.format].canNameRules(check.output) ? findToolName(check) : undefined;
@@ -73,9 +73,6 @@ export function hasRuleExplanations(check: Check, code: CheckCode | undefined, r
     return tool !== undefined && canReadRuleExplanations(tool, rule);
 }
 
-/**
-Build the refusal of a rule that gspot does not know. The advice, when the caller gives one, follows the refusal.
-*/
 export function buildUnknownRuleError(rule: string, checkId: string, advice?: string): GspotError {
     const refusal = `gspot does not know rule ${rule} of ${checkId}.`;
     return new GspotError('arguments', advice === undefined ? refusal : `${refusal} ${advice}`);

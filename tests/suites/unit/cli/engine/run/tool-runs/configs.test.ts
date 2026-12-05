@@ -12,9 +12,6 @@ import { runCheckCode, buildCheckSession } from '#cli/engine/run/checks.ts';
 import { matchFields, captureRejection } from '#tests/setup/cli/matchers.ts';
 import { listCopyFiles, getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 
-/**
-Create a repository with one Markdown file for markdown/markdownlint to check.
-*/
 async function createMarkdownSandbox(): Promise<TestdirResult> {
     return await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['markdown']),

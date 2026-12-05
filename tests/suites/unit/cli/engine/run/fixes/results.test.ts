@@ -58,7 +58,7 @@ test.each([...FIXER_RESULTS])(
         if (exitCodes !== undefined) planned.check = { ...planned.check, exit_codes: [...exitCodes] };
         const resultRun = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], new Map());
         const result = resultRun.results[0];
-        // The fixer runs the test program by its path, so its note names that path.
+        // The note names the tool by the first word of the check command, process.execPath.
         expect({ status: result!.status, note: 'note' in result! ? result.note : undefined }).toStrictEqual({
             status,
             note: note === undefined ? undefined : `${process.execPath} ${note}`,

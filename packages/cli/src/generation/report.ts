@@ -32,9 +32,6 @@ export function listGeneratedChangeLines(report: GeneratedFilesReport): string[]
     return lines;
 }
 
-/**
-Label a note as the change lines are labeled, so that it lines up with them.
-*/
 export function formatNoteLine(note: string): string {
     return `${'note'.padEnd(CHANGE_LABEL_WIDTH)}${note}`;
 }

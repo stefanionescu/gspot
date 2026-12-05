@@ -16,8 +16,8 @@ export const NETWORK_ADVICE = 'Check the network or proxy, then run again.';
 export const NODE_PROXY_ADVICE = 'This Node.js sets no proxy for downloads. Run again with NODE_USE_ENV_PROXY=1.';
 export const NOT_FOUND_STATUS = 404;
 export const PROXY_VARIABLES = ['HTTPS_PROXY', 'HTTP_PROXY', 'https_proxy', 'http_proxy'] as const;
-// An npm registry page lists every version of a package, so the page of a package with many releases, such as
-// typescript, is larger than ten megabytes and grows with each release.
+// An npm registry page lists every version of a package, so the page of typescript is larger than ten megabytes and
+// grows with each release.
 export const RELEASE_PAGE_LIMIT = 64 * BYTES_PER_MEGABYTE;
 
 // grammar downloads
