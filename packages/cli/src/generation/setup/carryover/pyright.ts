@@ -5,11 +5,11 @@ import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { findText, findReadableText } from '#cli/system/files/reads.ts';
 import { PYRIGHT_CONFIG_FILE } from '#cli/config/generation/builders.ts';
-import { BASEDPYRIGHT_CHECK } from '#cli/config/configurations/python.ts';
 import { buildPathMatcher, stripGlobExclusion } from '#cli/system/patterns.ts';
 import type { CarryoverInput, CarryoverSection } from '#cli/types/generation.ts';
 import { buildCarriedIgnore } from '#cli/generation/setup/carryover/ignore-files.ts';
 import { pyrightScopeSchema, pyrightProjectSchema } from '#cli/schemas/generation.ts';
+import { PYTHON_FILES, BASEDPYRIGHT_CHECK } from '#cli/config/configurations/python.ts';
 import { PYRIGHT_TABLES, EMPTY_CARRYOVER, CARRYOVER_ROW_START } from '#cli/config/generation/setup.ts';
 
 function readPyrightOptions(
@@ -48,7 +48,7 @@ export function readPyrightCarryover({ repository, tools, trackedPaths }: Carryo
         found.include.length === 0
             ? []
             : [
-                  '**/*.py',
+                  ...PYTHON_FILES,
                   '**/*.pyi',
                   ...found.include.flatMap((path) => {
                       const base = path.replace(TRAILING_SLASH, '');

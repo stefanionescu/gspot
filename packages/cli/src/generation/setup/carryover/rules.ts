@@ -35,6 +35,7 @@ import {
     LIMIT_RULE,
     FIRST_NUMBER,
     EMPTY_CARRYOVER,
+    RULE_PRINT_FLAG,
     COMMITLINT_CHECK,
     SCRIPT_CONFIG_FILE,
     MARKDOWNLINT_CHECK,
@@ -205,7 +206,7 @@ export async function readCommitlintCarryover(input: CarryoverInput): Promise<Ca
         root: repository.root,
         tool: 'commitlint',
         search: { folders: [repository.root] },
-        commandArguments: ['--print-config', 'json'],
+        commandArguments: [RULE_PRINT_FLAG, 'json'],
         hasSeverity: true,
     });
     if (user === undefined) return EMPTY_CARRYOVER;

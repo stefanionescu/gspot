@@ -17,6 +17,10 @@ import {
     OTHER_CONFIG_MESSAGE,
 } from '#cli/config/generation/setup.ts';
 
+function readPluginPrefix(rule: string): string {
+    return rule.slice(0, rule.lastIndexOf('/') + 1);
+}
+
 /**
 Read the rules that the ESLint and Stylelint of the repository resolve. Call this before init replaces their configs.
 Each tool reads one config, the first in the order of its manifest, which is the order in which the tool looks for
@@ -99,10 +103,10 @@ export async function compareInstalledRules(root: string, reads: RuleRead[]): Pr
             if (user === undefined || shipped === undefined)
                 return { ...CARRYOVER_ROW_START, path, tool, dropped: [NOT_COMPARED_MESSAGE] };
             const compared = compareRules({ check, user, lookup: (rule) => shipped.get(rule) });
-            const prefixes = new Set(shipped.keys().map((rule) => rule.slice(0, rule.lastIndexOf('/') + 1)));
+            const prefixes = new Set(shipped.keys().map(readPluginPrefix));
             const added = Map.groupBy(
                 compared.added,
-                (rule) => rule.includes('/') && !prefixes.has(rule.slice(0, rule.lastIndexOf('/') + 1)),
+                (rule) => rule.includes('/') && !prefixes.has(readPluginPrefix(rule)),
             );
             return {
                 ...CARRYOVER_ROW_START,

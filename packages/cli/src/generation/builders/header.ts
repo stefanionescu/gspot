@@ -1,9 +1,9 @@
 import { posix } from 'node:path';
 import { extractExtension } from '#cli/system/paths.ts';
+import { JSON_EXTENSION } from '#cli/config/parsers/formats.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 
 import {
-    JSON_EXTENSIONS,
     SLASH_COMMENT_FILES,
     GENERATED_HEADER_TEXT,
     SLASH_COMMENT_EXTENSIONS,
@@ -13,7 +13,7 @@ export function formatHeader(path: string, notes: string[] = []): string {
     if (isGspotPath(path)) return '';
     const extension = extractExtension(path);
     const isSlashComment = SLASH_COMMENT_EXTENSIONS.has(extension) || SLASH_COMMENT_FILES.has(posix.basename(path));
-    if (!isSlashComment && JSON_EXTENSIONS.has(extension)) return '';
+    if (!isSlashComment && extension === JSON_EXTENSION) return '';
     const lines = [GENERATED_HEADER_TEXT, ...notes];
     const mark = isSlashComment ? '//' : '#';
     const comments = lines.map((line) => (line === '' ? mark : `${mark} ${line}`));
