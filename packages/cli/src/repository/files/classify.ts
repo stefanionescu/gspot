@@ -12,10 +12,9 @@ import { MARKERS, GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
 import { isGspotPath, hasGeneratedHeader } from '#cli/repository/files/ownership.ts';
 
 import type {
-    ListedFile,
     TrackedFile,
     FileKindRules,
-    GeneratedPaths,
+    GeneratedPathRule,
     RepositoryListing,
     FileClassification,
 } from '#cli/types/repository.ts';
@@ -46,7 +45,7 @@ function findConfiguredKind(path: string, rules: FileKindRules): FileClassificat
     const attribute = findAttributeKind(rules.attributes.get(path));
     if (attribute !== undefined) return attribute;
     const generated = rules.generatedPaths.find((rule) => isInScope(path, rule.scopePath) && rule.isMatch(path));
-    return generated === undefined ? undefined : { kind: generated.kind, origin: generated.configuration };
+    return generated === undefined ? undefined : { kind: 'generated', origin: generated.configuration };
 }
 
 function findAttributeKind(attributes: Record<string, string> | undefined): FileClassification | undefined {
@@ -75,8 +74,8 @@ function findGeneratedKind(path: string, prefix: Buffer): FileClassification | u
         : undefined;
 }
 
-function classifyManagedDocument(root: string, file: ListedFile, prefix: Buffer): FileClassification {
-    if (file.isSymlink || !file.path.endsWith(MARKDOWN_EXTENSION) || !prefix.includes(MARKERS.markdown.start))
+function classifyManagedDocument(root: string, file: RepositoryListing['files'][number]): FileClassification {
+    if (file.isSymlink || !file.path.endsWith(MARKDOWN_EXTENSION) || !file.prefix.includes(MARKERS.markdown.start))
         return SOURCE_KIND;
     const text = findReadableText(root, file.path);
     if (text === undefined) return SOURCE_KIND;
@@ -87,11 +86,11 @@ function classifyManagedDocument(root: string, file: ListedFile, prefix: Buffer)
 }
 
 function classifyKind(
-    file: { root: string; listed: ListedFile; prefix: Buffer; isBinary: boolean },
+    file: { root: string; listed: RepositoryListing['files'][number]; isBinary: boolean },
     rules: FileKindRules,
 ): FileClassification {
-    const { root, listed, isBinary, prefix } = file;
-    const { path } = listed;
+    const { root, listed, isBinary } = file;
+    const { path, prefix } = listed;
     const configured = findConfiguredKind(path, rules);
     if (configured) return configured;
     if (isBinary && rules.attributes.get(path)?.[TEXT_ATTRIBUTE] !== SET_STATE)
@@ -106,7 +105,7 @@ function classifyKind(
             .some((segment) => VENDORED_FOLDERS.has(segment))
     )
         return { kind: 'vendored', origin: KIND_ORIGINS.vendoredFolder };
-    return classifyManagedDocument(root, listed, prefix);
+    return classifyManagedDocument(root, listed);
 }
 
 export function classifyFile(
@@ -114,8 +113,8 @@ export function classifyFile(
     file: RepositoryListing['files'][number],
     rules: FileKindRules,
 ): TrackedFile {
-    const tagged = tagFile(file, file.prefix);
-    const kind = classifyKind({ root, listed: file, prefix: file.prefix, isBinary: tagged.isBinary }, rules);
+    const tagged = tagFile(file);
+    const kind = classifyKind({ root, listed: file, isBinary: tagged.isBinary }, rules);
     return {
         path: file.path,
         kind: kind.kind,
@@ -126,7 +125,7 @@ export function classifyFile(
     };
 }
 
-export function listConfigurationGeneratedPaths(selected: Map<string, Configuration[]>): GeneratedPaths[] {
+export function listConfigurationGeneratedPaths(selected: Map<string, Configuration[]>): GeneratedPathRule[] {
     return selected
         .entries()
         .flatMap(([scopePath, configurations]) =>
@@ -138,7 +137,6 @@ export function listConfigurationGeneratedPaths(selected: Map<string, Configurat
                 return paths.length === 0
                     ? []
                     : {
-                          kind: 'generated' as const,
                           configuration: name,
                           scopePath: paths.every((path) => isInScope(path, scopePath)) ? scopePath : '',
                           isMatch: buildPathMatcher(paths),

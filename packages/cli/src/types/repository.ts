@@ -85,10 +85,9 @@ export type FileTags = { tags: string[]; isBinary: boolean };
 
 type FileKind = (typeof FILE_KINDS)[number];
 
-export type GeneratedPaths = {
+export type GeneratedPathRule = {
     scopePath: string;
     isMatch: (path: string) => boolean;
-    kind: 'generated';
     configuration: string;
 };
 
@@ -100,7 +99,7 @@ export type ScopeFolder = {
     origin: 'root' | typeof SETTINGS_FILE | 'project';
 };
 
-export type FileKindRules = { generatedPaths: GeneratedPaths[]; attributes: Repository['attributes'] };
+export type FileKindRules = { generatedPaths: GeneratedPathRule[]; attributes: Repository['attributes'] };
 
 export type CoverageScope = {
     path: string;
@@ -273,7 +272,7 @@ export type GitEnvironment = { variables: Record<string, string | undefined> } |
 export type GitLookup = { root: string; environment: Record<string, string | undefined> } | { failure: SpawnResult };
 
 export type RepositoryReadOptions = {
-    generatedPaths: GeneratedPaths[];
+    generatedPaths: GeneratedPathRule[];
     scopes: Array<Pick<ScopeFolder, 'path' | 'configurations'>>;
 };
 

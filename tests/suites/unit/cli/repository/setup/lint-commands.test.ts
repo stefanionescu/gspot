@@ -3,7 +3,13 @@ import type { LintCommand } from '#cli/types/repository.ts';
 import { readTestRepository } from '#tests/setup/cli/repository.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { listLintCommands, listOtherFormatScripts } from '#cli/repository/setup/lint-commands.ts';
-import { DEFAULT_TASK_RUNS, ESLINT_CONFIG_RUNS, ESLINT_SCRIPT_RUNS } from '#tests/config/repository/projects.ts';
+
+import {
+    DEFAULT_TASK_RUNS,
+    ESLINT_CONFIG_RUNS,
+    ESLINT_SCRIPT_RUNS,
+    JSON_PRE_COMMIT_RUNS,
+} from '#tests/config/repository/projects.ts';
 
 async function listRows(root: string): Promise<LintCommand[]> {
     const { files } = await readTestRepository(root);
@@ -113,6 +119,14 @@ repos:
         [10, 'npx prettier --write', 'prettier'],
         [12, 'npm run lint:files', 'eslint'],
     ]);
+});
+
+test('lint commands: a pre-commit hook in a one-line JSON file names line 1', async () => {
+    await using sandbox = await createGitSandbox(JSON_PRE_COMMIT_RUNS.files);
+    const rows = await listRows(sandbox.path);
+    expect(rows.map(({ file, line, source, tool }) => [file, line, source, tool])).toStrictEqual(
+        JSON_PRE_COMMIT_RUNS.rows,
+    );
 });
 
 test('lint commands: a hook id or a pygrep pattern that only names a tool gives no row', async () => {

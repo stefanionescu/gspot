@@ -107,11 +107,12 @@ function parsePreCommitRows(place: LintCommandPlace, search: CommandSearch): Lin
     return (config?.repos ?? [])
         .flatMap(({ hooks }) => hooks)
         .flatMap(({ id, entry, language }) => {
-            const line = lines.findIndex((text, index) => index >= start && text.includes('id:') && text.includes(id));
-            start = line + 1;
+            const found = lines.findIndex((text, index) => index >= start && text.includes('id:') && text.includes(id));
+            if (found !== -1) start = found + 1;
             if (language === PYGREP_LANGUAGE) return [];
             const words = `${id.split(HOOK_ID_SEPARATOR)[0] ?? id} ${entry ?? ''}`;
-            return buildRow(place, entry ?? id, search, words).map((row) => ({ ...row, line: start }));
+            const line = found === -1 ? 1 : start;
+            return buildRow(place, entry ?? id, search, words).map((row) => ({ ...row, line }));
         });
 }
 

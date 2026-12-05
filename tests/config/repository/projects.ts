@@ -49,6 +49,12 @@ export const ESLINT_SCRIPT_RUNS = {
     },
     rows: [['Jenkinsfile', 2, 'ci', 'eslint']],
 };
+export const JSON_PRE_COMMIT_RUNS = {
+    files: {
+        '.pre-commit-config.yaml': '{"repos": [{"hooks": [{"id": "eslint"}]}]}\n',
+    },
+    rows: [['.pre-commit-config.yaml', 1, 'pre-commit', 'eslint']],
+};
 
 // package managers
 export const IGNORED_LOCKFILE = {

@@ -2,7 +2,7 @@ import { posix } from 'node:path';
 import { SHEBANG_TAG } from '#cli/config/manifests.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { extractExtension } from '#cli/system/paths.ts';
-import type { FileTags, ListedFile } from '#cli/types/repository.ts';
+import type { FileTags, RepositoryListing } from '#cli/types/repository.ts';
 import { LOCKFILES, JAVASCRIPT_RUNTIMES } from '#cli/config/parsers/projects.ts';
 
 import {
@@ -86,15 +86,15 @@ export function listPathTags(path: string): string[] {
     ];
 }
 
-export function tagFile(file: ListedFile, prefix: Buffer): FileTags {
+export function tagFile(file: RepositoryListing['files'][number]): FileTags {
     const tags = new Set<string>([
         ...listPathTags(file.path),
         ...(file.isSymlink ? ['symlink'] : []),
         ...(file.executable ? ['executable'] : []),
     ]);
-    if (BINARY_EXTENSIONS.has(extractExtension(file.path)) || prefix.includes(0))
+    if (BINARY_EXTENSIONS.has(extractExtension(file.path)) || file.prefix.includes(0))
         return { tags: [BINARY_TAG, ...tags], isBinary: true };
-    const text = prefix.toString('utf8');
+    const text = file.prefix.toString('utf8');
     const newline = text.indexOf('\n');
     return tagTextFile(tags, newline === -1 ? text : text.slice(0, newline));
 }

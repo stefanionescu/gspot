@@ -9,11 +9,11 @@ import { VALE_TEMPORARY_NAME } from '#cli/config/tools/vale.ts';
 import type { Files, FileContents } from '#cli/types/system.ts';
 import { openFiles, walkFiles } from '#cli/system/files/open.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
-import { isGspotOwned } from '#cli/repository/files/ownership.ts';
 import { listOwnablePaths } from '#cli/generation/configs/paths.ts';
 import { findBlockSpan } from '#cli/parsers/formats/managed-blocks.ts';
 import { deleteStaleTemporaryPaths } from '#cli/system/files/temporary.ts';
 import { buildLockfilePath } from '#cli/tools/installers/npm/lockfiles.ts';
+import { isGspotPath, isGspotOwned } from '#cli/repository/files/ownership.ts';
 import { readGspotGeneratedPatterns } from '#cli/repository/git/attributes.ts';
 import { AGENTS_FILE, GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
 import type { ApplyReport, GeneratedWritePlans } from '#cli/types/generation.ts';
@@ -55,14 +55,20 @@ function listStrayPaths(
         ...session.repository.files.filter(({ kind }) => kind === 'generated').map(({ path }) => path),
         ...blockPaths,
     ]);
-    return [...writtenPaths].filter((path) => {
-        if (isTemporaryPath(path) || installations.some((folder) => isInScope(path, folder)) || expected.has(path))
-            return false;
-        if (isGspotOwned(path, disk, generatedPatterns, ownablePaths)) return true;
-        if (!blockPaths.has(path)) return false;
-        const text = disk.read(path)?.bytes.toString('utf8');
-        return text !== undefined && findBlockSpan(text, path) !== undefined;
-    });
+    return [...writtenPaths]
+        .filter(
+            (path) =>
+                !isTemporaryPath(path) &&
+                !installations.some((folder) => isInScope(path, folder)) &&
+                !expected.has(path),
+        )
+        .filter((path) => {
+            if ((isGspotPath(path) || ownablePaths.has(path)) && isGspotOwned(path, disk, generatedPatterns))
+                return true;
+            if (!blockPaths.has(path)) return false;
+            const text = disk.read(path)?.bytes.toString('utf8');
+            return text !== undefined && findBlockSpan(text, path) !== undefined;
+        });
 }
 
 function deleteUnusedToolFolders(writer: Files, paths: ReadonlySet<string>): void {

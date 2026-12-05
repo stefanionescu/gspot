@@ -70,12 +70,11 @@ export function planManagedKeys(writer: Files, path: string, keys: ManagedKeys['
 
 export function planReplacements(writer: Files, requests: ReplacementRequest[]): WritePlan[] {
     const generatedPatterns = readGspotGeneratedPatterns(writer);
-    const ownablePaths = new Set(requests.map(({ path }) => path));
     return requests.map(({ path, next, previous }): WritePlan => {
         const onDisk = writer.read(path);
         const hasLaterEdit = previous !== undefined && !isSameContents(onDisk, previous);
         const hasUnreviewedContents = onDisk !== undefined && previous === undefined && !isSameContents(onDisk, next);
-        if (!isGspotOwned(path, writer, generatedPatterns, ownablePaths) && (hasLaterEdit || hasUnreviewedContents))
+        if (!isGspotOwned(path, writer, generatedPatterns) && (hasLaterEdit || hasUnreviewedContents))
             return { path, after: next, status: 'refused' };
         return {
             path,
@@ -98,11 +97,10 @@ export function planBlock(writer: Files, path: string, body: string): WritePlan 
 
 export function planRemovals(writer: Files, paths: string[]): WritePlan[] {
     const generatedPatterns = readGspotGeneratedPatterns(writer);
-    const ownablePaths = new Set(paths);
     return paths.map((path): WritePlan => {
         const onDisk = writer.readKeepingLinks(path);
         if (onDisk === undefined) return { path, status: 'unchanged' };
-        if (isGspotOwned(path, writer, generatedPatterns, ownablePaths)) return { path, status: 'changed' };
+        if (isGspotOwned(path, writer, generatedPatterns)) return { path, status: 'changed' };
         const next = removeBlock(path, onDisk);
         return {
             path,

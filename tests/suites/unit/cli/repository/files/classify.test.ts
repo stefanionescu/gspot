@@ -117,7 +117,6 @@ test('.gitattributes wins, then the files configurations declare, then banners, 
             scopePath: '',
             isMatch: buildPathMatcher(['src/a.ts', 'generated/declared.ts']),
             configuration: 'example',
-            kind: 'generated' as const,
         },
     ];
     const cache = createRunCache(sandbox.path);

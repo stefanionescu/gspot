@@ -13,15 +13,9 @@ export function hasGeneratedHeader(text: string): boolean {
     return lines.some((line) => GENERATED_HEADER_LINE.test(line));
 }
 
-export function isGspotOwned(
-    path: string,
-    files: Files,
-    generatedPatterns: string[],
-    ownablePaths: ReadonlySet<string>,
-): boolean {
+export function isGspotOwned(path: string, files: Files, generatedPatterns: string[]): boolean {
     if (!isInside(path)) return false;
     if (isGspotPath(path)) return true;
-    if (!ownablePaths.has(path)) return false;
     const file = files.readKeepingLinks(path);
     return (
         (file !== undefined && file.isSymlink !== true && hasGeneratedHeader(file.bytes.toString('utf8'))) ||
