@@ -138,6 +138,7 @@ export const TEMPORARY_REMOVAL_OPTIONS = { recursive: true, force: true, maxRetr
 const ESCAPE_CODE_POINT = 0x1b;
 export const EXIT_ERROR = 2;
 export const EXIT_FINDINGS = 1;
+export const JSON_FLAG = '--json';
 export const PROGRESS_CLEAR = '\r\u{1B}[2K';
 export const RESULT_JSON_INDENT = 2;
 export const SIGNAL_EXIT_CODES = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 } as const;
@@ -146,6 +147,7 @@ export const TERMINAL_COLOR_SEQUENCE = new RegExp(
     'u',
 );
 export const TERMINAL_CONTROL_CHARACTERS = /[^\P{Cc}\t\n]|\p{Cf}/gu;
+export const VERBOSE_FLAG = '--verbose';
 
 // text messages
 export const LIST_LIMIT = 8;

@@ -1,6 +1,5 @@
 import { ADD_COMMAND } from '#cli/commands/add.ts';
 import { SET_COMMAND } from '#cli/commands/set.ts';
-import { EXIT_ERROR } from '#cli/config/system.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { LIST_COMMAND } from '#cli/commands/list.ts';
 import { UNSET_COMMAND } from '#cli/commands/unset.ts';
@@ -20,8 +19,8 @@ import { assertGspotPin } from '#cli/repository/projects/pin.ts';
 import { EXPLAIN_COMMAND } from '#cli/commands/explain/explain.ts';
 import type { CommandHelp, InvalidValue } from '#cli/types/main.ts';
 import { CODE_MARK, COMMAND_HELP } from '#cli/config/commands/help.ts';
+import { JSON_FLAG, EXIT_ERROR, VERBOSE_FLAG } from '#cli/config/system.ts';
 import type { OptionDefinition, ArgumentDefinition, AnyCommandDefinition } from '#cli/types/commands.ts';
-import { print, printError, printResult, setOutputOptions, printUnexpectedError } from '#cli/system/terminal.ts';
 
 import {
     Option,
@@ -32,11 +31,17 @@ import {
     InvalidArgumentError,
 } from '@commander-js/extra-typings';
 import {
+    print,
+    printError,
+    printResult,
+    setOutputOptions,
+    printUnexpectedError,
+    setOutputFromArguments,
+} from '#cli/system/terminal.ts';
+import {
     HELP_FLAG,
-    JSON_FLAG,
     HELP_WIDTH,
     USAGE_LINE,
-    VERBOSE_FLAG,
     INVALID_VALUE,
     GLOBAL_OPTIONS,
     ALLOWED_CHOICES,
@@ -245,9 +250,7 @@ export function buildProgram(onAction: (definition: AnyCommandDefinition, comman
 }
 
 export async function runProgram(commandArguments: string[], cwd: string): Promise<number> {
-    const separator = commandArguments.indexOf('--');
-    const options = separator === -1 ? commandArguments : commandArguments.slice(0, separator);
-    setOutputOptions({ isJson: options.includes(JSON_FLAG), isVerbose: options.includes(VERBOSE_FLAG) });
+    const options = setOutputFromArguments(commandArguments);
     let exitCode = 0;
     let annotations: readonly string[] = [];
     let endReport: (() => void) | undefined;

@@ -4,7 +4,9 @@ import { readEnvironmentVariable } from '#cli/system/environment.ts';
 import type { CommandJson, OutputState, CommandResult, OutputOptions, CommandFailureJson } from '#cli/types/system.ts';
 
 import {
+    JSON_FLAG,
     EXIT_ERROR,
+    VERBOSE_FLAG,
     PROGRESS_CLEAR,
     RESULT_JSON_INDENT,
     TERMINAL_COLOR_SEQUENCE,
@@ -32,6 +34,17 @@ function writePrintableLine(stream: NodeJS.WriteStream, text: string): void {
 
 export function setOutputOptions(next: OutputOptions): void {
     Object.assign(options, next, { notes: [] });
+}
+
+/**
+Set the output options from the words before `--`, so that a message printed before the parse of the arguments follows
+them, and return those words.
+*/
+export function setOutputFromArguments(commandArguments: string[]): string[] {
+    const separator = commandArguments.indexOf('--');
+    const words = separator === -1 ? commandArguments : commandArguments.slice(0, separator);
+    setOutputOptions({ isJson: words.includes(JSON_FLAG), isVerbose: words.includes(VERBOSE_FLAG) });
+    return words;
 }
 
 export function printError(failure: string | CommandFailureJson): void {

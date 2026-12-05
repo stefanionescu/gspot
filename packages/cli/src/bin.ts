@@ -2,15 +2,13 @@ import { enableCompileCache } from 'node:module';
 import { EXIT_ERROR } from '#cli/config/system.ts';
 import { hasErrorCode } from '#cli/system/errors.ts';
 import { validateRuntimeVersion } from '#cli/system/package/runtime.ts';
-import { printError, setOutputOptions, printUnexpectedError } from '#cli/system/terminal.ts';
-import { JSON_FLAG, VERBOSE_FLAG, FATAL_ERROR_EVENTS, PROCESS_ARGUMENTS_START } from '#cli/config/main.ts';
+import { FATAL_ERROR_EVENTS, PROCESS_ARGUMENTS_START } from '#cli/config/main.ts';
+import { printError, printUnexpectedError, setOutputFromArguments } from '#cli/system/terminal.ts';
 
 enableCompileCache();
 
 const commandArguments = process.argv.slice(PROCESS_ARGUMENTS_START);
-const separator = commandArguments.indexOf('--');
-const options = separator === -1 ? commandArguments : commandArguments.slice(0, separator);
-setOutputOptions({ isJson: options.includes(JSON_FLAG), isVerbose: options.includes(VERBOSE_FLAG) });
+setOutputFromArguments(commandArguments);
 
 for (const event of FATAL_ERROR_EVENTS)
     process.once(event, (error: unknown) => {

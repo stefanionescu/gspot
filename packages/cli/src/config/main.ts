@@ -1,4 +1,5 @@
 import { VERSION_FLAG } from '#cli/config/tools/programs.ts';
+import { JSON_FLAG, VERBOSE_FLAG } from '#cli/config/system.ts';
 
 // clone installs
 export const YARN_BERRY_NOTE = 'Yarn 2 or later';
@@ -27,8 +28,6 @@ export const PROCESS_ARGUMENTS_START = 2;
 // program help
 export const COMMANDS_HELP_MESSAGE = 'Run gspot --help to see the commands.';
 export const HELP_FLAG = '-h, --help';
-export const JSON_FLAG = '--json';
-export const VERBOSE_FLAG = '--verbose';
 export const GLOBAL_OPTIONS = {
     [VERBOSE_FLAG]: 'Print more detail, such as the stack of an internal error',
     [JSON_FLAG]: 'Print the report as JSON',
