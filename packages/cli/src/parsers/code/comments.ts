@@ -7,21 +7,15 @@ import { fromMarkdown } from 'mdast-util-from-markdown';
 import { findDocstring } from '#cli/parsers/code/python.ts';
 import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
+import { getMarkdownRange } from '#cli/parsers/formats/markdown.ts';
 import { parseSqlFile, listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { parseComponentSources } from '#cli/parsers/code/components.ts';
 import { parseSource, detectGrammar } from '#cli/parsers/code/grammars.ts';
 import { getTomlRange, parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
 import { findFunctionBody, readFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 import { blankText, getPosition, replaceRanges } from '#cli/system/text/positions.ts';
+import type { ParseCache, GrammarName, CommentParser, SourceComment, ComponentBlock } from '#cli/types/parsers.ts';
 
-import type {
-    ParseCache,
-    GrammarName,
-    CommentParser,
-    SourceComment,
-    ComponentBlock,
-    SourcePosition,
-} from '#cli/types/parsers.ts';
 import {
     MDX_ESM,
     COMMENT_NODES,
@@ -89,8 +83,7 @@ function extractMarkdownHtml(text: string): string {
     const masked = blankText(text);
     const ranges: TextRange[] = [];
     visit(fromMarkdown(text), 'html', (node) => {
-        const { start, end } = node.position as SourcePosition;
-        ranges.push({ start: start.offset, end: end.offset });
+        ranges.push(getMarkdownRange(node));
     });
     return replaceRanges(masked, text, ranges);
 }
@@ -144,7 +137,7 @@ async function parseStyleComments({ grammar, source }: ComponentBlock, cache?: P
 }
 
 async function parseComponentComments(text: string, path: string, cache?: ParseCache): Promise<SourceComment[]> {
-    const { markup, scripts, styles } = await parseComponentSources(text, path, cache);
+    const { markup, scripts, styles } = await parseComponentSources(path, text, cache);
     const comments = await parseGrammarComments(markup.grammar, markup.source, { cache });
     if (extractExtension(path) === ASTRO_EXTENSION)
         comments.push(...listExpressionComments(markup.source, markup.source));
@@ -159,8 +152,7 @@ async function parseMdxComments(text: string, cache?: ParseCache): Promise<Sourc
     const ranges: TextRange[] = [];
     visit(fromMarkdown(text), (node) => {
         if (node.type !== 'code' && node.type !== 'inlineCode') return;
-        const { start, end } = node.position as SourcePosition;
-        ranges.push({ start: start.offset, end: end.offset });
+        ranges.push(getMarkdownRange(node));
     });
     masked = replaceRanges(masked, blankText(text), ranges).replaceAll(MDX_ESM, (segment) => blankText(segment));
     const markup = await parseGrammarComments('html', text, { source: extractMarkdownHtml(text), cache });

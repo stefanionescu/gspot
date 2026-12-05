@@ -16,7 +16,7 @@ function selectMarkers(path: string): (typeof MARKERS)[keyof typeof MARKERS] {
     return MARKERS[Object.hasOwn(BLOCK_STYLES, name) ? BLOCK_STYLES[name as keyof typeof BLOCK_STYLES] : 'hash'];
 }
 
-export function findBlockSpan(text: string, path: string): TextRange | undefined {
+export function findBlockSpan(path: string, text: string): TextRange | undefined {
     const markersForStyle = selectMarkers(path);
     const start = text.indexOf(markersForStyle.start);
     const closing = text.indexOf(markersForStyle.end);
@@ -43,9 +43,9 @@ export function findBlockSpan(text: string, path: string): TextRange | undefined
 Replace a complete block or add it, and keep the text around it. A new block goes first in `.gitattributes`, because a
 later line wins there, so the rules that the repository already has keep winning over the catch-all in the block.
 */
-export function replaceBlock(text: string, block: string, path: string): string {
+export function replaceBlock(path: string, text: string, block: string): string {
     const { start, end, gap } = selectMarkers(path);
-    const span = findBlockSpan(text, path);
+    const span = findBlockSpan(path, text);
     const authored = span === undefined ? text : text.slice(0, span.start) + text.slice(span.end);
     const newline = detectLineEnd(authored);
     const body = `${start}${gap}${block.trim()}${gap}${end}\n`.replaceAll('\r\n', '\n').replaceAll('\n', () => newline);
@@ -53,15 +53,15 @@ export function replaceBlock(text: string, block: string, path: string): string 
     return addBlock(text, body, { isFirst: posix.basename(path) === GITATTRIBUTES_FILE, newline });
 }
 
-export function findBlockBody(text: string, path: string): string | undefined {
-    const span = findBlockSpan(text, path);
+export function findBlockBody(path: string, text: string): string | undefined {
+    const span = findBlockSpan(path, text);
     if (span === undefined) return undefined;
     const { start, end } = selectMarkers(path);
     const block = text.slice(span.start, span.end).trimEnd();
     return block.slice(start.length, -end.length).trim();
 }
 
-export function stripBlock(text: string, path: string): string {
-    const span = findBlockSpan(text, path);
+export function stripBlock(path: string, text: string): string {
+    const span = findBlockSpan(path, text);
     return span === undefined ? text : text.slice(0, span.start) + text.slice(span.end);
 }

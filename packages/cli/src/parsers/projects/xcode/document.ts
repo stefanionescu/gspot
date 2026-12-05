@@ -107,7 +107,7 @@ export function buildProjectParseError(path: string, error: unknown): GspotError
 /**
 Parse an Xcode project once per text in a run. The callers read the result and never change it.
 */
-export function parsePbxproj(text: string, path: string, cache: RunCache): ParsedPbxproj {
+export function parsePbxproj(path: string, text: string, cache: RunCache): ParsedPbxproj {
     return remember(cache, PARSED_PBXPROJ_FILES, text, () => {
         try {
             const project = pbxprojSchema.parse(parseProjectDocument(text));

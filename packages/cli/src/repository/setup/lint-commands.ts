@@ -89,7 +89,7 @@ function listDocumentCommands(value: unknown, keys: ReadonlySet<string>): string
 function parseCommandDocuments({ file, text }: LintCommandPlace): unknown[] | undefined {
     const extension = posix.extname(file);
     return tryParseFile(() =>
-        YAML_EXTENSIONS.includes(extension) ? parseYamlDocuments(file, text) : [parseSharedFile(text, extension, file)],
+        YAML_EXTENSIONS.includes(extension) ? parseYamlDocuments(file, text) : [parseSharedFile(file, text, extension)],
     );
 }
 

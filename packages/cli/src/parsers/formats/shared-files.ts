@@ -8,7 +8,7 @@ import { JSON_EXTENSION, TOML_EXTENSION, JSONC_EXTENSION, YAML_EXTENSIONS } from
 Parse a settings file that several tools share, as JSON, JSONC, YAML, or TOML by its extension. Another extension is
 a `parse` error.
 */
-export function parseSharedFile(text: string, extension: string, path: string): unknown {
+export function parseSharedFile(path: string, text: string, extension: string): unknown {
     if (extension === JSON_EXTENSION || extension === JSONC_EXTENSION) return parseJsonFile(path, text);
     if (YAML_EXTENSIONS.includes(extension)) return parseYamlFile(path, text);
     if (extension === TOML_EXTENSION) return parseTomlFile(path, text);

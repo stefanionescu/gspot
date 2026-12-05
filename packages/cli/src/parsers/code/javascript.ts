@@ -18,6 +18,6 @@ callers select their files by extension, so the extension alone gives the gramma
 export async function listJavascriptSources(path: string, text: string): Promise<ComponentBlock[]> {
     if (!COMPONENT_EXTENSION.test(path))
         return [{ grammar: detectGrammar({ path, tags: [] }) ?? 'typescript', source: text }];
-    const { scripts } = await parseComponentSources(text, path);
+    const { scripts } = await parseComponentSources(path, text);
     return scripts;
 }

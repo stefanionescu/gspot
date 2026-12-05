@@ -78,7 +78,7 @@ function classifyManagedDocument(root: string, file: RepositoryListing['files'][
         return SOURCE_KIND;
     const text = findReadableText(root, file.path);
     if (text === undefined) return SOURCE_KIND;
-    const authored = stripBlock(text, file.path);
+    const authored = stripBlock(file.path, text);
     return authored === text || authored.trim() !== ''
         ? SOURCE_KIND
         : { kind: 'generated', origin: KIND_ORIGINS.gspot };

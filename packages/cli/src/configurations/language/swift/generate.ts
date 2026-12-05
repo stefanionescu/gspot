@@ -18,7 +18,7 @@ function buildSwiftTable(
     )?.path;
     if (file === undefined) return {};
     const text = findText(repository.root, file);
-    const sdkRoot = text === undefined ? undefined : parseBuildSettings(text, file, cache).sdkRoot;
+    const sdkRoot = text === undefined ? undefined : parseBuildSettings(file, text, cache).sdkRoot;
     const destination = XCODE_DESTINATIONS.get(sdkRoot);
     return {
         swift: {

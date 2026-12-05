@@ -67,7 +67,7 @@ function listStrayPaths(
                 return true;
             if (!blockPaths.has(path)) return false;
             const text = disk.read(path)?.bytes.toString('utf8');
-            return text !== undefined && findBlockSpan(text, path) !== undefined;
+            return text !== undefined && findBlockSpan(path, text) !== undefined;
         });
 }
 

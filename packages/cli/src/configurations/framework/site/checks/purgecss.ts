@@ -37,7 +37,7 @@ async function readScopeStyles(session: CheckSession, planned: PlannedCheck): Pr
             styles.push(text);
             continue;
         }
-        const component = await parseComponentSources(text, file.path, session);
+        const component = await parseComponentSources(file.path, text, session);
         styles.push(...component.styles.map(({ source }) => source));
     }
     return styles.join('\n').replaceAll(WHITESPACE_RUN, '');

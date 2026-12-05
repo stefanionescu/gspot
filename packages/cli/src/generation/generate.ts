@@ -71,7 +71,7 @@ function addManagedBlocks(session: Session, rules: RuleFile[], generated: Genera
     generated.blocks.push({ path: GITATTRIBUTES_FILE, body: [GIT_ATTRIBUTES_BLOCK, ...generatedLines].join('\n') });
     if (!settings.rule_files.enabled) return;
     const agents = findText(cache, AGENTS_FILE) ?? '';
-    const agentsText = stripBlock(agents, AGENTS_FILE);
+    const agentsText = stripBlock(AGENTS_FILE, agents);
     const block = buildAgentsBlock({
         hasOwnTitle: hasTopHeading(agentsText),
         startCommand: session.startRunner.command,

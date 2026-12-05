@@ -71,7 +71,7 @@ export function hasToolSection(
         return header.test(text);
     }
     const segments = selector.key === undefined ? (selector.table as string).split('.') : [selector.key];
-    let value = tryParseFile(() => parseSharedFile(text, extension, path));
+    let value = tryParseFile(() => parseSharedFile(path, text, extension));
     for (const segment of segments) {
         if (!isTable(value) || !Object.hasOwn(value, segment)) return false;
         value = value[segment];

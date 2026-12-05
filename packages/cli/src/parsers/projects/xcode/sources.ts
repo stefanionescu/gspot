@@ -76,8 +76,8 @@ function listTargetFolders(project: XcodeProject, id: string, target: PbxElement
     });
 }
 
-export function parseProjectSources(text: string, path: string, cache: RunCache): ProjectSources {
-    const parsed = parsePbxproj(text, path, cache);
+export function parseProjectSources(path: string, text: string, cache: RunCache): ProjectSources {
+    const parsed = parsePbxproj(path, text, cache);
     try {
         const folder = extractParentFolder(path.slice(0, path.indexOf(PBXPROJ_SUFFIX)));
         const root = parsed.root;

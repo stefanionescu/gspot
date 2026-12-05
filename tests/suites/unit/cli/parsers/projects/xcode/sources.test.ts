@@ -10,7 +10,7 @@ import { PROJECT_SYNTAX_CASES, FIRST_GROUP_SWIFT_PATH } from '#tests/config/pars
 test('the project folder offset and source roots apply separately', () => {
     const cache = createRunCache(process.cwd());
     const source = GROUPED_PBXPROJ.replace('mainGroup = MAIN;', 'mainGroup = MAIN; projectDirPath = ../Code;');
-    const project = parseProjectSources(source, '/repo/project/App.xcodeproj/project.pbxproj', cache);
+    const project = parseProjectSources('/repo/project/App.xcodeproj/project.pbxproj', source, cache);
     expect([...project.sources]).toStrictEqual(['/repo/Code/First Group/Shared.swift', '/repo/project/Root.swift']);
     expect(project.folders).toStrictEqual([
         { path: '/repo/Code/Synced/', excluded: new Set(['/repo/Code/Synced/Excluded.swift']) },
@@ -23,15 +23,15 @@ test('quoted project strings keep escapes and ignore comment-like text', () => {
         'path = "First Group";',
         String.raw`path = "First \U00e9 \"Group\"";`,
     ).replace('path = Shared.swift;', 'path = "//Shared.swift";');
-    expect([...parseProjectSources(source, '/repo/App.xcodeproj/project.pbxproj', cache).sources]).toStrictEqual([
+    expect([...parseProjectSources('/repo/App.xcodeproj/project.pbxproj', source, cache).sources]).toStrictEqual([
         '/Shared.swift',
         '/repo/Root.swift',
     ]);
     expect(
         [
             ...parseProjectSources(
-                GROUPED_PBXPROJ.replace('path = "First Group";', String.raw`path = "First \U00e9 Group";`),
                 '/repo/App.xcodeproj/project.pbxproj',
+                GROUPED_PBXPROJ.replace('path = "First Group";', String.raw`path = "First \U00e9 Group";`),
                 cache,
             ).sources,
         ][0],
@@ -41,14 +41,14 @@ test('quoted project strings keep escapes and ignore comment-like text', () => {
 test('a project with an unresolved source tree is refused', () => {
     const cache = createRunCache(process.cwd());
     const source = GROUPED_PBXPROJ.replace('sourceTree = SOURCE_ROOT;', 'sourceTree = CUSTOM_BUILD_ROOT;');
-    expect(() => parseProjectSources(source, '/repo/App.xcodeproj/project.pbxproj', cache)).toThrow(
+    expect(() => parseProjectSources('/repo/App.xcodeproj/project.pbxproj', source, cache)).toThrow(
         matchFields<GspotError>({ name: 'GspotError', code: 'parse' }),
     );
 });
 
 test.each([...PROJECT_SYNTAX_CASES])('the project reader accepts $name', ({ source }) => {
     const cache = createRunCache(process.cwd());
-    expect([...parseProjectSources(source, '/repo/App.xcodeproj/project.pbxproj', cache).sources]).toStrictEqual([
+    expect([...parseProjectSources('/repo/App.xcodeproj/project.pbxproj', source, cache).sources]).toStrictEqual([
         FIRST_GROUP_SWIFT_PATH,
         '/repo/Root.swift',
     ]);
@@ -57,7 +57,7 @@ test.each([...PROJECT_SYNTAX_CASES])('the project reader accepts $name', ({ sour
 test('each native target keeps its own name, sources, and folders', () => {
     const cache = createRunCache(process.cwd());
     const source = GROUPED_PBXPROJ.replace(NATIVE_TARGET_SOURCE, () => NAMED_TARGET_SOURCE);
-    expect(parseProjectSources(source, '/repo/App.xcodeproj/project.pbxproj', cache).targets).toStrictEqual([
+    expect(parseProjectSources('/repo/App.xcodeproj/project.pbxproj', source, cache).targets).toStrictEqual([
         {
             name: 'App Kit',
             sources: [FIRST_GROUP_SWIFT_PATH, '/repo/Root.swift'],

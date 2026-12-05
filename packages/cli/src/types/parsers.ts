@@ -4,6 +4,7 @@ import type { Document } from 'yaml';
 import type { Node as SqlNode } from '@pgsql/types';
 import type { Node, Tree, Parser } from 'web-tree-sitter';
 import type { parseDocument } from '@decimalturn/toml-patch';
+import type { fromMarkdown } from 'mdast-util-from-markdown';
 import type { RunCache, TextRange } from '#cli/types/system.ts';
 import type { GRAMMAR_NAMES } from '#cli/config/parsers/code.ts';
 import type { JAVASCRIPT_LOCKFILES } from '#cli/config/parsers/projects.ts';
@@ -384,6 +385,6 @@ export type Parsed<Value, Failure> = { value: Value } | { error: Failure };
 
 export type NumberedLine = { text: string; number: number };
 
-export type SourcePosition = { start: { offset: number }; end: { offset: number } };
+export type MarkdownNode = ReturnType<typeof fromMarkdown>['children'][number];
 
 export type ProseLine = NumberedLine & { command: boolean };

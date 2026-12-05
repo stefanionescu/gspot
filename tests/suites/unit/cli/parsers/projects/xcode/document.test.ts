@@ -8,7 +8,7 @@ import { parseProjectSources } from '#cli/parsers/projects/xcode/sources.ts';
 test.each([{ parse: parseProjectSources }, { parse: parseBuildSettings }])(
     'invalid Xcode syntax names the file and its fix once',
     ({ parse }) => {
-        expect(() => parse('{broken', 'App.xcodeproj/project.pbxproj', createRunCache(process.cwd()))).toThrow(
+        expect(() => parse('App.xcodeproj/project.pbxproj', '{broken', createRunCache(process.cwd()))).toThrow(
             matchFields<GspotError>({
                 name: 'GspotError',
                 code: 'parse',

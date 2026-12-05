@@ -3,9 +3,9 @@ import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { listRuleFiles } from '#cli/manifests/read.ts';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import type { Level, Scope } from '#cli/types/settings.ts';
-import type { SourcePosition } from '#cli/types/parsers.ts';
 import { readAssetText } from '#cli/system/package/assets.ts';
 import { isRuleFileExcluded } from '#cli/settings/values/paths.ts';
+import { getMarkdownRange } from '#cli/parsers/formats/markdown.ts';
 import { listSelectedConfigurations } from '#cli/settings/scopes.ts';
 import { SETTING_PLACEHOLDER } from '#cli/config/repository/files.ts';
 import { formatScope, listOwnFiles } from '#cli/repository/scopes.ts';
@@ -50,15 +50,10 @@ function parseHeadingSections(text: string): RuleSection[] {
     const headings: Array<Omit<RuleSection, 'end'>> = [];
     for (const [index, node] of nodes.entries()) {
         if (node.type !== 'heading') continue;
-        const start = (node.position as SourcePosition).start.offset;
+        const { start } = getMarkdownRange(node);
         const next = nodes[index + 1];
         const marker =
-            next?.type === 'html' && next.value.trim() === ALL_LEVEL_MARKER
-                ? {
-                      start: (next.position as SourcePosition).start.offset,
-                      end: (next.position as SourcePosition).end.offset,
-                  }
-                : undefined;
+            next?.type === 'html' && next.value.trim() === ALL_LEVEL_MARKER ? getMarkdownRange(next) : undefined;
         headings.push({ start, depth: node.depth, marker });
     }
     return headings.map((heading, index) => ({

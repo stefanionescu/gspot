@@ -108,7 +108,7 @@ file gspot's to replace or delete, so a line that the user wrote never does.
 export function readGspotGeneratedPatterns(files: Files): string[] {
     const attributesFile = files.read(GITATTRIBUTES_FILE);
     if (attributesFile === undefined) return [];
-    const block = findBlockBody(attributesFile.bytes.toString('utf8'), GITATTRIBUTES_FILE) ?? '';
+    const block = findBlockBody(GITATTRIBUTES_FILE, attributesFile.bytes.toString('utf8')) ?? '';
     return listSetPatterns(block, '', [GENERATED_ATTRIBUTE]);
 }
 
@@ -122,7 +122,7 @@ export function readAuthoredLinguistPatterns(cache: RunCache, paths: string[]): 
             paths
                 .filter((path) => posix.basename(path) === GITATTRIBUTES_FILE)
                 .flatMap((path) =>
-                    listSetPatterns(stripBlock(readText(cache, path), path), extractParentFolder(path), [
+                    listSetPatterns(stripBlock(path, readText(cache, path)), extractParentFolder(path), [
                         GENERATED_ATTRIBUTE,
                         VENDORED_ATTRIBUTE,
                     ]),

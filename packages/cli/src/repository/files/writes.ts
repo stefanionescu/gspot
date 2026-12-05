@@ -37,7 +37,7 @@ function openManagedKeysFile(path: string, onDisk: FileContents | undefined, key
 
 function removeBlock(path: string, onDisk: FileContents): FileContents | undefined {
     const text = decodeUtf8File(path, onDisk.bytes);
-    const span = findBlockSpan(text, path);
+    const span = findBlockSpan(path, text);
     if (span === undefined) return onDisk;
     const before = text.slice(0, span.start).replace(TRAILING_BLANK_LINE, '$1');
     const after = text.slice(span.end);
@@ -87,7 +87,7 @@ export function planReplacements(writer: Files, requests: ReplacementRequest[]):
 export function planBlock(writer: Files, path: string, body: string): WritePlan {
     const onDisk = writer.read(path);
     const text = onDisk === undefined ? '' : decodeUtf8File(path, onDisk.bytes);
-    const nextText = replaceBlock(text, body, path);
+    const nextText = replaceBlock(path, text, body);
     const next = {
         bytes: Buffer.from(nextText),
         mode: onDisk?.mode ?? OWNER_WRITABLE_FILE,

@@ -9,7 +9,7 @@ import { PACKAGE_SWIFT, PBXPROJ_SUFFIX } from '#cli/config/parsers/projects.ts';
 import { isInTargetFolder, parseProjectSources } from '#cli/parsers/projects/xcode/sources.ts';
 
 function listXcodeModules(session: Session, path: string, swiftFiles: string[]): SwiftModule[] {
-    const project = parseProjectSources(readText(session.cache, path), path, session.cache);
+    const project = parseProjectSources(path, readText(session.cache, path), session.cache);
     return project.targets.map((target) => ({
         name: target.name.replaceAll(NON_WORD_CHARACTERS, '_'),
         files: swiftFiles.filter((file) => target.sources.includes(file) || isInTargetFolder(file, target.folders)),

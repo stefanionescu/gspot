@@ -58,7 +58,7 @@ export function listStaleFiles(
             .filter((plan) => plan.status !== 'unchanged')
             .map((plan): StaleFile => {
                 const text = files.read(plan.path)?.bytes.toString('utf8') ?? '';
-                return findBlockSpan(text, plan.path) === undefined
+                return findBlockSpan(plan.path, text) === undefined
                     ? { path: plan.path, kind: 'absent' }
                     : buildStaleWrite(files, plan, options);
             }),

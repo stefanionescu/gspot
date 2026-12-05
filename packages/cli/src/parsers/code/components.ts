@@ -24,8 +24,8 @@ Read the markup, the scripts, and the styles of a component, each padded so that
 The markup leaves out the text of the scripts and the styles.
 */
 export async function parseComponentSources(
-    text: string,
     path: string,
+    text: string,
     cache?: ParseCache,
 ): Promise<{ markup: ComponentBlock; scripts: ComponentBlock[]; styles: ComponentBlock[] }> {
     const masked = blankText(text);
