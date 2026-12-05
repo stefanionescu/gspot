@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
 import type { TomlTable } from '#cli/types/settings.ts';
-import { planSandboxInit } from '#tests/setup/cli/commands.ts';
+import { planSandboxInit } from '#tests/setup/cli/init.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test('init leaves out an override that matches no tracked file', async () => {

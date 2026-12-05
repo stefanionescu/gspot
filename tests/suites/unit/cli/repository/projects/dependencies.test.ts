@@ -4,7 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
 import { createRunCache } from '#cli/system/cache.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { captureRejection } from '#tests/setup/matchers.ts';
+import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { TRACKED_SOURCE } from '#tests/config/repository/files.ts';
 import { readTestRepository } from '#tests/setup/cli/repository.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';

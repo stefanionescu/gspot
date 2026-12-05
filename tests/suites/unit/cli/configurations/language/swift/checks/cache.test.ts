@@ -8,16 +8,18 @@ import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import * as processes from '#cli/system/processes/stop.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { captureRejection } from '#tests/setup/matchers.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { readCacheFolder } from '#cli/system/environment.ts';
 import { fakePlatform } from '#tests/setup/system/platform.ts';
+import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { rm, open, mkdir, symlink, readFile, writeFile } from 'node:fs/promises';
+import { prepareSwiftCheck, redirectCacheFolder } from '#tests/setup/cli/swift.ts';
 import { SWIFT_PROJECT_SELECTION_CASES } from '#tests/config/configurations/language/swift.ts';
+import { getBuiltInCheck, runSandboxCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { planSwiftBuild, acquireBuildLock } from '#cli/configurations/language/swift/checks/cache.ts';
 
 import {
@@ -26,13 +28,6 @@ import {
     SWIFT_VALUE_SOURCE,
     SWIFT_PACKAGE_HEADER,
 } from '#tests/config/setup/languages.ts';
-import {
-    getBuiltInCheck,
-    runSandboxCheck,
-    planSandboxCheck,
-    prepareSwiftCheck,
-    redirectCacheFolder,
-} from '#tests/setup/cli/checks.ts';
 
 async function createLockedFolder(): Promise<string> {
     const folder = join(readCacheFolder(), 'scope');

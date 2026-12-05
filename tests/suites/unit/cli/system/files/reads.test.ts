@@ -2,8 +2,8 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
 import { createRunCache } from '#cli/system/cache.ts';
-import { matchFields } from '#tests/setup/matchers.ts';
 import type { GspotError } from '#cli/system/errors.ts';
+import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { rm, mkdir, symlink, writeFile } from 'node:fs/promises';
 import { findText, readText, readBytes } from '#cli/system/files/reads.ts';
 

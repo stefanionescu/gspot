@@ -5,7 +5,7 @@ import { writeFile } from 'node:fs/promises';
 import type { Finding } from '#cli/types/engine.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { createRunCache } from '#cli/system/cache.ts';
-import { captureRejection } from '#tests/setup/matchers.ts';
+import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { getBuiltInCheck, runSandboxCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';

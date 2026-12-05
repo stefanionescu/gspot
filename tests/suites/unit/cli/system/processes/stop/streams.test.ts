@@ -1,8 +1,8 @@
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
-import { captureRejection } from '#tests/setup/matchers.ts';
 import { streamProcess } from '#cli/system/processes/run.ts';
 import { waitForExit } from '#tests/setup/system/processes.ts';
+import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { CHILD_TIMEOUT_SECONDS } from '#tests/config/setup/programs.ts';
 

@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test';
 import { createRunCache } from '#cli/system/cache.ts';
-import { matchFields } from '#tests/setup/matchers.ts';
 import type { GspotError } from '#cli/system/errors.ts';
+import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { parseBuildSettings } from '#cli/parsers/projects/xcode/targets.ts';
 import { parseProjectSources } from '#cli/parsers/projects/xcode/sources.ts';
 

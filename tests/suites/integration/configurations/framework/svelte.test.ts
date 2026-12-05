@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
-import { matchFields } from '#tests/setup/matchers.ts';
+import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
 import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';

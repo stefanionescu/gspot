@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
-import { prepareSupabaseStaleTypes } from '#tests/setup/cli/checks.ts';
+import { prepareSupabaseStaleTypes } from '#tests/setup/cli/supabase.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { SUPABASE_DATABASE_NOTE } from '#cli/config/configurations/supabase.ts';
 import { STOPPED_DATABASE_OUTPUTS } from '#tests/config/configurations/platform/supabase.ts';

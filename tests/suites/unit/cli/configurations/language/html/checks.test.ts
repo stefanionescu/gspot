@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { matchFields } from '#tests/setup/matchers.ts';
+import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';

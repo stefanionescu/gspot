@@ -1,12 +1,13 @@
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
-import { captureRejection } from '#tests/setup/matchers.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
+import { getBuiltInCheck } from '#tests/setup/cli/checks.ts';
+import { prepareSwiftCheck } from '#tests/setup/cli/swift.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { getBuiltInCheck, prepareSwiftCheck } from '#tests/setup/cli/checks.ts';
 import { planSwiftBuild } from '#cli/configurations/language/swift/checks/cache.ts';
 import { ANALYZER_EXIT_CASES } from '#tests/config/configurations/language/swift.ts';
 

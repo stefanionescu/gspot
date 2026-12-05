@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
 import { DOCS_PATHS } from '#cli/config/manifests.ts';
-import { planSandboxInit } from '#tests/setup/cli/commands.ts';
+import { planSandboxInit } from '#tests/setup/cli/init.ts';
 import { formatInitPlan } from '#cli/generation/setup/report.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 

@@ -3,7 +3,7 @@ import { test, spyOn, expect } from 'bun:test';
 import type { Level } from '#cli/types/settings.ts';
 import { openSession } from '#cli/engine/session.ts';
 import * as assets from '#cli/system/package/assets.ts';
-import { captureRejection } from '#tests/setup/matchers.ts';
+import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { selectRuleFiles } from '#cli/generation/builders/rules.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';

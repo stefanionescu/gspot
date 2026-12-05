@@ -3,7 +3,7 @@ import { getTable } from '#cli/settings/tables.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
-import { planSandboxInit } from '#tests/setup/cli/commands.ts';
+import { planSandboxInit } from '#tests/setup/cli/init.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 const PRETTIER_FORMAT_OPTIONS = {

@@ -3,7 +3,7 @@ import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
-import { captureRejection } from '#tests/setup/matchers.ts';
+import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 

@@ -3,7 +3,7 @@ import { testdir } from 'testdirs';
 import { readFile } from 'node:fs/promises';
 import { test, spyOn, expect } from 'bun:test';
 import * as childProcess from 'node:child_process';
-import { captureRejection } from '#tests/setup/matchers.ts';
+import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { CHILD_TIMEOUT_SECONDS } from '#tests/config/setup/programs.ts';
 import { runProcess, streamProcess } from '#cli/system/processes/run.ts';

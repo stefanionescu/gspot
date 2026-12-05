@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import type { GitFile } from '#cli/types/repository.ts';
-import { captureRejection } from '#tests/setup/matchers.ts';
+import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { symlink, readFile, writeFile } from 'node:fs/promises';
 import { UNREADABLE_HISTORY_MESSAGE } from '#cli/config/repository/revisions.ts';
 import { commitAll, runGitStep, stageUnmergedFile } from '#tests/setup/system/git.ts';

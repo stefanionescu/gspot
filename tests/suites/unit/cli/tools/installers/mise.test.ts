@@ -7,7 +7,7 @@ import { openSession } from '#cli/engine/session.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import type { MiseProject } from '#tests/types/setup.ts';
 import { parse, stringify } from '@decimalturn/toml-patch';
-import { captureRejection } from '#tests/setup/matchers.ts';
+import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { formatRerunMessage } from '#cli/tools/installers/steps.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';

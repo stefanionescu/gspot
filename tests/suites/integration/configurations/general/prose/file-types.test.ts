@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test';
 import { join, dirname } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { matchFields } from '#tests/setup/matchers.ts';
+import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
 import { PROSE_SANDBOX } from '#tests/config/integration/prose.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';

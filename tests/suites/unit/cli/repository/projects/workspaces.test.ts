@@ -4,7 +4,7 @@ import { test, expect } from 'bun:test';
 import { createRunCache } from '#cli/system/cache.ts';
 import { symlink, writeFile } from 'node:fs/promises';
 import { compareText } from '#cli/system/text/order.ts';
-import { captureRejection } from '#tests/setup/matchers.ts';
+import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { UNCLOSED_PACKAGES } from '#tests/config/setup/languages.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { WORKSPACE_FILE_CASES } from '#tests/config/repository/projects.ts';

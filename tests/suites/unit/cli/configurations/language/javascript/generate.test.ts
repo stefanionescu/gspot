@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
 import { findValueAt } from '#cli/system/tables.ts';
-import { planSandboxInit } from '#tests/setup/cli/commands.ts';
+import { planSandboxInit } from '#tests/setup/cli/init.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 const IMPORT_STYLE_CASES = [

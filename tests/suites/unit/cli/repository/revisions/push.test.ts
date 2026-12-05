@@ -3,7 +3,7 @@ import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { pathToFileURL } from 'node:url';
 import { writeFile } from 'node:fs/promises';
-import { captureRejection } from '#tests/setup/matchers.ts';
+import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { readPushedRevisions, readSelectedCommits } from '#cli/repository/revisions/push.ts';
 

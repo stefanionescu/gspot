@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
-import { captureRejection } from '#tests/setup/matchers.ts';
+import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { planInit, writeInitFiles } from '#cli/generation/setup/planner.ts';
 

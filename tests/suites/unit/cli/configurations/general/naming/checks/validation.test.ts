@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildScopeNamingSettings } from '#tests/setup/cli/checks.ts';
+import { buildScopeNamingSettings } from '#tests/setup/cli/naming.ts';
 import { validateIdentifiers } from '#cli/configurations/general/naming/checks/validation.ts';
 import type { FileNaming, Identifier, NamingSettings } from '#cli/types/configurations/naming.ts';
 

@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test';
 import { runChecks } from '#cli/engine/run/checks.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
-import { prepareSwiftCheck } from '#tests/setup/cli/checks.ts';
+import { prepareSwiftCheck } from '#tests/setup/cli/swift.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 

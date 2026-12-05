@@ -2,8 +2,8 @@ import { posix } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { createRunCache } from '#cli/system/cache.ts';
-import { matchFields } from '#tests/setup/matchers.ts';
 import type { GspotError } from '#cli/system/errors.ts';
+import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { LOCKED_VERSION_CASES } from '#tests/config/parsers/formats.ts';
 import { readLockedVersions, findLockedPackageLine } from '#cli/parsers/projects/lockfiles.ts';
 

@@ -7,9 +7,9 @@ import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
-import { matchFields, captureRejection } from '#tests/setup/matchers.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { DOCKERIGNORE_PATTERNS } from '#cli/config/configurations/docker.ts';
+import { matchFields, captureRejection } from '#tests/setup/cli/matchers.ts';
 
 import {
     TRIVY_REPORT,

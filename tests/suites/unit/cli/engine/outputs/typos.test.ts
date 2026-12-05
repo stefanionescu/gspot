@@ -1,7 +1,7 @@
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import type { CheckStop } from '#cli/system/errors.ts';
-import { matchFields } from '#tests/setup/matchers.ts';
+import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { parseOutput } from '#cli/engine/outputs/formats.ts';
 import { TYPO } from '#tests/config/setup/configurations.ts';
 import { getShippedCheck } from '#tests/setup/cli/manifests.ts';

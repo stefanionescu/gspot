@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { planSandboxInit } from '#tests/setup/cli/commands.ts';
+import { planSandboxInit } from '#tests/setup/cli/init.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test('init adds the Ruff rules that gspot does not run, and carries each rule that the config turns off as an ignore', async () => {

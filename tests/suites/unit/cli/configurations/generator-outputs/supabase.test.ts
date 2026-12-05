@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { DOCKER_DAEMON_NOTE } from '#cli/config/engine.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
-import { prepareSupabaseStaleTypes } from '#tests/setup/cli/checks.ts';
+import { prepareSupabaseStaleTypes } from '#tests/setup/cli/supabase.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 const DATABASE_SCHEMAS = ['public', 'private', 'audit'] as const;

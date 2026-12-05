@@ -8,14 +8,15 @@ import { runGitStep } from '#tests/setup/system/git.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
+import { prepareSwiftCheck } from '#tests/setup/cli/swift.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
-import { matchFields, captureRejection } from '#tests/setup/matchers.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { matchFields, captureRejection } from '#tests/setup/cli/matchers.ts';
+import { getBuiltInCheck, runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { planSwiftBuild } from '#cli/configurations/language/swift/checks/cache.ts';
 import { stripPrivatePrefix } from '#cli/configurations/language/swift/checks/runners.ts';
 import { SWIFT_VALUE_SOURCE, SWIFT_LANGUAGE_PACKAGE } from '#tests/config/setup/languages.ts';
-import { getBuiltInCheck, runSandboxCheck, prepareSwiftCheck } from '#tests/setup/cli/checks.ts';
 
 import {
     PRIVATE_MAIN_FINDING,

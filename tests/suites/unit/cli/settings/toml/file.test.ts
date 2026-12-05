@@ -2,8 +2,8 @@ import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { openFiles } from '#cli/system/files/open.ts';
-import { matchFields } from '#tests/setup/matchers.ts';
 import type { GspotError } from '#cli/system/errors.ts';
+import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { stat, symlink, writeFile } from 'node:fs/promises';
 import { writeSettings, readSettingsFile } from '#cli/settings/toml/file.ts';
 

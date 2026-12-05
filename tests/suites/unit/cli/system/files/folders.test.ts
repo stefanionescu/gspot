@@ -1,10 +1,10 @@
 import { test, expect } from 'bun:test';
 import { join, dirname } from 'node:path';
 import { testdir, createFileTree } from 'testdirs';
-import { matchFields } from '#tests/setup/matchers.ts';
 import type { GspotError } from '#cli/system/errors.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { mkdir, unlink, symlink } from 'node:fs/promises';
+import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { listMatchingPaths } from '#cli/system/files/folders.ts';
 import { LINKED_GLOBS, OUTSIDE_PATTERNS } from '#tests/config/system.ts';

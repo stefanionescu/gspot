@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { planInit } from '#cli/generation/setup/planner.ts';
-import { captureRejection } from '#tests/setup/matchers.ts';
+import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { installGrammars } from '#cli/tools/installers/grammars.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { SHARED_GRAMMARS } from '#tests/setup/runner/run-folder.ts';

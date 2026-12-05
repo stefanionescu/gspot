@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test';
 import { parseSettings } from '#cli/settings/parse.ts';
-import { matchFields } from '#tests/setup/matchers.ts';
 import type { GspotError } from '#cli/system/errors.ts';
+import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { buildSandboxSettings, validateSettingsText } from '#tests/setup/cli/settings.ts';
 import { KEY_PATH_CASES, INVALID_SETTING_LOCATIONS } from '#tests/config/settings/validation/messages.ts';

@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { isMacos } from '#tests/setup/system/platform.ts';
-import { redirectCacheFolder } from '#tests/setup/cli/checks.ts';
+import { redirectCacheFolder } from '#tests/setup/cli/swift.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';

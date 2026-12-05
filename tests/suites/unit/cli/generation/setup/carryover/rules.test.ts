@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { planSandboxInit } from '#tests/setup/cli/commands.ts';
+import { planSandboxInit } from '#tests/setup/cli/init.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { UNREAD_CONFIG_MESSAGE } from '#cli/config/generation/setup.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';

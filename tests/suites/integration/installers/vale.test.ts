@@ -6,7 +6,7 @@ import { getTool } from '#cli/manifests/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { captureRejection } from '#tests/setup/matchers.ts';
+import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
 import { rm, chmod, readFile, writeFile } from 'node:fs/promises';
 import { PROSE_SANDBOX } from '#tests/config/integration/prose.ts';

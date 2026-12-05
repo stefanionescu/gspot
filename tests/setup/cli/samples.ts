@@ -1,8 +1,8 @@
 import { expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
-import { matchFields } from '#tests/setup/matchers.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
+import { matchFields } from '#tests/setup/cli/matchers.ts';
 import type { Finding, CheckResult } from '#cli/types/engine.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';

@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { planSandboxInit } from '#tests/setup/cli/commands.ts';
+import { planSandboxInit } from '#tests/setup/cli/init.ts';
 import { NESTED_NEXT_APP } from '#tests/config/repository/projects.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 

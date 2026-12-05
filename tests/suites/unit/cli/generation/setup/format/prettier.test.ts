@@ -5,7 +5,7 @@ import { createFileTree } from 'testdirs';
 import { getTable } from '#cli/settings/tables.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
-import { planSandboxInit } from '#tests/setup/cli/commands.ts';
+import { planSandboxInit } from '#tests/setup/cli/init.ts';
 import { captureTerminal } from '#tests/setup/system/terminal.ts';
 import { PRETTIER_SCRIPT_NOTE } from '#cli/config/generation/setup.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';

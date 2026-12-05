@@ -2,7 +2,7 @@ import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { createRunCache } from '#cli/system/cache.ts';
 import type { GspotError } from '#cli/system/errors.ts';
-import { matchFields, captureRejection } from '#tests/setup/matchers.ts';
+import { matchFields, captureRejection } from '#tests/setup/cli/matchers.ts';
 import { readIgnoredPaths, buildGitignoreMatcher, listGitignorePatterns } from '#cli/repository/files/gitignore.ts';
 
 test('a path outside the repository is not ignored, and a path that .gitignore names is', async () => {

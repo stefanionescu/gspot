@@ -6,7 +6,7 @@ import { NODE_PROGRAM } from '#cli/config/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import cliPackage from '#cli-package' with { type: 'json' };
-import { captureRejection } from '#tests/setup/matchers.ts';
+import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { GSPOT_MISE_TOOL } from '#cli/config/repository/projects.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { TRACKED_LOCKFILE_PIN } from '#tests/config/repository/projects.ts';

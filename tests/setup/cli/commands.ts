@@ -3,20 +3,14 @@ import { join } from 'node:path';
 import { expect } from 'bun:test';
 import { Readable } from 'node:stream';
 import { runProgram } from '#cli/main.ts';
-import { parse } from '@decimalturn/toml-patch';
 import type { RunReport } from '#cli/types/engine.ts';
-import { commitAll } from '#tests/setup/system/git.ts';
-import type { TomlTable } from '#cli/types/settings.ts';
 import { readTree } from '#tests/setup/system/files.ts';
-import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { runCommand } from '#tests/setup/system/processes.ts';
 import { captureTerminal } from '#tests/setup/system/terminal.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
-import { planInit, writeInitFiles } from '#cli/generation/setup/planner.ts';
-import type { ApplyReport, InitOptions, InitPlanning } from '#cli/types/generation.ts';
 import type { Sandbox, FindingRow, StdinOptions, ProcessOutput } from '#tests/types/setup.ts';
 import type { ErrorCode, CommandFailureJson, CancelableSpawnOptions } from '#cli/types/system.ts';
 
@@ -52,25 +46,6 @@ export async function runGspot(
     } finally {
         Object.defineProperty(process, 'stdin', stdin);
     }
-}
-
-export async function planSandboxInit(
-    root: string,
-    options: InitOptions = {},
-): Promise<Pick<InitPlanning, 'plan' | 'settingsText'> & { settings: TomlTable }> {
-    commitAll(root);
-    const { plan, settingsText } = await planInit(root, options, GSPOT_INSTALL);
-    return { plan, settingsText, settings: parse(settingsText) as TomlTable };
-}
-
-export async function applySandboxInit(
-    root: string,
-    options: InitOptions = {},
-): Promise<Pick<InitPlanning, 'plan'> & { report: ApplyReport }> {
-    commitAll(root);
-    const initPlan = await planInit(root, options, GSPOT_INSTALL);
-    const report = await writeInitFiles(root, initPlan);
-    return { plan: initPlan.plan, report };
 }
 
 export function parseCheckReport(output: ProcessOutput): ProcessOutput & { report: z.infer<typeof runReportSchema> } {

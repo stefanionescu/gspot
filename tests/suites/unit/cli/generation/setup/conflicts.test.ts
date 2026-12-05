@@ -4,15 +4,15 @@ import { join, posix } from 'node:path';
 import { createFileTree } from 'testdirs';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { captureRejection } from '#tests/setup/matchers.ts';
 import { runCommand } from '#tests/setup/system/processes.ts';
+import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { normalizeFileMode } from '#cli/system/files/bounded.ts';
 import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { assertFilesCommitted } from '#cli/generation/setup/conflicts.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { planSandboxInit, applySandboxInit } from '#tests/setup/cli/init.ts';
 import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
-import { planSandboxInit, applySandboxInit } from '#tests/setup/cli/commands.ts';
 import { GOOGLE_PYPROJECT, CLEAN_BASH_SCRIPT } from '#tests/config/setup/languages.ts';
 import { stat, chmod, symlink, readFile, readlink, writeFile } from 'node:fs/promises';
 

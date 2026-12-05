@@ -9,7 +9,7 @@ import { planInit } from '#cli/generation/setup/planner.ts';
 import { INIT_PIN_CASES } from '#tests/config/generation/setup.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { planSandboxInit, applySandboxInit } from '#tests/setup/cli/commands.ts';
+import { planSandboxInit, applySandboxInit } from '#tests/setup/cli/init.ts';
 import { ATTRIBUTES_ROW, UNREAD_SUBMODULE_MESSAGE, DROPPED_LINE_SETTINGS_NOTE } from '#cli/config/generation/setup.ts';
 
 const QUALITY_PACKAGE_FILES = {

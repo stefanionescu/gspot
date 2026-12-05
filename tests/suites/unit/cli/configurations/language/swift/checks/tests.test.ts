@@ -13,9 +13,10 @@ import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { testdir, createFileTree, type TestdirResult } from 'testdirs';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { rm, mkdir, symlink, readFile, writeFile } from 'node:fs/promises';
+import { runSandboxCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
+import { prepareSwiftCheck, redirectCacheFolder } from '#tests/setup/cli/swift.ts';
 import { planSwiftBuild } from '#cli/configurations/language/swift/checks/cache.ts';
 import { XCTEST_SOURCE, SWIFT_PACKAGE_HEADER } from '#tests/config/setup/languages.ts';
-import { runSandboxCheck, planSandboxCheck, prepareSwiftCheck, redirectCacheFolder } from '#tests/setup/cli/checks.ts';
 
 import {
     XCTEST_TABLES,

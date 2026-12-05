@@ -4,7 +4,7 @@ import { isMacos } from '#tests/setup/system/platform.ts';
 import { readCacheFolder } from '#cli/system/environment.ts';
 import { stat, readFile, writeFile } from 'node:fs/promises';
 import { assertCheckSample } from '#tests/setup/cli/samples.ts';
-import { redirectCacheFolder } from '#tests/setup/cli/checks.ts';
+import { redirectCacheFolder } from '#tests/setup/cli/swift.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { shareInstalledSandbox } from '#tests/setup/sandboxes/create.ts';
 import { SWIFT_LANGUAGE_PACKAGE } from '#tests/config/setup/languages.ts';

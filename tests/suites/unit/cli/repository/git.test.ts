@@ -9,9 +9,9 @@ import { copyFile, writeFile } from 'node:fs/promises';
 import type { GspotError } from '#cli/system/errors.ts';
 import { parseGitBlobs } from '#cli/repository/git/output.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
-import { matchFields, captureRejection } from '#tests/setup/matchers.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { matchFields, captureRejection } from '#tests/setup/cli/matchers.ts';
 import { readGitText, readGitLines, buildGitError } from '#cli/repository/git/run.ts';
 
 import {

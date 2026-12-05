@@ -6,9 +6,9 @@ import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
-import { matchFields, captureRejection } from '#tests/setup/matchers.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runCheckCode, buildCheckSession } from '#cli/engine/run/checks.ts';
+import { matchFields, captureRejection } from '#tests/setup/cli/matchers.ts';
 import { listCopyFiles, getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 
 test('a Markdown command run in a copy keeps the config files its manifest writes', async () => {
