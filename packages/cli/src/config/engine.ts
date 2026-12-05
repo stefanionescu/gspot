@@ -47,6 +47,7 @@ export const WINDOWS_QUOTES_LENGTH = 3;
 
 // copies
 export const COPY_FOLDER_NAME = /^(?<pid>[1-9]\d{0,8})-[a-zA-Z0-9]+$/u;
+export const COPY_FOLDER_TRIES = 5;
 export const COPY_IGNORE_TEXT = '*\n';
 export const COPY_ROOT_FILES = [SETTINGS_FILE, PACKAGE_JSON, TSCONFIG_FILE, PYPROJECT_TOML] as const;
 export const DECLARATION_CONFIG_EXTENSIONS = new Set(['.json', '.jsonc']);

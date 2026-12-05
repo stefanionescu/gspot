@@ -1,14 +1,14 @@
-import { join, dirname } from 'node:path';
+import { join } from 'node:path';
 import { hasErrorCode } from '#cli/system/errors.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { printWarning } from '#cli/system/terminal.ts';
 import { COPIES_FOLDER } from '#cli/config/repository/git.ts';
 import { GITIGNORE_FILE } from '#cli/config/repository/files.ts';
-import { isProcessRunning } from '#cli/system/processes/stop.ts';
 import type { Files, TemporaryFolder } from '#cli/types/system.ts';
-import { COPY_FOLDER_NAME, COPY_IGNORE_TEXT } from '#cli/config/engine.ts';
+import { deleteStaleTemporaryPaths } from '#cli/system/files/temporary.ts';
 import { rmSync, rmdirSync, mkdtempSync, readdirSync, realpathSync } from 'node:fs';
 import { OWNER_WRITABLE_FILE, TEMPORARY_REMOVAL_OPTIONS } from '#cli/config/system.ts';
+import { COPY_FOLDER_NAME, COPY_IGNORE_TEXT, COPY_FOLDER_TRIES } from '#cli/config/engine.ts';
 
 const heldRoots = new Set<string>();
 
@@ -43,14 +43,18 @@ function deleteCopyFolder(path: string): void {
     }
 }
 
+/**
+Create the folder of a new copy. Another run removes the copies folder when its last copy ends, which can fall between
+the two steps here, so a missing folder starts them again, up to a fixed number of tries.
+*/
 function createOwnedCopy(files: Files): string {
-    for (;;) {
+    for (let tries = 1; ; tries += 1) {
         try {
             files.createPrivateFolder(COPIES_FOLDER);
             const created = mkdtempSync(join(files.readCanonicalPath(COPIES_FOLDER), `${String(process.pid)}-`));
             return realpathSync.native(created);
         } catch (error) {
-            if (!hasErrorCode(error, 'ENOENT')) throw error;
+            if (!hasErrorCode(error, 'ENOENT') || tries === COPY_FOLDER_TRIES) throw error;
         }
     }
 }
@@ -74,7 +78,6 @@ Keep copies inside the repository so linked packages share its root. Reclaim onl
 export function createCopyFolder(root: string): TemporaryFolder {
     const files = openFiles(root);
     const path = createOwnedCopy(files);
-    const parent = dirname(path);
     const copy = {
         path,
         [Symbol.dispose]: () => {
@@ -84,10 +87,7 @@ export function createCopyFolder(root: string): TemporaryFolder {
     };
     try {
         writeIgnoreFile(files);
-        for (const name of files.list(COPIES_FOLDER)) {
-            const pid = COPY_FOLDER_NAME.exec(name)?.groups?.['pid'];
-            if (pid !== undefined && !isProcessRunning(Number(pid))) deleteCopyFolder(join(parent, name));
-        }
+        deleteStaleTemporaryPaths(files, COPIES_FOLDER, COPY_FOLDER_NAME);
         return copy;
     } catch (error) {
         copy[Symbol.dispose]();

@@ -8,11 +8,11 @@ import { listUnreadFiles } from '#cli/engine/plan/files.ts';
 import type { PlannedCheck } from '#cli/types/engine/plan.ts';
 import { createCopyFolder } from '#cli/engine/copies/folders.ts';
 import type { Files, TemporaryFolder } from '#cli/types/system.ts';
-import { copyDependencies } from '#cli/engine/copies/dependencies.ts';
 import type { CopyPlan, CopyPaths } from '#cli/types/engine/tool-runs.ts';
 import { listWorkspaceSources } from '#cli/repository/projects/workspaces.ts';
 import { statSync, chmodSync, constants, mkdirSync, copyFileSync } from 'node:fs';
 import { GSPOT_FOLDER, NODE_MODULES, PERMISSION_BITS } from '#cli/config/system.ts';
+import { copyDependencies, listDependencyFolders } from '#cli/engine/copies/dependencies.ts';
 import { COPY_ROOT_FILES, DEPENDENCY_FILES, FILES_BETWEEN_PAUSES } from '#cli/config/engine.ts';
 
 function writeCopyFile(files: Files, copyRoot: string, file: string): void {
@@ -29,14 +29,13 @@ function selectCopyPaths(root: string, paths: string[], scopes: string[]): CopyP
             ? [posix.dirname(path)]
             : [],
     );
-    const dependencies = [
-        ...new Set([GSPOT_FOLDER, ...scopes, ...projects].map((project) => posix.join(project, NODE_MODULES))),
-    ].filter((path) => statSync(join(root, path), { throwIfNoEntry: false }) !== undefined);
     return {
         paths: [...new Set([...paths, ...COPY_ROOT_FILES])].filter(
             (path) => statSync(join(root, path), { throwIfNoEntry: false }) !== undefined,
         ),
-        dependencies,
+        dependencies: listDependencyFolders(root, [GSPOT_FOLDER, ...scopes, ...projects]).map((folder) =>
+            posix.join(folder, NODE_MODULES),
+        ),
     };
 }
 

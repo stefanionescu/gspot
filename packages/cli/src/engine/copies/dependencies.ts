@@ -100,6 +100,17 @@ function readMatchingTsconfig(
 }
 
 /**
+List the folders among `projects` that hold a node_modules entry in the working tree, each once. The entry may be a
+folder, a file, or a link whose target exists. The root folder is `.`, also when a scope names it with an empty path.
+*/
+export function listDependencyFolders(root: string, projects: string[]): string[] {
+    const folders = new Set(projects.map((project) => posix.normalize(project)));
+    return [...folders].filter(
+        (folder) => statSync(join(root, folder, NODE_MODULES), { throwIfNoEntry: false }) !== undefined,
+    );
+}
+
+/**
 Link the Python environment of each scope into a copy that holds its own tools, so that the checks of the copy read it.
 The checks run uv with --no-sync, so the environment does not change.
 */

@@ -7,7 +7,8 @@ import type { Files, TemporaryFolder } from '#cli/types/system.ts';
 import { TEMPORARY_FILE_PREFIX, TEMPORARY_REMOVAL_OPTIONS } from '#cli/config/system.ts';
 
 /**
-Remove interrupted temporary writes and installs whose process has ended. The pattern names the process in group `pid`.
+Remove interrupted temporary writes, installs, and check copies whose process has ended. The pattern names the process
+in group `pid`.
 */
 export function deleteStaleTemporaryPaths(files: Files, folder: string, pattern: RegExp): void {
     const names = files.list(folder);

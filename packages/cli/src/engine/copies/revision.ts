@@ -1,4 +1,3 @@
-import type { Files } from '#cli/types/system.ts';
 import { setImmediate } from 'node:timers/promises';
 import { NODE_MODULES } from '#cli/config/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
@@ -15,17 +14,14 @@ import { listPackageFiles } from '#cli/repository/projects/workspaces.ts';
 import { findProjectEnvironment } from '#cli/tools/python-environment.ts';
 import { checkOutRevision, listUnchangedFiles } from '#cli/repository/revisions/copy.ts';
 import type { RevisionCopy, RevisionDependencies } from '#cli/types/engine/tool-runs.ts';
-import { copyDependencies, readDeclarationDependencies } from '#cli/engine/copies/dependencies.ts';
 import { LOCKFILES, PACKAGE_JSON, PACKAGE_SWIFT, PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { DEPENDENCY_FILES, DEPENDENCY_REVISION_NOTE, DECLARATION_CONFIG_EXTENSIONS } from '#cli/config/engine.ts';
 
-function listDependencyFolders(installed: Files, projects: string[]): string[] {
-    return projects.flatMap((path) => {
-        const folder = dirname(path);
-        if (basename(path) !== PACKAGE_JSON) return [];
-        return installed.findStats(posix.join(folder, NODE_MODULES)) === undefined ? [] : [folder];
-    });
-}
+import {
+    copyDependencies,
+    listDependencyFolders,
+    readDeclarationDependencies,
+} from '#cli/engine/copies/dependencies.ts';
 
 function listUntrackedInstalls(copyRoot: string, folders: string[]): string[] {
     return folders
@@ -46,7 +42,10 @@ async function selectRevisionDependencies(
         return DEPENDENCY_FILES.has(name) || name === PACKAGE_SWIFT || (lockfile !== undefined && 'copied' in lockfile);
     });
     const projects = dependencyFiles.map(({ path }) => path).filter((path) => DEPENDENCY_FILES.has(basename(path)));
-    const folders = listDependencyFolders(installed, projects);
+    const folders = listDependencyFolders(
+        root,
+        projects.filter((path) => basename(path) === PACKAGE_JSON).map((path) => posix.dirname(path)),
+    );
     const environments = projects
         .filter(
             (path) => basename(path) === PYPROJECT_TOML && findProjectEnvironment(root, dirname(path)) !== undefined,

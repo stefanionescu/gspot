@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { openSession } from '#cli/engine/session.ts';
 import { runChecks } from '#cli/engine/run/checks.ts';
 import { matchFields } from '#tests/setup/matchers.ts';
+import { COPY_FOLDER_TRIES } from '#cli/config/engine.ts';
 import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { createCopyFolder } from '#cli/engine/copies/folders.ts';
@@ -109,6 +110,23 @@ test('a copy survives another check removing its parent during creation', async 
     const copy = createCopyFolder(sandbox.path);
     expect(existsSync(copy.path)).toBe(true);
     copy[Symbol.dispose]();
+});
+
+test('a copies folder that vanishes on each try stops the copy with the error after a fixed number of tries', async () => {
+    await using sandbox = await testdir();
+    const create = fs.mkdtempSync;
+    let tries = 0;
+    using _creation = spyOn(fs, 'mkdtempSync').mockImplementation(
+        new Proxy(create, {
+            apply(target, receiver, args) {
+                tries += 1;
+                fs.rmSync(join(sandbox.path, '.gspot-copies'), { recursive: true, force: true });
+                return Reflect.apply(target, receiver, args) as string | Buffer;
+            },
+        }),
+    );
+    expect(() => createCopyFolder(sandbox.path)).toThrow(matchFields<NodeJS.ErrnoException>({ code: 'ENOENT' }));
+    expect(tries).toBe(COPY_FOLDER_TRIES);
 });
 
 test('a failed copy setup removes its private folder', async () => {
