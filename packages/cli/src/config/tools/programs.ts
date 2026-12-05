@@ -1,11 +1,5 @@
 import { NODE_MODULES } from '#cli/config/system.ts';
 
-// check needs
-export const CANCELED_CHECK_NOTE = 'The check was canceled.';
-export const DOCKER_DAEMON_NOTE = 'Start Docker, then run the check again.';
-export const DOCKER_MISSING_MESSAGE = 'Docker is not installed. Install Docker to run this check.';
-export const DOCKER_TOOL = 'docker';
-
 // generated configs
 export const CONFIG_FLAG = '--config';
 export const JSON_INDENT = 4;

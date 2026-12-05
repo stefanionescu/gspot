@@ -5,11 +5,11 @@ import { rm, symlink } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { planSandboxCheck } from '#tests/setup/cli/checks.ts';
-import { findMissingEnvironment } from '#cli/tools/missing.ts';
 import { APP_PYPROJECT } from '#tests/config/setup/languages.ts';
 import { PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
+import { findMissingEnvironment } from '#cli/engine/run/prerequisites.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { findProjectEnvironment, buildCopyPythonEnvironment } from '#cli/tools/python-environment.ts';
 

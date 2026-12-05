@@ -8,13 +8,12 @@ import { buildRunReport } from '#cli/engine/run/report.ts';
 import { CheckStop, GspotError } from '#cli/system/errors.ts';
 import { holdCopyFolder } from '#cli/engine/copies/folders.ts';
 import { formatUnexpectedError } from '#cli/system/terminal.ts';
-import { CANCELED_CHECK_NOTE } from '#cli/config/tools/programs.ts';
-import { PROGRESS_INTERVAL_MILLISECONDS } from '#cli/config/engine.ts';
 import { finishResult, buildBaseResult } from '#cli/engine/results.ts';
 import type { PlannedCheck, RunSelection } from '#cli/types/engine/plan.ts';
 import { isActive, planChecks, assertShippedCheck } from '#cli/engine/plan/checks.ts';
 import { runCommandCheck, lookUpCommandTools } from '#cli/engine/run/tool-runs/check.ts';
-import { findMissingDocker, findMissingEnvironment, findMissingDependencies } from '#cli/tools/missing.ts';
+import { CANCELED_CHECK_NOTE, PROGRESS_INTERVAL_MILLISECONDS } from '#cli/config/engine.ts';
+import { findMissingDocker, findMissingEnvironment, findMissingDependencies } from '#cli/engine/run/prerequisites.ts';
 
 import type {
     Run,

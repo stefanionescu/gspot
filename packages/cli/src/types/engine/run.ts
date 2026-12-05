@@ -79,6 +79,8 @@ export type RunResult = { report: RunReport; fixes?: FixReport };
 
 export type CheckStatus = (typeof CHECK_STATUSES)[number];
 
+export type PrerequisiteFailure = { status: Extract<CheckStatus, 'missing' | 'canceled'>; note: string };
+
 export type CheckCode = (
     { check: BuiltInCheck; fix?: BuiltInFix; run?: never } | { run?: CheckRun; check?: never; fix?: never }
 ) & {

@@ -11,7 +11,7 @@ import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
 import { parseNginxDirectives } from '#cli/parsers/formats/nginx.ts';
 import { listSourcePaths } from '#cli/repository/files/selection.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
-import { DOCKER_TOOL, DOCKER_DAEMON_NOTE } from '#cli/config/tools/programs.ts';
+import { DOCKER_TOOL, DOCKER_DAEMON_NOTE } from '#cli/config/engine.ts';
 import type { Mount, NginxMounts } from '#cli/types/configurations/infrastructure.ts';
 import type { CheckCode, CheckFinding, CheckSession, BuiltInCheckResult } from '#cli/types/engine/run.ts';
 

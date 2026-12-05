@@ -11,6 +11,12 @@ export const HOOK_FLAG = '--hook';
 export const ONLY_FLAG = '--only';
 export const STAGED_FLAG = '--staged';
 
+// check needs
+export const CANCELED_CHECK_NOTE = 'The check was canceled.';
+export const DOCKER_DAEMON_NOTE = 'Start Docker, then run the check again.';
+export const DOCKER_MISSING_MESSAGE = 'Docker is not installed. Install Docker to run this check.';
+export const DOCKER_TOOL = 'docker';
+
 // check plan
 export const COMPARED_CONTENTS = ['working-tree', 'index', 'commit'] as const;
 export const CONFIG_BOUND_RUNNERS = new Set(['vitest', 'jest']);

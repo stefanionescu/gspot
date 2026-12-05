@@ -8,16 +8,14 @@ import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { findToolPath } from '#cli/tools/programs/inspect.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { GSPOT_PACKAGES } from '#cli/config/repository/projects.ts';
+import type { PrerequisiteFailure } from '#cli/types/engine/run.ts';
+import type { Session, ScopeCheck, ToolLookupSession } from '#cli/types/tools.ts';
 import { listProjectDependencyNames } from '#cli/repository/projects/dependencies.ts';
 import { findActiveEnvironment, findProjectEnvironment } from '#cli/tools/python-environment.ts';
-import type { Session, ScopeCheck, ProcessFailure, ToolLookupSession } from '#cli/types/tools.ts';
+import { DOCKER_TOOL, DOCKER_DAEMON_NOTE, CANCELED_CHECK_NOTE, DOCKER_MISSING_MESSAGE } from '#cli/config/engine.ts';
 
 import {
-    DOCKER_TOOL,
     ROOT_FOLDER_NAME,
-    DOCKER_DAEMON_NOTE,
-    CANCELED_CHECK_NOTE,
-    DOCKER_MISSING_MESSAGE,
     PROJECT_ENVIRONMENT_MESSAGE,
     PROJECT_DEPENDENCIES_MESSAGE,
 } from '#cli/config/tools/programs.ts';
@@ -27,7 +25,7 @@ const DOCKER_AVAILABILITY = Symbol('docker availability');
 export function findMissingEnvironment(
     session: Pick<Session, 'repository' | 'toolsRoot'>,
     planned: Pick<ScopeCheck, 'check' | 'scope'>,
-): ProcessFailure | undefined {
+): PrerequisiteFailure | undefined {
     if (planned.check.needs?.includes('python-environment') !== true) return undefined;
     const scopePath = planned.scope.path;
     const project = joinScope(scopePath, PYPROJECT_TOML);
@@ -45,7 +43,7 @@ project no types, so a scope that declares only them can run.
 export function findMissingDependencies(
     session: Pick<Session, 'repository' | 'toolsRoot'>,
     planned: Pick<ScopeCheck, 'check' | 'scope'>,
-): ProcessFailure | undefined {
+): PrerequisiteFailure | undefined {
     if (planned.check.needs?.includes('dependencies') !== true) return undefined;
     const scopePath = planned.scope.path;
     const names = listProjectDependencyNames(session.repository.dependencyFiles, scopePath);
@@ -64,7 +62,7 @@ export function findMissingDependencies(
 export async function findMissingDocker(
     session: ToolLookupSession & Pick<Session, 'cache' | 'cancelSignal'>,
     planned: Pick<ScopeCheck, 'check'>,
-): Promise<ProcessFailure | undefined> {
+): Promise<PrerequisiteFailure | undefined> {
     if (planned.check.needs?.includes('docker') !== true) return undefined;
     const docker = await findToolPath(session, getSessionTool(session, DOCKER_TOOL), session.root);
     if ('status' in docker) return { status: 'missing', note: DOCKER_MISSING_MESSAGE };
