@@ -1,5 +1,5 @@
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
-import type { TEST_FRAMEWORKS, EARLY_RETURN_FRAMEWORKS } from '../config/testing.ts';
+import type { TEST_FRAMEWORKS, SKIPPED_TEST_CALLS, EARLY_RETURN_FRAMEWORKS } from '../config/testing.ts';
 
 export type SuiteMember = {
     call: TSESTree.CallExpression;
@@ -24,7 +24,7 @@ export type TitleScan = {
 
 export type TestFramework = (typeof TEST_FRAMEWORKS)[number]['framework'];
 
-export type SkipFramework = 'cypress' | 'jasmine' | 'jest' | 'vitest' | 'mocha' | 'playwright';
+export type SkipFramework = keyof typeof SKIPPED_TEST_CALLS;
 
 export type EarlyReturnFramework = (typeof EARLY_RETURN_FRAMEWORKS)[number];
 
