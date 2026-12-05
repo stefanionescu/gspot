@@ -2,13 +2,13 @@ import { join, relative } from 'node:path';
 import { remember } from '#cli/system/cache.ts';
 import { isInside } from '#cli/system/paths.ts';
 import type { Tool } from '#cli/types/manifests.ts';
+import { GSPOT_FOLDER } from '#cli/config/system.ts';
+import type { RunCache } from '#cli/types/system.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
-import { readToolBinPaths } from '#cli/tools/programs/mise.ts';
-import { findProgram } from '#cli/system/processes/programs.ts';
 import { findMisePin, findPackagePin } from '#cli/tools/pins.ts';
-import { GSPOT_FOLDER, MISE_PROGRAM } from '#cli/config/system.ts';
 import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
+import { isMiseOnPath, readToolBinPaths } from '#cli/tools/programs/mise.ts';
 import { listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
 import { readToolVersion, classifyToolVersion } from '#cli/tools/programs/versions.ts';
@@ -74,11 +74,11 @@ function buildSystemInstallHelp(tool: Tool, inspection: ToolInspection, folders:
         : buildProjectInstallHelp(folders, npm.name);
 }
 
-function buildInstallHelp(tool: Tool, inspection: ToolInspection, folders?: ToolFolders): string {
+function buildInstallHelp(tool: Tool, inspection: ToolInspection, toolCache: RunCache, folders?: ToolFolders): string {
     const toolProjectPackage = findPackagePin(tool);
     if (toolProjectPackage === undefined && tool.system === true)
         return buildSystemInstallHelp(tool, inspection, folders);
-    return toolProjectPackage === undefined && findProgram(MISE_PROGRAM) === undefined
+    return toolProjectPackage === undefined && !isMiseOnPath(toolCache)
         ? `Install mise (${MISE_INSTALL_URL}), or install ${formatToolName(tool)} yourself.`
         : INSTALL_HELP;
 }
@@ -91,10 +91,10 @@ function buildLibraryInspection(inspected: InspectedTool, path: string, found: s
 }
 
 async function inspectLibraryCommand(inspected: InspectedTool, command: string[]): Promise<ToolInspection> {
-    const { root, cwd, tool, timeoutSeconds } = inspected;
+    const { root, cwd, tool, timeoutSeconds, toolCache } = inspected;
     const program = command[0] as string;
     const commandArguments = command.slice(1);
-    const { paths } = await listExecutablePaths(root, program, { timeoutSeconds, folders: [cwd, root] });
+    const { paths } = await listExecutablePaths(root, program, { timeoutSeconds, toolCache, folders: [cwd, root] });
     const [path] = paths;
     return path === undefined
         ? inspected.missing
@@ -137,7 +137,7 @@ async function inspectExecutablePath(inspected: InspectedTool, path: string): Pr
 }
 
 async function inspectProjectExecutable(inspected: InspectedTool): Promise<ToolInspection | undefined> {
-    const { root, cwd, tool, timeoutSeconds } = inspected;
+    const { root, cwd, tool, timeoutSeconds, toolCache } = inspected;
     if (tool.system !== true) return undefined;
     const toolProjectPackage = findPackagePin(tool);
     if (toolProjectPackage === undefined) return undefined;
@@ -145,6 +145,7 @@ async function inspectProjectExecutable(inspected: InspectedTool): Promise<ToolI
     if (project !== undefined) return inspectExecutablePath(inspected, project);
     const { paths } = await listExecutablePaths(root, tool.name, {
         timeoutSeconds,
+        toolCache,
         folders: [cwd, root],
         toolFolderKind: toolProjectPackage.kind,
     });
@@ -172,7 +173,7 @@ function selectSearchInspection(
 }
 
 async function inspectExecutable(inspected: InspectedTool): Promise<ToolInspection> {
-    const { root, cwd, tool, timeoutSeconds, miseBinPaths } = inspected;
+    const { root, cwd, tool, timeoutSeconds, toolCache, miseBinPaths } = inspected;
     const project = await inspectProjectExecutable(inspected);
     if (project !== undefined) return project;
     const isExternal = tool.system === true;
@@ -183,15 +184,15 @@ async function inspectExecutable(inspected: InspectedTool): Promise<ToolInspecti
               miseBinPaths,
               toolFolderKind: findPackagePin(tool)?.kind,
           };
-    const { paths, failure } = await listExecutablePaths(root, tool.name, { timeoutSeconds, ...search });
+    const { paths, failure } = await listExecutablePaths(root, tool.name, { timeoutSeconds, toolCache, ...search });
     const [path] = paths;
     const found = path === undefined ? undefined : await inspectExecutablePath(inspected, path);
     return selectSearchInspection(inspected, found, failure);
 }
 
-function formatMissingProgram(tool: Tool, inspection: ToolInspection): string {
+function formatMissingProgram(tool: Tool, inspection: ToolInspection, toolCache: RunCache): string {
     const isMiseTool = findMisePin(tool) !== undefined;
-    const isMiseMissing = isMiseTool && inspection.state === 'missing' && findProgram(MISE_PROGRAM) === undefined;
+    const isMiseMissing = isMiseTool && inspection.state === 'missing' && !isMiseOnPath(toolCache);
     return isMiseMissing ? 'mise is not on PATH.' : `${formatToolName(tool)} is not installed.`;
 }
 
@@ -210,6 +211,7 @@ function buildInspectedTool(search: ToolSearch, tool: Tool): InspectedTool {
                 ? missing
                 : { ...missing, note: search.miseFailure },
         timeoutSeconds: search.settings.tool_timeout_seconds,
+        toolCache: search.toolCache,
         want,
         miseBinPaths: search.miseBinPaths,
         runsVersionCommand: search.runsVersionCommand,
@@ -223,13 +225,13 @@ export function formatToolName(tool: Tool): string {
     return tool.version === undefined ? tool.name : `${tool.name} ${tool.version}`;
 }
 
-export function formatUnavailableNote(tool: Tool, inspection: ToolInspection): string {
-    const help = inspection.help ?? buildInstallHelp(tool, inspection);
+export function formatUnavailableNote(tool: Tool, inspection: ToolInspection, toolCache: RunCache): string {
+    const help = inspection.help ?? buildInstallHelp(tool, inspection, toolCache);
     if (inspection.state === 'missing' && inspection.path === undefined && inspection.note !== undefined)
         return inspection.note;
     return inspection.state === 'outdated'
         ? `${tool.name} ${inspection.found ?? '?'} is below ${inspection.minimumVersion ?? '?'}. ${help}`
-        : `${formatMissingProgram(tool, inspection)} ${help}`;
+        : `${formatMissingProgram(tool, inspection, toolCache)} ${help}`;
 }
 
 export async function inspectTool(search: ToolSearch, tool: Tool): Promise<ToolInspection> {
@@ -237,7 +239,7 @@ export async function inspectTool(search: ToolSearch, tool: Tool): Promise<ToolI
     const inspection = await (tool.kind === 'package' ? inspectPackage(inspected) : inspectExecutable(inspected));
     if (inspection.state === 'ok') return inspection;
     const folders = { root: search.root, cwd: search.cwd ?? search.root, repository: search.repository };
-    return { ...inspection, help: buildInstallHelp(tool, inspection, folders) };
+    return { ...inspection, help: buildInstallHelp(tool, inspection, search.toolCache, folders) };
 }
 
 /**
@@ -254,12 +256,12 @@ export function lookUpTool(session: ToolLookupSession, tool: Tool, cwd: string):
 }
 
 export async function findToolPath(session: ToolLookupSession, tool: Tool, cwd: string): Promise<ToolAvailability> {
-    return buildToolAvailability(tool, await lookUpTool(session, tool, cwd));
+    return buildToolAvailability(tool, await lookUpTool(session, tool, cwd), session.toolCache);
 }
 
-export function buildToolAvailability(tool: Tool, inspection: ToolInspection): ToolAvailability {
+export function buildToolAvailability(tool: Tool, inspection: ToolInspection, toolCache: RunCache): ToolAvailability {
     if (AVAILABLE_TOOL_STATES.has(inspection.state) && inspection.path !== undefined) return { path: inspection.path };
     return inspection.state === 'error'
         ? { status: 'error', note: inspection.note ?? `gspot could not read the version of ${tool.name}.` }
-        : { status: 'missing', note: formatUnavailableNote(tool, inspection) };
+        : { status: 'missing', note: formatUnavailableNote(tool, inspection, toolCache) };
 }

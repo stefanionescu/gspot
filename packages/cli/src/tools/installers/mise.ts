@@ -18,9 +18,9 @@ import { writePlans, planReplacements } from '#cli/repository/files/writes.ts';
 import { findMisePin, listMisePins, listPackagePins } from '#cli/tools/pins.ts';
 import { UV_PROGRAM, GSPOT_FOLDER, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 import { GSPOT_PATHS, MISE_LOCKFILE, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
-import { buildMiseTrust, readMiseBinPaths, readToolBinPaths } from '#cli/tools/programs/mise.ts';
 import { runInstallStep, formatRerunMessage, runRequiredInstallStep } from '#cli/tools/installers/steps.ts';
 import type { MiseInstall, MiseToolPin, ToolInstall, MiseLockfile, GeneratedFile } from '#cli/types/tools.ts';
+import { isMiseOnPath, buildMiseTrust, readMiseBinPaths, readToolBinPaths } from '#cli/tools/programs/mise.ts';
 
 import {
     MISE_TOOL_NOUN,
@@ -207,9 +207,9 @@ export function isMiseLockfileFresh(pins: MiseToolPin[], lockfile: string | unde
 }
 
 export async function installMiseTools(install: ToolInstall): Promise<MiseInstall> {
-    const { session, misePath, steps } = install;
+    const { session, steps } = install;
     const { pins, hookTools, toolNamesByPin } = selectMiseTools(install);
-    if (misePath === undefined) {
+    if (!isMiseOnPath(session.toolCache)) {
         const missing = pins.flatMap((pin) => {
             const name = pin.name === UV_PROGRAM ? UV_PROGRAM : getRequired(toolNamesByPin, pin.name, 'mise tool');
             return findProgram(name) === undefined ? [`${name} ${pin.version}`] : [];

@@ -2,9 +2,10 @@ import { join, dirname, resolve } from 'node:path';
 import { realpathSync, writeFileSync } from 'node:fs';
 import { findProgram } from '#cli/system/processes/programs.ts';
 import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
+import { selectNodePath } from '#cli/tools/programs/packages.ts';
+import { NPM_PROGRAM, PRIVATE_FILE } from '#cli/config/system.ts';
 import { buildSpawnEnvironment } from '#cli/system/environment.ts';
 import { extractUrlPasswords } from '#cli/tools/installers/credentials.ts';
-import { NPM_PROGRAM, NODE_PROGRAM, PRIVATE_FILE } from '#cli/config/system.ts';
 
 import {
     NPMRC_FILE,
@@ -31,7 +32,7 @@ async function readRegistrySettings(root: string): Promise<Record<string, unknow
     const npmPath = readNpmPath();
     const config = new npmConfig.default({
         npmPath,
-        execPath: realpathSync(findProgram(NODE_PROGRAM) ?? process.execPath),
+        execPath: realpathSync(selectNodePath()),
         definitions: npmDefinitions.definitions,
         flatten: npmDefinitions.flatten,
         shorthands: npmDefinitions.shorthands,

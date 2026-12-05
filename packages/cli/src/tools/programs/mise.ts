@@ -5,12 +5,11 @@ import { isInside } from '#cli/system/paths.ts';
 import { listMisePins } from '#cli/tools/pins.ts';
 import { join, dirname, relative } from 'node:path';
 import { openFiles } from '#cli/system/files/open.ts';
-import type { SpawnResult } from '#cli/types/system.ts';
 import { buildMiseInstall } from '#cli/tools/projects.ts';
 import { miseToolSourcesSchema } from '#cli/schemas/tools.ts';
 import { findProgram } from '#cli/system/processes/programs.ts';
 import { PYTHON_EXECUTABLE } from '#cli/config/tools/programs.ts';
-import { listSelectedConfigurations } from '#cli/settings/scopes.ts';
+import type { RunCache, SpawnResult } from '#cli/types/system.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { GSPOT_PATHS, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import { LINE_BREAK, GSPOT_FOLDER, MISE_PROGRAM } from '#cli/config/system.ts';
@@ -30,6 +29,14 @@ import {
 } from '#cli/config/tools/mise.ts';
 
 const MISE_FOLDERS = Symbol('mise folders');
+const MISE_PRESENCE = Symbol('mise presence');
+
+/**
+Tell whether mise is on PATH. The run cache keeps the answer, so one run looks mise up once.
+*/
+export function isMiseOnPath(cache: RunCache): boolean {
+    return remember(cache, MISE_PRESENCE, MISE_PROGRAM, () => findProgram(MISE_PROGRAM) !== undefined);
+}
 
 export function formatMiseFailure(subcommand: string, result: SpawnResult): string {
     const detail = result.stderr.trim();
@@ -64,7 +71,7 @@ export async function readMiseBinPaths(
     toolNames: string[],
     options: { timeoutSeconds: number; project: string },
 ): Promise<MiseBinPaths> {
-    if (toolNames.length === 0 || findProgram(MISE_PROGRAM) === undefined) return { folders: [] };
+    if (toolNames.length === 0) return { folders: [] };
     const trust = buildMiseTrust(root, options.project);
     if ('refusal' in trust) return { folders: [], failure: trust.refusal };
     const command = [...MISE_BIN_PATHS_ARGUMENTS, ...toolNames];
@@ -85,22 +92,22 @@ repository names does not count, because the repository does not ask for it.
 export async function findRepositoryPython(
     root: string,
     cwd: string,
-    options: { misePath: string; timeoutSeconds: number; cancelSignal?: AbortSignal | undefined },
+    options: { timeoutSeconds: number; cancelSignal?: AbortSignal | undefined },
 ): Promise<string | undefined> {
-    const { misePath, ...limits } = options;
-    const spawn = { cwd, ...limits };
-    const listed = await runTool([misePath, ...MISE_TOOL_SOURCE_ARGUMENTS, PYTHON_EXECUTABLE], spawn);
+    const spawn = { cwd, ...options };
+    const listed = await runTool([MISE_PROGRAM, ...MISE_TOOL_SOURCE_ARGUMENTS, PYTHON_EXECUTABLE], spawn);
     if (listed.code !== 0) return undefined;
     const source = parseToolOutput(MISE_PROGRAM, listed.stdout, miseToolSourcesSchema)[0]?.source?.path;
     if (source === undefined || !isInside(relative(root, source))) return undefined;
-    const found = await runTool([misePath, MISE_WHICH, PYTHON_EXECUTABLE], spawn);
+    const found = await runTool([MISE_PROGRAM, MISE_WHICH, PYTHON_EXECUTABLE], spawn);
     const python = found.stdout.trim();
     return found.code === 0 && python !== '' ? python : undefined;
 }
 
 export function readToolBinPaths(session: ToolLookupSession): Promise<MiseBinPaths> {
     return remember(session.toolCache, MISE_FOLDERS, session.toolsRoot, async () => {
-        const pins = listMisePins(listSelectedConfigurations(session.scopes));
+        if (!isMiseOnPath(session.toolCache)) return { folders: [] };
+        const pins = listMisePins(session.toolConfigurations);
         return readMiseBinPaths(session.toolsRoot, [...new Set(pins.map((pin) => pin.name))], {
             timeoutSeconds: session.settings.tool_timeout_seconds,
             project: buildMiseInstall(session.toolConfigurations).content,

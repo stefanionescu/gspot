@@ -1,6 +1,5 @@
 import { getTable } from '#cli/settings/tables.ts';
 import type { Tool } from '#cli/types/manifests.ts';
-import { MISE_PROGRAM } from '#cli/config/system.ts';
 import { readHost } from '#cli/system/environment.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { getRootScope } from '#cli/settings/scopes.ts';
@@ -8,7 +7,6 @@ import { buildToolProjects } from '#cli/tools/projects.ts';
 import { listDistinctTools } from '#cli/manifests/tools.ts';
 import { findMissingBuild } from '#cli/tools/host-builds.ts';
 import { readToolBinPaths } from '#cli/tools/programs/mise.ts';
-import { findProgram } from '#cli/system/processes/programs.ts';
 import { findMisePin, findPackagePin } from '#cli/tools/pins.ts';
 import { installGrammars } from '#cli/tools/installers/grammars.ts';
 import { installValePackages } from '#cli/tools/installers/vale.ts';
@@ -39,7 +37,9 @@ async function listBrokenTools(install: ToolInstall, tools: Tool[], miseBinPaths
                 inspection: await inspectTool({ ...session, miseBinPaths, runsVersionCommand: true }, tool),
             })),
     );
-    return inspected.filter(({ tool, inspection }) => 'status' in buildToolAvailability(tool, inspection));
+    return inspected.filter(
+        ({ tool, inspection }) => 'status' in buildToolAvailability(tool, inspection, session.toolCache),
+    );
 }
 
 async function repairTools(install: ToolInstall, tools: Tool[], miseBinPaths: string[]): Promise<string[]> {
@@ -75,7 +75,9 @@ async function isEveryToolInstalled(install: ToolInstall): Promise<boolean> {
                     (findPackagePin(tool) !== undefined ||
                         (findMisePin(tool) !== undefined && checkTools.has(tool.name))),
             )
-            .map(async (tool) => buildToolAvailability(tool, await lookUpTool(search, tool, session.root))),
+            .map(async (tool) =>
+                buildToolAvailability(tool, await lookUpTool(search, tool, session.root), session.toolCache),
+            ),
     );
     if (availabilities.some((availability) => 'status' in availability)) return false;
     const { folders } = await readToolBinPaths(session);
@@ -84,7 +86,7 @@ async function isEveryToolInstalled(install: ToolInstall): Promise<boolean> {
 
 export async function buildToolInstall(
     session: Session,
-    input: Pick<ToolInstall, 'checkTools' | 'misePath' | 'runsProjectInstall' | 'rerun'>,
+    input: Pick<ToolInstall, 'checkTools' | 'runsProjectInstall' | 'rerun'>,
 ): Promise<ToolInstall> {
     const configurations = session.toolConfigurations;
     const steps: Array<readonly string[]> = [];
@@ -115,7 +117,7 @@ export async function installTools(
     session: Session,
     input: Pick<ToolInstall, 'checkTools' | 'runsProjectInstall' | 'rerun'>,
 ): Promise<InstallResult> {
-    const context = await buildToolInstall(session, { ...input, misePath: findProgram(MISE_PROGRAM) });
+    const context = await buildToolInstall(session, input);
     const { steps } = context;
     await assertPackageManagerVersion(context);
     if (await isEveryToolInstalled(context)) {

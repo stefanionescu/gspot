@@ -6,20 +6,20 @@ import { joinScope } from '#cli/repository/scopes.ts';
 import { readHost } from '#cli/system/environment.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { CommandResult } from '#cli/types/system.ts';
+import { isMiseOnPath } from '#cli/tools/programs/mise.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { lookUpTool } from '#cli/tools/programs/inspect.ts';
 import { findMissingBuild } from '#cli/tools/host-builds.ts';
 import { CI_FILES } from '#cli/config/generation/builders.ts';
 import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { findMissingEnvironment } from '#cli/tools/missing.ts';
-import { findProgram } from '#cli/system/processes/programs.ts';
 import { detectCiProvider } from '#cli/repository/setup/read.ts';
 import type { Session, ToolInspection } from '#cli/types/tools.ts';
 import { selectRuleFiles } from '#cli/generation/builders/rules.ts';
 import { listSubmodulePaths } from '#cli/repository/files/tracked.ts';
 import { readHookRunnerStatus } from '#cli/tools/installers/hooks.ts';
+import { EXIT_FINDINGS, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { readGspotPin, findGspotPinMismatch } from '#cli/repository/projects/pin.ts';
-import { MISE_PROGRAM, EXIT_FINDINGS, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { findToolName, listToolNames, findCommandTool, listDistinctTools } from '#cli/manifests/tools.ts';
 import { MISE_INSTALL_URL, AVAILABLE_TOOL_STATES, PROJECT_ENVIRONMENT_MESSAGE } from '#cli/config/tools/programs.ts';
 
@@ -135,7 +135,7 @@ function listMissingEnvironments(session: Session): string[] {
 }
 
 function listToolsWithoutMise(session: Session): ReadonlySet<string> {
-    if (findProgram(MISE_PROGRAM) !== undefined) return new Set();
+    if (isMiseOnPath(session.toolCache)) return new Set();
     const tools = listDistinctTools(session.toolConfigurations);
     return new Set(tools.filter((tool) => findMisePin(tool) !== undefined).map(({ name }) => name));
 }

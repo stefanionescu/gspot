@@ -1,11 +1,12 @@
 import { join } from 'node:path';
 import type { Files } from '#cli/types/system.ts';
+import { UV_PROGRAM } from '#cli/config/system.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import { isMiseOnPath } from '#cli/tools/programs/mise.ts';
 import { findProgram } from '#cli/system/processes/programs.ts';
 import { runInstallStep } from '#cli/tools/installers/steps.ts';
-import { UV_PROGRAM, MISE_PROGRAM } from '#cli/config/system.ts';
 import { buildPythonProjectTable } from '#cli/tools/projects.ts';
 import { isMiseLockfileFresh } from '#cli/tools/installers/mise.ts';
 import { listExecutablePaths } from '#cli/tools/programs/locate.ts';
@@ -70,10 +71,10 @@ function findStalePythonLockfile(
 }
 
 async function findUvPath(install: ToolInstall, miseBinPaths: string[]): Promise<string | undefined> {
-    const { session, misePath } = install;
-    if (misePath === undefined && findProgram(UV_PROGRAM) === undefined) return undefined;
-    const search = { folders: [], miseBinPaths, timeoutSeconds: session.settings.tool_timeout_seconds };
-    const { paths } = await listExecutablePaths(session.toolsRoot, UV_PROGRAM, search);
+    const { toolCache, toolsRoot, settings } = install.session;
+    if (!isMiseOnPath(toolCache) && findProgram(UV_PROGRAM) === undefined) return undefined;
+    const search = { folders: [], miseBinPaths, toolCache, timeoutSeconds: settings.tool_timeout_seconds };
+    const { paths } = await listExecutablePaths(toolsRoot, UV_PROGRAM, search);
     return paths[0] ?? UV_PROGRAM;
 }
 
@@ -112,14 +113,14 @@ writes nothing, and it reads no package manager settings. With no mise on PATH, 
 lockfile, so that lockfile counts as current.
 */
 export function listStaleLockfiles(
-    session: Pick<Session, 'root' | 'scopes' | 'toolPackageManager' | 'toolConfigurations'>,
+    session: Pick<Session, 'root' | 'scopes' | 'toolCache' | 'toolPackageManager' | 'toolConfigurations'>,
     generated: GeneratedFile[],
 ): StaleLockfile[] {
-    const { root, toolPackageManager, toolConfigurations } = session;
+    const { root, toolCache, toolPackageManager, toolConfigurations } = session;
     const projects = new Set(generated.map((file) => file.path));
     const files = openFiles(root);
     const lockfiles: Array<StaleLockfile | undefined> = [];
-    if (projects.has(GSPOT_PATHS.miseProject) && findProgram(MISE_PROGRAM) !== undefined)
+    if (projects.has(GSPOT_PATHS.miseProject) && isMiseOnPath(toolCache))
         lockfiles.push(findStaleMiseLockfile(files, toolConfigurations));
     if (toolPackageManager !== undefined && projects.has(GSPOT_PATHS.npmProject))
         lockfiles.push(findStaleNpmLockfile(files, toolPackageManager, session));
@@ -134,7 +135,7 @@ the npm registry settings, the uv indexes, and the release age.
 export function isEveryLockfileFresh(install: ToolInstall): boolean {
     const { session, writer, packageManager } = install;
     const configurations = session.toolConfigurations;
-    if (install.misePath !== undefined && findStaleMiseLockfile(writer, configurations) !== undefined) return false;
+    if (isMiseOnPath(session.toolCache) && findStaleMiseLockfile(writer, configurations) !== undefined) return false;
     if (packageManager !== undefined && !isNpmLockfileFresh({ ...install, packageManager })) return false;
     if (install.generated.files.every((file) => file.path !== GSPOT_PATHS.pythonProject)) return true;
     return isPythonLockfileFresh(

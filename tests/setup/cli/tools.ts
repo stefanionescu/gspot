@@ -6,6 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { stringify } from '@decimalturn/toml-patch';
 import * as mise from '#cli/tools/programs/mise.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
+import { createRunCache } from '#cli/system/cache.ts';
 import { readHost } from '#cli/system/environment.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { findMissingBuild } from '#cli/tools/host-builds.ts';
@@ -43,11 +44,7 @@ export async function readToolProjectFiles(
 }
 
 export async function buildSandboxToolInstall(session: Session): Promise<ToolInstall> {
-    return await buildToolInstall(session, {
-        checkTools: listHostCheckTools(session),
-        misePath: undefined,
-        rerun: GSPOT_INSTALL,
-    });
+    return await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
 }
 
 export async function buildNpmToolInstall(session: Session): Promise<NpmToolInstall> {
@@ -71,6 +68,7 @@ export function buildToolSearch(root: string, fields: Partial<ToolSearch> = {}):
         root,
         repository: { index: [], files: [] },
         settings: { tool_timeout_seconds: rootSettingSchemas.tool_timeout_seconds.parse(undefined) },
+        toolCache: createRunCache(root),
         ...fields,
     };
 }

@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { runTool } from '#cli/tools/run.ts';
 import { findTool } from '#cli/manifests/tools.ts';
 import { GspotError } from '#cli/system/errors.ts';
+import { createRunCache } from '#cli/system/cache.ts';
 import { findText } from '#cli/system/files/reads.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
@@ -38,6 +39,7 @@ async function readSwiftlintRule(
     const { paths } = await listExecutablePaths(root, 'swiftlint', {
         folders: [],
         timeoutSeconds,
+        toolCache: createRunCache(root),
         miseBinPaths: await options.readMiseBinPaths?.(),
     });
     const [path] = paths;

@@ -13,11 +13,12 @@ import { isWindows } from '#tests/setup/system/platform.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { unlink, symlink, readFile } from 'node:fs/promises';
 import { readTestRepository } from '#tests/setup/cli/repository.ts';
-import { fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
+import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { linkTypescript } from '#tests/setup/sandboxes/node-modules.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { inspectTool, formatUnavailableNote } from '#cli/tools/programs/inspect.ts';
 import { fakeNpmPackage, buildProgramPin, buildToolSearch, buildVenvExecutablePath } from '#tests/setup/cli/tools.ts';
 
@@ -93,7 +94,9 @@ test('a pinned program whose only executable is a mise shim that mise cannot res
     const root = sandbox.path;
     const failure = ['--stderr', 'mise ERROR Config files are not trusted.', '--exit', '1'];
     await writeProgramCommand(root, 'mise/shims/vale', 'fakes/tool', ...failure);
-    await writeProgramCommand(root, 'bin/mise', 'fakes/tool', ...failure);
+    using _mise = fakeCommands('mise', () =>
+        Promise.resolve(buildProcessResult({ code: 1, stderr: 'mise ERROR Config files are not trusted.' })),
+    );
     using _environment = overrideEnvironment({ MISE_DATA_DIR: join(root, 'mise') });
     using _which = fakeExecutableLookup((name) =>
         join(root, name === 'mise' ? 'bin' : 'mise/shims', `${name}${isWindows ? '.cmd' : ''}`),
@@ -191,9 +194,10 @@ test('a missing managed program names mise being absent from PATH instead of cla
     await using sandbox = await testdir();
     using _lookup = fakeExecutableLookup(null);
     const tool = buildProgramPin('scanner', '0.0.0-test');
-    const inspection = await inspectTool(buildToolSearch(sandbox.path), tool);
+    const search = buildToolSearch(sandbox.path);
+    const inspection = await inspectTool(search, tool);
     expect(inspection.state).toBe('missing');
-    const note = formatUnavailableNote(tool, inspection);
+    const note = formatUnavailableNote(tool, inspection, search.toolCache);
     expect(note).toStartWith('mise is not on PATH.');
     expect(note).not.toContain('is not installed');
 });
@@ -256,7 +260,8 @@ test('a mise-pinned program keeps the refusal of the mise lookup when PATH holds
         installers: { mise: { name: 'vale', version: '3.0.0', checksums: {} } },
     };
     const refusal = 'gspot may not read the mise tool project.';
-    const inspection = await inspectTool(buildToolSearch(sandbox.path, { miseFailure: refusal }), tool);
+    const search = buildToolSearch(sandbox.path, { miseFailure: refusal });
+    const inspection = await inspectTool(search, tool);
     expect(inspection.state).toBe('missing');
-    expect(formatUnavailableNote(tool, inspection)).toBe(refusal);
+    expect(formatUnavailableNote(tool, inspection, search.toolCache)).toBe(refusal);
 });

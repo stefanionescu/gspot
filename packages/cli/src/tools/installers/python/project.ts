@@ -10,13 +10,13 @@ import { formatCount } from '#cli/system/text/messages.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { ROOT_FOLDER_NAME } from '#cli/config/tools/programs.ts';
 import { buildPythonProjectTable } from '#cli/tools/projects.ts';
-import { findRepositoryPython } from '#cli/tools/programs/mise.ts';
 import type { ReplacementRequest } from '#cli/types/repository.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { formatUnavailableNote } from '#cli/tools/programs/inspect.ts';
 import { writeUvSettings } from '#cli/tools/installers/python/indexes.ts';
 import { findProjectEnvironment } from '#cli/tools/python-environment.ts';
 import { UV_LOCKFILE, PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
+import { isMiseOnPath, findRepositoryPython } from '#cli/tools/programs/mise.ts';
 import type { UvCommand, ToolInstall, GeneratedFile } from '#cli/types/tools.ts';
 import { isPythonLockfileFresh } from '#cli/tools/installers/python/lockfiles.ts';
 import { formatExit, runInstallStep, runRequiredInstallStep } from '#cli/tools/installers/steps.ts';
@@ -58,7 +58,10 @@ async function runUv(
     });
     if (result.end === 'missing') {
         const uv = getTool(readConfigurations().values(), UV_PROGRAM);
-        throw new GspotError('install', formatUnavailableNote(uv, { name: UV_PROGRAM, state: 'missing' }));
+        throw new GspotError(
+            'install',
+            formatUnavailableNote(uv, { name: UV_PROGRAM, state: 'missing' }, install.session.toolCache),
+        );
     }
     if (result.code !== 0) {
         const output = redactInstallOutput(result, install.pythonSettings.credentials);
@@ -79,11 +82,10 @@ environment that exists keeps its Python, because uv builds an environment again
 project added to it.
 */
 async function listInterpreterArguments(install: ToolInstall, cwd: string): Promise<string[]> {
-    const { misePath, session } = install;
+    const { session } = install;
     const hasEnvironment = findProjectEnvironment(cwd, '') !== undefined;
-    if (misePath === undefined || hasEnvironment) return [];
+    if (!isMiseOnPath(session.toolCache) || hasEnvironment) return [];
     const python = await findRepositoryPython(session.root, cwd, {
-        misePath,
         cancelSignal: session.cancelSignal,
         timeoutSeconds: session.settings.tool_timeout_seconds,
     });

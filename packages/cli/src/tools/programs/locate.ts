@@ -1,25 +1,19 @@
 import which from 'which';
 import { statSync } from 'node:fs';
 import { runTool } from '#cli/tools/run.ts';
-import type { Files } from '#cli/types/system.ts';
 import { hasErrorCode } from '#cli/system/errors.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { convertToPosixPath } from '#cli/system/paths.ts';
+import type { Files, RunCache } from '#cli/types/system.ts';
 import { NPM_BIN_FOLDER } from '#cli/config/tools/programs.ts';
-import { formatMiseFailure } from '#cli/tools/programs/mise.ts';
 import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { join, dirname, basename, relative, isAbsolute } from 'node:path';
 import type { ExecutableList, ExecutableSearch } from '#cli/types/tools.ts';
 import { MISE_WHICH, MISE_LAUNCHER_FOLDER } from '#cli/config/tools/mise.ts';
+import { isMiseOnPath, formatMiseFailure } from '#cli/tools/programs/mise.ts';
 import { GSPOT_FOLDER, MISE_PROGRAM, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
-
-import {
-    findProgram,
-    executableLayout,
-    filterOutsidePaths,
-    listExecutableNames,
-} from '#cli/system/processes/programs.ts';
+import { executableLayout, listProgramPaths, listExecutableNames } from '#cli/system/processes/programs.ts';
 
 function listSearchFolders(root: string, options: ExecutableSearch): string[] {
     const { folders: searchFolders, toolFolderKind } = options;
@@ -44,14 +38,22 @@ function isExecutablePresent(files: Files, root: string, path: string): boolean 
     }
 }
 
-async function listSystemExecutablePaths(cwd: string, name: string, timeoutSeconds: number): Promise<ExecutableList> {
-    const paths = filterOutsidePaths(which.sync(name, { nothrow: true, all: true }) ?? [], GSPOT_FOLDER);
-    const mise = findProgram(MISE_PROGRAM);
+async function listSystemExecutablePaths(
+    root: string,
+    name: string,
+    options: { timeoutSeconds: number; toolCache: RunCache },
+): Promise<ExecutableList> {
+    const outside = new Set(listProgramPaths(name));
+    // A tool folder of .gspot on the search path holds what gspot installs, so its programs count as well.
+    const paths = (which.sync(name, { nothrow: true, all: true }) ?? []).filter(
+        (path) => outside.has(path) || isGspotPath(convertToPosixPath(relative(root, path))),
+    );
     const selected = await Promise.all(
         paths.map(async (path): Promise<ExecutableList> => {
-            if (mise === undefined || basename(dirname(path)) !== MISE_LAUNCHER_FOLDER) return { paths: [path] };
-            const command = [mise, MISE_WHICH, name];
-            const result = await runTool(command, { cwd, timeoutSeconds });
+            if (basename(dirname(path)) !== MISE_LAUNCHER_FOLDER || !isMiseOnPath(options.toolCache))
+                return { paths: [path] };
+            const command = [MISE_PROGRAM, MISE_WHICH, name];
+            const result = await runTool(command, { cwd: root, timeoutSeconds: options.timeoutSeconds });
             const program = result.stdout.trim();
             if (result.code !== 0) return { paths: [], failure: formatMiseFailure(MISE_WHICH, result) };
             return { paths: program === '' ? [] : [program] };
@@ -80,7 +82,7 @@ the repository, or nothing when mise selects none.
 export async function listExecutablePaths(
     root: string,
     name: string,
-    options: ExecutableSearch & { timeoutSeconds: number },
+    options: ExecutableSearch & { timeoutSeconds: number; toolCache: RunCache },
 ): Promise<ExecutableList> {
     const found = listRepositoryExecutablePaths(root, name, options);
     if (isAbsolute(name) || options.toolFolderKind !== undefined) return { paths: found };
@@ -89,5 +91,5 @@ export async function listExecutablePaths(
         .filter((path) => statSync(path, { throwIfNoEntry: false }) !== undefined);
     const managed = [...programs, ...found];
     if (managed.length > 0) return { paths: managed };
-    return await listSystemExecutablePaths(root, name, options.timeoutSeconds);
+    return await listSystemExecutablePaths(root, name, options);
 }

@@ -18,16 +18,14 @@ function findRepositoryRoot(): string | undefined {
 }
 
 /**
-Keep the paths outside the repository of the current folder. On Windows the program search starts in that folder, and a
-committed program there can run in place of the installed one.
+List the paths of the program on the search path that sit outside the repository of the current folder. On Windows the
+program search starts in that folder, and a committed program there can run in place of the installed one.
 */
-export function filterOutsidePaths(paths: readonly string[], keptFolder?: string): string[] {
+export function listProgramPaths(name: string, searchPath?: string): string[] {
+    const paths = which.sync(name, { all: true, nothrow: true, path: searchPath }) ?? [];
     const root = findRepositoryRoot();
-    if (root === undefined) return [...paths];
-    return paths.filter((path) => {
-        const local = convertToPosixPath(relative(root, path));
-        return !isInside(local) || (keptFolder !== undefined && local.startsWith(`${keptFolder}/`));
-    });
+    if (root === undefined) return paths;
+    return paths.filter((path) => !isInside(convertToPosixPath(relative(root, path))));
 }
 
 /**
@@ -41,9 +39,7 @@ export function listExecutableNames(name: string): string[] {
 }
 
 export function findProgram(name: string, searchPath?: string): string | undefined {
-    const paths = which.sync(name, { all: true, nothrow: true, path: searchPath }) ?? [];
-    const [path] = filterOutsidePaths(paths);
-    return path;
+    return listProgramPaths(name, searchPath)[0];
 }
 
 export function findProgramCommand(

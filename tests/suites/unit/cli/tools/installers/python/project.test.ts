@@ -5,12 +5,12 @@ import { listPackagePins } from '#cli/tools/pins.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { captureRejection } from '#tests/setup/matchers.ts';
-import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildSandboxToolInstall } from '#tests/setup/cli/tools.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { UV_LOCKFILE_CREDENTIAL_MESSAGE } from '#cli/config/tools/installers.ts';
+import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { PYTHON_TOOL_PROJECT, PYTHON_INSTALL_FILES, PYTHON_TOOL_LOCKFILE } from '#tests/config/tools/installers.ts';
 import { installPythonTools, planPythonLockfile, installPythonProjects } from '#cli/tools/installers/python/project.ts';
 
@@ -60,6 +60,7 @@ test('install syncs each project that has a uv lockfile, and only those', async 
         'uv.lock': 'version = 1\n',
         'api/pyproject.toml': '[project]\nname = "api"\nversion = "1.0.0"\n',
     });
+    using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? null : undefined));
     using _boundary = fakeCommands('project-uv', () => Promise.resolve(buildProcessResult()));
     const install = await buildSandboxToolInstall(await openSession(sandbox.path));
     const lines = await installPythonProjects(install, 'project-uv');
@@ -84,6 +85,7 @@ test.each([
         'pyproject.toml': '[project]\nname = "root"\nversion = "1.0.0"\n',
         'uv.lock': 'version = 1\n',
     });
+    using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? null : undefined));
     using _boundary = fakeCommands('project-uv', () => Promise.resolve(buildProcessResult({ code: 1, stderr })));
     const install = await buildSandboxToolInstall(await openSession(sandbox.path));
     const installationError = await captureRejection(installPythonProjects(install, 'project-uv'));
@@ -104,15 +106,16 @@ test.each([
     const listed = JSON.stringify([
         { version: '3.12.0', source: { type: 'mise.toml', path: join(session.root, source) } },
     ]);
+    using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? '/tools/mise' : undefined));
     using _boundary = fakeCommands(
-        ([program]) => program === 'project-uv' || program === 'project-mise',
+        ([program]) => program === 'project-uv' || program === 'mise',
         ([program, action]) => {
-            if (program !== 'project-mise') return Promise.resolve(buildProcessResult());
+            if (program !== 'mise') return Promise.resolve(buildProcessResult());
             return Promise.resolve(buildProcessResult({ stdout: action === 'ls' ? listed : '/pins/python\n' }));
         },
     );
     const install = await buildSandboxToolInstall(session);
-    await installPythonProjects({ ...install, misePath: 'project-mise' }, 'project-uv');
+    await installPythonProjects(install, 'project-uv');
     expect(install.steps).toStrictEqual([['project-uv', 'sync', '--locked', '--inexact', ...flags]]);
 });
 

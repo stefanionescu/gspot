@@ -67,7 +67,8 @@ export async function installValePackages(install: ToolInstall, miseBinPaths: st
     const releases = `${JSON.stringify(VALE_PACKAGE_RELEASES, null, JSON_INDENT)}\n`;
     if (files.read(GSPOT_PATHS.valeReleases)?.bytes.toString('utf8') === releases && hasValePackages(root)) return '';
     const tool = getTool(session.toolConfigurations, VALE_TOOL);
-    const available = buildToolAvailability(tool, await inspectTool({ ...session, miseBinPaths }, tool));
+    const inspection = await inspectTool({ ...session, miseBinPaths }, tool);
+    const available = buildToolAvailability(tool, inspection, session.toolCache);
     if ('status' in available) throw new GspotError('install', available.note);
     const temporary = mkdtempSync(
         join(files.readCanonicalPath(GSPOT_FOLDER), `${VALE_INSTALL_PREFIX}${String(process.pid)}-`),

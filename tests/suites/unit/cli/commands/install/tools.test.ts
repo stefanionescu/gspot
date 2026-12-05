@@ -107,6 +107,19 @@ test('install writes the generated files, exits 1, and names the tools that stay
     expect(existsSync(join(sandbox.path, shellcheck))).toBe(true);
 });
 
+test('one install of npm and Python tools looks for mise on PATH once', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['python']),
+        'package.json': '{"private":true,"packageManager":"bun@1.4.2"}',
+    });
+    const session = await openSession(sandbox.path);
+    await createFileTree(sandbox.path, buildToolLockfiles(session.toolConfigurations));
+    using lookup = fakeExecutableLookup((name) => (name === 'node' ? undefined : null));
+    using _commands = fakeCommands(undefined, () => Promise.resolve(buildProcessResult({ stdout: '1.4.2\n' })));
+    await runGspot(sandbox.path, ['install', '--json']);
+    expect(lookup.mock.calls.filter(([name]) => name === 'mise')).toHaveLength(1);
+});
+
 test('install stopped by SIGINT reports cancellation once and exits 130', async () => {
     await using sandbox = await createMarkdownSandbox();
     const before = await readTree(sandbox.path);

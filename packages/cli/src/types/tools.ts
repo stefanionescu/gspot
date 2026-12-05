@@ -88,6 +88,7 @@ export type SessionBase = {
 
 export type InspectedTool = {
     timeoutSeconds: number;
+    toolCache: RunCache;
     root: string;
     cwd: string;
     tool: Tool;
@@ -103,6 +104,7 @@ export type ToolSearch = {
     settings: Pick<Settings, 'tool_timeout_seconds'>;
     root: string;
     repository: Pick<Repository, 'index' | 'files'>;
+    toolCache: RunCache;
     toolsRoot?: string;
     cwd?: string;
     miseBinPaths?: string[];
@@ -160,7 +162,6 @@ export type ToolInstall = {
     generated: Pick<Generation, 'files'>;
     tools: Tool[];
     checkTools: Set<string>;
-    misePath: string | undefined;
     runsProjectInstall?: boolean;
     rerun: string;
     steps: Array<readonly string[]>;

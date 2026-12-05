@@ -42,6 +42,14 @@ export function readPackageJsonAt(root: string, path: string): PackageJson | und
 }
 
 /**
+Select the Node.js that starts npm tools and reads the npm settings: the one that runs gspot, or under Bun the first
+Node.js on PATH.
+*/
+export function selectNodePath(): string {
+    return process.versions['bun'] === undefined ? process.execPath : (findProgram(NODE_PROGRAM) ?? process.execPath);
+}
+
+/**
 List the words that start a tool. An npm tool of the tool project starts through Node at the script that its package
 names, so a Windows run skips the .cmd shim and its short command line.
 */
@@ -53,9 +61,7 @@ export function readToolCommandPrefix(root: string, tool: Tool, path: string): s
     const bin = readToolProjectPackage(root, packagePath)?.bin;
     const script = typeof bin === 'object' ? bin[tool.name] : bin;
     if (script === undefined) return [path];
-    const node =
-        process.versions['bun'] === undefined ? process.execPath : (findProgram(NODE_PROGRAM) ?? process.execPath);
-    return [node, join(dirname(packagePath), script)];
+    return [selectNodePath(), join(dirname(packagePath), script)];
 }
 
 export function findInstalledDependency(
