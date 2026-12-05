@@ -1,7 +1,6 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
-import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -42,7 +41,7 @@ test('definer-search-path reports a SECURITY DEFINER function without search_pat
         [path]: DEFINER_FUNCTION_SQL,
     });
     expect(await runSandboxCheck(sandbox.path, 'postgres/definer-search-path')).toStrictEqual([
-        matchFields({ file: path, line: 1, rule: 'definer-search-path' }),
+        expect.objectContaining({ file: path, line: 1, rule: 'definer-search-path' }),
     ]);
     await writeFile(
         join(sandbox.path, path),
@@ -87,6 +86,6 @@ test('definer-search-path reports a SECURITY DEFINER function that resets search
         [path]: 'CREATE FUNCTION grant_access() RETURNS void LANGUAGE sql SECURITY DEFINER RESET search_path AS $$ SELECT 1 $$;\n',
     });
     expect(await runSandboxCheck(sandbox.path, 'postgres/definer-search-path')).toStrictEqual([
-        matchFields({ file: path, line: 1, rule: 'definer-search-path' }),
+        expect.objectContaining({ file: path, line: 1, rule: 'definer-search-path' }),
     ]);
 });

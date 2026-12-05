@@ -1,12 +1,11 @@
 import type { Session } from '#cli/types/tools.ts';
-import { escapeRegExp } from '#cli/system/patterns.ts';
 import { walkStatements } from '#cli/parsers/code/plpgsql.ts';
 import { listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
-import { blankText, replaceRanges } from '#cli/system/text/positions.ts';
+import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
+import { NOT_LINE_BREAK, REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import type { FunctionBody, ShapeContext } from '#cli/types/configurations/postgres.ts';
 import type { PlpgsqlCatch, PlpgsqlVariable, PlpgsqlStatement } from '#cli/types/parsers.ts';
-import { buildStatementFinding } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { readFunctionBodies } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
 
 import {
@@ -35,11 +34,13 @@ function maskLiterals(text: string): string {
                 (kind === 'other' && STRING_LITERAL_START.test(text.slice(start, start + "E'".length))),
         )
         .toArray();
-    return replaceRanges(text, blankText(text), ranges);
+    const blank = text.replaceAll(NOT_LINE_BREAK, (character) => ' '.repeat(character.length));
+    return replaceRanges(text, blank, ranges);
 }
 
 function countReads(texts: readonly string[], name: string): number {
-    const pattern = new RegExp(String.raw`(?<![\w$])${escapeRegExp(name)}(?![\w$])`, 'giu');
+    const escaped = name.replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`);
+    const pattern = new RegExp(String.raw`(?<![\w$])${escaped}(?![\w$])`, 'giu');
     return texts.reduce((count, text) => count + text.matchAll(pattern).toArray().length, 0);
 }
 
@@ -49,10 +50,6 @@ function* walkBlocks(statements: readonly PlpgsqlStatement[]): Generator<readonl
         for (const block of blocks) yield* walkBlocks(block);
         for (const caught of catches) yield* walkBlocks(caught.statements);
     }
-}
-
-function buildFinding(context: ShapeContext, line: number, rule: string, message: string): CheckFinding {
-    return { file: context.entry.migration.path, line: context.entry.firstLine + line - 1, rule, message };
 }
 
 function listAssignmentFindings(
@@ -66,7 +63,14 @@ function listAssignmentFindings(
     const isLocal = context.parsed.variables.some(({ name }) => name.toLowerCase() === returned);
     if (returned !== target.toLowerCase() || !isLocal || countReads(context.texts, target) !== 1) return [];
     const message = `Return the expression directly instead of assigning it to ${target} first.`;
-    return [buildFinding(context, statement.line, FUNCTION_SHAPE_RULES.immediateReturn, message)];
+    return [
+        {
+            file: context.entry.migration.path,
+            line: context.entry.firstLine + statement.line - 1,
+            rule: FUNCTION_SHAPE_RULES.immediateReturn,
+            message,
+        },
+    ];
 }
 
 function listImmediateReturnFindings(context: ShapeContext): CheckFinding[] {
@@ -86,7 +90,14 @@ function listCopiedParameterFindings(
     const copied = context.entry.inputs.find((input) => input !== '' && input.toLowerCase() === start);
     if (copied === undefined || writes.length > 0) return [];
     const message = `${variable.name} copies ${copied} and never changes. Use ${copied} directly.`;
-    return [buildFinding(context, variable.line, FUNCTION_SHAPE_RULES.copiedParameter, message)];
+    return [
+        {
+            file: context.entry.migration.path,
+            line: context.entry.firstLine + variable.line - 1,
+            rule: FUNCTION_SHAPE_RULES.copiedParameter,
+            message,
+        },
+    ];
 }
 
 function listLiteralVariableFindings(
@@ -104,7 +115,14 @@ function listLiteralVariableFindings(
     const isLiteral = LITERAL_PATTERNS.some((pattern) => pattern.test(literal));
     if (constant || reads !== 1 || values.length !== 1 || !isLiteral) return [];
     const message = `${name} holds one literal that one place reads. Inline the literal, or declare ${name} CONSTANT.`;
-    return [buildFinding(context, line, FUNCTION_SHAPE_RULES.literalVariable, message)];
+    return [
+        {
+            file: context.entry.migration.path,
+            line: context.entry.firstLine + line - 1,
+            rule: FUNCTION_SHAPE_RULES.literalVariable,
+            message,
+        },
+    ];
 }
 
 function listVariableUseFindings(
@@ -115,7 +133,14 @@ function listVariableUseFindings(
     const reads = countReads(context.texts, variable.name);
     if (reads === 0) {
         const message = `${variable.name} is never read. Use it or delete it.`;
-        return [buildFinding(context, variable.line, FUNCTION_SHAPE_RULES.unusedVariable, message)];
+        return [
+            {
+                file: context.entry.migration.path,
+                line: context.entry.firstLine + variable.line - 1,
+                rule: FUNCTION_SHAPE_RULES.unusedVariable,
+                message,
+            },
+        ];
     }
     const copied = listCopiedParameterFindings(context, variable, writes);
     return copied.length > 0 ? copied : listLiteralVariableFindings(context, variable, writes, reads);
@@ -138,7 +163,14 @@ function listUnusedParameterFindings(context: ShapeContext): CheckFinding[] {
         if (countReads(context.texts, input) + countReads(context.texts, position) > 0) return [];
         const renamed = `${UNUSED_PARAMETER_PREFIX}${input}`;
         const message = `${input} is never read. Use it, delete it, or rename it ${renamed} when callers must still pass it.`;
-        return [buildStatementFinding(entry.migration, entry.statement, FUNCTION_SHAPE_RULES.unusedParameter, message)];
+        return [
+            {
+                file: entry.migration.path,
+                ...getPosition(entry.migration.text, entry.statement.start),
+                rule: FUNCTION_SHAPE_RULES.unusedParameter,
+                message,
+            },
+        ];
     });
 }
 
@@ -159,14 +191,12 @@ function listLostErrorFindings(context: ShapeContext): CheckFinding[] {
                     conditions.some((condition) => condition.toLowerCase() === OTHERS_CONDITION),
                 )
                 .filter((caught) => !isErrorKept(caught))
-                .map((caught) =>
-                    buildFinding(
-                        context,
-                        caught.line === 0 ? statement.line : caught.line,
-                        FUNCTION_SHAPE_RULES.lostError,
-                        LOST_ERROR_MESSAGE,
-                    ),
-                ),
+                .map((caught) => ({
+                    file: context.entry.migration.path,
+                    line: context.entry.firstLine + (caught.line === 0 ? statement.line : caught.line) - 1,
+                    rule: FUNCTION_SHAPE_RULES.lostError,
+                    message: LOST_ERROR_MESSAGE,
+                })),
         )
         .toArray();
 }
@@ -178,7 +208,14 @@ dollar quotes, so neither the function checks nor SQLFluff read any other.
 function listQuotedBodyFindings({ migration, statement, language = '', body }: FunctionBody): CheckFinding[] {
     const hasSource = listNodeFields(statement.fields.options, 'DefElem').some(({ defname }) => defname === 'as');
     if (body !== undefined || !hasSource || COMPILED_LANGUAGES.has(language)) return [];
-    return [buildStatementFinding(migration, statement, FUNCTION_SHAPE_RULES.quotedBody, QUOTED_BODY_MESSAGE)];
+    return [
+        {
+            file: migration.path,
+            ...getPosition(migration.text, statement.start),
+            rule: FUNCTION_SHAPE_RULES.quotedBody,
+            message: QUOTED_BODY_MESSAGE,
+        },
+    ];
 }
 
 async function checkFunctionShape(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {

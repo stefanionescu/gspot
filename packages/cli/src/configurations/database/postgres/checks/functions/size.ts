@@ -1,8 +1,8 @@
 import type { Session } from '#cli/types/tools.ts';
+import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlpgsqlStatement } from '#cli/types/parsers.ts';
 import { listLimitFindings } from '#cli/configurations/limits.ts';
 import type { CheckCode, CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
-import { buildStatementFinding } from '#cli/configurations/database/postgres/checks/migrations.ts';
 
 import {
     NESTING_STATEMENTS,
@@ -41,9 +41,12 @@ async function checkFunctionSize(session: Session, planned: PlannedCheck): Promi
                 max_block_nesting: measureNesting(entry.plpgsql?.body ?? []),
                 max_function_parameters: entry.inputs.length,
             };
-            return listLimitFindings(planned, 'sql', { name: entry.name, counts }).map(({ rule, message }) =>
-                buildStatementFinding(entry.migration, entry.statement, rule, message),
-            );
+            return listLimitFindings(planned, 'sql', { name: entry.name, counts }).map(({ rule, message }) => ({
+                file: entry.migration.path,
+                ...getPosition(entry.migration.text, entry.statement.start),
+                rule,
+                message,
+            }));
         }),
     );
     return findings.flat();

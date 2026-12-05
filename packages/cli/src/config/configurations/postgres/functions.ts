@@ -25,6 +25,8 @@ export const DYNAMIC_SQL_EXPLANATIONS = {
     },
 } as const satisfies RuleExplanations;
 export const FORMAT_FUNCTION = 'format';
+// A string constant holds its text at `A_Const.sval.sval`.
+export const STRING_CONSTANT_PATH = ['A_Const', 'sval', 'sval'] as const;
 export const UNQUOTED_FORMAT = '%s';
 
 // function-declarations check

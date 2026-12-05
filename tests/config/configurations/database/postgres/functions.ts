@@ -23,12 +23,6 @@ export const DYNAMIC_SQL_CASES = [
     },
     { name: 'a constant statement', reported: false, statement: "EXECUTE 'TRUNCATE app.items';" },
 ] as const;
-export const DYNAMIC_SQL_FUNCTION = (statement: string): string =>
-    `CREATE FUNCTION app.purge(p_table text) RETURNS SETOF integer LANGUAGE plpgsql AS $$
-BEGIN
-    ${statement}
-END $$;
-`;
 
 // function shape
 export const SHAPE_CASES = [

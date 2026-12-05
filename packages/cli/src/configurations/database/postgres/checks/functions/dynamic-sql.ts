@@ -1,17 +1,17 @@
 import type { Node } from '@pgsql/types';
-import { isTable } from '#cli/system/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { walkStatements } from '#cli/parsers/code/plpgsql.ts';
 import { parseSqlFile, walkSqlNodes } from '#cli/parsers/code/sql.ts';
 import type { CheckCode, CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
+import { qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { readFunctionBodies } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
-import { splitName, qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
 import {
     UNQUOTED_FORMAT,
     FORMAT_FUNCTION,
     DYNAMIC_SQL_RULE,
     DYNAMIC_SQL_MESSAGE,
+    STRING_CONSTANT_PATH,
     CONCATENATION_OPERATOR,
     DYNAMIC_SQL_EXPLANATIONS,
 } from '#cli/config/configurations/postgres/functions.ts';
@@ -25,10 +25,14 @@ function listStrings(value: unknown): string[] {
 
 function getFormatPattern(fields: Record<string, unknown>): string | undefined {
     const values: unknown[] = Array.isArray(fields['args']) ? fields['args'] : [];
-    // A string constant holds its text as `A_Const.sval.sval`.
-    const constant = isTable(values[0]) ? values[0]['A_Const'] : undefined;
-    const pattern = isTable(constant) && isTable(constant['sval']) ? constant['sval']['sval'] : undefined;
-    return typeof pattern === 'string' ? pattern : undefined;
+    let node: unknown = values[0];
+    for (const key of STRING_CONSTANT_PATH) {
+        node =
+            typeof node === 'object' && node !== null && !Array.isArray(node) && !(node instanceof Date)
+                ? (node as Record<string, unknown>)[key]
+                : undefined;
+    }
+    return typeof node === 'string' ? node : undefined;
 }
 
 /**
@@ -36,11 +40,9 @@ Tell whether an expression joins text with `||`, or puts a value unquoted into `
 */
 function isJoinedText(key: string, fields: Record<string, unknown>): boolean {
     if (key === 'A_Expr') return listStrings(fields['name']).includes(CONCATENATION_OPERATOR);
-    if (
-        key !== 'FuncCall' ||
-        splitName(qualifyNameList(fields['funcname'] as Node[] | undefined))[1].toLowerCase() !== FORMAT_FUNCTION
-    )
-        return false;
+    if (key !== 'FuncCall') return false;
+    const name = qualifyNameList(fields['funcname'] as Node[] | undefined);
+    if (name.slice(name.indexOf('.') + 1).toLowerCase() !== FORMAT_FUNCTION) return false;
     return getFormatPattern(fields)?.includes(UNQUOTED_FORMAT) === true;
 }
 

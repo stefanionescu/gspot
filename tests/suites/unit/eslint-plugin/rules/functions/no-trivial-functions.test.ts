@@ -1,7 +1,12 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import * as parser from '@typescript-eslint/parser';
+import { RuleTester } from '@typescript-eslint/rule-tester';
 import { noTrivialFunctions } from '#eslint-plugin/rules/functions/no-trivial-functions.ts';
+import { RULE_TESTER_ROOT, RULE_TESTER_PARSER_OPTIONS } from '#tests/config/setup/sandboxes.ts';
 
-buildRuleTester().run('no-trivial-functions', noTrivialFunctions, {
+new RuleTester({
+    languageOptions: { parser, parserOptions: { ...RULE_TESTER_PARSER_OPTIONS } },
+    settings: { gspot: { root: RULE_TESTER_ROOT } },
+}).run('no-trivial-functions', noTrivialFunctions, {
     valid: [
         'items.map((item) => item.value);',
         'items.map(((item) => item.value) as (item: Item) => unknown);',
