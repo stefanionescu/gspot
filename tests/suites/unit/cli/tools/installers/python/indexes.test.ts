@@ -8,24 +8,20 @@ import { openSession } from '#cli/engine/session.ts';
 import { matchFields } from '#tests/setup/matchers.ts';
 import type { GspotError } from '#cli/system/errors.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
-import type { PythonToolProject } from '#cli/types/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildSandboxToolInstall } from '#tests/setup/cli/tools.ts';
 import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { readPythonSettings } from '#cli/tools/installers/python/indexes.ts';
 import { installPythonTools } from '#cli/tools/installers/python/project.ts';
-import { isPythonLockfileFresh } from '#cli/tools/installers/python/lockfiles.ts';
+import { hasAllowedPythonOrigins } from '#cli/tools/installers/python/lockfiles.ts';
 
 import {
     UV_TOML,
     PYPROJECT_UV_INDEX,
     INVALID_UV_SETTINGS,
-    PYTHON_TOOL_PROJECT,
     PYTHON_TOOL_LOCKFILE,
 } from '#tests/config/tools/installers.ts';
-
-const pythonProject = (parse(PYTHON_TOOL_PROJECT) as { project: PythonToolProject }).project;
 
 async function readInstalledSettings(root: string, releaseAgeDays: number): Promise<unknown> {
     const settings: unknown[] = [];
@@ -100,6 +96,6 @@ test('Python resolution excludes releases newer than the minimum release age', a
         'exclude-newer': '14 days',
     });
     const saved = `${PYTHON_TOOL_LOCKFILE}\n[options]\nexclude-newer-span = "P7D"\n`;
-    expect(isPythonLockfileFresh(pythonProject, saved, {}, 7)).toBe(true);
-    expect(isPythonLockfileFresh(pythonProject, saved, {}, 14)).toBe(false);
+    expect(hasAllowedPythonOrigins(saved, {}, 7)).toBe(true);
+    expect(hasAllowedPythonOrigins(saved, {}, 14)).toBe(false);
 });

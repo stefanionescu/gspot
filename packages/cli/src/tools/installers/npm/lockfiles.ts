@@ -2,30 +2,22 @@ import semver from 'semver';
 import { posix } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
-import type { Dependencies } from '#cli/types/parsers.ts';
-import { bunLockfileSchema } from '#cli/schemas/parsers.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
-import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { modify, applyEdits } from 'jsonc-parser/lib/esm/main.js';
+import { splitIdentity } from '#cli/parsers/projects/lockfiles.ts';
 import type { ToolPackageManagerName } from '#cli/types/repository.ts';
-import { tryParseFile, parseFileFields } from '#cli/parsers/validation.ts';
-import { splitIdentity, parsePnpmProjectLock } from '#cli/parsers/projects/lockfiles.ts';
-import type { Lockfile, BunPackage, LockedTarball, ToolProjectLockfileName } from '#cli/types/tools.ts';
-import { INTEGRITY, NPM_SETTING_PREFIX, LOCKFILE_WORKSPACE_KEYS } from '#cli/config/tools/installers.ts';
+import type { Dependencies, LockedTarball } from '#cli/types/parsers.ts';
+import { LOCKFILES, BUN_LOCKFILE } from '#cli/config/parsers/projects.ts';
+import { bunPackageSchema, bunLockfileSchema } from '#cli/schemas/parsers.ts';
+import { INTEGRITY, NPM_SETTING_PREFIX } from '#cli/config/tools/installers.ts';
+import type { Lockfile, BunPackage, ToolProjectLockfileName } from '#cli/types/tools.ts';
 
 import {
-    bunPackageSchema,
-    npmToolLockSchemas,
-    npmToolPackageSchema,
-    pnpmToolPackageSchema,
-} from '#cli/schemas/tools.ts';
-import {
-    LOCKFILES,
-    BUN_LOCKFILE,
-    PNPM_PEER_START,
-    NPM_PACKAGE_FOLDER,
-    PNPM_ROOT_IMPORTER,
-} from '#cli/config/parsers/projects.ts';
+    isPinLocked,
+    parseToolLockfile,
+    listLockedTarballs,
+    parseRootDependencies,
+} from '#cli/parsers/projects/tool-lockfiles.ts';
 
 function isStandardTarball(tarball: LockedTarball, environment: Record<string, string>): boolean {
     const { name, version, address, integrity } = tarball;
@@ -41,106 +33,6 @@ function isStandardBunTarball(bunPackage: BunPackage, environment: Record<string
     const [identity, address, , integrity] = bunPackage;
     const [name, version] = splitIdentity(identity) ?? ['', ''];
     return isStandardTarball({ name, version, address, integrity }, environment);
-}
-
-function parseDevelopmentDependencies(
-    packageManager: ToolPackageManagerName,
-    workspace: unknown,
-): Dependencies | undefined {
-    if (!isTable(workspace)) return undefined;
-    const dependencies = workspace['devDependencies'];
-    if (dependencies === undefined) return {};
-    if (!isTable(dependencies)) return undefined;
-    const pins: Dependencies = {};
-    for (const [dependency, value] of Object.entries(dependencies)) {
-        const specifier = packageManager === 'pnpm' ? findValueAt(value, ['specifier']) : value;
-        if (typeof specifier !== 'string') return undefined;
-        pins[dependency] = specifier;
-    }
-    return pins;
-}
-
-function parseToolLockfile(packageManager: ToolPackageManagerName, lockfile: string): Record<string, unknown> {
-    const path = selectLockfileName(packageManager);
-    const schema = npmToolLockSchemas[packageManager];
-    return packageManager === 'pnpm'
-        ? parseFileFields<Record<string, unknown>>(path, parsePnpmProjectLock(path, lockfile), schema)
-        : parseJsonFile<Record<string, unknown>>(path, lockfile, schema);
-}
-
-function parseRootDependencies(
-    packageManager: ToolPackageManagerName,
-    document: Record<string, unknown>,
-): Dependencies | undefined {
-    const workspaces = document[LOCKFILE_WORKSPACE_KEYS[packageManager]];
-    if (!isTable(workspaces)) return undefined;
-    const rootKey = packageManager === 'pnpm' ? PNPM_ROOT_IMPORTER : '';
-    let root: Dependencies = {};
-    for (const [key, workspace] of Object.entries(workspaces)) {
-        const dependencies = parseDevelopmentDependencies(packageManager, workspace);
-        if (dependencies === undefined) return undefined;
-        if (key === rootKey) root = dependencies;
-    }
-    return root;
-}
-
-function getBunPackageName(key: string): string {
-    const scope = posix.basename(posix.dirname(key));
-    const name = posix.basename(key);
-    return scope.startsWith('@') ? `${scope}/${name}` : name;
-}
-
-function hasStandardBunPackages(document: Record<string, unknown>, environment: Record<string, string>): boolean {
-    const packages = document['packages'] as Record<string, unknown[]>;
-    return Object.entries(packages).every(([key, value]) => {
-        const parsed = bunPackageSchema.safeParse(value);
-        if (!parsed.success) return false;
-        const identity = splitIdentity(parsed.data[0]);
-        return identity?.[0] === getBunPackageName(key) && isStandardBunTarball(parsed.data, environment);
-    });
-}
-
-function hasStandardNpmPackages(document: Record<string, unknown>, environment: Record<string, string>): boolean {
-    const packages = document['packages'] as Record<string, Record<string, unknown>>;
-    return Object.entries(packages).every(([key, lockedPackage]) => {
-        if (!key.includes(NPM_PACKAGE_FOLDER)) return true;
-        const name = key.slice(key.lastIndexOf(NPM_PACKAGE_FOLDER) + NPM_PACKAGE_FOLDER.length);
-        const parsed = npmToolPackageSchema.safeParse(lockedPackage);
-        if (!parsed.success) return false;
-        const { version, resolved = '', integrity, name: identity = name } = parsed.data;
-        return identity === name && isStandardTarball({ name, version, address: resolved, integrity }, environment);
-    });
-}
-
-function hasStandardPnpmPackages(document: Record<string, unknown>, environment: Record<string, string>): boolean {
-    const packages = document['packages'] as Record<string, unknown>;
-    return Object.entries(packages).every(([key, lockedPackage]) => {
-        const identity = splitIdentity((key.startsWith('/') ? key.slice(1) : key).split(PNPM_PEER_START, 1).join(''));
-        const parsed = pnpmToolPackageSchema.safeParse(lockedPackage);
-        if (identity === undefined || !parsed.success) return false;
-        const [name, version] = identity;
-        const {
-            name: installed = name,
-            resolution: { tarball = '', integrity },
-        } = parsed.data;
-        return installed === name && isStandardTarball({ name, version, address: tarball, integrity }, environment);
-    });
-}
-
-function isPinLocked(
-    packageManager: ToolPackageManagerName,
-    document: Record<string, unknown>,
-    [name, version]: [string, string],
-): boolean {
-    const packages = document['packages'] as Record<string, unknown>;
-    if (packageManager === 'bun') return findValueAt(packages, [name, '0']) === `${name}@${version}`;
-    if (packageManager === 'npm') return findValueAt(packages, [`${NPM_PACKAGE_FOLDER}${name}`, 'version']) === version;
-    const locked = findValueAt(document, ['importers', PNPM_ROOT_IMPORTER, 'devDependencies', name, 'version']);
-    return (
-        typeof locked === 'string' &&
-        locked.split(PNPM_PEER_START, 1)[0] === version &&
-        Object.hasOwn(packages, `${name}@${version}`)
-    );
 }
 
 /**
@@ -164,26 +56,34 @@ export function stripBunRegistryUrls(lockfile: string, environment: Record<strin
     return edited;
 }
 
-export function isLockfileFresh(
+/**
+Tell whether the tool lockfile locks the pins at their versions, and no other root development dependency.
+*/
+export function hasLockedNpmPins(
     packageManager: ToolPackageManagerName,
     lockfile: string,
     dependencies: Dependencies,
-    environment?: Record<string, string>,
 ): boolean {
-    const isFresh = tryParseFile(() => {
-        const document = parseToolLockfile(packageManager, lockfile);
-        if (!isDeepStrictEqual(parseRootDependencies(packageManager, document), dependencies)) return false;
-        const validatePackages = {
-            bun: hasStandardBunPackages,
-            npm: hasStandardNpmPackages,
-            pnpm: hasStandardPnpmPackages,
-        };
-        return (
-            (environment === undefined || validatePackages[packageManager](document, environment)) &&
-            Object.entries(dependencies).every((pin) => isPinLocked(packageManager, document, pin))
-        );
-    });
-    return isFresh === true;
+    const document = parseToolLockfile(selectLockfileName(packageManager), lockfile, packageManager);
+    return (
+        document !== undefined &&
+        isDeepStrictEqual(parseRootDependencies(packageManager, document), dependencies) &&
+        Object.entries(dependencies).every((pin) => isPinLocked(packageManager, document, pin))
+    );
+}
+
+/**
+Tell whether each package of the tool lockfile downloads from the registry that the package manager environment names
+for it, at the standard tarball address.
+*/
+export function hasStandardNpmOrigins(
+    packageManager: ToolPackageManagerName,
+    lockfile: string,
+    environment: Record<string, string>,
+): boolean {
+    const document = parseToolLockfile(selectLockfileName(packageManager), lockfile, packageManager);
+    const tarballs = document === undefined ? undefined : listLockedTarballs(packageManager, document);
+    return tarballs?.every((tarball) => isStandardTarball(tarball, environment)) === true;
 }
 
 export function selectLockfileName(packageManager: ToolPackageManagerName): ToolProjectLockfileName {

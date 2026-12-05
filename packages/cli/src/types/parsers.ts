@@ -13,7 +13,9 @@ import type {
     pipfileSchema,
     tsconfigSchema,
     pyprojectSchema,
+    uvLockfileSchema,
     packageJsonSchema,
+    miseLockfileSchema,
     dependencySectionsSchema,
 } from '#cli/schemas/parsers.ts';
 
@@ -302,6 +304,12 @@ export type PythonDependency = NonNullable<z.infer<typeof pipfileSchema>['packag
 export type Pyproject = z.infer<typeof pyprojectSchema>;
 
 export type LockfileName = (typeof JAVASCRIPT_LOCKFILES)[number];
+
+export type LockedTarball = { name: string; version: string; address: string; integrity: string };
+
+export type MiseLockfile = z.infer<typeof miseLockfileSchema>;
+
+export type UvLockfile = z.infer<typeof uvLockfileSchema>;
 
 export type ParsedTsconfig = Omit<ts.ParsedCommandLine, 'raw'> & {
     raw: z.infer<typeof tsconfigSchema>;

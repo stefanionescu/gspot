@@ -1,6 +1,6 @@
 import { stringify } from 'yaml';
 import { test, expect, describe } from 'bun:test';
-import { isLockfileFresh, stripBunRegistryUrls } from '#cli/tools/installers/npm/lockfiles.ts';
+import { hasLockedNpmPins, stripBunRegistryUrls, hasStandardNpmOrigins } from '#cli/tools/installers/npm/lockfiles.ts';
 
 const ROOT_DEPENDENCIES = [
     {
@@ -105,8 +105,8 @@ const LOCKFILE_REGISTRY_CASES = [
 test.each([...ROOT_DEPENDENCIES])(
     'a $name lockfile is current only with the root development dependencies',
     ({ manager, source, expected }) => {
-        expect(isLockfileFresh(manager, source, expected, LOCKFILE_REGISTRY)).toBe(true);
-        expect(isLockfileFresh(manager, source, { ...expected, unrelated: '1.0.0' }, LOCKFILE_REGISTRY)).toBe(false);
+        expect(hasLockedNpmPins(manager, source, expected)).toBe(true);
+        expect(hasLockedNpmPins(manager, source, { ...expected, unrelated: '1.0.0' })).toBe(false);
     },
 );
 
@@ -150,7 +150,10 @@ describe.each(['bun', 'npm', 'pnpm'] as const)('%s tool lockfile', (packageManag
                     },
                 },
             });
-        expect(isLockfileFresh(packageManager, content, dependencies, env)).toBe(expected);
+        const isFresh =
+            hasLockedNpmPins(packageManager, content, dependencies) &&
+            hasStandardNpmOrigins(packageManager, content, env);
+        expect(isFresh).toBe(expected);
     });
 });
 
@@ -164,10 +167,8 @@ test('a Bun package alias that names another package is refused', () => {
                 other: [identity, '', {}, 'sha512-YQ=='],
             },
         });
-    expect(isLockfileFresh('bun', buildLockfile('other@1.0.0'), dependencies, LOCKFILE_REGISTRY)).toBe(true);
-    expect(isLockfileFresh('bun', buildLockfile('other@npm:crafted@1.0.0'), dependencies, LOCKFILE_REGISTRY)).toBe(
-        false,
-    );
+    expect(hasStandardNpmOrigins('bun', buildLockfile('other@1.0.0'), LOCKFILE_REGISTRY)).toBe(true);
+    expect(hasStandardNpmOrigins('bun', buildLockfile('other@npm:crafted@1.0.0'), LOCKFILE_REGISTRY)).toBe(false);
 });
 
 test('Bun registry stripping preserves every byte outside the selected tarball address', () => {
@@ -183,7 +184,7 @@ test('a pnpm lockfile with an extra root development dependency is stale', () =>
         importers: { '.': { devDependencies: { extra: { specifier: '1.0.0', version: '1.0.0' } } } },
         packages: {},
     });
-    expect(isLockfileFresh('pnpm', source, {}, LOCKFILE_REGISTRY)).toBe(false);
+    expect(hasLockedNpmPins('pnpm', source, {})).toBe(false);
 });
 
 test('a tool pnpm lockfile in the two-document form is fresh when its pins match', () => {
@@ -203,5 +204,5 @@ test('a tool pnpm lockfile in the two-document form is fresh when its pins match
         packages: { 'is-number@7.0.0': { resolution: { integrity: 'sha512-YQ==' } } },
     });
     const source = `---\n${packageManagerLock}\n---\n${projectLock}`;
-    expect(isLockfileFresh('pnpm', source, { 'is-number': '7.0.0' }, LOCKFILE_REGISTRY)).toBe(true);
+    expect(hasLockedNpmPins('pnpm', source, { 'is-number': '7.0.0' })).toBe(true);
 });

@@ -12,10 +12,10 @@ import { isMiseLockfileFresh } from '#cli/tools/installers/mise.ts';
 import { listExecutablePaths } from '#cli/tools/programs/locate.ts';
 import { findProjectEnvironment } from '#cli/tools/python-environment.ts';
 import { writePlans, planReplacements } from '#cli/repository/files/writes.ts';
-import { isPythonLockfileFresh } from '#cli/tools/installers/python/lockfiles.ts';
 import type { ReplacementRequest, ToolPackageManagerName } from '#cli/types/repository.ts';
-import { isLockfileFresh, buildLockfilePath } from '#cli/tools/installers/npm/lockfiles.ts';
+import { hasLockedNpmPins, buildLockfilePath } from '#cli/tools/installers/npm/lockfiles.ts';
 import { listMisePins, findPackagePin, listPackagePins, listNpmProjectPins } from '#cli/tools/pins.ts';
+import { hasLockedPythonPins, hasAllowedPythonOrigins } from '#cli/tools/installers/python/lockfiles.ts';
 import { UV_CHECK_FLAG, UV_REINSTALL_FLAG, UV_PROJECT_INSTALL_ARGUMENTS } from '#cli/config/tools/installers.ts';
 
 import {
@@ -54,7 +54,7 @@ function findStaleNpmLockfile(
     const path = buildLockfilePath(packageManager);
     const saved = files.read(path);
     if (saved === undefined) return { path, kind: 'absent' };
-    return isLockfileFresh(packageManager, saved.bytes.toString('utf8'), listNpmProjectPins(session))
+    return hasLockedNpmPins(packageManager, saved.bytes.toString('utf8'), listNpmProjectPins(session))
         ? undefined
         : { path, kind: 'changed' };
 }
@@ -66,7 +66,7 @@ function findStalePythonLockfile(
     const path = GSPOT_PATHS.uvLockfile;
     const saved = files.read(path);
     if (saved === undefined) return { path, kind: 'absent' };
-    const isFresh = isPythonLockfileFresh(buildPythonProjectTable(configurations), saved.bytes.toString('utf8'));
+    const isFresh = hasLockedPythonPins(buildPythonProjectTable(configurations), saved.bytes.toString('utf8'));
     return isFresh ? undefined : { path, kind: 'changed' };
 }
 
@@ -138,11 +138,12 @@ export function isEveryLockfileFresh(install: ToolInstall): boolean {
     if (isMiseOnPath(session.toolCache) && findStaleMiseLockfile(writer, configurations) !== undefined) return false;
     if (packageManager !== undefined && !isNpmLockfileFresh({ ...install, packageManager })) return false;
     if (install.generated.files.every((file) => file.path !== GSPOT_PATHS.pythonProject)) return true;
-    return isPythonLockfileFresh(
-        buildPythonProjectTable(configurations),
-        writer.read(GSPOT_PATHS.uvLockfile)?.bytes.toString('utf8'),
-        install.pythonSettings.settings,
-        install.releaseAgeDays,
+    const saved = writer.read(GSPOT_PATHS.uvLockfile);
+    if (saved === undefined) return false;
+    const text = saved.bytes.toString('utf8');
+    return (
+        hasLockedPythonPins(buildPythonProjectTable(configurations), text) &&
+        hasAllowedPythonOrigins(text, install.pythonSettings.settings, install.releaseAgeDays)
     );
 }
 

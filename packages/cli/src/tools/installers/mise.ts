@@ -4,23 +4,21 @@ import { GspotError } from '#cli/system/errors.ts';
 import { readHost } from '#cli/system/environment.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { SpawnResult } from '#cli/types/system.ts';
-import { tryParseFile } from '#cli/parsers/validation.ts';
 import { formatExit } from '#cli/system/processes/run.ts';
-import { miseLockfileSchema } from '#cli/schemas/tools.ts';
 import { formatCount } from '#cli/system/text/messages.ts';
 import { isTable, getRequired } from '#cli/system/tables.ts';
 import { findMissingBuild } from '#cli/tools/host-builds.ts';
 import { findProgram } from '#cli/system/processes/programs.ts';
 import { NETWORK_ADVICE } from '#cli/config/tools/installers.ts';
-import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { redactInstallOutput } from '#cli/tools/installers/credentials.ts';
+import { parseMiseLockfile } from '#cli/parsers/projects/tool-lockfiles.ts';
 import { writePlans, planReplacements } from '#cli/repository/files/writes.ts';
 import { findMisePin, listMisePins, listPackagePins } from '#cli/tools/pins.ts';
 import { UV_PROGRAM, GSPOT_FOLDER, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 import { GSPOT_PATHS, MISE_LOCKFILE, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
+import type { MiseInstall, MiseToolPin, ToolInstall, GeneratedFile } from '#cli/types/tools.ts';
 import { runInstallStep, formatRerunMessage, runRequiredInstallStep } from '#cli/tools/installers/steps.ts';
-import type { MiseInstall, MiseToolPin, ToolInstall, MiseLockfile, GeneratedFile } from '#cli/types/tools.ts';
 import { isMiseOnPath, buildMiseTrust, readMiseBinPaths, readToolBinPaths } from '#cli/tools/programs/mise.ts';
 
 import {
@@ -117,7 +115,7 @@ function isLockedRelease(pin: MiseToolPin, locked: object): boolean {
 }
 
 function writeChecksums(lockfile: string, pins: MiseToolPin[], rerun: string): string {
-    const document = parseMiseLockfile(lockfile);
+    const document = parseMiseLockfile(GSPOT_PATHS.miseLockfile, lockfile);
     if (document === undefined)
         throw new GspotError('install', `mise lock produced no tool records. Run ${rerun} again.`);
     for (const pin of pins) {
@@ -127,10 +125,6 @@ function writeChecksums(lockfile: string, pins: MiseToolPin[], rerun: string): s
     return patch(lockfile, document);
 }
 
-function parseMiseLockfile(lockfile: string): MiseLockfile | undefined {
-    return tryParseFile(() => parseTomlFile(GSPOT_PATHS.miseLockfile, lockfile, miseLockfileSchema));
-}
-
 async function writeMiseLockfile(install: ToolInstall, project: GeneratedFile): Promise<void> {
     const pins = listMisePins(install.session.toolConfigurations);
     const saved = install.writer.read(GSPOT_PATHS.miseLockfile);
@@ -138,7 +132,7 @@ async function writeMiseLockfile(install: ToolInstall, project: GeneratedFile): 
     if (isMiseLockfileFresh(pins, savedText)) return;
     using scratch = createTemporaryFolder();
     writeFileSync(join(scratch.path, MISE_CONFIG_FILE), project.content);
-    if (savedText !== undefined && parseMiseLockfile(savedText) !== undefined)
+    if (savedText !== undefined && parseMiseLockfile(GSPOT_PATHS.miseLockfile, savedText) !== undefined)
         writeFileSync(join(scratch.path, MISE_LOCKFILE), savedText);
     const result = await runInstallStep(install, MISE_LOCK_ARGUMENTS, {
         step: `locking the mise tools in ${GSPOT_PATHS.miseLockfile}`,
@@ -198,7 +192,7 @@ host over HTTPS, and each locked checksum must equal the audited checksum of the
 */
 export function isMiseLockfileFresh(pins: MiseToolPin[], lockfile: string | undefined): boolean {
     if (pins.length === 0) return true;
-    const parsed = lockfile === undefined ? undefined : parseMiseLockfile(lockfile);
+    const parsed = lockfile === undefined ? undefined : parseMiseLockfile(GSPOT_PATHS.miseLockfile, lockfile);
     if (parsed === undefined) return false;
     return pins.every(
         (pin) =>

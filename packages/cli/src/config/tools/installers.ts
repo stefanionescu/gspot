@@ -91,7 +91,6 @@ export const INTEGRITY = /^sha(?:256|384|512)-[A-Za-z0-9+/]+={0,2}$/u;
 export const LOCKFILE_CREDENTIAL_MESSAGE =
     'The package manager wrote registry credentials into its lockfile. gspot kept the existing files.';
 export const LOCKFILE_FAILURE = 'lockfile resolution failed';
-export const LOCKFILE_WORKSPACE_KEYS = { npm: 'packages', bun: 'workspaces', pnpm: 'importers' } as const;
 export const NODE_MISSING_MESSAGE = 'The npm tool project needs Node.js to create its lockfile. Install Node.js.';
 export const NPM_CONFIG_FOLDER_VARIABLE = 'XDG_CONFIG_HOME';
 export const NPM_DEFAULT_REGISTRY = 'https://registry.npmjs.org/';

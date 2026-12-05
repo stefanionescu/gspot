@@ -19,10 +19,10 @@ import { findProjectEnvironment } from '#cli/tools/python-environment.ts';
 import { UV_LOCKFILE, PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { isMiseOnPath, findRepositoryPython } from '#cli/tools/programs/mise.ts';
 import type { UvCommand, ToolInstall, GeneratedFile } from '#cli/types/tools.ts';
-import { isPythonLockfileFresh } from '#cli/tools/installers/python/lockfiles.ts';
 import { runInstallStep, runRequiredInstallStep } from '#cli/tools/installers/steps.ts';
 import { listPythonReleases, explainReleaseAgeHold } from '#cli/tools/installers/network/releases.ts';
 import { redactInstallOutput, assertCredentialFreeLockfile } from '#cli/tools/installers/credentials.ts';
+import { hasLockedPythonPins, hasAllowedPythonOrigins } from '#cli/tools/installers/python/lockfiles.ts';
 import { UV_PROGRAM, GSPOT_FOLDER, OWNER_WRITABLE_FILE, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 
 import {
@@ -102,7 +102,11 @@ export async function planPythonLockfile(
     const previous = install.writer.read(GSPOT_PATHS.uvLockfile);
     const saved = previous?.bytes.toString('utf8');
     const { settings: indexes, credentials } = install.pythonSettings;
-    if (saved !== undefined && isPythonLockfileFresh(project, saved, indexes, install.releaseAgeDays)) {
+    if (
+        saved !== undefined &&
+        hasLockedPythonPins(project, saved) &&
+        hasAllowedPythonOrigins(saved, indexes, install.releaseAgeDays)
+    ) {
         assertCredentialFreeLockfile(saved, credentials, UV_LOCKFILE_CREDENTIAL_MESSAGE);
         return {
             path: GSPOT_PATHS.uvLockfile,

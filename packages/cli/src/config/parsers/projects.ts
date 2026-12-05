@@ -38,6 +38,7 @@ export const JAVASCRIPT_LOCKFILES = LOCKFILES.flatMap((row) =>
 );
 export const LOCKFILE_ROWS = new Map(LOCKFILES.map((row) => [row.file, row] as const));
 export const LOCKFILE_URL_FIELDS = ['resolved', 'tarball', 'repo', 'resolution'];
+export const LOCKFILE_WORKSPACE_KEYS = { npm: 'packages', bun: 'workspaces', pnpm: 'importers' } as const;
 export const NPM_PACKAGE_FOLDER = `${NODE_MODULES}/`;
 export const PNPM_PEER_START = '(';
 export const PNPM_ROOT_IMPORTER = '.';

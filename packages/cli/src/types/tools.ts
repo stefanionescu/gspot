@@ -1,10 +1,17 @@
 import type { z } from 'zod';
 import type { Scope, Settings } from '#cli/types/settings.ts';
+import type { bunPackageSchema } from '#cli/schemas/parsers.ts';
 import type { LOCKFILES } from '#cli/config/parsers/projects.ts';
 import type { CHECK_HOOKS } from '#cli/config/tools/installers.ts';
 import type { Files, RunCache, CancelableSpawnOptions } from '#cli/types/system.ts';
 import type { Tool, Check, Configuration, ToolInstallers } from '#cli/types/manifests.ts';
 
+import type {
+    installResultSchema,
+    toolInspectionSchema,
+    ruleExplanationSchema,
+    uvProjectSettingsSchema,
+} from '#cli/schemas/tools.ts';
 import type {
     Repository,
     ManagedKeys,
@@ -14,15 +21,6 @@ import type {
     PackageManagerCommand,
     ToolPackageManagerName,
 } from '#cli/types/repository.ts';
-import type {
-    bunPackageSchema,
-    uvLockfileSchema,
-    miseLockfileSchema,
-    installResultSchema,
-    toolInspectionSchema,
-    ruleExplanationSchema,
-    uvProjectSettingsSchema,
-} from '#cli/schemas/tools.ts';
 
 export type Host = { platform: string; arch: string };
 
@@ -61,10 +59,6 @@ export type MiseToolPin = NonNullable<ToolInstallers['mise']>;
 type ToolFolderKind = 'npm' | 'python';
 
 export type PackagePins = { npm: Record<string, string>; python: string[] };
-
-export type UvLockfile = z.infer<typeof uvLockfileSchema>;
-
-export type MiseLockfile = z.infer<typeof miseLockfileSchema>;
 
 export type Session = SessionBase & {
     toolConfigurations: Configuration[];
@@ -205,8 +199,6 @@ export type PackageManagerRun = {
 };
 
 export type BunPackage = z.infer<typeof bunPackageSchema>;
-
-export type LockedTarball = { name: string; version: string; address: string; integrity: string };
 
 export type Lockfile = (typeof LOCKFILES)[number];
 

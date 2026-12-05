@@ -25,10 +25,11 @@ import type {
     PackageManagerRequest,
 } from '#cli/types/tools.ts';
 import {
-    isLockfileFresh,
+    hasLockedNpmPins,
     buildLockfilePath,
     selectLockfileName,
     stripBunRegistryUrls,
+    hasStandardNpmOrigins,
 } from '#cli/tools/installers/npm/lockfiles.ts';
 import {
     CI_NODE,
@@ -135,7 +136,10 @@ export function isNpmLockfileFresh(install: NpmToolInstall): boolean {
     const credentials = extractRegistryCredentials(registryEnvironment);
     assertCredentialFreeLockfile(text, credentials, NPM_LOCKFILE_CREDENTIAL_MESSAGE);
     const dependencies = listNpmProjectPins(install.session);
-    return isLockfileFresh(packageManager.name, text, dependencies, registryEnvironment);
+    return (
+        hasLockedNpmPins(packageManager.name, text, dependencies) &&
+        hasStandardNpmOrigins(packageManager.name, text, registryEnvironment)
+    );
 }
 
 /**
