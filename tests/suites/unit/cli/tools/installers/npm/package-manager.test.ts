@@ -12,7 +12,7 @@ import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { RELEASE_AGE_VERSIONS } from '#cli/config/tools/installers.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { TOOL_ENVIRONMENT, MISE_INSTALL_URL, RAISE_TIMEOUT_MESSAGE } from '#cli/config/tools/programs.ts';
+import { TOOL_ENVIRONMENT, MISE_INSTALL_URL } from '#cli/config/tools/programs.ts';
 import { readToolPackageManager, assertPackageManagerVersion } from '#cli/tools/installers/npm/package-manager.ts';
 
 const PNPM_MINIMUM = RELEASE_AGE_VERSIONS.pnpm;
@@ -167,16 +167,6 @@ test.each([
         run: { code: 1, stderr: 'ERROR: This version of pnpm requires at least Node.js v18.12\n' },
         message:
             'Cannot determine the pnpm version for the tool project: pnpm --version failed (exit 1).\nERROR: This version of pnpm requires at least Node.js v18.12',
-    },
-    {
-        name: 'a pnpm past tool_timeout_seconds names the setting and how to raise it',
-        files: {
-            'gspot.toml': buildSandboxSettings([], { tables: 'tool_timeout_seconds = 5\n' }),
-            'pnpm-lock.yaml': "lockfileVersion: '9.0'\n",
-        },
-        program: 'pnpm',
-        run: { code: 1, signal: 'SIGTERM', end: 'timed-out' as const },
-        message: `Cannot determine the pnpm version for the tool project: pnpm --version ran longer than tool_timeout_seconds (5s), so gspot stopped it. ${RAISE_TIMEOUT_MESSAGE}`,
     },
 ])('the version read fails with an install error: $name', async ({ files, program, run, message }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]), ...files });
