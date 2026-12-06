@@ -8,7 +8,7 @@ function buildTranslationsTable(selection: ScopeConfigurations, { repository }: 
         ({ path }) =>
             (folder === '' || path === folder || path.startsWith(`${folder}/`)) && path.endsWith(MESSAGE_FILE_SUFFIX),
     );
-    return hasMessages ? { translations: { messages_folder: folder } } : {};
+    return hasMessages ? { translations: { messages_folder: MESSAGES_FOLDER } } : {};
 }
 
 export const TRANSLATIONS_TABLE_BUILDERS: Readonly<Record<string, DetectedTableBuilder>> = {

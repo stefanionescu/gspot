@@ -1,4 +1,5 @@
 import { stringify } from 'yaml';
+import { posix } from 'node:path';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import { buildFilenameMatcher } from '#cli/system/patterns.ts';
 import { OPENAPI_CONFIGURATION } from '#cli/config/settings/detected.ts';
@@ -32,7 +33,7 @@ function buildOpenApiTable(selection: ScopeConfigurations, { repository, scopes 
     const document = repository.files
         .filter((file) => selectScopePath(file.path, scopes) === selection.scopePath)
         .find((file) => isDocument(file.path))?.path;
-    return document === undefined ? {} : { openapi: { document } };
+    return document === undefined ? {} : { openapi: { document: posix.relative(selection.scopePath, document) } };
 }
 
 export const OPENAPI_CONFIG_BUILDERS: Readonly<Record<string, ConfigBuilder>> = {

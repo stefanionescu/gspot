@@ -148,3 +148,12 @@ test('init finds the next-intl messages folder', async () => {
     const { settings } = await planSandboxInit(sandbox.path);
     expect(settings).toMatchObject({ translations: { messages_folder: 'messages' } });
 });
+
+test('init writes the messages folder of a nested scope relative to that scope', async () => {
+    await using sandbox = await createGitSandbox({
+        'apps/web/package.json': '{"private":true,"dependencies":{"next-intl":"4.0.0"}}',
+        'apps/web/messages/en.json': '{"title":"Shop"}\n',
+    });
+    const { settings } = await planSandboxInit(sandbox.path);
+    expect(settings).toMatchObject({ scope: [{ path: 'apps/web', translations: { messages_folder: 'messages' } }] });
+});

@@ -24,7 +24,7 @@ function buildSwiftTable(
     const destination = XCODE_DESTINATIONS.get(sdkRoot);
     return {
         swift: {
-            xcode_project: posix.dirname(file),
+            xcode_project: posix.relative(selection.scopePath, posix.dirname(file)),
             ...(destination !== undefined && { xcode_destination: destination }),
         },
     };

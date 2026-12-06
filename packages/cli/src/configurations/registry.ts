@@ -284,7 +284,8 @@ export const CONFIG_BUILDERS = joinTables<ConfigBuilder>([
     TOML_CONFIG_BUILDERS,
 ]);
 
-// Init writes the detected tables of a scope in this order.
+// Init writes the detected tables of a scope in this order. A builder writes each path relative to its scope, because
+// mergeTable joins the scope path to each path that a scope table sets.
 export const DETECTED_TABLE_BUILDERS = joinTables<DetectedTableBuilder>([
     SWIFT_TABLE_BUILDERS,
     OPENAPI_TABLE_BUILDERS,
