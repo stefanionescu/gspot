@@ -5,7 +5,28 @@ import { PUBLIC_SCHEMA } from '#cli/config/configurations/postgres/schema.ts';
 // definer-search-path check
 export const COPIED_PATH_MESSAGE =
     "This SECURITY DEFINER function takes its search_path FROM CURRENT, so the session that runs the migration chooses it. Set search_path = '' and qualify every name inside it.";
-export const DEFINER_SEARCH_PATH_RULE = 'definer-search-path';
+export const DEFINER_REASON_MESSAGE =
+    'This SECURITY DEFINER function has no comment directly above its CREATE. Write one that says why it runs with the rights of its owner.';
+export const DEFINER_REASON_RULE = 'definer-reason';
+export const DEFINER_SEARCH_PATH_RULE = 'search-path';
+export const DEFINER_FUNCTION_EXPLANATIONS = {
+    [DEFINER_SEARCH_PATH_RULE]: {
+        description:
+            'Each SECURITY DEFINER function sets a search_path that the migration states and that names neither `public` nor `"$user"`, such as `SET search_path = \'\'`.',
+        why: 'A definer function runs with the rights of its owner, and a caller who controls the search path chooses the objects it touches.',
+        fix: "Set `search_path = ''` in the definition and qualify every name inside it, or run `ALTER FUNCTION ... SET search_path = ''` in a new migration.",
+        example:
+            '`CREATE FUNCTION app.list_members() ... SECURITY DEFINER` without `SET search_path`, or with `SET search_path = public`, reports `search-path`.',
+    },
+    [DEFINER_REASON_RULE]: {
+        description:
+            'A SECURITY DEFINER function whose last `CREATE` comes after `postgres.frozen_through` has a comment that starts its own line and ends on the line directly above that `CREATE`.',
+        why: 'A definer function runs with the rights of its owner instead of its caller, so a reader needs to know why it crosses that boundary.',
+        fix: 'Directly above the `CREATE`, write a `--` comment that says why the function runs as its owner. For a function of a committed migration, write `CREATE OR REPLACE FUNCTION` under such a comment in a new migration.',
+        example:
+            '`CREATE FUNCTION app.list_members() ... SECURITY DEFINER` with no comment on the line above it reports `definer-reason`.',
+    },
+} as const satisfies RuleExplanations;
 export const SECURITY_DEFINER_MESSAGE =
     'This SECURITY DEFINER function sets no search_path. Set an explicit search_path so callers cannot choose the objects it accesses.';
 

@@ -57,6 +57,10 @@ test.each([
         'per-row-identity-call',
     ],
     ['CREATE POLICY reader ON teams TO anon USING (true);', 'open-policy'],
+    [
+        "COMMENT ON TABLE teams IS 'Teams -- every visitor reads them.';\nCREATE POLICY reader ON teams TO anon USING (true);",
+        'open-policy',
+    ],
     ['CREATE VIEW public.team_names AS SELECT 1;', 'view-without-security-invoker'],
     ['CREATE VIEW public.team_names WITH (security_invoker = false) AS SELECT 1;', 'view-without-security-invoker'],
 ])('row security reports %s as %s', async (statement, rule) => {
@@ -71,6 +75,10 @@ test.each([
 test.each([
     'CREATE POLICY reader ON teams TO authenticated USING (owner = (select auth.uid()));',
     '-- The catalog is public.\nCREATE POLICY reader ON teams TO anon USING (true);',
+    `/* The catalog is public,
+   so every visitor reads it. */
+CREATE POLICY reader ON teams TO anon USING (true);`,
+    '-- The catalog is public.\nCREATE POLICY reader ON teams TO anon USING (true)',
     'CREATE POLICY reader ON teams TO anon USING (true); -- The catalog is public.',
     'CREATE VIEW public.team_names WITH (security_invoker = true) AS SELECT 1;',
     'CREATE VIEW public.team_names AS SELECT 1;\nALTER VIEW public.team_names SET (security_invoker = true);',

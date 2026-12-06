@@ -6,8 +6,8 @@ import { getPosition } from '#cli/system/text/positions.ts';
 import type { DatabasePolicy } from '#cli/types/configurations/postgres.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
-import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
+import { hasCommentAbove, readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 
 import {
     SQL_COMMENT,
@@ -37,9 +37,12 @@ function isUnexplainedOpenPolicy({ qual, sources }: DatabasePolicy): boolean {
     if (constant?.boolval?.boolval !== true) return false;
     const { migration, statement } = sources.qual;
     const { text } = migration;
-    const lineStart = text.lastIndexOf('\n', text.lastIndexOf('\n', statement.start - 1) - 1) + 1;
+    const lineStart = text.lastIndexOf('\n', statement.start - 1) + 1;
     const lineEnd = text.indexOf('\n', text.indexOf(';', statement.start));
-    return !SQL_COMMENT.test(text.slice(lineStart, lineEnd === -1 ? text.length : lineEnd));
+    return (
+        !hasCommentAbove(text, statement.start) &&
+        !SQL_COMMENT.test(text.slice(lineStart, lineEnd === -1 ? text.length : lineEnd))
+    );
 }
 
 /**

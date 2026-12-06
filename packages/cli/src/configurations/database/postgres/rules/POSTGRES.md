@@ -65,8 +65,8 @@ Use the roles and schemas the application declares.
 ## Functions and grants
 
 - Declare functions `SECURITY INVOKER`, the default. Use `SECURITY DEFINER` only for a function that must cross
-  row-level security or role boundaries; give it `SET search_path = ''`, qualify every name in it, and say why in its
-  comment.
+  row-level security or role boundaries. Give it `SET search_path = ''`, qualify every name in it, and say why in the
+  comment directly above the function.
 - Start every object from least privilege: `REVOKE ALL ON <object> FROM PUBLIC` and from broad roles.
 - Grant execute with the full function signature, only to the roles that need it. A trigger function gets no direct
   execute grant.

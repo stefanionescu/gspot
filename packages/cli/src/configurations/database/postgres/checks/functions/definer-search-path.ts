@@ -2,7 +2,6 @@ import type { Session } from '#cli/types/tools.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { DatabaseFunction } from '#cli/types/configurations/postgres.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
-import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 
 import {
@@ -10,9 +9,17 @@ import {
     formatSearchPath,
 } from '#cli/configurations/database/postgres/checks/functions/search-path.ts';
 import {
+    hasCommentAbove,
+    readParsedMigrations,
+    listUnfrozenMigrations,
+} from '#cli/configurations/database/postgres/checks/migrations.ts';
+import {
     COPIED_PATH_MESSAGE,
+    DEFINER_REASON_RULE,
+    DEFINER_REASON_MESSAGE,
     DEFINER_SEARCH_PATH_RULE,
     SECURITY_DEFINER_MESSAGE,
+    DEFINER_FUNCTION_EXPLANATIONS,
 } from '#cli/config/configurations/postgres/functions.ts';
 
 /**
@@ -27,27 +34,47 @@ function formatPathIssue(settings: DatabaseFunction['settings']): string | undef
     return `This SECURITY DEFINER function sets ${formatSearchPath(settings)}, where other roles can create the objects it uses. Set search_path = '' and qualify every name inside it.`;
 }
 
+/**
+Report each SECURITY DEFINER function as the migrations leave it: an unsafe search_path at the statement that last
+changed its security or search path, and a missing reason at its last CREATE, when that CREATE sits after the frozen
+migrations.
+*/
 async function checkDefinerSearchPath(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const { functions } = buildDatabaseSchema(await readParsedMigrations(session, planned));
-    return functions
-        .values()
+    const migrations = await readParsedMigrations(session, planned);
+    const unfrozenPaths = new Set(listUnfrozenMigrations(migrations, planned).map(({ path }) => path));
+    return buildDatabaseSchema(migrations)
+        .functions.values()
         .filter(({ definer }) => definer)
-        .flatMap(({ migration, statement, settings }) => {
+        .flatMap(({ migration, statement, settings, definition }) => {
             const message = formatPathIssue(settings);
-            return message === undefined
-                ? []
-                : [
-                      {
-                          file: migration.path,
-                          ...getPosition(migration.text, statement.start),
-                          rule: DEFINER_SEARCH_PATH_RULE,
-                          message,
-                      },
-                  ];
+            return [
+                ...(message === undefined
+                    ? []
+                    : [
+                          {
+                              file: migration.path,
+                              ...getPosition(migration.text, statement.start),
+                              rule: DEFINER_SEARCH_PATH_RULE,
+                              message,
+                          },
+                      ]),
+                ...(definition === undefined ||
+                !unfrozenPaths.has(definition.migration.path) ||
+                hasCommentAbove(definition.migration.text, definition.statement.start)
+                    ? []
+                    : [
+                          {
+                              file: definition.migration.path,
+                              ...getPosition(definition.migration.text, definition.statement.start),
+                              rule: DEFINER_REASON_RULE,
+                              message: DEFINER_REASON_MESSAGE,
+                          },
+                      ]),
+            ];
         })
         .toArray();
 }
 
 export const DEFINER_SEARCH_PATH_CHECKS: Readonly<Record<string, CheckCode>> = {
-    'postgres/definer-search-path': { check: checkDefinerSearchPath },
+    'postgres/definer-search-path': { check: checkDefinerSearchPath, explanations: DEFINER_FUNCTION_EXPLANATIONS },
 };

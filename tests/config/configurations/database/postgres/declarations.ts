@@ -1,34 +1,3 @@
-// definer search path
-export const DEFINER_FUNCTION_SQL =
-    'CREATE FUNCTION grant_access() RETURNS void LANGUAGE sql SECURITY DEFINER AS $$ SELECT 1 $$;\n';
-export const DEFINER_PATH_MESSAGES = [
-    {
-        clause: 'SET search_path = app, "$user"',
-        message:
-            "This SECURITY DEFINER function sets search_path = 'app', '$user', where other roles can create the objects it uses. Set search_path = '' and qualify every name inside it.",
-    },
-    {
-        clause: 'SET search_path FROM CURRENT',
-        message:
-            "This SECURITY DEFINER function takes its search_path FROM CURRENT, so the session that runs the migration chooses it. Set search_path = '' and qualify every name inside it.",
-    },
-] as const;
-export const DEFINER_REPAIRS = [
-    {
-        name: 'replacement',
-        sql: "CREATE OR REPLACE FUNCTION public.grant_access() RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$ SELECT 1 $$;\n",
-    },
-    { name: 'removal', sql: 'DROP FUNCTION public.grant_access();\n' },
-] as const;
-export const SECURITY_ALTERATIONS = [
-    { change: 'SECURITY DEFINER', initial: '', unsafe: true },
-    { change: 'SECURITY INVOKER', initial: 'SECURITY DEFINER', unsafe: false },
-    { change: 'RESET search_path', initial: "SECURITY DEFINER SET search_path = ''", unsafe: true },
-    { change: 'RESET ALL', initial: "SECURITY DEFINER SET search_path = ''", unsafe: true },
-    { change: 'SET search_path = public', initial: "SECURITY DEFINER SET search_path = ''", unsafe: true },
-    { change: 'SET search_path = app', initial: 'SECURITY DEFINER', unsafe: false },
-] as const;
-
 // function declarations
 export const DECLARATION_PASSES = [
     {

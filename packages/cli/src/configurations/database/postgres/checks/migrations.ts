@@ -3,6 +3,7 @@ import { remember } from '#cli/system/cache.ts';
 import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
+import type { SqlToken } from '#cli/types/parsers.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { listPathTags } from '#cli/repository/files/tags.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
@@ -132,6 +133,26 @@ export function getForwardText(text: string): string {
         if (MIGRATION_DOWN.test(text.slice(lineStart, token.end))) return text.slice(0, lineStart);
     }
     return text;
+}
+
+/**
+Tell whether a comment sits directly above the line of an offset. The comment starts its own line and ends on the line
+above, so a comment after the statement above does not count. The tokens leave out a `--` inside a string or a dollar
+body.
+*/
+export function hasCommentAbove(text: string, start: number): boolean {
+    const lineStart = text.lastIndexOf('\n', start - 1) + 1;
+    let above: SqlToken | undefined;
+    for (const token of listSqlTokens(text)) {
+        if (token.end > lineStart) break;
+        if (token.kind === 'line-comment' || token.kind === 'block-comment') above = token;
+    }
+    if (above === undefined) return false;
+    return (
+        text.slice(text.lastIndexOf('\n', above.start - 1) + 1, above.start).trim() === '' &&
+        text.indexOf('\n', above.end) === lineStart - 1 &&
+        text.slice(above.end, lineStart).trim() === ''
+    );
 }
 
 const COMMITTED_MIGRATIONS = Symbol('committed migrations');

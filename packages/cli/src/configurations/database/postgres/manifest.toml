@@ -81,14 +81,14 @@ summary = "Reports a grant of all privileges in a migration after postgres.froze
 why = "A full grant includes privileges that nobody meant to give, a definer function that PUBLIC can run lets every role act with its owner's rights, and a grant on a trigger function lets clients call it directly."
 
 [[check]]
-example = "A `SECURITY DEFINER` function without `SET search_path`, or with `SET search_path = public`, reports a finding. Add `SET search_path = ''` to the definition, and schema-qualify the objects in its body."
+example = "A `SECURITY DEFINER` function without `SET search_path`, or with `SET search_path = public`, reports a finding. Add `SET search_path = ''` to the definition, and schema-qualify the objects in its body. A `SECURITY DEFINER` function with no comment directly above its `CREATE` reports `definer-reason`."
 files = { paths = ["{setting:postgres.migrations_folder}/**/*.sql"] }
-help = "Set `search_path = ''` in the definition, and qualify every name inside it. A search_path that names `public` or `\"$user\"`, or that `FROM CURRENT` copies, still reports."
+help = "Set `search_path = ''` in the definition, and qualify every name inside it. A search_path that names `public` or `\"$user\"`, or that `FROM CURRENT` copies, still reports. Say why the function runs as its owner in a comment directly above its `CREATE`."
 name = "definer-search-path"
 runs = "scope"
 stage = "commit"
-summary = "Checks that every SECURITY DEFINER function sets its search_path to a value that the migration states and that names neither `public` nor `\"$user\"`."
-why = "A definer function runs with its owner's rights, and a caller who controls the search path chooses the objects it touches."
+summary = "Checks that every SECURITY DEFINER function sets its search_path to a value that the migration states and that names neither `public` nor `\"$user\"`. It also checks that a definer function whose last `CREATE` comes after postgres.frozen_through has a comment directly above that `CREATE`."
+why = "A definer function runs with its owner's rights, and a caller who controls the search path chooses the objects it touches. A reader of the migration needs to know why the function runs with those rights."
 
 [[check]]
 example = "A foreign key on `orders.customer_id` without an index starting with that column reports a missing index. Add `SET lock_timeout = '1s'; SET statement_timeout = '60s'; CREATE INDEX orders_customer_id_index ON orders (customer_id);` in the migration set."
