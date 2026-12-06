@@ -29,12 +29,22 @@ test('bash/shellcheck leaves out the bats warnings for a bats script without an 
     expect(commands.map((command) => [command[1], command.at(-1)])).toStrictEqual([[BATS_FLAG, 'test/server']]);
 });
 
-test('bash/shellcheck passes no dialect for a .sh script whose shebang names a shell that gspot does not tag', async () => {
-    const commands = await runShellcheck({ 'deploy.sh': '#!/bin/ash\n' });
+test('bash/shellcheck passes no dialect for an ash script without an extension', async () => {
+    const commands = await runShellcheck({ deploy: '#!/bin/ash\n' });
     expect(
         commands.map((command) => [
             command.find((argument) => argument.startsWith(SHELLCHECK_DIALECT_FLAG)),
             command.at(-1),
         ]),
-    ).toStrictEqual([[undefined, 'deploy.sh']]);
+    ).toStrictEqual([[undefined, 'deploy']]);
+});
+
+test('bash/shellcheck passes the Bash dialect for a .sh script whose shebang names a shell that gspot does not tag', async () => {
+    const commands = await runShellcheck({ 'deploy.sh': '#!/bin/yash\n' });
+    expect(
+        commands.map((command) => [
+            command.find((argument) => argument.startsWith(SHELLCHECK_DIALECT_FLAG)),
+            command.at(-1),
+        ]),
+    ).toStrictEqual([[`${SHELLCHECK_DIALECT_FLAG}bash`, 'deploy.sh']]);
 });

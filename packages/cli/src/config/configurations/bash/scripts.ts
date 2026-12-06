@@ -1,3 +1,5 @@
+import { SHEBANG_TAG } from '#cli/config/manifests.ts';
+import { SCRIPT_TAG } from '#cli/config/repository/files.ts';
 import type { SIZE_LIMITS } from '#cli/config/configurations/shared.ts';
 import type { RuleExplanation, RuleExplanations } from '#cli/types/tools.ts';
 
@@ -174,6 +176,7 @@ export const STRICT_MODE = 'set -euo pipefail';
 
 // shell tags
 export const BATS_TAG = 'bats';
+export const SCRIPT_SHEBANG_TAG = `${SHEBANG_TAG}${SCRIPT_TAG}`;
 export const ZSH_TAG = 'zsh';
 
 // shellcheck check

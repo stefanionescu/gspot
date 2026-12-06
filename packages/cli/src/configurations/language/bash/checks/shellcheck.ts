@@ -1,20 +1,24 @@
-import { readTrackedText } from '#cli/system/files/reads.ts';
+import { DEFAULT_DIALECT } from '#cli/config/repository/files.ts';
 import { runCommandBatches } from '#cli/engine/run/tool-runs/check.ts';
-import { SHEBANG_PREFIX, DEFAULT_DIALECT } from '#cli/config/repository/files.ts';
 import type { CheckCode, CheckResult, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
-import { BATS_TAG, BATS_FLAG, SHELLCHECK_DIALECT_FLAG } from '#cli/config/configurations/bash/scripts.ts';
+
+import {
+    BATS_TAG,
+    BATS_FLAG,
+    SCRIPT_SHEBANG_TAG,
+    SHELLCHECK_DIALECT_FLAG,
+} from '#cli/config/configurations/bash/scripts.ts';
 
 /**
-Runs ShellCheck. It passes a dialect only for scripts without a shebang, and leaves out the warnings that do not fit
-how bats runs a file.
+Runs ShellCheck. A script whose shebang names a shell that gspot tags, or whose name ends in `.bash`, keeps the dialect
+that ShellCheck reads from it, and any other script gets the Bash dialect. A bats file leaves out the warnings that do
+not fit how bats runs it.
 */
 async function checkShellcheck(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
     const groups = Map.groupBy(planned.files, (file) => {
         if (file.tags.includes(BATS_TAG)) return BATS_FLAG;
-        if (file.path.endsWith(`.${DEFAULT_DIALECT}`)) return undefined;
-        return readTrackedText(session.cache, file.path).startsWith(SHEBANG_PREFIX)
-            ? undefined
-            : `${SHELLCHECK_DIALECT_FLAG}${DEFAULT_DIALECT}`;
+        if (file.path.endsWith(`.${DEFAULT_DIALECT}`) || file.tags.includes(SCRIPT_SHEBANG_TAG)) return undefined;
+        return `${SHELLCHECK_DIALECT_FLAG}${DEFAULT_DIALECT}`;
     });
     if (planned.check.command === undefined) throw new Error(`${planned.check.id} has check code but no command.`);
     const { command } = planned.check;

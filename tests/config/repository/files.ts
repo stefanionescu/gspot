@@ -133,6 +133,7 @@ removed_configurations = { nextjs = "This scope does not generate framework decl
 export const SHEBANGS = [
     { name: 'Bash', source: '#!/usr/bin/env bash', tags: ['shell', 'executable', 'text', 'shebang:shell', 'bash'] },
     { name: 'POSIX shell', source: '#!/bin/sh', tags: ['shell', 'executable', 'text', 'shebang:shell', 'sh'] },
+    { name: 'ksh93', source: '#!/bin/ksh93', tags: ['shell', 'executable', 'text', 'shebang:shell', 'ksh'] },
     {
         name: 'Bun',
         source: '#!/usr/bin/env -S bun run',

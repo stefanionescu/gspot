@@ -29,10 +29,10 @@ import {
 } from '#cli/config/repository/files.ts';
 
 function listShebangTags(firstLine: string): string[] {
-    const interpreter = parseShebang(firstLine);
-    if (interpreter === undefined) return [];
-    const shebang =
-        SHEBANG_INTERPRETERS.get(interpreter) ?? SHEBANG_INTERPRETERS.get(interpreter.replace(TRAILING_VERSION, ''));
+    const parsed = parseShebang(firstLine);
+    if (parsed === undefined) return [];
+    const interpreter = SHEBANG_INTERPRETERS.has(parsed) ? parsed : parsed.replace(TRAILING_VERSION, '');
+    const shebang = SHEBANG_INTERPRETERS.get(interpreter);
     if (shebang === undefined) return [];
     const dialect = INTERPRETER_DIALECTS.get(interpreter) ?? DEFAULT_DIALECT;
     const runtime = JAVASCRIPT_RUNTIMES.find((name) => name === interpreter);
