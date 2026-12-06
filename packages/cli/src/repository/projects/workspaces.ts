@@ -11,14 +11,14 @@ import type { TrackedFile } from '#cli/types/repository.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { parseYamlFile } from '#cli/parsers/formats/yaml.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
+import { listMatchingPaths } from '#cli/system/files/folders.ts';
 import { workspaceGlobsSchema } from '#cli/schemas/repository.ts';
 import { sep, join, posix, dirname, resolve, relative } from 'node:path';
 import { findBytes, readContainedPath } from '#cli/system/files/reads.ts';
 import { PnpmTool, RushTool, LernaTool, InvalidMonorepoError } from '@manypkg/tools';
-import { listMatchingPaths, assertInsideFolder } from '#cli/system/files/folders.ts';
-import { DRIVE_LETTER, GLOB_EXCLUSION, FOLDER_CONTENTS } from '#cli/config/system.ts';
 import { listSourceFiles, readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
 import { readPackageJson, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
+import { GLOB_EXCLUDE, DRIVE_LETTER, GLOB_EXCLUSION, PARENT_SEGMENT, FOLDER_CONTENTS } from '#cli/config/system.ts';
 
 import {
     RUSH_FILE,
@@ -30,17 +30,21 @@ import {
 
 /**
 List the folders that workspace globs match and that hold a package.json, as the workspace tools do. `workspaceFolder`
-is the path of `root` from the repository root. A glob that leaves the repository from `workspaceFolder` is refused
-before the walk, so gspot reads no folder outside the repository. The guard reads an absolute glob as written, and an
-exclusion without its `!`, because the walk also starts in a parent folder that an exclusion names. gspot reads each
-package.json itself later, so a byte order mark, which Node accepts, does not stop the listing.
+is the path of `root` from the repository root, and `file` is the workspace file in `root` that holds the globs. A glob
+that leaves the repository from `workspaceFolder` is refused before the walk, so gspot reads no folder outside the
+repository. The guard reads an absolute glob as written, and an exclusion without its `!`, because the walk also starts
+in a parent folder that an exclusion names. The refusal names the glob as written and the workspace file. gspot reads
+each package.json itself later, so a byte order mark, which Node accepts, does not stop the listing.
 */
-function expandWorkspaceGlobs(root: string, workspaceFolder: string, globs: readonly string[]): string[] {
+function expandWorkspaceGlobs(root: string, workspaceFolder: string, file: string, globs: readonly string[]): string[] {
     for (const glob of globs) {
         const bare = glob.replace(GLOB_EXCLUSION, '');
-        assertInsideFolder(
-            posix.isAbsolute(bare) || DRIVE_LETTER.test(bare) ? bare : posix.join(workspaceFolder, bare),
-        );
+        const path = posix.isAbsolute(bare) || DRIVE_LETTER.test(bare) ? bare : posix.join(workspaceFolder, bare);
+        if (path.startsWith('/') || DRIVE_LETTER.test(path) || PARENT_SEGMENT.test(path))
+            throw new GspotError(
+                'filesystem',
+                `Workspace glob ${glob} in ${posix.join(workspaceFolder, file)} leaves the repository. Remove it from the workspace list.`,
+            );
     }
     return globSync(globs, {
         cwd: root,
@@ -90,7 +94,7 @@ function listWorkspacePackages(
                 const text = bytes === undefined || !isUtf8(bytes) ? undefined : bytes.toString('utf8');
                 if (text === undefined) return [];
                 const globs = parseYamlFile(PNPM_WORKSPACE_FILE, text, workspaceGlobsSchema).packages ?? [];
-                return expandWorkspaceGlobs(root, workspaceFolder, globs);
+                return expandWorkspaceGlobs(root, workspaceFolder, PNPM_WORKSPACE_FILE, globs);
             },
         },
         {
@@ -101,7 +105,7 @@ function listWorkspacePackages(
                 const text = bytes === undefined || !isUtf8(bytes) ? undefined : bytes.toString('utf8');
                 if (text === undefined) return [];
                 const globs = parseJsonFile(LERNA_FILE, text, workspaceGlobsSchema).packages ?? LERNA_DEFAULT_PACKAGES;
-                return expandWorkspaceGlobs(root, workspaceFolder, globs);
+                return expandWorkspaceGlobs(root, workspaceFolder, LERNA_FILE, globs);
             },
         },
         {
@@ -120,6 +124,7 @@ function listWorkspacePackages(
                 return expandWorkspaceGlobs(
                     root,
                     workspaceFolder,
+                    PACKAGE_JSON,
                     Array.isArray(workspaces) ? workspaces : workspaces.packages,
                 );
             },
@@ -205,10 +210,9 @@ export function listWorkspaceSources(cache: RunCache, scopePath: string, files: 
 /**
 List the members of the workspace of the package in `workspaceFolder`, as paths from the root of the repository. The
 run cache keeps the members of each workspace. npm and pnpm accept a member outside `workspaceFolder`, so only a member
-outside the repository is refused. A glob that leaves the repository is refused, and the refusal names an absolute glob
-as written and any other glob as a path from the root. A package folder that resolves outside the repository, such as
-through a link, is refused with the folder and its
-workspace file named.
+outside the repository is refused. A glob that leaves the repository is refused, and the refusal names the glob as
+written and its workspace file. A package folder that resolves outside the repository, such as through a link, is
+refused with the folder and its workspace file named.
 */
 export function listWorkspaceMembers(cache: RunCache, workspaceFolder = ''): string[] {
     return remember(cache, WORKSPACE_MEMBERS, workspaceFolder, () => {
@@ -231,12 +235,29 @@ export function listWorkspaceMembers(cache: RunCache, workspaceFolder = ''): str
     });
 }
 
+/**
+List the files that the `files` field of each package.json selects, as paths from the repository root. As npm reads
+the field, an entry that starts with `!` is an exclusion, also before `(`, and an entry that names a folder selects its
+contents. An entry that leaves its package folder is refused before the walk.
+*/
 export function listPackageFiles(root: string, packageJsonPaths: string[]): string[] {
     return packageJsonPaths.flatMap((path) => {
         const folder = dirname(path);
-        const packageJson = readPackageJson(root, path);
-        const patterns = (packageJson?.files ?? []).flatMap((pattern) => [pattern, pattern + FOLDER_CONTENTS]);
-        return listMatchingPaths(join(root, folder), patterns).map((file) => {
+        const entries = readPackageJson(root, path)?.files ?? [];
+        const included: string[] = [];
+        const excluded: string[] = [];
+        for (const entry of entries) {
+            const isExcluded = entry.startsWith(GLOB_EXCLUDE);
+            const pattern = isExcluded ? entry.slice(GLOB_EXCLUDE.length) : entry;
+            const patterns = [pattern, `${pattern}${FOLDER_CONTENTS}`];
+            if (patterns.some((each) => each.startsWith('/') || DRIVE_LETTER.test(each) || PARENT_SEGMENT.test(each)))
+                throw new GspotError(
+                    'filesystem',
+                    `${entry} in ${path} leaves its package folder. Remove it from the files list.`,
+                );
+            (isExcluded ? excluded : included).push(...patterns);
+        }
+        return listMatchingPaths(join(root, folder), included, excluded).map((file) => {
             const nativePath = join(folder, file);
             return sep === '/' ? nativePath : nativePath.split(sep).join('/');
         });

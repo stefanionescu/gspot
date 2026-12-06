@@ -10,15 +10,6 @@ export const LINKED_GLOBS = [
     { link: '.config/sub', target: '../../outside/sub', pattern: '.config/sub/*.toml' },
     { link: '.config', target: '../outside', pattern: '.config/sub/tool.toml' },
 ];
-export const OUTSIDE_PATTERNS = [
-    '../outside/**',
-    'src/../../outside.ts',
-    '/etc/**',
-    'C:/Windows/**',
-    '!../outside/**',
-    '{src,../outside}/**',
-    'src/{..,nested}/*.ts',
-] as const;
 
 // opened files
 export const REPLACEMENT_TEXT = 'replacement\n';

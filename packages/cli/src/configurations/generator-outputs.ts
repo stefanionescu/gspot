@@ -36,13 +36,13 @@ function listUntrackedOutputFindings(
     session: CheckSession,
     planned: PlannedCheck,
     named: string[],
-    excluded: string[],
+    ignored: string[],
 ): CheckFinding[] {
     const scopePath = planned.scope.path;
     const tracked = new Set(session.repository.index.map(({ path }) => path));
     return named.length === 0
         ? []
-        : listMatchingPaths(join(session.root, scopePath), [...named, ...excluded])
+        : listMatchingPaths(join(session.root, scopePath), named, ignored)
               .map((path) => (scopePath === '' ? path : `${scopePath}/${path}`))
               .filter((path) => !tracked.has(path))
               .toSorted((left, right) => compareText(left, right))
@@ -59,17 +59,17 @@ function readOutputContents({
     scopePath,
     patterns,
     targets,
-    excluded,
+    ignored,
 }: {
     root: string;
     scopePath: string;
     patterns: string[];
     targets: GeneratorOutput[];
-    excluded: string[];
+    ignored: string[];
 }): Map<string, Buffer> {
     const cwd = join(root, scopePath);
     return new Map([
-        ...listMatchingPaths(cwd, [...patterns, ...excluded]).map((path): [string, Buffer] => [
+        ...listMatchingPaths(cwd, patterns, ignored).map((path): [string, Buffer] => [
             scopePath === '' ? path : `${scopePath}/${path}`,
             readBytes(cwd, path),
         ]),
@@ -142,8 +142,8 @@ export async function checkGeneratorOutputs(session: CheckSession, planned: Plan
     const run = planGeneratorRun(session, planned);
     if (run === undefined) return [];
     const { substitutions: values, commandText, declaration, patterns, targets, selected } = run;
-    const excluded = [...GENERATOR_IGNORED_FOLDERS, GSPOT_FOLDER].map((name) => `!**/${name}/**`);
-    const untracked = listUntrackedOutputFindings(session, planned, run.named, excluded);
+    const ignored = [...GENERATOR_IGNORED_FOLDERS, GSPOT_FOLDER].map((name) => `**/${name}/**`);
+    const untracked = listUntrackedOutputFindings(session, planned, run.named, ignored);
     if (untracked.length > 0) return untracked;
     if (targets.length + selected.length === 0) return [];
     const missing = listMissingOutputFindings(session, targets, commandText);
@@ -154,7 +154,7 @@ export async function checkGeneratorOutputs(session: CheckSession, planned: Plan
         targets.map((target) => target.path),
     );
     const cwd = join(folder.path, planned.scope.path);
-    const outputFiles = { root: folder.path, scopePath: planned.scope.path, patterns, targets, excluded };
+    const outputFiles = { root: folder.path, scopePath: planned.scope.path, patterns, targets, ignored };
     const stdoutPaths = new Set(targets.filter((target) => target.kind === 'stdout').map((target) => target.path));
     const before = new Map(
         readOutputContents(outputFiles)

@@ -259,6 +259,15 @@ export const NESTED_WORKSPACE_FILES = {
     'child/package.json': '{}',
     'empty/source.py': '',
 } as const;
+export const OUTSIDE_PATTERNS = [
+    '../outside/**',
+    'src/../../outside.ts',
+    '/etc/**',
+    'C:/Windows/**',
+    '!../outside/**',
+    '{src,../outside}/**',
+    'src/{..,nested}/*.ts',
+] as const;
 export const WORKSPACE_FILE_CASES = [
     { 'package.json': '{"workspaces":["packages/*"]}' },
     { 'package.json': '{"workspaces":{"packages":["packages/*"]}}' },

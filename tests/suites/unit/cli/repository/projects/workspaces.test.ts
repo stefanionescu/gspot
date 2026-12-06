@@ -4,21 +4,23 @@ import { test, expect } from 'bun:test';
 import type { RunCache } from '#cli/types/system.ts';
 import { symlink, writeFile } from 'node:fs/promises';
 import { testdir, type DirectoryJSON } from 'testdirs';
+import type { GspotError } from '#cli/system/errors.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { UNCLOSED_PACKAGES } from '#tests/config/setup/languages.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
+import { matchFields, captureRejection } from '#tests/setup/cli/matchers.ts';
+import { listPackageFiles, listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
 
 import {
+    OUTSIDE_PATTERNS,
     WORKSPACE_FILE_CASES,
     INACTIVE_LERNA_FILES,
     NESTED_WORKSPACE_FILES,
 } from '#tests/config/repository/projects.ts';
 
 const OUTSIDE_WORKSPACE_FILES = [
-    ['package.json', '{"workspaces":["../*"]}', 'A path pattern cannot leave its folder: ../*', ''],
-    ['pnpm-workspace.yaml', 'packages: ["../outside"]\n', 'A path pattern cannot leave its folder: ../outside', ''],
+    ['package.json', '{"workspaces":["../*"]}', 'Workspace glob ../* in package.json ', ''],
+    ['pnpm-workspace.yaml', 'packages: ["../outside"]\n', 'Workspace glob ../outside in pnpm-workspace.yaml ', ''],
     [
         'rush.json',
         '{"projects":[{"packageName":"outside","projectFolder":"packages/linked"}]}',
@@ -28,14 +30,14 @@ const OUTSIDE_WORKSPACE_FILES = [
     [
         'tools/package.json',
         '{"workspaces":["../../outside"]}',
-        'A path pattern cannot leave its folder: ../outside',
+        'Workspace glob ../../outside in tools/package.json ',
         'tools',
     ],
-    ['tools/package.json', '{"workspaces":["/etc/*"]}', 'A path pattern cannot leave its folder: /etc/*', 'tools'],
+    ['tools/package.json', '{"workspaces":["/etc/*"]}', 'Workspace glob /etc/* in tools/package.json ', 'tools'],
     [
         'tools/package.json',
         '{"workspaces":["packages/*","!../../x"]}',
-        'A path pattern cannot leave its folder: ../x',
+        'Workspace glob !../../x in tools/package.json ',
         'tools',
     ],
     [
@@ -105,6 +107,31 @@ test.each([...OUTSIDE_WORKSPACE_FILES])(
         expect(refusal.message).toContain(message);
     },
 );
+
+test.each([...OUTSIDE_PATTERNS])('an npm files entry that leaves its package folder is refused: %s', async (entry) => {
+    await using sandbox = await testdir({
+        'pkg/package.json': JSON.stringify({ files: ['src', entry] }),
+        'pkg/src/a.ts': 'export {};\n',
+    });
+
+    expect(() => listPackageFiles(sandbox.path, ['pkg/package.json'])).toThrow(
+        matchFields<GspotError>({
+            name: 'GspotError',
+            code: 'filesystem',
+            message: expect.stringContaining(`${entry} in pkg/package.json `) as string,
+        }),
+    );
+});
+
+test('an npm files entry that starts with !( leaves out what it names', async () => {
+    await using sandbox = await testdir({
+        'pkg/package.json': '{"files":["lib","!(internal)"]}',
+        'pkg/lib/a.js': '',
+        'pkg/other.js': '',
+    });
+
+    expect(listPackageFiles(sandbox.path, ['pkg/package.json'])).toStrictEqual(['pkg/lib/a.js']);
+});
 
 test('a nested workspace lists a member outside its folder but inside the repository', async () => {
     const files = {
