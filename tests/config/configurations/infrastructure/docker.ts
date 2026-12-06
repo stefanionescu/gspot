@@ -76,6 +76,19 @@ export const DOCKERIGNORE_CASES = [
         findings: [{ file: 'affected/Dockerfile', rule: 'missing-file', entry: '**/coverage/**' }],
     },
     {
+        name: 'a Dockerfile named with a suffix and no ignore file',
+        configurations: ['docker'],
+        options: { level: 'all' },
+        files: {
+            Dockerfile: 'FROM scratch\n',
+            'Dockerfile-dev': 'FROM scratch\n',
+        },
+        findings: [
+            { file: 'Dockerfile', rule: 'missing-file', entry: '**/coverage/**' },
+            { file: 'Dockerfile-dev', rule: 'missing-file', entry: '**/coverage/**' },
+        ],
+    },
+    {
         name: 'a specific ignore taking precedence over the general ignore',
         configurations: ['docker'],
         options: { level: 'all' },

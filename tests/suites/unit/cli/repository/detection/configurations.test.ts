@@ -183,6 +183,11 @@ test('a package.json with only gspot, its tools, and a hook manager selects no j
     expect(await detectSandboxConfigurations(sandbox.path)).not.toHaveProperty('javascript');
 });
 
+test('a Dockerfile named with a suffix proposes docker', async () => {
+    await using sandbox = await createGitSandbox({ 'Dockerfile-dev': 'FROM scratch\n' });
+    expect(await detectSandboxConfigurations(sandbox.path)).toHaveProperty('docker');
+});
+
 test('site is detected from a sitemap.xml in any folder', async () => {
     await using sandbox = await createGitSandbox({ 'docs/public/sitemap.xml': '<urlset/>' });
     expect(await detectSandboxConfigurations(sandbox.path)).toHaveProperty('site');
