@@ -24,19 +24,19 @@ import type {
     CheckSession,
     PlanAfterFixes,
     CheckRunOptions,
+    PrerequisiteFailure,
 } from '#cli/types/engine.ts';
 
-async function findUnrunnableResult(
+async function findPrerequisiteFailure(
     session: CheckSession,
     planned: PlannedCheck,
-    base: CheckResult,
-): Promise<CheckResult | undefined> {
-    if (session.cancelSignal?.aborted === true) return { ...base, status: 'canceled', note: CANCELED_CHECK_NOTE };
-    const missing =
+): Promise<PrerequisiteFailure | undefined> {
+    if (session.cancelSignal?.aborted === true) return { status: 'canceled', note: CANCELED_CHECK_NOTE };
+    return (
         findMissingEnvironment(session, planned) ??
         findMissingDependencies(session, planned) ??
-        (await findMissingDocker(session, planned));
-    return missing === undefined ? undefined : { ...base, ...missing };
+        (await findMissingDocker(session, planned))
+    );
 }
 
 function buildErrorResult(
@@ -61,26 +61,30 @@ function buildErrorResult(
 
 async function runPlannedCheck(run: Run, planned: PlannedCheck): Promise<CheckResult> {
     const { session } = run;
-    const base: CheckResult = {
-        check: planned.check.id,
-        scope: planned.scope.path,
-        ...PASSED_RESULT,
-        fileCount: listCheckedFiles(planned).length,
-    };
     const started = performance.now();
+    let failure:
+        PrerequisiteFailure | Pick<CheckResult, 'status' | 'note' | 'cause' | 'stack' | 'duration'> | undefined;
     try {
-        const unrunnable = await findUnrunnableResult(session, planned, base);
-        if (unrunnable !== undefined) return unrunnable;
-        return await runCheckCode(session, planned, run.codes.get(planned.check.id), { verbose: run.options.verbose });
+        failure = await findPrerequisiteFailure(session, planned);
+        if (failure === undefined)
+            return await runCheckCode(session, planned, run.codes.get(planned.check.id), {
+                verbose: run.options.verbose,
+            });
     } catch (error) {
-        return {
-            ...base,
+        failure = {
             duration: Math.round(performance.now() - started),
             ...(session.cancelSignal?.aborted === true
                 ? { status: 'canceled', note: CANCELED_CHECK_NOTE }
                 : buildErrorResult(planned.check.id, error, { isVerbose: run.options.verbose === true })),
         };
     }
+    return {
+        check: planned.check.id,
+        scope: planned.scope.path,
+        ...PASSED_RESULT,
+        fileCount: listCheckedFiles(planned).length,
+        ...failure,
+    };
 }
 
 async function runActiveChecks(run: Run, checks: PlannedCheck[]): Promise<CheckResult[]> {
