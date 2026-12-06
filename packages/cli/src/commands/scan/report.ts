@@ -165,6 +165,7 @@ function listSections(report: ScanReport): ScanSection[] {
     const { categories, filesToFormat, notRun, leftOut, cost, plan, settingsText, nextSteps } = report;
     const verb = filesToFormat === 1 ? 'differs' : 'differ';
     const files = `${String(filesToFormat)} file${filesToFormat === 1 ? '' : 's'}`;
+    const carryover = listCarryoverRows(plan.carryover).map(({ path, note }) => `${path}  ${note}`);
     return [
         ...categories.map(({ name, count, rules, examples }) => ({
             title: `${name}: ${String(count)} finding${count === 1 ? '' : 's'}`,
@@ -190,14 +191,7 @@ function listSections(report: ScanReport): ScanSection[] {
                       ),
                   },
               ]),
-        ...(plan.carryover.length === 0
-            ? []
-            : [
-                  {
-                      title: SCAN_CARRYOVER_TITLE,
-                      rows: listCarryoverRows(plan.carryover).map(({ path, note }) => `${path}  ${note}`),
-                  },
-              ]),
+        ...(carryover.length === 0 ? [] : [{ title: SCAN_CARRYOVER_TITLE, rows: carryover }]),
         {
             title: SCAN_PLAN_TITLE,
             rows: formatInitPlan({ ...plan, lintCommands: [], carryover: [] }, settingsText)

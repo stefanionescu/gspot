@@ -4,6 +4,7 @@ import type { CheckResult } from '#cli/types/engine.ts';
 import type { ScanReport } from '#cli/types/commands.ts';
 import { planInit } from '#cli/generation/setup/planner.ts';
 import { SCAN_RUN_REPORT } from '#tests/config/commands/setup.ts';
+import { SCAN_CARRYOVER_TITLE } from '#cli/config/commands/setup.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { MISE_NODE_PIN_COMMAND } from '#cli/config/repository/projects.ts';
 import { formatScanText, buildScanReport } from '#cli/commands/scan/report.ts';
@@ -46,6 +47,20 @@ test('scan prints the commands that would break and what init carries once, befo
         'What gspot init would carry over and drop\n  .prettierrc.json  carried over: semi; dropped: quoteProps',
     );
     expect(text.match(/Replace the lint and format parts/gu)).toHaveLength(1);
+});
+
+test('scan prints no carryover heading when the configs that init replaces hold nothing to carry or drop', async () => {
+    await using sandbox = await createGitSandbox({ '.prettierrc.json': '{}', 'src/a.js': 'export const a = 1;\n' });
+    const planning = await planInit(sandbox.path, {}, GSPOT_SCAN);
+    const report = buildScanReport({
+        planning,
+        session: planning.session,
+        report: SCAN_RUN_REPORT,
+        toolBytes: 0,
+        ruleRows: [],
+        leftOut: [],
+    });
+    expect(formatScanText(report)).not.toContain(SCAN_CARRYOVER_TITLE);
 });
 
 test('scan lists real problems first, keeps three examples, and counts formatting apart', async () => {
