@@ -1,3 +1,26 @@
+import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
+
+// drizzle
+export const DRIZZLE_COLUMN_FILES = {
+    'src/schema.ts': `import { integer, pgTable, text } from 'drizzle-orm/pg-core';
+
+export const orders = pgTable('orders', { id: integer().primaryKey(), note: text() });
+`,
+} as const;
+export const DRIZZLE_META_FILES = ['drizzle/meta/0001_snapshot.json', 'drizzle/meta/_journal.json'] as const;
+export const DRIZZLE_MIGRATION_FILE = /^drizzle\/0001_\w+\.sql$/u;
+export const DRIZZLE_PROJECT_FILES = {
+    'drizzle.config.ts': `import { defineConfig } from 'drizzle-kit';
+
+export default defineConfig({ dialect: 'postgresql', schema: './src/schema.ts' });
+`,
+    'package.json': `${JSON.stringify({ private: true, devDependencies: { 'drizzle-kit': SANDBOX_PACKAGES['drizzle-kit'], 'drizzle-orm': SANDBOX_PACKAGES['drizzle-orm'] } })}\n`,
+    'src/schema.ts': `import { integer, pgTable } from 'drizzle-orm/pg-core';
+
+export const orders = pgTable('orders', { id: integer().primaryKey() });
+`,
+} as const;
+
 // expressions
 // The condition of line 10 holds a keyword and a literal in lower case. The rest of the body is clean: two arguments of
 // one RAISE, an assignment, and a NOT before a bracket.

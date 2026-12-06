@@ -1,3 +1,4 @@
+import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
 import { STRICT_COMPILER_OPTIONS } from '#tests/config/setup/languages.ts';
 import { ANSWER_MODULE, COMPONENT_TSCONFIG } from '#tests/config/integration/general.ts';
 
@@ -10,6 +11,21 @@ const title: string = 'Home';
 <img src="logo.png" alt="The logo" />
 `;
 export const ASTRO_PAGE_PATH = 'src/pages/index.astro';
+
+// expo
+export const EXPO_SANDBOX = {
+    configurations: ['expo'],
+    dependencies: { expo: SANDBOX_PACKAGES.expo },
+    json: { 'app.json': { expo: { android: { package: 'com.example.app' } } } },
+    files: { 'android/build.gradle': '' },
+} as const;
+export const EXPO_APP_CONFIG_FINDING = {
+    file: 'package.json',
+    line: 1,
+    rule: 'failed-check',
+    message:
+        "Check for app config fields that may not be synced in a non-CNG project This project contains native project folders but also has native configuration properties in app.json, indicating it is configured to use Prebuild. When the android/ios folders are present, if you don't run prebuild in your build pipeline, the following properties will not be synced: android.",
+} as const;
 
 // react
 export const CLEAN_COMPONENT = `// A test component.
