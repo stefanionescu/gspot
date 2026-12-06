@@ -10,12 +10,12 @@ import { readTrackedText } from '#cli/system/files/reads.ts';
 import type { Scope, Settings } from '#cli/types/settings.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
+import { MISE_TASK_FOLDERS } from '#cli/config/repository/setup.ts';
 import { listApplicableTables } from '#cli/settings/values/written.ts';
 import { listCommandWords } from '#cli/repository/setup/command-words.ts';
 import { JAVASCRIPT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
 import { listCodePatterns } from '#cli/configurations/language/javascript/sources.ts';
-import { MISE_TASK_FOLDERS, COMMAND_SEPARATORS } from '#cli/config/repository/setup.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { GLOB_EXCLUDE, GLOB_EXCLUSION, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { convertIgnoreSections, listCheckIgnoreSections } from '#cli/configurations/ignores.ts';
@@ -121,7 +121,7 @@ function buildKnipFile(planned: PlannedConfig): string {
     const { dependencyFiles } = planned.session.repository;
     const dependencyNames = new Set(dependencyFiles.flatMap((file) => Object.keys(file.dependencies)));
     const scriptWords = new Set(
-        dependencyFiles.flatMap((file) => file.scripts ?? []).flatMap((script) => script.split(COMMAND_SEPARATORS)),
+        dependencyFiles.flatMap((file) => file.scripts ?? []).flatMap((script) => listCommandWords(script)),
     );
     const tools = listDistinctTools(configurations);
     const toolBinaries = [
