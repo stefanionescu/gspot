@@ -93,7 +93,7 @@ async function listFileEdits(text: string, cache: RunCache): Promise<LayoutEdit[
         const parsed = await parsePlpgsql(text.slice(statement.start, statement.end), cache);
         if (parsed === undefined) continue;
         const names = new Set(parsed.names.map((name) => name.toLowerCase()));
-        edits.push(...listBodyEdits(body, await listPlacedQueries(text, statement, cache), names));
+        edits.push(...listBodyEdits(body, await listPlacedQueries(text, statement, body, cache), names));
     }
     return new Map(edits.map((edit) => [edit.range.start, edit])).values().toArray();
 }

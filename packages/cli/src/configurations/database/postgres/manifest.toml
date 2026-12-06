@@ -214,14 +214,14 @@ summary = "Checks that the Grants section of each migration after the frozen one
 why = "Grants in one order let a reader see at once what each role may do, and a missing or repeated function stands out."
 
 [[check]]
-example = "`GRANT INSERT (\n    id,\n    name\n) ON TABLE app.items TO editor;` reports a list that fits on one line. Run `gspot check --fix` to join it."
+example = "`GRANT INSERT (\n    id,\n    name\n) ON TABLE app.items TO editor;` reports a list that fits on one line. Run `gspot check --fix` to join it. A `jsonb_build_object` call past the print width breaks into one key and its value per line."
 files = { paths = ["{setting:postgres.migrations_folder}/**/*.sql"] }
-help = "Run `gspot check --fix --only postgres/list-layout`. A list that fits the print width stands on one line; otherwise put each item on its own line, one indent deeper than the line that opens it."
+help = "Run `gspot check --fix --only postgres/list-layout`. A list that fits the print width stands on one line; otherwise put each item on its own line, one indent deeper than the line that opens it. An item of a `json_build_object` or `jsonb_build_object` call is a key with its value."
 level = "all"
 name = "list-layout"
 runs = "scope"
 stage = "commit"
-summary = "Checks the layout of each list of columns, parameters, or argument types in the migrations after the frozen ones, function bodies and DO blocks included. A list stands on one line when it fits the print width, and holds one item per line otherwise."
+summary = "Checks the layout of each list of columns, parameters, argument types, or `json_build_object` and `jsonb_build_object` pairs in the migrations after the frozen ones, function bodies and DO blocks included. A list stands on one line when it fits the print width, and holds one item per line otherwise."
 why = "One form for each length keeps the migrations alike: a short list reads at a glance, and a long one shows each item on its own line, where a change touches one line."
 
 [[check]]

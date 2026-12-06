@@ -32,6 +32,13 @@ SECURITY INVOKER
 AS $$
 BEGIN
     INSERT INTO app.items (id, title, price, description) VALUES (p_id, p_title, 10, 'new');
+    PERFORM pg_notify('items', jsonb_build_object(
+        'id', p_id,
+        'title', p_title,
+        'price', 10,
+        'description', 'new',
+        'source', 'add_item'
+    )::TEXT);
 END;
 $$;
 
@@ -127,6 +134,7 @@ BEGIN
     INSERT INTO app.items (
         id, title, price, description
     ) VALUES (p_id, p_title, 10, 'new');
+    PERFORM pg_notify('items', jsonb_build_object('id', p_id, 'title', p_title, 'price', 10, 'description', 'new', 'source', 'add_item')::TEXT);
 END;
 $$;
 

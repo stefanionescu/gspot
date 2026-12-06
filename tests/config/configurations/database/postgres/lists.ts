@@ -1,3 +1,5 @@
+import { JSON_CALL_CASES } from '#tests/config/configurations/database/postgres/json-calls.ts';
+
 // layout fix guard
 // A white space character that Postgres reads as part of a name, unlike the white space between tokens.
 const NO_BREAK_SPACE = '\u{A0}';
@@ -261,8 +263,8 @@ END $$;
         fixed: `GRANT SELECT (${NO_BREAK_SPACE}id, name) ON TABLE app.items TO reader;\n`,
     },
 ] as const;
-// A grant and a function body, so that a frozen or exempt migration keeps the lists of both.
-export const LIST_LAYOUT_KEPT_SQL = `${LIST_LAYOUT_CASES[0].sql}${LIST_LAYOUT_CASES[10].sql}`;
+// A grant, a function body, and a JSON object call, so that a frozen or exempt migration keeps the lists of each.
+export const LIST_LAYOUT_KEPT_SQL = `${LIST_LAYOUT_CASES[0].sql}${LIST_LAYOUT_CASES[10].sql}${JSON_CALL_CASES[0].sql}`;
 export const LIST_LAYOUT_PASSES = [
     { name: 'a short list on one line', sql: 'GRANT SELECT (id, name) ON TABLE app.items TO reader;\n' },
     {

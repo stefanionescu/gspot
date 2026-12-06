@@ -4,7 +4,15 @@ import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import type { MIGRATION_SECTIONS } from '#cli/config/configurations/postgres/sections.ts';
 import type { STATEMENT_CLAUSES } from '#cli/config/configurations/postgres/statement-layout.ts';
 import type { Node, RenameStmt, Constraint, AlterTableCmd, AlterObjectSchemaStmt } from '@pgsql/types';
-import type { SqlFile, SqlStatement, BodyStatement, SqlNodeFields, PlpgsqlFunction } from '#cli/types/parsers.ts';
+
+import type {
+    SqlFile,
+    SqlToken,
+    SqlStatement,
+    BodyStatement,
+    SqlNodeFields,
+    PlpgsqlFunction,
+} from '#cli/types/parsers.ts';
 
 export type StatementApplier<Kind extends keyof SqlNodeFields> = (
     statement: SqlStatement<Kind>,
@@ -173,11 +181,18 @@ export type SecurityOrder = { order: string[]; reached: Map<string, number>; isA
 // A grant on several objects, split at its object list: the text through ON and the kind, the targets, and the rest.
 export type SplitGrant = { head: string; targets: string[]; tail: string };
 
-// The offsets of a list point into the migration text: its parentheses, and the range of each entry without spaces.
-export type SqlList = { open: number; close: number; entries: TextRange[] };
+// A range of the migration text that list-layout searches for lists: where it starts, its source, the SQL tokens of the
+// source, and the source with each token blank.
+export type SearchedText = { start: number; source: string; tokens: SqlToken[]; masked: string };
 
-// The lines that hold the lists of a statement, written in their forms, and the offset of each joined list in them.
-export type WrittenLists = { written: string; joined: Map<SqlList, number> };
+// The offsets of a list point into the migration text: its parentheses, and the ranges of each entry without spaces. An
+// entry stands on a line of its own when the list breaks: a column or a parameter, or a key and its value in a JSON
+// object call.
+export type SqlList = { open: number; close: number; entries: TextRange[][] };
+
+// The lines that hold the lists of a statement, written in their forms, and where each list stands in them, each outer
+// list before the lists inside it.
+export type WrittenLists = { written: string; spans: Map<SqlList, TextRange> };
 
 // A CHECK of a statement: the offsets in the migration text where it starts, where its bracket opens, and where it
 // closes.

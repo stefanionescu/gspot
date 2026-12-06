@@ -124,16 +124,23 @@ export const POSITION_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 // list-layout check
+// The ranges of an entry of a `json_build_object` or `jsonb_build_object` call: a key and its value.
+export const CALL_ENTRY_SIZE = 2;
 export const COMMENT_TOKENS: ReadonlySet<string> = new Set(['line-comment', 'block-comment']);
+// A call of `json_build_object` or `jsonb_build_object`, bare or in `pg_catalog`. The name in another schema names some
+// other function. The name after FUNCTION or PROCEDURE, as in CREATE FUNCTION, is no call, and the group `keyword` takes
+// that word.
+export const JSON_BUILD_CALL =
+    /(?<![.\w])(?<keyword>(?:FUNCTION|PROCEDURE)\s+)?(?:pg_catalog\.)?jsonb?_build_object\s*\(/giu;
 export const LIST_JOIN_MESSAGE = 'Join this list onto one line, which fits within the print width.';
 export const LIST_LAYOUT_MESSAGE = 'Put each item of this list on its own line.';
 export const LIST_LAYOUT_RULE = 'list-layout';
 export const LIST_LAYOUT_EXPLANATIONS = {
     [LIST_LAYOUT_RULE]: {
         description:
-            'A list of granted or inserted columns, of function parameters, or of argument types stands on one line when that line fits the print width. Otherwise, it holds one item per line. The statements of a SQL or PL/pgSQL function body and of a DO block count too.',
-        why: 'One form for each length keeps the migrations alike: a short list reads at a glance, and a long one shows each column or parameter on its own line, where a change touches one line.',
-        fix: 'Run `gspot check --fix`, which joins a list that fits, and otherwise puts the `(` at the end of its line, each item on its own line one indent deeper, and the `)` on its own line.',
+            'A list of granted or inserted columns, of function parameters, or of argument types stands on one line when that line fits the print width. Otherwise, it holds one item per line. The arguments of a `json_build_object` or `jsonb_build_object` call form such a list too, with a key and its value as each item. The statements and calls of a SQL or PL/pgSQL function body and of a DO block count too.',
+        why: 'One form for each length keeps the migrations alike. A short list reads at a glance, and a long one shows each column, parameter, or key on its own line, where a change touches one line.',
+        fix: 'Run `gspot check --fix`, which joins a list that fits. Otherwise, it puts the `(` at the end of its line and each item on its own line, one indent deeper. The `)` then starts a line, at the indent of the line that opens the list.',
         example: '`GRANT INSERT (\n    id, name, price\n) ON TABLE app.items TO editor;` reports `list-layout`.',
     },
 } as const satisfies RuleExplanations;

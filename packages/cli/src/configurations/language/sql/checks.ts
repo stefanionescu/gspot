@@ -4,6 +4,7 @@ import { parseSqlFile } from '#cli/parsers/code/sql.ts';
 import { createCopy } from '#cli/engine/copies/files.ts';
 import { mergeCheckResults } from '#cli/engine/results.ts';
 import type { BodyStatement } from '#cli/types/parsers.ts';
+import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
 import { PRIVATE_FILE, NOT_LINE_BREAK } from '#cli/config/system.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
@@ -52,11 +53,11 @@ async function listBodyCopies(session: CheckSession, planned: PlannedCheck): Pro
             const source = readTrackedText(session.cache, file.path);
             const { statements } = await parseSqlFile(source, session.cache);
             const placed = await Promise.all(
-                statements.map((statement) =>
-                    statement.kind === 'CreateFunctionStmt' || statement.kind === 'DoStmt'
-                        ? listPlacedQueries(source, statement, session.cache)
-                        : Promise.resolve([]),
-                ),
+                statements.flatMap((statement) => {
+                    if (statement.kind !== 'CreateFunctionStmt' && statement.kind !== 'DoStmt') return [];
+                    const body = findFunctionBody(source, statement);
+                    return body === undefined ? [] : [listPlacedQueries(source, statement, body, session.cache)];
+                }),
             );
             const body = placed.flat();
             if (body.length === 0) return [];

@@ -1,7 +1,7 @@
 import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { RunCache, TextRange } from '#cli/types/system.ts';
 import { parseSqlFile, listSqlTokens } from '#cli/parsers/code/sql.ts';
-import { parsePlpgsql, walkStatements, findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
+import { parsePlpgsql, walkStatements, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 
 import type {
     BodyText,
@@ -193,11 +193,15 @@ function placeSources(bodyText: BodyText, parsed: PlpgsqlFunction): PlacedQuery[
 
 /**
 List the queries and the expressions of the body of a function or of a DO block as SQL at their file offsets, each ending with a semicolon so
-that a linter reads them as separate statements. A PL/pgSQL query keeps its text with the INTO clause blanked.
+that a linter reads them as separate statements. A PL/pgSQL query keeps its text with the INTO clause blanked. The
+caller finds the body and passes it, so that a caller that reads the body too finds it once.
 */
-export async function listPlacedQueries(text: string, statement: CodeBlock, cache: RunCache): Promise<PlacedQuery[]> {
-    const body = findFunctionBody(text, statement);
-    if (body === undefined) return [];
+export async function listPlacedQueries(
+    text: string,
+    statement: CodeBlock,
+    body: BodyStatement,
+    cache: RunCache,
+): Promise<PlacedQuery[]> {
     const language = getFunctionLanguage(statement);
     if (language === 'sql') {
         const query = body.text.trimEnd();
@@ -220,8 +224,13 @@ SQL body, and the queries of a PL/pgSQL body. A placed query counts only where t
 PL/pgSQL expression is placed behind a SELECT that the body does not hold, and a PERFORM as a SELECT one character into
 its keyword, so neither counts.
 */
-export async function listBodyStatements(text: string, statement: CodeBlock, cache: RunCache): Promise<SqlStatement[]> {
-    const queries = await listPlacedQueries(text, statement, cache);
+export async function listBodyStatements(
+    text: string,
+    statement: CodeBlock,
+    body: BodyStatement,
+    cache: RunCache,
+): Promise<SqlStatement[]> {
+    const queries = await listPlacedQueries(text, statement, body, cache);
     const parsed = await Promise.all(
         queries
             .filter(({ start, text: query, source }) => isQueryAt(text, start, query.slice(0, source.end - start)))

@@ -158,8 +158,9 @@ three comment lines:
   put a blank line before a comment that follows a line of code, unless the comment stands inside a statement, as
   between the columns of a table.
 - Put one space between `--` and the text of a comment.
-- Write a list of columns, parameters, or argument types on one line when that line fits the print width. Otherwise,
-  put each item on its own line.
+- Write a list of columns, parameters, argument types, or `json_build_object` and `jsonb_build_object` pairs on one
+  line when that line fits the print width. Otherwise, put each item on its own line, and keep each key beside its
+  value.
 - Name a policy `<role>_can_<action>_<subject>`, such as `shopper_can_read_orders`. The action is `read`, `insert`,
   `update`, `delete`, or `manage` for `FOR ALL`, and `user` stands for the `authenticated` role.
 - Name a constraint `<table>_<subject>_<suffix>`, with `key` for `UNIQUE`, `excl` for `EXCLUDE`, `fkey` for

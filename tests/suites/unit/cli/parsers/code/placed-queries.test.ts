@@ -1,9 +1,10 @@
 import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import type { RunCache } from '#cli/types/system.ts';
-import type { CodeBlock } from '#cli/types/parsers.ts';
 import { parseSqlFile } from '#cli/parsers/code/sql.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
+import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
+import type { CodeBlock, BodyStatement } from '#cli/types/parsers.ts';
 import { listPlacedQueries, listBodyStatements } from '#cli/parsers/code/placed-queries.ts';
 
 import {
@@ -15,11 +16,11 @@ import {
 } from '#tests/config/parsers/code/plpgsql.ts';
 
 /**
-Parse a sample and list what a reader of bodies finds in its first statement, a function or a DO block.
+Parse a sample and list what a reader of bodies finds in the body of its first statement, a function or a DO block.
 */
 async function listFromBody<Found>(
     text: string,
-    readBody: (text: string, statement: CodeBlock, cache: RunCache) => Promise<Found[]>,
+    readBody: (text: string, statement: CodeBlock, body: BodyStatement, cache: RunCache) => Promise<Found[]>,
 ): Promise<Found[]> {
     const cache: RunCache = {
         root: realpathSync(process.cwd()),
@@ -31,7 +32,9 @@ async function listFromBody<Found>(
     const [statement] = parsed.statements;
     if (statement?.kind !== 'CreateFunctionStmt' && statement?.kind !== 'DoStmt')
         throw new Error('The sample holds no function and no DO block.');
-    return readBody(text, statement, cache);
+    const body = findFunctionBody(text, statement);
+    if (body === undefined) throw new Error('The sample holds no body in dollar quotes.');
+    return readBody(text, statement, body, cache);
 }
 
 test('the queries and expressions of a PL/pgSQL body are placed as SQL at their file positions', async () => {
