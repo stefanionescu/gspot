@@ -52,18 +52,16 @@ export function listApplicableTables(settings: Settings, scopePath: string): Wri
 }
 
 export function findWrittenSetting(settings: { readonly written: object }, key: string): WrittenSetting | undefined {
-    const value: unknown = findValueAt(settings.written, key.split('.'));
+    const segments = key.split('.');
+    const value: unknown = findValueAt(settings.written, segments);
     if (value === undefined) return undefined;
-    if (
-        typeof value !== 'object' ||
-        value === null ||
-        Array.isArray(value) ||
-        value instanceof Date ||
-        !Object.hasOwn(value, 'value') ||
-        !Object.hasOwn(value, 'reason')
-    )
-        return { value };
-    return { value: findValueAt(value, ['value']), reason: findValueAt(value, ['reason']) as string | undefined };
+    const reasonedValue = findValueAt(value, ['value']);
+    const reason = findValueAt(value, ['reason']);
+    if (reasonedValue === undefined || reason === undefined) return { value };
+    // No setting with a reason holds a record, so the keys of a table setting may be value and reason.
+    const schema = findSchemaAt(segments);
+    if (schema !== undefined && unwrapSetting(schema) instanceof z.ZodRecord) return { value };
+    return { value: reasonedValue, reason: typeof reason === 'string' ? reason : undefined };
 }
 
 export function listWrittenKeys(settings: SettingsTable, availableSettings: AvailableSettings): string[] {

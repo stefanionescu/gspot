@@ -1,3 +1,15 @@
+// allowed words
+export const VALUE_REASON_WORDS = {
+    files: {
+        'gspot.toml': `configurations = ["spelling"]
+[spelling.allowed_words]
+value = "A field of the API schema."
+reason = "Another field of the API schema."
+`,
+    },
+    words: { value: 'A field of the API schema.', reason: 'Another field of the API schema.' },
+} as const;
+
 // ignores
 export const PATH_ONLY_IGNORE = { paths: ['generated/**'], reason: 'The generator owns these files.' };
 export const SECRET_SCAN_IGNORE = {

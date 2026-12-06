@@ -9,6 +9,7 @@ import { getLimit, getTable, listIgnoredRules, buildPathIgnores } from '#cli/set
 import {
     PATH_ONLY_IGNORE,
     SECRET_SCAN_IGNORE,
+    VALUE_REASON_WORDS,
     NESTED_SCOPE_SETTINGS,
     POSTGRES_SCOPE_SETTINGS,
 } from '#tests/config/settings/parse/scopes.ts';
@@ -138,6 +139,12 @@ test('a table rule option keeps its value and reason fields', async () => {
     expect(rules).toStrictEqual({
         'selector-class-pattern': { value: '^[a-z]+$', reason: 'The style rule receives both fields.' },
     });
+});
+
+test('allowed words named value and reason keep their own reasons', async () => {
+    await using sandbox = await createGitSandbox(VALUE_REASON_WORDS.files);
+    const { scopes } = await openSession(sandbox.path);
+    expect(getTable(scopes[0]!.settings, 'spelling').allowed_words).toStrictEqual(VALUE_REASON_WORDS.words);
 });
 
 test('an ignore with paths accepts no finding that names no file, and an ignore with no paths does', async () => {
