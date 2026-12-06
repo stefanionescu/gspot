@@ -107,6 +107,22 @@ test('the refusal of a stray mise file in .gspot names the command of its run', 
     expect(refusal.message).not.toContain(GSPOT_INSTALL);
 });
 
+test('with no selected mise pin, the refusal of a stray mise file in .gspot names the command of its run', async () => {
+    using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? '/tools/mise' : undefined));
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['spelling']) });
+    const session = await openSession(sandbox.path);
+    const install = await buildToolInstall(session, { checkTools: new Set(), rerun: GSPOT_SCAN });
+    const project = install.generated.files.find(({ path }) => path === GSPOT_PATHS.miseProject)!;
+    await createFileTree(sandbox.path, {
+        [project.path]: project.content,
+        [GSPOT_PATHS.miseLockfile]: buildToolLockfiles(session.toolConfigurations)[GSPOT_PATHS.miseLockfile]!,
+        '.gspot/mise.local.toml': '[env]\n',
+    });
+    const { note } = await installMiseTools(install);
+    expect(note).toEndWith(`then run ${GSPOT_SCAN}.`);
+    expect(note).not.toContain(GSPOT_INSTALL);
+});
+
 test('mise fills missing release checksums from the audited pins without fetching archives', async () => {
     using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? '/tools/mise' : undefined));
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['spelling']) });
