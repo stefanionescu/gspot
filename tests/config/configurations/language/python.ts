@@ -213,6 +213,27 @@ test_files = ["e2e/**"]
         omitted: ['    sites/?brand?/e2e/**', ''],
     },
     {
+        name: 'drops the backslash of an escape, which coverage reads as a folder separator',
+        tables: String.raw`test_files = ['\(app\)/tests/**']
+`,
+        scopePath: '',
+        omitted: ['    (app)/tests/**', ''],
+    },
+    {
+        name: 'writes one line for each choice of a brace list, which coverage does not expand',
+        tables: 'test_files = ["tests/{unit,integration}/**", "{a,b}/{c,d}.py"]\n',
+        scopePath: '',
+        omitted: [
+            '    tests/unit/**',
+            '    tests/integration/**',
+            '    a/c.py',
+            '    a/d.py',
+            '    b/c.py',
+            '    b/d.py',
+            '',
+        ],
+    },
+    {
         name: 'leaves out a pattern that puts files back among the code files, which coverage cannot express',
         tables: 'test_files = ["tests/**", "!tests/helpers.py"]\n',
         scopePath: '',

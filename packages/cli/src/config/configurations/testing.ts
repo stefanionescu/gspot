@@ -11,6 +11,9 @@ export const PYTEST_FOLDER_ARGUMENT = '.';
 
 // pytest generated config
 export const COVERAGE_ANY_CHARACTER = '?';
+// The innermost brace list of a pattern, with no backslash before its opening brace.
+export const COVERAGE_BRACE_LIST = /(?<!\\)\{([^,{}]*,[^{}]*)\}/u;
+export const COVERAGE_ESCAPE = /\\(.)/gu;
 export const COVERAGE_ESCAPED_BRACKETS = /\\[[\]]/gu;
 export const COVERAGE_FOLDER_BRACKETS = /[[\]]/gu;
 // coverage reads a pattern that starts with a wildcard as it is, and joins any other to the folder where pytest runs.
