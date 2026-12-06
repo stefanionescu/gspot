@@ -89,6 +89,11 @@ max_file_lines = { value = 400 }
         text: '[coverage]\nmin_line_percent = -5\n',
         start: 'gspot.toml:2: coverage.min_line_percent: The value -5 is not valid for coverage.min_line_percent. Use a number from 0 to 100.',
     },
+    {
+        name: 'a zero for a positive whole number, with the least value the setting takes',
+        text: '[structure]\nmin_duplicate_lines = 0\n',
+        start: 'gspot.toml:2: structure.min_duplicate_lines: The value 0 is not valid for structure.min_duplicate_lines. Use a whole number of 1 or more.',
+    },
 ] as const;
 export const KEY_PATH_CASES = [
     {

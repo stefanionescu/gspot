@@ -11,7 +11,10 @@ import { findSchemaAt, RECORD_FIELDS, unwrapSetting, getSettingType, unwrapSchem
 function formatNumberAdvice(schema: z.ZodNumber): string {
     // Zod gives an integer schema the safeint format.
     const kind = schema.format === 'safeint' ? 'a whole number' : 'a number';
-    const minimum = String(schema.minValue);
+    // Zod gives the larger of the inclusive and the exclusive minimum, and each exclusive minimum of the settings sits on
+    // a whole number schema.
+    const { minValue } = schema;
+    const minimum = String(minValue === null || schema.safeParse(minValue).success ? minValue : minValue + 1);
     // An integer without a maximum gets the largest safe integer as its maximum, and a number without one infinity.
     return schema.maxValue === null || schema.maxValue >= Number.MAX_SAFE_INTEGER
         ? `${kind} of ${minimum} or more`
