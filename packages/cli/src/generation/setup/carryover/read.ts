@@ -63,7 +63,7 @@ function renameEditorconfigKeys(row: CarryoverRow): CarryoverRow {
 }
 
 function listPrettierRows(input: CarryoverInput): CarryoverRow[] {
-    const { session, formatSources, trackedPaths, tools } = input;
+    const { session, formatSources, repositoryPaths, tools } = input;
     if (!tools.has('prettier')) return [];
     return session.scopes.flatMap(({ path: scopePath }) => {
         const sources = formatSources.prettier.get(scopePath) ?? [];
@@ -82,7 +82,8 @@ function listPrettierRows(input: CarryoverInput): CarryoverRow[] {
                 ),
             );
             const isOverridden =
-                held.has(PRETTIER_OVERRIDES_KEY) && buildPrettierOverrides(options, scopePath, trackedPaths).length > 0;
+                held.has(PRETTIER_OVERRIDES_KEY) &&
+                buildPrettierOverrides(options, scopePath, repositoryPaths).length > 0;
             return renameEditorconfigKeys({
                 ...CARRYOVER_ROW_START,
                 path,

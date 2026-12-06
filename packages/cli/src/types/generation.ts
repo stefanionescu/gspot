@@ -178,7 +178,7 @@ export type CarryoverInput = {
     tools: ReadonlySet<string>;
     prettierScripts: PrettierScripts;
     formatSources: FormatSources;
-    trackedPaths: readonly string[];
+    repositoryPaths: readonly string[];
     templateIgnore: readonly TomlTable[];
 };
 
@@ -234,7 +234,7 @@ export type SettingsDraft = {
     scopes: ScopeFolder[];
     prettierScripts: PrettierScripts;
     formatSources: FormatSources;
-    trackedPaths: readonly string[];
+    repositoryPaths: readonly string[];
     carried?: TomlTable | undefined;
 };
 

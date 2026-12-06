@@ -51,7 +51,7 @@ function listExcludedPaths(exclude: string[], tracked: string[]): string[] {
 Carry the include and exclude of a pyright config as paths that basedpyright leaves out, so a project that type checks
 only its package keeps its tests out of the check.
 */
-export function readPyrightCarryover({ repository, tools, trackedPaths }: CarryoverInput): CarryoverSection {
+export function readPyrightCarryover({ repository, tools, repositoryPaths }: CarryoverInput): CarryoverSection {
     const found = tools.has('basedpyright') ? readPyrightOptions(repository.root) : undefined;
     if (found === undefined) return EMPTY_CARRYOVER;
     const tracked = repository.files.map((file) => file.path);
@@ -64,7 +64,7 @@ export function readPyrightCarryover({ repository, tools, trackedPaths }: Carryo
                       const base = path.replace(TRAILING_SLASH, '');
                       return [`!${base}`, `!${base}/**`];
                   }),
-              ].filter((selector) => trackedPaths.some(buildPathMatcher([selector.replace(GLOB_EXCLUSION, '')])));
+              ].filter((selector) => repositoryPaths.some(buildPathMatcher([selector.replace(GLOB_EXCLUSION, '')])));
     const excluded = listExcludedPaths(found.exclude, tracked);
     const paths = [...unchecked, ...excluded];
     return {

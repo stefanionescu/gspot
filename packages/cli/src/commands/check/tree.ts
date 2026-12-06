@@ -35,10 +35,8 @@ function listMatchingFiles(session: Session, cwd: string, path: string, files: s
 
 function selectArgumentPaths(session: Session, options: CheckOptions, changed: string[]): string[] {
     if (options.paths.length === 0) return [];
-    const repositoryPaths = [...new Set([...session.repository.files.map((file) => file.path), ...changed])];
-    const selected = new Set(
-        options.paths.flatMap((path) => listMatchingFiles(session, options.cwd, path, repositoryPaths)),
-    );
+    const files = [...new Set([...session.repository.files.map((file) => file.path), ...changed])];
+    const selected = new Set(options.paths.flatMap((path) => listMatchingFiles(session, options.cwd, path, files)));
     return [...selected];
 }
 

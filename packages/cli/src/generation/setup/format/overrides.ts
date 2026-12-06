@@ -35,10 +35,10 @@ function convertRuffFormat(options: RuffOptions): TomlTable {
 function listDifferingOverrides(
     paths: readonly string[],
     format: TomlTable,
-    { fields, trackedPaths }: { fields: TomlTable; trackedPaths: readonly string[] },
+    { fields, repositoryPaths }: { fields: TomlTable; repositoryPaths: readonly string[] },
 ): TomlTable[] {
     const differing = Object.entries(format).filter(([key, value]) => fields[key] !== value);
-    const tracked = paths.filter((glob) => trackedPaths.some(buildPathMatcher([glob])));
+    const tracked = paths.filter((glob) => repositoryPaths.some(buildPathMatcher([glob])));
     return differing.length === 0 || tracked.length === 0 ? [] : [{ paths: tracked, ...Object.fromEntries(differing) }];
 }
 
@@ -103,7 +103,7 @@ export function readRuffSource(root: string, conflictingConfigs: readonly Confli
 export function buildFormatterOverrides(
     fields: TomlTable,
     repository: Repository,
-    { trackedPaths, formatSources }: Pick<SettingsDraft, 'trackedPaths' | 'formatSources'>,
+    { repositoryPaths, formatSources }: Pick<SettingsDraft, 'repositoryPaths' | 'formatSources'>,
 ): TomlTable[] {
     const tags = new Set(repository.files.filter((file) => file.kind === 'source').flatMap((file) => file.tags));
     const ruff = formatSources.ruff?.options;
@@ -113,8 +113,8 @@ export function buildFormatterOverrides(
     return [
         ...FORMATTER_DEFAULTS.filter(({ tag }) => tags.has(tag)).flatMap(({ tag, paths, format }) => {
             const carried = tag === PYTHON_TAG && ruff !== undefined ? convertRuffFormat(ruff) : {};
-            return listDifferingOverrides(paths, { ...format, ...written, ...carried }, { fields, trackedPaths });
+            return listDifferingOverrides(paths, { ...format, ...written, ...carried }, { fields, repositoryPaths });
         }),
-        ...listDifferingOverrides(SCRIPT_FILES, detectScriptIndent(repository), { fields, trackedPaths }),
+        ...listDifferingOverrides(SCRIPT_FILES, detectScriptIndent(repository), { fields, repositoryPaths }),
     ];
 }

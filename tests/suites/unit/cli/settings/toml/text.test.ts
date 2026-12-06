@@ -57,7 +57,7 @@ test('setting level keeps the opening init comments first', async () => {
             base: '',
             prettierScripts: new Map(),
             formatSources: { prettier: new Map(), ruff: undefined },
-            trackedPaths: [],
+            repositoryPaths: [],
         },
         repository,
     );

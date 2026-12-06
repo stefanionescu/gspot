@@ -80,7 +80,7 @@ async function planSettings(plan: SettingsPlan): Promise<PlannedSettings & Pick<
         tools: listToolNames(session.toolConfigurations),
         prettierScripts: draft.prettierScripts,
         formatSources: draft.formatSources,
-        trackedPaths: draft.trackedPaths,
+        repositoryPaths: draft.repositoryPaths,
         templateIgnore: (draft.template?.table['ignore'] ?? []) as TomlTable[],
     });
     const settingsText = buildInitSettings({ ...draft, carried: carryover.settings }, repository);
@@ -107,11 +107,11 @@ export async function planInit(root: string, options: InitOptions, rerun: string
     const repositorySetup = await readRepositorySetup(cache, repository);
     const prettierScripts = await readPrettierScripts(root, repository.files, proposed.scopes);
     const formatSources = readFormatSources(root, proposed.scopes, prettierScripts, repositorySetup.conflictingConfigs);
-    const trackedPaths = [...includeParentFolders(repository.files.map(({ path }) => path))];
+    const repositoryPaths = [...includeParentFolders(repository.files.map(({ path }) => path))];
     const { startRunner, pinPath } = selectPin(root, repository);
     const { carryover, settingsText, settings, session, template } = await planSettings({
         root,
-        draft: buildSettingsDraft(proposed, options, { prettierScripts, formatSources, trackedPaths }),
+        draft: buildSettingsDraft(proposed, options, { prettierScripts, formatSources, repositoryPaths }),
         repository,
         conflictingConfigs: repositorySetup.conflictingConfigs,
         sessionOptions: { cache, listing },

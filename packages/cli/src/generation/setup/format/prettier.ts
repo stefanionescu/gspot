@@ -142,14 +142,14 @@ Build the format overrides of a Prettier config. A glob that matches no tracked 
 export function buildPrettierOverrides(
     options: PrettierStyle | null,
     scopePath: string,
-    trackedPaths: readonly string[],
+    repositoryPaths: readonly string[],
 ): TomlTable[] {
     return (options?.overrides ?? [])
         .map((override) => ({
             paths: [override.files]
                 .flat()
                 .map((glob) => convertToGlob(glob, ''))
-                .filter((glob) => trackedPaths.some(buildPathMatcher([joinScopeSelector(glob, scopePath, 'glob')]))),
+                .filter((glob) => repositoryPaths.some(buildPathMatcher([joinScopeSelector(glob, scopePath, 'glob')]))),
             ...convertPrettierFormat(override.options),
         }))
         .filter(
@@ -235,7 +235,7 @@ export function readScopeFormat(
     const options = scopePath === '' && hasNonProseSource(repository) ? { ...PRETTIER_DEFAULTS, ...read } : read;
     const fields = options === null ? {} : convertPrettierFormat(options);
     const overrides = [
-        ...buildPrettierOverrides(options, scopePath, draft.trackedPaths),
+        ...buildPrettierOverrides(options, scopePath, draft.repositoryPaths),
         ...(scopePath === '' ? buildFormatterOverrides(fields, repository, draft) : []),
     ];
     const table: TomlTable = { ...fields, ...(overrides.length > 0 && { override: overrides }) };
