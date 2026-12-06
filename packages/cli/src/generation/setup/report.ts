@@ -47,13 +47,14 @@ function formatConfigurationSection(rows: InitPlan['configurations'], level: Ini
 
 export function listCarryoverRows(rows: CarryoverRow[]): InitFileRow[] {
     return rows.flatMap((row) => {
+        const path = row.section === undefined ? row.path : `${row.section} in ${row.path}`;
         const groups = Object.entries(CARRYOVER_GROUPS)
             .filter(([key]) => row[key as keyof typeof CARRYOVER_GROUPS].length > 0)
             .map(([key, title]) => `${title}: ${row[key as keyof typeof CARRYOVER_GROUPS].join(', ')}`);
         const note = [...(row.covered > 0 ? [`covered: ${String(row.covered)}`] : []), ...groups].join('; ');
         return [
-            ...(note === '' ? [] : [{ path: row.path, note }]),
-            ...row.reasons.map((line) => ({ path: row.path, note: `needs a reason: ${line}` })),
+            ...(note === '' ? [] : [{ path, note }]),
+            ...row.reasons.map((line) => ({ path, note: `needs a reason: ${line}` })),
         ];
     });
 }

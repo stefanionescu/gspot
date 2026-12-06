@@ -17,3 +17,15 @@ test('the init plan prints each scope, folds the always-selected configurations,
     expect(printed).toMatch(/^ {2}\.gspot\/package\.json +\d+ pinned npm tools; lockfile written by gspot install$/mu);
     expect(printed).toMatch(/^change\n(?: {2}.+\n)*? {2}AGENTS\.md +adds the gspot block$/mu);
 });
+
+test('the init plan names the section of a shared file in each carryover row of that file', async () => {
+    await using sandbox = await createGitSandbox({
+        'package.json': '{"private":true,"eslintConfig":{},"stylelint":{}}\n',
+        'src/a.css': 'a { color: red; }\n',
+        'src/a.js': 'export const a = 1;\n',
+    });
+    const { plan, settingsText } = await planSandboxInit(sandbox.path, { level: 'all' });
+    const printed = formatInitPlan(plan, settingsText);
+    expect(printed).toMatch(/^ {2}eslintConfig in package\.json +dropped: /mu);
+    expect(printed).toMatch(/^ {2}stylelint in package\.json +dropped: /mu);
+});

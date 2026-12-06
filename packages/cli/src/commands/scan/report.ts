@@ -10,6 +10,7 @@ import { buildInstallCommand } from '#cli/repository/projects/runner.ts';
 import type { Finding, CheckCode, RunReport } from '#cli/types/engine.ts';
 import { MISE_NODE_PIN_COMMAND } from '#cli/config/repository/projects.ts';
 import { checkGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
+import { nameSharedSections } from '#cli/generation/setup/carryover/sections.ts';
 import { formatInitPlan, listCarryoverRows } from '#cli/generation/setup/report.ts';
 import { GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
 import { findMiseFilePin, readRootMiseFiles } from '#cli/repository/projects/pin.ts';
@@ -224,7 +225,7 @@ export function buildScanReport(input: ScanInput): ScanReport {
             ...planned.plan,
             carryover: [
                 ...planned.plan.carryover.filter(({ path }) => input.ruleRows.every((row) => row.path !== path)),
-                ...input.ruleRows,
+                ...nameSharedSections(input.ruleRows, planned.detection.repositorySetup.conflictingConfigs),
             ],
         },
         settingsText: planned.settingsText,

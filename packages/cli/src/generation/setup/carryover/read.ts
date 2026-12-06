@@ -3,6 +3,7 @@ import { isUtf8 } from 'node:buffer';
 import { readOptionalBytes } from '#cli/system/files/reads.ts';
 import { buildRuffCarryover } from '#cli/generation/setup/carryover/ruff.ts';
 import { listUnparsedCiFiles } from '#cli/repository/setup/lint-commands.ts';
+import { nameSharedSections } from '#cli/generation/setup/carryover/sections.ts';
 import { readIgnoreFiles } from '#cli/generation/setup/carryover/ignore-files.ts';
 import { readPyrightCarryover } from '#cli/generation/setup/carryover/pyright.ts';
 import { listUnparsedDependencyFiles } from '#cli/repository/projects/dependencies.ts';
@@ -122,6 +123,6 @@ export async function readCarryover(input: CarryoverInput): Promise<Carryover> {
             ...(Object.keys(tools).length > 0 && { tools }),
             ...(ignore.length > 0 && { ignore }),
         },
-        rows: [...rows, ...listUnreadRows(input, rows)],
+        rows: nameSharedSections([...rows, ...listUnreadRows(input, rows)], input.conflictingConfigs),
     };
 }

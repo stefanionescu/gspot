@@ -5,6 +5,7 @@ import type { ScanReport } from '#cli/types/commands.ts';
 import { planInit } from '#cli/generation/setup/planner.ts';
 import { SCAN_RUN_REPORT } from '#tests/config/commands/setup.ts';
 import { SCAN_CARRYOVER_TITLE } from '#cli/config/commands/setup.ts';
+import { CARRYOVER_ROW_START } from '#cli/config/generation/setup.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { MISE_NODE_PIN_COMMAND } from '#cli/config/repository/projects.ts';
 import { formatScanText, buildScanReport } from '#cli/commands/scan/report.ts';
@@ -61,6 +62,14 @@ test('scan prints no carryover heading when the configs that init replaces hold 
         leftOut: [],
     });
     expect(formatScanText(report)).not.toContain(SCAN_CARRYOVER_TITLE);
+});
+
+test('scan names the section of a shared file in the row of a config that it compares', async () => {
+    await using sandbox = await createGitSandbox({ 'package.json': '{"eslintConfig":{}}\n', 'src/a.js': 'f();\n' });
+    const planned = await planInit(sandbox.path, {}, GSPOT_SCAN);
+    const ruleRows = [{ ...CARRYOVER_ROW_START, path: 'package.json', tool: 'eslint', covered: 2 }];
+    const input = { planned, session: planned.session, report: SCAN_RUN_REPORT, toolBytes: 0, ruleRows, leftOut: [] };
+    expect(formatScanText(buildScanReport(input))).toContain('\n  eslintConfig in package.json  covered: 2\n');
 });
 
 test('scan lists real problems first, keeps three examples, and counts formatting apart', async () => {

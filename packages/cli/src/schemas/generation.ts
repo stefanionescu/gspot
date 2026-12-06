@@ -107,6 +107,10 @@ export const initFileRowSchema = z.strictObject({
 export const carryoverRowSchema = z.strictObject({
     path: z.string().meta({ description: 'The tool config that init replaces.' }),
     tool: z.string().meta({ description: 'The tool that reads the config.' }),
+    section: z.string().optional().meta({
+        description:
+            'The section of a shared file that holds the config, such as the `eslintConfig` key of `package.json`.',
+    }),
     covered: z.int().meta({ description: 'The number of rules that gspot already runs.' }),
     carried: z.string().array().readonly().meta({ description: 'What init copies into `gspot.toml`.' }),
     differing: z.string().array().readonly().meta({ description: 'The options to set after init.' }),
