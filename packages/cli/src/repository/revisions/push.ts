@@ -30,9 +30,11 @@ import {
     TREE_SUFFIX,
     REMOTES_FLAG,
     BRANCHES_PREFIX,
+    COMMIT_FIELD_END,
     DEFAULT_BRANCHES,
     NO_CHANGES_CAUSE,
     NON_COMMIT_CAUSE,
+    COMMIT_RECORD_END,
     GIT_LOG_ARGUMENTS,
     DELETED_REF_CAUSE,
     NO_SETTINGS_CAUSE,
@@ -50,6 +52,8 @@ import {
     GIT_IS_ANCESTOR_ARGUMENTS,
     GIT_ROOT_COMMITS_ARGUMENTS,
     INVALID_PUSH_INPUT_MESSAGE,
+    UNREADABLE_MESSAGES_MESSAGE,
+    GIT_COMMIT_MESSAGE_ARGUMENTS,
     MISSING_PUSH_REVISION_MESSAGE,
 } from '#cli/config/repository/revisions.ts';
 
@@ -265,6 +269,25 @@ export async function readSelectedCommits(
     if (commits !== undefined) return commits;
     const range = await readPushedRange(root, cancelSignal);
     return range.length === 0 ? [] : readGitLines(root, [...GIT_REV_LIST_ARGUMENTS, ...range, '--'], { cancelSignal });
+}
+
+/**
+Read the full message of each commit, in the order of the commits.
+*/
+export async function readCommitMessages(
+    root: string,
+    commits: readonly string[],
+    cancelSignal?: AbortSignal,
+): Promise<Array<{ commit: string; message: string }>> {
+    const result = await runGit(root, GIT_COMMIT_MESSAGE_ARGUMENTS, { stdin: `${commits.join('\n')}\n`, cancelSignal });
+    if (result.code !== 0) throw buildGitError(GIT_COMMIT_MESSAGE_ARGUMENTS, result, UNREADABLE_MESSAGES_MESSAGE);
+    return result.stdout
+        .split(COMMIT_RECORD_END)
+        .slice(0, commits.length)
+        .map((record) => {
+            const fieldEnd = record.indexOf(COMMIT_FIELD_END);
+            return { commit: record.slice(0, fieldEnd), message: record.slice(fieldEnd + COMMIT_FIELD_END.length) };
+        });
 }
 
 /**

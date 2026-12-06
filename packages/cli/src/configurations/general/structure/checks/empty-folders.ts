@@ -1,30 +1,17 @@
 import { readdirSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { readGitPaths } from '#cli/repository/git/run.ts';
 import { listEnclosingFolders } from '#cli/system/paths.ts';
+import { listEmptyUntrackedFolders } from '#cli/repository/read.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine.ts';
-
-import {
-    EMPTY_FOLDER_RULE,
-    PLACEHOLDER_FILES,
-    NO_EMPTY_FOLDERS_FLAG,
-    UNTRACKED_FOLDERS_ARGUMENTS,
-} from '#cli/config/configurations/structure.ts';
+import { EMPTY_FOLDER_RULE, PLACEHOLDER_FILES } from '#cli/config/configurations/structure.ts';
 
 async function listEmptyFolderFindings({ toolsRoot, cancelSignal }: CheckSession): Promise<CheckFinding[]> {
-    const options = { cancelSignal };
-    const untracked = await readGitPaths(toolsRoot, UNTRACKED_FOLDERS_ARGUMENTS, options);
-    const holding = new Set(
-        await readGitPaths(toolsRoot, [...UNTRACKED_FOLDERS_ARGUMENTS, NO_EMPTY_FOLDERS_FLAG], options),
-    );
-    return untracked
-        .filter(
-            (path) =>
-                path.endsWith('/') &&
-                !holding.has(path) &&
-                readdirSync(join(toolsRoot, path), { recursive: true, withFileTypes: true }).every((entry) =>
-                    entry.isDirectory(),
-                ),
+    const folders = await listEmptyUntrackedFolders(toolsRoot, cancelSignal);
+    return folders
+        .filter((path) =>
+            readdirSync(join(toolsRoot, path), { recursive: true, withFileTypes: true }).every((entry) =>
+                entry.isDirectory(),
+            ),
         )
         .map((path) => ({
             file: path.slice(0, -1),

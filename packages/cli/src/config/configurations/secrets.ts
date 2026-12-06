@@ -14,7 +14,6 @@ export const GITLEAKS_LOG_FLAG = '--log-opts';
 export const GITLEAKS_LOG_OPTIONS = '--diff-merges=separate';
 export const GITLEAKS_STAGED_FLAG = '--staged';
 export const GIT_ATTRIBUTE_SOURCE_VARIABLE = 'GIT_ATTR_SOURCE';
-export const GIT_EMPTY_TREE_ARGUMENTS = ['hash-object', '-t', 'tree', '/dev/null'] as const;
 export const MISSING_KEY_RULE = 'missing-key';
 export const ROOT_PLACEHOLDER = '{root}';
 export const SECRET_KEY_NAME = /(?:TOKEN|SECRET|KEY|PASSWORD)/u;

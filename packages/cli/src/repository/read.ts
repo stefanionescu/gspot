@@ -26,15 +26,6 @@ import type {
     RepositoryReadOptions,
 } from '#cli/types/repository.ts';
 import {
-    ROOT_SCOPE,
-    SETTINGS_FILE,
-    FILE_PREFIX_BYTES,
-    NEEDS_GIT_MESSAGE,
-    GIT_INDEX_FILES_ARGUMENTS,
-    GIT_UNTRACKED_FILES_ARGUMENTS,
-    GIT_CHECK_ATTRIBUTES_ARGUMENTS,
-} from '#cli/config/repository/files.ts';
-import {
     GIT_LOCALE,
     INDEX_LINE,
     TRAILING_NEWLINE,
@@ -44,6 +35,17 @@ import {
     SPARSE_CHECKOUT_MESSAGE,
     SPARSE_CHECKOUT_SETTING,
 } from '#cli/config/repository/git.ts';
+import {
+    ROOT_SCOPE,
+    SETTINGS_FILE,
+    FILE_PREFIX_BYTES,
+    NEEDS_GIT_MESSAGE,
+    NO_EMPTY_FOLDERS_FLAG,
+    GIT_INDEX_FILES_ARGUMENTS,
+    UNTRACKED_FOLDERS_ARGUMENTS,
+    GIT_UNTRACKED_FILES_ARGUMENTS,
+    GIT_CHECK_ATTRIBUTES_ARGUMENTS,
+} from '#cli/config/repository/files.ts';
 
 async function readAttributes(root: string, paths: string[]): Promise<Map<string, Record<string, string>>> {
     if (paths.length === 0) return new Map();
@@ -73,6 +75,17 @@ export async function listRepositoryFiles(cache: RunCache, untracked?: Untracked
             : readBytes(cache, listedFile.path, { limit: FILE_PREFIX_BYTES }),
     }));
     return { root, index, attributes, files, unreadablePaths: unreadablePaths.toSorted(compareText) };
+}
+
+/**
+List the untracked folders that Git lists only without --no-empty-directory, which hold no file that Git does not
+ignore.
+*/
+export async function listEmptyUntrackedFolders(root: string, cancelSignal?: AbortSignal): Promise<string[]> {
+    const options = { cancelSignal };
+    const untracked = await readGitPaths(root, UNTRACKED_FOLDERS_ARGUMENTS, options);
+    const holding = new Set(await readGitPaths(root, [...UNTRACKED_FOLDERS_ARGUMENTS, NO_EMPTY_FOLDERS_FLAG], options));
+    return untracked.filter((path) => path.endsWith('/') && !holding.has(path));
 }
 
 export async function readRepository(

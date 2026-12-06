@@ -11,10 +11,7 @@ export const BARE_BLOCK_RULE = 'bare-block';
 
 // empty-folders check
 export const EMPTY_FOLDER_RULE = 'empty-folder';
-export const NO_EMPTY_FOLDERS_FLAG = '--no-empty-directory';
 export const PLACEHOLDER_FILES: ReadonlySet<string> = new Set([KEPT_DOT_FILE, '.keep']);
-// Git lists a folder with untracked files under both forms of this command, and an empty one only without the flag.
-export const UNTRACKED_FOLDERS_ARGUMENTS = ['ls-files', '--others', '--directory', '--exclude-standard', '-z'] as const;
 
 // environment-readers check
 export const READ_OUTSIDE_READER_RULE = 'read-outside-reader';

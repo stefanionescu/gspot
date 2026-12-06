@@ -27,7 +27,6 @@ export const CHECK_STAGES = ['commit', 'push'] as const;
 export const CHECK_STOPPED_MESSAGE = 'Check stopped before every check finished.';
 export const COMMIT_FILE_MESSAGE = '--hook commit-msg needs one commit message file after --.';
 export const EMPTY_CHECKS_MESSAGE = 'Name a check, such as python/ruff.';
-export const GIT_STAGED_SETTINGS_ARGUMENTS = ['show', `:${SETTINGS_FILE}`] as const;
 export const HOOK_REFUSAL_CAUSES = {
     'pre-push': 'it checks the pushed commits',
     'commit-msg': 'it checks the commit message',

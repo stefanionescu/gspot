@@ -4,8 +4,9 @@ import { test, expect } from 'bun:test';
 import { pathToFileURL } from 'node:url';
 import { writeFile } from 'node:fs/promises';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
+import { PUSHED_COMMIT_MESSAGES } from '#tests/config/repository/git.ts';
 import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
-import { readPushedRevisions, readSelectedCommits } from '#cli/repository/revisions/push.ts';
+import { readCommitMessages, readPushedRevisions, readSelectedCommits } from '#cli/repository/revisions/push.ts';
 
 import {
     createGitSandbox,
@@ -182,4 +183,16 @@ test('a branch without an upstream pushes the commits that the remote default br
     runGitStep(sandbox.path, ['checkout', '-qb', 'topic']);
     runGitStep(sandbox.path, ['commit', '--allow-empty', '-qm', 'Unpublished']);
     expect(await readSelectedCommits(sandbox.path, undefined)).toStrictEqual([readHeadCommit(sandbox.path)!]);
+});
+
+test('the pushed commit messages give each commit its full message, in the order of the commits', async () => {
+    await using sandbox = await createGitSandbox({});
+    runGitStep(sandbox.path, ['commit', '--allow-empty', '-qm', PUSHED_COMMIT_MESSAGES[0]]);
+    const first = readHeadCommit(sandbox.path)!;
+    runGitStep(sandbox.path, ['commit', '--allow-empty', '-qm', PUSHED_COMMIT_MESSAGES[1]]);
+    const second = readHeadCommit(sandbox.path)!;
+    expect(await readCommitMessages(sandbox.path, [first, second])).toStrictEqual([
+        { commit: first, message: PUSHED_COMMIT_MESSAGES[0] },
+        { commit: second, message: PUSHED_COMMIT_MESSAGES[1] },
+    ]);
 });

@@ -39,9 +39,18 @@ export const UNTRACKED_STATUS = '?';
 // push revisions
 export const ABSENT_HASH = /^0+$/u;
 export const BRANCHES_PREFIX = 'refs/heads/';
+export const COMMIT_FIELD_END = '\0';
+export const COMMIT_RECORD_END = '\0\n';
 export const DELETED_REF_CAUSE = 'deleted ref';
 export const FORCE_PUSH_MESSAGE =
     'Do not force-push {ref}: its remote tip {hash} is not an ancestor of the pushed commit. Merge the remote branch, then push.';
+export const GIT_COMMIT_MESSAGE_ARGUMENTS = [
+    'log',
+    '--stdin',
+    '--no-walk=unsorted',
+    '--no-show-signature',
+    '--format=%H%x00%B%x00',
+] as const;
 export const GIT_IS_ANCESTOR_ARGUMENTS = ['merge-base', '--is-ancestor'] as const;
 export const GIT_LOG_ARGUMENTS = [
     'log',
@@ -71,6 +80,7 @@ export const PUSH_SKIP_CAUSES = [DELETED_REF_CAUSE, NON_COMMIT_CAUSE, NO_SETTING
 export const REMOTES_FLAG = '--remotes';
 export const TREE_SUFFIX = '^{tree}';
 export const UNFETCHED_PUSH_MESSAGE = 'The remote tip {hash} of {ref} is not in this clone. Fetch, then push.';
+export const UNREADABLE_MESSAGES_MESSAGE = 'Cannot read the pushed commit messages.';
 
 // revision copies
 export const GIT_ALTERNATES_PATH = '.git/objects/info/alternates';
@@ -94,11 +104,13 @@ export const GIT_BLOBS_ARGUMENTS = ['cat-file', '--batch'] as const;
 const NAME_ONLY_FLAG = '--name-only';
 export const GIT_CHANGED_PATHS_ARGUMENTS = ['diff', NAME_ONLY_FLAG, '-z'] as const;
 export const GIT_COMMITTED_PATHS_ARGUMENTS = ['ls-files', '-z', '--'] as const;
+export const GIT_EMPTY_TREE_ARGUMENTS = ['hash-object', '-t', 'tree', '/dev/null'] as const;
 export const GIT_HEAD_ARGUMENTS = ['rev-parse', '--verify', '--quiet', 'HEAD'] as const;
 export const GIT_LINE_ENDINGS_ARGUMENTS = ['ls-files', '--eol', '-z'] as const;
 export const GIT_LS_TREE_ARGUMENTS = ['ls-tree', '-r', '-z'] as const;
 export const GIT_SETUP_FILES_ARGUMENTS = ['ls-files', '--cached', '-z', '--', SETTINGS_FILE, GSPOT_FOLDER] as const;
 export const GIT_SHALLOW_ARGUMENTS = ['rev-parse', '--is-shallow-repository'] as const;
+export const GIT_STAGED_SETTINGS_ARGUMENTS = ['show', `:${SETTINGS_FILE}`] as const;
 export const GIT_SYMBOLIC_HEAD_ARGUMENTS = ['symbolic-ref', '--quiet', 'HEAD'] as const;
 export const GIT_WRITE_TREE_ARGUMENTS = ['write-tree'] as const;
 export const PRIVATE_INDEX_FILE = 'index';

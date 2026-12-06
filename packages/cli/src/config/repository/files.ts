@@ -282,8 +282,11 @@ export const FILE_PREFIX_BYTES = 4096;
 export const GIT_INDEX_FILES_ARGUMENTS = ['ls-files', '--stage', '-z'] as const;
 export const GIT_UNTRACKED_FILES_ARGUMENTS = ['ls-files', '--others', '--exclude-standard', '-z'] as const;
 export const NEEDS_GIT_MESSAGE = 'gspot needs a Git repository. Run git init, then gspot init.';
+export const NO_EMPTY_FOLDERS_FLAG = '--no-empty-directory';
 export const ROOT_SCOPE = { path: '', origin: 'root' } as const;
 export const SETTINGS_FILE = 'gspot.toml';
+// Git lists a folder with untracked files under both forms of this command, and an empty one only without the flag.
+export const UNTRACKED_FOLDERS_ARGUMENTS = ['ls-files', '--others', '--directory', '--exclude-standard', '-z'] as const;
 
 // mise config files
 export const MISE_CONFIG_GLOB = '.mise/conf.d/*.toml';

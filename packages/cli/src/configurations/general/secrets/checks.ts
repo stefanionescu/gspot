@@ -16,6 +16,7 @@ import type { EnvironmentReference } from '#cli/types/parsers.ts';
 import { RAN_STATUSES, PASSED_RESULT } from '#cli/config/engine.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
+import { GIT_EMPTY_TREE_ARGUMENTS } from '#cli/config/repository/revisions.ts';
 import { readPushedRange, readSelectedCommits } from '#cli/repository/revisions/push.ts';
 import { ENVIRONMENT_REFERENCE_LISTERS, listJavascriptEnvironmentReferences } from '#cli/parsers/code/environment.ts';
 
@@ -41,7 +42,6 @@ import {
     GITLEAKS_STAGED_FLAG,
     GITLEAKS_IGNORE_FINDING,
     ENVIRONMENT_DEFAULT_RULE,
-    GIT_EMPTY_TREE_ARGUMENTS,
     ENVIRONMENT_READ_LANGUAGES,
     GIT_ATTRIBUTE_SOURCE_VARIABLE,
 } from '#cli/config/configurations/secrets.ts';

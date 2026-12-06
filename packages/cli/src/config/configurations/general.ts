@@ -6,16 +6,7 @@ export const NESTED_AGENTS_MESSAGE = 'Move these rules into the AGENTS.md at the
 export const NESTED_AGENTS_RULE = 'nested-agents-file';
 
 // commits checks
-export const COMMIT_FIELD_END = '\0';
-export const COMMIT_RECORD_END = '\0\n';
 export const COMMIT_SCISSORS = /^. -{24} >8 -{24}\r?$/mu;
-export const GIT_COMMIT_MESSAGE_ARGUMENTS = [
-    'log',
-    '--stdin',
-    '--no-walk=unsorted',
-    '--no-show-signature',
-    '--format=%H%x00%B%x00',
-] as const;
 export const MESSAGE_FILE = 'message.txt';
 export const MESSAGE_REFERENCES = [
     {

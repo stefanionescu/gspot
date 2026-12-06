@@ -1,26 +1,22 @@
 import { join } from 'node:path';
 import { remember } from '#cli/system/cache.ts';
-import { CheckStop } from '#cli/system/errors.ts';
 import { PRIVATE_FILE } from '#cli/config/system.ts';
 import { PASSED_RESULT } from '#cli/config/engine.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { mergeCheckResults } from '#cli/engine/results.ts';
+import { readGitSetting } from '#cli/repository/git/run.ts';
 import { limitProcess } from '#cli/engine/run/tool-runs/pool.ts';
-import { runGit, readGitSetting } from '#cli/repository/git/run.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
-import { readSelectedCommits } from '#cli/repository/revisions/push.ts';
 import type { CommitMessage } from '#cli/types/configurations/general.ts';
+import { readCommitMessages, readSelectedCommits } from '#cli/repository/revisions/push.ts';
 import type { CheckCode, CheckResult, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 
 import {
     MESSAGE_FILE,
     COMMIT_SCISSORS,
-    COMMIT_FIELD_END,
-    COMMIT_RECORD_END,
     MESSAGE_REFERENCES,
     REFERENCE_EXPLANATIONS,
-    GIT_COMMIT_MESSAGE_ARGUMENTS,
 } from '#cli/config/configurations/general.ts';
 
 const COMMENT_CHARACTER = Symbol('comment character');
@@ -28,17 +24,9 @@ const COMMENT_CHARACTER = Symbol('comment character');
 async function checkCommitlintPushed(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
     using folder = createTemporaryFolder();
     const commits = await readSelectedCommits(session.toolsRoot, session.selection?.commits, session.cancelSignal);
-    const read = await limitProcess(() =>
-        runGit(session.toolsRoot, GIT_COMMIT_MESSAGE_ARGUMENTS, {
-            stdin: `${commits.join('\n')}\n`,
-            cancelSignal: session.cancelSignal,
-        }),
-    );
-    if (read.code !== 0) throw new CheckStop('error', `Cannot read the pushed commit messages: ${read.stderr.trim()}`);
-    const records = read.stdout.split(COMMIT_RECORD_END).slice(0, commits.length);
+    const messages = await limitProcess(() => readCommitMessages(session.toolsRoot, commits, session.cancelSignal));
     const results = await Promise.all(
-        records.map(async (record, index): Promise<CheckResult> => {
-            const [commit, message] = record.split(COMMIT_FIELD_END) as [string, string];
+        messages.map(async ({ commit, message }, index): Promise<CheckResult> => {
             const commitFile = join(folder.path, `${String(index)}-${MESSAGE_FILE}`);
             writeFileSync(commitFile, message, { mode: PRIVATE_FILE });
             const checked = await runCommandCheck(

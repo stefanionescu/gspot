@@ -13,6 +13,7 @@ import { readPushInput } from '#cli/repository/revisions/push.ts';
 import { runCancelableCommand } from '#cli/system/processes/signals.ts';
 import { FIX_FLAG, BASE_FLAG, STAGED_FLAG } from '#cli/config/engine.ts';
 import { constants, accessSync, existsSync, realpathSync } from 'node:fs';
+import { GIT_STAGED_SETTINGS_ARGUMENTS } from '#cli/config/repository/revisions.ts';
 import { beginCheckReport, formatAnnotations } from '#cli/commands/check/annotations.ts';
 import type { CheckFlags, CheckOptions, CheckCommandJson, CommandDefinition } from '#cli/types/commands.ts';
 import { BASE_OPTION, HOOK_OPTION, ONLY_OPTION, SKIP_OPTION, PATHS_ARGUMENT } from '#cli/config/commands/help.ts';
@@ -27,7 +28,6 @@ import {
     HOOK_REFUSAL_CAUSES,
     EMPTY_CHECKS_MESSAGE,
     CHECK_STOPPED_MESSAGE,
-    GIT_STAGED_SETTINGS_ARGUMENTS,
 } from '#cli/config/commands/check.ts';
 
 function assertHookFlags(flags: CheckFlags, hook: NonNullable<CheckFlags['hook']>): void {

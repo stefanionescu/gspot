@@ -80,6 +80,15 @@ trailing`,
     },
 ] as const;
 
+// push revisions
+export const PUSHED_COMMIT_MESSAGES = [
+    `feat: add the notes
+
+The notes name each step.
+`,
+    'fix: correct the notes\n',
+] as const;
+
 // repository read
 export const DUBIOUS_GIT_ENVIRONMENT = {
     GIT_TEST_ASSUME_DIFFERENT_OWNER: '1',
