@@ -5,12 +5,20 @@ export const LAYOUT_FIXED_SQL = `${BANNER_LINE}
 ${BANNER_LINE}
 
 CREATE TABLE app.items (
-    id BIGINT PRIMARY KEY,
+    id BIGINT NOT NULL,
     title TEXT NOT NULL,
-    price NUMERIC CHECK (price > 0 AND price < 1000),
-    description TEXT
+    price NUMERIC,
+    description TEXT,
+    CONSTRAINT items_pkey PRIMARY KEY (id),
+    CONSTRAINT items_price_check CHECK (price > 0 AND price < 1000)
 );
-CREATE TABLE app.orders (id BIGINT PRIMARY KEY);
+CREATE TABLE app.orders (
+    id BIGINT NOT NULL,
+    item_id BIGINT NOT NULL,
+    CONSTRAINT orders_pkey PRIMARY KEY (id),
+    CONSTRAINT orders_item_id_fkey FOREIGN KEY (item_id)
+    REFERENCES app.items (id) ON UPDATE CASCADE ON DELETE RESTRICT
+);
 
 ${BANNER_LINE}
 -- Trigger functions
@@ -74,15 +82,22 @@ export const LAYOUT_UNFIXED_SQL = `${BANNER_LINE}
 ${BANNER_LINE}
 
 CREATE TABLE app.items (
-    id BIGINT PRIMARY KEY,
+    id BIGINT NOT NULL,
     title TEXT NOT NULL,
-    price NUMERIC CHECK (
+    price NUMERIC,
+    description TEXT,
+    CONSTRAINT items_pkey PRIMARY KEY (id),
+    CONSTRAINT items_price_check CHECK (
         price > 0
         AND price < 1000
-    ),
-    description TEXT
+    )
 );
-CREATE TABLE app.orders (id BIGINT PRIMARY KEY);
+CREATE TABLE app.orders (
+    id BIGINT NOT NULL,
+    item_id BIGINT NOT NULL,
+    CONSTRAINT orders_pkey PRIMARY KEY (id),
+    CONSTRAINT orders_item_id_fkey FOREIGN KEY (item_id) REFERENCES app.items (id) ON UPDATE CASCADE ON DELETE RESTRICT
+);
 
 ${BANNER_LINE}
 -- Trigger functions

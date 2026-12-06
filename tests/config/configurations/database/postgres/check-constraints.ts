@@ -3,21 +3,24 @@ export const CHECK_CONSTRAINT_CASES = [
         // The parse tree keeps the offsets of an IN list, which the guard leaves out.
         name: 'a short CHECK whose IN list moves',
         sql: `CREATE TABLE app.items (
-    kind text CHECK (
+    kind text,
+    CONSTRAINT items_kind_check CHECK (
         kind IN ('a', 'b')
     )
 );
 `,
         rules: ['check-layout'],
         fixed: `CREATE TABLE app.items (
-    kind text CHECK (kind IN ('a', 'b'))
+    kind text,
+    CONSTRAINT items_kind_check CHECK (kind IN ('a', 'b'))
 );
 `,
     },
     {
         name: 'a short CHECK across lines',
         sql: `CREATE TABLE app.items (
-    price numeric CHECK (
+    price numeric,
+    CONSTRAINT items_price_check CHECK (
         price > 0
         AND price < 1000
     )
@@ -25,7 +28,8 @@ export const CHECK_CONSTRAINT_CASES = [
 `,
         rules: ['check-layout'],
         fixed: `CREATE TABLE app.items (
-    price numeric CHECK (price > 0 AND price < 1000)
+    price numeric,
+    CONSTRAINT items_price_check CHECK (price > 0 AND price < 1000)
 );
 `,
     },
@@ -134,14 +138,16 @@ export const CHECK_CONSTRAINT_PASSES = [
         name: 'a short CHECK in a table that holds a comment',
         sql: `CREATE TABLE app.items (
     -- The price in cents.
-    price integer CHECK (price > 0)
+    price integer,
+    CONSTRAINT items_price_check CHECK (price > 0)
 );
 `,
     },
     {
         name: 'a CHECK that holds a comment',
         sql: `CREATE TABLE app.items (
-    price integer CHECK (
+    price integer,
+    CONSTRAINT items_price_check CHECK (
         price > 0 -- Free items have no row.
     )
 );

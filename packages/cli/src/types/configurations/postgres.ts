@@ -186,6 +186,10 @@ export type CheckConstraint = { start: number; open: number; close: number };
 // The VALUES of an INSERT, as offsets in its statement: the word VALUES, and the values of each row.
 export type InsertedRows = { at: number; rows: TextRange[][]; end: number };
 
+// An entry of a CREATE TABLE, as offsets in its statement, with its node in the parse tree: a column, a table constraint,
+// or a LIKE.
+export type TableEntry = TextRange & { node: Node };
+
 // A clause of a function header, as offsets in its statement, named by its option in the parse tree, or returns.
 export type FunctionClause = TextRange & { name: string };
 

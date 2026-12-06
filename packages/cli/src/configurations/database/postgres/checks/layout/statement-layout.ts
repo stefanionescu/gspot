@@ -5,6 +5,7 @@ import { COMMENT_TOKENS } from '#cli/config/configurations/postgres/layout.ts';
 import { listValuesEdits } from '#cli/configurations/database/postgres/checks/layout/value-rows.ts';
 import { listCheckEdits } from '#cli/configurations/database/postgres/checks/layout/check-constraints.ts';
 import type { Migration, LayoutFormat, PostgresLayoutFinding } from '#cli/types/configurations/postgres.ts';
+import { listTableEdits, listTableFindings } from '#cli/configurations/database/postgres/checks/layout/tables.ts';
 import { fixLayoutEdits, reportLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 
 import {
@@ -52,6 +53,7 @@ function listLayoutEdits(migration: Migration, format: LayoutFormat): LayoutEdit
         return [
             ...(isRewritable ? listClauseEdits(text, statement, format) : []),
             ...listFunctionHeaderEdits(migration, statement),
+            ...listTableEdits(migration, statement),
             ...listCheckEdits(text, statement, format),
             ...listValuesEdits(text, statement, format),
         ];
@@ -93,6 +95,7 @@ export const POSTGRES_STATEMENT_LAYOUT_CHECKS: Readonly<Record<string, CheckCode
                 ...listSplitEdits(migration),
                 ...listLayoutEdits(migration, format),
                 ...listCommentFindings(migration),
+                ...listTableFindings(migration),
             ]),
         // The split runs first, and the second pass lays out each grant that it writes.
         fix: (session, planned) => fixLayoutEdits(session, planned, [listSplitEdits, listLayoutEdits], 'same'),

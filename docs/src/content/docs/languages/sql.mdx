@@ -142,8 +142,8 @@ kind, such as `orders_customer_id_fkey`.
 
 `gspot check --fix` sorts the runs of revokes, grants, and the `ALTER TABLE` lines of row level security, lays out the
 lists, statements, and comments, and splits a grant on several objects. It writes a migration only when its statements
-stay the same. The other layout rules only report, because moving a statement to another section can leave behind the
-comment that explains it.
+stay the same. The other layout rules only report, because a moved statement can leave its comment behind, a moved
+column changes the table, and you choose the actions of a foreign key.
 
 ## Old settings and ignores
 

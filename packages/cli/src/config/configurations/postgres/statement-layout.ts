@@ -15,6 +15,9 @@ export const CHECK_STATEMENTS: ReadonlySet<string> = new Set([
 ]);
 // The words that join the conditions of a CHECK, BETWEEN, whose AND joins no condition, and the words of CASE_DEPTHS.
 export const CONDITION_WORD = /\b(?:AND|OR|BETWEEN|CASE|END)\b/giu;
+// Postgres stores NO ACTION for an action that a foreign key leaves out, so only the text shows that a key states both.
+export const FOREIGN_KEY_ACTIONS: readonly RegExp[] = [/\bON\s+UPDATE\b/iu, /\bON\s+DELETE\b/iu];
+export const FOREIGN_KEY_ACTIONS_MESSAGE = 'Write both ON UPDATE and ON DELETE for this foreign key.';
 // The clauses of a function header in the order of the synopsis of CREATE FUNCTION, each by the name of its option in
 // the parse tree, then AS with the body. Each SET or RESET is an option named set, and the set clauses keep their order.
 export const FUNCTION_CLAUSE_ORDER: readonly string[] = [
@@ -47,6 +50,10 @@ export const GRANT_TARGET_MESSAGE = 'Write one statement for each object of this
 export const GRANTEE_START = /\b(?:TO|FROM)\b/iu;
 const POLICY_LAYOUT_MESSAGE =
     'Put each clause of this policy on its own line, flush left, with FOR and TO on one line.';
+// Where the REFERENCES clause of a foreign key ends: at the next REFERENCES, or at the comma before the next command of
+// an ALTER TABLE.
+export const REFERENCES_END = /,|\bREFERENCES\b/iu;
+export const REFERENCES_WORD = /\bREFERENCES\b/giu;
 // The clause that a fix writes into a function header without SECURITY, as Postgres runs such a function with the
 // rights of its caller.
 export const SECURITY_INVOKER = 'SECURITY INVOKER';
@@ -55,10 +62,12 @@ export const STATEMENT_COMMENT_MESSAGE =
 export const STATEMENT_LAYOUT_RULES = {
     check: 'check-layout',
     comment: 'statement-comment',
+    foreignKeyActions: 'foreign-key-actions',
     function: 'function-layout',
     grantLayout: 'grant-layout',
     grantTarget: 'grant-object',
     policy: 'policy-layout',
+    table: 'table-layout',
     trigger: 'trigger-layout',
     values: 'values-layout',
 } as const;
@@ -123,7 +132,41 @@ export const STATEMENT_LAYOUT_EXPLANATIONS = {
         fix: 'Run `gspot check --fix`. An `INSERT` whose values hold a comment, or a value that spans lines, keeps its layout.',
         example: "`INSERT INTO app.items (id, name) VALUES (1, 'one'), (2, 'two');` reports `values-layout`.",
     },
+    [STATEMENT_LAYOUT_RULES.table]: {
+        description:
+            'A `CREATE TABLE` lists its columns first, with `created_at` and `updated_at` last in that order. The table constraints follow in the order `PRIMARY KEY`, `UNIQUE`, `EXCLUDE`, `FOREIGN KEY`, then `CHECK`. A column definition holds no `PRIMARY KEY`, `UNIQUE`, `REFERENCES`, or `CHECK`, and the `REFERENCES` of a foreign key starts its own line at the indent of its constraint.',
+        why: 'One order puts the columns, keys, and checks of every table in the same place. `REFERENCES` on its own line shows the table that a key points to.',
+        fix: 'Move the columns and constraints by hand, as a fix that moves a column changes the order of the columns in the table. `gspot check --fix` starts the `REFERENCES` of each foreign key on its own line.',
+        example:
+            '`CREATE TABLE app.items (id BIGINT PRIMARY KEY, name TEXT NOT NULL);` reports `table-layout` at `PRIMARY KEY`.',
+    },
+    [STATEMENT_LAYOUT_RULES.foreignKeyActions]: {
+        description:
+            'Each `REFERENCES` in a `CREATE TABLE` or an `ALTER TABLE` states both `ON UPDATE` and `ON DELETE`.',
+        why: 'Postgres takes `NO ACTION` for an action that a foreign key leaves out. Both written actions show what happens to the rows that point to an updated or a deleted row.',
+        fix: 'Add `ON UPDATE` and `ON DELETE`, each with the action that the key needs, such as `CASCADE`, `RESTRICT`, `SET NULL`, or `NO ACTION`.',
+        example:
+            '`owner_id BIGINT REFERENCES app.owners (id) ON DELETE CASCADE` reports `foreign-key-actions`, as it leaves out `ON UPDATE`.',
+    },
 } as const satisfies RuleExplanations;
+// The order of the table constraints of a CREATE TABLE, by their type in the parse tree. A constraint of these types
+// belongs below the columns, also when a column definition holds it.
+export const TABLE_CONSTRAINT_ORDER: readonly string[] = [
+    'CONSTR_PRIMARY',
+    'CONSTR_UNIQUE',
+    'CONSTR_EXCLUSION',
+    'CONSTR_FOREIGN',
+    'CONSTR_CHECK',
+];
+export const TABLE_LAYOUT_MESSAGES = {
+    columnConstraint: 'Move this constraint out of the column definition, into a table constraint below the columns.',
+    constraintOrder: 'Order the table constraints as PRIMARY KEY, UNIQUE, EXCLUDE, FOREIGN KEY, then CHECK.',
+    earlyConstraint: 'Move this table constraint below the columns.',
+    references: 'Start REFERENCES on its own line, at the indent of the line where its constraint starts.',
+    timestamps: 'Put created_at and updated_at last among the columns, in that order.',
+} as const;
+// The columns that end each table, in their order.
+export const TIMESTAMP_COLUMNS: readonly string[] = ['created_at', 'updated_at'];
 export const TOP_COMMA = /,\s*/gu;
 const TRIGGER_LAYOUT_MESSAGE = 'Put each clause of this trigger on its own line, flush left.';
 // The words that start a clause on its own line, with the group of each. A word of the group of the clause before it

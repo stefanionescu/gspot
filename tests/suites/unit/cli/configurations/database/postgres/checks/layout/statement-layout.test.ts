@@ -15,6 +15,11 @@ import {
     CHECK_CONSTRAINT_PASSES,
 } from '#tests/config/configurations/database/postgres/check-constraints.ts';
 import {
+    TABLE_PASSES,
+    TABLE_FINDING_CASES,
+    TABLE_REFERENCE_CASES,
+} from '#tests/config/configurations/database/postgres/tables.ts';
+import {
     CLAUSE_LINE_CASES,
     CLAUSE_LINE_PASSES,
     STATEMENT_COMMENT_CASES,
@@ -23,30 +28,36 @@ import {
 const SETTINGS = buildSandboxSettings(['postgres'], { level: 'all', tables: '[format]\nprint_width = 80\n' });
 const MIGRATION = 'migrations/1_change.sql';
 
-test.each([...CLAUSE_LINE_CASES, ...CHECK_CONSTRAINT_CASES, ...VALUE_ROW_CASES, ...FUNCTION_HEADER_CASES])(
-    'statement-layout reports and fixes $name',
-    async ({ sql, rules, fixed }) => {
-        await using sandbox = await createGitSandbox({ 'gspot.toml': SETTINGS, [MIGRATION]: sql });
-        const findings = await runSandboxCheck(sandbox.path, 'postgres/statement-layout');
-        expect(findings.map(({ rule, fixable }) => ({ rule, fixable }))).toStrictEqual(
-            rules.map((rule) => ({ rule, fixable: true })),
-        );
-        const run = await runSandboxChecks(sandbox.path, { only: ['postgres/statement-layout'], fix: true });
-        expect(run.fixes?.results).toMatchObject([{ status: 'changed', changed: [MIGRATION] }]);
-        expect(await readFile(join(sandbox.path, MIGRATION), 'utf8')).toBe(fixed);
-        expect(await runSandboxCheck(sandbox.path, 'postgres/statement-layout')).toStrictEqual([]);
-        const again = await runSandboxChecks(sandbox.path, { only: ['postgres/statement-layout'], fix: true });
-        expect(again.fixes?.results).toMatchObject([{ status: 'unchanged' }]);
-    },
-);
+test.each([
+    ...CLAUSE_LINE_CASES,
+    ...CHECK_CONSTRAINT_CASES,
+    ...VALUE_ROW_CASES,
+    ...FUNCTION_HEADER_CASES,
+    ...TABLE_REFERENCE_CASES,
+])('statement-layout reports and fixes $name', async ({ sql, rules, fixed }) => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': SETTINGS, [MIGRATION]: sql });
+    const findings = await runSandboxCheck(sandbox.path, 'postgres/statement-layout');
+    expect(findings.map(({ rule, fixable }) => ({ rule, fixable }))).toStrictEqual(
+        rules.map((rule) => ({ rule, fixable: true })),
+    );
+    const run = await runSandboxChecks(sandbox.path, { only: ['postgres/statement-layout'], fix: true });
+    expect(run.fixes?.results).toMatchObject([{ status: 'changed', changed: [MIGRATION] }]);
+    expect(await readFile(join(sandbox.path, MIGRATION), 'utf8')).toBe(fixed);
+    expect(await runSandboxCheck(sandbox.path, 'postgres/statement-layout')).toStrictEqual([]);
+    const again = await runSandboxChecks(sandbox.path, { only: ['postgres/statement-layout'], fix: true });
+    expect(again.fixes?.results).toMatchObject([{ status: 'unchanged' }]);
+});
 
-test.each([...CLAUSE_LINE_PASSES, ...CHECK_CONSTRAINT_PASSES, ...VALUE_ROW_PASSES, ...FUNCTION_HEADER_PASSES])(
-    'statement-layout passes $name',
-    async ({ sql }) => {
-        await using sandbox = await createGitSandbox({ 'gspot.toml': SETTINGS, [MIGRATION]: sql });
-        expect(await runSandboxCheck(sandbox.path, 'postgres/statement-layout')).toStrictEqual([]);
-    },
-);
+test.each([
+    ...CLAUSE_LINE_PASSES,
+    ...CHECK_CONSTRAINT_PASSES,
+    ...VALUE_ROW_PASSES,
+    ...FUNCTION_HEADER_PASSES,
+    ...TABLE_PASSES,
+])('statement-layout passes $name', async ({ sql }) => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': SETTINGS, [MIGRATION]: sql });
+    expect(await runSandboxCheck(sandbox.path, 'postgres/statement-layout')).toStrictEqual([]);
+});
 
 test.each([...STATEMENT_COMMENT_CASES])('statement-layout reports $name, without a fix', async ({ sql, comment }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': SETTINGS, [MIGRATION]: sql });
@@ -63,6 +74,16 @@ test.each([...STATEMENT_COMMENT_CASES])('statement-layout reports $name, without
     ]);
 });
 
+test.each([...TABLE_FINDING_CASES])('statement-layout reports $name, without a fix', async ({ sql, findings }) => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': SETTINGS, [MIGRATION]: sql });
+    const reported = await runSandboxCheck(sandbox.path, 'postgres/statement-layout');
+    expect(reported.map(({ rule, line, fixable }) => ({ rule, line, fixable }))).toStrictEqual(
+        findings.map((finding) => ({ ...finding, fixable: false })),
+    );
+    const run = await runSandboxChecks(sandbox.path, { only: ['postgres/statement-layout'], fix: true });
+    expect(run.fixes?.results).toMatchObject([{ status: 'unchanged' }]);
+});
+
 test.each([
     {
         name: 'a frozen migration',
@@ -77,6 +98,24 @@ test.each([
         sql: FUNCTION_HEADER_CASES[0].sql,
         reported: 1,
     },
+    {
+        name: 'a frozen migration with a table',
+        tables: '[format]\nprint_width = 80\n\n[postgres]\nfrozen_through = "1"\n',
+        sql: TABLE_FINDING_CASES[0].sql,
+        reported: 0,
+    },
+    {
+        name: 'a migration that an ignore record exempts from table-layout',
+        tables: `[format]\nprint_width = 80\n\n[[ignore]]\ncheck = "postgres/statement-layout"\nrule = "table-layout"\npaths = ["${MIGRATION}"]\nreason = "Hand laid out."\n`,
+        sql: TABLE_REFERENCE_CASES[0].sql,
+        reported: 1,
+    },
+    {
+        name: 'a migration that an ignore record exempts from foreign-key-actions',
+        tables: `[format]\nprint_width = 80\n\n[[ignore]]\ncheck = "postgres/statement-layout"\nrule = "foreign-key-actions"\npaths = ["${MIGRATION}"]\nreason = "The actions follow the old schema."\n`,
+        sql: TABLE_FINDING_CASES[4].sql,
+        reported: 2,
+    },
 ])('statement-layout leaves $name as it is', async ({ tables, sql, reported }) => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres'], { level: 'all', tables }),
@@ -85,5 +124,6 @@ test.each([
     expect(await runSandboxCheck(sandbox.path, 'postgres/statement-layout')).toHaveLength(reported);
     const run = await runSandboxChecks(sandbox.path, { only: ['postgres/statement-layout'], fix: true });
     expect(run.fixes?.results).toMatchObject([{ status: 'unchanged' }]);
+    expect(run.report.checks).toMatchObject([{ status: 'passed' }]);
     expect(await readFile(join(sandbox.path, MIGRATION), 'utf8')).toBe(sql);
 });
