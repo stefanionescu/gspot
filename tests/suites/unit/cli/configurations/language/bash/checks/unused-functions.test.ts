@@ -2,11 +2,11 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
-import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { createSandbox } from '#tests/setup/sandboxes/create.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { BASH_SANDBOX } from '#tests/config/configurations/shared.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { assertCheckSample, listReportedChecks } from '#tests/setup/cli/samples.ts';
 
 import {
     KSH_CALLER_FILES,
@@ -16,7 +16,7 @@ import {
 
 test('bash/unused-functions reports never-called in scripts/orphan.sh and passes after the fix', async () => {
     await using sandbox = await createSandbox(BASH_SANDBOX);
-    await assertCheckSample(sandbox, UNUSED_FUNCTION_SAMPLE, BASH_SANDBOX.cleanSource);
+    await assertCheckSample(sandbox, UNUSED_FUNCTION_SAMPLE, listReportedChecks, BASH_SANDBOX.cleanSource);
 });
 
 test('Bats lifecycle hooks are called by the runner, and the same names in a script are not', async () => {

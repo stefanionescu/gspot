@@ -3,11 +3,11 @@ import { writeFile } from 'node:fs/promises';
 import { test, expect, describe } from 'bun:test';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { hasToolBuild } from '#tests/setup/cli/tools.ts';
-import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
+import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { SEMGREP_SANDBOX, BASE_INSTALLED_PATHS } from '#tests/config/integration/general.ts';
 
 import {
@@ -38,7 +38,7 @@ describe.skipIf(!hasToolBuild('semgrep'))('semgrep', () => {
             })),
             { file: 'service.py', line: 7, rule: 'gspot.fastapi.exception-text-in-response' },
         ];
-        await assertCheckSample(installedSandbox(), {
+        const sample = {
             files,
             removed: BASE_INSTALLED_PATHS.filter((path) => !Object.hasOwn(files, path)),
             check: 'security/semgrep',
@@ -52,7 +52,8 @@ describe.skipIf(!hasToolBuild('semgrep'))('semgrep', () => {
                     'service.py': FASTAPI_SOURCE.replace('detail=str(error)', 'detail="Unable to load user"'),
                 },
             },
-        });
+        };
+        await assertCheckSample(installedSandbox(), sample, runCheckOnChanges);
     });
 
     test('a broken rule file is an error in the scopes that read it', async () => {

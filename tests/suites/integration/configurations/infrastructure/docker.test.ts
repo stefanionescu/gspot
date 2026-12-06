@@ -9,7 +9,6 @@ import { commitAll } from '#tests/setup/system/git.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { randomUUID, generateKeyPair } from 'node:crypto';
-import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { hasLinuxDocker } from '#tests/setup/system/platform.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
@@ -18,6 +17,7 @@ import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { CLI_BIN, listFindingRows } from '#tests/setup/cli/commands.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { spawnCommand, spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 
 import {
@@ -187,8 +187,12 @@ const installedSandbox = createSharedSandbox(DOCKER_SANDBOX);
 
 test('docker/compose reports api/compose.yml and passes after the fix', async () => {
     const { expected } = DOCKER_COMPOSE_SAMPLE;
-    await assertCheckSample(installedSandbox(), {
-        ...DOCKER_COMPOSE_SAMPLE,
-        expected: { ...expected, message: expect.stringContaining(expected.message) as string },
-    });
+    await assertCheckSample(
+        installedSandbox(),
+        {
+            ...DOCKER_COMPOSE_SAMPLE,
+            expected: { ...expected, message: expect.stringContaining(expected.message) as string },
+        },
+        runCheckOnChanges,
+    );
 });

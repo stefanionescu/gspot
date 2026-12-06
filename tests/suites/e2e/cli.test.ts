@@ -5,9 +5,9 @@ import { SWIFT_CHECK } from '#tests/config/e2e.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runReportSchema } from '#cli/schemas/engine.ts';
-import { runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { runGspotInit } from '#tests/setup/sandboxes/create.ts';
 import { createGspotProject } from '#tests/setup/sandboxes/projects/gspot.ts';
+import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 
 test('init replaces formatter files, keeps authored notes and CLAUDE.md, and check reports findings until each fix', async () => {
     await using sandbox = await createGspotProject();
@@ -57,10 +57,5 @@ Run the tests.
     ]);
     const level = await sandbox.online.run(root, ['set', 'level', 'all']);
     expect(level.code, level.stdout + level.stderr).toBe(0);
-    const named = await runCheckOnChanges(sandbox.offline, SWIFT_CHECK);
-    expect(named.code, named.stdout + named.stderr).toBe(1);
-    const namedFindings = runReportSchema.parse(JSON.parse(named.stdout)).checks.flatMap(({ findings }) => findings);
-    expect(namedFindings).toMatchObject([SWIFT_CHECK.expected]);
-    const renamed = await runCheckOnChanges(sandbox.offline, { ...SWIFT_CHECK.corrected, check: SWIFT_CHECK.check });
-    expect(renamed.code, renamed.stdout + renamed.stderr).toBe(0);
+    await assertCheckSample(sandbox.offline, SWIFT_CHECK, runCheckOnChanges);
 });

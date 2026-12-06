@@ -5,12 +5,12 @@ import { runReportSchema } from '#cli/schemas/engine.ts';
 import { isMacos } from '#tests/setup/system/platform.ts';
 import { readCacheFolder } from '#cli/system/environment.ts';
 import { stat, readFile, writeFile } from 'node:fs/promises';
-import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { redirectCacheFolder } from '#tests/setup/cli/swift.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { SWIFT_LANGUAGE_PACKAGE } from '#tests/config/setup/languages.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { XCODE_TOOL_PROJECT, SWIFT_PACKAGE_CASES, SWIFT_PACKAGE_SANDBOX } from '#tests/config/integration/swift.ts';
 
 test.skipIf(!isMacos)('swift/build reuses its compiled objects and still reports a changed source', async () => {
@@ -105,7 +105,7 @@ describe.skipIf(!isMacos)('Swift package samples', () => {
     test.each([...SWIFT_PACKAGE_CASES])(
         '$check reports $expected.rule in a Swift package and passes after the fix',
         async (sample) => {
-            await assertCheckSample(installedSandbox(), sample);
+            await assertCheckSample(installedSandbox(), sample, runCheckOnChanges);
         },
     );
 });

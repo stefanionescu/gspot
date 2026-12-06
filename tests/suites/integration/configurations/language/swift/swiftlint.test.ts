@@ -151,15 +151,17 @@ test.skipIf(!hasToolBuild('swiftlint'))(
             });
             expect(clean.code, `${id}: ${clean.stdout}${clean.stderr}`).toBe(0);
         }
-        const resultOutput = await runCheckOnChanges(installedSandbox(), {
+        const result = await runCheckOnChanges(installedSandbox(), {
             check: 'swift/swiftlint',
             files: { 'ios/Sources/App/Cast.swift': CAST_SWIFT },
         });
-        const result = { ...resultOutput, report: runReportSchema.parse(JSON.parse(resultOutput.stdout)) };
-        expect(result.code, result.stdout + result.stderr).toBe(1);
-        expect(result.report.checks).toMatchObject([{ check: 'swift/swiftlint', scope: 'ios', status: 'failed' }]);
-        expect(listFindingRows(result.report)).toStrictEqual([
-            { file: 'ios/Sources/App/Cast.swift', line: 5, rule: 'force_cast' },
+        expect(result).toMatchObject([
+            {
+                check: 'swift/swiftlint',
+                scope: 'ios',
+                status: 'failed',
+                findings: [{ file: 'ios/Sources/App/Cast.swift', line: 5, rule: 'force_cast' }],
+            },
         ]);
         await writeFile(join(root, 'ios/Sources/App/Cast.swift'), CLEAN_SWIFT.replace('greeting', 'correctedGreeting'));
         const corrected = await spawnCommand(

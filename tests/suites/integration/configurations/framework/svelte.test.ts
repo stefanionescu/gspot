@@ -4,12 +4,12 @@ import { readFile } from 'node:fs/promises';
 import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
-import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
+import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { CLEAN_SVELTE, SVELTE_CASES, SVELTE_SANDBOX } from '#tests/config/integration/components.ts';
 
 const installedSandbox = createSharedSandbox({
@@ -46,5 +46,5 @@ test('Prettier reports and fixes a Svelte component through the Svelte plugin', 
 });
 
 test.each([...SVELTE_CASES])('$check reports $expected.file and passes after the fix', async (sample) => {
-    await assertCheckSample(installedSandbox(), sample);
+    await assertCheckSample(installedSandbox(), sample, runCheckOnChanges);
 });

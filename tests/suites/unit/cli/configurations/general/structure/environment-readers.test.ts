@@ -1,12 +1,12 @@
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { BASH_HEADER } from '#tests/config/setup/languages.ts';
-import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { createSandbox } from '#tests/setup/sandboxes/create.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { BASH_SANDBOX } from '#tests/config/configurations/shared.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
+import { assertCheckSample, listReportedChecks } from '#tests/setup/cli/samples.ts';
 import { OS_VALUE_SOURCE, PYTHON_ENVIRONMENT_SOURCE } from '#tests/config/configurations/general/structure/files.ts';
 
 test('Swift environment reads outside the env files are reported; comments and strings are not', async () => {
@@ -129,6 +129,7 @@ main "$@"
                 },
             },
         },
+        listReportedChecks,
         BASH_SANDBOX.cleanSource,
     );
 });

@@ -70,7 +70,8 @@ Do not edit the files that gspot writes. `gspot/generated-files` reports an edit
   It runs a real tool to prove what only the tool can show: a config it accepts, output gspot parses, or an install
   that works.
 - Each check that parses a tool's output has an integration test. The test runs the shipped check through
-  `gspot check --only <check>` against the real tool and asserts the parsed findings.
+  `gspot check --only <check>` against the real tool and asserts the parsed findings. An integration test passes
+  `runCheckOnChanges` to `assertCheckSample`, which runs a sample and its fix that way.
 - When that tool needs Docker or an account, a unit test feeds the check output recorded from the real tool.
 - `tests/suites/e2e/` installs the packed packages into a fresh project.
 - In unit check tests, choose the entrypoint for the assertion:

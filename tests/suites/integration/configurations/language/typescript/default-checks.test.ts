@@ -5,11 +5,11 @@ import { openFiles } from '#cli/system/files/open.ts';
 import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { test, expect, describe, beforeAll } from 'bun:test';
-import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
+import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 
 import {
     SAMPLE_CHECKS,
@@ -33,7 +33,7 @@ describe('after the shared TypeScript sandbox installs its tools', () => {
     test.each([REFUSED_IMPORT_CASE, LATER_RULE_CASE, TEST_FILE_RULE_CASE, UNUSED_FILE_CASE])(
         '$check reports $expected.file and passes after the fix',
         async (sample) => {
-            await assertCheckSample(installedSandbox(), sample);
+            await assertCheckSample(installedSandbox(), sample, runCheckOnChanges);
         },
     );
 

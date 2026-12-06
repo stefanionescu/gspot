@@ -2,11 +2,11 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
-import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { createSandbox } from '#tests/setup/sandboxes/create.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { BASH_SANDBOX } from '#tests/config/configurations/shared.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { assertCheckSample, listReportedChecks } from '#tests/setup/cli/samples.ts';
 import { UNREAD_ARGUMENT_CASES, KSH_UNREAD_ARGUMENT_SAMPLE } from '#tests/config/configurations/language/bash.ts';
 
 test.each([...UNREAD_ARGUMENT_CASES])(
@@ -14,7 +14,7 @@ test.each([...UNREAD_ARGUMENT_CASES])(
     async (row) => {
         const sample = { check: 'bash/unread-arguments', ...row };
         await using sandbox = await createSandbox(BASH_SANDBOX);
-        await assertCheckSample(sandbox, sample, BASH_SANDBOX.cleanSource);
+        await assertCheckSample(sandbox, sample, listReportedChecks, BASH_SANDBOX.cleanSource);
     },
 );
 

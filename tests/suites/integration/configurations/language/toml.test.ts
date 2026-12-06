@@ -4,10 +4,10 @@ import { pathToFileURL } from 'node:url';
 import { writeFile } from 'node:fs/promises';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { buildJsonSchema } from '#cli/settings/reference.ts';
-import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
+import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 
 const installedSandbox = createSharedSandbox({
     configurations: ['toml'],
@@ -15,12 +15,16 @@ const installedSandbox = createSharedSandbox({
 });
 
 test('toml/taplo reports a TOML file outside the taplo layout and passes after the fix', async () => {
-    await assertCheckSample(installedSandbox(), {
-        check: 'toml/taplo',
-        files: { 'settings/layout.toml': 'a    =     1\nb=2\n' },
-        expected: { file: 'settings/layout.toml' },
-        corrected: { files: { 'settings/layout.toml': 'a = 1\nb = 2\n' } },
-    });
+    await assertCheckSample(
+        installedSandbox(),
+        {
+            check: 'toml/taplo',
+            files: { 'settings/layout.toml': 'a    =     1\nb=2\n' },
+            expected: { file: 'settings/layout.toml' },
+            corrected: { files: { 'settings/layout.toml': 'a = 1\nb = 2\n' } },
+        },
+        runCheckOnChanges,
+    );
 });
 
 test('Taplo never downloads a schema named in a #:schema comment', async () => {

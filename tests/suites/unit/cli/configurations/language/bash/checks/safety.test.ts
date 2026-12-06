@@ -2,11 +2,11 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
-import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { createSandbox } from '#tests/setup/sandboxes/create.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { BASH_SANDBOX } from '#tests/config/configurations/shared.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { assertCheckSample, listReportedChecks } from '#tests/setup/cli/samples.ts';
 import { BASH_SAFETY_SAMPLE, COMMAND_SAFETY_CASES } from '#tests/config/configurations/language/bash.ts';
 
 test('safety leaves a removal of a mktemp variable alone, and a function that shares a name with a command', async () => {
@@ -35,7 +35,7 @@ test('a trap that removes a path outside the temporary folder is reported as rec
 
 test('bash/safety reports ignored-failure in scripts/unsafe.sh and passes after the fix', async () => {
     await using sandbox = await createSandbox(BASH_SANDBOX);
-    await assertCheckSample(sandbox, BASH_SAFETY_SAMPLE, BASH_SANDBOX.cleanSource);
+    await assertCheckSample(sandbox, BASH_SAFETY_SAMPLE, listReportedChecks, BASH_SANDBOX.cleanSource);
 });
 
 test.each(COMMAND_SAFETY_CASES)('Bash safety parses the command $source', async ({ source, rule }) => {

@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import type { Sandbox } from '#tests/types/setup.ts';
+import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
@@ -12,7 +13,6 @@ import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { hasLinuxDocker } from '#tests/setup/system/platform.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { CLI_BIN, listFindingRows } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { NGINX_SERVER, NGINX_SCOPE_TABLES, NGINX_INCLUDE_FILES } from '#tests/config/integration/infrastructure.ts';
 
@@ -119,9 +119,9 @@ http {
 `,
             },
         });
-        expect(result.code, result.stdout + result.stderr).toBe(1);
-        const resultRows = listFindingRows(runReportSchema.parse(JSON.parse(result.stdout)));
-        expect(resultRows).toStrictEqual([{ file: 'proxy/nginx.conf', line: 7, rule: 'ssrf' }]);
+        expect(result).toMatchObject([
+            { status: 'failed', findings: [{ file: 'proxy/nginx.conf', line: 7, rule: 'ssrf' }] },
+        ]);
         const corrected = await gspot.run(sandbox.path, ['check', '--only', 'nginx/gixy', '--json']);
         expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
         const correctedChecks = runReportSchema.parse(JSON.parse(corrected.stdout)).checks;

@@ -1,10 +1,10 @@
 import { test, expect } from 'bun:test';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
-import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { createSandbox } from '#tests/setup/sandboxes/create.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { BASH_SANDBOX } from '#tests/config/configurations/shared.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { assertCheckSample, listReportedChecks } from '#tests/setup/cli/samples.ts';
 import { INLINE_SCRIPT_SAMPLE } from '#tests/config/configurations/language/bash.ts';
 
 test('a heredoc that writes a data file is not reported', async () => {
@@ -17,7 +17,7 @@ test('a heredoc that writes a data file is not reported', async () => {
 
 test('bash/inline-scripts reports runtime-embed in scripts/python.sh and passes after the fix', async () => {
     await using sandbox = await createSandbox(BASH_SANDBOX);
-    await assertCheckSample(sandbox, INLINE_SCRIPT_SAMPLE, BASH_SANDBOX.cleanSource);
+    await assertCheckSample(sandbox, INLINE_SCRIPT_SAMPLE, listReportedChecks, BASH_SANDBOX.cleanSource);
 });
 
 test('long Node flags, interpreter variable commands, and deno eval report their lines', async () => {
