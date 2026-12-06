@@ -1,5 +1,6 @@
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
+import type { RunCache } from '#cli/types/system.ts';
 import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlNodeFields } from '#cli/types/parsers.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
@@ -32,7 +33,7 @@ function listIdentityCalls(node: unknown): string[] {
     ];
 }
 
-function isUnexplainedOpenPolicy({ qual, sources }: DatabasePolicy): boolean {
+function isUnexplainedOpenPolicy({ qual, sources }: DatabasePolicy, cache: RunCache): boolean {
     const constant = qual !== undefined && 'A_Const' in qual ? qual.A_Const : undefined;
     if (constant?.boolval?.boolval !== true) return false;
     const { migration, statement } = sources.qual;
@@ -40,7 +41,7 @@ function isUnexplainedOpenPolicy({ qual, sources }: DatabasePolicy): boolean {
     const lineStart = text.lastIndexOf('\n', statement.start - 1) + 1;
     const lineEnd = text.indexOf('\n', text.indexOf(';', statement.start));
     return (
-        !hasCommentAbove(text, statement.start) &&
+        !hasCommentAbove(text, statement.start, cache) &&
         !SQL_COMMENT.test(text.slice(lineStart, lineEnd === -1 ? text.length : lineEnd))
     );
 }
@@ -49,7 +50,7 @@ function isUnexplainedOpenPolicy({ qual, sources }: DatabasePolicy): boolean {
 Report a policy as the migrations leave it, so that an ALTER POLICY in a new migration fixes a policy that a migration
 already made. Each rule reports at the statement that last set the part it reads.
 */
-function listPolicyFindings(policy: DatabasePolicy): CheckFinding[] {
+function listPolicyFindings(policy: DatabasePolicy, cache: RunCache): CheckFinding[] {
     const [role] = listNodeFields(policy.roles, 'RoleSpec');
     const identityCalls = [
         ...listIdentityCalls(policy.qual).map(() => policy.sources.qual),
@@ -73,7 +74,7 @@ function listPolicyFindings(policy: DatabasePolicy): CheckFinding[] {
             rule: POLICY_RULES.identityCall,
             message: IDENTITY_CALL_MESSAGE,
         })),
-        ...(isUnexplainedOpenPolicy(policy)
+        ...(isUnexplainedOpenPolicy(policy, cache)
             ? [
                   {
                       file: qualSource.migration.path,
@@ -112,7 +113,7 @@ async function checkRowLevelSecurity(session: Session, planned: PlannedCheck): P
         ...schema.policies
             .values()
             .flatMap((policies) => policies.values())
-            .flatMap((policy) => listPolicyFindings(policy)),
+            .flatMap((policy) => listPolicyFindings(policy, session.cache)),
     ];
 }
 

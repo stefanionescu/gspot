@@ -3,13 +3,16 @@ import { remember } from '#cli/system/cache.ts';
 import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
+import type { RunCache } from '#cli/types/system.ts';
 import type { SqlToken } from '#cli/types/parsers.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { listPathTags } from '#cli/repository/files/tags.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
+import { replaceRanges } from '#cli/system/text/positions.ts';
 import { parseSqlFile, listSqlTokens } from '#cli/parsers/code/sql.ts';
 import type { PlannedCheck, CheckSession } from '#cli/types/engine.ts';
 import { FROZEN_ALL, FROZEN_NONE } from '#cli/config/settings/tables.ts';
+import { COMMENT_TOKENS } from '#cli/config/configurations/postgres/layout.ts';
 import { SYNTAX_RULE, SQL_EXTENSION } from '#cli/config/configurations/shared.ts';
 import { readHead, readCommittedTexts } from '#cli/repository/revisions/files.ts';
 import { listCheckedFiles, buildCheckedFileMatcher } from '#cli/engine/plan/files.ts';
@@ -135,24 +138,40 @@ export function getForwardText(text: string): string {
     return text;
 }
 
+const COMMENTED_LINES = Symbol('commented lines');
+
 /**
-Tell whether a comment sits directly above the line of an offset. The comment starts its own line and ends on the line
-above, so a comment after the statement above does not count. The tokens leave out a `--` inside a string or a dollar
-body.
+Tell whether a comment sits directly above the line of an offset. The line above holds only comments and white space,
+and no code stands before the first comment that reaches it, so a comment after the statement above does not count. The
+tokens leave out a `--` inside a string or a dollar body. The lines of a text are read once for each run.
 */
-export function hasCommentAbove(text: string, start: number): boolean {
+export function hasCommentAbove(text: string, start: number, cache: RunCache): boolean {
     const lineStart = text.lastIndexOf('\n', start - 1) + 1;
-    let above: SqlToken | undefined;
-    for (const token of listSqlTokens(text)) {
-        if (token.end > lineStart) break;
-        if (token.kind === 'line-comment' || token.kind === 'block-comment') above = token;
-    }
-    if (above === undefined) return false;
-    return (
-        text.slice(text.lastIndexOf('\n', above.start - 1) + 1, above.start).trim() === '' &&
-        text.indexOf('\n', above.end) === lineStart - 1 &&
-        text.slice(above.end, lineStart).trim() === ''
-    );
+    const commented = remember(cache, COMMENTED_LINES, text, () => {
+        const comments = listSqlTokens(text)
+            .filter(({ kind }) => COMMENT_TOKENS.has(kind))
+            .toArray();
+        const blanked = replaceRanges(text, ' '.repeat(text.length), comments);
+        // The line where each comment ends, keyed by the start of the line below it, with the first comment to reach it.
+        const ends = new Map<number, { above: number; first: SqlToken }>();
+        for (const comment of comments) {
+            const below = text.indexOf('\n', comment.end - 1) + 1;
+            const above = text.lastIndexOf('\n', comment.end - 1) + 1;
+            if (below > 0 && !ends.has(below)) ends.set(below, { above, first: comment });
+        }
+        return new Set(
+            ends
+                .entries()
+                .filter(([below, { above, first }]) => {
+                    const opening = text.lastIndexOf('\n', first.start - 1) + 1;
+                    return (
+                        blanked.slice(above, below).trim() === '' && blanked.slice(opening, first.start).trim() === ''
+                    );
+                })
+                .map(([below]) => below),
+        );
+    });
+    return commented.has(lineStart);
 }
 
 const COMMITTED_MIGRATIONS = Symbol('committed migrations');

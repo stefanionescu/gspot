@@ -20,7 +20,7 @@ export const DEFINER_FUNCTION_EXPLANATIONS = {
     },
     [DEFINER_REASON_RULE]: {
         description:
-            'A SECURITY DEFINER function whose last `CREATE` comes after `postgres.frozen_through` has a comment that starts its own line and ends on the line directly above that `CREATE`.',
+            'A SECURITY DEFINER function whose last `CREATE` comes after `postgres.frozen_through` has a comment directly above that `CREATE`, on a line that holds only comments.',
         why: 'A definer function runs with the rights of its owner instead of its caller, so a reader needs to know why it crosses that boundary.',
         fix: 'Directly above the `CREATE`, write a `--` comment that says why the function runs as its owner. For a function of a committed migration, write `CREATE OR REPLACE FUNCTION` under such a comment in a new migration.',
         example:

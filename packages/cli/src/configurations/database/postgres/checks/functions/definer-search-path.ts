@@ -60,7 +60,7 @@ async function checkDefinerSearchPath(session: Session, planned: PlannedCheck): 
                       ]),
                 ...(definition === undefined ||
                 !unfrozenPaths.has(definition.migration.path) ||
-                hasCommentAbove(definition.migration.text, definition.statement.start)
+                hasCommentAbove(definition.migration.text, definition.statement.start, session.cache)
                     ? []
                     : [
                           {

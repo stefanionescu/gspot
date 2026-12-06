@@ -14,6 +14,28 @@ export const DEFINER_PATH_MESSAGES = [
 ] as const;
 export const DEFINER_REASON_CASES = [
     {
+        name: 'only comments on the line directly above the CREATE',
+        tables: '',
+        files: {
+            'migrations/1_create.sql': `/* The invite form reads every team. */ -- The caller cannot read them.
+/* It runs as its owner. */ /* The owner reads
+   every team. */
+CREATE FUNCTION app.list_members() RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$ SELECT 1 $$;
+`,
+        },
+        findings: [],
+    },
+    {
+        name: 'code after the comment on the line above the CREATE',
+        tables: '',
+        files: {
+            'migrations/1_create.sql': `/* The invite form reads every team. */ SELECT 1;
+CREATE FUNCTION app.list_members() RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$ SELECT 1 $$;
+`,
+        },
+        findings: [{ file: 'migrations/1_create.sql', line: 2 }],
+    },
+    {
         name: 'a comment directly above the CREATE, and a later ALTER FUNCTION without one',
         tables: '',
         files: {
