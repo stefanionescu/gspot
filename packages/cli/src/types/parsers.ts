@@ -108,7 +108,7 @@ export type SourceComment = TextRange & { line: number; text: string; standalone
 export type CommentParser = (
     text: string,
     path: string,
-    cache?: ParseCache,
+    cache: ParseCache,
 ) => SourceComment[] | Promise<SourceComment[]>;
 
 export type ComponentBlock = { grammar: GrammarName; source: string };

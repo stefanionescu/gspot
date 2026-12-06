@@ -185,22 +185,23 @@ function listDocstrings(owner: Node): Node[] {
 }
 
 /**
-List the comments in the dollar-quoted body of each PL/pgSQL or SQL function and DO block of a SQL text, which
-parseSqlComments reads as one string. A body in another language, such as PL/v8, is left out, as that language can read
-a SQL comment marker as code.
+List the comments of a SQL file. parseSqlComments reads the dollar-quoted body of a function or a DO block as one
+string, so the comments of each PL/pgSQL or SQL body join the list at their offset and line in the file. A body in
+another language, such as PL/v8, is left out, as that language can read a SQL comment marker as code.
 */
-async function listBodyComments(text: string, cache: ParseCache): Promise<TextRange[]> {
+async function parseSqlFileComments(text: string, _path: string, cache: ParseCache): Promise<SourceComment[]> {
     const { statements } = await parseSqlFile(text, cache.cache);
-    return statements.flatMap((statement) => {
+    const bodyComments = statements.flatMap((statement) => {
         if (statement.kind !== 'CreateFunctionStmt' && statement.kind !== 'DoStmt') return [];
         const language = getFunctionLanguage(statement);
         const body = language === 'plpgsql' || language === 'sql' ? findFunctionBody(text, statement) : undefined;
         if (body === undefined) return [];
-        return parseSqlComments(body.text).map(({ start, end }) => ({
-            start: body.start + start,
-            end: body.start + end,
-        }));
+        const bodyLine = getPosition(text, body.start).line;
+        return parseSqlComments(body.text).map(({ start, end, line }) =>
+            buildComment(text, body.start + start, body.start + end, bodyLine + line - 1),
+        );
     });
+    return [...parseSqlComments(text), ...bodyComments];
 }
 
 /**
@@ -238,9 +239,9 @@ const COMMENT_PARSERS = new Map<string, CommentParser>([
     ['.toml', parseTomlComments],
     ['.yaml', parseYamlComments],
     ['.yml', parseYamlComments],
-    ['.sql', parseSqlComments],
-    ['.pgsql', parseSqlComments],
-    ['.psql', parseSqlComments],
+    ['.sql', parseSqlFileComments],
+    ['.pgsql', parseSqlFileComments],
+    ['.psql', parseSqlFileComments],
     ['.html', (text, _path, cache) => parseGrammarComments('html', text, { cache })],
     ['.htm', (text, _path, cache) => parseGrammarComments('html', text, { cache })],
     [
@@ -283,7 +284,7 @@ export async function parseComments(
     path: string,
     text: string,
     tags: readonly string[],
-    cache?: ParseCache,
+    cache: ParseCache,
 ): Promise<SourceComment[]> {
     if (DECLARATION_EXTENSIONS.includes(getExtension(path.toLowerCase())))
         return parseGrammarComments('typescript', text, { cache });
@@ -310,8 +311,7 @@ export async function countCodeLines(
 
 /**
 Count the code lines of a file: the lines that hold more than a blank, a comment that parseComments lists for the file,
-or a Python docstring. In a SQL file, a line that holds only a comment in the dollar-quoted body of a PL/pgSQL or SQL
-function or DO block is no code line either.
+or a Python docstring.
 */
 export async function countFileCodeLines(
     file: { path: string; tags: readonly string[] },
@@ -322,7 +322,6 @@ export async function countFileCodeLines(
     const comments = await parseComments(file.path, text, file.tags, cache);
     using tree = language === 'python' ? await parseSource('python', text, cache) : undefined;
     const docstrings = tree === undefined ? [] : listDocstrings(tree.rootNode);
-    const bodyComments = language === 'sql' ? await listBodyComments(text, cache) : [];
     const ranges = docstrings.map((node) => ({ start: node.startIndex, end: node.endIndex }));
-    return countLinesOutside(text, [...comments, ...ranges, ...bodyComments]);
+    return countLinesOutside(text, [...comments, ...ranges]);
 }

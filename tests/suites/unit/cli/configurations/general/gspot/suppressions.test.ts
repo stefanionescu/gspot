@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import type { Finding } from '#cli/types/engine.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
+import { NOQA_BODY_SAMPLE } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { test, expect, afterAll, describe, beforeAll } from 'bun:test';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -37,6 +38,15 @@ test.each([...SUPPRESSION_REASON_CASES])('$name', async ({ path, source, finding
     expect(found.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual(
         findings.map((finding) => ({ file: path, ...finding })),
     );
+});
+
+test('a sqlfluff suppression in the body of a SQL function needs a reason', async () => {
+    const { path, source, line } = NOQA_BODY_SAMPLE;
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['sql']), [path]: source });
+    const findings = await runSandboxCheck(sandbox.path, 'gspot/suppressions');
+    expect(findings.map(({ file, line: found, rule }) => ({ file, line: found, rule }))).toStrictEqual([
+        { file: path, line, rule: 'sqlfluff-no-reason' },
+    ]);
 });
 
 test.each([...COMPONENT_STYLE_SUPPRESSIONS])(

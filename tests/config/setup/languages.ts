@@ -37,6 +37,17 @@ ${PYTHON_PROJECT_OPTIONS}`;
 export const GOOGLE_PYPROJECT = `${PYPROJECT}
 ${PYDOCLINT_GOOGLE}`;
 
+// sql functions
+export const NOQA_BODY_SAMPLE = {
+    path: 'query.sql',
+    source: `CREATE FUNCTION app.one() RETURNS int LANGUAGE sql AS $$
+-- noqa: LT01
+SELECT 1;
+$$;
+`,
+    line: 2,
+} as const;
+
 // sql migrations
 export const BANNER_LINE = `-- ${'='.repeat(76)}`;
 
