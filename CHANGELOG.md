@@ -198,6 +198,10 @@ Checks that newly fail at level `all`:
   that a `python/vulture` finding prints ends with `--reason "<why>"`. (9194832)
     - The help, the messages, the docs, the rule files, and the generated configs that show such a command with
       placeholders quote them too, as in `'<check>'`. (d72cf2f, ed013d6)
+- `gspot remove` deletes the ignores of a configuration that only a `[[scope]]` whose folder is missing still selects,
+  which `gspot check` reported as `unselected-check`. (b727e1e)
+- `gspot/unmatched-paths` names the scope-relative form of a path that starts with the escaped folder of a bracket
+  scope, such as `sites/\[brand\]/e2e/**`. (efafe78)
 
 #### Postgres and Supabase
 
@@ -286,6 +290,9 @@ Checks that newly fail at level `all`:
 - `typescript/tsc` reads no `@types` folder above the repository, as `javascript/tsc` does. (29e834c)
 - The generated knip config reads `node_modules/.bin/eslint` in a script as `eslint`. (dfa5c47)
 - `docker/dockerignore` reads a negated line such as `!/src/` as Docker does. (cdf45a5)
+- In a nested scope, the pytest coverage config writes the `test_files` patterns from the scope folder, where pytest
+  runs, so those files stop counting toward `coverage.min_line_percent`. A root pattern of another folder no longer
+  leaves out files of the scope. (fd3ff80)
 
 #### Fixers
 
@@ -454,6 +461,10 @@ Checks that newly fail at level `all`:
   program. When `taskkill` is not on `PATH`, stopping a tool fails with a message that says so. (2ad35c9)
 - The CLI bundles cross-spawn 7.1.0, which fixes GHSA-ghv9-86vm-4v8m. On Windows, 7.0.6 lets a crafted argument inject a
   command when it starts a batch file, such as the `.cmd` shim of a tool. (dd48d8f)
+- `gspot init` gives the `eslintConfig` and `stylelint` keys of `package.json` the carryover row of a config file,
+  which says that `gspot scan` compares their rules. Run `gspot scan` before `gspot init` to see what they drop.
+  (bf9aa2a)
+- `gspot scan` prints no carryover heading when no replaced config carries over or drops anything. (6989b15)
 
 #### Messages and crashes
 
@@ -594,6 +605,8 @@ Checks that newly fail at level `all`:
   `gspot unignore` does not check. (64b83ce)
 - The table of environment variables in the commands reference adds `VIRTUAL_ENV`, `TERM`, `GIT_DIR`, and
   `GIT_WORK_TREE`. (64b83ce)
+- The Bash page says that ShellCheck reads a `.sh` script as Bash when its shebang names a shell that the page does not
+  list, such as `yash`. (ca50c48)
 
 ### Development
 
