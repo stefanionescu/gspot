@@ -25,6 +25,8 @@ export const CONSTRAINT_SUFFIXES: Readonly<Record<string, string>> = {
     CONSTR_UNIQUE: 'key',
     CONSTR_FOREIGN: 'fkey',
 };
+// Postgres ends the name that it gives an unnamed index with this suffix.
+export const DEFAULT_INDEX_SUFFIX = 'idx';
 export const DISABLED_OPTION_VALUES: ReadonlySet<string> = new Set(['false', 'off', '0']);
 // The name that Postgres gives an index column of an expression that names no column, function, keyword, or type.
 export const EXPRESSION_COLUMN_NAME = 'expr';
@@ -39,8 +41,6 @@ export const EXPRESSION_KEYWORDS: Readonly<Record<string, string>> = {
     RowExpr: 'row',
 };
 export const FUNCTION_KINDS: ReadonlySet<string> = new Set(['OBJECT_FUNCTION', 'OBJECT_PROCEDURE', 'OBJECT_ROUTINE']);
-// Postgres ends the name that it gives an unnamed index with this suffix.
-export const INDEX_SUFFIX = 'idx';
 // Postgres reserves the role name public for PUBLIC.
 export const PUBLIC_ROLE = 'public';
 // The name of each role that a keyword stands for, by the type that the parser gives it.

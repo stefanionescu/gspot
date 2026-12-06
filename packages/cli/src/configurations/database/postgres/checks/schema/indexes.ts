@@ -8,10 +8,10 @@ import {
     buildDefaultName,
 } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import {
-    INDEX_SUFFIX,
     PUBLIC_SCHEMA,
     CASE_COLUMN_NAME,
     EXPRESSION_KEYWORDS,
+    DEFAULT_INDEX_SUFFIX,
     EXPRESSION_COLUMN_NAME,
 } from '#cli/config/configurations/postgres/schema.ts';
 
@@ -86,7 +86,7 @@ export const applyCreateIndex: StatementApplier<'IndexStmt'> = (statement, state
     );
     state.indexes.push({
         table,
-        name: statement.fields.idxname ?? buildDefaultName(table.slice(dot + 1), names, INDEX_SUFFIX),
+        name: statement.fields.idxname ?? buildDefaultName(table.slice(dot + 1), names, DEFAULT_INDEX_SUFFIX),
         // Postgres indexes `((column))` as the column itself.
         columns: elements.map(
             ({ name, expr }) =>
