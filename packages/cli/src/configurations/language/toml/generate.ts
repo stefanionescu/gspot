@@ -7,7 +7,7 @@ import { TAPLO_FORMATTING } from '#cli/config/configurations/language.ts';
 
 export const TOML_CONFIG_BUILDERS: Readonly<Record<string, ConfigBuilder>> = {
     'toml/taplo.toml': (planned) => {
-        const format = selectFormat(planned.scope.settings.tables.format, TOML_FILES);
+        const format = selectFormat(planned.scope.settings.tables.format, TOML_FILES, planned.scope.path);
         return stringify(
             {
                 schema: { enabled: false },

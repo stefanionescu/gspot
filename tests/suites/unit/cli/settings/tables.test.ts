@@ -4,12 +4,13 @@ import type { Scope } from '#cli/types/settings.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { getLimit, getTable, listIgnoredRules, buildPathIgnores } from '#cli/settings/tables.ts';
+import { getLimit, getTable, selectFormat, listIgnoredRules, buildPathIgnores } from '#cli/settings/tables.ts';
 
 import {
     PATH_ONLY_IGNORE,
     SECRET_SCAN_IGNORE,
     VALUE_REASON_WORDS,
+    FORMAT_SCOPE_SETTINGS,
     NESTED_SCOPE_SETTINGS,
     POSTGRES_SCOPE_SETTINGS,
 } from '#tests/config/settings/parse/scopes.ts';
@@ -60,6 +61,16 @@ test('a SQL function may have 100 code lines, and the other SQL function limits 
         nesting: getLimit(settings, 'max_block_nesting', 'sql'),
         parameters: getLimit(settings, 'max_function_parameters', 'sql'),
     }).toStrictEqual({ lines: 100, statements: 30, nesting: 3, parameters: 7 });
+});
+
+test('a format override of a scope reaches the tool configs of that scope', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['format'], FORMAT_SCOPE_SETTINGS),
+        'api/source.py': 'value = 1\n',
+    });
+    const session = await openSession(sandbox.path);
+    const scope = session.scopes.find((each) => each.path === 'api')!;
+    expect(selectFormat(scope.settings.tables.format, ['**/*.py'], 'api').indent_width).toBe(2);
 });
 
 test('Postgres client schemas come from Supabase or from gspot.toml', async () => {

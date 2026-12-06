@@ -111,7 +111,7 @@ async function readLayoutInput(
         print_width: width,
         indent_style: style,
         indent_width: size,
-    } = selectFormat(planned.scope.settings.tables.format, SQL_FILES);
+    } = selectFormat(planned.scope.settings.tables.format, SQL_FILES, planned.scope.path);
     return { migrations, format: { width, unit: style === 'tab' ? '\t' : ' '.repeat(size) } };
 }
 

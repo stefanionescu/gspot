@@ -36,6 +36,13 @@ removed_configurations = { site = "This scope does not use the inherited site ch
 `;
 
 // scopes
+export const FORMAT_SCOPE_SETTINGS = {
+    scopes: [{ path: 'api' }],
+    tables: `[[scope.format.override]]
+paths = ["**/*.py"]
+indent_width = 2
+`,
+} as const;
 export const NESTED_SCOPE_SETTINGS = `configurations = ["bash", "swift", "structure"]
 [rule_files]
 enabled = false

@@ -100,13 +100,19 @@ export function getTable<Name extends keyof TableValues>(
 }
 
 /**
-Select the format of the files that one tool config covers, given as globs. An override applies when its paths match
-one of those globs read as a path, so an override for one folder leaves the config alone. A later override wins.
+Select the format of the files that one tool config covers, given as globs relative to the scope. An override applies
+when its paths match one of those globs joined to the scope path and read as a path, so an override for one folder
+leaves the config alone. A later override wins.
 */
-export function selectFormat(format: TableValues['format'], files: readonly string[]): TableValues['format'] {
+export function selectFormat(
+    format: TableValues['format'],
+    files: readonly string[],
+    scopePath: string,
+): TableValues['format'] {
+    const paths = files.map((glob) => (scopePath === '' ? glob : `${scopePath}/${glob}`));
     let selected = format;
     for (const override of format.override) {
-        if (!files.some(buildPathMatcher(override.paths))) continue;
+        if (!paths.some(buildPathMatcher(override.paths))) continue;
         selected = {
             ...selected,
             indent_style: override.indent_style ?? selected.indent_style,

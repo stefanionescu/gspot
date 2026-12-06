@@ -14,7 +14,7 @@ import {
 } from '#cli/config/configurations/swift/linters.ts';
 
 function buildSwiftlintOptions(planned: PlannedConfig, offSet: Set<string>) {
-    const format = selectFormat(planned.scope.settings.tables.format, SWIFT_FILES);
+    const format = selectFormat(planned.scope.settings.tables.format, SWIFT_FILES, planned.scope.path);
     const fileLineLimit = getLimit(planned.scope.settings, 'max_file_lines', 'swift');
     const typeLineLimit = getLimit(planned.scope.settings, 'max_type_lines', 'swift');
     const parameterLimit = getLimit(planned.scope.settings, 'max_function_parameters', 'swift');

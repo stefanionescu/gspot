@@ -28,7 +28,7 @@ function sortTable(table: TomlTable): TomlTable {
 
 function getTaploLayout(written: TomlTable): TaploLayout {
     const schema = settingsSchema.shape.format;
-    const format = selectFormat(schema.safeParse(written['format']).data ?? schema.parse({}), TOML_FILES);
+    const format = selectFormat(schema.safeParse(written['format']).data ?? schema.parse({}), TOML_FILES, '');
     return {
         width: format.print_width,
         indent: format.indent_style === 'tab' ? '\t' : ' '.repeat(format.indent_width),

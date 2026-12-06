@@ -148,7 +148,7 @@ function buildPerFileIgnores(planned: PlannedConfig, root: string): Record<strin
 }
 
 function buildRuffFile(planned: PlannedConfig): string {
-    const format = selectFormat(planned.scope.settings.tables.format, PYTHON_FILES);
+    const format = selectFormat(planned.scope.settings.tables.format, PYTHON_FILES, planned.scope.path);
     const relativeRoot = relative(posix.dirname(planned.targetPath), '.');
     const root = sep === '/' ? relativeRoot : relativeRoot.split(sep).join('/');
     const ruffRules = planned.scope.configurations.flatMap((configuration) => [
