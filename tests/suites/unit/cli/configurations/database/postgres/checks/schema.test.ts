@@ -4,9 +4,9 @@ import type { Schema } from '#cli/types/configurations/postgres.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runSandboxCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
-import { DATABASE_SCHEMA_CASES } from '#tests/config/configurations/database/postgres/schema.ts';
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
+import { DEFAULT_NAME_CASES, DATABASE_SCHEMA_CASES } from '#tests/config/configurations/database/postgres/schema.ts';
 
 import {
     TABLE_COLUMN_CASES,
@@ -26,7 +26,7 @@ async function buildMigratedSchema(texts: readonly string[]): Promise<Schema> {
     );
 }
 
-test.each([...DATABASE_SCHEMA_CASES])('$name', async ({ files, fingerprints }) => {
+test.each([...DATABASE_SCHEMA_CASES, ...DEFAULT_NAME_CASES])('$name', async ({ files, fingerprints }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['postgres']), ...files });
     const findings = await runSandboxCheck(sandbox.path, 'postgres/foreign-key-indexes');
     expect(findings.map(({ fingerprint }) => fingerprint)).toStrictEqual([...fingerprints]);
