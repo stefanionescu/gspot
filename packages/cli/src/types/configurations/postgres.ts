@@ -159,8 +159,8 @@ export type LayoutFormat = { width: number; unit: string };
 export type PostgresLayoutFinding = Omit<LayoutEdit, 'form'> & Partial<Pick<LayoutEdit, 'form'>>;
 
 // How the guard of a layout fix compares the statements before and after: in the same order, in any order, or in the
-// same order with the line comments and the white space of the bodies of functions and DO blocks left out.
-export type RewriteCompare = 'same' | 'reordered' | 'comments';
+// same order with the line comments and the layout of the bodies of functions and DO blocks left out.
+export type RewriteCompare = 'same' | 'reordered' | 'bodies';
 
 export type TableCalls = { qualified: Set<string>; bare: Set<string> };
 

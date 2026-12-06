@@ -107,6 +107,8 @@ export const PRIVILEGE_ORDER_MESSAGE =
 export const TABLE_GRANT_KINDS: ReadonlySet<string> = new Set(['OBJECT_TABLE', 'OBJECT_SEQUENCE']);
 
 // layout fixes
+// The brackets and the comma of a list. In a body, the white space beside one of them is layout that a fix may change.
+export const LIST_PUNCTUATION: ReadonlySet<string> = new Set(['(', ')', ',']);
 // A line feed without a carriage return before it. A file that holds one does not end every line with CRLF.
 export const LONE_LINE_FEED = /(?<!\r)\n/u;
 // A parse tree keeps these positions, which a layout fix moves without changing what a statement does.
@@ -152,6 +154,12 @@ export const CLOSING_BRACKETS: ReadonlySet<string> = new Set([')', ']']);
 // A character that masks a token, such as a string, so that the white space and the brackets in it do not count.
 export const MASK_FILLER = '_';
 export const OPENING_BRACKETS: ReadonlySet<string> = new Set(['(', '[']);
+
+// sql white space
+// A character of the white space that Postgres reads between tokens. Postgres reads any other white space character,
+// such as U+00A0, as part of a name.
+export const SQL_SPACE = /[ \t\n\r\f\v]/u;
+export const SQL_SPACE_RUN = new RegExp(`${SQL_SPACE.source}+`, 'gu');
 
 // statement runs
 export const RUN_GAP = /^;[ \t]*\r?\n[ \t]*$/u;

@@ -125,7 +125,7 @@ function listEntryEdits(migration: Migration, format: LayoutFormat): LayoutEdit[
 export const POSTGRES_LIST_LAYOUT_CHECKS: Readonly<Record<string, CheckCode>> = {
     'postgres/list-layout': {
         check: (session, planned) => reportLayoutEdits(session, planned, listEntryEdits),
-        fix: (session, planned) => fixLayoutEdits(session, planned, [listEntryEdits], 'same'),
+        fix: (session, planned) => fixLayoutEdits(session, planned, [listEntryEdits], 'bodies'),
         explanations: LIST_LAYOUT_EXPLANATIONS,
     },
 };

@@ -1,3 +1,50 @@
+// layout fix guard
+// A white space character that Postgres reads as part of a name, unlike the white space between tokens.
+const NO_BREAK_SPACE = '\u{A0}';
+// Edits of the body of BODY_EDIT_SQL that change what the body does.
+export const BODY_EDIT_CASES = [
+    { name: 'a string changes', written: "' (copy)'", form: "'  (copy)'" },
+    { name: 'two strings merge into one', written: "'item'\n        ' copy'", form: "'item'' copy'" },
+    { name: 'an escape string loses its prefix', written: String.raw`E'\t'`, form: String.raw`E '\t'` },
+    { name: 'a dollar quote changes', written: '$q$NOTIFY items_copied$q$', form: '$q$NOTIFY  items_copied$q$' },
+    { name: 'a dollar quote joins the word before it', written: 'EXECUTE $q$', form: 'EXECUTE$q$' },
+    { name: 'two names merge into one', written: 'v_suffix text', form: 'v_suffixtext' },
+    { name: 'two names merge after a letter outside ASCII', written: 'v_café text', form: 'v_cafétext' },
+    { name: 'two quoted names merge into one', written: '"id" "item_id"', form: '"id""item_id"' },
+    { name: 'a parameter joins the word before it', written: 'RETURN $1', form: 'RETURN$1' },
+    { name: 'two operators merge into one', written: '~ ~1', form: '~~1' },
+    { name: 'an operator merges with a sign', written: '# -1', form: '#-1' },
+    { name: 'an operator splits in two', written: '>=', form: '> =' },
+    { name: 'a name loses a no-break space', written: `(${NO_BREAK_SPACE}id`, form: '(id' },
+] as const;
+export const BODY_EDIT_SQL = String.raw`CREATE FUNCTION app.copy_item(p_id bigint, p_flags integer) RETURNS integer LANGUAGE plpgsql AS $$
+DECLARE
+    v_suffix text := ' (copy)';
+    v_title text := 'item'
+        ' copy';
+    v_tab text := E'\t';
+    v_café text := 'café';
+BEGIN
+    INSERT INTO app.items (id, name)
+    SELECT "id" "item_id", name || v_suffix FROM app.items WHERE id = p_id;
+    INSERT INTO app.tags (${NO_BREAK_SPACE}id, name) VALUES (p_id, v_title);
+    EXECUTE $q$NOTIFY items_copied$q$;
+    IF p_flags >= 1 THEN
+        RETURN p_flags # -1;
+    END IF;
+    RETURN $1 & ~ ~1;
+END $$;
+`;
+// An edit of the body of BODY_EDIT_SQL that only breaks a list across lines.
+export const BODY_LAYOUT_EDIT = {
+    written: '(id, name)',
+    form: `(
+        id,
+        name
+    )`,
+} as const;
+
+// list layout
 export const LIST_LAYOUT_CASES = [
     {
         name: 'granted columns packed on one line of a broken list',
@@ -107,6 +154,16 @@ export const LIST_LAYOUT_CASES = [
     name
 ), UPDATE (name, price) ON TABLE app.items TO editor;
 `,
+    },
+    {
+        // Postgres reads the no-break space as part of the name, so the list keeps it.
+        name: 'a granted column whose name starts with a no-break space',
+        sql: `GRANT SELECT (
+    ${NO_BREAK_SPACE}id, name
+) ON TABLE app.items TO reader;
+`,
+        lines: [1],
+        fixed: `GRANT SELECT (${NO_BREAK_SPACE}id, name) ON TABLE app.items TO reader;\n`,
     },
 ] as const;
 export const LIST_LAYOUT_PASSES = [

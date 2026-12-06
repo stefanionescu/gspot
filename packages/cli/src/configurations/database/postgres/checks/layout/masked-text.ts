@@ -4,6 +4,7 @@ import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { replaceRanges } from '#cli/system/text/positions.ts';
 
 import {
+    SQL_SPACE,
     MASK_FILLER,
     BRACKET_SPACING,
     CLOSING_BRACKETS,
@@ -28,7 +29,8 @@ export function listTopParentheses(masked: string): Array<[number, number]> {
 /**
 Split a list at its top-level commas, outside every inner parenthesis and square bracket. The masked text finds the
 commas, and the source trims each entry, because a string at the end of an entry, such as a default value, is blank in
-the masked text.
+the masked text. An entry drops only the white space that Postgres reads between tokens, so a name that starts with a
+no-break space keeps it.
 */
 export function splitEntries(source: string, masked: string, open: number, close: number): TextRange[] {
     const entries: TextRange[] = [];
@@ -39,13 +41,16 @@ export function splitEntries(source: string, masked: string, open: number, close
         if (OPENING_BRACKETS.has(character)) depth += 1;
         else if (CLOSING_BRACKETS.has(character) && index < close) depth -= 1;
         else if ((character === ',' && depth === 0) || index === close) {
-            const text = source.slice(start, index);
-            const lead = text.length - text.trimStart().length;
-            entries.push({ start: start + lead, end: start + text.trimEnd().length });
+            entries.push({ start, end: index });
             start = index + 1;
         }
     }
-    return entries;
+    return entries.map((entry) => {
+        let { start: from, end: to } = entry;
+        while (from < to && SQL_SPACE.test(source.charAt(from))) from += 1;
+        while (to > from && SQL_SPACE.test(source.charAt(to - 1))) to -= 1;
+        return { start: from, end: to };
+    });
 }
 
 /**

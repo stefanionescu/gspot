@@ -3,7 +3,6 @@ import type { Node } from '@pgsql/types';
 import type { Session } from '#cli/types/tools.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
-import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { SQL_FILES } from '#cli/config/configurations/sql.ts';
 import { applyLayoutEdits } from '#cli/configurations/text-edits.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
@@ -12,7 +11,6 @@ import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import type { SqlFile, SqlStatement, SqlNodeFields } from '#cli/types/parsers.ts';
 import type { PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 import { parseSqlFile, listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
-import { POSITION_KEYS, LONE_LINE_FEED } from '#cli/config/configurations/postgres/layout.ts';
 
 import type {
     Migration,
@@ -25,6 +23,14 @@ import {
     readParsedMigrations,
     listUnfrozenMigrations,
 } from '#cli/configurations/database/postgres/checks/migrations.ts';
+import {
+    MASK_FILLER,
+    POSITION_KEYS,
+    SQL_SPACE_RUN,
+    COMMENT_TOKENS,
+    LONE_LINE_FEED,
+    LIST_PUNCTUATION,
+} from '#cli/config/configurations/postgres/layout.ts';
 
 /**
 Find the `String` node that holds the body of a function or a DO block in its parse tree.
@@ -40,17 +46,33 @@ function findBodyNode(statement: SqlStatement): SqlNodeFields['String'] | undefi
 }
 
 /**
-Map the body node of each function and DO block to its text without its line comments, with each run of white space as
-one space. A `--` inside a string of the body starts no comment, so a change to it changes the body.
+Map the body node of each function and DO block to its text without its line comments and its layout. A run of the
+white space that Postgres reads between tokens drops out where it touches `(`, `)`, or `,`, and every other run reads as
+one space. Each string, quoted name, and dollar quote of the body keeps its text. So does any other white space
+character, such as U+00A0, which Postgres reads as part of a name. A change to one of them, two tokens that merge into
+one, a token that splits in two, or a comma that moves past a token then changes the body. A `--` inside a string of the
+body starts no comment.
 */
 function listBodyTexts(statements: readonly SqlStatement[]): Map<unknown, string> {
     const bodies = new Map<unknown, string>();
     for (const statement of statements) {
         const body = findBodyNode(statement);
         if (body?.sval === undefined) continue;
-        const comments = listSqlTokens(body.sval).filter(({ kind }) => kind === 'line-comment');
-        const blanked = replaceRanges(body.sval, ' '.repeat(body.sval.length), comments.toArray());
-        bodies.set(body, blanked.replaceAll(WHITESPACE_RUN, ' ').trim());
+        const tokens = listSqlTokens(body.sval).toArray();
+        const comments = tokens.filter(({ kind }) => kind === 'line-comment');
+        const blanked = replaceRanges(body.sval, ' '.repeat(body.sval.length), comments);
+        const kept = tokens.filter(({ kind }) => !COMMENT_TOKENS.has(kind));
+        const masked = replaceRanges(blanked, MASK_FILLER.repeat(blanked.length), kept);
+        let compared = '';
+        let at = 0;
+        for (const { index, 0: run } of masked.matchAll(SQL_SPACE_RUN)) {
+            const isBesideList =
+                LIST_PUNCTUATION.has(blanked.charAt(index - 1)) ||
+                LIST_PUNCTUATION.has(blanked.charAt(index + run.length));
+            compared += `${blanked.slice(at, index)}${isBesideList ? '' : ' '}`;
+            at = index + run.length;
+        }
+        bodies.set(body, compared + blanked.slice(at));
     }
     return bodies;
 }
@@ -58,12 +80,12 @@ function listBodyTexts(statements: readonly SqlStatement[]): Map<unknown, string
 /**
 Serialize the statements without their positions. A grant on several objects reads as one grant for each object, so
 that a fix may split it. A function reads its SET and RESET options in the order written, and its other options sorted
-and without a lone SECURITY INVOKER, so that a fix may sort its clauses and write SECURITY INVOKER. For `comments`, the
-body of each function and DO block reads without its line comments and with each run of white space as one space, so
-that a fix may refill its comments, and every other string reads as it is.
+and without a lone SECURITY INVOKER, so that a fix may sort its clauses and write SECURITY INVOKER. For `bodies`, the
+body of each function and DO block reads without its line comments and its layout, so that a fix may lay out its code
+and refill its comments, and every other string reads as it is.
 */
 function serializeStatements(statements: readonly SqlStatement[], compare: RewriteCompare): string[] {
-    const bodies = compare === 'comments' ? listBodyTexts(statements) : new Map<unknown, string>();
+    const bodies = compare === 'bodies' ? listBodyTexts(statements) : new Map<unknown, string>();
     const replaceValue = (key: string, value: unknown): unknown => {
         if (POSITION_KEYS.has(key)) return undefined;
         const body = bodies.get(value);
@@ -142,7 +164,7 @@ async function readLayoutInput(
 /**
 Rewrite the forward part of a migration with a layout fix, and tell whether the file changed. A file that ends every
 line with CRLF is edited with LF line ends and written back with CRLF. The fix reads the file as it is now, because an earlier fix of the same run may have written it. The file is written only when its statements,
-without their positions, stay the same: in the same order for `same` and `comments`, and in any order for `reordered`.
+without their positions, stay the same: in the same order for `same` and `bodies`, and in any order for `reordered`.
 */
 async function rewriteMigration(
     session: CheckSession,

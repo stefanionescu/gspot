@@ -9,11 +9,38 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { fixLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 
 import {
+    BODY_EDIT_SQL,
+    BODY_EDIT_CASES,
+    BODY_LAYOUT_EDIT,
+} from '#tests/config/configurations/database/postgres/lists.ts';
+import {
     FUNCTION_REWRITES_REFUSED,
     FUNCTION_REWRITES_ACCEPTED,
 } from '#tests/config/configurations/database/postgres/rewrite.ts';
 
 const MIGRATION = 'migrations/1_change.sql';
+
+/**
+Fix a migration that holds BODY_EDIT_SQL with one edit of its body, and return the migrations that the fix changed and
+the text of the migration after it.
+*/
+async function fixBodyEdit(written: string, form: string): Promise<{ changed: string[]; text: string }> {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres'], { level: 'all' }),
+        [MIGRATION]: BODY_EDIT_SQL,
+    });
+    using session = await openSession(sandbox.path);
+    const planned = planSandboxCheck(session, 'postgres/list-layout');
+    const start = BODY_EDIT_SQL.indexOf(written);
+    const edit = { rule: 'list-layout', message: '', range: { start, end: start + written.length }, form };
+    const changed = await fixLayoutEdits(
+        { ...session, generation: CHECK_GENERATION },
+        planned,
+        [() => [edit]],
+        'bodies',
+    );
+    return { changed, text: await readFile(join(sandbox.path, MIGRATION), 'utf8') };
+}
 
 test.each([
     ...FUNCTION_REWRITES_ACCEPTED.map((sample) => ({ ...sample, written: true })),
@@ -40,3 +67,16 @@ test.each([
         expect(await readFile(join(sandbox.path, MIGRATION), 'utf8')).toBe(written ? after : before);
     },
 );
+
+test('a layout fix writes an edit that only lays out the code of a body', async () => {
+    const { written, form } = BODY_LAYOUT_EDIT;
+    const start = BODY_EDIT_SQL.indexOf(written);
+    expect(await fixBodyEdit(written, form)).toStrictEqual({
+        changed: [MIGRATION],
+        text: `${BODY_EDIT_SQL.slice(0, start)}${form}${BODY_EDIT_SQL.slice(start + written.length)}`,
+    });
+});
+
+test.each([...BODY_EDIT_CASES])('a layout fix leaves a body where $name', async ({ written, form }) => {
+    expect(await fixBodyEdit(written, form)).toStrictEqual({ changed: [], text: BODY_EDIT_SQL });
+});

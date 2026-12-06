@@ -267,7 +267,7 @@ export const POSTGRES_COMMENT_LAYOUT_CHECKS: Readonly<Record<string, CheckCode>>
                             getTable(planned.scope.settings, 'postgres').comment_width ?? format.width,
                         ),
                 ],
-                'comments',
+                'bodies',
             ),
         explanations: COMMENT_LAYOUT_EXPLANATIONS,
     },
