@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import semver from 'semver';
 import { GIT_MODES } from '#cli/config/repository/files.ts';
+import { configTableSchema } from '#cli/schemas/parsers.ts';
 import { LINT_COMMAND_FIXES } from '#cli/config/repository/setup.ts';
 import { PACKAGE_MANAGERS } from '#cli/config/repository/projects.ts';
 import { PUSH_SKIP_CAUSES } from '#cli/config/repository/revisions.ts';
@@ -29,7 +30,7 @@ export const packageManagerSchema = packageManagerPinSchema.extend({
 });
 
 export const miseToolsSchema = z.looseObject({
-    tools: z.record(z.string(), z.unknown()).default({}),
+    tools: configTableSchema.default({}),
 });
 
 const preCommitHooksSchema = z

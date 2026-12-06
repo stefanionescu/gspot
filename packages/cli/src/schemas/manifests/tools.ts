@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import semver from 'semver';
+import { configTableSchema } from '#cli/schemas/parsers.ts';
 import type { ToolInstallers } from '#cli/types/manifests.ts';
 import { outputSchema, commandSchema } from '#cli/schemas/manifests/checks.ts';
 import { regexSchema, conditionSchema, operatingSystemSchema } from '#cli/schemas/manifests/fields.ts';
@@ -53,7 +54,7 @@ const replacementSchema = z.strictObject({
 
 const overrideSchema = z.strictObject({
     files: z.string().min(1),
-    options: z.record(z.string(), z.unknown()),
+    options: configTableSchema,
 });
 
 const replacementKeySchema = z.discriminatedUnion('pointer', [

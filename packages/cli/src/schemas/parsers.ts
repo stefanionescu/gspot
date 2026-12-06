@@ -71,7 +71,7 @@ const projectTableSchema = z.object({
     'requires-python': z.string().optional(),
     dependencies: stringsSchema.optional(),
     'optional-dependencies': dependencyGroupsSchema.optional(),
-    scripts: z.record(z.string(), z.string()).optional(),
+    scripts: stringRecordSchema.optional(),
 });
 
 const pythonDependenciesSchema = z.record(

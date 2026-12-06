@@ -69,7 +69,7 @@ export const ruffOptionsSchema = buildCarriedSchema({
     }),
 });
 
-export const printedRulesSchema = z.looseObject({ rules: z.record(z.string(), z.unknown()) });
+export const printedRulesSchema = z.looseObject({ rules: configTableSchema });
 
 export const ruffProjectSchema = z.looseObject({
     tool: z.looseObject({ ruff: ruffOptionsSchema.optional() }).optional(),

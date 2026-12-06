@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { configTableSchema } from '#cli/schemas/parsers.ts';
 import { DOCSTRING_STYLES } from '#cli/config/configurations/python.ts';
 
 export const svelteFindingSchema = z.object({
@@ -47,7 +48,7 @@ export const trivyImageOutputSchema = z.object({
 
 const localizableStringSchema = z.object({
     shouldTranslate: z.boolean().optional(),
-    localizations: z.record(z.string(), z.unknown()).optional(),
+    localizations: configTableSchema.optional(),
 });
 
 export const stringsFileSchema = z.object({
@@ -132,7 +133,7 @@ export const xccovSchema = z.object({
     targets: z.object({ name: z.string().min(1), lineCoverage: z.number().min(0).max(1) }).array(),
 });
 
-const storageSchema = z.object({ buckets: z.record(z.string(), z.unknown()).optional() });
+const storageSchema = z.object({ buckets: configTableSchema.optional() });
 
 const edgeFunctionSchema = z.object({ entrypoint: z.string().optional(), import_map: z.string().optional() });
 
