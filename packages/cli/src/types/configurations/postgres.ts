@@ -1,8 +1,8 @@
 import type { TextRange } from '#cli/types/system.ts';
 import type { CheckFinding } from '#cli/types/engine.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
-import type { STATEMENT_CLAUSES } from '#cli/config/configurations/postgres/layout.ts';
 import type { MIGRATION_SECTIONS } from '#cli/config/configurations/postgres/sections.ts';
+import type { STATEMENT_CLAUSES } from '#cli/config/configurations/postgres/statement-layout.ts';
 import type { Node, RenameStmt, Constraint, AlterTableCmd, AlterObjectSchemaStmt } from '@pgsql/types';
 import type { SqlFile, SqlStatement, BodyStatement, SqlNodeFields, PlpgsqlFunction } from '#cli/types/parsers.ts';
 
@@ -25,6 +25,8 @@ export type Migration = {
     name: string;
     version: string;
     text: string;
+    // The text that the parser read, with the psql syntax blanked. The locations of the parse tree count its bytes.
+    source: string;
     statements: SqlStatement[];
 };
 
@@ -183,6 +185,14 @@ export type CheckConstraint = { start: number; open: number; close: number };
 
 // The VALUES of an INSERT, as offsets in its statement: the word VALUES, and the values of each row.
 export type InsertedRows = { at: number; rows: TextRange[][]; end: number };
+
+// A clause of a function header, as offsets in its statement, named by its option in the parse tree, or returns.
+export type FunctionClause = TextRange & { name: string };
+
+// The header of a function or a procedure, as offsets in its statement: the statement with the text inside its brackets,
+// the strings of AS, and the SQL-standard body masked, the bracket that closes the parameters, the clauses in the order
+// written, and where the SQL-standard body starts, which is the end of a statement without one.
+export type FunctionHeader = { masked: string; close: number; clauses: FunctionClause[]; standardBody: number };
 
 // A line of a migration: its offsets without the line break, its text, and the line break after it.
 export type SourceLine = { start: number; end: number; text: string; lineBreak: string };

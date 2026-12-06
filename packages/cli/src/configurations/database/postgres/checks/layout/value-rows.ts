@@ -4,19 +4,18 @@ import type { SqlStatement } from '#cli/types/parsers.ts';
 import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import type { LayoutFormat, InsertedRows } from '#cli/types/configurations/postgres.ts';
+import { MASK_FILLER, COMMENT_TOKENS } from '#cli/config/configurations/postgres/layout.ts';
 
+import {
+    VALUES_WORD,
+    VALUES_LAYOUT_MESSAGE,
+    STATEMENT_LAYOUT_RULES,
+} from '#cli/config/configurations/postgres/statement-layout.ts';
 import {
     splitEntries,
     maskNestedText,
     listTopParentheses,
 } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
-import {
-    MASK_FILLER,
-    VALUES_WORD,
-    COMMENT_TOKENS,
-    VALUES_LAYOUT_MESSAGE,
-    STATEMENT_LAYOUT_RULES,
-} from '#cli/config/configurations/postgres/layout.ts';
 
 /**
 List the brackets of the rows after the VALUES at `at`: those with only a comma and white space between neighbors. An

@@ -3,18 +3,17 @@ import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { listSqlTokens, findClosingBracket } from '#cli/parsers/code/sql.ts';
 import type { LayoutFormat, CheckConstraint } from '#cli/types/configurations/postgres.ts';
+import { MASK_FILLER, COMMENT_TOKENS } from '#cli/config/configurations/postgres/layout.ts';
 import { joinSqlText, maskNestedText } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 
 import {
     CHECK_OPEN,
     CASE_DEPTHS,
-    MASK_FILLER,
-    COMMENT_TOKENS,
     CONDITION_WORD,
     CHECK_STATEMENTS,
     CHECK_LAYOUT_MESSAGES,
     STATEMENT_LAYOUT_RULES,
-} from '#cli/config/configurations/postgres/layout.ts';
+} from '#cli/config/configurations/postgres/statement-layout.ts';
 
 /**
 List where the conditions of a CHECK start: at its top AND and OR words, each of which starts the condition after it.

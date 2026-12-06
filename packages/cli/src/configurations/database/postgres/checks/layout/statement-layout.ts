@@ -1,6 +1,7 @@
 import type { CheckCode } from '#cli/types/engine.ts';
 import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
+import { COMMENT_TOKENS } from '#cli/config/configurations/postgres/layout.ts';
 import { listValuesEdits } from '#cli/configurations/database/postgres/checks/layout/value-rows.ts';
 import { listCheckEdits } from '#cli/configurations/database/postgres/checks/layout/check-constraints.ts';
 import type { Migration, LayoutFormat, PostgresLayoutFinding } from '#cli/types/configurations/postgres.ts';
@@ -11,12 +12,11 @@ import {
     splitGrantTargets,
 } from '#cli/configurations/database/postgres/checks/layout/clause-lines.ts';
 import {
-    COMMENT_TOKENS,
     STATEMENT_CLAUSES,
     STATEMENT_LAYOUT_RULES,
     STATEMENT_COMMENT_MESSAGE,
     STATEMENT_LAYOUT_EXPLANATIONS,
-} from '#cli/config/configurations/postgres/layout.ts';
+} from '#cli/config/configurations/postgres/statement-layout.ts';
 
 /**
 List the edits that split a grant on several objects. They run before the other edits, which lay out each grant. A

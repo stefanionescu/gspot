@@ -17,7 +17,7 @@ import {
     GRANT_TARGET_MESSAGE,
     GRANT_LAYOUT_MESSAGES,
     STATEMENT_LAYOUT_RULES,
-} from '#cli/config/configurations/postgres/layout.ts';
+} from '#cli/config/configurations/postgres/statement-layout.ts';
 
 /**
 List the offsets where the clauses of a statement start after its first line: each top word that starts a clause,
