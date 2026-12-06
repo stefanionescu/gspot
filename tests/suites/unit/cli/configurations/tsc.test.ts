@@ -197,3 +197,17 @@ test('typescript/tsc notes that a missing module is a package of this repository
     ]);
     expect(listFindingRows(result.report)).toStrictEqual([{ file: 'entry.ts', line: 1, rule: 'TS2307' }]);
 });
+
+test('typescript/tsc excludes type roots inherited from folders above the repository', async () => {
+    await using sandbox = await createGitSandbox({
+        'node_modules/@types/ancestor/index.d.ts': 'declare const outside: string;\n',
+        'project/gspot.toml': buildSandboxSettings(['typescript']),
+        'project/source.ts': 'export const value = outside;\n',
+    });
+    const root = join(sandbox.path, 'project');
+    await linkTypescript(join(root, 'node_modules'));
+    using generationSession = await openSession(root);
+    await writeEveryGeneratedFile(generationSession, openFiles(root));
+    const findings = await runSandboxCheck(root, 'typescript/tsc');
+    expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([{ file: 'source.ts', rule: 'TS2304' }]);
+});

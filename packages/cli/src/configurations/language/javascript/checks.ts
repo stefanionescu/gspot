@@ -1,6 +1,7 @@
 import { CheckStop } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { chmodSync, writeFileSync } from 'node:fs';
+import { getExtension } from '#cli/system/paths.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { readBytes } from '#cli/system/files/reads.ts';
 import { getConfigName } from '#cli/manifests/configs.ts';
@@ -10,7 +11,6 @@ import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { JSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { readTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { sep, join, dirname, extname, relative } from 'node:path';
-import { getExtension, findLocalPath } from '#cli/system/paths.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 import { addTsbuildinfoFlag } from '#cli/configurations/tsc/compiler.ts';
@@ -24,12 +24,17 @@ import type { CheckCode, CheckResult, CheckSession, PlannedCheck } from '#cli/ty
 import { TSC_PROJECT_COMMAND, TSC_UNFORMATTED_OUTPUT } from '#cli/config/configurations/shared.ts';
 import { RAN_STATUSES, PASSED_RESULT, MISSING_GENERATED_FILE_MESSAGE } from '#cli/config/engine.ts';
 
+/**
+Narrow the parsed generated jsconfig of a scope to the files of the scope and the declaration files, and give it the
+type roots of the scope when it names none. It works on the parsed config in memory, so it stays apart from
+buildTsconfig, which writes a tsconfig file.
+*/
 function buildScopeCompilerProject(
     session: Session,
     scopePath: string,
     config: ParsedTsconfig,
 ): Pick<ParsedTsconfig, 'fileNames' | 'options'> {
-    const { root, toolsRoot, repository, scopes } = session;
+    const { root, repository, scopes } = session;
     const sources = repository.files.filter((file) => file.kind === 'source');
     const files = new Set(
         sources
@@ -45,11 +50,7 @@ function buildScopeCompilerProject(
         ),
         options: {
             ...config.options,
-            ...(config.options.typeRoots === undefined && {
-                typeRoots: listTypeRoots(session, scopePath).filter(
-                    (path) => findLocalPath(toolsRoot, path) !== undefined,
-                ),
-            }),
+            ...(config.options.typeRoots === undefined && { typeRoots: listTypeRoots(session, scopePath) }),
         },
     };
 }

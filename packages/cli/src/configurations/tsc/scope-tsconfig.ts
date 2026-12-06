@@ -1,6 +1,5 @@
 import type { Session } from '#cli/types/tools.ts';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { getExtension } from '#cli/system/paths.ts';
 import type { Scope } from '#cli/types/settings.ts';
 import { sep, join, dirname, relative } from 'node:path';
 import { selectScopePath } from '#cli/repository/scopes.ts';
@@ -8,6 +7,7 @@ import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
 import type { TypeScriptProject } from '#cli/types/parsers.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { requireModule } from '#cli/system/package/typescript.ts';
+import { getExtension, findLocalPath } from '#cli/system/paths.ts';
 import { buildEnforcedTsconfigOptions } from '#cli/configurations/tsc/options.ts';
 
 import {
@@ -94,11 +94,13 @@ function buildTsconfig(
 
 /**
 List the type roots that TypeScript finds from a folder of the user's repository. They lie in the tree that holds the
-installed packages, because the hook checks a revision in a copy that holds none.
+installed packages, because the hook checks a revision in a copy that holds none. A root above that tree is left out,
+as the `@types` folders there belong to no project of the user's repository.
 */
 export function listTypeRoots(session: Pick<Session, 'toolsRoot'>, folder: string): string[] {
     const ts = requireModule('typescript');
-    return ts.getEffectiveTypeRoots({}, { getCurrentDirectory: () => join(session.toolsRoot, folder) }) ?? [];
+    const roots = ts.getEffectiveTypeRoots({}, { getCurrentDirectory: () => join(session.toolsRoot, folder) }) ?? [];
+    return roots.filter((path) => findLocalPath(session.toolsRoot, path) !== undefined);
 }
 
 /**
