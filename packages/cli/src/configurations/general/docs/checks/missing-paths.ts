@@ -22,10 +22,10 @@ import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
 import { MISE_FILES, MISE_CONFIG_GLOB } from '#cli/config/repository/files.ts';
 import { listGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
 import type { PathIndex, TaskNames } from '#cli/types/configurations/general.ts';
-import { includeParentFolders, listEnclosingFolders } from '#cli/system/paths.ts';
 import { findBytes, readTrackedText, decodeCachedText } from '#cli/system/files/reads.ts';
 import { TRAILING_SLASH, WHITESPACE_RUN, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
+import { readUnlessMissing, includeParentFolders, listEnclosingFolders } from '#cli/system/paths.ts';
 
 import {
     BUN_RUN,
@@ -198,7 +198,7 @@ function readTaskNames(session: Session, scopePath: string): TaskNames {
             ...listPackageBinaries(session, packages),
             ...ancestors.flatMap(({ path }) => {
                 const folder = join(session.root, path, NPM_BIN_FOLDER);
-                return statSync(folder, { throwIfNoEntry: false })?.isDirectory() === true ? readdirSync(folder) : [];
+                return readUnlessMissing(() => statSync(folder))?.isDirectory() === true ? readdirSync(folder) : [];
             }),
         ]),
     };

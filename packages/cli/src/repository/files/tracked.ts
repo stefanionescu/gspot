@@ -1,10 +1,17 @@
 import { join, posix } from 'node:path';
 import { statSync, lstatSync } from 'node:fs';
 import { compareText } from '#cli/system/text/order.ts';
+import { readUnlessMissing } from '#cli/system/paths.ts';
 import { readContainedPath } from '#cli/system/files/reads.ts';
 import type { ListedFile, GitIndexFile } from '#cli/types/repository.ts';
 import { GITLINK_MODE, GIT_FILE_MODES } from '#cli/config/repository/files.ts';
-import { EXECUTABLE_BITS, EXECUTABLE_FILE, INSTALLED_DEPENDENCY_FOLDERS } from '#cli/config/system.ts';
+
+import {
+    EXECUTABLE_BITS,
+    EXECUTABLE_FILE,
+    MISSING_PATH_CODES,
+    INSTALLED_DEPENDENCY_FOLDERS,
+} from '#cli/config/system.ts';
 
 function statLinkTarget(link: ListedFile, target: string | undefined): ListedFile | undefined {
     if (target === undefined) return undefined;
@@ -18,7 +25,11 @@ function readSymlinkFile(root: string, path: string, { isTracked }: { isTracked:
     try {
         target = readContainedPath(root, path);
     } catch (error) {
-        if (!(error instanceof Error && 'code' in error && (error.code === 'ENOENT' || error.code === 'ELOOP')))
+        if (
+            ![...MISSING_PATH_CODES, 'ELOOP'].some(
+                (code) => error instanceof Error && 'code' in error && error.code === code,
+            )
+        )
             throw error;
         return isTracked ? link : undefined;
     }
@@ -30,7 +41,7 @@ function readListedFile(
     path: string,
     { executables, tracked }: { executables: ReadonlySet<string> | undefined; tracked: ReadonlySet<string> },
 ): ListedFile | undefined {
-    const stat = lstatSync(join(root, path), { throwIfNoEntry: false });
+    const stat = readUnlessMissing(() => lstatSync(join(root, path)));
     if (stat === undefined) return undefined;
     if (stat.isSymbolicLink()) {
         if (INSTALLED_DEPENDENCY_FOLDERS.has(posix.basename(path))) return undefined;

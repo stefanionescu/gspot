@@ -6,8 +6,8 @@ import { readIgnoredPaths } from '#cli/repository/files/gitignore.ts';
 import { sep, join, posix, dirname, basename, relative } from 'node:path';
 import type { CopyPlan, DeclarationDependencies } from '#cli/types/engine.ts';
 import { JSCONFIG_FILE, TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
-import { getExtension, findLocalPath, splitSystemPath } from '#cli/system/paths.ts';
 import { listSourceFiles, readLoadableTsconfig } from '#cli/parsers/projects/tsconfig.ts';
+import { getExtension, findLocalPath, splitSystemPath, readUnlessMissing } from '#cli/system/paths.ts';
 import { NODE_MODULES, DECLARATION_EXTENSIONS, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 
 import {
@@ -110,7 +110,7 @@ folder, a file, or a link whose target exists. The root folder is `.`, also when
 export function listDependencyFolders(root: string, projects: string[]): string[] {
     const folders = new Set(projects.map((project) => posix.normalize(project)));
     return [...folders].filter(
-        (folder) => statSync(join(root, folder, NODE_MODULES), { throwIfNoEntry: false }) !== undefined,
+        (folder) => readUnlessMissing(() => statSync(join(root, folder, NODE_MODULES))) !== undefined,
     );
 }
 

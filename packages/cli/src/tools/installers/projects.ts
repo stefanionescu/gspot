@@ -6,6 +6,7 @@ import type { Files } from '#cli/types/system.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import { readUnlessMissing } from '#cli/system/paths.ts';
 import { MISE_PRESENCE } from '#cli/tools/programs/mise.ts';
 import { runInstallStep } from '#cli/tools/installers/steps.ts';
 import { isMiseLockfileFresh } from '#cli/tools/installers/mise.ts';
@@ -137,8 +138,7 @@ export async function isEveryEnvironmentReady(install: ToolInstall, miseBinPaths
     const results = await Promise.all(
         folders.map(async (folder) => {
             if (
-                statSync(join(root, folder, PYTHON_ENVIRONMENT_FOLDER), { throwIfNoEntry: false })?.isDirectory() !==
-                true
+                readUnlessMissing(() => statSync(join(root, folder, PYTHON_ENVIRONMENT_FOLDER)))?.isDirectory() !== true
             )
                 return false;
             const command = [uvPath, ...UV_PROJECT_INSTALL_ARGUMENTS, UV_CHECK_FLAG];

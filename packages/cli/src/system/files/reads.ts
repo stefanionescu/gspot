@@ -1,16 +1,10 @@
 import { isUtf8 } from 'node:buffer';
 import { GspotError } from '#cli/system/errors.ts';
-import { splitSystemPath } from '#cli/system/paths.ts';
 import { sep, join, relative, isAbsolute } from 'node:path';
 import type { RunCache, PathBytes } from '#cli/types/system.ts';
+import { splitSystemPath, readUnlessMissing } from '#cli/system/paths.ts';
 import { openSync, readSync, closeSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
-
-import {
-    MISSING_PATH_CODES,
-    FILE_ENCODING_MESSAGE,
-    UNREADABLE_FILE_CODES,
-    MISSING_TRACKED_FILE_MESSAGE,
-} from '#cli/config/system.ts';
+import { FILE_ENCODING_MESSAGE, UNREADABLE_FILE_CODES, MISSING_TRACKED_FILE_MESSAGE } from '#cli/config/system.ts';
 
 export const UTF8_FILES = Symbol('utf8 files');
 
@@ -41,10 +35,8 @@ export function decodeCachedText(source: string | RunCache, bytes: Buffer, label
 
 export function findBytes(source: string | RunCache, path: string, label: string): Buffer | undefined {
     try {
-        return readBytes(source, path);
+        return readUnlessMissing(() => readBytes(source, path));
     } catch (error) {
-        if ([...MISSING_PATH_CODES].some((code) => error instanceof Error && 'code' in error && error.code === code))
-            return undefined;
         if (UNREADABLE_FILE_CODES.some((code) => error instanceof Error && 'code' in error && error.code === code))
             throw new GspotError('filesystem', `${label} could not be read. Check the file and its permissions.`, {
                 cause: error,
@@ -75,16 +67,7 @@ export function readBytes(source: string | RunCache, path: string, options?: { l
 }
 
 export function readContents(sourceRoot: string, paths: string[]): PathBytes {
-    const contents: PathBytes = new Map();
-    for (const path of paths) {
-        try {
-            contents.set(path, readBytes(sourceRoot, path));
-        } catch (error) {
-            if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
-            contents.set(path, undefined);
-        }
-    }
-    return contents;
+    return new Map(paths.map((path) => [path, readUnlessMissing(() => readBytes(sourceRoot, path))]));
 }
 
 /**
@@ -96,7 +79,7 @@ export function readTrackedText(source: string | RunCache, path: string): string
     const text = bytes === undefined ? undefined : decodeCachedText(source, bytes, path);
     if (text !== undefined) return text;
     const root = typeof source === 'string' ? source : source.root;
-    if (lstatSync(join(root, path), { throwIfNoEntry: false })?.isSymbolicLink() === true) return '';
+    if (readUnlessMissing(() => lstatSync(join(root, path)))?.isSymbolicLink() === true) return '';
     throw new GspotError(
         'filesystem',
         MISSING_TRACKED_FILE_MESSAGE.replace('{path}', () => path),

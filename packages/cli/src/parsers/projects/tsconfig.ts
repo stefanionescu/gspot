@@ -6,9 +6,9 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { tsconfigSchema } from '#cli/schemas/parsers.ts';
 import { requireModule } from '#cli/system/package/typescript.ts';
 import { GSPOT_FOLDER, NODE_MODULES } from '#cli/config/system.ts';
-import { findLocalPath, listEnclosingFolders } from '#cli/system/paths.ts';
 import { sep, join, dirname, resolve, relative, isAbsolute } from 'node:path';
 import type { ParsedTsconfig, TypeScriptProject } from '#cli/types/parsers.ts';
+import { findLocalPath, readUnlessMissing, listEnclosingFolders } from '#cli/system/paths.ts';
 import { findBytes, decodeCachedText, readRequiredContainedPath } from '#cli/system/files/reads.ts';
 
 import {
@@ -132,27 +132,20 @@ function buildCompilerHost(
     return host;
 }
 
-function readCompilerSource(root: string, path: string, cache: RunCache): string | undefined {
-    const nativePath = relative(root, path);
-    const local = sep === '/' ? nativePath : nativePath.split(sep).join('/');
-    const segments = local.split('/');
-    const dependency = segments.indexOf(NODE_MODULES);
-    if (dependency !== -1 && segments[0] !== GSPOT_FOLDER) {
-        if (dependency > 0 && findLocalPath(root, path) !== undefined)
-            readRequiredContainedPath(realpathSync(root), segments.slice(0, dependency).join('/'));
-        return readFileSync(path, 'utf8');
-    }
-    const bytes = findBytes(cache, local, local);
-    return bytes === undefined ? undefined : decodeCachedText(cache, bytes, local);
-}
-
 function readCompilerFile(root: string, path: string, cache: RunCache): string | undefined {
-    try {
-        return readCompilerSource(root, path, cache);
-    } catch (error) {
-        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
-        throw error;
-    }
+    return readUnlessMissing(() => {
+        const nativePath = relative(root, path);
+        const local = sep === '/' ? nativePath : nativePath.split(sep).join('/');
+        const segments = local.split('/');
+        const dependency = segments.indexOf(NODE_MODULES);
+        if (dependency !== -1 && segments[0] !== GSPOT_FOLDER) {
+            if (dependency > 0 && findLocalPath(root, path) !== undefined)
+                readRequiredContainedPath(realpathSync(root), segments.slice(0, dependency).join('/'));
+            return readFileSync(path, 'utf8');
+        }
+        const bytes = findBytes(cache, local, local);
+        return bytes === undefined ? undefined : decodeCachedText(cache, bytes, local);
+    });
 }
 
 function buildTsconfigError(path: string, error: unknown): GspotError {

@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import picomatch from 'picomatch';
 import { globSync } from 'tinyglobby';
+import { readUnlessMissing } from '#cli/system/paths.ts';
 import { statSync, lstatSync, readdirSync } from 'node:fs';
 
 function hasSymlinkPrefix(folder: string, pattern: string): boolean {
@@ -8,7 +9,7 @@ function hasSymlinkPrefix(folder: string, pattern: string): boolean {
     const segments = base.split('/').filter((segment) => segment !== '' && segment !== '.');
     return segments.some(
         (_, index) =>
-            lstatSync(join(folder, ...segments.slice(0, index + 1)), { throwIfNoEntry: false })?.isSymbolicLink() ===
+            readUnlessMissing(() => lstatSync(join(folder, ...segments.slice(0, index + 1))))?.isSymbolicLink() ===
             true,
     );
 }

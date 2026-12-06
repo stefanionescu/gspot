@@ -1,6 +1,7 @@
 import type { RunCache } from '#cli/types/system.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { compareText } from '#cli/system/text/order.ts';
+import { readUnlessMissing } from '#cli/system/paths.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { readContainedPath } from '#cli/system/files/reads.ts';
@@ -43,7 +44,7 @@ import {
 } from '#cli/config/repository/setup.ts';
 
 function listFolder(root: string, folder: string): string[] {
-    if (statSync(join(root, folder), { throwIfNoEntry: false }) === undefined) return [];
+    if (readUnlessMissing(() => statSync(join(root, folder))) === undefined) return [];
     const target = readContainedPath(root, folder);
     if (target === undefined || !statSync(target).isDirectory()) return [];
     return readdirSync(target)
@@ -58,7 +59,7 @@ function detectHookFolder(
 ): RepositorySetup['hooks'][number] | undefined {
     if (hooksPath === folder) return undefined;
     const files = listFolder(root, folder).filter(
-        (name) => statSync(join(root, folder, name), { throwIfNoEntry: false })?.isFile() === true,
+        (name) => readUnlessMissing(() => statSync(join(root, folder, name)))?.isFile() === true,
     );
     if (files.length === 0) return undefined;
     return { kind: folder === HUSKY_PATH ? 'husky' : 'githooks', path: folder, files };
@@ -73,7 +74,7 @@ function readHooksPathSetup(hooksPath: string, folder: string): RepositorySetup[
             kind: 'hooksPath',
             path: hooksPath,
             files: listFolder(hooksParent, hooksName).filter(
-                (name) => statSync(join(hooksParent, hooksName, name), { throwIfNoEntry: false })?.isFile() === true,
+                (name) => readUnlessMissing(() => statSync(join(hooksParent, hooksName, name)))?.isFile() === true,
             ),
         },
     ];
@@ -99,7 +100,7 @@ function listHookTools(root: string): RepositorySetup['hooks'] {
         ),
         PRE_COMMIT_FILE,
     ];
-    const present = hookNames.filter((name) => statSync(join(root, name), { throwIfNoEntry: false }) !== undefined);
+    const present = hookNames.filter((name) => readUnlessMissing(() => statSync(join(root, name))) !== undefined);
     const lefthook = present.find((name) => name !== PRE_COMMIT_FILE);
     return [
         ...(lefthook === undefined ? [] : [{ kind: 'lefthook' as const, path: lefthook, files: [] }]),
@@ -119,10 +120,10 @@ function isLfsHookScript(folder: string, name: string): boolean {
 }
 
 function listGitFolderHooks(root: string, folder: string): RepositorySetup['hooks'] {
-    if (statSync(folder, { throwIfNoEntry: false })?.isDirectory() !== true) return [];
+    if (readUnlessMissing(() => statSync(folder))?.isDirectory() !== true) return [];
     const files = readdirSync(folder).filter((name) => {
         if (name.endsWith(SAMPLE_HOOK_SUFFIX)) return false;
-        const stat = statSync(join(folder, name), { throwIfNoEntry: false });
+        const stat = readUnlessMissing(() => statSync(join(folder, name)));
         return (
             stat?.isFile() === true &&
             (process.platform === 'win32' || (stat.mode & EXECUTABLE_BITS) !== 0) &&
@@ -218,7 +219,7 @@ export async function readRepositorySetup(
         agentFiles: AGENT_FILES.filter((name) => paths.has(name)),
         ruleFolders: RULE_FOLDERS.filter(
             (name) =>
-                lstatSync(join(root, name), { throwIfNoEntry: false })?.isSymbolicLink() === true ||
+                readUnlessMissing(() => lstatSync(join(root, name)))?.isSymbolicLink() === true ||
                 listFolder(root, name).some((child) => child.endsWith(MARKDOWN_EXTENSION)),
         ),
         lintFolders: LINT_FOLDERS.filter((name) => listFolder(root, name).length > 0),

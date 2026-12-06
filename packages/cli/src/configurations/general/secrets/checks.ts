@@ -6,6 +6,7 @@ import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { readGitText } from '#cli/repository/git/run.ts';
+import { readUnlessMissing } from '#cli/system/paths.ts';
 import { keepListedFindings } from '#cli/engine/results.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
@@ -116,7 +117,7 @@ function addGitleaksIgnoreFinding(session: CheckSession, result: CheckResult): C
     if (!RAN_STATUSES.has(result.status)) return result;
     let ignoreFile: Stats | undefined;
     try {
-        ignoreFile = statSync(join(session.root, GITLEAKS_IGNORE_FILE), { throwIfNoEntry: false });
+        ignoreFile = readUnlessMissing(() => statSync(join(session.root, GITLEAKS_IGNORE_FILE)));
     } catch (error) {
         if (!(error instanceof Error && 'code' in error && error.code === 'ELOOP')) throw error;
     }

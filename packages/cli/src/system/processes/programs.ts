@@ -1,8 +1,8 @@
 import which from 'which';
 import { statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { findLocalPath } from '#cli/system/paths.ts';
 import type { SpawnOptions } from '#cli/types/system.ts';
+import { findLocalPath, readUnlessMissing } from '#cli/system/paths.ts';
 import { environment, buildSpawnEnvironment } from '#cli/system/environment.ts';
 import { PATHEXT_DEFAULT, OUTSIDE_PROGRAMS, GIT_METADATA_NAME, EXECUTABLE_LAYOUTS } from '#cli/config/system.ts';
 
@@ -12,7 +12,7 @@ export const executableLayout = process.platform === 'win32' ? EXECUTABLE_LAYOUT
 
 function findRepositoryRoot(): string | undefined {
     for (let folder = process.cwd(); ; folder = dirname(folder)) {
-        if (statSync(join(folder, GIT_METADATA_NAME), { throwIfNoEntry: false }) !== undefined) return folder;
+        if (readUnlessMissing(() => statSync(join(folder, GIT_METADATA_NAME))) !== undefined) return folder;
         if (folder === dirname(folder)) return undefined;
     }
 }

@@ -4,6 +4,7 @@ import { GspotError } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import type { Scope } from '#cli/types/settings.ts';
 import type { RunCache } from '#cli/types/system.ts';
+import { readUnlessMissing } from '#cli/system/paths.ts';
 import { findSetting } from '#cli/settings/values/inherit.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { limitProcess } from '#cli/engine/run/tool-runs/pool.ts';
@@ -138,7 +139,7 @@ export function isPackageFolderRun(cache: RunCache, planned: PlannedCheck): bool
     if (scopePath === '' || (planned.check.command ?? []).every((argument) => !WORKSPACE_PLACEHOLDER.test(argument)))
         return false;
     return (
-        statSync(join(cache.root, scopePath, PACKAGE_JSON), { throwIfNoEntry: false }) !== undefined &&
+        readUnlessMissing(() => statSync(join(cache.root, scopePath, PACKAGE_JSON))) !== undefined &&
         !listWorkspaceMembers(cache, '').includes(scopePath)
     );
 }

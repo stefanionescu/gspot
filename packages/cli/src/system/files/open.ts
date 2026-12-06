@@ -1,9 +1,9 @@
 import type { Files } from '#cli/types/system.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { LINK_REFUSAL, PRIVATE_FOLDER } from '#cli/config/system.ts';
 import { readRequiredContainedPath } from '#cli/system/files/reads.ts';
+import { readUnlessMissing, listEnclosingFolders } from '#cli/system/paths.ts';
 import { rmSync, chmodSync, lstatSync, mkdirSync, rmdirSync, unlinkSync, readdirSync, realpathSync } from 'node:fs';
 
 import {
@@ -40,15 +40,13 @@ function deleteBoundedFile(root: string, path: string): void {
 }
 
 function listBoundedFolder(root: string, path: string): string[] {
-    try {
+    const names = readUnlessMissing(() => {
         const target = path === '' ? root : buildBoundedPath(root, path);
         if (!lstatSync(target).isDirectory())
             throw new GspotError('filesystem', `${path || '.'} is not a folder. Choose a folder.`);
-        return readdirSync(target).toSorted((left, right) => compareText(left, right));
-    } catch (error) {
-        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return [];
-        throw error;
-    }
+        return readdirSync(target);
+    });
+    return (names ?? []).toSorted((left, right) => compareText(left, right));
 }
 
 export function openFiles(root: string): Files {
@@ -74,14 +72,8 @@ export function openFiles(root: string): Files {
         },
         readCanonicalPath: (path) => (path === '' ? canonical : readRequiredContainedPath(canonical, path)),
         list: (path) => listBoundedFolder(canonical, path),
-        readStats(path) {
-            try {
-                return lstatSync(buildBoundedPath(canonical, path));
-            } catch (error) {
-                if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
-                throw error;
-            }
-        },
+        // buildBoundedPath throws for a missing parent folder, so the read of a missing path covers it too.
+        readStats: (path) => readUnlessMissing(() => lstatSync(buildBoundedPath(canonical, path))),
         read: (path) => readBoundedFile(canonical, path),
         readKeepingLinks: (path) => readBoundedKeepingLinks(canonical, path),
         write: replaceBoundedFile.bind(undefined, canonical),

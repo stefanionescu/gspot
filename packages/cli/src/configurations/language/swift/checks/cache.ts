@@ -6,7 +6,6 @@ import { readBytes } from '#cli/system/files/reads.ts';
 import { sep, join, posix, relative } from 'node:path';
 import type { PlannedCheck } from '#cli/types/engine.ts';
 import { setTimeout as delay } from 'node:timers/promises';
-import { listEnclosingFolders } from '#cli/system/paths.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { readCacheFolder } from '#cli/system/environment.ts';
 import { CheckStop, GspotError } from '#cli/system/errors.ts';
@@ -14,6 +13,7 @@ import { PACKAGE_SWIFT } from '#cli/config/parsers/projects.ts';
 import type { Files, FileContents } from '#cli/types/system.ts';
 import { openFiles, walkFiles } from '#cli/system/files/open.ts';
 import { isProcessRunning } from '#cli/system/processes/stop.ts';
+import { readUnlessMissing, listEnclosingFolders } from '#cli/system/paths.ts';
 import type { SwiftBuildPlan, SwiftBuildSetup } from '#cli/types/configurations/language.ts';
 import { rmSync, statSync, lstatSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { MODE_BITS, PRIVATE_FILE, PRIVATE_FOLDER, MISSING_TRACKED_FILE_MESSAGE } from '#cli/config/system.ts';
@@ -51,18 +51,16 @@ function readBuildSources(root: string, paths: string[]): Map<string, FileConten
     const source = openFiles(root);
     const wantedFiles = new Map<string, FileContents>();
     for (const file of paths) {
-        let mode: number;
-        try {
-            mode = statSync(source.readCanonicalPath(file)).mode & MODE_BITS;
-        } catch (error) {
-            if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
+        const stats = readUnlessMissing(() => statSync(source.readCanonicalPath(file)));
+        if (stats === undefined)
             throw new GspotError(
                 'filesystem',
                 MISSING_TRACKED_FILE_MESSAGE.replace('{path}', () => file),
-                { cause: error },
             );
-        }
-        wantedFiles.set(`${BUILD_SOURCE_FOLDER}/${file}`, { bytes: readBytes(root, file), mode });
+        wantedFiles.set(`${BUILD_SOURCE_FOLDER}/${file}`, {
+            bytes: readBytes(root, file),
+            mode: stats.mode & MODE_BITS,
+        });
     }
     return wantedFiles;
 }

@@ -3,11 +3,11 @@ import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
-import { findLocalPath } from '#cli/system/paths.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { CONFIG_FLAG } from '#cli/config/tools/programs.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import type { CheckSession, PlannedCheck } from '#cli/types/engine.ts';
+import { findLocalPath, readUnlessMissing } from '#cli/system/paths.ts';
 import { DENO_CONFIG_FILES } from '#cli/config/configurations/shared.ts';
 import type { FunctionEntrypoint, SupabaseProjectFile } from '#cli/types/configurations/platform.ts';
 
@@ -21,7 +21,7 @@ import {
 
 function buildDenoJsonArguments(root: string, folder: string, importMap: string | undefined): string[] {
     const path = DENO_CONFIG_FILES.map((name) => join(root, folder, name)).find(
-        (configPath) => statSync(configPath, { throwIfNoEntry: false }) !== undefined,
+        (configPath) => readUnlessMissing(() => statSync(configPath)) !== undefined,
     );
     if (path !== undefined) return [CONFIG_FLAG, path];
     return importMap === undefined ? [] : [DENO_IMPORT_MAP_FLAG, join(root, importMap)];

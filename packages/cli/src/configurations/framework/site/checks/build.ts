@@ -2,13 +2,13 @@ import { remember } from '#cli/system/cache.ts';
 import { sep, join, relative } from 'node:path';
 import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
-import { findLocalPath } from '#cli/system/paths.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
 import { statSync, lstatSync, realpathSync } from 'node:fs';
 import { createCheckCopy } from '#cli/engine/copies/files.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { openFiles, walkFiles } from '#cli/system/files/open.ts';
+import { findLocalPath, readUnlessMissing } from '#cli/system/paths.ts';
 import type { SiteBuild } from '#cli/types/configurations/framework.ts';
 import { formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
 import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
@@ -23,7 +23,7 @@ const BUILT_FILES = Symbol('built files');
 Tell whether the build wrote its output folder. An output folder that is a link stops the check.
 */
 function hasBuildFolder(copyRoot: string, folder: string): boolean {
-    const built = lstatSync(folder, { throwIfNoEntry: false });
+    const built = readUnlessMissing(() => lstatSync(folder));
     if (built?.isSymbolicLink() === true) {
         const linkPath = relative(copyRoot, folder);
         throw new CheckStop(

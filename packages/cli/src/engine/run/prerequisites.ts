@@ -5,11 +5,11 @@ import { remember } from '#cli/system/cache.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { getTool, findTool } from '#cli/manifests/tools.ts';
-import { listEnclosingFolders } from '#cli/system/paths.ts';
 import type { PrerequisiteFailure } from '#cli/types/engine.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { GSPOT_PACKAGES } from '#cli/config/repository/projects.ts';
 import { findActiveEnvironment } from '#cli/tools/python-environment.ts';
+import { readUnlessMissing, listEnclosingFolders } from '#cli/system/paths.ts';
 import { NODE_MODULES, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { findNearestPackageJson } from '#cli/repository/projects/dependencies.ts';
 import type { Session, ScopeCheck, ToolLookupSession } from '#cli/types/tools.ts';
@@ -34,7 +34,7 @@ export function findMissingEnvironment(
     if (session.repository.files.every((file) => file.path !== project)) return undefined;
     if (findActiveEnvironment() !== undefined) return undefined;
     const environment = join(session.toolsRoot, scopePath, PYTHON_ENVIRONMENT_FOLDER);
-    return statSync(environment, { throwIfNoEntry: false })?.isDirectory() === true
+    return readUnlessMissing(() => statSync(environment))?.isDirectory() === true
         ? undefined
         : { status: 'missing', note: PROJECT_ENVIRONMENT_MESSAGE, missing: 'environment' };
 }

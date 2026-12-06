@@ -1,4 +1,3 @@
-import { getExtension } from '#cli/system/paths.ts';
 import { setImmediate } from 'node:timers/promises';
 import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
@@ -8,6 +7,7 @@ import type { GitFile, Revision } from '#cli/types/repository.ts';
 import { join, posix, dirname, resolve, basename } from 'node:path';
 import { readIgnoredPaths } from '#cli/repository/files/gitignore.ts';
 import { listRevisionFiles } from '#cli/repository/revisions/files.ts';
+import { getExtension, readUnlessMissing } from '#cli/system/paths.ts';
 import { statSync, lstatSync, symlinkSync, realpathSync } from 'node:fs';
 import { listPackageFiles } from '#cli/repository/projects/workspaces.ts';
 import type { RevisionCopy, RevisionDependencies } from '#cli/types/engine.ts';
@@ -25,7 +25,7 @@ import {
 function listUntrackedInstalls(copyRoot: string, folders: string[]): string[] {
     return folders
         .map((folder) => posix.join(folder, NODE_MODULES))
-        .filter((path) => lstatSync(join(copyRoot, path), { throwIfNoEntry: false }) === undefined);
+        .filter((path) => readUnlessMissing(() => lstatSync(join(copyRoot, path))) === undefined);
 }
 
 async function readRevisionDependencies(
@@ -49,7 +49,7 @@ async function readRevisionDependencies(
         .filter((path) => {
             if (basename(path) !== PYPROJECT_TOML) return false;
             const environment = join(root, dirname(path), PYTHON_ENVIRONMENT_FOLDER);
-            return statSync(environment, { throwIfNoEntry: false })?.isDirectory() === true;
+            return readUnlessMissing(() => statSync(environment))?.isDirectory() === true;
         })
         .map((path) => dirname(path));
     const unchangedPaths = await listUnchangedDependencies(
@@ -86,7 +86,7 @@ async function readRevisionDependencies(
 
 function copyValePackages(root: string, copyRoot: string): void {
     const source = join(root, GSPOT_PATHS.valePackages);
-    if (statSync(source, { throwIfNoEntry: false })?.isDirectory() !== true) return;
+    if (readUnlessMissing(() => statSync(source))?.isDirectory() !== true) return;
     const target = preparePath(realpathSync(resolve(copyRoot)), GSPOT_PATHS.valePackages);
     symlinkSync(source, target, 'junction');
 }

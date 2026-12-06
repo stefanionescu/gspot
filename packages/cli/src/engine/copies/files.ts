@@ -2,10 +2,10 @@ import { join, posix, dirname } from 'node:path';
 import type { Session } from '#cli/types/tools.ts';
 import { setImmediate } from 'node:timers/promises';
 import { openFiles } from '#cli/system/files/open.ts';
-import { splitSystemPath } from '#cli/system/paths.ts';
 import { listUnreadFiles } from '#cli/engine/plan/files.ts';
 import { createCopyFolder } from '#cli/engine/copies/folders.ts';
 import type { Files, TemporaryFolder } from '#cli/types/system.ts';
+import { splitSystemPath, readUnlessMissing } from '#cli/system/paths.ts';
 import { listWorkspaceSources } from '#cli/repository/projects/workspaces.ts';
 import type { CopyPlan, CopyPaths, PlannedCheck } from '#cli/types/engine.ts';
 import { statSync, chmodSync, constants, mkdirSync, copyFileSync } from 'node:fs';
@@ -29,7 +29,7 @@ function selectCopyPaths(root: string, paths: string[], scopes: string[]): CopyP
     );
     return {
         paths: [...new Set([...paths, ...COPY_ROOT_FILES])].filter(
-            (path) => statSync(join(root, path), { throwIfNoEntry: false }) !== undefined,
+            (path) => readUnlessMissing(() => statSync(join(root, path))) !== undefined,
         ),
         dependencies: listDependencyFolders(root, [GSPOT_FOLDER, ...scopes, ...projects]).map((folder) =>
             posix.join(folder, NODE_MODULES),

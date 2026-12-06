@@ -1,10 +1,10 @@
 import type { Files } from '#cli/types/system.ts';
 import { GspotError } from '#cli/system/errors.ts';
-import { findLocalPath } from '#cli/system/paths.ts';
 import { join, dirname, resolve, relative } from 'node:path';
 import { readHead } from '#cli/repository/revisions/files.ts';
 import type { GitFile, Revision } from '#cli/types/repository.ts';
 import { SAMPLE_HOOK_SUFFIX } from '#cli/config/repository/setup.ts';
+import { findLocalPath, readUnlessMissing } from '#cli/system/paths.ts';
 import { runGit, readGitText, readGitSetting, writeHooksPath } from '#cli/repository/git/run.ts';
 import { TRAILING_NEWLINE, GIT_PATH_ARGUMENTS, HOOKS_PATH_SETTING } from '#cli/config/repository/git.ts';
 import { rmSync, statSync, chmodSync, mkdirSync, readdirSync, copyFileSync, writeFileSync } from 'node:fs';
@@ -43,7 +43,7 @@ async function createCopyRepository(
         cancelSignal,
     });
     writeFileSync(join(copyRoot, GIT_ALTERNATES_PATH), `${gitStore}\n`);
-    if (statSync(shallow, { throwIfNoEntry: false }) !== undefined)
+    if (readUnlessMissing(() => statSync(shallow)) !== undefined)
         copyFileSync(shallow, join(copyRoot, GIT_SHALLOW_PATH));
     if (source.kind === 'index' && head !== undefined)
         await readGitText(copyRoot, [...GIT_SET_HEAD_ARGUMENTS, head], { cancelSignal });
@@ -78,11 +78,11 @@ async function copyGitFolderHooks(root: string, copyRoot: string): Promise<void>
         readGitText(copyRoot, [...GIT_PATH_ARGUMENTS, 'hooks'], { cancelSignal: undefined }),
     ]);
     const source = sourceLine.replace(TRAILING_NEWLINE, '');
-    if (statSync(source, { throwIfNoEntry: false })?.isDirectory() !== true) return;
+    if (readUnlessMissing(() => statSync(source))?.isDirectory() !== true) return;
     const target = targetLine.replace(TRAILING_NEWLINE, '');
     mkdirSync(target, { recursive: true });
     for (const name of readdirSync(source)) {
-        const stat = statSync(join(source, name), { throwIfNoEntry: false });
+        const stat = readUnlessMissing(() => statSync(join(source, name)));
         if (stat?.isFile() !== true || name.endsWith(SAMPLE_HOOK_SUFFIX)) continue;
         copyFileSync(join(source, name), join(target, name));
         chmodSync(join(target, name), stat.mode);
@@ -116,9 +116,7 @@ export async function listUnchangedDependencies(
     files: GitFile[],
     cancelSignal?: AbortSignal,
 ): Promise<Set<string>> {
-    const present = files.filter(
-        ({ path }) => statSync(join(root, path), { throwIfNoEntry: false })?.isFile() === true,
-    );
+    const present = files.filter(({ path }) => readUnlessMissing(() => statSync(join(root, path)))?.isFile() === true);
     for (const file of present) installed.readCanonicalPath(file.path);
     const hashed = await runGit(root, GIT_HASH_ARGUMENTS, {
         stdin: present.map((file) => `${JSON.stringify(file.path)}\n`).join(''),

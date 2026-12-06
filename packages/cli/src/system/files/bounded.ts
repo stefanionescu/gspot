@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { GspotError } from '#cli/system/errors.ts';
-import { splitSystemPath } from '#cli/system/paths.ts';
 import type { FileContents } from '#cli/types/system.ts';
+import { splitSystemPath, readUnlessMissing } from '#cli/system/paths.ts';
 
 import {
     openSync,
@@ -124,26 +124,20 @@ export function preparePath(root: string, path: string): string {
 }
 
 export function readBoundedFile(root: string, path: string): FileContents | undefined {
-    try {
+    return readUnlessMissing(() => {
         const target = buildBoundedPath(root, path);
         return readRegularFile(target, lstatSync(target), path);
-    } catch (error) {
-        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
-        throw error;
-    }
+    });
 }
 
 export function readBoundedKeepingLinks(root: string, path: string): FileContents | undefined {
-    try {
+    return readUnlessMissing(() => {
         const target = buildBoundedPath(root, path);
         const stat = lstatSync(target);
         return stat.isSymbolicLink()
             ? { bytes: Buffer.from(readlinkSync(target)), mode: PERMISSION_BITS, isSymlink: true }
             : readRegularFile(target, stat, path);
-    } catch (error) {
-        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
-        throw error;
-    }
+    });
 }
 
 export function replaceBoundedFile(root: string, path: string, contents: FileContents): void {
@@ -156,7 +150,7 @@ export function replaceBoundedFile(root: string, path: string, contents: FileCon
     try {
         writeTemporaryFile(temporary, contents);
         hasTemporaryFile = true;
-        const onDisk = process.platform === 'win32' ? lstatSync(target, { throwIfNoEntry: false }) : undefined;
+        const onDisk = process.platform === 'win32' ? readUnlessMissing(() => lstatSync(target)) : undefined;
         if (onDisk?.isFile() === true && (onDisk.mode & OWNER_WRITE_BIT) === 0) unlinkSync(target);
         renameSync(temporary, target);
         hasTemporaryFile = false;

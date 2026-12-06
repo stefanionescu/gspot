@@ -2,15 +2,15 @@ import { isUtf8 } from 'node:buffer';
 import { remember } from '#cli/system/cache.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { findLocalPath } from '#cli/system/paths.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { lstatSync, readlinkSync, realpathSync } from 'node:fs';
 import { readBytes, UTF8_FILES } from '#cli/system/files/reads.ts';
 import { join, posix, dirname, resolve, isAbsolute } from 'node:path';
+import { findLocalPath, readUnlessMissing } from '#cli/system/paths.ts';
 import { selectScope, selectScopePath } from '#cli/repository/scopes.ts';
 import { listConflictMarkerLines } from '#cli/repository/files/conflicts.ts';
-import { BYTES_PER_KILOBYTE, FILE_ENCODING_MESSAGE } from '#cli/config/system.ts';
 import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
+import { MISSING_PATH_CODES, BYTES_PER_KILOBYTE, FILE_ENCODING_MESSAGE } from '#cli/config/system.ts';
 import { TEXT_TAG, LFS_FILTER, SYMLINK_TAG, SYMLINK_MODE, FILTER_ATTRIBUTE } from '#cli/config/repository/files.ts';
 
 import {
@@ -30,7 +30,11 @@ function findLinkTarget(source: string, link: string): string {
     try {
         return realpathSync(target);
     } catch (error) {
-        if (error instanceof Error && 'code' in error && (error.code === 'ENOENT' || error.code === 'ELOOP'))
+        if (
+            [...MISSING_PATH_CODES, 'ELOOP'].some(
+                (code) => error instanceof Error && 'code' in error && error.code === code,
+            )
+        )
             return target;
         throw error;
     }
@@ -38,7 +42,7 @@ function findLinkTarget(source: string, link: string): string {
 
 function listLinkFindings(root: string, path: string): CheckFinding[] {
     const source = join(root, path);
-    if (lstatSync(source, { throwIfNoEntry: false })?.isSymbolicLink() !== true) return [];
+    if (readUnlessMissing(() => lstatSync(source))?.isSymbolicLink() !== true) return [];
     const link = readlinkSync(source);
     if (isAbsolute(link))
         return [

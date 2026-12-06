@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { statSync } from 'node:fs';
 import type { Tool } from '#cli/types/manifests.ts';
 import { environment } from '#cli/system/environment.ts';
+import { readUnlessMissing } from '#cli/system/paths.ts';
 import { PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
 import { UV_PROJECT_ENVIRONMENT } from '#cli/config/tools/installers.ts';
@@ -13,7 +14,7 @@ Find the Python environment that the shell activated. Poetry, pip-tools, and con
 export function findActiveEnvironment(): string | undefined {
     const active = environment[ACTIVE_ENVIRONMENT_VARIABLE];
     if (active === undefined || active === '') return undefined;
-    return statSync(active, { throwIfNoEntry: false })?.isDirectory() === true ? active : undefined;
+    return readUnlessMissing(() => statSync(active))?.isDirectory() === true ? active : undefined;
 }
 
 export function listCopyPythonArguments(tool: Tool, environment: Record<string, string>): string[] {
@@ -43,7 +44,7 @@ export function buildCopyPythonEnvironment(
     if (active !== undefined) return { [UV_PROJECT_ENVIRONMENT]: active };
     if (roots.root === roots.toolsRoot) return {};
     const environment = join(roots.toolsRoot, scopePath, PYTHON_ENVIRONMENT_FOLDER);
-    return statSync(environment, { throwIfNoEntry: false })?.isDirectory() === true
+    return readUnlessMissing(() => statSync(environment))?.isDirectory() === true
         ? { [UV_PROJECT_ENVIRONMENT]: environment }
         : {};
 }

@@ -4,6 +4,7 @@ import { isUtf8 } from 'node:buffer';
 import { statSync, readFileSync } from 'node:fs';
 import { GspotError } from '#cli/system/errors.ts';
 import { buildSettings } from '#cli/settings/parse.ts';
+import { readUnlessMissing } from '#cli/system/paths.ts';
 import { LEFT_OUT_NOTES } from '#cli/config/settings/file.ts';
 import { settingsSchema } from '#cli/schemas/settings/file.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
@@ -117,15 +118,13 @@ function splitTemplate(written: TomlTable): { table: TomlTable; leftOut: LeftOut
 
 function readTemplateBytes(file: string, cwd: string): Buffer {
     const path = resolve(cwd, file);
-    try {
-        const stat = statSync(path);
-        if (stat.isDirectory()) throw new GspotError('arguments', `--from needs a file, and ${file} is a folder.`);
+    const bytes = readUnlessMissing(() => {
+        if (statSync(path).isDirectory())
+            throw new GspotError('arguments', `--from needs a file, and ${file} is a folder.`);
         return readFileSync(path);
-    } catch (error) {
-        if (error instanceof Error && 'code' in error && error.code === 'ENOENT')
-            throw new GspotError('arguments', `There is no file at ${file}.`);
-        throw error;
-    }
+    });
+    if (bytes === undefined) throw new GspotError('arguments', `There is no file at ${file}.`);
+    return bytes;
 }
 
 /**

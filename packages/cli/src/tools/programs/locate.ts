@@ -4,6 +4,7 @@ import { runTool } from '#cli/tools/run.ts';
 import { remember } from '#cli/system/cache.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import { readUnlessMissing } from '#cli/system/paths.ts';
 import type { Files, RunCache } from '#cli/types/system.ts';
 import { NPM_BIN_FOLDER } from '#cli/config/tools/programs.ts';
 import type { ExecutableList, ExecutableSearch } from '#cli/types/tools.ts';
@@ -28,14 +29,8 @@ function isExecutablePresent(files: Files, root: string, path: string): boolean 
     const nativePath = relative(root, path);
     const localPath = sep === '/' ? nativePath : nativePath.split(sep).join('/');
     if (!(localPath === GSPOT_FOLDER || localPath.startsWith(`${GSPOT_FOLDER}/`)))
-        return statSync(path, { throwIfNoEntry: false }) !== undefined;
-    try {
-        files.readCanonicalPath(localPath);
-        return true;
-    } catch (error) {
-        if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
-        return false;
-    }
+        return readUnlessMissing(() => statSync(path)) !== undefined;
+    return readUnlessMissing(() => files.readCanonicalPath(localPath)) !== undefined;
 }
 
 async function listSystemExecutablePaths(
@@ -77,7 +72,7 @@ async function listSystemExecutablePaths(
 }
 
 export function listRepositoryExecutablePaths(root: string, name: string, options: ExecutableSearch): string[] {
-    if (isAbsolute(name)) return statSync(name, { throwIfNoEntry: false }) === undefined ? [] : [name];
+    if (isAbsolute(name)) return readUnlessMissing(() => statSync(name)) === undefined ? [] : [name];
     const files = openFiles(root);
     const paths = listSearchFolders(root, options).flatMap((folder) =>
         listExecutableNames(name).map((file) => join(folder, file)),
@@ -99,7 +94,7 @@ export async function listExecutablePaths(
     if (isAbsolute(name) || options.toolFolderKind !== undefined) return { paths: found };
     const programs = (options.miseBinPaths ?? [])
         .flatMap((folder) => listExecutableNames(name).map((file) => join(folder, file)))
-        .filter((path) => statSync(path, { throwIfNoEntry: false }) !== undefined);
+        .filter((path) => readUnlessMissing(() => statSync(path)) !== undefined);
     const managed = [...programs, ...found];
     if (managed.length > 0) return { paths: managed };
     return await listSystemExecutablePaths(root, name, options);

@@ -3,6 +3,7 @@ import { measureSpan } from '#cli/engine/results.ts';
 import type { ToolFolders } from '#cli/types/tools.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { FILE_PLACEHOLDER } from '#cli/config/engine.ts';
+import { readUnlessMissing } from '#cli/system/paths.ts';
 import type { Tool, Check } from '#cli/types/manifests.ts';
 import { sep, join, relative, isAbsolute } from 'node:path';
 import { CheckStop, GspotError } from '#cli/system/errors.ts';
@@ -32,7 +33,7 @@ function setFindingFiles(parsed: Finding[], file: string | undefined): void {
 function isOnDisk(file: string, roots: string[]): boolean {
     if (file === '') return false;
     return roots.some(
-        (root) => statSync(isAbsolute(file) ? file : join(root, file), { throwIfNoEntry: false }) !== undefined,
+        (root) => readUnlessMissing(() => statSync(isAbsolute(file) ? file : join(root, file))) !== undefined,
     );
 }
 

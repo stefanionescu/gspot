@@ -1,5 +1,6 @@
 import { execa } from 'execa';
 import { stripVTControlCharacters } from 'node:util';
+import { readUnlessMissing } from '#cli/system/paths.ts';
 import { setInterval, clearInterval } from 'node:timers';
 import { trackProcessTree } from '#cli/system/processes/stop.ts';
 import { buildSpawnEnvironment } from '#cli/system/environment.ts';
@@ -58,7 +59,7 @@ function isExecutableFilePresent(executable: string, cwd: string): boolean {
     // A bare command name has no path to test, so the program lookup decides.
     if (!PATH_SEPARATORS.test(executable)) return true;
     return listExecutableNames(resolve(cwd, executable)).some(
-        (path) => statSync(path, { throwIfNoEntry: false }) !== undefined,
+        (path) => readUnlessMissing(() => statSync(path)) !== undefined,
     );
 }
 

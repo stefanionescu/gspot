@@ -5,6 +5,7 @@ import { stringify } from '@decimalturn/toml-patch';
 import { listPackagePins } from '#cli/tools/pins.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
+import { readUnlessMissing } from '#cli/system/paths.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { getTool, findTool } from '#cli/manifests/tools.ts';
 import { statSync, readFileSync, writeFileSync } from 'node:fs';
@@ -95,7 +96,7 @@ project added to it.
 async function listInterpreterArguments(install: ToolInstall, cwd: string): Promise<string[]> {
     const { session } = install;
     const hasEnvironment =
-        statSync(join(cwd, PYTHON_ENVIRONMENT_FOLDER), { throwIfNoEntry: false })?.isDirectory() === true;
+        readUnlessMissing(() => statSync(join(cwd, PYTHON_ENVIRONMENT_FOLDER)))?.isDirectory() === true;
     if (
         !remember(
             session.toolCache,

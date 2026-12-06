@@ -1,7 +1,6 @@
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import type { Tool } from '#cli/types/manifests.ts';
-import { findLocalPath } from '#cli/system/paths.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { PackageJson } from '#cli/types/parsers.ts';
@@ -12,15 +11,7 @@ import { NODE_PROGRAM, GSPOT_FOLDER } from '#cli/config/system.ts';
 import { sep, join, dirname, basename, relative } from 'node:path';
 import { listProgramPaths } from '#cli/system/processes/programs.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
-
-function findCanonicalToolPath(root: string, relativePath: string): string | undefined {
-    try {
-        return openFiles(root).readCanonicalPath(relativePath);
-    } catch (error) {
-        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
-        throw error;
-    }
-}
+import { findLocalPath, readUnlessMissing } from '#cli/system/paths.ts';
 
 /**
 The read follows links only inside the repository. A path outside the tool project reads as no package.json, so a walk
@@ -30,7 +21,7 @@ export function readToolProjectPackage(root: string, path: string): PackageJson 
     const relativePath = findLocalPath(root, path);
     if (relativePath === undefined || !(relativePath === GSPOT_FOLDER || relativePath.startsWith(`${GSPOT_FOLDER}/`)))
         return undefined;
-    const target = findCanonicalToolPath(root, relativePath);
+    const target = readUnlessMissing(() => openFiles(root).readCanonicalPath(relativePath));
     if (target === undefined) return undefined;
     const nativeTarget = relative(root, target);
     const packagePath = sep === '/' ? nativeTarget : nativeTarget.split(sep).join('/');

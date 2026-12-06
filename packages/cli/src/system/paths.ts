@@ -96,13 +96,22 @@ export function splitSystemPath(path: string): string[] {
     return segments;
 }
 
-export function findCanonicalPath(path: string): string | undefined {
+/**
+Run a read of a path, and give undefined when the path is missing, also when a folder on the path is a file.
+*/
+export function readUnlessMissing<T>(read: () => T): T | undefined {
     try {
-        const canonical = realpathSync.native(path);
-        return sep === '/' ? canonical : canonical.split(sep).join('/');
+        return read();
     } catch (error) {
         if ([...MISSING_PATH_CODES].some((code) => error instanceof Error && 'code' in error && error.code === code))
             return undefined;
         throw error;
     }
+}
+
+export function findCanonicalPath(path: string): string | undefined {
+    return readUnlessMissing(() => {
+        const canonical = realpathSync.native(path);
+        return sep === '/' ? canonical : canonical.split(sep).join('/');
+    });
 }

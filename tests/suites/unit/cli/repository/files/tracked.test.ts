@@ -2,11 +2,11 @@ import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
-import { unlink, symlink } from 'node:fs/promises';
 import type { RunCache } from '#cli/types/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
+import { rm, unlink, symlink, writeFile } from 'node:fs/promises';
 import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { readRepository, listRepositoryFiles } from '#cli/repository/read.ts';
@@ -81,4 +81,14 @@ test.skipIf(isWindows)('tracked pipes and links to pipes are left out before rea
     const cache: RunCache = { root, sources: new Map(), texts: new WeakMap(), values: new Map() };
     const { files } = await readRepository(cache, await listRepositoryFiles(cache), { generatedPaths: [], scopes: [] });
     expect(files).toStrictEqual([]);
+});
+
+test('a committed file whose folder became a file leaves the listing', async () => {
+    await using sandbox = await createGitSandbox({ 'pkg/file.ts': 'export const value = 1;\n' }, { commit: true });
+    await rm(join(sandbox.path, 'pkg'), { recursive: true });
+    await writeFile(join(sandbox.path, 'pkg'), 'value\n');
+    const root = realpathSync(sandbox.path);
+    const cache: RunCache = { root, sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const { files } = await listRepositoryFiles(cache);
+    expect(files.map((file) => file.path)).toStrictEqual(['pkg']);
 });

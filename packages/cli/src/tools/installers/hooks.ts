@@ -2,6 +2,7 @@ import { join, resolve } from 'node:path';
 import { runTool } from '#cli/tools/run.ts';
 import { statSync, readFileSync } from 'node:fs';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import { readUnlessMissing } from '#cli/system/paths.ts';
 import { readHooks } from '#cli/repository/setup/read.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { writeHooksPath } from '#cli/repository/git/run.ts';
@@ -97,7 +98,7 @@ async function planHooks(session: Session): Promise<HookPlan> {
 function listBrokenHooks(root: string, names: HookName[]): string[] {
     return names.flatMap((name) => {
         const path = `${GSPOT_PATHS.hooks}/${name}`;
-        const stats = statSync(resolve(root, path), { throwIfNoEntry: false });
+        const stats = readUnlessMissing(() => statSync(resolve(root, path)));
         if (stats?.isFile() !== true)
             return [`${path} is missing, so Git skips the ${name} checks. Run gspot install.`];
         const isExecutable = process.platform === 'win32' || (stats.mode & EXECUTABLE_BITS) !== 0;

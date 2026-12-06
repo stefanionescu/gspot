@@ -3,12 +3,12 @@ import { readFileSync } from 'node:fs';
 import { setFlagsFromString } from 'node:v8';
 import { remember } from '#cli/system/cache.ts';
 import { GspotError } from '#cli/system/errors.ts';
-import { getExtension } from '#cli/system/paths.ts';
 import { setImmediate } from 'node:timers/promises';
 import { NOT_LINE_BREAK } from '#cli/config/system.ts';
 import { readCacheFolder } from '#cli/system/environment.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import { Parser, Language, type Tree } from 'web-tree-sitter';
+import { getExtension, readUnlessMissing } from '#cli/system/paths.ts';
 import type { ParseCache, SourceTree, GrammarName, ParserGrammars, GrammarSourceFiles } from '#cli/types/parsers.ts';
 
 import {
@@ -31,12 +31,11 @@ const grammars: ParserGrammars = {
 };
 
 function readGrammar(grammar: GrammarName): Buffer {
-    try {
-        return readFileSync(join(readCacheFolder(), GRAMMARS_FOLDER, `${grammar}${GRAMMAR_FILE_EXTENSION}`));
-    } catch (error) {
-        if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
-        throw new GspotError('tool', `The ${grammar} grammar is not installed. Run gspot install.`, { cause: error });
-    }
+    const path = join(readCacheFolder(), GRAMMARS_FOLDER, `${grammar}${GRAMMAR_FILE_EXTENSION}`);
+    const bytes = readUnlessMissing(() => readFileSync(path));
+    if (bytes === undefined)
+        throw new GspotError('tool', `The ${grammar} grammar is not installed. Run gspot install.`);
+    return bytes;
 }
 
 async function readLanguage(grammar: GrammarName): Promise<Language> {

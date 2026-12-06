@@ -7,7 +7,7 @@ import type { GspotError } from '#cli/system/errors.ts';
 import { VALID_UTF8_TEXT } from '#tests/config/system.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { rm, mkdir, symlink, writeFile } from 'node:fs/promises';
-import { readBytes, readTrackedText } from '#cli/system/files/reads.ts';
+import { readBytes, readContents, readTrackedText } from '#cli/system/files/reads.ts';
 
 test('a tracked link whose target is missing reads as empty text, not as a missing file', async () => {
     await using sandbox = await testdir();
@@ -120,4 +120,11 @@ test('the run cache does not keep a failed read', async () => {
     expect(() => readBytes(cache, 'missing.txt')).toThrow(matchFields<NodeJS.ErrnoException>({ code: 'ENOENT' }));
     await writeFile(join(sandbox.path, 'missing.txt'), 'recovered');
     expect(readBytes(cache, 'missing.txt').toString()).toBe('recovered');
+});
+
+test('a path under a file reads as missing', async () => {
+    await using sandbox = await testdir({ 'source.txt': 'source' });
+    const path = 'source.txt/inner.txt';
+    expect(readContents(sandbox.path, [path])).toStrictEqual(new Map([[path, undefined]]));
+    expect(() => readTrackedText(sandbox.path, path)).toThrow(`${path} is tracked but missing`);
 });
