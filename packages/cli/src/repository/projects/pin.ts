@@ -1,24 +1,28 @@
 import semver from 'semver';
+import { posix } from 'node:path';
 import { realpathSync } from 'node:fs';
 import type { Files } from '#cli/types/system.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { findValueAt } from '#cli/system/tables.ts';
 import { openFiles } from '#cli/system/files/open.ts';
+import { compareText } from '#cli/system/text/order.ts';
 import { readGitPaths } from '#cli/repository/git/run.ts';
+import { buildPathMatcher } from '#cli/system/patterns.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import { openJsonFile } from '#cli/parsers/formats/json.ts';
 import { miseToolsSchema } from '#cli/schemas/repository.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { openTomlFile } from '#cli/parsers/formats/toml/edit.ts';
+import { listMatchingPaths } from '#cli/system/files/folders.ts';
 import type { MisePin, MiseFile } from '#cli/types/repository.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { readLockedVersions } from '#cli/parsers/projects/lockfiles.ts';
-import { NODE_PROGRAM, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
-import { MISE_FILES, MISE_SHARED_FILES } from '#cli/config/repository/files.ts';
 import { GIT_COMMITTED_PATHS_ARGUMENTS } from '#cli/config/repository/revisions.ts';
 import { findBytes, decodeUtf8File, decodeCachedText } from '#cli/system/files/reads.ts';
 import { selectStartRunner, buildInstallCommand } from '#cli/repository/projects/runner.ts';
+import { MISE_FILES, MISE_CONFIG_GLOB, MISE_SHARED_FILES } from '#cli/config/repository/files.ts';
+import { NODE_PROGRAM, OWNER_WRITABLE_FILE, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { readPackageJson, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 import { GSPOT_MISE_TOOL, GSPOT_MISE_OPTIONS, SETUP_NODE_VERSION } from '#cli/config/repository/projects.ts';
 
@@ -32,8 +36,26 @@ function getMiseToolVersion(entry: unknown): string | undefined {
     return typeof version === 'string' ? version : undefined;
 }
 
-export function* readRootMiseFiles(root: string, files: readonly string[]): Generator<MiseFile> {
-    for (const path of files) {
+/**
+List the mise files of a folder in the order that mise reads them: the names in their precedence order, then the conf.d
+files among the paths, sorted. A conf.d file has no fixed name, so the caller passes the paths that hold it.
+*/
+export function listMiseFiles(
+    folder: string,
+    paths: Iterable<string>,
+    names: readonly string[] = MISE_FILES,
+): string[] {
+    const escaped = folder.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+    const isConfigFile = buildPathMatcher([posix.join(escaped, MISE_CONFIG_GLOB)]);
+    return [
+        ...names.map((name) => posix.join(folder, name)),
+        ...[...paths].filter((path) => isConfigFile(path)).toSorted(compareText),
+    ];
+}
+
+export function* readRootMiseFiles(root: string, names: readonly string[]): Generator<MiseFile> {
+    const paths = listMiseFiles('', listMatchingPaths(root, [MISE_CONFIG_GLOB]), names);
+    for (const path of paths) {
         const bytes = findBytes(root, path, path);
         const text = bytes === undefined ? undefined : decodeCachedText(root, bytes, path);
         if (text !== undefined) yield { path, tools: parseTomlFile(path, text, miseToolsSchema).tools };

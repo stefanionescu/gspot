@@ -9,6 +9,7 @@ import { readConfigurations } from '#cli/manifests/read.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { NPM_BIN_FOLDER } from '#cli/config/tools/programs.ts';
+import { listMiseFiles } from '#cli/repository/projects/pin.ts';
 import { miseTasksSchema } from '#cli/schemas/configurations.ts';
 import { listProseLines } from '#cli/parsers/formats/markdown.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
@@ -19,7 +20,6 @@ import { listFileTaskNames } from '#cli/repository/setup/mise-tasks.ts';
 import { listExecutableNames } from '#cli/system/processes/programs.ts';
 import { buildGitignoreMatcher } from '#cli/repository/files/gitignore.ts';
 import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
-import { MISE_FILES, MISE_CONFIG_GLOB } from '#cli/config/repository/files.ts';
 import { listGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
 import type { PathIndex, TaskNames } from '#cli/types/configurations/general.ts';
 import { findBytes, readTrackedText, decodeCachedText } from '#cli/system/files/reads.ts';
@@ -138,22 +138,7 @@ List the mise tasks that a scope can run: the tasks of the mise files of the sco
 their aliases, and the file tasks of their task folders.
 */
 function listMiseTaskNames(session: Session, ancestors: Scope[]): string[] {
-    const files = [
-        ...new Set(
-            ancestors.flatMap(({ path }) => {
-                const isMiseConfig = buildPathMatcher([
-                    posix.join(
-                        path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`),
-                        MISE_CONFIG_GLOB,
-                    ),
-                ]);
-                return [
-                    ...MISE_FILES.map((file) => posix.join(path, file)),
-                    ...session.repository.files.map(({ path }) => path).filter((path) => isMiseConfig(path)),
-                ];
-            }),
-        ),
-    ];
+    const files = [...new Set(ancestors.flatMap(({ path }) => listMiseFiles(path, session.repository.paths)))];
     return [
         ...files.flatMap((file) => {
             const bytes = findBytes(session.cache, file, file);

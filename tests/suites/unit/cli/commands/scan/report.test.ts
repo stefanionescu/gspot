@@ -237,6 +237,16 @@ test.each([
         files: { 'mise.local.toml': '[env]\nGREETING = "hello"\n', 'mise.toml': '[tools]\nnode = "22"\n' },
         pinsNode: false,
     },
+    {
+        name: 'pins Node.js when only mise.local.toml names it',
+        files: { 'mise.local.toml': '[tools]\nnode = "22"\n' },
+        pinsNode: true,
+    },
+    {
+        name: 'reads the Node.js pin of a .mise/conf.d file',
+        files: { '.mise/conf.d/node.toml': '[tools]\nnode = "22"\n' },
+        pinsNode: false,
+    },
 ])('the next steps of a mise repository $name', async ({ files, pinsNode }) => {
     await using sandbox = await createGitSandbox({ 'README.md': '# Example\n', ...files });
     const planning = await planInit(sandbox.path, {}, GSPOT_SCAN);

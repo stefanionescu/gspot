@@ -3,9 +3,9 @@ import { compareText } from '#cli/system/text/order.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { listDistinctTools } from '#cli/manifests/tools.ts';
-import { MISE_FILES } from '#cli/config/repository/files.ts';
 import { CHECK_CODE } from '#cli/configurations/registry.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
+import { MISE_SHARED_FILES } from '#cli/config/repository/files.ts';
 import { buildInstallCommand } from '#cli/repository/projects/runner.ts';
 import type { Finding, CheckCode, RunReport } from '#cli/types/engine.ts';
 import { MISE_NODE_PIN_COMMAND } from '#cli/config/repository/projects.ts';
@@ -112,7 +112,7 @@ function listNextSteps({ pinPath, session }: ScanInput['planning']): string[] {
     const isNodePinMissing =
         pinPath !== undefined &&
         name === 'mise' &&
-        findMiseFilePin(readRootMiseFiles(session.root, MISE_FILES), [NODE_PROGRAM]) === undefined;
+        findMiseFilePin(readRootMiseFiles(session.root, MISE_SHARED_FILES), [NODE_PROGRAM]) === undefined;
     const pin = pinPath === undefined ? [] : [...(isNodePinMissing ? [MISE_NODE_PIN_COMMAND] : []), add];
     return [...pin, `${command} init`, ...SCAN_NEXT_STEPS];
 }

@@ -67,6 +67,18 @@ test('package-manager-pin reads the pin of a mise conf.d file', async () => {
     ]);
 });
 
+test('package-manager-pin of a child scope reads the pin of a root mise conf.d file', async () => {
+    await using sandbox = await createGitSandbox({
+        'app/package.json': JSON.stringify({ name: 'app', private: true, packageManager: 'bun@0.0.0-test.1' }),
+        '.mise/conf.d/tools.toml': BUN_PIN_SETTINGS,
+        'gspot.toml': buildSandboxSettings(['javascript'], { scopes: [{ path: 'app', configurations: [] }] }),
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'dependencies/package-manager-pin', { scope: 'app' });
+    expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([
+        { file: 'app/package.json', rule: 'package-manager-pin' },
+    ]);
+});
+
 test('package-manager-pin reports malformed mise syntax and still reads other mise files', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript']),

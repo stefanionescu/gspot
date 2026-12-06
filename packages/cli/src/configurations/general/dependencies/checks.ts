@@ -2,19 +2,17 @@ import semver from 'semver';
 import { posix } from 'node:path';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { buildPathMatcher } from '#cli/system/patterns.ts';
+import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { miseToolsSchema } from '#cli/schemas/repository.ts';
 import type { DependencySections } from '#cli/types/parsers.ts';
 import { parseCheckedFile } from '#cli/configurations/syntax.ts';
 import { importerSectionsSchema } from '#cli/schemas/parsers.ts';
-import { findMiseFilePin } from '#cli/repository/projects/pin.ts';
 import type { MisePin, MiseFile } from '#cli/types/repository.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
-import { GSPOT_FOLDER, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
-import { MISE_FILES, MISE_CONFIG_GLOB } from '#cli/config/repository/files.ts';
+import { listMiseFiles, findMiseFilePin } from '#cli/repository/projects/pin.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { findWrittenPackageManager } from '#cli/repository/projects/package-manager.ts';
 import { findBytes, readTrackedText, decodeCachedText } from '#cli/system/files/reads.ts';
@@ -104,9 +102,8 @@ function listForeignLockfileFindings(files: PlannedCheck['files']): CheckFinding
 }
 
 /**
-Read the pin of a tool from the mise files of the scope folder and the folders above it, nearest first, and report each
-file that does not parse. A conf.d file has no fixed name, so the conf.d files of the scope folder come from
-planned.files.
+Read the pin of a tool from the mise files of the scope folder and of each folder above it, nearest first, conf.d files
+included, and report each file that does not parse.
 */
 function readScopeMisePin(
     session: Session,
@@ -115,18 +112,9 @@ function readScopeMisePin(
 ): { pin: MisePin | undefined; findings: CheckFinding[] } {
     const findings: CheckFinding[] = [];
     const files: MiseFile[] = [];
-    const folder = planned.scope.path;
-    const isConfigFile = buildPathMatcher([
-        posix.join(
-            folder.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`),
-            MISE_CONFIG_GLOB,
-        ),
-    ]);
-    const configFiles = planned.files.map(({ path }) => path).filter((path) => isConfigFile(path));
-    const paths = listEnclosingFolders(folder).flatMap((base) => [
-        ...MISE_FILES.map((file) => posix.join(base, file)),
-        ...(base === folder ? configFiles : []),
-    ]);
+    const paths = listEnclosingFolders(planned.scope.path).flatMap((base) =>
+        listMiseFiles(base, session.repository.paths),
+    );
     for (const path of paths) {
         const bytes = findBytes(session.cache, path, path);
         const text = bytes === undefined ? undefined : decodeCachedText(session.cache, bytes, path);
