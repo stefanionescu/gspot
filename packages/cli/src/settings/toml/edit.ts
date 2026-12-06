@@ -94,9 +94,11 @@ function overlayFieldTable(target: object, key: string, value: object): object {
 
 export function buildEditedSettings(root: string, edit: SettingsFile): EditedSettings {
     const { text, table } = edit;
-    const opening = SETTINGS_PREFACE.exec(text)?.[0] ?? '';
-    const body = text.slice(opening.length);
-    const next = opening + buildSettingsText(body, table);
+    const isCrlf = text.includes('\r\n') && !text.replaceAll('\r\n', '').includes('\n');
+    const lfText = isCrlf ? text.replaceAll('\r\n', '\n') : text;
+    const opening = SETTINGS_PREFACE.exec(lfText)?.[0] ?? '';
+    const edited = opening + buildSettingsText(lfText.slice(opening.length), table);
+    const next = isCrlf ? edited.replaceAll('\n', '\r\n') : edited;
     const settings = safeParseSettings(next, root);
     if ('errors' in settings)
         throw new GspotError('arguments', formatSettingsErrors(settings.errors, settings.syntax, SETTINGS_FILE));

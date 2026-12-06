@@ -12,6 +12,7 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runGspot, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
 
 import {
+    CRLF_TEMPLATE,
     TEAM_LEFT_OUT,
     TEAM_TEMPLATE,
     COMMENTED_TEMPLATE,
@@ -213,4 +214,15 @@ test('the comments of copied keys stay and the template preface is replaced', as
     const written = await readFile(join(sandbox.path, 'gspot.toml'), 'utf8');
     expect(written).toContain('# Keep modules short.');
     expect(written).not.toContain('# Old team preface');
+});
+
+test('init --from a CRLF template writes gspot.toml with LF lines alone', async () => {
+    using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
+    await using team = await testdir({ 'gspot.toml': CRLF_TEMPLATE });
+    await using sandbox = await createGitSandbox({});
+    const result = await runGspot(sandbox.path, ['init', '--from', join(team.path, 'gspot.toml')]);
+    expect(result.code, result.stdout + result.stderr).toBe(0);
+    const written = await readFile(join(sandbox.path, 'gspot.toml'), 'utf8');
+    expect(written).toContain('# Keep modules short.\n[limits]\nmax_file_lines = 100\n');
+    expect(written).not.toContain('\r');
 });

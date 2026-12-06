@@ -160,7 +160,7 @@ export function leaveOutUnreadSettings(template: Template, configurations: Propo
 
 export function readTemplate(file: string, cwd: string): Template {
     const bytes = readTemplateBytes(file, cwd);
-    const text = isUtf8(bytes) ? bytes.toString('utf8') : undefined;
+    const text = isUtf8(bytes) ? bytes.toString('utf8').replaceAll('\r\n', '\n') : undefined;
     if (text === undefined) throw new GspotError('settings', `${file} must contain valid UTF-8 text.`);
     const written = parseTomlFile(file, text);
     const result = settingsSchema.safeParse(written);

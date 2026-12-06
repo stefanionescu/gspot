@@ -12,8 +12,10 @@ import { buildAvailableSettings } from '#cli/settings/available.ts';
 import { setKey, removeKey, addScopeTable, removeUnknownKeys, buildEditedSettings } from '#cli/settings/toml/edit.ts';
 
 import {
+    IGNORE_EDIT,
     LIST_LAYOUTS,
     SEMGREP_IGNORE,
+    CRLF_IGNORE_EDIT,
     INITIAL_SETTINGS,
     SCOPE_SETTING_WRITES,
 } from '#tests/config/settings/parse/text.ts';
@@ -21,17 +23,22 @@ import {
 test('an edit writes the new ignore as a table and keeps the authored comment', async () => {
     await using sandbox = await testdir();
     const path = join(sandbox.path, 'gspot.toml');
-    await writeFile(path, '# Authored selection.\nconfigurations = ["security",]\n');
+    await writeFile(path, IGNORE_EDIT.before);
     const edit = readSettingsFile(sandbox.path);
     setKey(edit.table, 'ignore', [SEMGREP_IGNORE]);
     const proposed = buildEditedSettings(sandbox.path, edit);
-    expect(proposed.text).toBe(
-        '# Authored selection.\nconfigurations = ["security",]\n\n[[ignore]]\ncheck = "security/semgrep"\nrule = "js/file-system-race"\npaths = ["sample.js"]\nreason = "The sandbox owns its temporary files."\n',
-    );
+    expect(proposed.text).toBe(IGNORE_EDIT.after);
     await writeFile(path, proposed.text);
     const unchanged = readSettingsFile(sandbox.path);
     setKey(unchanged.table, 'ignore', [SEMGREP_IGNORE]);
     expect(buildEditedSettings(sandbox.path, unchanged).changed).toBe(false);
+});
+
+test('an edit of a CRLF gspot.toml writes the new ignore with CRLF lines', async () => {
+    await using sandbox = await testdir({ 'gspot.toml': CRLF_IGNORE_EDIT.before });
+    const edit = readSettingsFile(sandbox.path);
+    setKey(edit.table, 'ignore', [SEMGREP_IGNORE]);
+    expect(buildEditedSettings(sandbox.path, edit).text).toBe(CRLF_IGNORE_EDIT.after);
 });
 
 test('setting a nested key, then deleting it, removes the empty table', async () => {

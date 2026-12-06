@@ -112,6 +112,24 @@ path="a/app"
 ];
 
 // settings edits
+export const IGNORE_EDIT = {
+    before: `# Authored selection.
+configurations = ["security",]
+`,
+    after: `# Authored selection.
+configurations = ["security",]
+
+[[ignore]]
+check = "security/semgrep"
+rule = "js/file-system-race"
+paths = ["sample.js"]
+reason = "The sandbox owns its temporary files."
+`,
+};
+export const CRLF_IGNORE_EDIT = {
+    before: IGNORE_EDIT.before.replaceAll('\n', '\r\n'),
+    after: IGNORE_EDIT.after.replaceAll('\n', '\r\n'),
+};
 export const INITIAL_SETTINGS = 'configurations = ["bash", "naming", "format"]\n';
 export const LIST_LAYOUTS = [
     {

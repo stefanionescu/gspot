@@ -33,6 +33,7 @@ configurations = ['typescript']
 [limits]
 max_file_lines = 100
 `;
+export const CRLF_TEMPLATE = COMMENTED_TEMPLATE.replaceAll('\n', '\r\n');
 export const TEAM_LEFT_OUT = [
     { key: 'ci.enabled', note: 'CI stays off; run gspot set ci.enabled true' },
     { key: 'ci.provider', note: 'CI stays off; run gspot set ci.enabled true' },

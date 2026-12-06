@@ -38,7 +38,7 @@ function findCommentAnchor(syntax: TomlSyntax, comment: TomlCommentNode): TomlPa
     return next?.node.loc.start.line === end + 1 ? next : undefined;
 }
 
-function insertTomlComments(comments: TomlComments, kind: string, keys: KeyPath, lineEnd: string): string {
+function insertTomlComments(comments: TomlComments, kind: string, keys: KeyPath): string {
     const id = JSON.stringify([kind, ...keys]);
     const block = comments.get(id);
     if (block === undefined) return '';
@@ -46,7 +46,7 @@ function insertTomlComments(comments: TomlComments, kind: string, keys: KeyPath,
     return block
         .toSorted((left, right) => left.start - right.start)
         .map(({ raw }) => raw)
-        .join(lineEnd);
+        .join('\n');
 }
 
 function listAnchoredComments(syntax: TomlSyntax): TomlAnchoredComment[] {
@@ -132,8 +132,6 @@ export function buildPatchedToml(
     format: Parameters<typeof patch>[2],
 ): string {
     const patched = patch(previous.document.toTomlString, values, format);
-    // toml-patch takes the line end of the first line break in the text it edits, so the lines added here take it too.
-    const lineEnd = patched.includes('\r\n') && !patched.replaceAll('\r\n', '').includes('\n') ? '\r\n' : '\n';
     const reparsed = parseTomlSyntax(patched, values);
     const kept = new Set(reparsed.pathNodes.map(({ kind, path }) => JSON.stringify([kind, ...path])));
     const comments: TomlComments = new Map();
@@ -146,13 +144,13 @@ export function buildPatchedToml(
         ]);
         if (found === undefined) return [];
         const [start, end] = getTomlRange(found.comment);
-        return [{ start, end: patched.startsWith(lineEnd, end) ? end + lineEnd.length : end, text: '' }];
+        return [{ start, end: patched.startsWith('\n', end) ? end + 1 : end, text: '' }];
     });
     for (const pathNode of reparsed.pathNodes) {
-        const text = insertTomlComments(comments, pathNode.kind, pathNode.path, lineEnd);
+        const text = insertTomlComments(comments, pathNode.kind, pathNode.path);
         if (text === '') continue;
         const start = getTomlRange(pathNode.node)[0];
-        chunks.push({ start, end: start, text: `${text}${lineEnd}` });
+        chunks.push({ start, end: start, text: `${text}\n` });
     }
     let position = 0;
     return `${(
@@ -164,18 +162,23 @@ export function buildPatchedToml(
                 return piece;
             })
             .join('') + patched.slice(position)
-    ).trimEnd()}${lineEnd}`;
+    ).trimEnd()}\n`;
 }
 
 export function openTomlFile(path: string, text: string): EditableFile {
-    const document: Record<string, unknown> = parseTomlFile(path, text);
-    const previous = parseTomlSyntax(text, document);
+    const isCrlf = text.includes('\r\n') && !text.replaceAll('\r\n', '').includes('\n');
+    const lfText = isCrlf ? text.replaceAll('\r\n', '\n') : text;
+    const document: Record<string, unknown> = parseTomlFile(path, lfText);
+    const previous = parseTomlSyntax(lfText, document);
     return {
         getValue: (keys) => findValueAt(document, keys),
         set: (keys, value) => {
             setTomlValue({ document, path, keys, value });
         },
 
-        getText: () => buildPatchedToml(previous, document, EDITED_TOML_FORMAT),
+        getText: () => {
+            const patched = buildPatchedToml(previous, document, EDITED_TOML_FORMAT);
+            return isCrlf ? patched.replaceAll('\n', '\r\n') : patched;
+        },
     };
 }
