@@ -73,12 +73,12 @@ Checks that newly fail at every level:
 - `sql/sqlfluff` asks for `<>` as not-equal, rule CV01, and for column names in `GROUP BY` and `ORDER BY`, rule AM06.
   Run `gspot check --fix --only sql/sqlfluff` for `<>`, and name each column by hand. (ad5f987)
 - `postgres/edited-migrations` reports `CREATE OR REPLACE` of a function or a procedure that no earlier migration
-  creates, under rule `drift-guard`, as it reports `IF NOT EXISTS`. Drop `OR REPLACE`. (aaf6418)
+  creates, under rule `drift-guard`, as it reports `IF NOT EXISTS`. Drop `OR REPLACE`. (aaf6418, 636ec6b)
 - `postgres/definer-search-path` reports the new rule `definer-reason` for a `SECURITY DEFINER` function with no comment
   on the line directly above its `CREATE`. Write there why the function runs as its owner. (fafef76)
 - `postgres/definer-search-path` and `postgres/row-level-security` read the comment above a statement by token. A block
-  comment over several lines counts, and a `--` inside a string or the trailing comment of the statement above no
-  longer counts. (fafef76)
+  comment over several lines counts, and so does a line that holds only comments. A `--` inside a string, the trailing
+  comment of the statement above, and a comment with code after it on its line no longer count. (fafef76, c861873)
 
 - JavaScript and TypeScript test files now belong to the first import rule whose paths match them, as Python and Swift
   files do. `javascript/eslint` reports a test that imports outside its rule. Widen the rule's `can_import`, or add a
