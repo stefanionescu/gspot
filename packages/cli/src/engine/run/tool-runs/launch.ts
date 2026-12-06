@@ -134,7 +134,7 @@ function buildCommandLaunch(
     const cwd = expansion.cwd ?? selectCommandFolder(session.cache, root, planned);
     const { files, substitutions, env } = buildCommandSetup(session, planned, { root, cwd });
     const command = [
-        ...readToolCommandPrefix(session.toolsRoot, tool, toolPath),
+        ...readToolCommandPrefix(session.workTree, tool, toolPath),
         ...expansion.command.slice(1),
         ...listCopyPythonArguments(tool, env),
     ];
@@ -210,7 +210,7 @@ export function buildCommandSetup(
               );
     const python =
         planned.check.needs?.includes('python-environment') === true
-            ? buildCopyPythonEnvironment({ root, toolsRoot: session.toolsRoot }, scope.path)
+            ? buildCopyPythonEnvironment({ root, workTree: session.workTree }, scope.path)
             : {};
     return { root, cwd, files, substitutions, env: { ...env, ...python } };
 }

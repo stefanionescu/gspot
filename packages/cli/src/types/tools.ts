@@ -70,7 +70,7 @@ export type SessionBase = {
     configuredChecks: ScopeCheck[];
     root: string;
     startRunner: StartRunner;
-    toolsRoot: string;
+    workTree: string;
     cache: RunCache;
     toolCache: RunCache;
     resources: Disposable[];
@@ -97,7 +97,7 @@ export type ToolSearch = {
     root: string;
     repository: Pick<Repository, 'index' | 'files'>;
     toolCache: RunCache;
-    toolsRoot?: string;
+    workTree?: string;
     cwd?: string;
     miseBinPaths?: string[];
     miseFailure?: string | undefined;
@@ -224,7 +224,7 @@ export type RuleExplanationOptions = {
 
 export type ToolLookupSession = Pick<
     Session,
-    'root' | 'toolCache' | 'toolsRoot' | 'settings' | 'repository' | 'toolConfigurations'
+    'root' | 'toolCache' | 'workTree' | 'settings' | 'repository' | 'toolConfigurations'
 > &
     Pick<ToolSearch, 'runsVersionCommand'>;
 

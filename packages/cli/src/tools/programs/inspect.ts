@@ -240,15 +240,15 @@ function formatMissingProgram(tool: Tool, inspection: ToolInspection, toolCache:
 }
 
 /**
-Find the folders of a tool in the tools root. A working folder inside the repository maps to the same folder under the
-tools root, and one outside the repository stays as it is.
+Find the folders of a tool in the work tree. A working folder inside the repository maps to the same folder under the
+work tree, and one outside the repository stays as it is.
 */
 function findToolFolders(search: ToolSearch): Pick<InspectedTool, 'root' | 'cwd'> {
     const { root } = search;
     const cwd = search.cwd ?? root;
-    const toolsRoot = search.toolsRoot ?? root;
+    const workTree = search.workTree ?? root;
     const localCwd = findLocalPath(root, cwd);
-    return { root: toolsRoot, cwd: localCwd === undefined ? cwd : join(toolsRoot, localCwd) };
+    return { root: workTree, cwd: localCwd === undefined ? cwd : join(workTree, localCwd) };
 }
 
 function buildInspectedTool(search: ToolSearch, tool: Tool): InspectedTool {

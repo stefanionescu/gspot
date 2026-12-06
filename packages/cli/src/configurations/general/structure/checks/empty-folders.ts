@@ -5,11 +5,11 @@ import { listEmptyUntrackedFolders } from '#cli/repository/read.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 import { EMPTY_FOLDER_RULE, PLACEHOLDER_FILES } from '#cli/config/configurations/structure.ts';
 
-async function listEmptyFolderFindings({ toolsRoot, cancelSignal }: CheckSession): Promise<CheckFinding[]> {
-    const folders = await listEmptyUntrackedFolders(toolsRoot, cancelSignal);
+async function listEmptyFolderFindings({ workTree, cancelSignal }: CheckSession): Promise<CheckFinding[]> {
+    const folders = await listEmptyUntrackedFolders(workTree, cancelSignal);
     return folders
         .filter((path) =>
-            readdirSync(join(toolsRoot, path), { recursive: true, withFileTypes: true }).every((entry) =>
+            readdirSync(join(workTree, path), { recursive: true, withFileTypes: true }).every((entry) =>
                 entry.isDirectory(),
             ),
         )

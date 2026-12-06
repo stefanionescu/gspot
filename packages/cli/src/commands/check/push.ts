@@ -31,12 +31,12 @@ async function checkRevisionTree(
     const selection = { content: 'commit', reference: commit, base, paths, commits, range, shallow } as const;
     if (commit === cleanHead?.hash)
         return await runTreeCheck(root, options, cancelSignal, {
-            session: { toolsRoot: root, untracked: cleanHead.untracked },
+            session: { workTree: root, untracked: cleanHead.untracked },
             selection,
         });
     using copy = await copyRevision(root, { kind: 'commit', hash: commit, paths }, cancelSignal);
     return await runTreeCheck(copy.path, options, cancelSignal, {
-        session: { toolsRoot: root, unreadablePaths: copy.unreadablePaths },
+        session: { workTree: root, unreadablePaths: copy.unreadablePaths },
         selection,
         ...(copy.dependencyNote !== undefined && { dependencyNote: copy.dependencyNote }),
     });

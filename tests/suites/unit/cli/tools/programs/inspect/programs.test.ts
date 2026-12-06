@@ -48,7 +48,7 @@ test('tool inspection finds the project compiler, and the repository compiler fr
         ...TOOL_SEARCH_DEFAULTS,
         root: snapshot,
         toolCache: { root: realpathSync(snapshot), sources: new Map(), texts: new WeakMap(), values: new Map() },
-        toolsRoot: work,
+        workTree: work,
     };
     expect(await readUncachedToolInspection(snapshotSearch, compiler)).toMatchObject({
         state: 'system',

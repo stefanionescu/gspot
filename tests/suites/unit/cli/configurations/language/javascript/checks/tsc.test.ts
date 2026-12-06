@@ -225,7 +225,7 @@ test('javascript/tsc of a copy reads the @types packages that the working tree i
     await linkTypescript(join(working.path, 'node_modules'));
     using generationSession = await openSession(sandbox.path);
     await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
-    const session = await openSession(sandbox.path, { toolsRoot: working.path });
+    const session = await openSession(sandbox.path, { workTree: working.path });
     const { report } = await runSandboxChecks(session, { only: ['javascript/tsc'] });
     expect(report.checks).toMatchObject([{ status: 'passed', findings: [] }]);
 });

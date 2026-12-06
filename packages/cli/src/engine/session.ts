@@ -109,13 +109,13 @@ async function readSessionRepository({
 async function readSessionBase(
     root: string,
     {
-        toolsRoot,
+        workTree,
         toolCache,
         resources,
         startRunner,
         ...read
     }: Parameters<typeof readSessionRepository>[0] &
-        Pick<SessionBase, 'toolsRoot' | 'toolCache'> & {
+        Pick<SessionBase, 'workTree' | 'toolCache'> & {
             resources: Disposable[] | undefined;
             startRunner: StartRunner | undefined;
         },
@@ -127,7 +127,7 @@ async function readSessionBase(
         resources: resources ?? [],
         cancelSignal: read.cancelSignal,
         root,
-        toolsRoot,
+        workTree,
         startRunner:
             startRunner ??
             selectStartRunner(
@@ -179,9 +179,9 @@ another session hands its resources to leaves their release to that session.
 export async function openSession(
     root: string,
     {
-        toolsRoot = root,
+        workTree = root,
         cache = { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() },
-        toolCache = { root: realpathSync(toolsRoot), sources: new Map(), texts: new WeakMap(), values: new Map() },
+        toolCache = { root: realpathSync(workTree), sources: new Map(), texts: new WeakMap(), values: new Map() },
         listing,
         untracked,
         settings = parseSettings(readSettingsText(root).text, root),
@@ -198,7 +198,7 @@ export async function openSession(
         untracked,
         unreadablePaths,
         cancelSignal,
-        toolsRoot,
+        workTree,
         toolCache,
         resources,
         startRunner,

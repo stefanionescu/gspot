@@ -24,7 +24,7 @@ import type { CheckOptions, ReportOptions, RevisionSource } from '#cli/types/com
 import type { RunReport, RunResult, RunOptions, RunSelection } from '#cli/types/engine.ts';
 
 function listMatchingFiles(session: Session, cwd: string, path: string, files: string[]): string[] {
-    const selector = buildArgumentPath(session.toolsRoot, cwd, path);
+    const selector = buildArgumentPath(session.workTree, cwd, path);
     const matches = files.filter((file) => selector === '' || file === selector || file.startsWith(`${selector}/`));
     if (matches.length > 0) return matches;
     shipped.checks ??= listChecksById(readConfigurations().values());
@@ -97,7 +97,7 @@ function listLevelSkippedChecks(session: Session, { only = [] }: Pick<CheckOptio
 
 async function warnMissingHooks(session: Session, revision: RevisionSource | undefined): Promise<void> {
     if (revision?.selection.content === 'commit') return;
-    const hooks = await readHookStatus(session, { root: session.toolsRoot });
+    const hooks = await readHookStatus(session, { root: session.workTree });
     if (hooks.ready) return;
     const lines = hooks.lines ?? [MISSING_HOOKS_MESSAGE];
     for (const line of lines) printWarning(line);
@@ -150,7 +150,7 @@ export async function runTreeCheck(
 ): Promise<CommandResult<RunReport>> {
     const started = revision?.selection.content === 'index' ? revision.started : new Date();
     using session = await openSession(treeFolder, {
-        toolsRoot: treeFolder,
+        workTree: treeFolder,
         ...revision?.session,
         ...options.session,
         cancelSignal,

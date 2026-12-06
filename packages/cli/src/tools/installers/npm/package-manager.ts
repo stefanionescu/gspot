@@ -78,7 +78,7 @@ export async function readToolPackageManager(
     const versionCommand = [name, VERSION_FLAG];
     steps.push(versionCommand);
     const result = await runTool(versionCommand, {
-        cwd: session.toolsRoot,
+        cwd: session.workTree,
         timeoutSeconds: session.settings.tool_timeout_seconds,
     });
     if (result.code !== 0) throw new GspotError('install', formatVersionFailure(result, name, pin));

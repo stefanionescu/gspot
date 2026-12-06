@@ -23,8 +23,8 @@ const COMMENT_CHARACTER = Symbol('comment character');
 
 async function checkCommitlintPushed(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
     using folder = createTemporaryFolder();
-    const commits = await readSelectedCommits(session.toolsRoot, session.selection?.commits, session.cancelSignal);
-    const messages = await limitProcess(() => readCommitMessages(session.toolsRoot, commits, session.cancelSignal));
+    const commits = await readSelectedCommits(session.workTree, session.selection?.commits, session.cancelSignal);
+    const messages = await limitProcess(() => readCommitMessages(session.workTree, commits, session.cancelSignal));
     const results = await Promise.all(
         messages.map(async ({ commit, message }, index): Promise<CheckResult> => {
             const commitFile = join(folder.path, `${String(index)}-${MESSAGE_FILE}`);
@@ -76,8 +76,8 @@ export async function readCommitMessage(session: CheckSession, messageFile: stri
     const scissors = COMMIT_SCISSORS.exec(text);
     const comment =
         scissors === null
-            ? await remember(session.cache, COMMENT_CHARACTER, session.toolsRoot, () =>
-                  readGitSetting(session.toolsRoot, 'core.commentChar'),
+            ? await remember(session.cache, COMMENT_CHARACTER, session.workTree, () =>
+                  readGitSetting(session.workTree, 'core.commentChar'),
               )
             : scissors[0].slice(0, 1);
     const prefix = comment?.length === 1 ? comment : '#';

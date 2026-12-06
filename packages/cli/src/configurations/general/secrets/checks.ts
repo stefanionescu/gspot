@@ -137,7 +137,7 @@ async function runGitleaksGitScan(
     options: Pick<CommandCheckOptions, 'verbose' | 'command'>,
 ): Promise<CheckResult> {
     const { cancelSignal } = session;
-    const emptyTree = await readGitText(session.toolsRoot, GIT_EMPTY_TREE_ARGUMENTS, { cancelSignal });
+    const emptyTree = await readGitText(session.workTree, GIT_EMPTY_TREE_ARGUMENTS, { cancelSignal });
     const env = { ...planned.check.env, [GIT_ATTRIBUTE_SOURCE_VARIABLE]: emptyTree.trim() };
     return runCommandCheck(session, { ...planned, check: { ...planned.check, env } }, options);
 }
@@ -172,7 +172,7 @@ async function checkGitleaksStaged(
 Scans each pushed commit with Gitleaks, so a secret removed before the last commit still shows.
 */
 async function checkGitleaksPushed(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
-    const commits = await readSelectedCommits(session.toolsRoot, session.selection?.commits, session.cancelSignal);
+    const commits = await readSelectedCommits(session.workTree, session.selection?.commits, session.cancelSignal);
     if (commits.length === 0)
         return {
             check: planned.check.id,
@@ -180,7 +180,7 @@ async function checkGitleaksPushed(session: CheckSession, planned: PlannedCheck)
             ...PASSED_RESULT,
             fileCount: listCheckedFiles(planned).length,
         };
-    const range = session.selection?.range ?? (await readPushedRange(session.toolsRoot, session.cancelSignal));
+    const range = session.selection?.range ?? (await readPushedRange(session.workTree, session.cancelSignal));
     if (planned.check.command === undefined) throw new Error(`${planned.check.id} has check code but no command.`);
     const result = await runGitleaksGitScan(session, planned, {
         command: [...planned.check.command, GITLEAKS_LOG_FLAG, `${GITLEAKS_LOG_OPTIONS} ${range.join(' ')} --`],

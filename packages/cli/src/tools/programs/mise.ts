@@ -107,7 +107,7 @@ export async function findRepositoryPython(
 }
 
 export function readToolBinPaths(session: ToolLookupSession): Promise<MiseBinPaths> {
-    return remember(session.toolCache, MISE_BIN_PATHS, session.toolsRoot, async () => {
+    return remember(session.toolCache, MISE_BIN_PATHS, session.workTree, async () => {
         if (
             !remember(
                 session.toolCache,
@@ -118,7 +118,7 @@ export function readToolBinPaths(session: ToolLookupSession): Promise<MiseBinPat
         )
             return { paths: [] };
         const pins = listMisePins(session.toolConfigurations);
-        return readMiseBinPaths(session.toolsRoot, [...new Set(pins.map((pin) => pin.name))], {
+        return readMiseBinPaths(session.workTree, [...new Set(pins.map((pin) => pin.name))], {
             timeoutSeconds: session.settings.tool_timeout_seconds,
             project: buildMiseProject(session.toolConfigurations).content,
             // A lookup reports its failure only where gspot.toml exists, so gspot install repeats it.

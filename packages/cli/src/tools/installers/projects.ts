@@ -106,14 +106,14 @@ function isPythonLockfileFresh(install: ToolInstall): boolean {
 }
 
 async function findUvPath(install: ToolInstall, miseBinPaths: string[]): Promise<string | undefined> {
-    const { toolCache, toolsRoot, settings } = install.session;
+    const { toolCache, workTree, settings } = install.session;
     if (
         !remember(toolCache, MISE_PRESENCE, MISE_PROGRAM, () => listProgramPaths(MISE_PROGRAM)[0] !== undefined) &&
         listProgramPaths(UV_PROGRAM)[0] === undefined
     )
         return undefined;
     const search = { folders: [], miseBinPaths, toolCache, timeoutSeconds: settings.tool_timeout_seconds };
-    const { paths } = await listExecutablePaths(toolsRoot, UV_PROGRAM, search);
+    const { paths } = await listExecutablePaths(workTree, UV_PROGRAM, search);
     return paths[0] ?? UV_PROGRAM;
 }
 

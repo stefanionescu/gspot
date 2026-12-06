@@ -25,7 +25,7 @@ import {
 const DOCKER_AVAILABILITY = Symbol('docker availability');
 
 export function findMissingEnvironment(
-    session: Pick<Session, 'repository' | 'toolsRoot'>,
+    session: Pick<Session, 'repository' | 'workTree'>,
     planned: Pick<ScopeCheck, 'check' | 'scope'>,
 ): PrerequisiteFailure | undefined {
     if (planned.check.needs?.includes('python-environment') !== true) return undefined;
@@ -33,7 +33,7 @@ export function findMissingEnvironment(
     const project = scopePath === '' ? PYPROJECT_TOML : `${scopePath}/${PYPROJECT_TOML}`;
     if (session.repository.files.every((file) => file.path !== project)) return undefined;
     if (findActiveEnvironment() !== undefined) return undefined;
-    const environment = join(session.toolsRoot, scopePath, PYTHON_ENVIRONMENT_FOLDER);
+    const environment = join(session.workTree, scopePath, PYTHON_ENVIRONMENT_FOLDER);
     return readUnlessMissing(() => statSync(environment))?.isDirectory() === true
         ? undefined
         : { status: 'missing', note: PROJECT_ENVIRONMENT_MESSAGE, missing: 'environment' };
@@ -45,7 +45,7 @@ them, every imported type reads as any, and the typed rules report each use. The
 project no types, so a scope that declares only them can run.
 */
 export function findMissingDependencies(
-    session: Pick<Session, 'repository' | 'toolsRoot'>,
+    session: Pick<Session, 'repository' | 'workTree'>,
     planned: Pick<ScopeCheck, 'check' | 'scope'>,
 ): PrerequisiteFailure | undefined {
     if (planned.check.needs?.includes('dependencies') !== true) return undefined;
@@ -53,7 +53,7 @@ export function findMissingDependencies(
     const owner = findNearestPackageJson(session.repository.dependencyFiles, scopePath);
     const names = owner === undefined ? [] : Object.keys(owner.dependencies);
     if (names.every((name) => GSPOT_PACKAGES.includes(name))) return undefined;
-    const files = openFiles(session.toolsRoot);
+    const files = openFiles(session.workTree);
     const isInstalled = listEnclosingFolders(scopePath).some((folder) => {
         const modules = files.readStats(folder === '' ? NODE_MODULES : `${folder}/${NODE_MODULES}`);
         return modules?.isDirectory() === true || modules?.isSymbolicLink() === true;

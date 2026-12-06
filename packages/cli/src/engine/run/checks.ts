@@ -142,7 +142,7 @@ async function planAfterFixes(session: CheckSession, options: Run['options']): P
     const fixes = await runFixers(session, plannedChecks, codes);
     const fixed = {
         ...(await openSession(session.root, {
-            toolsRoot: session.toolsRoot,
+            workTree: session.workTree,
             toolCache: session.toolCache,
             resources: session.resources,
             cancelSignal: session.cancelSignal,
@@ -220,7 +220,7 @@ export async function runCheckPlan(session: Session, options: RunOptions): Promi
         ...options,
         stage: options.stage ?? 'all',
         fix: options.fix ?? false,
-        cwd: options.cwd ?? session.toolsRoot,
+        cwd: options.cwd ?? session.workTree,
         pathArguments: options.pathArguments ?? [],
     };
     const plan = await planAfterFixes(

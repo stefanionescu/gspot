@@ -37,13 +37,13 @@ the tools that check a copy at the environment the working tree installed. The h
 that holds no environment, after it verifies that the dependency files match.
 */
 export function buildCopyPythonEnvironment(
-    roots: { root: string; toolsRoot: string },
+    roots: { root: string; workTree: string },
     scopePath: string,
 ): Record<string, string> {
     const active = findActiveEnvironment();
     if (active !== undefined) return { [UV_PROJECT_ENVIRONMENT]: active };
-    if (roots.root === roots.toolsRoot) return {};
-    const environment = join(roots.toolsRoot, scopePath, PYTHON_ENVIRONMENT_FOLDER);
+    if (roots.root === roots.workTree) return {};
+    const environment = join(roots.workTree, scopePath, PYTHON_ENVIRONMENT_FOLDER);
     return readUnlessMissing(() => statSync(environment))?.isDirectory() === true
         ? { [UV_PROJECT_ENVIRONMENT]: environment }
         : {};

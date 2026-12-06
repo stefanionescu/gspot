@@ -28,7 +28,7 @@ test('a Python check that runs in a copy uses the environment that the working t
     await createFileTree(working.path, { ...files, '.venv/pyvenv.cfg': PYVENV_HOME });
     await fakeNpmTool(working.path, 'basedpyright');
     await createFileTree(sandbox.path, files);
-    const copy = await openSession(sandbox.path, { toolsRoot: working.path });
+    const copy = await openSession(sandbox.path, { workTree: working.path });
     const calls: Array<{ pythonPath: string | undefined; environment: string | undefined }> = [];
     using _spawn = fakeCommands().mockImplementation((command, options) => {
         const flag = command.indexOf('--pythonpath');

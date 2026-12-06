@@ -171,7 +171,7 @@ export type CheckOptions = {
 };
 
 export type RevisionSource = {
-    session: Pick<SessionOptions, 'toolsRoot' | 'untracked' | 'unreadablePaths'>;
+    session: Pick<SessionOptions, 'workTree' | 'untracked' | 'unreadablePaths'>;
     selection: RunSelection & { content: 'index' | 'commit' };
     started?: Date;
     dependencyNote?: string;

@@ -135,7 +135,7 @@ export async function acquireBuildLock(folder: string, cancelSignal: AbortSignal
 
 export function planSwiftBuild(session: Session, planned: PlannedCheck): SwiftBuildPlan {
     const folder = join(
-        readRepositoryCacheFolder(session.toolsRoot),
+        readRepositoryCacheFolder(session.workTree),
         SWIFT_BUILD_FOLDER,
         planned.scope.path === ''
             ? ROOT_BUILD_FOLDER

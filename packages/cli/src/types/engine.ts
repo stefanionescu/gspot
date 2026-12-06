@@ -120,7 +120,7 @@ export type CheckDescription = {
 };
 
 export type SessionOptions = {
-    toolsRoot?: string;
+    workTree?: string;
     cache?: RunCache | undefined;
     toolCache?: RunCache | undefined;
     listing?: RepositoryListing | undefined;

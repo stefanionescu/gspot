@@ -32,7 +32,7 @@ export async function runCheckTool(
     if ('status' in found)
         throw new CheckStop(found.status === 'missing' ? 'missing' : 'error', found.note, { missing: found.missing });
     const setup = buildCommandSetup(session, planned, { root: session.root, cwd });
-    const commandArguments = [...readToolCommandPrefix(session.toolsRoot, tool, found.path), ...programArguments];
+    const commandArguments = [...readToolCommandPrefix(session.workTree, tool, found.path), ...programArguments];
     const { result, failure } = await runPooledToolProcess(session, commandArguments, {
         ...launch,
         cwd,

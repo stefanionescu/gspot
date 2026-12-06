@@ -97,10 +97,10 @@ List the type roots that TypeScript finds from a folder of the user's repository
 installed packages, because the hook checks a revision in a copy that holds none. A root above that tree is left out,
 as the `@types` folders there belong to no project of the user's repository.
 */
-export function listTypeRoots(session: Pick<Session, 'toolsRoot'>, folder: string): string[] {
+export function listTypeRoots(session: Pick<Session, 'workTree'>, folder: string): string[] {
     const ts = requireModule('typescript');
-    const roots = ts.getEffectiveTypeRoots({}, { getCurrentDirectory: () => join(session.toolsRoot, folder) }) ?? [];
-    return roots.filter((path) => findLocalPath(session.toolsRoot, path) !== undefined);
+    const roots = ts.getEffectiveTypeRoots({}, { getCurrentDirectory: () => join(session.workTree, folder) }) ?? [];
+    return roots.filter((path) => findLocalPath(session.workTree, path) !== undefined);
 }
 
 /**

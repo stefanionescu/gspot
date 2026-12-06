@@ -130,7 +130,7 @@ test('the Swift build folder lives in the gspot cache and differs between reposi
     expect(folder).toStartWith(readCacheFolder() + sep);
 });
 
-test('two copies of one repository that share a tools root share one build folder', async () => {
+test('two copies of one repository that share a work tree share one build folder', async () => {
     const files = { 'gspot.toml': buildSandboxSettings(['swift']), 'Package.swift': SWIFT_PACKAGE };
     await using installed = await createGitSandbox(files);
     await using first = await createGitSandbox(files);
@@ -138,9 +138,9 @@ test('two copies of one repository that share a tools root share one build folde
     await using _cache = await redirectCacheFolder();
     const session = await openSession(installed.path);
     const installedInput = planSandboxCheck(session, 'swift/build');
-    const firstSession = await openSession(first.path, { toolsRoot: installed.path });
+    const firstSession = await openSession(first.path, { workTree: installed.path });
     const firstInput = planSandboxCheck(firstSession, 'swift/build');
-    const secondSession = await openSession(second.path, { toolsRoot: installed.path });
+    const secondSession = await openSession(second.path, { workTree: installed.path });
     const secondInput = planSandboxCheck(secondSession, 'swift/build');
     const firstFolder = planSwiftBuild(firstSession, firstInput).folder;
     const secondFolder = planSwiftBuild(secondSession, secondInput).folder;

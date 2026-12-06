@@ -47,7 +47,7 @@ export async function runStagedCheck(
     // A check can read any tracked file, so checks run in place only when the disk holds the staged bytes of every one.
     if (!status.hasUnstagedChanges)
         return await runTreeCheck(root, options, cancelSignal, {
-            session: { toolsRoot: root, untracked: { paths: [], unreadablePaths: untracked.unreadablePaths } },
+            session: { workTree: root, untracked: { paths: [], unreadablePaths: untracked.unreadablePaths } },
             started,
             selection: { ...selection, reference: await writeIndexTree(root, cancelSignal) },
         });
@@ -58,7 +58,7 @@ export async function runStagedCheck(
         ({ file, lockfiles }) => lockfiles.length > 0 && unstagedPaths.has(file),
     ).map(({ file }) => file);
     return await runTreeCheck(copy.path, options, cancelSignal, {
-        session: { toolsRoot: root, unreadablePaths: copy.unreadablePaths },
+        session: { workTree: root, unreadablePaths: copy.unreadablePaths },
         started,
         selection: { ...selection, reference: copy.tree },
         ...(copy.dependencyNote !== undefined && { dependencyNote: copy.dependencyNote }),

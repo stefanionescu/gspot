@@ -30,7 +30,7 @@ test.each([
         const planned = planSandboxCheck(session, 'python/basedpyright');
         const path = active === undefined ? undefined : join(environment.path, active);
         using _variable = overrideEnvironment({ VIRTUAL_ENV: path });
-        const roots = { root: sandbox.path, toolsRoot: sandbox.path };
+        const roots = { root: sandbox.path, workTree: sandbox.path };
         const expected: Record<string, string> = isFound && path !== undefined ? { UV_PROJECT_ENVIRONMENT: path } : {};
         expect({
             missing: findMissingEnvironment(session, planned)?.status,
@@ -53,7 +53,7 @@ test.skipIf(isWindows)(
         const session = await openSession(sandbox.path);
         const planned = planSandboxCheck(session, 'python/basedpyright');
         using _variable = overrideEnvironment({ VIRTUAL_ENV: undefined });
-        const copyRoots = { root: join(sandbox.path, 'copy'), toolsRoot: sandbox.path };
+        const copyRoots = { root: join(sandbox.path, 'copy'), workTree: sandbox.path };
         const linked = {
             environment: buildCopyPythonEnvironment(copyRoots, ''),
             missing: findMissingEnvironment(session, planned)?.status,

@@ -79,7 +79,7 @@ function removeIgnoredFindings(run: Run, planned: PlannedCheck, result: CheckRes
 function removeOutsideFindings(result: CheckResult, run: Run): CheckResult {
     const { options, session } = run;
     if (options.paths === undefined) return result;
-    const named = options.pathArguments.map((path) => buildArgumentPath(session.toolsRoot, options.cwd, path));
+    const named = options.pathArguments.map((path) => buildArgumentPath(session.workTree, options.cwd, path));
     return {
         ...result,
         findings: result.findings.filter(
@@ -113,7 +113,7 @@ function findFixCommand(run: Run, result: CheckResult): Pick<CheckResult, 'fixCo
     const paths = [...files].map((file) => {
         // The path starts from the folder where gspot runs, and `.` names that folder, so the command finds the file
         // when the user runs it there.
-        const relativePath = relative(run.options.cwd, join(run.session.toolsRoot, file));
+        const relativePath = relative(run.options.cwd, join(run.session.workTree, file));
         const cwdRelativePath = (sep === '/' ? relativePath : relativePath.split(sep).join('/')) || '.';
         const dashSafePath = cwdRelativePath.startsWith('-') ? `./${cwdRelativePath}` : cwdRelativePath;
         return UNQUOTED_ARGUMENT.test(dashSafePath) ? dashSafePath : `'${dashSafePath.replaceAll("'", "'\"'\"'")}'`;
@@ -123,9 +123,9 @@ function findFixCommand(run: Run, result: CheckResult): Pick<CheckResult, 'fixCo
 
 function normalizeResultPaths(session: Session, result: CheckResult): CheckResult {
     let restored = result;
-    if (session.root !== session.toolsRoot) {
+    if (session.root !== session.workTree) {
         const roots = new Set([session.root, realpathSync(session.root)]);
-        for (const root of roots) restored = restoreCommandPaths(restored, root, session.toolsRoot);
+        for (const root of roots) restored = restoreCommandPaths(restored, root, session.workTree);
     }
     const { note } = restored;
     if (note === undefined) return restored;
@@ -133,7 +133,7 @@ function normalizeResultPaths(session: Session, result: CheckResult): CheckResul
         ...restored,
         note: stripRootPrefixes(
             note,
-            listRootPrefixes(sep === '/' ? session.toolsRoot : session.toolsRoot.split(sep).join('/')),
+            listRootPrefixes(sep === '/' ? session.workTree : session.workTree.split(sep).join('/')),
         ),
     };
 }
@@ -231,7 +231,7 @@ export function finishResult(run: Run, planned: PlannedCheck, ran: CheckResult):
     if (result.scope !== '') {
         // The path starts from the folder where gspot runs, and `.` names that folder, so the command finds the scope
         // when the user runs it there.
-        const relativePath = relative(run.options.cwd, join(run.session.toolsRoot, result.scope));
+        const relativePath = relative(run.options.cwd, join(run.session.workTree, result.scope));
         scopeArgument = (sep === '/' ? relativePath : relativePath.split(sep).join('/')) || '.';
     }
     return {

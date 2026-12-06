@@ -117,7 +117,7 @@ async function runBuiltInFix(session: CheckSession, planned: PlannedCheck, fix: 
     const idle = findIdleFix(session, planned);
     if (idle !== undefined) return idle;
     // A fix in code writes to the working tree, and a copy of a revision is not the working tree.
-    if (session.root !== session.toolsRoot) return { check, status: 'skipped', changed: [] };
+    if (session.root !== session.workTree) return { check, status: 'skipped', changed: [] };
     try {
         return buildFixResult(session, planned, await fix(session, planned));
     } catch (error) {
