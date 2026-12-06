@@ -52,6 +52,39 @@ indent_width = "wide"
         start: 'gspot.toml:2: limits.max_file_lines.value:',
     },
     {
+        name: 'an unknown key in a reasoned value table',
+        text: `[limits.max_file_lines]
+value = 400
+reason = "Legacy files."
+other = 1
+`,
+        start: 'gspot.toml:4: limits.max_file_lines.other: There is no setting called limits.max_file_lines.other. Write limits.max_file_lines = { value = ..., reason = "<why>" }.',
+    },
+    {
+        name: 'an unknown key in an inline reasoned value',
+        text: '[structure]\nmin_duplicate_lines = { value = 4, reason = "Small blocks.", other = 1 }\n',
+        start: 'gspot.toml:2: structure.min_duplicate_lines.other: There is no setting called structure.min_duplicate_lines.other. Write structure.min_duplicate_lines = { value = ..., reason = "<why>" }.',
+    },
+    {
+        name: 'an inline reasoned value without its reason',
+        text: '[limits]\nmax_file_lines = { value = 400 }\n',
+        start: 'gspot.toml:2: limits.max_file_lines: limits.max_file_lines needs a reason. Write limits.max_file_lines = { value = ..., reason = "<why>" }.',
+    },
+    {
+        name: 'an inline reasoned value without its value',
+        text: '[limits]\nmax_file_lines = { reason = "Legacy files." }\n',
+        start: 'gspot.toml:2: limits.max_file_lines: limits.max_file_lines needs a value.',
+    },
+    {
+        name: 'an inline reasoned value without its reason in a scope',
+        text: `[[scope]]
+path = "app"
+[scope.limits]
+max_file_lines = { value = 400 }
+`,
+        start: 'gspot.toml:4: scope.0.limits.max_file_lines: limits.max_file_lines needs a reason.',
+    },
+    {
         name: 'a negative percentage, with the range a percentage takes',
         text: '[coverage]\nmin_line_percent = -5\n',
         start: 'gspot.toml:2: coverage.min_line_percent: The value -5 is not valid for coverage.min_line_percent. Use a number from 0 to 100.',
