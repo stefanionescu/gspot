@@ -5,6 +5,7 @@ import { GSPOT_SCAN, GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
+import { USER_RULE_READ_SAMPLES } from '#tests/config/generation/carryover.ts';
 import { PRINTED_RULE_TOOLS, NOT_COMPARED_MESSAGE } from '#cli/config/generation/setup.ts';
 import { readUserRules, compareInstalledRules } from '#cli/generation/setup/carryover/installed-rules.ts';
 
@@ -124,6 +125,15 @@ test('scan names each other config of a tool, which the tool does not read besid
         ['.eslintrc.json', [expect.stringContaining('eslint reads eslint.config.mjs instead')]],
     ]);
 });
+
+test.each([...USER_RULE_READ_SAMPLES])(
+    'scan reads the config that Stylelint reads for its sample from $name',
+    async ({ files, path, others }) => {
+        await using sandbox = await createGitSandbox({ ...files, 'site.css': 'a { color: red; }\n' });
+        const reads = await readUserRules(await planInit(sandbox.path, {}, GSPOT_SCAN));
+        expect(reads).toMatchObject([{ path, others }]);
+    },
+);
 
 test('scan points Stylelint at the config that gspot writes for the scope of the sample', async () => {
     // site.css gives the root a Stylelint config, and Tailwind gives the app scope a Stylelint config of its own.

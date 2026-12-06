@@ -1,5 +1,6 @@
 import { listToolNames } from '#cli/manifests/tools.ts';
 import { CONFIG_PLACEHOLDER } from '#cli/config/engine.ts';
+import { findEnclosingFolder } from '#cli/system/paths.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
@@ -19,20 +20,27 @@ import {
 
 /**
 Read the rules that the ESLint and Stylelint of the repository resolve. Call this before init replaces their configs.
-Each tool reads one config, the first in the order of its manifest, which is the order in which the tool looks for
-one. The read names the other configs of the tool, whose rules it does not hold. The gspot arguments of the read name
-the config that gspot writes for the scope of the sample.
+For the sample, each tool reads the nearest config above it, and there the first in the order of its manifest, keys
+included, which is the order in which the tool looks for one. The read names the other configs of that folder, whose
+rules it does not hold. A config of another folder gets no row, because the tool reads it for other files. The gspot
+arguments of the read name the config that gspot writes for the scope of the sample.
 */
 export async function readUserRules(planning: InitPlanning): Promise<RuleRead[]> {
     const { detection, session } = planning;
     const { root, repository, toolConfigurations } = session;
     const tools = listToolNames(toolConfigurations);
     const reads = PRINTED_RULE_TOOLS.flatMap((definition) => {
-        const [config, ...others] = detection.repositorySetup.conflictingConfigs.filter(
-            ({ tool, shared, path }) => tool === definition.tool && !shared && !IGNORE_FILE_NAME.test(path),
-        );
         const sample = repository.files.find(({ path }) => definition.sample.test(path))?.path;
-        if (config === undefined || sample === undefined || !tools.has(definition.tool)) return [];
+        if (sample === undefined || !tools.has(definition.tool)) return [];
+        const configs = detection.repositorySetup.conflictingConfigs
+            .filter(({ tool, path }) => tool === definition.tool && !IGNORE_FILE_NAME.test(path))
+            .map(({ path }) => {
+                const slash = path.lastIndexOf('/');
+                return { path, folder: slash === -1 ? '' : path.slice(0, slash) };
+            });
+        const folder = findEnclosingFolder(sample, new Set(configs.map((each) => each.folder)));
+        const [config, ...others] = configs.filter((each) => each.folder === folder);
+        if (config === undefined) return [];
         const { path } = config;
         const scopePath = selectScopePath(sample, session.scopes);
         const gspotArguments = definition.gspotArguments.map((argument) =>

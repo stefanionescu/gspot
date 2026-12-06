@@ -207,3 +207,30 @@ export const MARKDOWNLINT_SCRIPT_SAMPLE = {
     files: { '.markdownlint.cjs': 'module.exports = { MD013: false };\n' },
     path: '.markdownlint.cjs',
 } as const;
+
+// user rule reads
+export const USER_RULE_READ_SAMPLES = [
+    {
+        name: 'a stylelint key beside a .stylelintrc.json',
+        files: { '.stylelintrc.json': '{"rules":{}}\n', 'package.json': '{"stylelint":{"rules":{}}}\n' },
+        path: 'package.json',
+        others: ['.stylelintrc.json'],
+    },
+    {
+        name: 'a stylelint key alone',
+        files: { 'package.json': '{"stylelint":{"rules":{}}}\n' },
+        path: 'package.json',
+        others: [],
+    },
+    {
+        name: 'a root config beside the config of a project',
+        files: {
+            'package.json': '{"private":true}\n',
+            'stylelint.config.mjs': 'export default { rules: {} };\n',
+            'apps/web/package.json': '{"private":true}\n',
+            'apps/web/stylelint.config.mjs': 'export default { rules: {} };\n',
+        },
+        path: 'stylelint.config.mjs',
+        others: [],
+    },
+] as const;
