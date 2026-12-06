@@ -8,8 +8,12 @@ export const HOOKS_PATH_CASES = [
 ] as const;
 export const HOOK_NAMED_SOURCE = 'export function useThing() { return true; }\n';
 export const NON_UTF8_INIT_FILES = [
+    { path: 'pyrightconfig.json', configurations: 'python', files: {} },
+    { path: '.editorconfig', configurations: 'format', files: {} },
     { path: '.prettierrc', configurations: 'format', files: {} },
+    { path: '.markdownlint.json', configurations: 'markdown', files: {} },
     { path: 'deploy.sh', configurations: 'format', files: {} },
+    { path: 'App.xcodeproj/project.pbxproj', configurations: 'swift', files: {} },
     {
         path: 'src/a.ts',
         configurations: 'javascript',

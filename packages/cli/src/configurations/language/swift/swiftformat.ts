@@ -1,9 +1,9 @@
 import { isUtf8 } from 'node:buffer';
 import { join } from 'node:path/posix';
 import type { RunCache } from '#cli/types/system.ts';
+import { findBytes } from '#cli/system/files/reads.ts';
 import { getTable, selectFormat } from '#cli/settings/tables.ts';
 import { splitDisabledRules } from '#cli/configurations/rule-options.ts';
-import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { parseBuildSettings } from '#cli/parsers/projects/xcode/targets.ts';
 import { PBXPROJ_FILE, PACKAGE_SWIFT } from '#cli/config/parsers/projects.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
@@ -25,10 +25,9 @@ function readSwiftVersion(cache: RunCache, scopePath: string, projectPath: strin
     if (projectPath === '') return undefined;
     const projectFile = join(projectPath, PBXPROJ_FILE);
     const projectBytes = findBytes(cache, projectFile, projectFile);
-    const projectText = projectBytes === undefined ? undefined : decodeCachedText(cache, projectBytes, projectFile);
-    return projectText === undefined
-        ? undefined
-        : parseBuildSettings(join(projectPath, PBXPROJ_FILE), projectText, cache).swiftVersion;
+    return projectBytes !== undefined && isUtf8(projectBytes)
+        ? parseBuildSettings(projectFile, projectBytes.toString('utf8'), cache).swiftVersion
+        : undefined;
 }
 
 function buildSwiftformatFile(planned: PlannedConfig): string {

@@ -15,12 +15,10 @@ function listReplacementConflicts(root: string, paths: string[], replacement: Co
     return paths
         .filter((path) => {
             const bytes = findBytes(root, path, path);
-            const source = bytes === undefined || !isUtf8(bytes) ? undefined : bytes.toString('utf8');
-            if (source === undefined) return false;
-            return (
-                (replacement.table === undefined && replacement.key === undefined) ||
-                hasToolSection(source, path, replacement)
-            );
+            if (bytes === undefined) return false;
+            // A file that gspot replaces whole conflicts whatever its bytes, and only UTF-8 text holds a section.
+            if (replacement.table === undefined && replacement.key === undefined) return true;
+            return isUtf8(bytes) && hasToolSection(bytes.toString('utf8'), path, replacement);
         })
         .map((path) => ({ ...replacement, path }));
 }
