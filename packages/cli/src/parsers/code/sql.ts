@@ -124,25 +124,18 @@ function replacePsqlSyntax(text: string): BlankedSql {
 }
 
 function listSqlStatements(source: string, statements: NonNullable<ParseResult['stmts']>): SqlStatement[] {
-    const bytes = Buffer.from(source, 'utf8');
-    const sorted = statements.toSorted((left, right) => (left.stmt_location ?? 0) - (right.stmt_location ?? 0));
-    let byteOffset = 0;
-    let offset = 0;
-    const built: SqlStatement[] = [];
-    for (const statement of sorted) {
-        const location = statement.stmt_location ?? 0;
-        offset += bytes.subarray(byteOffset, location).toString('utf8').length;
-        byteOffset = location;
-        if (statement.stmt === undefined) continue;
-        const start = offset;
+    // A statement gives the location of its start and its length in bytes, and an absent one is 0.
+    const starts = statements.map(({ stmt_location: location = 0 }) => location);
+    const ends = statements.map(({ stmt_location: location = 0, stmt_len: length = 0 }) => location + length);
+    const offsets = listTextOffsets(source, [...starts, ...ends]);
+    return statements.flatMap((statement, index): SqlStatement[] => {
+        if (statement.stmt === undefined) return [];
+        const start = offsets[index] ?? 0;
         // A statement length of 0 means that the statement runs to the end of the text.
-        const length = statement.stmt_len ?? 0;
         const end =
-            length === 0 ? source.length : start + bytes.subarray(location, location + length).toString('utf8').length;
-        const nodes = Object.entries(statement.stmt).map(([kind, fields]) => ({ kind, fields, start, end }));
-        built.push(...(nodes as SqlStatement[]));
-    }
-    return built;
+            (statement.stmt_len ?? 0) === 0 ? source.length : (offsets[statements.length + index] ?? source.length);
+        return Object.entries(statement.stmt).map(([kind, fields]) => ({ kind, fields, start, end })) as SqlStatement[];
+    });
 }
 
 const PARSED_SQL_FILES = Symbol('parsed sql files');
@@ -153,6 +146,28 @@ function* walkSqlFields(table: object): Generator<[string, Record<string, unknow
             yield [key, fields];
         yield* walkSqlNodes(fields);
     }
+}
+
+/**
+List the offsets in a text of the locations that the parser gives in its bytes, in the order of the locations. One pass
+over the text, in the order of its bytes, finds them all. An absent location, or one below zero that the parser does not
+know, has no offset.
+*/
+export function listTextOffsets(text: string, locations: ReadonlyArray<number | undefined>): Array<number | undefined> {
+    const bytes = Buffer.from(text, 'utf8');
+    const offsets: Array<number | undefined> = locations.map(() => undefined);
+    const located = locations.flatMap((location, index) =>
+        location === undefined || location < 0 ? [] : [{ index, location }],
+    );
+    const sorted = located.toSorted((left, right) => left.location - right.location);
+    let byteOffset = 0;
+    let offset = 0;
+    for (const { index, location } of sorted) {
+        offset += bytes.subarray(byteOffset, location).toString('utf8').length;
+        byteOffset = location;
+        offsets[index] = offset;
+    }
+    return offsets;
 }
 
 export function listNodeFields<Kind extends keyof SqlNodeFields>(

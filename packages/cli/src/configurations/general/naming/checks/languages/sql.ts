@@ -3,8 +3,8 @@ import type { RunCache } from '#cli/types/system.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { SqlFile, SqlStatement } from '#cli/types/parsers.ts';
 import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
-import { parseSqlFile, listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlName, Identifier, IdentifierRead } from '#cli/types/configurations/naming.ts';
+import { parseSqlFile, listSqlTokens, listNodeFields, listTextOffsets } from '#cli/parsers/code/sql.ts';
 
 import {
     NAME_TOKEN,
@@ -158,12 +158,10 @@ function findNamedToken(source: string, name: string, offset: number): number {
     return token === undefined ? -1 : offset + token.index;
 }
 
-function findIdentifierOffset(named: SqlName, parsed: SqlFile, source: string, offset: number): number {
+function findIdentifierOffset(named: SqlName, located: number | undefined, source: string, offset: number): number {
     if (named.offset !== undefined) return named.offset;
-    if (named.location === undefined || named.location < 0) return findNamedToken(source, named.name, offset);
-    let found = Buffer.from(parsed.source).subarray(0, named.location).toString('utf8').length;
-    if (named.category === 'tables') found = findLastNameOffset(source, found);
-    return found;
+    if (located === undefined) return findNamedToken(source, named.name, offset);
+    return named.category === 'tables' ? findLastNameOffset(source, located) : located;
 }
 
 function buildSqlIdentifier(sqlName: SqlName, location: { file: string; source: string; start: number }): Identifier {
@@ -192,20 +190,24 @@ function listStatementIdentifiers({
     lexicalSource: string;
 }): Identifier[] {
     const read = NAME_EXTRACTORS[statement.kind] as ((statement: SqlStatement) => SqlName[]) | undefined;
-    const named =
+    const named = (
         statement.kind === 'CreateFunctionStmt'
             ? listFunctionNames(statement, lexicalSource)
-            : (read?.(statement) ?? []);
+            : (read?.(statement) ?? [])
+    ).filter((sqlName) => sqlName.name !== '');
+    // The parser locates a name by the bytes of the text that it read.
+    const located = listTextOffsets(
+        parsed.source,
+        named.map(({ location }) => location),
+    );
     let offset = skipCreateWords(lexicalSource, statement.start);
-    return named
-        .filter((sqlName) => sqlName.name !== '')
-        .flatMap((sqlName): Identifier[] => {
-            const found = findIdentifierOffset(sqlName, parsed, lexicalSource, offset);
-            if (found !== -1)
-                offset = found + (matchQualifiedName(lexicalSource.slice(found))?.length ?? sqlName.name.length);
-            if (parsed.variables.some(({ start, end }) => found >= start && found < end)) return [];
-            return [buildSqlIdentifier(sqlName, { file, source, start: found === -1 ? statement.start : found })];
-        });
+    return named.flatMap((sqlName, index): Identifier[] => {
+        const found = findIdentifierOffset(sqlName, located[index], lexicalSource, offset);
+        if (found !== -1)
+            offset = found + (matchQualifiedName(lexicalSource.slice(found))?.length ?? sqlName.name.length);
+        if (parsed.variables.some(({ start, end }) => found >= start && found < end)) return [];
+        return [buildSqlIdentifier(sqlName, { file, source, start: found === -1 ? statement.start : found })];
+    });
 }
 
 export async function listSqlIdentifiers(file: string, source: string, cache: RunCache): Promise<IdentifierRead> {

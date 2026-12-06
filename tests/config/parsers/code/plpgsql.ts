@@ -95,3 +95,12 @@ export const SQL_LANGUAGE_FUNCTION = 'CREATE FUNCTION app.one() RETURNS integer 
 // sql masks
 export const MASKED_SQL = "SELECT 'a (b' AS t -- c (d\nFROM f($$ (e $$);";
 export const MASKED_SQL_RESULT = 'SELECT        AS t        \nFROM f(        );';
+
+// text offsets
+// The parser gives a location in bytes. `😀` takes four bytes and two JavaScript characters, and `é` two bytes and one
+// character. The locations point at `SELECT`, `😀`, and `é`, then at no place and at a place the parser does not know.
+export const BYTE_LOCATION_SAMPLE = {
+    text: '-- 😀 é\nSELECT 1;',
+    locations: [11, 3, 8, undefined, -1],
+    offsets: [8, 3, 6, undefined, undefined],
+} as const;

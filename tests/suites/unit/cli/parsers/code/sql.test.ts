@@ -2,9 +2,9 @@ import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { TYPO } from '#tests/config/setup/configurations.ts';
 import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
-import { MASKED_SQL, MASKED_SQL_RESULT } from '#tests/config/parsers/code/plpgsql.ts';
-import { parseSqlFile, listSqlTokens, findClosingBracket } from '#cli/parsers/code/sql.ts';
 import { NESTED_COMMENT_SQL, QUOTED_PSQL_SOURCES } from '#tests/config/parsers/comments.ts';
+import { parseSqlFile, listSqlTokens, listTextOffsets, findClosingBracket } from '#cli/parsers/code/sql.ts';
+import { MASKED_SQL, MASKED_SQL_RESULT, BYTE_LOCATION_SAMPLE } from '#tests/config/parsers/code/plpgsql.ts';
 
 test('empty SQL has no statements', async () => {
     const result = await parseSqlFile('', {
@@ -134,4 +134,9 @@ test('masked SQL blanks strings, comments, and dollar bodies and keeps every off
 test('the closing bracket skips nested brackets, and an unclosed bracket has none', () => {
     expect(findClosingBracket('f(a, g(b), c) x', 1)).toBe(12);
     expect(findClosingBracket('f(a, g(b', 1)).toBe(-1);
+});
+
+test('parse locations become text offsets in their own order, and an unknown location has no offset', () => {
+    const { text, locations, offsets } = BYTE_LOCATION_SAMPLE;
+    expect(listTextOffsets(text, locations)).toStrictEqual([...offsets]);
 });
