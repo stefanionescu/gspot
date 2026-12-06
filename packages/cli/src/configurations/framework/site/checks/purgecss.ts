@@ -60,14 +60,20 @@ async function checkPurgecss(session: CheckSession, planned: PlannedCheck): Prom
         await readToolInspection(session, purgecssTool, build.folder),
         session.toolCache,
     );
-    if ('status' in purgecss) throw new CheckStop(purgecss.status === 'missing' ? 'missing' : 'error', purgecss.note);
+    if ('status' in purgecss)
+        throw new CheckStop(purgecss.status === 'missing' ? 'missing' : 'error', purgecss.note, {
+            missing: purgecss.missing,
+        });
     const { result, failure } = await runPooledToolProcess(session, [process.execPath, program, purgecss.path], {
         cwd: build.folder,
         stdin: JSON.stringify({ config, css: sheets, content: PURGECSS_CONTENT }),
         name: PURGECSS_TOOL,
         exitCodes: [],
     });
-    if (failure !== undefined) throw new CheckStop(failure.status === 'missing' ? 'missing' : 'error', failure.note);
+    if (failure !== undefined)
+        throw new CheckStop(failure.status === 'missing' ? 'missing' : 'error', failure.note, {
+            missing: failure.missing,
+        });
     const report = parseToolOutput('PurgeCSS', result.stdout, purgecssOutputSchema);
     const styles = await readScopeStyles(session, planned);
     return report.flatMap((sheet) =>

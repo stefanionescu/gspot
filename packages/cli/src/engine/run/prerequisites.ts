@@ -36,7 +36,7 @@ export function findMissingEnvironment(
     const environment = join(session.toolsRoot, scopePath, PYTHON_ENVIRONMENT_FOLDER);
     return statSync(environment, { throwIfNoEntry: false })?.isDirectory() === true
         ? undefined
-        : { status: 'missing', note: PROJECT_ENVIRONMENT_MESSAGE };
+        : { status: 'missing', note: PROJECT_ENVIRONMENT_MESSAGE, missing: 'environment' };
 }
 
 /**
@@ -65,6 +65,7 @@ export function findMissingDependencies(
               note: PROJECT_DEPENDENCIES_MESSAGE.replace('{folder}', () =>
                   scopePath === '' ? ROOT_FOLDER_NAME : scopePath,
               ),
+              missing: 'environment',
           };
 }
 
@@ -81,7 +82,7 @@ export async function findMissingDocker(
         await readToolInspection(session, dockerTool, session.root),
         session.toolCache,
     );
-    if ('status' in docker) return { status: 'missing', note: DOCKER_MISSING_MESSAGE };
+    if ('status' in docker) return { status: 'missing', note: DOCKER_MISSING_MESSAGE, missing: 'tool' };
     const result = await remember(session.cache, DOCKER_AVAILABILITY, session.root, () =>
         runTool([docker.path, 'info'], {
             cwd: session.root,
@@ -90,5 +91,5 @@ export async function findMissingDocker(
         }),
     );
     if (result.end === 'canceled') return { status: 'canceled', note: CANCELED_CHECK_NOTE };
-    return result.code === 0 ? undefined : { status: 'missing', note: DOCKER_DAEMON_NOTE };
+    return result.code === 0 ? undefined : { status: 'missing', note: DOCKER_DAEMON_NOTE, missing: 'service' };
 }

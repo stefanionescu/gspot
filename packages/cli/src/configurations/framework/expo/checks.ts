@@ -43,6 +43,7 @@ async function checkExpoDoctor(session: CheckSession, planned: PlannedCheck): Pr
         throw new CheckStop(
             'missing',
             PROJECT_DEPENDENCIES_MESSAGE.replace('{folder}', () => (scopePath === '' ? ROOT_FOLDER_NAME : scopePath)),
+            { missing: 'environment' },
         );
     const result = await runCheckTool(session, planned, EXPO_DOCTOR_COMMAND, {
         cwd: join(session.root, scopePath),

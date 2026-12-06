@@ -39,6 +39,7 @@ export const ENVIRONMENT_CHECK = {
     check: 'python/basedpyright',
     scope: '',
     status: 'missing' as const,
+    missing: 'environment' as const,
     fileCount: 1,
     duration: 0,
     findings: [],

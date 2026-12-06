@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MISSING_KINDS } from '#cli/config/system.ts';
 import { ignoreSchema } from '#cli/schemas/settings/file.ts';
 import { checkStageSchema } from '#cli/schemas/manifests/checks.ts';
 import { CHECK_STATUSES, COMPARED_CONTENTS, REPORTED_SKIP_CAUSES } from '#cli/config/engine.ts';
@@ -163,6 +164,10 @@ export const reportedCheckSchema = z.strictObject({
     status: z.enum(CHECK_STATUSES).meta({
         description:
             'How the check ended. It is `passed` when the check found nothing, `failed` when it reported findings, and `skipped` when it did not run, for the reason in `cause`. It is `missing` when the check needs a tool, an environment, or a service that is missing or stopped, and `error` when it stopped on an error. Then the run did not finish: it exits with code `2`, and `note` says why or what to do. It is `canceled` when a signal stopped the check, and the run exits with the code of that signal.',
+    }),
+    missing: z.enum(MISSING_KINDS).optional().meta({
+        description:
+            'What a `missing` check needs. It is `tool` for a tool that is not installed or does not start, `environment` for a project environment or project dependencies that are not installed, and `service` for a service that is stopped, such as the Docker daemon or the local Supabase database.',
     }),
     fileCount: z.int().meta({ description: 'The number of files that the check covers.' }),
     files: z.string().array().readonly().optional().meta({

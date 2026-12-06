@@ -3,8 +3,15 @@ import type { Scope, Settings } from '#cli/types/settings.ts';
 import type { Tool, Check, CheckOutput, Configuration, ConfigTargets } from '#cli/types/manifests.ts';
 import type { SKIP_CAUSES, STAGE_FILTERS, CHECK_STATUSES, COMPARED_CONTENTS } from '#cli/config/engine.ts';
 import type { StartRunner, TrackedFile, UntrackedFiles, RepositoryListing } from '#cli/types/repository.ts';
-import type { RunCache, PathBytes, SpawnResult, SpawnOptions, TemporaryFolder } from '#cli/types/system.ts';
 
+import type {
+    RunCache,
+    PathBytes,
+    SpawnResult,
+    MissingKind,
+    SpawnOptions,
+    TemporaryFolder,
+} from '#cli/types/system.ts';
 import type {
     Host,
     Session,
@@ -195,7 +202,11 @@ export type RunResult = { report: RunReport; fixes?: FixReport };
 
 export type CheckStatus = (typeof CHECK_STATUSES)[number];
 
-export type PrerequisiteFailure = { status: Extract<CheckStatus, 'missing' | 'canceled'>; note: string };
+export type PrerequisiteFailure = {
+    status: Extract<CheckStatus, 'missing' | 'canceled'>;
+    note: string;
+    missing?: MissingKind;
+};
 
 export type CheckCode = (
     { check: BuiltInCheck; fix?: BuiltInFix; run?: never } | { run?: CheckRun; check?: never; fix?: never }

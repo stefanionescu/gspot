@@ -14,7 +14,7 @@ async function checkStaleTypes(session: CheckSession, planned: PlannedCheck): Pr
     } catch (error) {
         if (!(error instanceof CheckStop) || error.status !== 'error' || !SUPABASE_DATABASE_ERROR.test(error.message))
             throw error;
-        throw new CheckStop('missing', SUPABASE_DATABASE_NOTE, { cause: error });
+        throw new CheckStop('missing', SUPABASE_DATABASE_NOTE, { cause: error, missing: 'service' });
     }
 }
 

@@ -20,6 +20,7 @@ test('a check that needs the dependencies of its scope is missing until its fold
     expect(findMissingDependencies(session, planned)).toStrictEqual({
         status: 'missing',
         note: 'Install the project dependencies first: node_modules is missing in the repository root.',
+        missing: 'environment',
     });
     expect(
         findMissingDependencies(session, { check: planned.check, scope: { ...planned.scope, path: 'app' } }),

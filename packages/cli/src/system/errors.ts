@@ -1,4 +1,4 @@
-import type { ErrorCode, TextPosition } from '#cli/types/system.ts';
+import type { ErrorCode, MissingKind, TextPosition } from '#cli/types/system.ts';
 
 export class GspotError extends Error {
     readonly code: ErrorCode;
@@ -21,14 +21,17 @@ export class CheckStop extends Error {
 
     readonly skipCause: 'condition' | 'replaced' | undefined;
 
+    readonly missing: MissingKind | undefined;
+
     constructor(
         status: CheckStop['status'],
         note: string,
-        options?: ErrorOptions & { skipCause?: 'condition' | 'replaced' },
+        options?: ErrorOptions & { skipCause?: 'condition' | 'replaced'; missing?: MissingKind | undefined },
     ) {
         super(note, options);
         this.name = 'CheckStop';
         this.status = status;
         this.skipCause = options?.skipCause;
+        this.missing = options?.missing;
     }
 }

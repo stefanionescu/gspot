@@ -37,6 +37,9 @@ export const OPERATING_SYSTEMS = [
     { nodeName: 'win32', name: 'windows', label: 'Windows' },
 ] as const;
 
+// missing prerequisites
+export const MISSING_KINDS = ['tool', 'environment', 'service'] as const;
+
 // paths
 export const DECLARATION_EXTENSIONS: readonly string[] = ['.d.ts', '.d.mts', '.d.cts'];
 export const DRIVE_LETTER = /^[a-z]:/iu;

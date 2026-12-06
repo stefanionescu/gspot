@@ -5,7 +5,6 @@ import type { ReportOptions } from '#cli/types/commands.ts';
 import { EVERY_CHECK } from '#cli/config/configurations/gspot.ts';
 import { formatCheckedContent } from '#cli/engine/run/progress.ts';
 import { CHANGE_LABEL_WIDTH } from '#cli/config/generation/files.ts';
-import { PROJECT_ENVIRONMENT_MESSAGE } from '#cli/config/tools/programs.ts';
 import type { Finding, RunReport, CheckResult, CheckStatus } from '#cli/types/engine.ts';
 import { LINE_BREAK, UNQUOTED_ARGUMENT, MILLISECONDS_PER_SECOND } from '#cli/config/system.ts';
 
@@ -153,16 +152,16 @@ function listWorstStatuses(checks: readonly CheckResult[]): Array<CheckStatus | 
 
 function formatIncompleteCounts({ checks }: RunReport, worst: Array<CheckStatus | undefined>): string[] {
     const missing = checks.filter((check) => check.status === 'missing');
-    const environments = missing.filter((check) => check.note === PROJECT_ENVIRONMENT_MESSAGE);
-    const tools = new Set(
-        missing.filter((check) => check.note !== PROJECT_ENVIRONMENT_MESSAGE).map(({ note }) => note),
-    );
+    const tools = new Set(missing.filter((check) => check.missing === 'tool').map(({ note }) => note));
+    const environments = missing.filter((check) => check.missing === 'environment');
+    const services = new Set(missing.filter((check) => check.missing === 'service').map(({ note }) => note));
     const hasInstallNote = [...tools].some((note) => note?.endsWith(STANDARD_INSTALL_HELP) === true);
     const errors = worst.filter((status) => status === 'error').length;
     const canceled = worst.filter((status) => status === 'canceled').length;
     return [
         ...(tools.size === 0 ? [] : [`Missing tools: ${String(tools.size)}${hasInstallNote ? INSTALL_REMINDER : ''}.`]),
         ...(environments.length === 0 ? [] : [`Missing environments: ${String(environments.length)}.`]),
+        ...(services.size === 0 ? [] : [`Missing services: ${String(services.size)}.`]),
         ...(errors === 0 ? [] : [`Errors: ${String(errors)}.`]),
         ...(canceled === 0 ? [] : [`Canceled: ${String(canceled)} check${canceled === 1 ? '' : 's'}.`]),
     ];

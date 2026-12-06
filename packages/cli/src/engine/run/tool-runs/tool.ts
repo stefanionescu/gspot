@@ -28,7 +28,8 @@ export async function runCheckTool(
         installers: {},
     };
     const found = await findLaunchTools(session, { tool, secondaryTools: planned.secondaryTools, cwd });
-    if ('status' in found) throw new CheckStop(found.status === 'missing' ? 'missing' : 'error', found.note);
+    if ('status' in found)
+        throw new CheckStop(found.status === 'missing' ? 'missing' : 'error', found.note, { missing: found.missing });
     const setup = buildCommandSetup(session, planned, { root: session.root, cwd });
     const commandArguments = [...readToolCommandPrefix(session.toolsRoot, tool, found.path), ...command.slice(1)];
     const { result, failure } = await runPooledToolProcess(session, commandArguments, {
@@ -37,6 +38,9 @@ export async function runCheckTool(
         env: addToolFolders({ ...setup.env, ...env }, found.folders),
         name: tool.name,
     });
-    if (failure !== undefined) throw new CheckStop(failure.status === 'missing' ? 'missing' : 'error', failure.note);
+    if (failure !== undefined)
+        throw new CheckStop(failure.status === 'missing' ? 'missing' : 'error', failure.note, {
+            missing: failure.missing,
+        });
     return result;
 }

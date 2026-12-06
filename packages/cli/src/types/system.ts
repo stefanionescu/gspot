@@ -1,6 +1,7 @@
 import type { Result } from 'execa';
 import type { Stats } from 'node:fs';
 import type { Readable } from 'node:stream';
+import type { MISSING_KINDS } from '#cli/config/system.ts';
 
 export type FileContents = { bytes: Buffer; mode: number; isSymlink?: true };
 
@@ -41,6 +42,8 @@ export type ErrorCode =
     | 'writing'
     | 'install'
     | 'tool';
+
+export type MissingKind = (typeof MISSING_KINDS)[number];
 
 // How a process ended. A cancel wins over a passed time limit. `failed` covers a process that did not start, failed
 // output, and a stop by a signal that gspot did not send.

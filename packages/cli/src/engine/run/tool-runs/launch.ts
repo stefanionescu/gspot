@@ -114,7 +114,7 @@ function findProcessFailure(
                 .join('\n'),
         };
     if (result.end === 'missing')
-        return { status: 'missing', note: `gspot cannot start ${name}: ${result.stderr.trim()}` };
+        return { status: 'missing', note: `gspot cannot start ${name}: ${result.stderr.trim()}`, missing: 'tool' };
     if (result.end === 'failed') return { status: 'error', note: `${name} failed to run: ${result.stderr.trim()}` };
     return findExitFailure(result, { name, exitCodes });
 }

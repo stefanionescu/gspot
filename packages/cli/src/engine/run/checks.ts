@@ -43,10 +43,11 @@ function buildErrorResult(
     name: string,
     error: unknown,
     { isVerbose }: { isVerbose: boolean },
-): Pick<CheckResult, 'status' | 'note' | 'cause' | 'stack'> {
+): Pick<CheckResult, 'status' | 'missing' | 'note' | 'cause' | 'stack'> {
     if (error instanceof CheckStop)
         return {
             status: error.status,
+            missing: error.missing,
             ...(error.status === 'skipped' && { cause: error.skipCause ?? 'condition' }),
             note: error.message,
         };

@@ -36,7 +36,9 @@ async function lintProject(
     if (files.length === 0) return [];
     const result = await runCommandCheck(session, planned, { files, cwd: join(session.root, folder) });
     if (!RAN_STATUSES.has(result.status))
-        throw new CheckStop(result.status === 'missing' ? 'missing' : 'error', result.note ?? '');
+        throw new CheckStop(result.status === 'missing' ? 'missing' : 'error', result.note ?? '', {
+            missing: result.missing,
+        });
     const paths = new Set(files.map(({ path }) => path));
     return result.findings.filter(({ file }) => file === '' || paths.has(file));
 }

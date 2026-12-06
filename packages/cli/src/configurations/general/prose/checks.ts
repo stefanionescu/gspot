@@ -121,7 +121,7 @@ Runs Vale on the scope files, by path where Vale has a grammar and through stdin
 once, and the process limit of the session bounds how many run.
 */
 async function checkVale(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
-    if (!hasValePackages(session.toolsRoot)) throw new CheckStop('missing', VALE_PACKAGES_MESSAGE);
+    if (!hasValePackages(session.toolsRoot)) throw new CheckStop('missing', VALE_PACKAGES_MESSAGE, { missing: 'tool' });
     const command = [VALE_TOOL, CONFIG_FLAG, join(session.root, GSPOT_PATHS.valeConfig), ...VALE_ARGUMENTS];
     const folder = dirname(join(session.root, GSPOT_PATHS.valeConfig));
     const groups = listRouteBatches(planned.files);

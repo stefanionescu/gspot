@@ -305,5 +305,5 @@ export function buildToolAvailability(tool: Tool, inspection: ToolInspection, to
     if (AVAILABLE_TOOL_STATES.has(inspection.state) && inspection.path !== undefined) return { path: inspection.path };
     return inspection.state === 'error'
         ? { status: 'error', note: inspection.note ?? `gspot could not read the version of ${tool.name}.` }
-        : { status: 'missing', note: formatUnavailableNote(tool, inspection, toolCache) };
+        : { status: 'missing', note: formatUnavailableNote(tool, inspection, toolCache), missing: 'tool' };
 }

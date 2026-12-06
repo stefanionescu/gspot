@@ -189,7 +189,7 @@ export function mergeCheckResults(merged: CheckResult, next: CheckResult): Check
         duration: span === undefined ? merged.duration + next.duration : Math.round(span.end - span.start),
         ...(span !== undefined && { span }),
         status: isStopped ? next.status : status,
-        ...(isStopped && { note: next.note, command: next.command }),
+        ...(isStopped && { note: next.note, command: next.command, missing: next.missing }),
     };
 }
 

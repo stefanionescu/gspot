@@ -2,8 +2,8 @@ import type { z } from 'zod';
 import type { Scope, Settings } from '#cli/types/settings.ts';
 import type { LOCKFILES } from '#cli/config/parsers/projects.ts';
 import type { CHECK_HOOKS } from '#cli/config/tools/installers.ts';
-import type { Files, RunCache, CancelableSpawnOptions } from '#cli/types/system.ts';
 import type { Tool, Check, Configuration, ToolInstallers } from '#cli/types/manifests.ts';
+import type { Files, RunCache, MissingKind, CancelableSpawnOptions } from '#cli/types/system.ts';
 
 import type {
     installResultSchema,
@@ -208,7 +208,7 @@ export type ToolRunOptions = CancelableSpawnOptions & { timeoutSeconds: number }
 
 export type ToolAvailability = (ProcessFailure & { status: 'error' | 'missing' }) | { path: string };
 
-export type ProcessFailure = { status: 'error' | 'missing' | 'canceled'; note: string };
+export type ProcessFailure = { status: 'error' | 'missing' | 'canceled'; note: string; missing?: MissingKind };
 
 export type InstalledDependency = { path: string; version: string | undefined };
 

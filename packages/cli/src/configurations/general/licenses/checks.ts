@@ -101,7 +101,7 @@ async function checkAllowed(session: CheckSession, planned: PlannedCheck): Promi
     if (planned.configuration === undefined)
         throw new Error(`${planned.check.id} has check code but no configuration.`);
     const packages = await readLockedPackages(session, planned);
-    if (packages.length === 0) throw new CheckStop('missing', EMPTY_SCAN_MESSAGE);
+    if (packages.length === 0) throw new CheckStop('missing', EMPTY_SCAN_MESSAGE, { missing: 'environment' });
     const { allowed_package: records } = getTable(planned.scope.settings, 'licenses');
     const disallowed = packages
         .filter((locked) => locked.licenses.length > 0)
