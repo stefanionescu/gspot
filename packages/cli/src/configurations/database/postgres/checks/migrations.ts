@@ -38,6 +38,7 @@ async function parseMigrations(
             name,
             version,
             text,
+            source: parsed.source,
             statements: parsed.statements,
             ...(parsed.error !== undefined && { error: parsed.error }),
         });

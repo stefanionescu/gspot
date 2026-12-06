@@ -13,6 +13,24 @@ EXECUTE FUNCTION app.touch();
         sql: 'GRANT SELECT /* The catalog page. */ ON TABLE app.items TO reader;\n',
         comment: '/* The catalog page. */',
     },
+    {
+        // The header lacks SECURITY, and function-layout leaves it to the comment.
+        name: 'a function header, at its line comment',
+        sql: `CREATE FUNCTION app.count_items()
+RETURNS bigint -- Every item counts.
+LANGUAGE sql
+STABLE
+AS $$ SELECT count(*) FROM app.items $$;
+`,
+        comment: '-- Every item counts.',
+    },
+    {
+        name: 'a function header, at its line comment after the parameters',
+        sql: `CREATE FUNCTION app.count_items() -- Counts the items.
+RETURNS bigint LANGUAGE sql STABLE AS $$ SELECT count(*) FROM app.items $$;
+`,
+        comment: '-- Counts the items.',
+    },
 ] as const;
 export const CLAUSE_LINE_CASES = [
     {

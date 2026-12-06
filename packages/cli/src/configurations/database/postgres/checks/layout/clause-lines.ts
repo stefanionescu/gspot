@@ -35,27 +35,15 @@ function listClauseStarts(top: string, starters: StatementClauses['starters']): 
 }
 
 /**
-Build a statement with a line at each start, at the indent of the statement. Each line keeps one space between its
-words, and the lines inside its brackets move by the change in the indent of the line where they open.
+Build a statement with a line at each start, at the indent of the statement.
 */
 function buildClauseLines(text: string, statement: SqlStatement, starts: readonly number[]): string {
-    const source = text.slice(statement.start, statement.end);
     const lineBeforeStatement = text.slice(text.lastIndexOf('\n', statement.start - 1) + 1, statement.start);
     const indent = lineBeforeStatement.slice(0, lineBeforeStatement.length - lineBeforeStatement.trimStart().length);
-    const bounds = [0, ...starts, source.length];
+    const bounds = [statement.start, ...starts.map((start) => statement.start + start), statement.end];
     return bounds
         .slice(0, -1)
-        .map((start, index) => {
-            const clauseStart = statement.start + start;
-            const lineBeforeClause = text.slice(text.lastIndexOf('\n', clauseStart - 1) + 1, clauseStart);
-            const from = lineBeforeClause.slice(0, lineBeforeClause.length - lineBeforeClause.trimStart().length);
-            return collapseOutsideBrackets(source.slice(start, bounds[index + 1]).trim())
-                .split('\n')
-                .map((line, lineIndex) =>
-                    lineIndex > 0 && line.startsWith(from) ? `${indent}${line.slice(from.length)}` : line,
-                )
-                .join('\n');
-        })
+        .map((start, index) => buildClauseLine(text, { start, end: bounds[index + 1] ?? statement.end }, indent))
         .join(`\n${indent}`);
 }
 
@@ -141,6 +129,21 @@ function parseSplitGrant(source: string, statement: SqlStatement): SplitGrant | 
     const on = source.slice(0, list.start);
     const head = kind === '' ? `${on} ` : `${on} ${kind} `;
     return targets.length === count ? { head, targets, tail: source.slice(list.end) } : undefined;
+}
+
+/**
+Build the clause at a range of the migration text for a line at an indent. The clause keeps one space between its words,
+and the lines inside its brackets move by the change in the indent of the line where the clause starts.
+*/
+export function buildClauseLine(text: string, clause: TextRange, indent: string): string {
+    const lineBeforeClause = text.slice(text.lastIndexOf('\n', clause.start - 1) + 1, clause.start);
+    const from = lineBeforeClause.slice(0, lineBeforeClause.length - lineBeforeClause.trimStart().length);
+    return collapseOutsideBrackets(text.slice(clause.start, clause.end).trim())
+        .split('\n')
+        .map((line, lineIndex) =>
+            lineIndex > 0 && line.startsWith(from) ? `${indent}${line.slice(from.length)}` : line,
+        )
+        .join('\n');
 }
 
 /**

@@ -7,7 +7,7 @@ import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { CLI_BIN, listFindingRows } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { LAYOUT_FIXED_SQL, LAYOUT_UNFIXED_SQL } from '#tests/config/integration/general.ts';
+import { LAYOUT_FIXED_SQL, LAYOUT_UNFIXED_SQL } from '#tests/config/integration/postgres.ts';
 
 import {
     SQUAWK_SCOPE_SETTINGS,

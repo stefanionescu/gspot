@@ -15,6 +15,29 @@ export const CHECK_STATEMENTS: ReadonlySet<string> = new Set([
 ]);
 // The words that join the conditions of a CHECK, BETWEEN, whose AND joins no condition, and the words of CASE_DEPTHS.
 export const CONDITION_WORD = /\b(?:AND|OR|BETWEEN|CASE|END)\b/giu;
+// The clauses of a function header in the order of the synopsis of CREATE FUNCTION, each by the name of its option in
+// the parse tree, then AS with the body. Each SET or RESET is an option named set, and the set clauses keep their order.
+export const FUNCTION_CLAUSE_ORDER: readonly string[] = [
+    'returns',
+    'language',
+    'transform',
+    'window',
+    'volatility',
+    'leakproof',
+    'strict',
+    'security',
+    'parallel',
+    'cost',
+    'rows',
+    'support',
+    'set',
+    'as',
+];
+export const FUNCTION_LAYOUT_MESSAGE =
+    'Put each clause of this function on its own line, flush left, in the order of CREATE FUNCTION with the body last, and write SECURITY.';
+// The words that open a clause whose node the parse tree locates after them: RETURNS before the return type, and BEGIN
+// or RETURN before the first node of the SQL-standard body.
+export const FUNCTION_OPENING_WORD = /(?<![\w$])(?:BEGIN|RETURNS?)(?![\w$])/giu;
 export const GRANT_LAYOUT_MESSAGES = {
     broken: 'Start each privilege of this grant on its own line, flush left, with ON and the roles on the last line.',
     joined: 'Write this grant on one line, which fits within the print width.',
@@ -24,11 +47,15 @@ export const GRANT_TARGET_MESSAGE = 'Write one statement for each object of this
 export const GRANTEE_START = /\b(?:TO|FROM)\b/iu;
 const POLICY_LAYOUT_MESSAGE =
     'Put each clause of this policy on its own line, flush left, with FOR and TO on one line.';
+// The clause that a fix writes into a function header without SECURITY, as Postgres runs such a function with the
+// rights of its caller.
+export const SECURITY_INVOKER = 'SECURITY INVOKER';
 export const STATEMENT_COMMENT_MESSAGE =
     'Move this comment above the statement, so that gspot can lay the statement out.';
 export const STATEMENT_LAYOUT_RULES = {
     check: 'check-layout',
     comment: 'statement-comment',
+    function: 'function-layout',
     grantLayout: 'grant-layout',
     grantTarget: 'grant-object',
     policy: 'policy-layout',
@@ -52,9 +79,17 @@ export const STATEMENT_LAYOUT_EXPLANATIONS = {
         example:
             '`CREATE POLICY reader_can_read_items ON app.items FOR SELECT TO reader USING (true);` reports `policy-layout`.',
     },
+    [STATEMENT_LAYOUT_RULES.function]: {
+        description:
+            'A function or a procedure puts `CREATE` with its name and parameters on the first line. Each clause follows on its own line, flush left: `RETURNS`, `LANGUAGE`, `TRANSFORM`, `WINDOW`, the volatility, `LEAKPROOF`, `STRICT`, `SECURITY`, `PARALLEL`, `COST`, `ROWS`, `SUPPORT`, and each `SET` or `RESET` as written. The body comes last: `AS` with its string, `RETURN`, or `BEGIN ATOMIC`.',
+        why: 'One clause per line, in one order, shows how a function runs at a glance. A written `SECURITY` shows whose rights the function runs with, which the default hides.',
+        fix: 'Run `gspot check --fix`, which puts each clause on its own line and moves a clause after the body above it. Where `SECURITY` is missing, the fix writes `SECURITY INVOKER`, the default. A clause that spans lines, such as `RETURNS TABLE (`, keeps its lines, and `postgres/list-layout` lays out the parameters. A header that holds a comment outside its parameters and its `RETURNS TABLE` columns keeps its layout, and `statement-comment` reports the comment.',
+        example:
+            '`CREATE FUNCTION app.count_items() RETURNS bigint LANGUAGE sql STABLE AS $$ SELECT count(*) FROM app.items $$;` reports `function-layout`.',
+    },
     [STATEMENT_LAYOUT_RULES.comment]: {
         description:
-            'A trigger, a policy, or a grant holds no comment between its first and its last word. A statement with a string that spans lines keeps its layout and draws no finding.',
+            'A trigger, a policy, a grant, or the header of a function holds no comment between its first and its last word. A comment in the parameters, the `RETURNS TABLE` columns, or the body of a function stays. A statement with a string that spans lines elsewhere keeps its layout and draws no finding.',
         why: 'The fix moves the clauses of a statement and cannot tell which clause a comment belongs to, so it leaves a statement with a comment as it is.',
         fix: 'Move the comment above the statement, then run `gspot check --fix` to lay the statement out.',
         example:

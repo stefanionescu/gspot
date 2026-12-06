@@ -57,8 +57,10 @@ function listBodyTexts(statements: readonly SqlStatement[]): Map<unknown, string
 
 /**
 Serialize the statements without their positions. A grant on several objects reads as one grant for each object, so
-that a fix may split it. For `comments`, the body of each function and DO block reads without its line comments and with
-each run of white space as one space, so that a fix may refill its comments, and every other string reads as it is.
+that a fix may split it. A function reads its SET and RESET options in the order written, and its other options sorted
+and without a lone SECURITY INVOKER, so that a fix may sort its clauses and write SECURITY INVOKER. For `comments`, the
+body of each function and DO block reads without its line comments and with each run of white space as one space, so
+that a fix may refill its comments, and every other string reads as it is.
 */
 function serializeStatements(statements: readonly SqlStatement[], compare: RewriteCompare): string[] {
     const bodies = compare === 'comments' ? listBodyTexts(statements) : new Map<unknown, string>();
@@ -68,6 +70,28 @@ function serializeStatements(statements: readonly SqlStatement[], compare: Rewri
         return body === undefined ? value : { sval: body };
     };
     return statements.flatMap(({ kind, fields }) => {
+        if (kind === 'CreateFunctionStmt') {
+            // Postgres applies SET and RESET in the order written, and reads the other options in any order. A lone
+            // SECURITY INVOKER equals no SECURITY, and Postgres refuses a second SECURITY. The options stand apart from
+            // the other fields, whose order then stays the same when a fix writes the first option of a function.
+            const options = listNodeFields(fields.options, 'DefElem');
+            const securities = options.filter(({ defname }) => defname === 'security');
+            // SECURITY INVOKER holds a false Boolean, and SECURITY DEFINER a true one.
+            const compared =
+                securities.length === 1
+                    ? securities.filter(
+                          ({ arg }) => arg === undefined || !('Boolean' in arg) || arg.Boolean.boolval === true,
+                      )
+                    : securities;
+            const sorted = [
+                ...options.filter(({ defname }) => defname !== 'set' && defname !== 'security'),
+                ...compared,
+            ]
+                .map((option) => JSON.stringify(option, replaceValue))
+                .toSorted();
+            const settings = options.filter(({ defname }) => defname === 'set');
+            return [JSON.stringify({ [kind]: { ...fields, options: undefined }, sorted, settings }, replaceValue)];
+        }
         const targets = kind === 'GrantStmt' ? (fields.objects ?? []) : [];
         const written = targets.length > 1 ? targets.map((target) => ({ ...fields, objects: [target] })) : [fields];
         return written.map((grantFields) => JSON.stringify({ [kind]: grantFields }, replaceValue));
@@ -133,7 +157,7 @@ async function rewriteMigration(
     const forward = getForwardText(source);
     const { text, lineEnd, parsed: before } = await parseLayoutText(forward, session.cache);
     if (before.error !== undefined) return false;
-    const rewritten = edit({ ...migration, text, statements: before.statements });
+    const rewritten = edit({ ...migration, text, source: before.source, statements: before.statements });
     if (rewritten === text || !hasSameStatements(before, await parseSqlFile(rewritten, session.cache), compare))
         return false;
     const written = rewritten.split('\n').join(lineEnd);
@@ -154,15 +178,16 @@ export async function reportLayoutEdits(
     const findings = await Promise.all(
         migrations.map(async (migration) => {
             const { text, parsed } = await parseLayoutText(migration.text, session.cache);
-            return listFindings({ ...migration, text, statements: parsed.statements }, format).map(
-                ({ range, rule, message, form }) => ({
-                    file: migration.path,
-                    ...getPosition(text, range.start),
-                    rule,
-                    message,
-                    ...(form !== undefined && { fixable: true }),
-                }),
-            );
+            return listFindings(
+                { ...migration, text, source: parsed.source, statements: parsed.statements },
+                format,
+            ).map(({ range, rule, message, form }) => ({
+                file: migration.path,
+                ...getPosition(text, range.start),
+                rule,
+                message,
+                ...(form !== undefined && { fixable: true }),
+            }));
         }),
     );
     return findings.flat();

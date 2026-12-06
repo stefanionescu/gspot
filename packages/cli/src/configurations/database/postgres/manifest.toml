@@ -192,14 +192,14 @@ summary = "Checks that each constraint and index that a migration after the froz
 why = "Postgres names the broken constraint in the error of a write, and a migration drops a constraint or an index by its name. A name built from the table, what it covers, and the kind tells a reader what each one is."
 
 [[check]]
-example = "`CREATE TRIGGER trg_items_touch BEFORE UPDATE ON app.items FOR EACH ROW EXECUTE FUNCTION app.touch();` reports `trigger-layout`. Run `gspot check --fix` to put each clause on its own line."
+example = "`CREATE FUNCTION app.count_items() RETURNS bigint LANGUAGE sql STABLE AS $$ SELECT count(*) FROM app.items $$;` reports `function-layout`. Run `gspot check --fix` to put each clause on its own line and write `SECURITY INVOKER`."
 files = { paths = ["{setting:postgres.migrations_folder}/**/*.sql"] }
-help = "Run `gspot check --fix --only postgres/statement-layout`, or put each clause of the statement on its own line, flush left at the indent of the statement, and write one grant for each object. Move a comment inside a trigger, a policy, or a grant above the statement."
+help = "Run `gspot check --fix --only postgres/statement-layout`, or put each clause of the statement on its own line, flush left at the indent of the statement. Write one grant for each object. Write the clauses of a function in the order of `CREATE FUNCTION`, with `SECURITY`. Move a comment inside a trigger, a policy, a grant, or the header of a function above the statement."
 level = "all"
 name = "statement-layout"
 runs = "scope"
 stage = "commit"
-summary = "Checks the layout of the triggers, policies, grants, CHECK constraints, and VALUES in the migrations after the frozen ones: each clause of a trigger or a policy on its own line, flush left, one object per grant, a grant or a CHECK on one line when it fits the print width, one row of VALUES per line, and no comment inside a trigger, a policy, or a grant."
+summary = "Checks the layout of the statements in the migrations after the frozen ones. Each clause of a trigger, a policy, or a function stands on its own line, flush left, and a function states `SECURITY`. A grant names one object, a grant or a CHECK that fits the print width stands on one line, and VALUES take one row per line. No comment stands inside a trigger, a policy, a grant, or the header of a function."
 why = "One clause per line shows when a trigger fires and whom a policy serves at a glance, and SQLFluff refuses the clause lines indented."
 
 [[check]]

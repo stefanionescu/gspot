@@ -12,6 +12,10 @@ import {
     splitGrantTargets,
 } from '#cli/configurations/database/postgres/checks/layout/clause-lines.ts';
 import {
+    parseFunctionHeader,
+    listFunctionHeaderEdits,
+} from '#cli/configurations/database/postgres/checks/layout/function-headers.ts';
+import {
     STATEMENT_CLAUSES,
     STATEMENT_LAYOUT_RULES,
     STATEMENT_COMMENT_MESSAGE,
@@ -35,7 +39,8 @@ function listSplitEdits(migration: Migration): LayoutEdit[] {
 
 /**
 List the edits that lay out the statements of a migration. A statement that holds a comment, or a string that spans
-lines, keeps the layout of its clauses, and a CHECK keeps its own layout on the same terms.
+lines, keeps the layout of its clauses, and a CHECK and the header of a function keep their own layout on the same
+terms.
 */
 function listLayoutEdits(migration: Migration, format: LayoutFormat): LayoutEdit[] {
     const { text } = migration;
@@ -46,6 +51,7 @@ function listLayoutEdits(migration: Migration, format: LayoutFormat): LayoutEdit
         );
         return [
             ...(isRewritable ? listClauseEdits(text, statement, format) : []),
+            ...listFunctionHeaderEdits(migration, statement),
             ...listCheckEdits(text, statement, format),
             ...listValuesEdits(text, statement, format),
         ];
@@ -53,13 +59,18 @@ function listLayoutEdits(migration: Migration, format: LayoutFormat): LayoutEdit
 }
 
 /**
-Report each comment inside a trigger, a policy, or a grant, which keeps the statement out of the layout fix. A
-statement with a string that spans lines stays out of the fix without its comments too, so it draws no finding.
+Report each comment inside a trigger, a policy, a grant, or the header of a function, which keeps the statement out of
+the layout fix. A statement with a string that spans lines stays out of the fix without its comments too, so it draws
+no finding. The layout keeps the text inside the brackets of a function header and its body as written, so they count
+for neither.
 */
 function listCommentFindings(migration: Migration): PostgresLayoutFinding[] {
     return migration.statements.flatMap((statement) => {
-        if (STATEMENT_CLAUSES[statement.kind] === undefined && statement.kind !== 'GrantStmt') return [];
-        const source = migration.text.slice(statement.start, statement.end);
+        const written = migration.text.slice(statement.start, statement.end);
+        const header = parseFunctionHeader(migration, statement);
+        if (header === undefined && STATEMENT_CLAUSES[statement.kind] === undefined && statement.kind !== 'GrantStmt')
+            return [];
+        const source = header?.masked ?? written;
         const tokens = listSqlTokens(source).toArray();
         const isSpread = tokens.some(
             ({ kind, start, end }) => !COMMENT_TOKENS.has(kind) && source.slice(start, end).includes('\n'),

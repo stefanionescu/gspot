@@ -1,5 +1,5 @@
+import { STRICT_COMPILER_OPTIONS } from '#tests/config/setup/languages.ts';
 import { IGNORE_FILE_FINDING } from '#tests/config/setup/configurations.ts';
-import { BANNER_LINE, STRICT_COMPILER_OPTIONS } from '#tests/config/setup/languages.ts';
 
 // commit messages
 export const COMMIT_MESSAGES = [
@@ -182,104 +182,6 @@ export const NPM_PROJECT_ROOT_PACKAGE = {
 } as const;
 export const NPM_REGISTRY_TOKEN = 'synthetic-package-install-token';
 export const PACKAGE_MANAGERS = ['npm', 'bun', 'pnpm'] as const;
-
-// postgres layout
-export const LAYOUT_FIXED_SQL = `${BANNER_LINE}
--- Tables
-${BANNER_LINE}
-
-CREATE TABLE app.items (
-    id BIGINT PRIMARY KEY,
-    title TEXT NOT NULL,
-    price NUMERIC CHECK (price > 0 AND price < 1000),
-    description TEXT
-);
-CREATE TABLE app.orders (id BIGINT PRIMARY KEY);
-
-${BANNER_LINE}
--- Triggers
-${BANNER_LINE}
-
-CREATE TRIGGER trg_items_touch
-BEFORE UPDATE ON app.items
-FOR EACH ROW
-EXECUTE FUNCTION app.touch();
-
-${BANNER_LINE}
--- Row Level Security
-${BANNER_LINE}
-
-CREATE POLICY reader_can_read_items ON app.items
-FOR SELECT TO reader
-USING (TRUE);
-
-${BANNER_LINE}
--- Grants
-${BANNER_LINE}
-
-GRANT SELECT ON TABLE app.items TO reader;
-GRANT SELECT ON TABLE app.orders TO reader;
-GRANT INSERT (id, title, price, description),
-UPDATE (title, price, description),
-DELETE
-ON TABLE app.items TO editor_with_a_long_role_name_for_items;
-REVOKE ALL ON FUNCTION app.a() FROM public;
-REVOKE ALL ON FUNCTION app.longer_name() FROM public;
-
-${BANNER_LINE}
--- Rows
-${BANNER_LINE}
-
--- These rows seed the items that the tests read, and this comment runs past the comment width of one hundred and
--- twenty.
-INSERT INTO app.items (id, title, price)
-VALUES
-(1, 'one', 10),
-(2, 'two', 20);
-`;
-export const LAYOUT_UNFIXED_SQL = `${BANNER_LINE}
--- Tables
-${BANNER_LINE}
-
-CREATE TABLE app.items (
-    id BIGINT PRIMARY KEY,
-    title TEXT NOT NULL,
-    price NUMERIC CHECK (
-        price > 0
-        AND price < 1000
-    ),
-    description TEXT
-);
-CREATE TABLE app.orders (id BIGINT PRIMARY KEY);
-
-${BANNER_LINE}
--- Triggers
-${BANNER_LINE}
-
-CREATE TRIGGER trg_items_touch BEFORE UPDATE ON app.items FOR EACH ROW EXECUTE FUNCTION app.touch();
-
-${BANNER_LINE}
--- Row Level Security
-${BANNER_LINE}
-
-CREATE POLICY reader_can_read_items ON app.items FOR SELECT TO reader USING (TRUE);
-
-${BANNER_LINE}
--- Grants
-${BANNER_LINE}
-
-GRANT SELECT ON TABLE app.items, app.orders TO reader;
-GRANT INSERT (id, title, price, description), UPDATE (title, price, description), DELETE ON TABLE app.items TO editor_with_a_long_role_name_for_items;
-REVOKE ALL ON FUNCTION app.longer_name() FROM public;
-REVOKE ALL ON FUNCTION app.a() FROM public;
-
-${BANNER_LINE}
--- Rows
-${BANNER_LINE}
-
--- These rows seed the items that the tests read, and this comment runs past the comment width of one hundred and twenty.
-INSERT INTO app.items (id, title, price) VALUES (1, 'one', 10), (2, 'two', 20);
-`;
 
 // secrets
 export const API_TOKEN = ['n3K5p7R9', 't2V4w6Y8', 'z1A3c5E7', 'g9I2m4O6'].join('');

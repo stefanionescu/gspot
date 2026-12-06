@@ -139,9 +139,13 @@ three comment lines:
   then `FROM`, the deferral, `REFERENCING`, `FOR EACH ROW`, `WHEN`, and `EXECUTE FUNCTION`.
 - Put each clause of a policy on its own line, flush left: `CREATE POLICY` with `ON` and the table, then `AS`, `FOR`
   and `TO` on one line, `USING`, and `WITH CHECK`.
+- Put each clause of a function on its own line after the parameters, flush left. Order the clauses `RETURNS`,
+  `LANGUAGE`, `TRANSFORM`, `WINDOW`, volatility, `LEAKPROOF`, `STRICT`, `SECURITY`, `PARALLEL`, `COST`, `ROWS`,
+  `SUPPORT`, then each `SET` or `RESET` as written, and the body last. Always write `SECURITY`.
 - Grant or revoke on one object per statement. Write a grant on one line when it fits the print width. Otherwise,
   start each privilege on its own line, flush left, with `ON` and the roles on the last line.
-- Put a comment about a trigger, a policy, or a grant above the statement, not inside it.
+- Put a comment about a trigger, a policy, a grant, or the header of a function above the statement, not inside it. A
+  comment on a parameter or a `RETURNS TABLE` column stays in its list.
 - Write a `CHECK` on one line when it fits the print width. Otherwise, end the line with `CHECK (`, put each condition
   on its own line one step deeper with `AND` or `OR` first, and close with `)` at the indent of the opening line.
 - Start the `VALUES` of an `INSERT` on their own line. Keep one row beside `VALUES`, or put several rows one per line,
