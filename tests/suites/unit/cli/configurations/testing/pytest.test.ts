@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
-import { join, resolve } from 'node:path';
 import { readFile } from 'node:fs/promises';
+import { join, posix, resolve } from 'node:path';
 import { openSession } from '#cli/engine/session.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
@@ -12,13 +12,20 @@ import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { COVERAGE_FLAG, COVERAGE_PROJECT_FILES } from '#tests/config/configurations/language/python.ts';
 
-async function runPytest(root: string): Promise<{ result: CheckResult; commands: string[][] }> {
+import {
+    COVERAGE_FLAG,
+    COVERAGE_PROJECT_FILES,
+    COVERAGE_OMISSION_CASES,
+} from '#tests/config/configurations/language/python.ts';
+
+async function runPytest(root: string, scopePath: string): Promise<{ result: CheckResult; commands: string[][] }> {
     using generationSession = await openSession(root);
     await writeEveryGeneratedFile(generationSession, openFiles(root));
     const session = await openSession(root);
-    const planned = planChecks(session, { only: ['pytest/tests'], stage: 'push' })[0]!;
+    const planned = planChecks(session, { only: ['pytest/tests'], stage: 'push' }).find(
+        ({ scope }) => scope.path === scopePath,
+    )!;
     planned.tool = { name: process.execPath, kind: 'program', installers: {} };
     planned.secondaryTools = [];
     const commands: string[][] = [];
@@ -47,7 +54,7 @@ test.each(COVERAGE_PROJECT_FILES)(
             '.venv/.keep': '',
             ...files,
         });
-        const { result, commands } = await runPytest(sandbox.path);
+        const { result, commands } = await runPytest(sandbox.path, '');
         expect(result.status, result.note).toBe('passed');
         expect(commands).toHaveLength(1);
         expect(
@@ -59,16 +66,13 @@ test.each(COVERAGE_PROJECT_FILES)(
     },
 );
 
-test('the pytest coverage file omits only Python test patterns', async () => {
+test.each(COVERAGE_OMISSION_CASES)('the pytest coverage file $name', async ({ tables, scopePath, omitted }) => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['pytest', 'python'], {
-            level: 'all',
-            tables: 'test_files = ["tests/test_*.py", "**/*.test.*"]\n',
-        }),
-        'tests/test_example.py': 'def test_example():\n    assert True\n',
+        'gspot.toml': buildSandboxSettings(['pytest', 'python'], { level: 'all', tables }),
+        [posix.join(scopePath, 'test_example.py')]: 'def test_example():\n    assert True\n',
         '.venv/.keep': '',
     });
-    const { commands } = await runPytest(sandbox.path);
+    const { commands } = await runPytest(sandbox.path, scopePath);
     const text = await readFile(
         resolve(
             sandbox.path,
@@ -76,5 +80,5 @@ test('the pytest coverage file omits only Python test patterns', async () => {
         ),
         'utf8',
     );
-    expect(text.split('\n').slice(text.split('\n').indexOf('omit =') + 1)).toStrictEqual(['    tests/test_*.py', '']);
+    expect(text.split('\n').slice(text.split('\n').indexOf('omit =') + 1)).toStrictEqual([...omitted]);
 });

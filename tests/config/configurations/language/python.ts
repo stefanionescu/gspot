@@ -178,6 +178,24 @@ skip-checking-raises = true
 
 // pytest coverage
 export const COVERAGE_FLAG = '--cov-config=';
+export const COVERAGE_OMISSION_CASES = [
+    {
+        name: 'omits only Python test patterns',
+        tables: 'test_files = ["tests/test_*.py", "**/*.test.*"]\n',
+        scopePath: '',
+        omitted: ['    tests/test_*.py', ''],
+    },
+    {
+        name: 'of a scope names its test files from the scope folder, where pytest runs',
+        tables: `test_files = ["tests/test_*.py", "**/conftest.py"]
+[[scope]]
+path = "app"
+test_files = ["e2e/**"]
+`,
+        scopePath: 'app',
+        omitted: ['    **/conftest.py', '    e2e/**', ''],
+    },
+] as const;
 export const COVERAGE_PROJECT_FILES = [
     { name: 'generated defaults', files: {}, generated: true },
     { name: '.coveragerc', files: { '.coveragerc': '[run]\nomit = custom/**\n' }, generated: false },

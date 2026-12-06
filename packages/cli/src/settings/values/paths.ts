@@ -98,6 +98,19 @@ export function joinScopeSelector(path: string, scopePath: string, role: NonNull
         : `${folder}/${path}`;
 }
 
+/**
+Turn a glob from the repository root into the glob from the folder of a scope, for a tool that runs there: the reverse of
+joinScopeSelector. A glob whose first folder is `**` stays as it is, and a glob that starts with neither that nor the
+escaped scope folder has no form there.
+*/
+export function buildScopePattern(pattern: string, scopePath: string): string | undefined {
+    const sign = GLOB_EXCLUSION.test(pattern) ? GLOB_EXCLUDE : '';
+    const source = pattern.replace(GLOB_EXCLUSION, '');
+    if (scopePath === '' || source.startsWith('**/')) return pattern;
+    const folder = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+    return source.startsWith(`${folder}/`) ? `${sign}${source.slice(folder.length + 1)}` : undefined;
+}
+
 export function joinSettingPaths(key: string, value: unknown, scopePath: string, buildFolder = ''): unknown {
     const schema = findSchemaAt(key.split('.'));
     return schema === undefined || value === undefined
