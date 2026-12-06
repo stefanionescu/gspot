@@ -106,7 +106,7 @@ export type ToolSearch = {
 
 export type ToolFolders = { root: string; cwd: string };
 
-export type MiseBinList = { folders: string[]; failure?: string | undefined };
+export type MiseBinPaths = { paths: string[]; failure?: string | undefined };
 
 export type MiseTrust = { variables: Record<string, string> } | { refusal: string };
 

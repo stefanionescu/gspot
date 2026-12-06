@@ -10,7 +10,7 @@ import { findMisePin, findPackagePin } from '#cli/tools/pins.ts';
 import { GSPOT_FOLDER, MISE_PROGRAM } from '#cli/config/system.ts';
 import { listProgramPaths } from '#cli/system/processes/programs.ts';
 import { buildInstallCommand } from '#cli/repository/projects/runner.ts';
-import { MISE_PRESENCE, readToolBinList } from '#cli/tools/programs/mise.ts';
+import { MISE_PRESENCE, readToolBinPaths } from '#cli/tools/programs/mise.ts';
 import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
 import { readToolVersion, detectVersionState } from '#cli/tools/programs/versions.ts';
 import { readToolProjectPackage, findInstalledDependency } from '#cli/tools/programs/packages.ts';
@@ -290,14 +290,14 @@ export async function readUncachedToolInspection(search: ToolSearch, tool: Tool)
 
 /**
 Read the inspection of one tool once per run. The working folder counts only for a system tool, which a project can
-supply. Only a tool that mise installs waits for the folders that mise lists.
+supply. Only a tool that mise installs waits for the bin paths that mise lists.
 */
 export function readToolInspection(session: ToolLookupSession, tool: Tool, cwd: string): Promise<ToolInspection> {
     const folder = tool.system === true ? relative(session.root, cwd) : '';
     const isMiseTool = findMisePin(tool) !== undefined;
     return remember(session.toolCache, TOOL_LOOKUPS, JSON.stringify([folder, tool]), async () => {
-        const { folders, failure } = isMiseTool ? await readToolBinList(session) : { folders: [], failure: undefined };
-        return readUncachedToolInspection({ ...session, cwd, miseBinPaths: folders, miseFailure: failure }, tool);
+        const { paths, failure } = isMiseTool ? await readToolBinPaths(session) : { paths: [], failure: undefined };
+        return readUncachedToolInspection({ ...session, cwd, miseBinPaths: paths, miseFailure: failure }, tool);
     });
 }
 

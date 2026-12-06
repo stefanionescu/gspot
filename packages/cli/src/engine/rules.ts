@@ -2,7 +2,7 @@ import { GspotError } from '#cli/system/errors.ts';
 import type { Check } from '#cli/types/manifests.ts';
 import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { readToolBinList } from '#cli/tools/programs/mise.ts';
+import { readToolBinPaths } from '#cli/tools/programs/mise.ts';
 import type { Finding, CheckCode } from '#cli/types/engine.ts';
 import { OUTPUT_FORMATS } from '#cli/engine/outputs/formats.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
@@ -30,8 +30,8 @@ function buildRuleExplanationOptions(check: Check, session: Session | undefined)
     if (session !== undefined) {
         options.timeoutSeconds = session.settings.tool_timeout_seconds;
         options.readMiseBinPaths = async () => {
-            const { folders } = await readToolBinList(session);
-            return folders;
+            const { paths } = await readToolBinPaths(session);
+            return paths;
         };
     }
     return options;

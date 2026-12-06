@@ -5,7 +5,7 @@ import { getRootScope } from '#cli/settings/scopes.ts';
 import { OPERATING_SYSTEMS } from '#cli/config/system.ts';
 import { listDistinctTools } from '#cli/manifests/tools.ts';
 import { findMissingBuild } from '#cli/tools/host-builds.ts';
-import { readToolBinList } from '#cli/tools/programs/mise.ts';
+import { readToolBinPaths } from '#cli/tools/programs/mise.ts';
 import { buildToolProjects } from '#cli/tools/project-files.ts';
 import { findMisePin, findPackagePin } from '#cli/tools/pins.ts';
 import { installGrammars } from '#cli/tools/installers/grammars.ts';
@@ -92,8 +92,8 @@ async function isEveryToolInstalled(install: ToolInstall): Promise<boolean> {
             ),
     );
     if (availabilities.some((availability) => 'status' in availability)) return false;
-    const { folders } = await readToolBinList(session);
-    return isEveryEnvironmentReady(install, folders);
+    const { paths } = await readToolBinPaths(session);
+    return isEveryEnvironmentReady(install, paths);
 }
 
 export async function buildToolInstall(
@@ -133,8 +133,8 @@ export async function installTools(
     const { steps } = context;
     await assertPackageManagerVersion(context);
     if (await isEveryToolInstalled(context)) {
-        const { folders } = await readToolBinList(session);
-        const added = [await installValePackages(context, folders), await installGrammars(context)];
+        const { paths } = await readToolBinPaths(session);
+        const added = [await installValePackages(context, paths), await installGrammars(context)];
         return { installed: added.filter(Boolean), missing: [], notes: [], steps };
     }
     // Both steps run to the end before a failure stops the install, so no package manager writes after it.

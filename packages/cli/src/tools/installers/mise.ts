@@ -18,7 +18,7 @@ import { writePlans, planReplacements } from '#cli/repository/files/writes.ts';
 import { findMisePin, listMisePins, listPackagePins } from '#cli/tools/pins.ts';
 import { GSPOT_PATHS, MISE_LOCKFILE, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import { runInstallStep, runRequiredInstallStep } from '#cli/tools/installers/steps.ts';
-import { MISE_PRESENCE, buildMiseTrust, readMiseBinList } from '#cli/tools/programs/mise.ts';
+import { MISE_PRESENCE, buildMiseTrust, readMiseBinPaths } from '#cli/tools/programs/mise.ts';
 import type { MiseInstall, MiseToolPin, ToolInstall, GeneratedFile } from '#cli/types/tools.ts';
 import { UV_PROGRAM, GSPOT_FOLDER, MISE_PROGRAM, OPERATING_SYSTEMS, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 
@@ -252,17 +252,17 @@ export async function installMiseTools(install: ToolInstall): Promise<MiseInstal
         steps.push([...MISE_BIN_PATHS_ARGUMENTS, ...names]);
     }
     // With no selected pin to install, the lookups still read the bin paths of every mise pin of the session.
-    const { folders, failure = '' } = await readMiseBinList(
+    const { paths, failure = '' } = await readMiseBinPaths(
         session.root,
         names.length > 0 ? names : [...new Set(listMisePins(session.toolConfigurations).map((pin) => pin.name))],
         { timeoutSeconds: session.settings.tool_timeout_seconds, project: project.content, rerun: install.rerun },
     );
-    if (names.length === 0) return { installed: '', note: failure, binPaths: folders, tools: [] };
+    if (names.length === 0) return { installed: '', note: failure, binPaths: paths, tools: [] };
     const toolCount = `${String(names.length)} ${MISE_TOOL_NOUN}${names.length === 1 ? '' : 's'}`;
     return {
         installed: `installed ${toolCount} with mise`,
         note: failure,
-        binPaths: folders,
+        binPaths: paths,
         tools: hookTools,
     };
 }

@@ -77,9 +77,9 @@ test('a run canceled during its tool lookups reports the check canceled', async 
     const controller = new AbortController();
     using session = await openSession(sandbox.path);
     session.cancelSignal = controller.signal;
-    using _binPaths = spyOn(mise, 'readToolBinList').mockImplementation(() => {
+    using _binPaths = spyOn(mise, 'readToolBinPaths').mockImplementation(() => {
         controller.abort(130);
-        return Promise.resolve({ folders: [] });
+        return Promise.resolve({ paths: [] });
     });
     const result = await runSandboxChecks(session, { only: ['spelling/typos'] });
     expect(result.report.checks).toMatchObject([{ check: 'spelling/typos', status: 'canceled' }]);

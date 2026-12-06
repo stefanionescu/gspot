@@ -14,7 +14,7 @@ import { listProgramPaths } from '#cli/system/processes/programs.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { LINE_BREAK, GSPOT_FOLDER, MISE_PROGRAM } from '#cli/config/system.ts';
 import { GSPOT_PATHS, GSPOT_INSTALL, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
-import type { MiseTrust, MiseBinList, ToolRunOptions, ToolLookupSession } from '#cli/types/tools.ts';
+import type { MiseTrust, MiseBinPaths, ToolRunOptions, ToolLookupSession } from '#cli/types/tools.ts';
 
 import {
     MISE_WHICH,
@@ -29,7 +29,7 @@ import {
     MISE_TRUSTED_PATHS_VARIABLE,
 } from '#cli/config/tools/mise.ts';
 
-const MISE_FOLDERS = Symbol('mise folders');
+const MISE_BIN_PATHS = Symbol('mise bin paths');
 export const MISE_PRESENCE = Symbol('mise presence');
 
 async function findPythonSource(spawn: ToolRunOptions): Promise<string | undefined> {
@@ -69,14 +69,14 @@ export function buildMiseTrust(root: string, project: string, rerun: string): Mi
     };
 }
 
-export async function readMiseBinList(
+export async function readMiseBinPaths(
     root: string,
     toolNames: string[],
     options: { timeoutSeconds: number; project: string; rerun: string },
-): Promise<MiseBinList> {
-    if (toolNames.length === 0) return { folders: [] };
+): Promise<MiseBinPaths> {
+    if (toolNames.length === 0) return { paths: [] };
     const trust = buildMiseTrust(root, options.project, options.rerun);
-    if ('refusal' in trust) return { folders: [], failure: trust.refusal };
+    if ('refusal' in trust) return { paths: [], failure: trust.refusal };
     const command = [...MISE_BIN_PATHS_ARGUMENTS, ...toolNames];
     const result = await runTool(command, {
         cwd: join(root, GSPOT_FOLDER),
@@ -84,8 +84,8 @@ export async function readMiseBinList(
         env: trust.variables,
     });
     return result.code === 0
-        ? { folders: result.stdout.trim().split(LINE_BREAK).filter(Boolean) }
-        : { folders: [], failure: formatMiseFailure(MISE_BIN_PATHS_ARGUMENTS[1], result) };
+        ? { paths: result.stdout.trim().split(LINE_BREAK).filter(Boolean) }
+        : { paths: [], failure: formatMiseFailure(MISE_BIN_PATHS_ARGUMENTS[1], result) };
 }
 
 /**
@@ -106,8 +106,8 @@ export async function findRepositoryPython(
     return found.code === 0 && python !== '' ? python : undefined;
 }
 
-export function readToolBinList(session: ToolLookupSession): Promise<MiseBinList> {
-    return remember(session.toolCache, MISE_FOLDERS, session.toolsRoot, async () => {
+export function readToolBinPaths(session: ToolLookupSession): Promise<MiseBinPaths> {
+    return remember(session.toolCache, MISE_BIN_PATHS, session.toolsRoot, async () => {
         if (
             !remember(
                 session.toolCache,
@@ -116,9 +116,9 @@ export function readToolBinList(session: ToolLookupSession): Promise<MiseBinList
                 () => listProgramPaths(MISE_PROGRAM)[0] !== undefined,
             )
         )
-            return { folders: [] };
+            return { paths: [] };
         const pins = listMisePins(session.toolConfigurations);
-        return readMiseBinList(session.toolsRoot, [...new Set(pins.map((pin) => pin.name))], {
+        return readMiseBinPaths(session.toolsRoot, [...new Set(pins.map((pin) => pin.name))], {
             timeoutSeconds: session.settings.tool_timeout_seconds,
             project: buildMiseProject(session.toolConfigurations).content,
             // A lookup reports its failure only where gspot.toml exists, so gspot install repeats it.

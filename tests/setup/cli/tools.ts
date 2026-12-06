@@ -121,7 +121,7 @@ export function fakeToolExecutables(names: readonly string[]): DisposableStack {
             return tools.some((tool) => tool.name === name) ? join(folder, name) : undefined;
         }),
     );
-    resources.use(spyOn(mise, 'readToolBinList').mockResolvedValue({ folders: [folder] }));
+    resources.use(spyOn(mise, 'readToolBinPaths').mockResolvedValue({ paths: [folder] }));
     const findVersionPin = (command: readonly string[]): Tool | undefined => {
         const pin = tools.find((tool) => listExecutableNames(tool.name).includes(basename(command[0] ?? '')));
         const versionCommand = pin?.version_command ?? ['--version'];
