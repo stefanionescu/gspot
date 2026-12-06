@@ -102,7 +102,7 @@ export function readGspotPin(root: string): string | undefined {
     const locked = readLockedVersions(
         { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() },
         '',
-    )?.get(cliPackage.name);
+    )?.versions.get(cliPackage.name);
     return locked ?? semver.valid(specifier) ?? undefined;
 }
 

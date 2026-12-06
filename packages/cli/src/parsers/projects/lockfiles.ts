@@ -200,7 +200,10 @@ export function findNearestLockfile<Name extends string>(
     return undefined;
 }
 
-export function readLockedVersions(cache: RunCache, folder: string): Map<string, string> | undefined {
+export function readLockedVersions(
+    cache: RunCache,
+    folder: string,
+): { path: string; versions: Map<string, string> } | undefined {
     const parsers: Record<LockfileName, (path: string, text: string, importer: string) => Map<string, string>> = {
         'package-lock.json': parseNpmVersions,
         'npm-shrinkwrap.json': parseNpmVersions,
@@ -223,7 +226,10 @@ export function readLockedVersions(cache: RunCache, folder: string): Map<string,
     const found = findNearestLockfile(cache, folder, JAVASCRIPT_LOCKFILES);
     return found === undefined
         ? undefined
-        : parsers[found.lockfile](found.path, found.text, posix.relative(found.base, folder));
+        : {
+              path: found.path,
+              versions: parsers[found.lockfile](found.path, found.text, posix.relative(found.base, folder)),
+          };
 }
 
 /**

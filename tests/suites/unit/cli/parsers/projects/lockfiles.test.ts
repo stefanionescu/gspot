@@ -19,12 +19,13 @@ test.each([...LOCKED_VERSION_CASES])(
                 { root: realpathSync(sandbox.path), sources: new Map(), texts: new WeakMap(), values: new Map() },
                 folder,
             ),
-        ).toStrictEqual(
-            new Map([
+        ).toStrictEqual({
+            path: file,
+            versions: new Map([
                 ['react', '18.3.1'],
                 ['react-dom', '18.3.1'],
             ]),
-        );
+        });
     },
 );
 

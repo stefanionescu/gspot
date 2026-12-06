@@ -23,7 +23,7 @@ function checkReactVersions(session: Session, planned: PlannedCheck): CheckFindi
     );
     if ([REACT_PACKAGE, REACT_DOM_PACKAGE].some((name) => !specifiers.has(name))) return [];
     const locked = readLockedVersions(session.cache, folder);
-    const versions = locked ?? specifiers;
+    const versions = locked === undefined ? specifiers : locked.versions;
     const react = versions.get(REACT_PACKAGE) ?? '';
     const reactDom = versions.get(REACT_DOM_PACKAGE) ?? '';
     const isCompatible = locked === undefined ? canRangesMeet(react, reactDom) : react === reactDom;
