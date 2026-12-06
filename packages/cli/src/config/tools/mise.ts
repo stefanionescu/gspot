@@ -33,7 +33,7 @@ export const MISE_CONFIG_NAMES: ReadonlySet<string> = new Set(['.tool-versions',
 export const MISE_CONFIG_PREFIXES = ['mise', '.mise', '.rtx'] as const;
 export const MISE_PROJECT_FILES = new Set([MISE_CONFIG_FILE, MISE_LOCKFILE]);
 export const MISE_PROJECT_MESSAGE =
-    'gspot runs mise in .gspot only when no other mise config sits beside .gspot/mise.toml. Delete the other mise files in .gspot, such as mise.local.toml, then run gspot install.';
+    'gspot runs mise in .gspot only when no other mise config sits beside .gspot/mise.toml. Delete the other mise files in .gspot, such as mise.local.toml, then run <command>.';
 export const MISE_STALE_PROJECT_MESSAGE =
-    'gspot runs mise in .gspot only while .gspot/mise.toml is the file that gspot generates. Run gspot install.';
+    'gspot runs mise in .gspot only while .gspot/mise.toml is the file that gspot generates. Run <command>.';
 export const MISE_TRUSTED_PATHS_VARIABLE = 'MISE_TRUSTED_CONFIG_PATHS';

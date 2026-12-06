@@ -6,6 +6,7 @@ import { readTree } from '#tests/setup/system/files.ts';
 import * as installers from '#cli/tools/installers/install.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { GSPOT_INIT, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { CLEAN_BASH_SCRIPT } from '#tests/config/setup/languages.ts';
 import { readdir, symlink, readFile, writeFile } from 'node:fs/promises';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -80,4 +81,19 @@ test.each(UNCOMMITTED_FORMAT_CASES)('init refuses to replace $path absent from H
         message: expect.stringContaining(path) as string,
     });
     expect(await readTree(sandbox.path)).toStrictEqual(before);
+});
+
+test('after the Swift grammar fails verification, init advises gspot init, because gspot install fails without a gspot.toml', async () => {
+    await using sandbox = await createGitSandbox({ 'App.swift': 'import Foo\n' }, { commit: true });
+    await using cache = await testdir();
+    using _request = spyOn(globalThis, 'fetch').mockImplementation(
+        Object.assign(() => Promise.resolve(new Response('other bytes')), { preconnect: fetch.preconnect }),
+    );
+    const result = await runGspot(sandbox.path, ['init', '--json'], { XDG_CACHE_HOME: cache.path });
+    expect(result.code, result.stdout + result.stderr).toBe(2);
+    const { error, message } = JSON.parse(result.stdout) as { error: string; message: string };
+    expect(error).toBe('install');
+    expect(message).toContain('swift grammar');
+    expect(message).toContain(`Run ${GSPOT_INIT} again`);
+    expect(message).not.toContain(GSPOT_INSTALL);
 });

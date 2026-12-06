@@ -155,6 +155,10 @@ export type ToolInstall = {
     tools: Tool[];
     checkTools: Set<string>;
     runsProjectInstall?: boolean;
+    /**
+    The command that repeats the run, which each rerun advice names. gspot install fails without a gspot.toml, so scan
+    and the plan of init pass their own command.
+    */
     rerun: string;
     steps: Array<readonly string[]>;
 };

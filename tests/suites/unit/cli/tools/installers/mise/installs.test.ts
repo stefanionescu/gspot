@@ -12,11 +12,11 @@ import { buildToolLockfiles } from '#tests/setup/cli/tools.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildToolInstall } from '#cli/tools/installers/install.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { REDACTED, NETWORK_ADVICE } from '#cli/config/tools/installers.ts';
 import type { Session, MiseToolPin, ToolInstall } from '#cli/types/tools.ts';
+import { GSPOT_SCAN, GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { CHECKSUM_MISMATCH_LINES, CHECKSUM_MISMATCH_OUTPUT } from '#tests/config/tools/installers.ts';
 import { installMiseTools, reinstallMiseTools, isMiseLockfileFresh } from '#cli/tools/installers/mise.ts';
@@ -85,9 +85,26 @@ test('mise installs tools of manual checks under a trust for that call, and not 
     await writeFile(join(sandbox.path, '.gspot/mise.local.toml'), '[env]\n');
     expect(await captureRejection(installMiseTools(install))).toMatchObject({
         code: 'install',
-        message: MISE_PROJECT_MESSAGE,
+        message: MISE_PROJECT_MESSAGE.replace('<command>', () => GSPOT_INSTALL),
     });
     expect(install.steps.filter((command) => command[1] === 'install')).toStrictEqual(installs);
+});
+
+test('the refusal of a stray mise file in .gspot names the command of its run', async () => {
+    using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? '/tools/mise' : undefined));
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['spelling']) });
+    const session = await openSession(sandbox.path);
+    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_SCAN });
+    const project = install.generated.files.find(({ path }) => path === GSPOT_PATHS.miseProject)!;
+    await createFileTree(sandbox.path, {
+        [project.path]: project.content,
+        [GSPOT_PATHS.miseLockfile]: buildToolLockfiles(session.toolConfigurations)[GSPOT_PATHS.miseLockfile]!,
+        '.gspot/mise.local.toml': '[env]\n',
+    });
+    const refusal = await captureRejection(installMiseTools(install));
+    expect(refusal).toMatchObject({ code: 'install' });
+    expect(refusal.message).toEndWith(`then run ${GSPOT_SCAN}.`);
+    expect(refusal.message).not.toContain(GSPOT_INSTALL);
 });
 
 test('mise fills missing release checksums from the audited pins without fetching archives', async () => {

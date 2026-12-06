@@ -48,6 +48,7 @@ export const DOCS_PATHS = Object.fromEntries(
 export const GSPOT_ADD = 'gspot add';
 export const GSPOT_CHECK = 'gspot check';
 export const GSPOT_IGNORE = 'gspot ignore';
+export const GSPOT_INIT = 'gspot init';
 export const GSPOT_INSTALL = 'gspot install';
 export const GSPOT_REMOVE = 'gspot remove';
 export const GSPOT_SCAN = 'gspot scan';

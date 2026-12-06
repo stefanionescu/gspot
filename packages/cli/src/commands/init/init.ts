@@ -7,7 +7,6 @@ import { formatDetection } from '#cli/commands/init/report.ts';
 import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { installTools } from '#cli/tools/installers/install.ts';
-import { LEVELS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { formatInitPlan } from '#cli/generation/setup/report.ts';
 import { readTemplate } from '#cli/generation/setup/template.ts';
 import { CHANGE_LABEL_WIDTH } from '#cli/config/generation/files.ts';
@@ -15,6 +14,7 @@ import { runCancelableCommand } from '#cli/system/processes/signals.ts';
 import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { assertFilesCommitted } from '#cli/generation/setup/conflicts.ts';
 import { planInit, writeInitFiles } from '#cli/generation/setup/planner.ts';
+import { LEVELS, GSPOT_INIT, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import type { CommandResult, CanceledCommandJson } from '#cli/types/system.ts';
 import type { InitJson, InitFlags, CommandDefinition } from '#cli/types/commands.ts';
 import { FROM_OPTION, LEVEL_OPTION, CONFIGURATIONS_OPTION } from '#cli/config/commands/help.ts';
@@ -68,7 +68,7 @@ async function runInitCommand({
     const bytes = findBytes(root, SETTINGS_FILE, SETTINGS_FILE);
     if ((bytes === undefined ? undefined : decodeCachedText(root, bytes, SETTINGS_FILE)) !== undefined)
         throw new GspotError('arguments', SETTINGS_EXIST_MESSAGE);
-    const initPlan = await planInit(root, { level, template, configurations }, GSPOT_INSTALL);
+    const initPlan = await planInit(root, { level, template, configurations }, GSPOT_INIT);
     await assertFilesCommitted(root, initPlan.replaced);
     print(formatDetection(initPlan.detection));
     print(formatInitPlan(initPlan.plan, initPlan.settingsText));

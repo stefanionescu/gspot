@@ -85,7 +85,7 @@ function getMiseProject(install: ToolInstall): GeneratedFile {
 
 async function runMiseInstall(install: ToolInstall, command: string[]): Promise<void> {
     const { root } = install.session;
-    const trust = buildMiseTrust(root, getMiseProject(install).content);
+    const trust = buildMiseTrust(root, getMiseProject(install).content, install.rerun);
     if ('refusal' in trust) throw new GspotError('install', trust.refusal);
     await runRequiredInstallStep(install, command, {
         cwd: join(root, GSPOT_FOLDER),
@@ -256,6 +256,7 @@ export async function installMiseTools(install: ToolInstall): Promise<MiseInstal
     const { folders, failure = '' } = await readMiseBinList(session.root, names, {
         timeoutSeconds: session.settings.tool_timeout_seconds,
         project: project.content,
+        rerun: install.rerun,
     });
     const toolCount = `${String(names.length)} ${MISE_TOOL_NOUN}${names.length === 1 ? '' : 's'}`;
     return {

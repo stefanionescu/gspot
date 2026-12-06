@@ -12,8 +12,8 @@ import { formatOutputTail } from '#cli/system/processes/run.ts';
 import { PYTHON_EXECUTABLE } from '#cli/config/tools/programs.ts';
 import { listProgramPaths } from '#cli/system/processes/programs.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
-import { GSPOT_PATHS, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import { LINE_BREAK, GSPOT_FOLDER, MISE_PROGRAM } from '#cli/config/system.ts';
+import { GSPOT_PATHS, GSPOT_INSTALL, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import type { MiseTrust, MiseBinList, ToolRunOptions, ToolLookupSession } from '#cli/types/tools.ts';
 
 import {
@@ -48,16 +48,18 @@ export function formatMiseFailure(subcommand: string, result: SpawnResult): stri
 /**
 Build the variables that let one mise call read the mise tool project. mise may read it only when it holds the bytes
 that gspot generates and no other mise config file sits in .gspot. mise then reads no config of the repository above.
+A refusal names `rerun`, the command that repeats the run.
 */
-export function buildMiseTrust(root: string, project: string): MiseTrust {
+export function buildMiseTrust(root: string, project: string, rerun: string): MiseTrust {
     const files = openFiles(root);
     if (files.read(GSPOT_PATHS.miseProject)?.bytes.toString('utf8') !== project)
-        return { refusal: MISE_STALE_PROJECT_MESSAGE };
+        return { refusal: MISE_STALE_PROJECT_MESSAGE.replace('<command>', () => rerun) };
     const names = files.list(GSPOT_FOLDER);
     const configNames = names.filter(
         (name) => MISE_CONFIG_NAMES.has(name) || MISE_CONFIG_PREFIXES.some((prefix) => name.startsWith(prefix)),
     );
-    if (configNames.some((name) => !MISE_PROJECT_FILES.has(name))) return { refusal: MISE_PROJECT_MESSAGE };
+    if (configNames.some((name) => !MISE_PROJECT_FILES.has(name)))
+        return { refusal: MISE_PROJECT_MESSAGE.replace('<command>', () => rerun) };
     const folder = realpathSync(join(root, GSPOT_FOLDER));
     return {
         variables: {
@@ -70,10 +72,10 @@ export function buildMiseTrust(root: string, project: string): MiseTrust {
 export async function readMiseBinList(
     root: string,
     toolNames: string[],
-    options: { timeoutSeconds: number; project: string },
+    options: { timeoutSeconds: number; project: string; rerun: string },
 ): Promise<MiseBinList> {
     if (toolNames.length === 0) return { folders: [] };
-    const trust = buildMiseTrust(root, options.project);
+    const trust = buildMiseTrust(root, options.project, options.rerun);
     if ('refusal' in trust) return { folders: [], failure: trust.refusal };
     const command = [...MISE_BIN_PATHS_ARGUMENTS, ...toolNames];
     const result = await runTool(command, {
@@ -119,6 +121,8 @@ export function readToolBinList(session: ToolLookupSession): Promise<MiseBinList
         return readMiseBinList(session.toolsRoot, [...new Set(pins.map((pin) => pin.name))], {
             timeoutSeconds: session.settings.tool_timeout_seconds,
             project: buildMiseProject(session.toolConfigurations).content,
+            // A lookup reports its failure only where gspot.toml exists, so gspot install repeats it.
+            rerun: GSPOT_INSTALL,
         });
     });
 }
