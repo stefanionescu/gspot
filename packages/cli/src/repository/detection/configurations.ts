@@ -28,8 +28,10 @@ function buildScopeContents(files: TrackedFile[], dependencyFiles: DependencyFil
             (scopePath === '' || file.path === scopePath || file.path.startsWith(`${scopePath}/`)),
     );
     const extensionCounts = new Map<string, number>();
-    const paths = new Set(scopeFiles.map((file) => file.path));
-    const scopeDependencyFiles = dependencyFiles.filter((dependencyFile) => paths.has(dependencyFile.path));
+    const scopeDependencyFiles = dependencyFiles.filter(
+        (dependencyFile) =>
+            scopePath === '' || dependencyFile.path === scopePath || dependencyFile.path.startsWith(`${scopePath}/`),
+    );
     const runtimes = new Map([
         ...scopeFiles.flatMap((file) =>
             file.tags

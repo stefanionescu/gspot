@@ -9,11 +9,13 @@ import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts
 
 /**
 Report the configurations that the files suggest. A file that an ignore with paths and no rule covers is no evidence,
-because no check reads it.
+because no check reads it. The dependency files at those paths go too, because detection reads a dependency file
+whether or not its file is among the files.
 */
 function checkDetectedConfigurations(session: Session, planned: PlannedCheck): CheckFinding[] {
     const { files } = stripIgnoredFiles(session.repository.files, planned.check, planned.scope);
-    const repository = { ...session.repository, files };
+    const dependencyFiles = stripIgnoredFiles(session.repository.dependencyFiles, planned.check, planned.scope).files;
+    const repository = { ...session.repository, files, dependencyFiles };
     return listDetectedAdditions({ ...session, repository }).flatMap(({ scopePath, evidence }) => {
         let scopeArgument = '';
         if (scopePath !== '') {

@@ -22,9 +22,9 @@ Before you finish a change, stage it and run `gspot check --staged --only commit
 
 With the hooks off, the second sentence reads "Before you push, run `gspot check --base origin/HEAD`."
 
-A rule file that a condition selects, such as `TAILWIND.md`, applies only to the scopes whose
-[own files](/configure/monorepos/#which-scope-a-file-belongs-to) meet the condition. When the root scope does not get a
-rule file, its line in the block names the scopes that do.
+A rule file that a condition selects, such as `TAILWIND.md`, applies only to the scopes that meet the condition through
+their [own files](/configure/monorepos/#which-scope-a-file-belongs-to) or the nearest `package.json` above them. When
+the root scope does not get a rule file, its line in the block names the scopes that do.
 
 ## Agents that read `AGENTS.md`
 

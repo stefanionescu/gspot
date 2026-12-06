@@ -15,6 +15,7 @@ import { SETTING_PLACEHOLDER } from '#cli/config/repository/files.ts';
 import type { RuleFile, RuleFileSection } from '#cli/types/generation.ts';
 import { detectConditions } from '#cli/repository/detection/configurations.ts';
 import { BLANK_LINE, ALL_LEVEL_MARKER } from '#cli/config/generation/builders.ts';
+import { findNearestPackageJson } from '#cli/repository/projects/dependencies.ts';
 
 function buildLevelCut(
     text: string,
@@ -66,16 +67,23 @@ function parseHeadingSections(text: string): RuleFileSection[] {
 }
 
 /**
-List the rule files that the configurations of a scope ship and whose condition the own files of the scope meet. A file
-of a nested scope belongs to that scope alone.
+List the rule files that the configurations of a scope ship and whose condition the scope meets, through its own files
+or the nearest package.json above it, which the generators also read. A file of a nested scope belongs to that scope
+alone.
 */
 function listScopeRuleFiles(scope: Scope, session: Pick<Session, 'scopes' | 'repository'>): Set<string> {
     const { repository, scopes } = session;
     const conditions = scope.configurations.flatMap((configuration) => Object.values(configuration.rules));
+    const ownDependencyFiles = repository.dependencyFiles.filter(
+        (file) => selectScopePath(file.path, scopes) === scope.path,
+    );
+    const nearest = findNearestPackageJson(repository.dependencyFiles, scope.path);
     const matched = detectConditions(
         conditions,
         repository.files.filter((file) => selectScopePath(file.path, scopes) === scope.path),
-        repository.dependencyFiles.filter((file) => selectScopePath(file.path, scopes) === scope.path),
+        nearest === undefined || ownDependencyFiles.includes(nearest)
+            ? ownDependencyFiles
+            : [...ownDependencyFiles, nearest],
     );
     return new Set(
         scope.configurations.flatMap((configuration) =>

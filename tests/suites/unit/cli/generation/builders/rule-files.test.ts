@@ -16,6 +16,7 @@ import {
     RUNTIME_RULE_CASES,
     TAILWIND_SCOPE_RULE,
     POSTGRES_RULE_LIMITS,
+    TAILWIND_PARENT_RULE,
     PLAYWRIGHT_RULE_CASES,
     POSTGRES_RULE_SETTINGS,
     UNSELECTED_SETTING_RULE,
@@ -139,6 +140,19 @@ test('a rule file that needs a dependency names only the scopes whose own files 
     });
     const rules = readRuleFiles(await openSession(sandbox.path)).filter(({ path }) => path === 'TAILWIND.md');
     expect(rules.map(({ scopes }) => scopes)).toStrictEqual([[...TAILWIND_SCOPE_RULE.scopes]]);
+});
+
+test('a rule file that needs a dependency names a scope whose nearest package.json above it declares it', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([], {
+            rules: true,
+            level: 'all',
+            scopes: [{ path: 'web', configurations: ['css'] }],
+        }),
+        ...TAILWIND_PARENT_RULE.files,
+    });
+    const rules = readRuleFiles(await openSession(sandbox.path)).filter(({ path }) => path === 'TAILWIND.md');
+    expect(rules.map(({ scopes }) => scopes)).toStrictEqual([[...TAILWIND_PARENT_RULE.scopes]]);
 });
 
 test('some shipped rule file names a setting', () => {
