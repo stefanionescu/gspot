@@ -210,14 +210,16 @@ export function buildPlanInventory(
 }
 
 /**
-Build the test of whether a planned check reads a file. A check that runs per scope leaves out the files of the child
-scopes that its plan leaves out, and the files table of the check, or else of its configuration, selects among the rest.
-A check with no files table, or with an empty one, reads every file.
+Build the test of whether a planned check reads a file. A check reads only the files inside its scope folder. A check
+that runs per scope leaves out the files of the child scopes that its plan leaves out, and the files table of the check,
+or else of its configuration, selects among the rest. A check with no files table, or with an empty one, reads every
+file of its scope.
 */
 export function buildCheckedFileMatcher(
     planned: Pick<PlannedCheck, 'check' | 'configuration' | 'scope' | 'children'>,
 ): (file: Pick<TrackedFile, 'path' | 'tags' | 'kind'>) => boolean {
     const table = planned.check.files ?? planned.configuration?.files;
+    const folder = planned.scope.path;
     const children = planned.check.runs === 'scope' ? planned.children : [];
     const isEveryFile =
         table === undefined ||
@@ -226,6 +228,7 @@ export function buildCheckedFileMatcher(
         );
     const isSelected = isEveryFile ? undefined : buildSelectedFileMatcher(table, planned.scope);
     return (file) =>
+        (folder === '' || file.path === folder || file.path.startsWith(`${folder}/`)) &&
         children.every((child) => child !== '' && file.path !== child && !file.path.startsWith(`${child}/`)) &&
         (isSelected === undefined || isSelected(file));
 }

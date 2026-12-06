@@ -34,9 +34,9 @@ function formatUncheckedKind(file: TrackedFile): string | null {
 Name the gspot unignore command of each ignore that keeps a check from reading the file, with its paths written from
 the current folder.
 */
-function formatRemedy(session: Session, file: TrackedFile, plannedChecks: PlannedCheck[], cwd: string): string {
+function formatRemedy(session: Session, file: TrackedFile, levelOnChecks: PlannedCheck[], cwd: string): string {
     const readers = new Set(
-        plannedChecks.filter((check) => buildCheckedFileMatcher(check)(file)).map(({ check }) => check.id),
+        levelOnChecks.filter((check) => buildCheckedFileMatcher(check)(file)).map(({ check }) => check.id),
     );
     const undos = session.settings.ignore
         .filter(
@@ -59,10 +59,11 @@ function buildPathFacts(session: Session, file: TrackedFile, cwd: string): PathE
     const { path } = file;
     const scope = selectScope(path, session.scopes);
     const plannedChecks = planChecks(session, { stage: 'any', keepLevelOff: true });
+    const levelOnChecks = plannedChecks.filter(({ skip }) => skip?.cause !== 'level');
     const checks = plannedChecks.filter((check) =>
         listCheckedFiles(check).some((checkedFile) => checkedFile.path === file.path),
     );
-    const running = checks.filter(({ skip }) => skip?.cause !== 'level');
+    const running = levelOnChecks.filter((check) => checks.includes(check));
     const selecting = new Set(
         running.flatMap(({ configuration }) => (configuration === undefined ? [] : [configuration.name])),
     );
@@ -91,7 +92,7 @@ function buildPathFacts(session: Session, file: TrackedFile, cwd: string): PathE
     };
     if (running.length === 0 && file.kind === 'source') {
         report.unchecked = UNCHECKED_CAUSE;
-        report.remedy = formatRemedy(session, file, plannedChecks, cwd);
+        report.remedy = formatRemedy(session, file, levelOnChecks, cwd);
     }
     return report;
 }

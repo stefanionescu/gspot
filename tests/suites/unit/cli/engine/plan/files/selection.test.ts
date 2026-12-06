@@ -5,17 +5,18 @@ import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
-import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { isActive, planChecks } from '#cli/engine/plan/checks.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { listCheckedFiles, buildCheckedFileMatcher } from '#cli/engine/plan/files.ts';
 
 import {
     TSC_PUSH_OPTIONS,
     PROJECT_PATH_IGNORES,
+    OPENAPI_SCOPE_SETTINGS,
     COVERED_PUT_BACK_SAMPLE,
     TYPESCRIPT_SCOPES_SETTINGS,
 } from '#tests/config/engine/plan.ts';
@@ -200,4 +201,17 @@ test('oversized and invalid UTF-8 files stay out of the planned files of a tool'
     expect(paths).toContain('small.md');
     expect(paths).not.toContain('large.md');
     expect(paths).not.toContain('latin1.md');
+});
+
+test('a check with no files table that runs in scope api leaves out the root README.md', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': OPENAPI_SCOPE_SETTINGS,
+        'README.md': '# Root\n',
+        'api/generate.ts': '',
+    });
+    const session = await openSession(sandbox.path);
+    const planned = planChecks(session, { stage: 'any', only: ['openapi/stale-document'] });
+    const readme = session.repository.files.find(({ path }) => path === 'README.md')!;
+    expect(planned.map(({ scope }) => scope.path)).toStrictEqual(['api']);
+    expect(buildCheckedFileMatcher(planned[0]!)(readme)).toBe(false);
 });

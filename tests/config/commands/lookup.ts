@@ -109,6 +109,11 @@ reason = "The drafts folder holds notes that no check reads."
 `,
     remedy: 'Ignores in gspot.toml cover this file. To check it, run gspot unignore --paths drafts, gspot unignore secrets/gitleaks-staged --paths drafts, and gspot unignore secrets/gitleaks-pushed --paths drafts.',
 } as const;
+// The default level turns bash/script-layout off, so its ignore keeps no check from the file.
+export const LEVEL_OFF_REMEDY = {
+    tables: IGNORED_FILE_REMEDY.tables.replace('python/ruff', 'bash/script-layout'),
+    remedy: IGNORED_FILE_REMEDY.remedy,
+} as const;
 export const SUBFOLDER_UNDO_CASES = [
     {
         tables: `[[ignore]]

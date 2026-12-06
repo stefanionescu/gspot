@@ -15,6 +15,7 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import {
     PATH_IGNORE,
     EXPLAIN_SETTINGS,
+    LEVEL_OFF_REMEDY,
     IGNORED_FILE_REMEDY,
     SYNTAX_CHECK_TABLES,
     SUBFOLDER_UNDO_CASES,
@@ -78,6 +79,16 @@ test('the remedy for a file that ignores keep from every check names the undo of
     const result = await runGspot(sandbox.path, ['explain', './drafts/notes.txt', '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(0);
     expect(pathOutputSchema.parse(JSON.parse(result.stdout)).remedy).toBe(IGNORED_FILE_REMEDY.remedy);
+});
+
+test('the remedy leaves out the undo of an ignore whose check the level turns off', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['bash'], { tables: LEVEL_OFF_REMEDY.tables }),
+        'drafts/run.sh': 'echo draft\n',
+    });
+    const result = await runGspot(sandbox.path, ['explain', './drafts/run.sh', '--json']);
+    expect(result.code, result.stdout + result.stderr).toBe(0);
+    expect(pathOutputSchema.parse(JSON.parse(result.stdout)).remedy).toBe(LEVEL_OFF_REMEDY.remedy);
 });
 
 test('a configuration name stays a name, and a tracked or ./ path explains the file', async () => {

@@ -80,6 +80,14 @@ reason = "The kept module copies an upstream file."
     files: { 'src/generated.py': 'VALUE = 1\n', 'src/kept.py': 'VALUE = 1\n' },
     plannedChecks: [{ files: [], skip: 'ignore' }],
 } as const;
+export const OPENAPI_SCOPE_SETTINGS = `configurations = []
+[[scope]]
+path = "api"
+configurations = ["openapi"]
+[scope.openapi]
+document = "openapi.json"
+generate_command = ["bun", "generate.ts"]
+`;
 export const PROJECT_PATH_IGNORES = [
     {
         name: 'a deleted ignored input',
