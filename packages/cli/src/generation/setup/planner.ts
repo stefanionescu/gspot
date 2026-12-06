@@ -23,13 +23,13 @@ import { buildStartRunner } from '#cli/repository/projects/runner.ts';
 import { openSession, listVerifiedFiles } from '#cli/engine/session.ts';
 import { readCarryover } from '#cli/generation/setup/carryover/read.ts';
 import { listCrlfIndexPaths } from '#cli/repository/revisions/files.ts';
+import { readGspotPin, buildPinKeys } from '#cli/repository/projects/pin.ts';
 import { writePlans, planReplacements } from '#cli/repository/files/writes.ts';
 import { CODE_LANGUAGES } from '#cli/config/configurations/javascript/projects.ts';
 import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
 import { selectProposedConfigurations } from '#cli/repository/detection/proposals.ts';
 import { buildInitSettings, buildSettingsDraft } from '#cli/generation/setup/settings.ts';
 import { planGeneratedWrites, deleteUnusedInstallations } from '#cli/generation/write.ts';
-import { readGspotPin, writeMisePin, writePackagePin } from '#cli/repository/projects/pin.ts';
 import { readFormatSources, readPrettierScripts } from '#cli/generation/setup/format/prettier.ts';
 import { listLintCommands, listOtherFormatScripts } from '#cli/repository/setup/lint-commands.ts';
 import { readPackageJson, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
@@ -160,16 +160,15 @@ export async function planInit(root: string, options: InitOptions, rerun: string
 }
 
 /**
-Write gspot.toml and the generated files in one batch, which refuses before its first write, so that a refused init
-writes no file and can run again. The pin edits its file after the batch, because a managed key of the generated files
-can edit the same package.json, and of two plans made from the same bytes, the one written last drops the edit of the
-other.
+Write gspot.toml, the generated files, and the gspot pin in one batch, which refuses before its first write, so that a
+refused init writes no file and can run again.
 */
 export async function writeInitFiles(root: string, initPlan: InitPlanning): Promise<GeneratedFilesReport> {
     const writer = openFiles(root);
     const { session, generated, reviewed } = initPlan;
     const next = { bytes: Buffer.from(initPlan.settingsText), mode: OWNER_WRITABLE_FILE };
-    const plans = planGeneratedWrites(session, generated, writer, reviewed);
+    const managedKeys = [...generated.managedKeys, ...buildPinKeys(root, initPlan.pinPath)];
+    const plans = planGeneratedWrites(session, { ...generated, managedKeys }, writer, reviewed);
     writePlans(writer, [
         ...planReplacements(writer, [{ path: SETTINGS_FILE, next }]),
         ...plans.replacements,
@@ -177,8 +176,6 @@ export async function writeInitFiles(root: string, initPlan: InitPlanning): Prom
         ...plans.blocks,
         ...plans.removals,
     ]);
-    if (initPlan.pinPath === PACKAGE_JSON) writePackagePin(writer);
-    if (initPlan.pinPath === MISE_CONFIG_FILE) writeMisePin(root);
     const applied = await deleteUnusedInstallations(session, writer, plans);
     const skippedDeletions = deleteConflictingConfigs(writer, initPlan.plan.deleted, reviewed);
     applied.notes.push(...skippedDeletions.map((path) => `kept ${path}: it changed after init read it`));

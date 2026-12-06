@@ -101,7 +101,8 @@ function listExpectedPaths(session: Pick<Session, 'toolPackageManager'>, generat
 Plan the writes that bring the generated files up to date, and write none. The plan covers each generated file, each
 managed key and block in a file that the user owns, and the removal of each file or block that gspot wrote and no
 longer generates. The stale check and the install read this one plan, so the check reports what the install changes.
-`reviewed` holds the contents that the user saw before agreeing to a replacement.
+`reviewed` holds the contents that the user saw before agreeing to a replacement. The managed keys of one file make one
+plan, because of two plans made from the same bytes, the one written last drops the edit of the other.
 */
 export function planGeneratedWrites(
     session: Session,
@@ -123,7 +124,13 @@ export function planGeneratedWrites(
                 previous: reviewed?.get(file.path),
             })),
         ),
-        managedKeys: generated.managedKeys.map((output) => planManagedKeys(writer, output.path, output.keys)),
+        managedKeys: [...Map.groupBy(generated.managedKeys, (output) => output.path)].map(([path, outputs]) =>
+            planManagedKeys(
+                writer,
+                path,
+                outputs.flatMap((output) => output.keys),
+            ),
+        ),
         blocks: generated.blocks.map((block) => planBlock(writer, block.path, block.body)),
         removals: planRemovals(writer, listStrayPaths(session, expected, listOwnablePaths(session))),
     };

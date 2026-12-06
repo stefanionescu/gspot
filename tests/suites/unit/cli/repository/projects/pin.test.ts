@@ -11,40 +11,43 @@ import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { GSPOT_MISE_TOOL } from '#cli/config/repository/projects.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { TRACKED_LOCKFILE_PIN } from '#tests/config/repository/projects.ts';
+import { writePlans, planManagedKeys } from '#cli/repository/files/writes.ts';
 
 import {
+    buildPinKeys,
     readGspotPin,
-    writeMisePin,
     assertGspotPin,
     findMiseFilePin,
-    writePackagePin,
     readRootMiseFiles,
     findGspotPinMismatch,
 } from '#cli/repository/projects/pin.ts';
 
+async function writePin(root: string, pinPath: string): Promise<string> {
+    const writer = openFiles(root);
+    writePlans(
+        writer,
+        buildPinKeys(root, pinPath).map(({ path, keys }) => planManagedKeys(writer, path, keys)),
+    );
+    return readFile(join(root, pinPath), 'utf8');
+}
+
 test('the pin keeps the indentation of package.json', async () => {
     await using sandbox = await createGitSandbox({ 'package.json': '{\n    "name": "example"\n}\n' });
-    writePackagePin(openFiles(sandbox.path));
-    expect(await readFile(join(sandbox.path, 'package.json'), 'utf8')).toBe(
+    expect(await writePin(sandbox.path, 'package.json')).toBe(
         `{\n    "name": "example",\n    "devDependencies": {\n        "${cliPackage.name}": "${cliPackage.version}"\n    }\n}\n`,
     );
 });
 
 test('the pin keeps the tab indentation of package.json', async () => {
     await using sandbox = await createGitSandbox({ 'package.json': '{\n\t"name": "example"\n}\n' });
-    writePackagePin(openFiles(sandbox.path));
-    expect(await readFile(join(sandbox.path, 'package.json'), 'utf8')).toBe(
+    expect(await writePin(sandbox.path, 'package.json')).toBe(
         `{\n\t"name": "example",\n\t"devDependencies": {\n\t\t"${cliPackage.name}": "${cliPackage.version}"\n\t}\n}\n`,
     );
 });
 
 test('a mise.toml whose tools field is not a table refuses the pin and its comparison, and names the file', async () => {
     await using sandbox = await createGitSandbox({ 'mise.toml': 'tools = "node"\n' });
-    const error = await captureRejection(
-        Promise.try(() => {
-            writeMisePin(sandbox.path);
-        }),
-    );
+    const error = await captureRejection(writePin(sandbox.path, 'mise.toml'));
     expect(error).toBeInstanceOf(GspotError);
     expect(error.message).toContain('mise.toml');
     expect(await readFile(join(sandbox.path, 'mise.toml'), 'utf8')).toBe('tools = "node"\n');
@@ -63,8 +66,7 @@ test('a mise pin written as a version list is its first version, the one that mi
 
 test('the mise pin is a tool beside the others and keeps their Node.js pin', async () => {
     await using sandbox = await createGitSandbox({ 'mise.toml': '[tools]\nnode = "24.0.0"\n' });
-    writeMisePin(sandbox.path);
-    const text = await readFile(join(sandbox.path, 'mise.toml'), 'utf8');
+    const text = await writePin(sandbox.path, 'mise.toml');
     expect(text.match(/^node = /gmu)).toStrictEqual(['node = ']);
     expect(text).toContain('node = "24.0.0"');
     expect(readGspotPin(sandbox.path)).toBe(cliPackage.version);
@@ -72,8 +74,7 @@ test('the mise pin is a tool beside the others and keeps their Node.js pin', asy
 
 test('the mise pin adds Node.js when mise.toml has none', async () => {
     await using sandbox = await createGitSandbox({ 'mise.toml': '' });
-    writeMisePin(sandbox.path);
-    const { tools } = parse(await readFile(join(sandbox.path, 'mise.toml'), 'utf8')) as {
+    const { tools } = parse(await writePin(sandbox.path, 'mise.toml')) as {
         tools: Record<string, unknown>;
     };
     expect(Object.keys(tools)).toStrictEqual([NODE_PROGRAM, GSPOT_MISE_TOOL]);
@@ -82,8 +83,7 @@ test('the mise pin adds Node.js when mise.toml has none', async () => {
 
 test('the mise pin leaves Node.js to the .mise.toml that pins it, and is read back from mise.toml', async () => {
     await using sandbox = await createGitSandbox({ '.mise.toml': '[tools]\nnode = "24.0.0"\n' });
-    writeMisePin(sandbox.path);
-    const { tools } = parse(await readFile(join(sandbox.path, 'mise.toml'), 'utf8')) as {
+    const { tools } = parse(await writePin(sandbox.path, 'mise.toml')) as {
         tools: Record<string, unknown>;
     };
     expect(Object.keys(tools)).toStrictEqual([GSPOT_MISE_TOOL]);
@@ -111,16 +111,14 @@ test('the pin keeps a sorted devDependencies block sorted, and goes last in an u
     await using sorted = await createGitSandbox({
         'package.json': '{\n  "devDependencies": {\n    "@a/first": "1.0.0",\n    "zod": "1.0.0"\n  }\n}\n',
     });
-    writePackagePin(openFiles(sorted.path));
-    const { devDependencies: inOrder } = JSON.parse(await readFile(join(sorted.path, 'package.json'), 'utf8')) as {
+    const { devDependencies: inOrder } = JSON.parse(await writePin(sorted.path, 'package.json')) as {
         devDependencies: Record<string, string>;
     };
     expect(Object.keys(inOrder)).toStrictEqual(['@a/first', '@gspothq/cli', 'zod']);
     await using unsorted = await createGitSandbox({
         'package.json': '{\n  "devDependencies": {\n    "zod": "1.0.0",\n    "@a/first": "1.0.0"\n  }\n}\n',
     });
-    writePackagePin(openFiles(unsorted.path));
-    const { devDependencies: outOfOrder } = JSON.parse(await readFile(join(unsorted.path, 'package.json'), 'utf8')) as {
+    const { devDependencies: outOfOrder } = JSON.parse(await writePin(unsorted.path, 'package.json')) as {
         devDependencies: Record<string, string>;
     };
     expect(Object.keys(outOfOrder)).toStrictEqual(['zod', '@a/first', '@gspothq/cli']);

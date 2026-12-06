@@ -1,28 +1,24 @@
 import semver from 'semver';
 import { posix } from 'node:path';
 import { realpathSync } from 'node:fs';
-import type { Files } from '#cli/types/system.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { findValueAt } from '#cli/system/tables.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { readGitPaths } from '#cli/repository/git/run.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
-import { openJsonFile } from '#cli/parsers/formats/json.ts';
 import { miseToolsSchema } from '#cli/schemas/repository.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
-import { openTomlFile } from '#cli/parsers/formats/toml/edit.ts';
 import { listMatchingPaths } from '#cli/system/files/folders.ts';
-import type { MisePin, MiseFile } from '#cli/types/repository.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { readLockedVersions } from '#cli/parsers/projects/lockfiles.ts';
+import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
+import { NODE_PROGRAM, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
+import type { MisePin, MiseFile, ManagedKeys } from '#cli/types/repository.ts';
 import { GIT_COMMITTED_PATHS_ARGUMENTS } from '#cli/config/repository/revisions.ts';
-import { findBytes, decodeUtf8File, decodeCachedText } from '#cli/system/files/reads.ts';
 import { selectStartRunner, buildInstallCommand } from '#cli/repository/projects/runner.ts';
 import { MISE_FILES, MISE_CONFIG_GLOB, MISE_SHARED_FILES } from '#cli/config/repository/files.ts';
-import { NODE_PROGRAM, OWNER_WRITABLE_FILE, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { readPackageJson, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 import { GSPOT_MISE_TOOL, GSPOT_MISE_OPTIONS, SETUP_NODE_VERSION } from '#cli/config/repository/projects.ts';
 
@@ -75,22 +71,27 @@ export function findMiseFilePin(files: Iterable<MiseFile>, names: readonly strin
 }
 
 /**
-Pin this gspot in mise.toml, and pin Node.js when the root mise files name none, because mise otherwise starts gspot
-with the Node.js of the system. A local mise file does not count, because the other clones lack it. Any Node.js entry
+List the keys that pin this gspot in the file that init chose: the devDependencies of package.json, or the tools of
+mise.toml. The mise keys also pin Node.js when the root mise files name none, because mise otherwise starts gspot with
+the Node.js of the system. A local mise file does not count, because the other clones lack it. Any Node.js entry
 counts, a version list or a table included, so that the pin never replaces the Node.js that the user chose.
 */
-export function writeMisePin(root: string): void {
-    const writer = openFiles(root);
-    const onDisk = writer.read(MISE_CONFIG_FILE);
-    const text = onDisk === undefined ? '' : decodeUtf8File(MISE_CONFIG_FILE, onDisk.bytes);
-    const document = openTomlFile(MISE_CONFIG_FILE, text);
-    if (findMiseFilePin(readRootMiseFiles(root, MISE_SHARED_FILES), [NODE_PROGRAM]) === undefined)
-        document.set(['tools', NODE_PROGRAM], SETUP_NODE_VERSION);
-    document.set(['tools', GSPOT_MISE_TOOL], { version: cliPackage.version, ...GSPOT_MISE_OPTIONS });
-    writer.write(MISE_CONFIG_FILE, {
-        bytes: Buffer.from(document.getText()),
-        mode: onDisk?.mode ?? OWNER_WRITABLE_FILE,
-    });
+export function buildPinKeys(root: string, pinPath: string | undefined): ManagedKeys[] {
+    if (pinPath === PACKAGE_JSON)
+        return [
+            { path: PACKAGE_JSON, keys: [{ key: ['devDependencies', cliPackage.name], value: cliPackage.version }] },
+        ];
+    if (pinPath !== MISE_CONFIG_FILE) return [];
+    const isNodePinMissing = findMiseFilePin(readRootMiseFiles(root, MISE_SHARED_FILES), [NODE_PROGRAM]) === undefined;
+    return [
+        {
+            path: MISE_CONFIG_FILE,
+            keys: [
+                ...(isNodePinMissing ? [{ key: ['tools', NODE_PROGRAM], value: SETUP_NODE_VERSION }] : []),
+                { key: ['tools', GSPOT_MISE_TOOL], value: { version: cliPackage.version, ...GSPOT_MISE_OPTIONS } },
+            ],
+        },
+    ];
 }
 
 export function readGspotPin(root: string): string | undefined {
@@ -131,15 +132,4 @@ reads the index itself.
 export async function assertGspotPin(root: string): Promise<void> {
     const mismatch = await findGspotPinMismatch(root, () => readGitPaths(root, GIT_COMMITTED_PATHS_ARGUMENTS, {}));
     if (mismatch !== undefined) throw new GspotError('arguments', mismatch);
-}
-
-/**
-Pin this gspot in the devDependencies of the package.json that init found.
-*/
-export function writePackagePin(writer: Files): void {
-    const manifest = writer.read(PACKAGE_JSON);
-    if (manifest === undefined) throw new Error(`${PACKAGE_JSON} is missing.`);
-    const document = openJsonFile(PACKAGE_JSON, decodeUtf8File(PACKAGE_JSON, manifest.bytes));
-    document.set(['devDependencies', cliPackage.name], cliPackage.version);
-    writer.write(PACKAGE_JSON, { ...manifest, bytes: Buffer.from(document.getText()) });
 }
