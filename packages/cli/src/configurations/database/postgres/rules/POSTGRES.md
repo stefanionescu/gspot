@@ -25,7 +25,7 @@ Use the roles and schemas the application declares.
       own migration, after the timeouts and without `BEGIN`. It blocks no reads or writes, so set `lock_timeout = 0`
       in it and let the statement limit end it. Before a failed build runs again, drop the invalid index that it left.
     - With `postgres.assume_in_transaction = true`, a plain `CREATE INDEX` blocks writes while it builds. Ask the user to accept that, then run
-      `gspot ignore postgres/squawk --rule require-concurrent-index-creation --paths <migration> --reason "<why>"`.
+      `gspot ignore postgres/squawk --rule require-concurrent-index-creation --paths '<migration>' --reason "<why>"`.
 
 ## Tables
 

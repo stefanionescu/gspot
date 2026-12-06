@@ -7,13 +7,13 @@ Fix the code first. To let something pass, use the narrowest row that works:
 | You want to let pass                                        | Do this                                                                                               | Where the reason goes                                                                       |
 | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | One place in the code                                       | [A suppression comment](#suppress-one-line) of the tool                                               | `reason:` in the comment                                                                    |
-| One check, lint rule, or finding, or some paths             | `gspot ignore <check> [--rule <rule-or-fingerprint>] [--paths <path>]`                                | `--reason`                                                                                  |
-| Some paths in every check but the secret scans              | `gspot ignore --paths <path>`                                                                         | `--reason`                                                                                  |
+| One check, lint rule, or finding, or some paths             | `gspot ignore '<check>' [--rule '<rule-or-fingerprint>'] [--paths '<path>']`                          | `--reason`                                                                                  |
+| Some paths in every check but the secret scans              | `gspot ignore --paths '<path>'`                                                                       | `--reason`                                                                                  |
 | A whole language or tool                                    | `gspot remove <configuration>`                                                                        | `--reason`                                                                                  |
 | A higher limit, or one more allowed value                   | `gspot set <setting> <value>`                                                                         | `--reason`, when the `needs a reason when` column of `gspot list settings` names the change |
 | Some names, one package's license, or one Swift target      | Write a `[[naming.exception]]`, `[[licenses.allowed_package]]`, or `[[coverage.swift_target]]` record | `reason =` in the record                                                                    |
-| The level, the Git hooks, or the rule files                 | `gspot set level basic`, `hooks.enabled false`, or `rule_files.enabled false`                         | `gspot ignore gspot/weakenings --rule <level, hooks, or rule-files> --reason "<why>"`       |
-| A wider import rule, or new options for a shipped lint rule | Change `[[import_rule]]`, `javascript.import_boundaries`, or `tools.eslint.rules`                     | `gspot ignore gspot/weakenings --rule <import-rule or rule-options> --reason "<why>"`       |
+| The level, the Git hooks, or the rule files                 | `gspot set level basic`, `hooks.enabled false`, or `rule_files.enabled false`                         | `gspot ignore gspot/weakenings --rule '<level, hooks, or rule-files>' --reason "<why>"`     |
+| A wider import rule, or new options for a shipped lint rule | Change `[[import_rule]]`, `javascript.import_boundaries`, or `tools.eslint.rules`                     | `gspot ignore gspot/weakenings --rule '<import-rule or rule-options>' --reason "<why>"`     |
 
 A reason has two or more words. You cannot suppress a size or complexity limit, so raise it with `gspot set`. You cannot
 remove a configuration that is always on, such as `spelling`, so ignore its checks. The check `gspot/weakenings` runs at
@@ -81,7 +81,7 @@ One vulnerability can have several advisory IDs, one from each database that lis
 the first ID, and lists the others in the message. To ignore it, give the ID that the finding prints as the rule:
 
 ```shell
-gspot ignore dependencies/osv-scanner --rule <advisory-id> --reason "<why>"
+gspot ignore dependencies/osv-scanner --rule '<advisory-id>' --reason "<why>"
 ```
 
 ## Ignore paths without a check
@@ -114,14 +114,14 @@ To see which checks read a file and which ignores cover it, run `gspot explain .
 
 ## Remove an ignore
 
-After you fix the old code, remove the ignore. `--rule` and `--paths` narrow what goes, and `gspot unignore <check>`
+After you fix the old code, remove the ignore. `--rule` and `--paths` narrow what goes, and `gspot unignore '<check>'`
 removes every ignore of that check:
 
 ```shell
 gspot unignore javascript/eslint --rule no-console --paths "scripts/**"
 ```
 
-An ignore with no check goes with `gspot unignore --paths <path>`. `gspot unignore` takes a path that matches no file,
+An ignore with no check goes with `gspot unignore --paths '<path>'`. `gspot unignore` takes a path that matches no file,
 so it works after you delete the files.
 
 `gspot check --verbose` lists each ignore that applies, with its reason.

@@ -132,7 +132,7 @@ config fails the check.
 `tools.ruff.rules` takes rule codes to add at any level, not rule options. The Ruff limits, such as
 `limits.max_cyclomatic_complexity` and `limits.max_function_parameters`, come from
 [limits](/reference/gspot-toml/#limits), and `python.docstring_convention` sets the pydocstyle convention. To turn a
-Ruff rule off, ignore it by its code: `gspot ignore python/ruff --rule <code> --reason "<why>"`.
+Ruff rule off, ignore it by its code: `gspot ignore python/ruff --rule '<code>' --reason "<why>"`.
 
 ## Stylelint
 

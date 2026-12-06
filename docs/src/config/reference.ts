@@ -317,7 +317,7 @@ ${CLI_REFERENCE.setup.flatMap(({ label, prerequisites }) => prerequisites.map((c
 7. Run \`gspot check\`, and show the user the summary line, which holds \`Passed:\`. Each old finding fails the
    commit that touches its file, and the first push fails until the checks that read the whole project pass, which
    \`gspot check --only push\` shows. For each of these, ask the user whether to fix it or ignore it with
-   \`gspot ignore <check> --rule <rule> --paths "<path>" --reason "<why>"\`. An ignore also hides new findings of that
+   \`gspot ignore '<check>' --rule '<rule>' --paths '<path>' --reason "<why>"\`. An ignore also hides new findings of that
    rule in those paths.
 8. Tell the user what gspot added, which level is set, which checks run, which findings are left, and what you ignored.`;
 const SUPPORT = `## Supported languages and frameworks
