@@ -50,7 +50,10 @@ async function runSiteBuild(session: CheckSession, planned: PlannedCheck, copyRo
     const result = await runCheckTool(session, planned, command, { cwd });
     const folder = join(copyRoot, folderPath);
     const isBuilt = result.code === 0 && hasBuildFolder(copyRoot, folder);
-    const failure = result.code === 0 ? `It wrote no ${folderPath} folder.` : formatToolOutput(result);
+    const failure =
+        result.code === 0
+            ? `It wrote no ${folderPath} folder. Set site.build_folder to the folder that the build writes.`
+            : formatToolOutput(result);
     return { root: copyRoot, cwd, command, folder, built: isBuilt, failure };
 }
 

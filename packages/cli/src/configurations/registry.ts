@@ -29,7 +29,6 @@ import { BASH_CONFIG_BUILDERS } from '#cli/configurations/language/bash/generate
 import { HTML_CONFIG_BUILDERS } from '#cli/configurations/language/html/generate.ts';
 import { JSON_CONFIG_BUILDERS } from '#cli/configurations/language/json/generate.ts';
 import { TOML_CONFIG_BUILDERS } from '#cli/configurations/language/toml/generate.ts';
-import { SITE_CONFIG_BUILDERS } from '#cli/configurations/framework/site/generate.ts';
 import { PROSE_CONFIG_BUILDERS } from '#cli/configurations/general/prose/generate.ts';
 import { ANSIBLE_CHECKS } from '#cli/configurations/infrastructure/ansible/checks.ts';
 import { JAVASCRIPT_CHECKS } from '#cli/configurations/language/javascript/checks.ts';
@@ -100,6 +99,7 @@ import { STRUCTURE_LONG_FILES_CHECKS } from '#cli/configurations/general/structu
 import { PYTHON_FUNCTION_SIZE_CHECKS } from '#cli/configurations/language/python/checks/function-size.ts';
 import { SUPABASE_STALE_TYPES_CHECKS } from '#cli/configurations/platform/supabase/checks/stale-types.ts';
 import { POSTGRES_SECTIONS_CHECKS } from '#cli/configurations/database/postgres/checks/layout/sections.ts';
+import { SITE_TABLE_BUILDERS, SITE_CONFIG_BUILDERS } from '#cli/configurations/framework/site/generate.ts';
 import { GSPOT_GENERATED_FILES_CHECKS } from '#cli/configurations/general/gspot/checks/generated-files.ts';
 import { GSPOT_UNMATCHED_PATHS_CHECKS } from '#cli/configurations/general/gspot/checks/unmatched-paths.ts';
 import { STRUCTURE_BARE_BLOCKS_CHECKS } from '#cli/configurations/general/structure/checks/bare-blocks.ts';
@@ -291,5 +291,6 @@ export const DETECTED_TABLE_BUILDERS = joinTables<DetectedTableBuilder>([
     OPENAPI_TABLE_BUILDERS,
     CLOUDFLARE_TABLE_BUILDERS,
     TRANSLATIONS_TABLE_BUILDERS,
+    SITE_TABLE_BUILDERS,
     JAVASCRIPT_TABLE_BUILDERS,
 ]);

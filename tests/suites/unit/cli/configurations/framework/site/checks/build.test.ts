@@ -18,7 +18,7 @@ import { runSandboxCheck, planSandboxCheck, runSandboxChecks } from '#tests/setu
 
 const TOOL_BUILD_SETTINGS = buildSandboxSettings(['site'], {
     level: 'all',
-    tables: `[site]\nbuild_command = ${JSON.stringify([process.execPath, join(import.meta.dir, '../../../../../../setup/programs/fakes/tool.ts')])}\n`,
+    tables: `[site]\nbuild_command = ${JSON.stringify([process.execPath, join(import.meta.dir, '../../../../../../../setup/programs/fakes/tool.ts')])}\n`,
 });
 
 async function readBuiltFiles(root: string, links: Record<string, string>): Promise<string[]> {
@@ -39,7 +39,7 @@ async function readBuiltFiles(root: string, links: Record<string, string>): Prom
 test('build: a scope build reads the tracked files at the repository root in its copy', async () => {
     const command = [
         process.execPath,
-        join(import.meta.dir, '../../../../../../setup/programs/fakes/site-build.ts'),
+        join(import.meta.dir, '../../../../../../../setup/programs/fakes/site-build.ts'),
         '--copy',
         '../README.md=dist/index.html',
     ];
@@ -63,7 +63,7 @@ test('build: a scope build reads the tracked files at the repository root in its
 test('build: a build that reads an untracked file fails until the file is in the paths', async () => {
     const command = [
         process.execPath,
-        join(import.meta.dir, '../../../../../../setup/programs/fakes/site-build.ts'),
+        join(import.meta.dir, '../../../../../../../setup/programs/fakes/site-build.ts'),
         '--copy',
         'local-input.txt=dist/index.html',
     ];
@@ -142,7 +142,7 @@ test('build: a dist link that leaves the build folder is refused', async () => {
 test('build: a failed site build skips every check that reads the build', async () => {
     const failing = [
         process.execPath,
-        join(import.meta.dir, '../../../../../../setup/programs/fakes/tool.ts'),
+        join(import.meta.dir, '../../../../../../../setup/programs/fakes/tool.ts'),
         '--stderr',
         'Test build failure\n',
         '--exit',

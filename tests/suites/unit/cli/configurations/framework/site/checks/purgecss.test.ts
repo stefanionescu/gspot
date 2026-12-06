@@ -19,7 +19,7 @@ test.each([...PURGECSS_STYLE_CASES])('site/purgecss checks $name', async ({ sour
     const library = pathToFileURL(join(toolModules, 'purgecss/lib/purgecss.esm.js')).href;
     const buildCommand = [
         process.execPath,
-        join(import.meta.dir, '../../../../../../setup/programs/fakes/site-build.ts'),
+        join(import.meta.dir, '../../../../../../../setup/programs/fakes/site-build.ts'),
         '--copy',
         'index.html=dist/index.html',
         '--copy',

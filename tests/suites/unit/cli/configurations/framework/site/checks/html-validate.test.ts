@@ -11,7 +11,7 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 test('html-validate that fails without a finding stops with an error', async () => {
     const buildCommand = [
         process.execPath,
-        join(import.meta.dir, '../../../../../../setup/programs/fakes/site-build.ts'),
+        join(import.meta.dir, '../../../../../../../setup/programs/fakes/site-build.ts'),
         '--copy',
         'index.html=dist/index.html',
     ];

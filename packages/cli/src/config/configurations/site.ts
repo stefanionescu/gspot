@@ -5,6 +5,14 @@ export const BUILD_RULE = 'build';
 export const BUILD_SCRIPT = ['run', 'build'] as const;
 export const UNBUILT_SITE_NOTE = 'The site did not build.';
 
+// build folders
+export const SITE_BUILD_FOLDERS = {
+    vitepress: '.vitepress/dist',
+    '@docusaurus/core': 'build',
+    '@11ty/eleventy': '_site',
+} as const;
+export const VITEPRESS_CONFIG = /(?:^|\/)\.vitepress\/config\.[cm]?[jt]s$/u;
+
 // built pages
 export const HTML_EXTENSION = '.html';
 export const INDEX_PAGE = 'index.html';

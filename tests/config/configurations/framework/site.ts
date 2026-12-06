@@ -1,3 +1,20 @@
+// build folders
+export const BUILD_FOLDER_CASES = [
+    {
+        name: 'Docusaurus',
+        files: { 'package.json': '{"private":true,"devDependencies":{"@docusaurus/core":"3.0.0"}}' },
+        buildFolder: 'build',
+    },
+    {
+        name: 'VitePress',
+        files: {
+            'package.json': '{"private":true,"devDependencies":{"vitepress":"1.0.0"}}',
+            'docs/.vitepress/config.ts': 'export default {};\n',
+        },
+        buildFolder: 'docs/.vitepress/dist',
+    },
+] as const;
+
 // purgecss
 export const PURGECSS_STYLE_CASES = [
     {

@@ -13,7 +13,7 @@ import { INVALID_SITEMAP_URLS } from '#tests/config/configurations/framework/sit
 test('a sitemap index supplies the base path for encoded and CDATA page URLs and Lychee remaps', async () => {
     const buildCommand = [
         process.execPath,
-        join(import.meta.dir, '../../../../../../setup/programs/fakes/site-build.ts'),
+        join(import.meta.dir, '../../../../../../../setup/programs/fakes/site-build.ts'),
         '--copy',
         'built=dist',
     ];
@@ -71,7 +71,7 @@ test('a sitemap index supplies the base path for encoded and CDATA page URLs and
 test.each(INVALID_SITEMAP_URLS)('site/sitemap reports %s as an invalid URL', async (url) => {
     const buildCommand = [
         process.execPath,
-        join(import.meta.dir, '../../../../../../setup/programs/fakes/site-build.ts'),
+        join(import.meta.dir, '../../../../../../../setup/programs/fakes/site-build.ts'),
         '--copy',
         'sitemap.xml=dist/sitemap.xml',
     ];
@@ -96,7 +96,7 @@ test.each(INVALID_SITEMAP_URLS)('site/sitemap reports %s as an invalid URL', asy
 test('site/sitemap reports a built page that the sitemap leaves out, unless the setting allows it', async () => {
     const buildCommand = [
         process.execPath,
-        join(import.meta.dir, '../../../../../../setup/programs/fakes/site-build.ts'),
+        join(import.meta.dir, '../../../../../../../setup/programs/fakes/site-build.ts'),
         '--copy',
         'built=dist',
     ];
