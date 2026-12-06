@@ -126,15 +126,15 @@ Checks that newly fail at level `all`:
 
 - `gspot/no-trivial-functions`, `structure/trivial-functions`, and `postgres/trivial-functions` report every named
   function of `limits.trivial_function_statements` statements or fewer, 2 by default, whatever calls it. Inline each
-  reported function into its callers, and delete it. (04fa2d0, c470753, 528777d)
+  reported function into its callers, and delete it. (c8b0fd3, d6ab43c, eb73ef0)
     - These functions now get findings too: an exported, shared, decorated, or overloaded function, a constructor, a
       component in a `.jsx` or `.tsx` file, a function in a Nest `*.module.ts` file, a Python test function, a trigger
       function, and a function that a grant exposes.
     - `postgres/trivial-functions` counts the statements of a SQL or PL/pgSQL body, not its code lines, and reads only
       the migrations. `limits.sql.trivial_function_lines` is gone. A `gspot.toml` that sets it fails with
-      `There is no setting called limits.sql.trivial_function_lines.`, so delete the line. (528777d)
+      `There is no setting called limits.sql.trivial_function_lines.`, so delete the line. (eb73ef0)
     - `structure/trivial-functions` no longer reads JavaScript and TypeScript files, because `gspot/no-trivial-functions`
-      reports their functions. (c470753)
+      reports their functions. (d6ab43c)
 - `postgres/sections` reports the new rule `row-security-length` on an `ALTER TABLE` line of row level security that is
   shorter than the line above it in its run. `gspot check --fix` sorts each run, shortest first. (8f020ef)
     - A run holds the neighboring `ALTER TABLE` lines of one kind, so the `ENABLE`, `DISABLE`, `FORCE`, and `NO FORCE`
@@ -478,7 +478,7 @@ Checks that newly fail at level `all`:
 - A rule file names only the scopes whose own files meet its condition, so `TAILWIND.md` no longer names a scope without
   Tailwind, and gspot writes no rule file that no scope calls for. (371d15d)
 - `WORKING.md`, `ASTRO.md`, and `POSTGRES.md` say to inline every named function of
-  `limits.trivial_function_statements` statements or fewer into its callers. (528777d, 77225d6)
+  `limits.trivial_function_statements` statements or fewer into its callers. (eb73ef0, 4a4ebe0)
 
 #### ESLint plugin
 
