@@ -34,12 +34,13 @@ List the tracked lockfiles of each scope, with the package manager of each JavaS
 commands of the configurations of the scope.
 */
 function listScopeInstalls(session: Session) {
-    const tracked = new Set(session.repository.files.map((file) => file.path));
     return session.scopes.map(({ path: scopePath, configurations }) => ({
         scopePath,
         setup: configurations.flatMap((configuration) => configuration.ci_setup),
         installs: (Object.keys(FROZEN_INSTALLS) as FrozenLockfile[])
-            .filter((lockfile) => tracked.has(scopePath === '' ? lockfile : `${scopePath}/${lockfile}`))
+            .filter((lockfile) =>
+                session.repository.paths.has(scopePath === '' ? lockfile : `${scopePath}/${lockfile}`),
+            )
             .map((lockfile) => {
                 const row = getRequired(LOCKFILE_ROWS, lockfile, 'lockfile');
                 const packageManager =

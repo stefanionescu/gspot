@@ -114,7 +114,11 @@ function buildAttributesRow(crlfPaths: string[]): InitFileRow {
     };
 }
 
-function buildGeneratedRows(generated: Generation, conflicts: ConflictingConfigs, tracked: Set<string>): InitFileRow[] {
+function buildGeneratedRows(
+    generated: Generation,
+    conflicts: ConflictingConfigs,
+    tracked: ReadonlySet<string>,
+): InitFileRow[] {
     return [...generated.files, ...generated.blocks.filter(({ path }) => !tracked.has(path))]
         .filter(
             ({ path }) => path !== GSPOT_FOLDER && !path.startsWith(`${GSPOT_FOLDER}/`) && path !== ATTRIBUTES_ROW.path,
@@ -127,11 +131,10 @@ export function planInitFiles(
     { settings, requirements, generated }: { settings: Settings; requirements: Configuration[]; generated: Generation },
 ): InitPlan {
     const { repository, repositorySetup, conflicts, template } = scan;
-    const tracked = new Set(repository.files.map((file) => file.path));
-    const hasAttributes = tracked.has(ATTRIBUTES_ROW.path);
+    const hasAttributes = repository.paths.has(ATTRIBUTES_ROW.path);
     const attributesRow = buildAttributesRow(scan.crlfPaths);
     const blockRows = generated.blocks
-        .filter(({ path }) => tracked.has(path) && path !== ATTRIBUTES_ROW.path)
+        .filter(({ path }) => repository.paths.has(path) && path !== ATTRIBUTES_ROW.path)
         .map(({ path }) => ({ path, note: ADDS_BLOCK_NOTE }));
     const settingsNote =
         template === undefined ? SETTINGS_NOTE : TEMPLATE_SETTINGS_NOTE.replace('{file}', () => template.file);
@@ -140,7 +143,7 @@ export function planInitFiles(
         { path: `${GSPOT_FOLDER}/`, note: GSPOT_FOLDER_NOTE },
         ...buildToolProjectRows(requirements),
         ...(hasAttributes ? [] : [attributesRow]),
-        ...buildGeneratedRows(generated, conflicts, tracked),
+        ...buildGeneratedRows(generated, conflicts, repository.paths),
     ];
     return {
         level: settings.level,

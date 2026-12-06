@@ -102,7 +102,7 @@ function buildPythonSearch(session: Session, planned: PlannedCheck): PythonSearc
     const { settings, path: scopePath } = planned.scope;
     const python = getTable(settings, 'python');
     return {
-        files: new Set(session.repository.files.map((file) => file.path)),
+        files: session.repository.paths,
         roots: [...PYTHON_SOURCE_ROOTS.map((root) => posix.join(scopePath, root)), ...python.import_folders].map(
             (root) => (root === '.' ? '' : root),
         ),

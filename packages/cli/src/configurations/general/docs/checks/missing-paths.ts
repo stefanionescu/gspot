@@ -232,11 +232,10 @@ function listPathTokens(line: string): string[] {
 function isCausedByChange(finding: CheckFinding, narrowed: string[], session: Session): boolean {
     if (narrowed.includes(finding.file)) return true;
     if (finding.rule === DOCS_RULES.missingTask) return narrowed.some((path) => TASK_FILE.test(path));
-    const tracked = new Set(session.repository.files.map(({ path }) => path));
     const token = finding.message.split(' ', 1)[0]?.replace(LEADING_DOT_SLASH, '').replace(TRAILING_SLASH, '') ?? '';
     const target = posix.normalize(posix.join(posix.dirname(finding.file), token));
     return narrowed
-        .filter((path) => !tracked.has(path))
+        .filter((path) => !session.repository.paths.has(path))
         .some((path) => [token, target].some((name) => path === name || path.startsWith(`${name}/`)));
 }
 

@@ -53,13 +53,14 @@ function buildExtendedExclude(
 
 function listTrackedDeclarationFiles(planned: PlannedConfig, authored: ParsedTsconfig): string[] {
     const { root } = planned.session;
-    const tracked = new Set(planned.session.repository.files.map((file) => file.path));
     const generatedFolder = join(root, dirname(planned.targetPath));
     return authored.fileNames
         .filter((path) => {
             if (!DECLARATION_EXTENSIONS.includes(getExtension(path))) return false;
             const repositoryPath = relative(root, path);
-            return tracked.has(sep === '/' ? repositoryPath : repositoryPath.split(sep).join('/'));
+            return planned.session.repository.paths.has(
+                sep === '/' ? repositoryPath : repositoryPath.split(sep).join('/'),
+            );
         })
         .map((path) => {
             const relativePath = relative(generatedFolder, path);

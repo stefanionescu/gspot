@@ -69,7 +69,6 @@ function checkFilesWithoutTarget(session: Session, planned: PlannedCheck): Check
 }
 
 function checkAssets(session: Session, planned: PlannedCheck): CheckFinding[] {
-    const repositoryPaths = new Set(session.repository.files.map(({ path }) => path));
     return listSourcePaths(listCheckedFiles(planned), [ASSET_CONTENTS]).flatMap((path) => {
         const text = readTrackedText(session.cache, path);
         const at = { file: path, line: 1 };
@@ -90,7 +89,7 @@ function checkAssets(session: Session, planned: PlannedCheck): CheckFinding[] {
         const slash = path.lastIndexOf('/');
         const folder = slash === -1 ? '' : path.slice(0, slash);
         return names
-            .filter((name) => !repositoryPaths.has(posix.join(folder, name)))
+            .filter((name) => !session.repository.paths.has(posix.join(folder, name)))
             .map((name) => ({
                 ...at,
                 rule: XCODE_RULES.missingImage,
