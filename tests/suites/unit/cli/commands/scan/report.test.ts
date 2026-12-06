@@ -10,10 +10,10 @@ import { formatScanText, buildScanReport } from '#cli/commands/scan/report.ts';
 
 async function buildSampleReport(): Promise<ScanReport> {
     await using sandbox = await createGitSandbox({ 'README.md': '# Example\n', 'src/a.js': 'export const a = 1;\n' });
-    const planning = await planInit(sandbox.path, {}, GSPOT_SCAN);
-    const { session } = planning;
+    const planned = await planInit(sandbox.path, {}, GSPOT_SCAN);
+    const { session } = planned;
     return buildScanReport({
-        planning,
+        planned,
         session,
         report: SCAN_RUN_REPORT,
         toolBytes: 3 * 1024 * 1024,
@@ -28,10 +28,10 @@ test('scan prints the commands that would break and what init carries once, befo
         'package.json': '{"private":true,"scripts":{"lint":"eslint ."}}\n',
         'src/a.js': 'export const a = 1;\n',
     });
-    const planning = await planInit(sandbox.path, {}, GSPOT_SCAN);
-    const { session } = planning;
+    const planned = await planInit(sandbox.path, {}, GSPOT_SCAN);
+    const { session } = planned;
     const report = buildScanReport({
-        planning,
+        planned,
         session,
         report: SCAN_RUN_REPORT,
         toolBytes: 0,
@@ -63,11 +63,11 @@ test('scan lists real problems first, keeps three examples, and counts formattin
 
 test('scan counts a check once, however many scopes ran it', async () => {
     await using sandbox = await createGitSandbox({ 'README.md': '# Example\n' });
-    const planning = await planInit(sandbox.path, {}, GSPOT_SCAN);
+    const planned = await planInit(sandbox.path, {}, GSPOT_SCAN);
     const [check] = SCAN_RUN_REPORT.checks as [CheckResult];
     const report = buildScanReport({
-        planning,
-        session: planning.session,
+        planned,
+        session: planned.session,
         report: {
             ...SCAN_RUN_REPORT,
             checks: [check, { ...check, scope: 'api' }, { ...check, scope: 'web', status: 'passed', findings: [] }],
@@ -81,7 +81,7 @@ test('scan counts a check once, however many scopes ran it', async () => {
 
 test('scan names the largest rules, takes examples from the largest, and groups what did not run by cause', async () => {
     await using sandbox = await createGitSandbox({ 'README.md': '# Example\n' });
-    const planning = await planInit(sandbox.path, {}, GSPOT_SCAN);
+    const planned = await planInit(sandbox.path, {}, GSPOT_SCAN);
     const base = { scope: '', fileCount: 1, duration: 1 };
     const checks = [
         {
@@ -103,8 +103,8 @@ test('scan names the largest rules, takes examples from the largest, and groups 
         })),
     ];
     const report = buildScanReport({
-        planning,
-        session: planning.session,
+        planned,
+        session: planned.session,
         report: { ...SCAN_RUN_REPORT, checks },
         toolBytes: 0,
         ruleRows: [],
@@ -125,10 +125,10 @@ test('scan names the largest rules, takes examples from the largest, and groups 
 
 test('scan quotes a rule that a shell would split in the ignore line', async () => {
     await using sandbox = await createGitSandbox({ 'README.md': '# Example\n' });
-    const planning = await planInit(sandbox.path, {}, GSPOT_SCAN);
+    const planned = await planInit(sandbox.path, {}, GSPOT_SCAN);
     const report = buildScanReport({
-        planning,
-        session: planning.session,
+        planned,
+        session: planned.session,
         report: {
             ...SCAN_RUN_REPORT,
             checks: [
@@ -162,13 +162,13 @@ test('scan quotes a rule that a shell would split in the ignore line', async () 
 
 test('scan counts the findings of a check that names no rule, and takes its examples when it is the largest', async () => {
     await using sandbox = await createGitSandbox({ 'README.md': '# Example\n' });
-    const planning = await planInit(sandbox.path, {}, GSPOT_SCAN);
+    const planned = await planInit(sandbox.path, {}, GSPOT_SCAN);
     const base = { scope: '', status: 'failed' as const, fileCount: 1, duration: 1 };
     const typo = { check: 'spelling/typos', file: 'README.md', message: 'A typo.', fixable: true };
     const heading = { check: 'markdown/markdownlint', file: 'README.md', line: 9, rule: 'MD001', message: 'A jump.' };
     const report = buildScanReport({
-        planning,
-        session: planning.session,
+        planned,
+        session: planned.session,
         report: {
             ...SCAN_RUN_REPORT,
             checks: [
@@ -194,7 +194,7 @@ test('scan counts the findings of a check that names no rule, and takes its exam
 
 test('scan names paths in the ignore line of a check whose one rule gspot ignore refuses', async () => {
     await using sandbox = await createGitSandbox({ 'README.md': '# Example\n' });
-    const planning = await planInit(sandbox.path, {}, GSPOT_SCAN);
+    const planned = await planInit(sandbox.path, {}, GSPOT_SCAN);
     const finding = {
         check: 'gspot/suppressions',
         file: 'a.py',
@@ -205,8 +205,8 @@ test('scan names paths in the ignore line of a check whose one rule gspot ignore
     };
     const text = formatScanText(
         buildScanReport({
-            planning,
-            session: planning.session,
+            planned,
+            session: planned.session,
             report: {
                 ...SCAN_RUN_REPORT,
                 checks: [
@@ -249,10 +249,10 @@ test.each([
     },
 ])('the next steps of a mise repository $name', async ({ files, pinsNode }) => {
     await using sandbox = await createGitSandbox({ 'README.md': '# Example\n', ...files });
-    const planning = await planInit(sandbox.path, {}, GSPOT_SCAN);
+    const planned = await planInit(sandbox.path, {}, GSPOT_SCAN);
     const { nextSteps } = buildScanReport({
-        planning,
-        session: planning.session,
+        planned,
+        session: planned.session,
         report: SCAN_RUN_REPORT,
         toolBytes: 0,
         ruleRows: [],

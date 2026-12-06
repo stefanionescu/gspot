@@ -238,7 +238,7 @@ export type SettingsDraft = {
     carried?: TomlTable | undefined;
 };
 
-export type InitPlanning = {
+export type PlannedInit = {
     detection: DetectionSummary;
     session: Session;
     generated: Generation;
@@ -298,7 +298,7 @@ export type Template = {
 
 export type LeftOutSetting = z.infer<typeof leftOutSettingSchema>;
 
-export type SettingsPlan = {
+export type SettingsPlanInput = {
     root: string;
     draft: SettingsDraft;
     repository: Repository;

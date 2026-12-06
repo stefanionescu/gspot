@@ -105,7 +105,7 @@ function listChecksNotRun({ checks }: RunReport): string[] {
     });
 }
 
-function listNextSteps({ pinPath, session }: ScanInput['planning']): string[] {
+function listNextSteps({ pinPath, session }: ScanInput['planned']): string[] {
     const { name, command, installCommand } = session.startRunner;
     const add = buildInstallCommand(installCommand, cliPackage.name, cliPackage.version);
     // Without a Node.js pin, mise starts gspot with the Node.js of the system, which can be too old to run it.
@@ -209,12 +209,12 @@ function listSections(report: ScanReport): ScanSection[] {
 }
 
 export function buildScanReport(input: ScanInput): ScanReport {
-    const { planning, report } = input;
+    const { planned, report } = input;
     const findings = report.checks.flatMap((check) => check.findings);
     const formatting = findings.filter(({ check }) => SCAN_FORMAT_CHECKS.has(check));
     return {
         totals: {
-            files: planning.session.repository.files.length,
+            files: planned.session.repository.files.length,
             checks: new Set(report.checks.filter(({ status }) => RAN_STATUSES.has(status)).map(({ check }) => check))
                 .size,
             findings: findings.length,
@@ -227,14 +227,14 @@ export function buildScanReport(input: ScanInput): ScanReport {
         leftOut: input.leftOut,
         cost: buildCost(input),
         plan: {
-            ...planning.plan,
+            ...planned.plan,
             carryover: [
-                ...planning.plan.carryover.filter(({ path }) => input.ruleRows.every((row) => row.path !== path)),
+                ...planned.plan.carryover.filter(({ path }) => input.ruleRows.every((row) => row.path !== path)),
                 ...input.ruleRows,
             ],
         },
-        settingsText: planning.settingsText,
-        nextSteps: listNextSteps(planning),
+        settingsText: planned.settingsText,
+        nextSteps: listNextSteps(planned),
         checks: report.checks,
     };
 }

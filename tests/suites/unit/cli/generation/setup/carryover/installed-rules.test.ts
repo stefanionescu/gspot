@@ -143,11 +143,11 @@ test('scan points Stylelint at the config that gspot writes for the scope of the
         'app/package.json': '{"devDependencies":{"tailwindcss":"4.1.0"}}\n',
         'site.css': 'a { color: red; }\n',
     });
-    const planning = await planInit(sandbox.path, {}, GSPOT_SCAN);
-    expect(await readUserRules(planning)).toMatchObject([
+    const planned = await planInit(sandbox.path, {}, GSPOT_SCAN);
+    expect(await readUserRules(planned)).toMatchObject([
         {
             sample: 'app/main.css',
-            definition: { gspotArguments: ['--config', getSandboxConfigPath(planning.session, 'stylelint', 'app')] },
+            definition: { gspotArguments: ['--config', getSandboxConfigPath(planned.session, 'stylelint', 'app')] },
         },
     ]);
 });

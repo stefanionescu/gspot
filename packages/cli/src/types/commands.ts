@@ -2,7 +2,7 @@ import type { z } from 'zod';
 import type { Session, ToolFolders } from '#cli/types/tools.ts';
 import type { COMMAND_HELP } from '#cli/config/commands/help.ts';
 import type { CHECK_INPUT_HOOKS } from '#cli/config/commands/check.ts';
-import type { CarryoverRow, InitPlanning } from '#cli/types/generation.ts';
+import type { PlannedInit, CarryoverRow } from '#cli/types/generation.ts';
 import type { RunCache, CommandResult, CanceledCommandJson } from '#cli/types/system.ts';
 import type { RunReport, StageFilter, RunSelection, SessionOptions } from '#cli/types/engine.ts';
 import type { PushRevision, UntrackedFiles, PushedRevisions, RepositoryListing } from '#cli/types/repository.ts';
@@ -240,7 +240,7 @@ export type ScanCategory = z.infer<typeof scanCategorySchema>;
 export type ScanReport = z.infer<typeof scanReportSchema>;
 
 export type ScanInput = {
-    planning: InitPlanning;
+    planned: PlannedInit;
     session: Session;
     report: RunReport;
     toolBytes: number;

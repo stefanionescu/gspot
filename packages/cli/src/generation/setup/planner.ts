@@ -38,10 +38,10 @@ import { readConflictingConfigs, deleteConflictingConfigs } from '#cli/generatio
 import type {
     InitScan,
     InitOptions,
-    InitPlanning,
-    SettingsPlan,
+    PlannedInit,
     SettingsDraft,
     PlannedSettings,
+    SettingsPlanInput,
     GeneratedFilesReport,
 } from '#cli/types/generation.ts';
 
@@ -52,7 +52,7 @@ no pin, and its session selects the runner.
 function selectPin(
     root: string,
     repository: Repository,
-): Pick<SessionOptions, 'startRunner'> & Pick<InitPlanning, 'pinPath'> {
+): Pick<SessionOptions, 'startRunner'> & Pick<PlannedInit, 'pinPath'> {
     if (readGspotPin(root) !== undefined) return { startRunner: undefined, pinPath: undefined };
     const manifest = readPackageJson(root, PACKAGE_JSON);
     const hasManifest =
@@ -69,8 +69,8 @@ function selectPin(
     return { startRunner: buildStartRunner(runner, root), pinPath: hasManifest ? PACKAGE_JSON : MISE_CONFIG_FILE };
 }
 
-async function planSettings(plan: SettingsPlan): Promise<PlannedSettings & Pick<SettingsDraft, 'template'>> {
-    const { root, draft, repository, conflictingConfigs, sessionOptions, startRunner } = plan;
+async function planSettings(input: SettingsPlanInput): Promise<PlannedSettings & Pick<SettingsDraft, 'template'>> {
+    const { root, draft, repository, conflictingConfigs, sessionOptions, startRunner } = input;
     const first = parseSettings(buildInitSettings(draft, repository), root);
     const session = await openSession(root, { settings: first, ...sessionOptions });
     const carryover = await readCarryover({
@@ -98,7 +98,7 @@ async function planSettings(plan: SettingsPlan): Promise<PlannedSettings & Pick<
 Read the repository and work out what init writes, replaces, and leaves. It changes no file. A failed verification of
 the Swift grammar names `rerun`, the command of the caller that downloads it again.
 */
-export async function planInit(root: string, options: InitOptions, rerun: string): Promise<InitPlanning> {
+export async function planInit(root: string, options: InitOptions, rerun: string): Promise<PlannedInit> {
     const cache: RunCache = { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() };
     const defaults = { tool_timeout_seconds: rootSettingSchemas.tool_timeout_seconds.parse(undefined) };
     const listing = await listVerifiedFiles(cache, { settings: defaults }, rerun);
@@ -126,7 +126,7 @@ export async function planInit(root: string, options: InitOptions, rerun: string
         formatSources,
     });
     const lintSearch = { root, files: repository.files, ...listReplacedTools(session.toolConfigurations) };
-    const planning: InitScan = {
+    const scan: InitScan = {
         repository: session.repository,
         repositorySetup,
         configurations: proposed,
@@ -139,7 +139,7 @@ export async function planInit(root: string, options: InitOptions, rerun: string
         carryover: carryover.rows,
         crlfPaths: await listCrlfIndexPaths(root),
     };
-    const plan = planInitFiles(planning, { settings, requirements: session.toolConfigurations, generated });
+    const plan = planInitFiles(scan, { settings, requirements: session.toolConfigurations, generated });
     return {
         detection: {
             files: repository.files,
@@ -163,11 +163,11 @@ export async function planInit(root: string, options: InitOptions, rerun: string
 Write gspot.toml, the generated files, and the gspot pin in one batch, which refuses before its first write, so that a
 refused init writes no file and can run again.
 */
-export async function writeInitFiles(root: string, initPlan: InitPlanning): Promise<GeneratedFilesReport> {
+export async function writeInitFiles(root: string, planned: PlannedInit): Promise<GeneratedFilesReport> {
     const writer = openFiles(root);
-    const { session, generated, reviewed } = initPlan;
-    const next = { bytes: Buffer.from(initPlan.settingsText), mode: OWNER_WRITABLE_FILE };
-    const managedKeys = [...generated.managedKeys, ...buildPinKeys(root, initPlan.pinPath)];
+    const { session, generated, reviewed } = planned;
+    const next = { bytes: Buffer.from(planned.settingsText), mode: OWNER_WRITABLE_FILE };
+    const managedKeys = [...generated.managedKeys, ...buildPinKeys(root, planned.pinPath)];
     const plans = planGeneratedWrites(session, { ...generated, managedKeys }, writer, reviewed);
     writePlans(writer, [
         ...planReplacements(writer, [{ path: SETTINGS_FILE, next }]),
@@ -177,7 +177,7 @@ export async function writeInitFiles(root: string, initPlan: InitPlanning): Prom
         ...plans.removals,
     ]);
     const applied = await deleteUnusedInstallations(session, writer, plans);
-    const skippedDeletions = deleteConflictingConfigs(writer, initPlan.plan.deleted, reviewed);
+    const skippedDeletions = deleteConflictingConfigs(writer, planned.plan.deleted, reviewed);
     applied.notes.push(...skippedDeletions.map((path) => `kept ${path}: it changed after init read it`));
     return applied;
 }

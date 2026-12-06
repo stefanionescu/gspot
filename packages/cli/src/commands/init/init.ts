@@ -17,8 +17,8 @@ import { LEVELS, GSPOT_INIT, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import type { CommandResult, CanceledCommandJson } from '#cli/types/system.ts';
 import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import type { InitJson, InitFlags, CommandDefinition } from '#cli/types/commands.ts';
+import type { InitOptions, PlannedInit, GeneratedFilesReport } from '#cli/types/generation.ts';
 import { FROM_OPTION, LEVEL_OPTION, CONFIGURATIONS_OPTION } from '#cli/config/commands/help.ts';
-import type { InitOptions, InitPlanning, GeneratedFilesReport } from '#cli/types/generation.ts';
 
 import {
     NEXT_PIN_MESSAGE,
@@ -32,11 +32,11 @@ import {
 
 async function installInitTools(
     root: string,
-    { initPlan, applied }: { initPlan: InitPlanning; applied: GeneratedFilesReport },
+    { planned, applied }: { planned: PlannedInit; applied: GeneratedFilesReport },
     cancelSignal: AbortSignal,
 ): Promise<CommandResult<InitJson>> {
-    const { plan, settingsText, pinPath } = initPlan;
-    const session = await openSession(root, { cancelSignal, startRunner: initPlan.session.startRunner });
+    const { plan, settingsText, pinPath } = planned;
+    const session = await openSession(root, { cancelSignal, startRunner: planned.session.startRunner });
     // Init has written gspot.toml, so gspot install repeats what failed.
     const installation = await installTools(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     const { installed, missing, steps } = installation;
@@ -68,13 +68,13 @@ async function runInitCommand({
     const bytes = readOptionalBytes(root, SETTINGS_FILE, SETTINGS_FILE);
     if ((bytes === undefined ? undefined : decodeCachedText(root, bytes, SETTINGS_FILE)) !== undefined)
         throw new GspotError('arguments', SETTINGS_EXIST_MESSAGE);
-    const initPlan = await planInit(root, { level, template, configurations }, GSPOT_INIT);
-    await assertFilesCommitted(root, initPlan.replaced);
-    print(formatDetection(initPlan.detection));
-    print(formatInitPlan(initPlan.plan, initPlan.settingsText));
+    const planned = await planInit(root, { level, template, configurations }, GSPOT_INIT);
+    await assertFilesCommitted(root, planned.replaced);
+    print(formatDetection(planned.detection));
+    print(formatInitPlan(planned.plan, planned.settingsText));
     return await runCancelableCommand(
         async (cancelSignal) =>
-            installInitTools(root, { initPlan, applied: await writeInitFiles(root, initPlan) }, cancelSignal),
+            installInitTools(root, { planned, applied: await writeInitFiles(root, planned) }, cancelSignal),
         INIT_STOPPED_MESSAGE,
     );
 }

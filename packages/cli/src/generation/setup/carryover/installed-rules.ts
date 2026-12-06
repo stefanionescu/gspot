@@ -6,7 +6,7 @@ import { selectScopePath } from '#cli/repository/scopes.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { readOptionalBytes } from '#cli/system/files/reads.ts';
 import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
-import type { RuleRead, CarryoverRow, InitPlanning } from '#cli/types/generation.ts';
+import type { RuleRead, PlannedInit, CarryoverRow } from '#cli/types/generation.ts';
 import { compareRules, readPrintedRules, findConfigTarget } from '#cli/generation/setup/carryover/rules.ts';
 
 import {
@@ -26,8 +26,8 @@ included, which is the order in which the tool looks for one. The read names the
 rules it does not hold. A config of another folder gets no row, because the tool reads it for other files. The gspot
 arguments of the read name the config that gspot writes for the scope of the sample.
 */
-export async function readUserRules(planning: InitPlanning): Promise<RuleRead[]> {
-    const { detection, session } = planning;
+export async function readUserRules(planned: PlannedInit): Promise<RuleRead[]> {
+    const { detection, session } = planned;
     const { root, repository, toolConfigurations } = session;
     const tools = listToolNames(toolConfigurations);
     const reads = PRINTED_RULE_TOOLS.flatMap((definition) => {
