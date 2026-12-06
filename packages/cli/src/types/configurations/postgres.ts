@@ -209,7 +209,7 @@ export type InsertedRows = { at: number; rows: TextRange[][]; end: number };
 export type TableEntry = TextRange & { node: Node };
 
 // A clause of a function header, as offsets in its statement, named by its option in the parse tree, or returns.
-export type FunctionClause = TextRange & { name: string };
+type FunctionClause = TextRange & { name: string };
 
 // The header of a function or a procedure, as offsets in its statement: the statement with the text inside its brackets,
 // the strings of AS, and the SQL-standard body masked, the bracket that closes the parameters, the clauses in the order
