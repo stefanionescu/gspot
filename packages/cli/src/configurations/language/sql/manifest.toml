@@ -13,21 +13,9 @@ min_version = "3.0.0"
 name = "sqlfluff"
 off = { basic = ["AM05", "AM09", "CV11", "ST05", "ST07", "ST09"] }
 pypi = "sqlfluff"
-replace = [".sqlfluff", ".sqlfluffignore"]
+replace = [".sqlfluff", ".sqlfluffignore", { file = "pyproject.toml", table = "tool.sqlfluff" }, { file = "setup.cfg", table = "sqlfluff" }, { file = "tox.ini", table = "sqlfluff" }]
 suppression = { marker = "\\bnoqa\\b", reason = "--[^\\n]*?-- ?(?<reason>\\S.*)", example = "SELECT * FROM orders -- noqa: AM04 -- reason: the view mirrors every column" }
 version = "4.4.0"
-
-[[tool.replace_key]]
-file = "pyproject.toml"
-table = "tool.sqlfluff"
-
-[[tool.replace_key]]
-file = "setup.cfg"
-table = "sqlfluff"
-
-[[tool.replace_key]]
-file = "tox.ini"
-table = "sqlfluff"
 
 [[config_file]]
 per_scope = true

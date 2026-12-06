@@ -185,9 +185,9 @@ six shipped rules:
 - Join the builder tables of the configurations with a function that refuses a repeated key, not with object spread.
 - A check that runs per file selects its files with `files` in its manifest record, and its code does not filter
   `planned.files` again. A record leaves out a field that equals the value its reader falls back to.
-- Write each `manifest.toml` in one form: keys of a record in name order, inline tables for `files`, `output`, `when`,
-  and `suppression`, `[rules]` as inline entries, each `eslint` record beside `[eslint]`, and one blank line between
-  records.
+- Write each `manifest.toml` in one form: keys of a record in name order, and inline tables for `files`, `output`,
+  `when`, `suppression`, and the key entries of `replace`. Write `[rules]` as inline entries, each `eslint` record
+  beside `[eslint]`, and one blank line between records.
 - A configuration declares a static ESLint block as an entry of `PLUGIN_RULE_BLOCKS`. It writes a block builder in its
   own `generate.ts` only when the block reads settings, dependencies, the scope path, or another selection.
 

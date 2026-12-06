@@ -120,12 +120,14 @@ const toolSchema = z
                 basic: z.string().min(1).array().default([]),
             })
             .optional(),
-        replace: z.string().min(1).array().optional(),
-        replace_key: replacementKeySchema
-            .refine(
-                (row) => (row.key === undefined) !== (row.table === undefined),
-                'A replace_key record selects one key or table.',
-            )
+        replace: z
+            .union([
+                z.string().min(1),
+                replacementKeySchema.refine(
+                    (row) => (row.key === undefined) !== (row.table === undefined),
+                    'A replace entry selects one key or table.',
+                ),
+            ])
             .array()
             .optional(),
         ...installerFields,

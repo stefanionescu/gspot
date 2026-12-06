@@ -22,14 +22,7 @@ function listReplacementConflicts(root: string, paths: string[], replacement: Co
                 hasToolSection(source, path, replacement)
             );
         })
-        .map((path) => ({
-            tool: replacement.tool,
-            path,
-            shared: replacement.shared,
-            ...(replacement.table !== undefined && { table: replacement.table }),
-            ...(replacement.key !== undefined && { key: replacement.key }),
-            ...(replacement.pointer === true && { pointer: true }),
-        }));
+        .map((path) => ({ ...replacement, path }));
 }
 
 function listConfigurationConflicts(
@@ -37,15 +30,19 @@ function listConfigurationConflicts(
     configuration: Configuration,
     files: { inventory: Set<string>; projectFolders: Set<string> },
 ): ConflictingConfig[] {
-    const replacements = configuration.tools.flatMap((tool) => [
-        ...(tool.replace ?? []).map((path) => ({ tool: tool.name, path, shared: false })),
-        ...(tool.replace_key ?? []).map(({ file, ...selector }) => ({
-            tool: tool.name,
-            path: file,
-            shared: true,
-            ...selector,
-        })),
-    ]);
+    const replacements = configuration.tools.flatMap((tool) =>
+        (tool.replace ?? []).map((entry): ConflictingConfig => {
+            if (typeof entry === 'string') return { tool: tool.name, path: entry, shared: false };
+            return {
+                tool: tool.name,
+                path: entry.file,
+                shared: true,
+                ...(entry.table !== undefined && { table: entry.table }),
+                ...(entry.key !== undefined && { key: entry.key }),
+                ...(entry.pointer === true && { pointer: true }),
+            };
+        }),
+    );
     return replacements.flatMap((replacement) => {
         const isReplacedPath = buildPathMatcher([replacement.path, `**/${replacement.path}`]);
         // A manifest names a config that cascades below the project roots with a leading dot.
@@ -96,7 +93,8 @@ export function hasToolSection(
 }
 
 /**
-A replaced file that is not UTF-8 reads as absent, as a missing file does, and `repository/encoding` reports it.
+A replaced file that is not UTF-8 reads as absent, as a missing file does, and `repository/encoding` reports it. The
+configs of a tool keep the order of its `replace` list, which the carryover readers rely on.
 */
 export function listConflictingConfigs(
     root: string,

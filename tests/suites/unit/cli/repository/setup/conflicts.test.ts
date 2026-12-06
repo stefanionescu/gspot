@@ -4,8 +4,8 @@ import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
-import { INI_HEADING_CASES } from '#tests/config/repository/projects.ts';
 import { listConflictingConfigs } from '#cli/repository/setup/conflicts.ts';
+import { INI_HEADING_CASES, COMMITLINT_KEY_SAMPLE } from '#tests/config/repository/projects.ts';
 
 test('INI tool headings include their exact sections and subsections', async () => {
     await using sandbox = await testdir({
@@ -21,6 +21,13 @@ test.each([...INI_HEADING_CASES])('an INI heading that is %s does not select the
     await using sandbox = await testdir({ 'tox.ini': text });
     const sql = readConfigurations().get('sql')!;
     expect(listConflictingConfigs(sandbox.path, [], [sql])).toStrictEqual([]);
+});
+
+test('the commitlint key of package.json comes before a commitlint file, as commitlint reads them', async () => {
+    const { files, conflicts } = COMMITLINT_KEY_SAMPLE;
+    await using sandbox = await testdir(files);
+    const commits = readConfigurations().get('commits')!;
+    expect(listConflictingConfigs(sandbox.path, [], [commits])).toStrictEqual([...conflicts]);
 });
 
 test('conflict candidates retain replacement order, project boundaries, shared fields, and literal root fallbacks', async () => {
@@ -48,13 +55,16 @@ test('conflict candidates retain replacement order, project boundaries, shared f
                 {
                     ...tool,
                     name: 'first',
-                    replace: ['.toolrc', 'tool.config', 'root.config', '*.untracked'],
-                    replace_key: [
+                    replace: [
+                        '.toolrc',
+                        'tool.config',
+                        'root.config',
+                        '*.untracked',
                         { file: 'shared.json', key: 'first' },
                         { file: 'shared.json', key: 'second' },
                     ],
                 },
-                { ...tool, name: 'second', replace: ['.toolrc'], replace_key: [] },
+                { ...tool, name: 'second', replace: ['.toolrc'] },
             ],
         },
     ]);

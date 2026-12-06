@@ -5,9 +5,7 @@ import type { LintCommandSearch } from '#cli/types/repository.ts';
 import { LINT_PACKAGE, OVERLAPPING_TOOLS } from '#cli/config/repository/setup.ts';
 
 export function listReplacedTools(configurations: Configuration[]): Pick<LintCommandSearch, 'tools' | 'pins'> {
-    const replaced = listDistinctTools(configurations).filter(
-        ({ replace, replace_key }) => replace !== undefined || replace_key !== undefined,
-    );
+    const replaced = listDistinctTools(configurations).filter(({ replace }) => replace !== undefined);
     const names = new Set(replaced.map(({ name }) => name));
     const covered = OVERLAPPING_TOOLS.filter(({ owner }) => names.has(owner)).map(({ name }) => name);
     const stack = configurations.map((configuration) => ({

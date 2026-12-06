@@ -10,13 +10,8 @@ paths = ["**"]
 name = "commitlint"
 npm = "@commitlint/cli"
 output = { format = "regex", pattern = "^\\s*[✖⚠]\\s+(?<message>.*?)\\s+\\[(?<rule>[a-z-]+)\\]\\s*$" }
-replace = [".commitlintrc", ".commitlintrc.json", ".commitlintrc.yaml", ".commitlintrc.yml", ".commitlintrc.js", ".commitlintrc.cjs", ".commitlintrc.mjs", "commitlint.config.js", "commitlint.config.cjs", "commitlint.config.mjs", ".commitlintrc.ts", ".commitlintrc.cts", ".commitlintrc.mts", "commitlint.config.ts", "commitlint.config.cts", "commitlint.config.mts"]
+replace = [{ file = "package.json", key = "commitlint", pointer = true }, ".commitlintrc", ".commitlintrc.json", ".commitlintrc.yaml", ".commitlintrc.yml", ".commitlintrc.js", ".commitlintrc.cjs", ".commitlintrc.mjs", "commitlint.config.js", "commitlint.config.cjs", "commitlint.config.mjs", ".commitlintrc.ts", ".commitlintrc.cts", ".commitlintrc.mts", "commitlint.config.ts", "commitlint.config.cts", "commitlint.config.mts"]
 version = "21.2.3"
-
-[[tool.replace_key]]
-file = "package.json"
-key = "commitlint"
-pointer = true
 
 [[config_file]]
 target = "commitlint.json"

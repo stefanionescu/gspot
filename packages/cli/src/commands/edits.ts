@@ -89,7 +89,9 @@ function hasReleasedSharedKeys(before: Scope, after: Scope): boolean {
     return before.configurations.some(
         (configuration) =>
             !kept.has(configuration.name) &&
-            configuration.tools.some((tool) => tool.replace_key?.some(({ pointer }) => pointer === true) === true),
+            configuration.tools.some(
+                (tool) => tool.replace?.some((entry) => typeof entry !== 'string' && entry.pointer === true) === true,
+            ),
     );
 }
 

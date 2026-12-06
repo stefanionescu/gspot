@@ -14,6 +14,7 @@ import type { FormatSettings } from '#cli/types/configurations/general.ts';
 import {
     FORMAT_FILE_CASES,
     SCOPE_FORMAT_FILES,
+    PRETTIER_KEY_SAMPLE,
     FORMAT_WORKSPACE_FILES,
     UNREADABLE_PRETTIER_FILES,
 } from '#tests/config/generation/setup.ts';
@@ -47,6 +48,12 @@ test('init reads the format settings of each scope', async () => {
         ['app/deep', 6, 100, 'single'],
         ['sibling', 2, 90, 'double'],
     ]);
+});
+
+test('init carries the prettier key of package.json, which Prettier reads before .prettierrc', async () => {
+    await using sandbox = await createGitSandbox(PRETTIER_KEY_SAMPLE.files);
+    const { settings } = await planSandboxInit(sandbox.path, { configurations: ['format'] });
+    expect(settings['format']).toMatchObject(PRETTIER_KEY_SAMPLE.format);
 });
 
 test.each([...UNREADABLE_PRETTIER_FILES])(

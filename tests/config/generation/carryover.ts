@@ -107,14 +107,14 @@ export const CARRYOVER_ROW_CASES = [
         row: { tool: 'gspot', dropped: ['the whole file, which gspot could not read'] },
     },
     {
-        name: 'a package.json key under a Prettier file',
+        name: 'a Prettier file under the prettier key of package.json',
         files: {
             '.prettierrc.json': '{"tabWidth":4}',
             'package.json': '{"private":true,"prettier":{"printWidth":100}}',
             'source.js': 'export const value = 1;\n',
         },
-        path: 'package.json',
-        row: { carried: [], dropped: ['printWidth'] },
+        path: '.prettierrc.json',
+        row: { carried: [], dropped: ['tabWidth'] },
     },
     {
         name: 'a second Prettier file',

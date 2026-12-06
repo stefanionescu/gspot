@@ -63,8 +63,8 @@ function listPointerFieldTargets({
     configs,
     scopes,
 }: PlannedPointerField) {
-    return (tool.replace_key ?? [])
-        .filter((replacement) => replacement.pointer === true)
+    return (tool.replace ?? [])
+        .filter((replacement) => typeof replacement !== 'string' && replacement.pointer === true)
         .flatMap((replacement) =>
             configuration.configs
                 .map((file) => ({ file, target: getConfigTarget(scope.path, file, configs) }))

@@ -1,6 +1,7 @@
 import { join, posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { getTool } from '#cli/manifests/tools.ts';
+import type { Tool } from '#cli/types/manifests.ts';
 import { muteOutput } from '#cli/system/terminal.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
@@ -66,38 +67,45 @@ function hasNonProseSource(repository: Repository): boolean {
     return repository.files.some((file) => file.kind === 'source' && file.tags.some((tag) => !PROSE_TAGS.has(tag)));
 }
 
-function listParsedPrettierFiles({ root, scopePath, scripts }: FormatSearch, prettierFiles: readonly string[]) {
-    return prettierFiles
-        .filter((name) => !IGNORE_FILE_NAME.test(name))
-        .flatMap((name) => {
-            const path = scopePath === '' ? name : `${scopePath}/${name}`;
-            const bytes = findBytes(root, path, path);
-            const text = bytes === undefined ? undefined : decodeCachedText(root, bytes, path);
-            const options = text === undefined ? undefined : parsePrettierFile(path, text, scripts);
-            return options === undefined ? [] : [{ path, options }];
-        });
+function readPrettierFile(
+    { root, scopePath, scripts }: FormatSearch,
+    name: string,
+): { path: string; options: PrettierOptions } | undefined {
+    const path = scopePath === '' ? name : `${scopePath}/${name}`;
+    const bytes = findBytes(root, path, path);
+    const text = bytes === undefined ? undefined : decodeCachedText(root, bytes, path);
+    const options = text === undefined ? undefined : parsePrettierFile(path, text, scripts);
+    return options === undefined ? undefined : { path, options };
 }
 
 /**
-Read every Prettier source of a scope. The first entry is the one whose settings init carries over. A `prettier` key of
-package.json that is not a valid Prettier config holds only the note that names the key.
+Read every Prettier source of a scope: the configs of the replace list of Prettier, in its order, and then the
+EditorConfig source. The first entry is the one whose settings init carries over. A `prettier` key of package.json that
+is not a valid Prettier config holds only the note that names the key. The key of package.yaml stays unread, and so
+does the ignore file, which holds no settings.
 
-@param prettierFiles the files that the Prettier tool of the format manifest replaces.
+@param replaced the replace list of the Prettier tool of the format manifest.
 */
 function readPrettierOptions(
-    root: string,
-    scopePath: string,
-    scripts: PrettierScripts,
-    prettierFiles: readonly string[],
+    search: FormatSearch,
+    replaced: NonNullable<Tool['replace']>,
 ): Array<{ path: string; options: PrettierOptions }> {
-    const files = listParsedPrettierFiles({ root, scopePath, scripts }, prettierFiles);
+    const { root, scopePath } = search;
     const packagePath = scopePath === '' ? PACKAGE_JSON : `${scopePath}/${PACKAGE_JSON}`;
-    const key = tryParseFile(() => readPackageJson(root, packagePath))?.prettier;
-    const parsed = prettierSettingsSchema.safeParse(key).data ?? { dropped: [PRETTIER_PACKAGE_KEY] };
+    const sources = replaced.flatMap((entry) => {
+        if (typeof entry === 'string') {
+            const source = IGNORE_FILE_NAME.test(entry) ? undefined : readPrettierFile(search, entry);
+            return source === undefined ? [] : [source];
+        }
+        const key =
+            entry.file === PACKAGE_JSON ? tryParseFile(() => readPackageJson(root, packagePath))?.prettier : undefined;
+        if (key === undefined) return [];
+        const options = prettierSettingsSchema.safeParse(key).data ?? { dropped: [PRETTIER_PACKAGE_KEY] };
+        return [{ path: packagePath, options }];
+    });
     const editorconfig = readEditorconfig(posix.join(root, scopePath));
     return [
-        ...files,
-        ...(key === undefined ? [] : [{ path: packagePath, options: parsed }]),
+        ...sources,
         ...(editorconfig === null
             ? []
             : [
@@ -159,9 +167,11 @@ export function readFormatSources(
     scripts: PrettierScripts,
     conflictingConfigs: readonly ConflictingConfig[],
 ): FormatSources {
-    const prettierFiles = getTool(readConfigurations().values(), 'prettier').replace ?? [];
+    const replaced = getTool(readConfigurations().values(), 'prettier').replace ?? [];
     return {
-        prettier: new Map(scopes.map(({ path }) => [path, readPrettierOptions(root, path, scripts, prettierFiles)])),
+        prettier: new Map(
+            scopes.map(({ path }) => [path, readPrettierOptions({ root, scopePath: path, scripts }, replaced)]),
+        ),
         ruff: readRuffSource(root, conflictingConfigs),
     };
 }

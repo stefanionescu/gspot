@@ -17,14 +17,9 @@ extensions = [".css"]
 name = "stylelint"
 npm = "stylelint"
 off = { basic = ["no-descending-specificity", "container-name-pattern", "custom-media-pattern", "custom-property-pattern", "declaration-block-no-redundant-longhand-properties", "keyframes-name-pattern", "layer-name-pattern", "number-max-precision", "selector-class-pattern", "selector-disallowed-list", "selector-id-pattern", "selector-max-id", "selector-max-specificity", "selector-not-notation"] }
-replace = [".stylelintrc", ".stylelintrc.json", ".stylelintrc.yaml", ".stylelintrc.yml", ".stylelintrc.js", ".stylelintrc.mjs", ".stylelintrc.cjs", "stylelint.config.js", "stylelint.config.mjs", "stylelint.config.cjs"]
+replace = [{ file = "package.json", key = "stylelint", pointer = true }, ".stylelintrc", ".stylelintrc.json", ".stylelintrc.yaml", ".stylelintrc.yml", ".stylelintrc.js", ".stylelintrc.mjs", ".stylelintrc.cjs", "stylelint.config.js", "stylelint.config.mjs", "stylelint.config.cjs"]
 suppression = { marker = "^(?:/\\*|//)\\s*stylelint-disable(?:-next-line|-line)?(?=\\s|$)", reason = " -- (?<reason>\\S(?:[\\s\\S]*?\\S)?)\\s*(?:\\*/)?$", example = "/* stylelint-disable-next-line declaration-no-important -- reason: the vendor widget sets its own color */" }
 version = "17.16.0"
-
-[[tool.replace_key]]
-file = "package.json"
-key = "stylelint"
-pointer = true
 
 [[tool]]
 kind = "package"

@@ -1,4 +1,11 @@
 // config conflicts
+export const COMMITLINT_KEY_SAMPLE = {
+    files: { '.commitlintrc.json': '{}', 'package.json': '{"commitlint":{}}' },
+    conflicts: [
+        { tool: 'commitlint', path: 'package.json', shared: true, key: 'commitlint', pointer: true },
+        { tool: 'commitlint', path: '.commitlintrc.json', shared: false },
+    ],
+} as const;
 export const INI_HEADING_CASES = [
     ['too long', '[sqlfluffbox]\nvalue = 3\n'],
     ['incomplete', '[sqlfluff\nvalue = 3\n'],

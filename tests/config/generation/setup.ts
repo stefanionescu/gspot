@@ -200,6 +200,10 @@ export const FORMAT_WORKSPACE_FILES = {
     'app/deep/package.json': '{"private":true}',
     'sibling/package.json': '{"private":true}',
 } as const;
+export const PRETTIER_KEY_SAMPLE = {
+    files: { '.prettierrc': '{"semi": true}', 'package.json': '{"prettier": {"semi": false}}' },
+    format: { semicolons: false },
+} as const;
 export const SCOPE_FORMAT_FILES = {
     '.prettierrc.json': '{"tabWidth":2,"printWidth":90,"singleQuote":false}',
     'app/.prettierrc.json': '{"tabWidth":6,"printWidth":100,"singleQuote":true}',
