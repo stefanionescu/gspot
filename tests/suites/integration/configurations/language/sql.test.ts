@@ -8,6 +8,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { CLI_BIN, listFindingRows } from '#tests/setup/cli/commands.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
+import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 
 import {
     SQL_SANDBOX,
@@ -24,11 +25,16 @@ import {
     WILDCARD_SELECT_SQL,
     BODY_EXPRESSIONS_SQL,
     CORRELATED_LATERAL_SQL,
+    SQLFLUFF_STYLE_SAMPLES,
     BODY_EXPRESSION_FINDINGS,
     SQLFLUFF_DIALECT_SETTINGS,
 } from '#tests/config/integration/sql.ts';
 
 const installedSandbox = createSharedSandbox(SQL_SANDBOX);
+
+test.each([...SQLFLUFF_STYLE_SAMPLES])('$check reports $expected.rule and passes after the fix', async (sample) => {
+    await assertCheckSample(installedSandbox(), sample, runCheckOnChanges);
+});
 
 test("SQLFluff uses each scope's dialect setting instead of the PostgreSQL default", async () => {
     const { root } = installedSandbox();

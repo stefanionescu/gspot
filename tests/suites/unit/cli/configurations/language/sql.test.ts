@@ -25,7 +25,9 @@ import {
     BODY_RULES_SETTINGS,
     BODY_EXCLUDED_RULES,
     BODY_LINT_COPY_LINE,
+    SQLFLUFF_CAST_SECTION,
     SQLFLUFF_MISREAD_CASES,
+    SQLFLUFF_STYLE_SECTIONS,
     FILLING_QUERIES_FUNCTION,
 } from '#tests/config/configurations/language/sql/sqlfluff.ts';
 
@@ -189,6 +191,23 @@ test('sqlfluff.cfg leaves the case of keyword calls and of PL/pgSQL names to sql
         '[sqlfluff:rules:capitalisation.identifiers]\nextended_capitalisation_policy = lower\nignore_words = NEW,OLD,FOUND,SQLERRM,SQLSTATE,TG_ARGV,TG_EVENT,TG_LEVEL,TG_NAME,TG_NARGS,TG_OP,TG_RELID,TG_RELNAME,TG_TABLE_NAME,TG_TABLE_SCHEMA,TG_TAG,TG_WHEN\n',
     );
 });
+
+test.each([
+    { dialect: 'postgres', sections: [SQLFLUFF_STYLE_SECTIONS, SQLFLUFF_CAST_SECTION] },
+    { dialect: 'ansi', sections: [SQLFLUFF_STYLE_SECTIONS] },
+])(
+    'sqlfluff.cfg of the $dialect dialect asks for <> and named columns, and for :: casts only in a Postgres dialect',
+    async ({ dialect, sections }) => {
+        const text = await readGeneratedFile(
+            buildSandboxSettings(['sql'], { tables: `[sql]\ndialect = "${dialect}"\n` }),
+            getManifestTarget('sql', 'sqlfluff.cfg'),
+            {},
+        );
+        expect(
+            [SQLFLUFF_STYLE_SECTIONS, SQLFLUFF_CAST_SECTION].filter((section) => text.includes(section)),
+        ).toStrictEqual([...sections]);
+    },
+);
 
 test.each([...KEYWORD_CASES])('sql/keywords reports and fixes $name', async ({ sql, rules, fixed }) => {
     await using sandbox = await createGitSandbox({

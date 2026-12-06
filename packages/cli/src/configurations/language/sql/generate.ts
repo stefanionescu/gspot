@@ -1,15 +1,17 @@
 import { getTable, selectFormat } from '#cli/settings/tables.ts';
 import { splitDisabledRules } from '#cli/configurations/rule-options.ts';
-import { SQL_FILES, SQLFLUFF_CAPITALISATION } from '#cli/config/configurations/sql.ts';
+import { POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
+import { SQL_FILES, SQLFLUFF_RULE_OPTIONS, SQLFLUFF_POSTGRES_RULE_OPTIONS } from '#cli/config/configurations/sql.ts';
 
 function buildSqlfluffFile(planned: PlannedConfig): string {
     const format = selectFormat(planned.scope.settings.tables.format, SQL_FILES, planned.scope.path);
+    const { dialect } = getTable(planned.scope.settings, 'sql');
     const { ignored, always, levelOff } = splitDisabledRules(planned);
     const off = [...new Set([...ignored, ...always, ...levelOff])];
     const sections = {
         sqlfluff: {
-            dialect: getTable(planned.scope.settings, 'sql').dialect,
+            dialect,
             templater: 'raw',
             sql_file_exts: planned.configuration.files.extensions.join(','),
             max_line_length: format.print_width,
@@ -21,6 +23,10 @@ function buildSqlfluffFile(planned: PlannedConfig): string {
             tab_space_size: format.indent_width,
         },
     };
+    const ruleOptions = [
+        ...Object.entries(SQLFLUFF_RULE_OPTIONS),
+        ...(POSTGRES_PARSER_DIALECTS.has(dialect) ? Object.entries(SQLFLUFF_POSTGRES_RULE_OPTIONS) : []),
+    ];
 
     return [
         ...Object.entries(sections).map(
@@ -30,7 +36,7 @@ function buildSqlfluffFile(planned: PlannedConfig): string {
                     .map(([key, value]) => `${key} = ${Array.isArray(value) ? value.join(', ') : String(value)}`)
                     .join('\n')}\n`,
         ),
-        ...Object.entries(SQLFLUFF_CAPITALISATION).map(
+        ...ruleOptions.map(
             ([rule, options]) =>
                 `[sqlfluff:rules:${rule}]\n${Object.entries(options)
                     .map(([key, value]) => `${key} = ${value}`)

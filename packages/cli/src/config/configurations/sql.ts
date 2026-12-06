@@ -27,7 +27,12 @@ const PLPGSQL_SPECIAL_NAMES = [
 const SQLFLUFF_KEYWORD_CALLS = ['ANY', 'ARRAY', 'EXISTS', 'ALL', 'SOME', 'NOT', 'DISTINCT'] as const;
 
 // generated config
-export const SQLFLUFF_CAPITALISATION = {
+// SQLFluff parses a `::` cast in most dialects, but several databases other than Postgres reject it, so only the
+// Postgres dialects ask for it.
+export const SQLFLUFF_POSTGRES_RULE_OPTIONS = {
+    'convention.casting_style': { preferred_type_casting_style: 'shorthand' },
+} as const;
+export const SQLFLUFF_RULE_OPTIONS = {
     'capitalisation.keywords': { capitalisation_policy: 'upper' },
     'capitalisation.identifiers': {
         extended_capitalisation_policy: 'lower',
@@ -39,6 +44,8 @@ export const SQLFLUFF_CAPITALISATION = {
     },
     'capitalisation.literals': { capitalisation_policy: 'upper' },
     'capitalisation.types': { extended_capitalisation_policy: 'upper' },
+    'convention.not_equal': { preferred_not_equal_style: 'ansi' },
+    'ambiguous.column_references': { group_by_and_order_by_style: 'explicit' },
 } as const;
 export const SQL_FILES = ['**/*.sql', '**/*.pgsql', '**/*.psql'] as const;
 

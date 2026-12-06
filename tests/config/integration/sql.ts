@@ -179,6 +179,62 @@ dialect = "duckdb"
 path = "warehouse/child"
 `,
 } as const;
+export const SQLFLUFF_STYLE_SAMPLES = [
+    {
+        check: 'sql/sqlfluff',
+        files: {
+            'orders.sql': `SELECT
+    status,
+    count(*) AS total
+FROM orders
+GROUP BY 1
+ORDER BY 1;
+`,
+        },
+        expected: { file: 'orders.sql', line: 5, rule: 'AM06' },
+        findings: [
+            { file: 'orders.sql', line: 5, rule: 'AM06' },
+            { file: 'orders.sql', line: 6, rule: 'AM06' },
+        ],
+        corrected: {
+            files: {
+                'orders.sql': `SELECT
+    status,
+    count(*) AS total
+FROM orders
+GROUP BY status
+ORDER BY status;
+`,
+            },
+        },
+    },
+    {
+        check: 'sql/sqlfluff',
+        files: {
+            'orders.sql': `SELECT id
+FROM orders
+WHERE status != 'done';
+`,
+        },
+        expected: { file: 'orders.sql', line: 3, rule: 'CV01' },
+        corrected: {
+            files: {
+                'orders.sql': `SELECT id
+FROM orders
+WHERE status <> 'done';
+`,
+            },
+        },
+    },
+    {
+        check: 'sql/sqlfluff',
+        apply: true,
+        settings: '[sql]\ndialect = "postgres"\n',
+        files: { 'orders.sql': 'SELECT cast(id AS TEXT) AS id_text\nFROM orders;\n' },
+        expected: { file: 'orders.sql', line: 1, rule: 'CV11' },
+        corrected: { files: { 'orders.sql': 'SELECT id::TEXT AS id_text\nFROM orders;\n' } },
+    },
+] as const;
 export const WILDCARD_SELECT_SQL = 'SELECT * FROM orders;\n';
 
 // supabase

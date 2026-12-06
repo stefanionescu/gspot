@@ -43,6 +43,8 @@ const ROWS_FROM_JOIN_SQL = `SELECT
     r.variant_id
 FROM app.orders AS o
 LEFT JOIN ROWS FROM (jsonb_to_recordset(o.variants) AS (variant_id UUID)) WITH ORDINALITY AS r (variant_id, n) ON TRUE;`;
+export const SQLFLUFF_CAST_SECTION =
+    '[sqlfluff:rules:convention.casting_style]\npreferred_type_casting_style = shorthand\n';
 // Each case holds the text that SQLFluff read and one finding on it.
 export const SQLFLUFF_MISREAD_CASES = [
     {
@@ -239,3 +241,9 @@ CROSS JOIN (SELECT 1 AS n) AS c;`,
         kept: true,
     },
 ] as const;
+export const SQLFLUFF_STYLE_SECTIONS = `[sqlfluff:rules:convention.not_equal]
+preferred_not_equal_style = ansi
+
+[sqlfluff:rules:ambiguous.column_references]
+group_by_and_order_by_style = explicit
+`;

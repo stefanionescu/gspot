@@ -42,7 +42,9 @@ checks the files that this parser can read, and reports no `syntax` finding for 
 ## Style
 
 Keywords, literals, and types are upper case, and identifiers and functions are lower case, so
-`select id from user_accounts;` gets a `CP01` finding for each lowercase keyword.
+`select id from user_accounts;` gets a `CP01` finding for each lowercase keyword. SQLFluff also asks for `<>` instead of
+`!=`, and for column names instead of positions in `GROUP BY` and `ORDER BY`. At level `all`, it asks for `::` casts
+under the `postgres` dialect.
 
 SQLFluff takes its line length from `format.print_width`, and its indent from the `format` settings of SQL files. When
 the rest of your repository uses another indent, `gspot init` writes a `[[format.override]]` record that indents SQL
