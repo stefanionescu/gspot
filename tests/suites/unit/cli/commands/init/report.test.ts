@@ -6,7 +6,7 @@ import { runGitStep } from '#tests/setup/system/git.ts';
 import * as installers from '#cli/tools/installers/install.ts';
 import { EMPTY_TOOL_INSTALL } from '#tests/config/setup/sandboxes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { HOOKS_PATH_CASES, HOOK_NAMED_SOURCE } from '#tests/config/commands/setup.ts';
+import { HOOKS_PATH_CASES, HOOK_NAMED_SOURCE, NON_UTF8_INIT_FILES } from '#tests/config/commands/setup.ts';
 
 test.each([...HOOKS_PATH_CASES])(
     'the init plan tells hook scripts in the source apart from the hooks folder Git uses ($hooksPath)',
@@ -25,6 +25,16 @@ test.each([...HOOKS_PATH_CASES])(
         for (const text of named) expect(lines[0]).toContain(text);
         for (const text of unnamed) expect(lines[0]).not.toContain(text);
         expect(await readFile(join(sandbox.path, 'hooks/use-thing.ts'), 'utf8')).toBe(HOOK_NAMED_SOURCE);
+    },
+);
+
+test.each([...NON_UTF8_INIT_FILES])(
+    'init reads past a $path that is not UTF-8',
+    async ({ path, configurations, files }) => {
+        using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
+        await using sandbox = await createGitSandbox({ ...files, [path]: new Uint8Array([0xff]) }, { commit: true });
+        const result = await runGspot(sandbox.path, ['init', '--configurations', configurations]);
+        expect(result.code, result.stdout + result.stderr).toBe(0);
     },
 );
 

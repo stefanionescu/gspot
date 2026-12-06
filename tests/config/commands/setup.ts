@@ -7,6 +7,15 @@ export const HOOKS_PATH_CASES = [
     { hooksPath: '.husky', named: ['.husky/', 'pre-commit', '(husky)'], unnamed: ['use-thing.ts'] },
 ] as const;
 export const HOOK_NAMED_SOURCE = 'export function useThing() { return true; }\n';
+export const NON_UTF8_INIT_FILES = [
+    { path: '.prettierrc', configurations: 'format', files: {} },
+    { path: 'deploy.sh', configurations: 'format', files: {} },
+    {
+        path: 'src/a.ts',
+        configurations: 'javascript',
+        files: { 'tsconfig.json': '{"compilerOptions":{"allowImportingTsExtensions":true}}\n' },
+    },
+] as const;
 
 // init selection
 export const CONFIGURATION_CHOICES = [

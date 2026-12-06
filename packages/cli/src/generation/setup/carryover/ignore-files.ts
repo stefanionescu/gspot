@@ -1,7 +1,8 @@
+import { isUtf8 } from 'node:buffer';
+import { findBytes } from '#cli/system/files/reads.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { GSPOT_FOLDER, FOLDER_CONTENTS } from '#cli/config/system.ts';
 import { IGNORE_NEGATION_START } from '#cli/config/repository/files.ts';
-import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import type { CarryoverInput, CarryoverSection } from '#cli/types/generation.ts';
 import { convertToGlob, listIgnoreLines } from '#cli/repository/files/gitignore.ts';
 
@@ -50,7 +51,7 @@ export function readIgnoreFiles({ repository, tools, conflictingConfigs }: Carry
                     path,
                     tool,
                     check,
-                    text: bytes === undefined ? '' : decodeCachedText(repository.root, bytes, path),
+                    text: bytes !== undefined && isUtf8(bytes) ? bytes.toString('utf8') : '',
                 };
             }),
     );

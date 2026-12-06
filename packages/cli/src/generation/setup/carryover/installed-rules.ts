@@ -1,10 +1,11 @@
+import { isUtf8 } from 'node:buffer';
+import { findBytes } from '#cli/system/files/reads.ts';
 import { listToolNames } from '#cli/manifests/tools.ts';
 import { CONFIG_PLACEHOLDER } from '#cli/config/engine.ts';
 import { findEnclosingFolder } from '#cli/system/paths.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
-import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import type { RuleRead, CarryoverRow, InitPlanning } from '#cli/types/generation.ts';
 import { compareRules, readPrintedRules, findConfigTarget } from '#cli/generation/setup/carryover/rules.ts';
 
@@ -54,7 +55,7 @@ export async function readUserRules(planning: InitPlanning): Promise<RuleRead[]>
                 definition: { ...definition, gspotArguments },
                 path,
                 others: others.map((other) => other.path),
-                text: bytes === undefined ? '' : decodeCachedText(root, bytes, path),
+                text: bytes !== undefined && isUtf8(bytes) ? bytes.toString('utf8') : '',
                 sample,
             },
         ];

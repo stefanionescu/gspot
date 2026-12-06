@@ -1,8 +1,10 @@
+import { isUtf8 } from 'node:buffer';
 import { join, posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { getTool } from '#cli/manifests/tools.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { muteOutput } from '#cli/system/terminal.ts';
+import { findBytes } from '#cli/system/files/reads.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
@@ -16,7 +18,6 @@ import { convertToGlob } from '#cli/repository/files/gitignore.ts';
 import { prettierSettingsSchema } from '#cli/schemas/generation.ts';
 import { FORMAT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
-import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { tryParseFile, parseFileFields } from '#cli/parsers/validation.ts';
 import type { TomlTable, ScopeConfigurations } from '#cli/types/settings.ts';
 import { readEditorconfig } from '#cli/generation/setup/format/editorconfig.ts';
@@ -73,7 +74,7 @@ function readPrettierFile(
 ): { path: string; options: PrettierOptions } | undefined {
     const path = scopePath === '' ? name : `${scopePath}/${name}`;
     const bytes = findBytes(root, path, path);
-    const text = bytes === undefined ? undefined : decodeCachedText(root, bytes, path);
+    const text = bytes !== undefined && isUtf8(bytes) ? bytes.toString('utf8') : undefined;
     const options = text === undefined ? undefined : parsePrettierFile(path, text, scripts);
     return options === undefined ? undefined : { path, options };
 }

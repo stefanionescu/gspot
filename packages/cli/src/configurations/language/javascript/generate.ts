@@ -1,9 +1,10 @@
 import type ts from 'typescript';
+import { isUtf8 } from 'node:buffer';
 import { join, posix } from 'node:path';
 import { setKey } from '#cli/settings/toml/edit.ts';
 import type { RunCache } from '#cli/types/system.ts';
+import { findBytes } from '#cli/system/files/reads.ts';
 import type { Repository } from '#cli/types/repository.ts';
-import { readTrackedText } from '#cli/system/files/reads.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { requireModule } from '#cli/system/package/typescript.ts';
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
@@ -44,13 +45,17 @@ function detectImportExtension(
 
 function hasTsImports(repository: Repository, scopePath: string, cache: RunCache): boolean {
     const extensions = listTaggedExtensions(TYPESCRIPT_TAG);
-    return repository.files.some(
-        (file) =>
-            file.kind === 'source' &&
-            (scopePath === '' || file.path === scopePath || file.path.startsWith(`${scopePath}/`)) &&
-            extensions.includes(posix.extname(file.path)) &&
-            TS_SUFFIX_IMPORT.test(readTrackedText(cache, file.path)),
-    );
+    return repository.files
+        .filter(
+            (file) =>
+                file.kind === 'source' &&
+                (scopePath === '' || file.path === scopePath || file.path.startsWith(`${scopePath}/`)) &&
+                extensions.includes(posix.extname(file.path)),
+        )
+        .some((file) => {
+            const bytes = findBytes(cache, file.path, file.path);
+            return TS_SUFFIX_IMPORT.test(bytes !== undefined && isUtf8(bytes) ? bytes.toString('utf8') : '');
+        });
 }
 
 function buildImportExtensionTable(

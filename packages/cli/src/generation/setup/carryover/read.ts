@@ -1,5 +1,6 @@
 import { posix } from 'node:path';
-import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
+import { isUtf8 } from 'node:buffer';
+import { findBytes } from '#cli/system/files/reads.ts';
 import { buildRuffCarryover } from '#cli/generation/setup/carryover/ruff.ts';
 import { listUnparsedCiFiles } from '#cli/repository/setup/lint-commands.ts';
 import { readIgnoreFiles } from '#cli/generation/setup/carryover/ignore-files.ts';
@@ -42,7 +43,7 @@ function listUnreadRows(input: CarryoverInput, rows: CarryoverRow[]): CarryoverR
         let isUnreadable = false;
         if (tool === 'prettier') {
             const bytes = findBytes(repository.root, path, path);
-            const text = bytes === undefined ? '' : decodeCachedText(repository.root, bytes, path);
+            const text = bytes !== undefined && isUtf8(bytes) ? bytes.toString('utf8') : '';
             isUnreadable = parsePrettierFile(path, text, prettierScripts) === undefined;
         }
         let dropped = UNREAD_CONFIG_MESSAGE;

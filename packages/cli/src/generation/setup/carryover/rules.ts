@@ -1,8 +1,10 @@
+import { isUtf8 } from 'node:buffer';
 import { runTool } from '#cli/tools/run.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { GspotError } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { getExtension } from '#cli/system/paths.ts';
+import { findBytes } from '#cli/system/files/reads.ts';
 import { configTableSchema } from '#cli/schemas/parsers.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { toolsSchema } from '#cli/schemas/settings/tools.ts';
@@ -11,7 +13,6 @@ import { printedRulesSchema } from '#cli/schemas/generation.ts';
 import { MARKDOWNLINT_RULE_ID } from '#cli/config/settings/tables.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { parseSharedFile } from '#cli/parsers/formats/shared-files.ts';
-import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { tryParseFile, parseFileFields } from '#cli/parsers/validation.ts';
 import { getConfigTarget, listNamedConfigs } from '#cli/manifests/configs.ts';
 import { listRepositoryExecutablePaths } from '#cli/tools/programs/locate.ts';
@@ -69,7 +70,7 @@ function readMarkdownlintFile(root: string, path: string): MarkdownlintConfig | 
     // markdownlint-cli2 runs a script config, which init does not run, so the table names it unread.
     if (SCRIPT_CONFIG_FILE.test(path)) return undefined;
     const bytes = findBytes(root, path, path);
-    const text = bytes === undefined ? '' : decodeCachedText(root, bytes, path);
+    const text = bytes !== undefined && isUtf8(bytes) ? bytes.toString('utf8') : '';
     const table = tryParseFile(() =>
         parseFileFields(path, parseSharedFile(path, text, getExtension(path)), configTableSchema),
     );

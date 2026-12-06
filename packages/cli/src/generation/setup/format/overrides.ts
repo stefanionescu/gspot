@@ -1,5 +1,6 @@
 import { isUtf8 } from 'node:buffer';
 import { getExtension } from '#cli/system/paths.ts';
+import { findBytes } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
@@ -7,7 +8,6 @@ import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { readPyproject } from '#cli/parsers/projects/pyproject.ts';
-import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import type { Repository, ConflictingConfig } from '#cli/types/repository.ts';
 import { ruffOptionsSchema, ruffProjectSchema } from '#cli/schemas/generation.ts';
 import type { RuffOptions, FormatSources, SettingsDraft } from '#cli/types/generation.ts';
@@ -63,7 +63,7 @@ function detectScriptIndent(repository: Repository): TomlTable {
         .filter((file) => file.kind === 'source' && SCRIPT_EXTENSIONS.includes(getExtension(file.path)))
         .flatMap((file) => {
             const bytes = findBytes(repository.root, file.path, file.path);
-            return listIndentSteps(bytes === undefined ? '' : decodeCachedText(repository.root, bytes, file.path));
+            return listIndentSteps(bytes !== undefined && isUtf8(bytes) ? bytes.toString('utf8') : '');
         });
     const [step] =
         [...Map.groupBy(steps, (each) => each)].toSorted(
