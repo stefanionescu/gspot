@@ -144,10 +144,15 @@ export function removeUnknownKeys(
 
 /**
 Delete the settings that no selected configuration reads: the keys that the selection of an edited scope does not
-offer, and the ignores of the checks whose configuration no scope selects. An ignore sits in the root table, so it stays
-while any scope selects its configuration.
+offer, and the ignores of the checks whose configuration no scope of the session selects. An ignore sits in the root
+table, so it stays while any such scope selects its configuration. The session leaves out a scope whose folder is
+missing, so the selection of that scope keeps no ignore.
 */
-export function removeUnreadSettings(table: TomlTable, scopePath: string): string {
+export function removeUnreadSettings(
+    table: TomlTable,
+    scopePath: string,
+    sessionScopePaths: ReadonlySet<string>,
+): string {
     const edited = buildSettings(settingsSchema.parse(table), table);
     const removed: string[] = [];
     const affected = [
@@ -171,10 +176,12 @@ export function removeUnreadSettings(table: TomlTable, scopePath: string): strin
             : ` Removed settings ${new Intl.ListFormat('en', { type: 'conjunction' }).format(removed)}.`;
     const ignores = removeUnselectedIgnores(
         table,
-        ['', ...edited.scopes.keys()].map((scopePath) => ({
-            scopePath,
-            configurations: selectConfigurationsForScope(edited, scopePath),
-        })),
+        ['', ...edited.scopes.keys()]
+            .filter((path) => sessionScopePaths.has(path))
+            .map((scopePath) => ({
+                scopePath,
+                configurations: selectConfigurationsForScope(edited, scopePath),
+            })),
     );
     if (ignores.length === 0) return summary;
     const checks = [...new Set(ignores.map(({ check }) => check))];

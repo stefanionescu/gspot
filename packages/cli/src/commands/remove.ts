@@ -65,7 +65,7 @@ async function runRemoveCommand(options: RemoveOptions): Promise<CommandResult> 
             where,
             unchanged,
             state: UNSELECTED_STATE,
-        }) + removeUnreadSettings(file.table, scopePath);
+        }) + removeUnreadSettings(file.table, scopePath, new Set(context.session.scopes.map(({ path }) => path)));
     return writeSettingsEdit(context, { summary });
 }
 

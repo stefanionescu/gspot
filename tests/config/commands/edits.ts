@@ -48,14 +48,29 @@ reason = "The scripts are generated."
         kept: [{ check: 'bash/shellcheck', reason: 'The scripts are generated.' }],
     },
 ] as const;
-export const KEPT_IGNORE_SAMPLE = {
-    tables: `[[ignore]]
+export const DUMP_IGNORE_TABLES = `[[ignore]]
 check = "sql/sqlfluff"
 reason = "The dump keeps its spacing."
-`,
-    ignores: [{ check: 'sql/sqlfluff', reason: 'The dump keeps its spacing.' }],
-    summary: 'Removed sql from scope db.',
-} as const;
+`;
+export const SCOPE_IGNORE_CASES = [
+    {
+        name: 'keeps the ignores of a configuration that the root still selects',
+        configurations: ['sql'],
+        scopes: [{ path: 'db' }],
+        summary: 'Removed sql from scope db.',
+        ignores: [{ check: 'sql/sqlfluff', reason: 'The dump keeps its spacing.' }],
+    },
+    {
+        name: 'deletes the ignores of a configuration that only a scope with no folder still selects',
+        configurations: [],
+        scopes: [
+            { path: 'db', configurations: ['sql'] },
+            { path: 'old', configurations: ['sql'] },
+        ],
+        summary: 'Removed sql from scope db. Removed 1 ignore of sql/sqlfluff.',
+        ignores: undefined,
+    },
+] as const;
 
 // scope inheritance
 export const INHERITED_CONFIGURATION_SETTINGS = `configurations = ["markdown", "bash"]
