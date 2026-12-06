@@ -84,8 +84,12 @@ export const WEB_TSCONFIG = {
 } as const;
 
 // svelte
-export const CLEAN_SVELTE =
-    '<script lang="ts">\n    const { name }: { name: string } = $props();\n</script>\n\n<p>{name}</p>\n';
+export const CLEAN_SVELTE = `<script lang="ts">
+    const { name }: { name: string } = $props();
+</script>
+
+<p>{name}</p>
+`;
 export const SVELTE_CASES = [
     {
         check: 'javascript/eslint',
@@ -99,21 +103,33 @@ function shout(text: string): string { return text.toUpperCase(); }
         expected: { file: 'src/SharedPolicy.svelte', rule: 'gspot/no-trivial-functions', line: 2 },
         corrected: {
             files: {
-                'src/SharedPolicy.svelte': '<script lang="ts">\nconst answer = 42;\n</script>\n<p>{answer}</p>\n',
+                'src/SharedPolicy.svelte': `<script lang="ts">
+const answer = 42;
+</script>
+<p>{answer}</p>
+`,
             },
         },
     },
     {
         check: 'svelte/svelte-check',
         files: {
-            'src/Product.svelte':
-                '<script lang="ts">\n    const { source }: { source: string } = $props();\n</script>\n\n<img src={source} />\n',
+            'src/Product.svelte': `<script lang="ts">
+    const { source }: { source: string } = $props();
+</script>
+
+<img src={source} />
+`,
         },
         expected: { file: 'src/Product.svelte', rule: 'a11y_missing_attribute', line: 5 },
         corrected: {
             files: {
-                'src/Product.svelte':
-                    '<script lang="ts">\n    const { source }: { source: string } = $props();\n</script>\n\n<img src={source} alt="The product" />\n',
+                'src/Product.svelte': `<script lang="ts">
+    const { source }: { source: string } = $props();
+</script>
+
+<img src={source} alt="The product" />
+`,
             },
         },
     },

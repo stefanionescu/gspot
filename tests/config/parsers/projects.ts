@@ -101,22 +101,45 @@ packages:
 export const PACKAGE_LINE_CASES = [
     {
         name: 'its name entry in a TOML lockfile, after a package that depends on it',
-        text: '[[package]]\nname = "app"\ndependencies = [\n    { name = "strict" },\n]\n\n[[package]]\nname = "strict"\nversion = "1.0.0"\n',
+        text: `[[package]]
+name = "app"
+dependencies = [
+    { name = "strict" },
+]
+
+[[package]]
+name = "strict"
+version = "1.0.0"
+`,
         expected: 8,
     },
     {
         name: 'its node_modules entry in an npm lockfile, after the dependency list and a scoped package of the same name',
-        text: '{\n"packages": {\n"": { "dependencies": { "strict": "1.0.0" } },\n"node_modules/@scope/strict": {},\n"node_modules/strict": {\n"version": "1.0.0"\n}}}\n',
+        text: `{
+"packages": {
+"": { "dependencies": { "strict": "1.0.0" } },
+"node_modules/@scope/strict": {},
+"node_modules/strict": {
+"version": "1.0.0"
+}}}
+`,
         expected: 5,
     },
     {
         name: 'the line that holds its name and its version',
-        text: '# strict is pinned below\nstricter==1.0.0\nstrict==1.0.0\n',
+        text: `# strict is pinned below
+stricter==1.0.0
+strict==1.0.0
+`,
         expected: 3,
     },
     {
         name: 'the first line that holds its name when no line holds the version',
-        text: '__metadata:\n  version: 8\n"strict@npm:^1":\n  checksum: none\n',
+        text: `__metadata:
+  version: 8
+"strict@npm:^1":
+  checksum: none
+`,
         expected: 3,
     },
     { name: '1 when the lockfile does not write the name', text: '{}\n', expected: 1 },

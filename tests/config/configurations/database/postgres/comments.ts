@@ -145,7 +145,10 @@ END $$;
         name: 'a comment past the width in a file with CRLF line ends',
         sql: '-- This comment is long enough to pass the comment width of forty.\r\nSELECT 1;\r\n',
         rules: ['comment-width'],
-        fixed: '-- This comment is long enough to pass\r\n-- the comment width of forty.\r\nSELECT 1;\r\n',
+        fixed: `-- This comment is long enough to pass
+-- the comment width of forty.
+SELECT 1;
+`.replaceAll('\n', '\r\n'),
     },
 ] as const;
 export const COMMENT_LAYOUT_PASSES = [

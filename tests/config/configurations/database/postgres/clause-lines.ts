@@ -140,7 +140,12 @@ ON TABLE app.items TO editor; -- Editors write the items of the shop.
         name: 'a trigger on one line of a file with CRLF line ends',
         sql: 'SELECT 1;\r\nCREATE TRIGGER trg_items_touch BEFORE UPDATE ON app.items FOR EACH ROW EXECUTE FUNCTION app.touch();\r\n',
         rules: ['trigger-layout'],
-        fixed: 'SELECT 1;\r\nCREATE TRIGGER trg_items_touch\r\nBEFORE UPDATE ON app.items\r\nFOR EACH ROW\r\nEXECUTE FUNCTION app.touch();\r\n',
+        fixed: `SELECT 1;
+CREATE TRIGGER trg_items_touch
+BEFORE UPDATE ON app.items
+FOR EACH ROW
+EXECUTE FUNCTION app.touch();
+`.replaceAll('\n', '\r\n'),
     },
 ] as const;
 export const CLAUSE_LINE_PASSES = [

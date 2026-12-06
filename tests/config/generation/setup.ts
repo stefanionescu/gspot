@@ -163,7 +163,13 @@ export const FORMAT_FILE_CASES = [
     },
     {
         name: 'Prettier ignore file beside EditorConfig',
-        files: { '.prettierignore': 'dist/\n', '.editorconfig': '[*]\nindent_size = 4\nmax_line_length = 100\n' },
+        files: {
+            '.prettierignore': 'dist/\n',
+            '.editorconfig': `[*]
+indent_size = 4
+max_line_length = 100
+`,
+        },
         expected: { indent_width: 4, print_width: 100 },
     },
     {
@@ -178,7 +184,14 @@ export const FORMAT_FILE_CASES = [
     },
     {
         name: 'EditorConfig project settings and section overrides',
-        files: { '.editorconfig': '[*]\nindent_size = 4\n[*.json]\nindent_size = 2\n', 'data.json': '{}\n' },
+        files: {
+            '.editorconfig': `[*]
+indent_size = 4
+[*.json]
+indent_size = 2
+`,
+            'data.json': '{}\n',
+        },
         expected: { indent_width: 4, override: [{ paths: ['**/*.json'], indent_width: 2 }] },
     },
     {

@@ -76,8 +76,10 @@ export const NESTED_ESLINT_FILES = {
     'package.json': MODULE_PACKAGE,
     'app/package.json':
         '{"name":"nested-app","version":"0.0.0-test","type":"module","devDependencies":{"zod":"0.0.0-test"}}\n',
-    'app/spec/read.js':
-        'import { z } from "zod";\nexport function read(value) { return z.string().parse(value); }\nconsole.log("test");\n',
+    'app/spec/read.js': `import { z } from "zod";
+export function read(value) { return z.string().parse(value); }
+console.log("test");
+`,
     'app/scripts/build.js': 'console.log("script");\nprocess.exit(0);\n',
     'app/.mise/tasks/build.js': 'console.log("task");\nprocess.exit(0);\n',
     'app/source.js': 'console.log("source");\nprocess.exit(0);\n',

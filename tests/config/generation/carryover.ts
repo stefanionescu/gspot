@@ -65,7 +65,13 @@ export const CARRYOVER_ROW_CASES = [
     },
     {
         name: 'Ruff rules that the selector ALL holds',
-        files: { 'ruff.toml': '[lint]\nselect = ["ALL"]\nignore = ["E", "D"]\n', 'main.py': 'VALUE = 1\n' },
+        files: {
+            'ruff.toml': `[lint]
+select = ["ALL"]
+ignore = ["E", "D"]
+`,
+            'main.py': 'VALUE = 1\n',
+        },
         path: 'ruff.toml',
         row: { carried: ['ALL', 'ignore E', 'ignore D'], reasons: [] },
     },
@@ -130,7 +136,10 @@ export const CARRYOVER_ROW_CASES = [
         name: 'an EditorConfig width under a Prettier file',
         files: {
             '.prettierrc.json': '{"tabWidth":2}',
-            '.editorconfig': '[*]\nindent_size = 8\nmax_line_length = 100\n',
+            '.editorconfig': `[*]
+indent_size = 8
+max_line_length = 100
+`,
             'source.js': 'export const value = 1;\n',
         },
         path: '.editorconfig',
@@ -145,7 +154,11 @@ export const CARRYOVER_ROW_CASES = [
     {
         name: 'an EditorConfig indent and section',
         files: {
-            '.editorconfig': '[*]\nindent_style = tab\n[*.md]\nindent_size = 4\n',
+            '.editorconfig': `[*]
+indent_style = tab
+[*.md]
+indent_size = 4
+`,
             'README.md': '# Example\n',
             'source.js': 'export const value = 1;\n',
         },
@@ -170,7 +183,11 @@ export const CARRYOVER_ROW_CASES = [
     {
         name: 'an EditorConfig line width of off, which gspot.toml cannot hold',
         files: {
-            '.editorconfig': '[*]\nmax_line_length = 100\n[*.md]\nmax_line_length = off\n',
+            '.editorconfig': `[*]
+max_line_length = 100
+[*.md]
+max_line_length = off
+`,
             'README.md': '# Example\n',
             'source.js': 'export const value = 1;\n',
         },
@@ -179,7 +196,14 @@ export const CARRYOVER_ROW_CASES = [
     },
     {
         name: 'an EditorConfig line setting that differs from what gspot writes',
-        files: { '.editorconfig': '[*]\nend_of_line = lf\n[*.bat]\nend_of_line = crlf\n', 'run.bat': 'echo done\n' },
+        files: {
+            '.editorconfig': `[*]
+end_of_line = lf
+[*.bat]
+end_of_line = crlf
+`,
+            'run.bat': 'echo done\n',
+        },
         path: '.editorconfig',
         row: { dropped: ['end_of_line'] },
     },

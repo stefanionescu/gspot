@@ -29,10 +29,19 @@ configurations = []
 allowed_urls = { value = ["/child-only$"], reason = "The child guide describes an unavailable endpoint." }
 `;
 export const ROOT_LINK_FILES = {
-    'root.md': '# Links\n\nRead [the setup guide](/guides/setup.md#setup).\n',
+    'root.md': `# Links
+
+Read [the setup guide](/guides/setup.md#setup).
+`,
     'guides/setup.md': '# Setup\n',
-    'guides/shop.mdx': '# Shop\n\n<a href={link}>Open the shop</a>\n',
-    'web/index.md': '# Shop\n\nRead [the install page](/start/install/).\n',
+    'guides/shop.mdx': `# Shop
+
+<a href={link}>Open the shop</a>
+`,
+    'web/index.md': `# Shop
+
+Read [the install page](/start/install/).
+`,
 } as const;
 
 // framework components
@@ -58,7 +67,13 @@ export const VALE_SUPPRESSIONS = [
     { source: '<!-- vale on -->', suppressed: false, directive: true },
     { source: '<!-- Example vale off -->', suppressed: false, directive: false },
     { source: '`<!-- vale off -->`', suppressed: false, directive: false },
-    { source: '```markdown\n<!-- vale off -->\n```', suppressed: false, directive: false },
+    {
+        source: `\`\`\`markdown
+<!-- vale off -->
+\`\`\``,
+        suppressed: false,
+        directive: false,
+    },
 ] as const;
 
 // html email

@@ -5,7 +5,11 @@ import { MODULE_PACKAGE } from '#tests/config/configurations/language/javascript
 export const COMPONENT_FILES = {
     'Card.vue': '<template><p>{{ count }}</p></template>\n<script setup lang="ts">const count: number = 1;</script>\n',
     'Card.svelte': '<script lang="ts">const count: number = 1;</script>\n<p>{count}</p>\n',
-    'Card.astro': '---\nconst count: number = 1;\n---\n<p>{count}</p>\n',
+    'Card.astro': `---
+const count: number = 1;
+---
+<p>{count}</p>
+`,
 } as const;
 export const MATCHING_SCOPE_SETTINGS = `[[scope]]
 path = "same"

@@ -123,8 +123,14 @@ export const GOOGLE_DOCSTRING_MODULE = `def double(value: int) -> int:
     """
     return value * 2
 `;
-export const GOOGLE_RETURNS_SOURCE =
-    'def read_value() -> int:\n    """Read the value.\n\n    Returns:\n        The value.\n    """\n    return 1\n';
+export const GOOGLE_RETURNS_SOURCE = `def read_value() -> int:
+    """Read the value.
+
+    Returns:
+        The value.
+    """
+    return 1
+`;
 export const NUMPY_DOCSTRING_MODULE = `def double(value: int) -> int:
     """Double it.
 

@@ -130,8 +130,18 @@ export const STAGED_FORMAT_PATHS = {
     scopeConfig: `${GSPOT_PATHS.configurations}/format/scopes/app/prettier.json`,
 } as const;
 export const STAGED_FORMAT_SOURCE = {
-    staged: 'export const value = {\n  value: {\n    active: false,\n  },\n};\n',
-    working: 'export const value = {\n    value: {\n        active: false,\n    },\n};\n',
+    staged: `export const value = {
+  value: {
+    active: false,
+  },
+};
+`,
+    working: `export const value = {
+    value: {
+        active: false,
+    },
+};
+`,
 } as const;
 export const YAML_SCOPE_FILES = {
     'settings/project.yml': `parent:
@@ -258,4 +268,7 @@ The page has no heading.
 `,
 } as const;
 export const REQUEST_FLOW_IMAGE = '![Request flow]';
-export const TITLED_DOCUMENT = '# Title\n\nA document with a title.\n';
+export const TITLED_DOCUMENT = `# Title
+
+A document with a title.
+`;

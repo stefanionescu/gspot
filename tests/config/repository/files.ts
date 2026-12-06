@@ -6,19 +6,30 @@ export const MKDOCS_CASES = [
     {
         name: 'admonitions in a nested mkdocs.yml',
         path: 'docs/mkdocs.yml',
-        source: 'site_name: Example\nmarkdown_extensions:\n  - admonition\n  - toc:\n      permalink: true\n',
+        source: `site_name: Example
+markdown_extensions:
+  - admonition
+  - toc:
+      permalink: true
+`,
         detected: true,
     },
     {
         name: 'content tabs with options',
         path: 'mkdocs.yaml',
-        source: 'markdown_extensions:\n  - pymdownx.tabbed:\n      alternate_style: true\n',
+        source: `markdown_extensions:
+  - pymdownx.tabbed:
+      alternate_style: true
+`,
         detected: true,
     },
     {
         name: 'no indented extension',
         path: 'mkdocs.yml',
-        source: 'markdown_extensions:\n  - toc\n  # - admonition\n',
+        source: `markdown_extensions:
+  - toc
+  # - admonition
+`,
         detected: false,
     },
 ] as const;

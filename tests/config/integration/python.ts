@@ -96,7 +96,12 @@ export const COVERAGE_LIMIT_CASES = [
         result: { status: 'passed', coverage: false },
     },
 ] as const;
-export const PRICING_TESTS = 'from pricing import gross, net\n\n\ndef test_net():\n    assert net(2) == 2\n';
+export const PRICING_TESTS = `from pricing import gross, net
+
+
+def test_net():
+    assert net(2) == 2
+`;
 export const PYTEST_PYPROJECT = `[project]
 name = "example"
 version = "1.0.0"

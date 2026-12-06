@@ -62,7 +62,12 @@ export const TWO_LEVEL_FORMAT = {
 } as const;
 
 // osv-scanner output
-export const PYJWT_LOCKFILE = 'version = 1\n\n[[package]]\nname = "pyjwt"\nversion = "2.10.1"\n';
+export const PYJWT_LOCKFILE = `version = 1
+
+[[package]]
+name = "pyjwt"
+version = "2.10.1"
+`;
 
 // output formats
 export const CHECK_OUTPUTS = [
