@@ -7,9 +7,9 @@ import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { buildPatchedToml } from '#cli/parsers/formats/toml/edit.ts';
 import { findValueAt, normalizeTables } from '#cli/system/tables.ts';
-import type { KeyPath, TomlBlock, TomlValue } from '#cli/types/parsers.ts';
-import type { Settings, TomlTable, TaploLayout } from '#cli/types/settings.ts';
+import type { TomlTable, TaploLayout } from '#cli/types/settings.ts';
 import { TOML_KINDS, SETTINGS_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
+import type { KeyPath, TomlBlock, TomlValue, TomlSyntax } from '#cli/types/parsers.ts';
 import { ROOT_KEYS, TOML_FILES, LAST_TABLES, FIRST_TABLES } from '#cli/config/settings/file.ts';
 import { getTomlRange, parseTomlSyntax, parseTomlDocument } from '#cli/parsers/formats/toml/syntax.ts';
 
@@ -175,20 +175,18 @@ export function buildSettingsText(template: string, written: TomlTable): string 
     return formatTaploValues(text, syntax.value, getTaploLayout(written));
 }
 
-export function findSettingLine(text: string, written: Settings['written'], keys: KeyPath): number {
-    const syntax = parseTomlSyntax(text, written);
-    const record = syntax.pathNodes
-        .filter(
-            (node) =>
-                node.kind === 'header' &&
-                typeof node.path.at(-1) === 'number' &&
-                node.path.every((key, index) => key === keys[index]),
-        )
+/**
+Find the line of a setting in gspot.toml. The deepest node whose path starts the keys wins, so a key inside a record
+points at its own line, and a whole record at its header. A setting with no such node points at the first line inside
+its keys, or else at line 1.
+*/
+export function findSettingLine(syntax: TomlSyntax, keys: KeyPath): number {
+    const source = syntax.pathNodes
+        .filter((node) => node.path.every((key, index) => key === keys[index]))
         .toSorted((left, right) => right.path.length - left.path.length)[0];
-    const found =
-        record ??
-        syntax.pathNodes.find(
-            (node) => node.path.length === keys.length && node.path.every((key, index) => key === keys[index]),
-        );
-    return found?.node.loc.start.line ?? 1;
+    const [inside] = syntax.pathNodes
+        .filter((node) => keys.every((key, index) => key === node.path[index]))
+        .map(({ node }) => node.loc.start.line)
+        .toSorted((left, right) => left - right);
+    return source?.node.loc.start.line ?? inside ?? 1;
 }

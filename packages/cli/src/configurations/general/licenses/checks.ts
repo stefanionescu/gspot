@@ -3,12 +3,14 @@ import { join, posix } from 'node:path';
 import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
+import type { TomlSyntax } from '#cli/types/parsers.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { findSettingLine } from '#cli/settings/toml/text.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
+import { parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
 import { PYTHON_NAME_SEPARATORS } from '#cli/config/parsers/projects.ts';
-import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { parseOsvScannerPackages } from '#cli/engine/outputs/osv-scanner.ts';
 import { buildPathMatcher, buildFilenameMatcher } from '#cli/system/patterns.ts';
 import type { LockedPackage, AllowedPackage } from '#cli/types/configurations/general.ts';
@@ -64,7 +66,7 @@ at no other file, so such an ignore hides nothing.
 function listUnmatchedIgnoreFindings(
     session: CheckSession,
     planned: Pick<ShippedPlannedCheck, 'check' | 'configuration'>,
-    text: string,
+    syntax: TomlSyntax,
 ): CheckFinding[] {
     const isLockfile = buildFilenameMatcher(planned.configuration.files.filenames);
     const reported = [
@@ -78,7 +80,7 @@ function listUnmatchedIgnoreFindings(
         return [
             {
                 file: SETTINGS_FILE,
-                line: findSettingLine(text, session.settings.written, ['ignore', index]),
+                line: findSettingLine(syntax, ['ignore', index]),
                 rule: LICENSE_RULES.unmatchedIgnore,
                 message: `The ignore for ${planned.check.id} with paths ${ignore.paths.join(', ')} covers no lockfile, so it ignores nothing. The check reports each package in its lockfile. Name the lockfile in paths, or remove the record.`,
             },
@@ -112,22 +114,21 @@ async function checkAllowed(session: CheckSession, planned: PlannedCheck): Promi
             rule: LICENSE_RULES.disallowedLicense,
             message: `${name}@${version} uses ${licenses.join(' or ')}, which is not allowed.`,
         }));
-    const settingsBytes = findBytes(session.cache, SETTINGS_FILE, SETTINGS_FILE);
-    const text = settingsBytes === undefined ? '' : decodeCachedText(session.cache, settingsBytes, SETTINGS_FILE);
+    const syntax = parseTomlSyntax(readTrackedText(session.cache, SETTINGS_FILE), session.settings.written);
     const unused = records.flatMap((record, index) =>
         packages.some((locked) => isPackageAllowed(record, locked))
             ? []
             : [
                   {
                       file: SETTINGS_FILE,
-                      line: findSettingLine(text, session.settings.written, ['licenses', 'allowed_package', index]),
+                      line: findSettingLine(syntax, ['licenses', 'allowed_package', index]),
                       rule: LICENSE_RULES.unusedRecord,
                       message: `${record.name}@${record.version} matches no locked project dependency. Remove the \`[[licenses.allowed_package]]\` record or correct its name or version.`,
                   },
               ],
     );
     const shipped = { check: planned.check, configuration: planned.configuration };
-    return [...disallowed, ...unused, ...listUnmatchedIgnoreFindings(session, shipped, text)];
+    return [...disallowed, ...unused, ...listUnmatchedIgnoreFindings(session, shipped, syntax)];
 }
 
 export const LICENSES_CHECKS: Readonly<Record<string, CheckCode>> = {

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { findValueAt } from '#cli/system/tables.ts';
+import { findSettingLine } from '#cli/settings/toml/text.ts';
 import type { KeyPath, TomlSyntax } from '#cli/types/parsers.ts';
 import type { Setting, SettingsError } from '#cli/types/settings.ts';
 import { formatUnknownSetting } from '#cli/settings/validation/keys.ts';
@@ -104,17 +105,10 @@ Format each error with the line of the key it names. An error that names a table
 the path of a record list, takes the first line inside that table.
 */
 export function formatSettingsErrors(errors: readonly SettingsError[], syntax: TomlSyntax, file: string): string {
-    const lines = errors.map((error) => {
-        const source = syntax.pathNodes
-            .filter((node) => node.path.every((key, index) => key === error.path[index]))
-            .toSorted((left, right) => right.path.length - left.path.length)[0];
-        const [inside] = syntax.pathNodes
-            .filter((node) => error.path.every((key, index) => key === node.path[index]))
-            .map(({ node }) => node.loc.start.line)
-            .toSorted((left, right) => left - right);
-        const line = source?.node.loc.start.line ?? inside ?? 1;
-        return `${file}:${String(line)}: ${error.path.map(String).join('.')}: ${error.message}`;
-    });
+    const lines = errors.map(
+        (error) =>
+            `${file}:${String(findSettingLine(syntax, error.path))}: ${error.path.map(String).join('.')}: ${error.message}`,
+    );
     return [...lines, SETTINGS_PAGE_SENTENCE].join('\n');
 }
 

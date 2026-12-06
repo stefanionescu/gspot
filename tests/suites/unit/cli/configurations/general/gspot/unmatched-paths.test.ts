@@ -62,7 +62,9 @@ test('an unmatched ignore points at its written record', async () => {
     });
     await using sandbox = await createGitSandbox({ 'gspot.toml': text }, { commit: true });
     const findings = await runSandboxCheck(sandbox.path, 'gspot/unmatched-paths');
-    expect(findings).toMatchObject([{ file: 'gspot.toml', line: text.split('\n').indexOf('[[ignore]]') + 1 }]);
+    expect(findings).toMatchObject([
+        { file: 'gspot.toml', line: text.split('\n').indexOf('paths = ["missing/**"]') + 1 },
+    ]);
 });
 
 test('a scope pattern that starts at the repository root names its scope-relative form, and a typo does not', async () => {
@@ -88,7 +90,7 @@ test('an import rule path that matches only folders matches no file of the rule'
     expect(await runSandboxCheck(sandbox.path, 'gspot/unmatched-paths')).toMatchObject([
         {
             rule: 'unmatched-path',
-            line: text.split('\n').indexOf('[[import_rule]]') + 1,
+            line: text.split('\n').indexOf('paths = ["src/*"]') + 1,
             message: FOLDERS_ONLY_RULE_SAMPLE.message,
         },
     ]);
@@ -134,10 +136,16 @@ test('a negated path that names an existing file is matched', async () => {
 test.each([...EMPTY_IMPORT_RULE_CASES])('$name', async ({ files, tables, findings }) => {
     const text = buildSandboxSettings([], { tables });
     await using sandbox = await createGitSandbox({ ...files, 'gspot.toml': text }, { commit: true });
-    const recordLine = text.split('\n').lastIndexOf('[[import_rule]]') + 1;
+    const lines = text.split('\n');
+    const recordLine = lines.lastIndexOf('[[import_rule]]') + 1;
+    const pathsLine = lines.findLastIndex((line) => line.startsWith('paths = ')) + 1;
     const reported = await runSandboxCheck(sandbox.path, 'gspot/unmatched-paths');
     expect(reported.map(({ file, line, rule, message }) => ({ file, line, rule, message }))).toStrictEqual(
-        findings.map((finding) => ({ file: 'gspot.toml', line: recordLine, ...finding })),
+        findings.map((finding) => ({
+            file: 'gspot.toml',
+            line: finding.rule === 'unmatched-path' ? pathsLine : recordLine,
+            ...finding,
+        })),
     );
 });
 

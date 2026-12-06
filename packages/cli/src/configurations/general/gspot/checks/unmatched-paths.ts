@@ -1,12 +1,14 @@
 import type { Session } from '#cli/types/tools.ts';
 import { findValueAt } from '#cli/system/tables.ts';
 import { GLOB_EXCLUSION } from '#cli/config/system.ts';
+import type { TomlSyntax } from '#cli/types/parsers.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { findSettingLine } from '#cli/settings/toml/text.ts';
-import { readSettingsText } from '#cli/settings/toml/file.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { listUnselectedIgnores } from '#cli/settings/scopes.ts';
+import { parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
 import { includeParentFolders, stripTrailingSlashes } from '#cli/system/paths.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { joinScopeSelector, visitWrittenPaths } from '#cli/settings/values/paths.ts';
@@ -38,7 +40,7 @@ A rule whose paths match only files of the rules above it owns no file. When eac
 the empty rule does not match, the finding advises moving the empty rule above them, which leaves each of them a file.
 A rule whose paths match no file gets only the unmatched-path findings of its paths.
 */
-function listEmptyRuleFindings(session: Session, text: string, trackedPaths: readonly string[]): CheckFinding[] {
+function listEmptyRuleFindings(session: Session, syntax: TomlSyntax, trackedPaths: readonly string[]): CheckFinding[] {
     const lookup = buildRuleLookup(session.settings.import_rule);
     const owners = trackedPaths.map((path) => [path, lookup.findOwner(path)] as const);
     const owned = new Set(owners.map(([, owner]) => owner));
@@ -54,7 +56,7 @@ function listEmptyRuleFindings(session: Session, text: string, trackedPaths: rea
         return [
             {
                 file: SETTINGS_FILE,
-                line: findSettingLine(text, session.settings.written, ['import_rule', index]),
+                line: findSettingLine(syntax, ['import_rule', index]),
                 rule: GSPOT_RULES.emptyImportRule,
                 message: `The import rule "${rule.name}" owns no file: ${nameList} above it ${names.length === 1 ? 'owns' : 'own'} every file that its paths match. ${advice}`,
             },
@@ -111,7 +113,7 @@ function formatSettingKey({ table, path }: Pick<WrittenScopeTable, 'table' | 'pa
 function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFinding[] {
     const trackedPaths = session.repository.files.map((file) => file.path);
     const repositoryPaths = [...includeParentFolders(trackedPaths)];
-    const { text } = readSettingsText(session.root);
+    const syntax = parseTomlSyntax(readTrackedText(session.cache, SETTINGS_FILE), session.settings.written);
     const unselected = listUnselectedIgnores(session.scopes, session.settings.ignore);
     const unmatchedPathFindings = [
         { table: session.settings, scopePath: '', path: [] },
@@ -134,7 +136,7 @@ function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFin
                 const where = formatSettingKey(entry, names);
                 return {
                     file: SETTINGS_FILE,
-                    line: findSettingLine(text, session.settings.written, [...path, ...keys]),
+                    line: findSettingLine(syntax, [...path, ...keys]),
                     rule: GSPOT_RULES.unmatchedPath,
                     message: `${selector} under ${where} matches no tracked file${isRule ? '' : ' or folder'}.${
                         keys[0] === 'path' ? '' : formatScopeHelp(pattern, scopePath, repositoryPaths)
@@ -143,7 +145,7 @@ function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFin
             });
     });
     const unselectedCheckFindings = unselected.map(({ index, check, configuration }) => {
-        const line = findSettingLine(text, session.settings.written, ['ignore', index]);
+        const line = findSettingLine(syntax, ['ignore', index]);
         const advice = `Run ${formatIgnoreCommand('unignore', { check })}, or gspot add ${configuration}.`;
         return {
             file: SETTINGS_FILE,
@@ -155,7 +157,7 @@ function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFin
     return [
         ...unmatchedPathFindings,
         ...unselectedCheckFindings,
-        ...listEmptyRuleFindings(session, text, trackedPaths),
+        ...listEmptyRuleFindings(session, syntax, trackedPaths),
     ];
 }
 
