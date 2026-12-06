@@ -7,7 +7,7 @@ import {
     ORDERS_WITHOUT_NAMES,
     SUGGESTED_NAME_SAMPLE,
     CONSTRAINT_NAME_CASES,
-} from '#tests/config/configurations/database/postgres/migrations.ts';
+} from '#tests/config/configurations/database/postgres/constraint-names.ts';
 
 test.each([...CONSTRAINT_NAME_CASES])('constraint-names with $name', async ({ files, findings }) => {
     await using sandbox = await createGitSandbox({
