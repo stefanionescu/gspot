@@ -224,7 +224,10 @@ export function buildScanReport(input: ScanInput): ScanReport {
         plan: {
             ...planned.plan,
             carryover: [
-                ...planned.plan.carryover.filter(({ path }) => input.ruleRows.every((row) => row.path !== path)),
+                // A shared file holds a config of each tool, so a rule row replaces only the row of its own tool.
+                ...planned.plan.carryover.filter(({ path, tool }) =>
+                    input.ruleRows.every((row) => row.path !== path || row.tool !== tool),
+                ),
                 ...nameSharedSections(input.ruleRows, planned.detection.repositorySetup.conflictingConfigs),
             ],
         },

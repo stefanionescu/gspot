@@ -72,6 +72,15 @@ test('scan names the section of a shared file in the row of a config that it com
     expect(formatScanText(buildScanReport(input))).toContain('\n  eslintConfig in package.json  covered: 2\n');
 });
 
+test('scan keeps the rows of the other sections of a shared file when it compares one', async () => {
+    const files = { 'package.json': '{"eslintConfig":{},"prettier":{"semi":false}}\n', 'src/a.js': 'f();\n' };
+    await using sandbox = await createGitSandbox(files);
+    const planned = await planInit(sandbox.path, {}, GSPOT_SCAN);
+    const ruleRows = [{ ...CARRYOVER_ROW_START, path: 'package.json', tool: 'eslint', covered: 2 }];
+    const input = { planned, session: planned.session, report: SCAN_RUN_REPORT, toolBytes: 0, ruleRows, leftOut: [] };
+    expect(buildScanReport(input).plan.carryover.map(({ tool }) => tool)).toStrictEqual(['prettier', 'eslint']);
+});
+
 test('scan lists real problems first, keeps three examples, and counts formatting apart', async () => {
     const report = await buildSampleReport();
     expect(report.categories.map(({ name, count }) => [name, count])).toStrictEqual([
