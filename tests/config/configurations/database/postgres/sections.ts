@@ -76,7 +76,7 @@ ${BANNER_LINE}
 -- Indexes
 ${BANNER_LINE}
 
-CREATE INDEX items_id_idx ON app.items (id);
+CREATE INDEX items_id_index ON app.items (id);
 
 ${BANNER_LINE}
 -- Internal functions
@@ -124,7 +124,7 @@ ${BANNER_LINE}
 -- Indexes
 ${BANNER_LINE}
 
-CREATE INDEX items_id_idx ON app.items (id);
+CREATE INDEX items_id_index ON app.items (id);
 `,
         findings: [{ rule: 'empty-section', text: '-- Views' }],
     },
@@ -135,7 +135,7 @@ CREATE INDEX items_id_idx ON app.items (id);
 ${BANNER_LINE}
 
 CREATE TABLE app.items (id uuid);
-CREATE INDEX items_id_idx ON app.items (id);
+CREATE INDEX items_id_index ON app.items (id);
 `,
         findings: [{ rule: 'misplaced-statement', text: 'CREATE INDEX' }],
     },

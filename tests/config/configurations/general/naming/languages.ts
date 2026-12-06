@@ -24,7 +24,7 @@ CREATE TABLE app.user_accounts (
 );
 
 ALTER TABLE app.user_accounts ADD COLUMN created_at timestamptz;
-CREATE INDEX user_accounts_created_idx ON app.user_accounts (created_at);
+CREATE INDEX user_accounts_created_index ON app.user_accounts (created_at);
 CREATE FUNCTION app.touch_account(account_id uuid) RETURNS void LANGUAGE sql AS $$ SELECT 1 $$;
 CREATE POLICY owner_reads ON app.user_accounts FOR SELECT USING (true);
 CREATE TRIGGER touch_on_write BEFORE UPDATE ON app.user_accounts FOR EACH ROW EXECUTE FUNCTION app.touch_account();
@@ -36,7 +36,7 @@ export const SQL_SOURCE_NAMES: Array<Array<string | number>> = [
     ['columns', 'id', 5],
     ['columns', 'displayName', 6],
     ['columns', 'created_at', 9],
-    ['indexes', 'user_accounts_created_idx', 10],
+    ['indexes', 'user_accounts_created_index', 10],
     ['functions', 'touch_account', 11],
     ['parameters', 'account_id', 11],
     ['policies', 'owner_reads', 12],

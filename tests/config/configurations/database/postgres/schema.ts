@@ -158,7 +158,8 @@ ALTER TABLE groups RENAME COLUMN tenant_id TO organization_id;
         files: {
             'migrations/1_posts.sql':
                 'CREATE TABLE posts (id uuid PRIMARY KEY REFERENCES users (id), author_id uuid REFERENCES users (id), team_id uuid, CONSTRAINT team_fk FOREIGN KEY (team_id) REFERENCES teams (id));\nCREATE TABLE drafts (id uuid PRIMARY KEY, post_id uuid REFERENCES posts (id));\n',
-            'migrations/2_change.sql': 'CREATE INDEX posts_author_idx ON posts (author_id, id);\nDROP TABLE drafts;\n',
+            'migrations/2_change.sql':
+                'CREATE INDEX posts_author_index ON posts (author_id, id);\nDROP TABLE drafts;\n',
         },
         fingerprints: ['public.posts(team_id)'],
     },
@@ -234,11 +235,11 @@ ALTER TABLE posts ADD COLUMN user_id int REFERENCES users (id);
         name: 'a renamed constraint and a renamed index are dropped by their new names',
         files: {
             'migrations/1_posts.sql': `CREATE TABLE posts (user_id int, team_id int, CONSTRAINT user_fk FOREIGN KEY (user_id) REFERENCES users (id), FOREIGN KEY (team_id) REFERENCES teams (id));
-CREATE INDEX team_idx ON posts (team_id);
+CREATE INDEX team_index ON posts (team_id);
 ALTER TABLE posts RENAME CONSTRAINT user_fk TO renamed_fk;
-ALTER INDEX team_idx RENAME TO renamed_idx;
+ALTER INDEX team_index RENAME TO renamed_index;
 ALTER TABLE posts DROP CONSTRAINT renamed_fk;
-DROP INDEX renamed_idx;
+DROP INDEX renamed_index;
 `,
         },
         fingerprints: ['public.posts(team_id)'],

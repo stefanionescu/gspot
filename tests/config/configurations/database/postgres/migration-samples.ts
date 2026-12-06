@@ -128,7 +128,7 @@ ${BANNER_LINE}
 -- Indexes
 ${BANNER_LINE}
 
-CREATE INDEX items_name_idx ON app.items (name);
+CREATE INDEX items_name_index ON app.items (name);
 
 ${BANNER_LINE}
 -- Triggers
