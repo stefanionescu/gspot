@@ -83,6 +83,21 @@ test('a scope pattern that starts at the repository root names its scope-relativ
     ]);
 });
 
+test('a pattern that starts at the escaped folder of a bracket scope names its scope-relative form', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([], {
+            scopes: [{ path: 'sites/[brand]' }],
+            tables: String.raw`test_files = ['sites/\[brand\]/e2e/**']`,
+        }),
+        'sites/[brand]/e2e/home.py': 'VALUE = 1\n',
+    });
+    commitAll(sandbox.path);
+    const findings = await runSandboxCheck(sandbox.path, 'gspot/unmatched-paths');
+    expect(findings.map(({ message }) => message)).toStrictEqual([
+        String.raw`sites/\[brand\]/sites/\[brand\]/e2e/** under scope.0.test_files matches no tracked file or folder. A path in a [[scope]] table is relative to that scope, so write "e2e/**".`,
+    ]);
+});
+
 test('an import rule path that matches only folders matches no file of the rule', async () => {
     const text = buildSandboxSettings([], { tables: FOLDERS_ONLY_RULE_SAMPLE.tables });
     await using sandbox = await createGitSandbox({ ...FOLDERS_ONLY_RULE_SAMPLE.files, 'gspot.toml': text });

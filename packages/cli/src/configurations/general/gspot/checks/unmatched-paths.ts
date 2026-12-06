@@ -23,15 +23,19 @@ import {
 } from '#cli/config/configurations/gspot.ts';
 
 /**
-Name the scope-relative form of a pattern that starts at the repository root. The pattern qualifies only when it
-matches a tracked path from the root, so a pattern with a plain typo keeps the short message.
+Name the scope-relative form of a pattern that starts at the repository root, with the scope folder as written or in
+the escaped form of a glob. The pattern qualifies only when it matches a tracked path from the root, so a pattern with a
+plain typo keeps the short message.
 */
 function formatScopeHelp(pattern: string, scopePath: string, repositoryPaths: readonly string[]): string {
     const fromRoot = pattern.replace(GLOB_EXCLUSION, '');
-    if (scopePath === '' || !fromRoot.startsWith(`${scopePath}/`)) return '';
+    const folder = [`${scopePath}/`, joinScopeSelector('', scopePath, 'glob')].find((prefix) =>
+        fromRoot.startsWith(prefix),
+    );
+    if (scopePath === '' || folder === undefined) return '';
     const isMatched = buildPathMatcher([fromRoot]);
     if (!repositoryPaths.some((repositoryPath) => isMatched(repositoryPath))) return '';
-    const written = pattern.replace(`${scopePath}/`, '');
+    const written = pattern.replace(folder, '');
     return ` A path in a [[scope]] table is relative to that scope, so write ${JSON.stringify(written)}.`;
 }
 
