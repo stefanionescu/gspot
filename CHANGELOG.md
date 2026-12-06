@@ -299,6 +299,9 @@ Checks that newly fail at level `all`:
 - The pytest coverage config leaves out a `test_files` pattern that starts with `!`, which coverage read as part of a
   file name. Coverage has no pattern that puts a file back, so the files that such a pattern puts back stay out of the
   coverage. (2e813f0)
+- The pytest coverage config writes one line for each choice of a brace list in `test_files`, such as
+  `tests/{unit,integration}/**`, and drops the backslash of an escape such as `\(app\)`, which coverage read as a
+  folder separator. (76e4f5f)
 
 #### Fixers
 
