@@ -1,7 +1,7 @@
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
-import { RUN_GAP } from '#cli/config/configurations/postgres/layout.ts';
+import { RUN_GAP, RUN_TAIL } from '#cli/config/configurations/postgres/layout.ts';
 
 /**
 List the runs of statements that share a key: neighbors with only a line break between them. A blank line or a comment
@@ -42,8 +42,8 @@ export function listShorterStatements(text: string, runs: readonly SqlStatement[
 }
 
 /**
-List the edits that sort each run by length, shortest first, measured as if each statement stood on one line. The text
-between the first two members joins every member.
+List the edits that sort each run by length, shortest first, measured as if each statement stood on one line. A member
+moves with its semicolon and its trailing comment, and the text between the first two members joins every member.
 */
 export function listRunEdits(
     text: string,
@@ -52,17 +52,21 @@ export function listRunEdits(
     message: string,
 ): LayoutEdit[] {
     return runs.flatMap((run) => {
-        const [first, second] = run;
-        const last = run.at(-1);
+        const members = run.map((statement) => ({
+            statement,
+            end: statement.end + (RUN_TAIL.exec(text.slice(statement.end))?.[0].length ?? 0),
+        }));
+        const [first, second] = members;
+        const last = members.at(-1);
         if (first === undefined || second === undefined || last === undefined) return [];
-        const order = run.toSorted(
-            (one, other) =>
+        const order = members.toSorted(
+            ({ statement: one }, { statement: other }) =>
                 text.slice(one.start, one.end).replaceAll(WHITESPACE_RUN, ' ').length -
                 text.slice(other.start, other.end).replaceAll(WHITESPACE_RUN, ' ').length,
         );
-        if (order.every((statement, index) => statement === run[index])) return [];
-        const gap = text.slice(first.end, second.start);
-        const form = order.map((statement) => text.slice(statement.start, statement.end)).join(gap);
-        return [{ rule, message, range: { start: first.start, end: last.end }, form }];
+        if (order.every((member, index) => member === members[index])) return [];
+        const gap = text.slice(first.end, second.statement.start);
+        const form = order.map(({ statement, end }) => text.slice(statement.start, end)).join(gap);
+        return [{ rule, message, range: { start: first.statement.start, end: last.end }, form }];
     });
 }

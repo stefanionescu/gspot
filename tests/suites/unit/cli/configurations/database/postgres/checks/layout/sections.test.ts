@@ -6,13 +6,6 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
 import {
-    SECTION_CASES,
-    TITLE_CASE_SAMPLE,
-    ROW_SECURITY_RUN_SQL,
-    ROW_SECURITY_SORTED_SQL,
-    ROW_SECURITY_SUBTYPES_SQL,
-} from '#tests/config/configurations/database/postgres/sections.ts';
-import {
     CHECKED_TABLE_SQL,
     DATABASE_CALL_SQL,
     ROLE_POLICIES_SQL,
@@ -20,6 +13,14 @@ import {
     LOWERCASE_HEADER_SQL,
     ORDERED_MIGRATION_SQL,
 } from '#tests/config/configurations/database/postgres/migration-samples.ts';
+import {
+    SECTION_CASES,
+    TITLE_CASE_SAMPLE,
+    COMMENTED_RUN_SAMPLE,
+    ROW_SECURITY_RUN_SQL,
+    ROW_SECURITY_SORTED_SQL,
+    ROW_SECURITY_SUBTYPES_SQL,
+} from '#tests/config/configurations/database/postgres/sections.ts';
 
 const SETTINGS = buildSandboxSettings(['postgres'], { level: 'all' });
 
@@ -59,14 +60,18 @@ test('sections tells how to write a title that names a section in another case',
     ]);
 });
 
-test('sections sorts each run of row level security lines by length with --fix', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': SETTINGS,
-        'migrations/1_layout.sql': ROW_SECURITY_RUN_SQL,
-    });
-    const fixed = await runSandboxChecks(sandbox.path, { only: ['postgres/sections'], fix: true });
-    expect(fixed.fixes?.results).toMatchObject([{ status: 'changed', changed: ['migrations/1_layout.sql'] }]);
-    expect(await readFile(join(sandbox.path, 'migrations/1_layout.sql'), 'utf8')).toBe(ROW_SECURITY_SORTED_SQL);
+test.each([
+    {
+        name: 'each run of row level security lines by length',
+        sql: ROW_SECURITY_RUN_SQL,
+        fixed: ROW_SECURITY_SORTED_SQL,
+    },
+    { name: 'a run by length and keeps the trailing comment with its statement', ...COMMENTED_RUN_SAMPLE },
+])('sections with --fix sorts $name', async ({ sql, fixed }) => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': SETTINGS, 'migrations/1_layout.sql': sql });
+    const run = await runSandboxChecks(sandbox.path, { only: ['postgres/sections'], fix: true });
+    expect(run.fixes?.results).toMatchObject([{ status: 'changed', changed: ['migrations/1_layout.sql'] }]);
+    expect(await readFile(join(sandbox.path, 'migrations/1_layout.sql'), 'utf8')).toBe(fixed);
 });
 
 test('sections skips the frozen migrations', async () => {

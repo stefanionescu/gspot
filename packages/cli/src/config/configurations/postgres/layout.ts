@@ -155,6 +155,8 @@ export const OPENING_BRACKETS: ReadonlySet<string> = new Set(['(', '[']);
 
 // statement runs
 export const RUN_GAP = /^;[ \t]*\r?\n[ \t]*$/u;
+// The text that moves with a member of a run: its semicolon, and a line comment after it on its line.
+export const RUN_TAIL = /^;(?:[ \t]*--[^\r\n]*)?/u;
 
 // statement-layout check
 // A CASE nests the words up to its END, so that an AND or OR inside it joins no condition of a CHECK.
