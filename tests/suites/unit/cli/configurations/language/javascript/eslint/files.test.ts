@@ -7,7 +7,7 @@ import type { LintFinding } from '#tests/types/setup.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import type { ScriptFindingCase } from '#tests/types/configurations.ts';
 import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
-import { buildScopeFiles } from '#cli/configurations/language/javascript/eslint/files.ts';
+import { convertToMinimatchGlob } from '#cli/configurations/language/javascript/eslint/files.ts';
 
 import {
     UNLINTED_FILES,
@@ -113,8 +113,12 @@ test('Node scripts without an extension get syntax, global, engine, import and s
     }
 });
 
-test('an ESLint files entry writes an include that opens with !( inside @( and ), as an extglob', () => {
-    expect(buildScopeFiles(['**/*.js'], '', ['!(scripts)/**'])).toStrictEqual([
-        ['**/*.js', '**/*', '@(!(scripts))/**'],
-    ]);
+test.each([
+    { glob: '!(generated)/**', converted: '@(!(@(generated)*)){,/**}' },
+    { glob: '!(scripts)/x/**', converted: '@(!(@(scripts)*))/x/**' },
+    { glob: 'src/!(gen)/**', converted: 'src/@(!(@(gen)*)){,/**}' },
+    { glob: '!(scripts)', converted: '@(!(scripts))' },
+    { glob: '!dist/**', converted: '!dist/**' },
+])('ESLint reads $glob as $converted', ({ glob, converted }) => {
+    expect(convertToMinimatchGlob(glob)).toBe(converted);
 });

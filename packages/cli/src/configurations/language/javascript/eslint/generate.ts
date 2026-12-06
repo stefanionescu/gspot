@@ -8,6 +8,7 @@ import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { assertRunningRuleOptions } from '#cli/configurations/rule-options.ts';
 import { convertToGlobs, listCheckIgnoreSections } from '#cli/configurations/ignores.ts';
 import { buildPlannedEslintFile } from '#cli/configurations/language/javascript/eslint/plan.ts';
+import { convertToMinimatchGlob } from '#cli/configurations/language/javascript/eslint/files.ts';
 import type { ConfigText, ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { buildBoundaryBlocks } from '#cli/configurations/language/javascript/eslint/blocks/boundaries.ts';
 import { listLocalPlugins } from '#cli/configurations/language/javascript/eslint/blocks/local-plugins.ts';
@@ -25,7 +26,6 @@ import {
     ESLINT_FUNCTIONS_FILE,
     ESLINT_PLUGIN_PACKAGES,
     UNICORN_PLUGIN_PACKAGE,
-    LEADING_NEGATED_EXTGLOB,
     LEVEL_ALL_PLUGIN_PACKAGE,
     BOUNDARIES_PLUGIN_PACKAGE,
     CONFIGURATION_BLOCKS_SUFFIX,
@@ -99,9 +99,8 @@ function serializeExport(blockTexts: string[], blockWriter: EslintFileWriter): s
         const folder = options.scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
         const scopeFiles = options.scopePath === '' ? '**/*' : `${folder}/**/*`;
         return {
-            // ESLint reads a leading `!` as a negation, so an extglob such as `!(scripts)/**` goes inside `@(` and `)`.
-            paths: options.includes.map((path) => [scopeFiles, path.replace(LEADING_NEGATED_EXTGLOB, '@($&)')]),
-            ignores: options.excludes,
+            paths: options.includes.map((path) => [scopeFiles, path].map((glob) => convertToMinimatchGlob(glob))),
+            ignores: options.excludes.map((glob) => convertToMinimatchGlob(glob)),
             rules: options.rules,
         };
     });
@@ -138,8 +137,9 @@ function buildEslintFile(planned: PlannedConfig): ConfigText {
         buildOpeningBlocks(eslintFile, { plugins, local: localPlugins }, boundaryBlocks, ignoredGlobs),
         buildClosingBlocks(eslintFile),
     ]);
+    const globalIgnores = ignoredGlobs.map((glob) => convertToMinimatchGlob(glob));
     const blockTexts = [
-        `${ESLINT_INDENT}${JSON.stringify({ ignores: ignoredGlobs }, null, JSON_INDENT)}`,
+        `${ESLINT_INDENT}${JSON.stringify({ ignores: globalIgnores }, null, JSON_INDENT)}`,
         ...openingTexts,
         ...configurationFiles.map(({ importName }) => `${ESLINT_INDENT}...${importName}`),
         ...closingTexts,

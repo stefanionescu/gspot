@@ -1,9 +1,9 @@
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
-import { GLOB_EXCLUSION, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { buildPathMatcher, includeFolderContents } from '#cli/system/patterns.ts';
 import { JAVASCRIPT_TAG, TYPESCRIPT_TAG } from '#cli/config/configurations/shared.ts';
 import { listCodePatterns } from '#cli/configurations/language/javascript/sources.ts';
-import { LEADING_NEGATED_EXTGLOB } from '#cli/config/configurations/javascript/eslint.ts';
+import { NEGATED_EXTGLOB_SEGMENT } from '#cli/config/configurations/javascript/eslint.ts';
+import { GLOB_EXCLUDE, GLOB_EXCLUSION, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { CODE_LANGUAGES, COMPONENT_CONFIGURATIONS } from '#cli/config/configurations/javascript/projects.ts';
 
 import type {
@@ -98,12 +98,29 @@ export function buildScopeFiles(
         paths.map((path) => [
             ...(Array.isArray(file) ? file : [file]),
             scopeFiles,
-            // ESLint reads every leading `!` of a files entry as a negation, also the `!` that opens an extglob such as
-            // `!(scripts)/**`. The first segment of such a glob goes inside `@(` and `)`, which ESLint reads as that
-            // extglob.
-            ...(Array.isArray(path) ? path : [path]).map((glob) => glob.replace(LEADING_NEGATED_EXTGLOB, '@($&)')),
+            ...(Array.isArray(path) ? path : [path]),
         ]),
     );
+}
+
+/**
+Write a gspot glob in the form that ESLint matches through minimatch as gspot matches the glob through picomatch. ESLint
+reads every leading `!` of a glob as a negation, so a segment that opens with `!(` goes inside `@(` and `)`. picomatch
+tests a negated extglob segment with a segment after it as a prefix, and a final `/**` after that segment also matches
+no segment. A leading exclusion keeps its `!`.
+*/
+export function convertToMinimatchGlob(glob: string): string {
+    const exclusion = GLOB_EXCLUSION.test(glob) ? GLOB_EXCLUDE : '';
+    const segments = glob.replace(GLOB_EXCLUSION, '').split('/');
+    const last = segments.length - 1;
+    const isFolderTail = segments[last] === '**' && NEGATED_EXTGLOB_SEGMENT.test(segments[last - 1] ?? '');
+    const kept = isFolderTail ? segments.slice(0, last) : segments;
+    const converted = kept.map((segment, index) => {
+        const body = NEGATED_EXTGLOB_SEGMENT.exec(segment)?.groups?.['body'];
+        if (body === undefined) return segment.startsWith('!(') ? `@(${segment})` : segment;
+        return index < last ? `@(!(@(${body})*))` : `@(${segment})`;
+    });
+    return `${exclusion}${converted.join('/')}${isFolderTail ? '{,/**}' : ''}`;
 }
 
 export function buildTestFiles(tests: string[], code: string[]): Array<[string, string]> {

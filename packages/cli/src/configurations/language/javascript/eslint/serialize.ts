@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { remember } from '#cli/system/cache.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
+import { convertToMinimatchGlob } from '#cli/configurations/language/javascript/eslint/files.ts';
 
 import {
     VUE_ESLINT_PARSER,
@@ -163,7 +164,7 @@ function serializeFilePattern(
     value: NonNullable<PlannedEslintBlock['fields']['files']>[number],
 ): string {
     if (Array.isArray(value)) return `[${value.map((pattern) => serializeFilePattern(writer, pattern)).join(', ')}]`;
-    if (typeof value === 'string') return JSON.stringify(value);
+    if (typeof value === 'string') return JSON.stringify(convertToMinimatchGlob(value));
     if ('runtime' in value) {
         const runtimes = serializeRuntimes(writer);
         writer.functions.add('buildRuntimeMatcher');
@@ -179,9 +180,10 @@ function serializeFilePattern(
 
 function serializeFields(writer: EslintFileWriter, block: PlannedEslintBlock): string {
     const { files, ...fields } = block.fields;
-    const members = Object.entries(fields).map(
-        ([key, value]) => `${JSON.stringify(key)}: ${serializeValue(writer, value)}`,
-    );
+    const members = Object.entries(fields).map(([key, value]) => {
+        const printed = key === 'ignores' ? fields.ignores?.map((glob) => convertToMinimatchGlob(glob)) : value;
+        return `${JSON.stringify(key)}: ${serializeValue(writer, printed)}`;
+    });
     if (block.presets?.some(({ merge }) => merge === 'fields') === true) members.push(serializeExtends(writer, block));
     if (files !== undefined)
         members.push(`"files": [${files.map((pattern) => serializeFilePattern(writer, pattern)).join(', ')}]`);

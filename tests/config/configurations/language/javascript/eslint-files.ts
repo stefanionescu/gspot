@@ -78,6 +78,11 @@ export const EXTENSIONLESS_SCRIPT_RULES = [
     'n/no-unsupported-features/es-builtins',
     'n/file-extension-in-import',
 ] as const;
+export const EXTGLOB_ESLINT_IGNORE_TABLES = `[[ignore]]
+check = "javascript/eslint"
+paths = ["!(generated)/**"]
+reason = "Only the generated folder holds code that ESLint reads."
+`;
 export const NESTED_ESLINT_FILES = {
     'package.json': MODULE_PACKAGE,
     'app/package.json':

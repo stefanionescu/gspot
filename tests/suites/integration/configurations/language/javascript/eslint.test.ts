@@ -64,9 +64,18 @@ test('ESLint applies an override with paths !(scripts)/** to the files outside s
 paths = ["!(scripts)/**"]
 rules = { eqeqeq = ["smart"] }
 `,
-            files: { 'src/missing.js': looseModule, 'scripts/missing.js': looseModule },
+            files: {
+                'a.js': looseModule,
+                'src/missing.js': looseModule,
+                'scripts/missing.js': looseModule,
+                'scriptsx/a.js': looseModule,
+            },
             expected: { file: 'scripts/missing.js', line: 10, rule: 'eqeqeq' },
-            corrected: { files: { 'scripts/missing.js': JAVASCRIPT_MODULE } },
+            findings: [
+                { file: 'scripts/missing.js', line: 10, rule: 'eqeqeq' },
+                { file: 'scriptsx/a.js', line: 10, rule: 'eqeqeq' },
+            ],
+            corrected: { files: { 'scripts/missing.js': JAVASCRIPT_MODULE, 'scriptsx/a.js': JAVASCRIPT_MODULE } },
         },
         runCheckOnChanges,
     );

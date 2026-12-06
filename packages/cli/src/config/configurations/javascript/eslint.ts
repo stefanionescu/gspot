@@ -48,4 +48,4 @@ export const BOUNDARY_FOLDERS_CONSTANT = 'importBoundaryFolders';
 export const DEFAULT_PROJECT_FILES = ['**/*.config.{ts,mts,cts}', '**/scripts/*.ts'] as const;
 
 // file patterns
-export const LEADING_NEGATED_EXTGLOB = /^!\([^/]*/u;
+export const NEGATED_EXTGLOB_SEGMENT = /^!\((?<body>[^()]*)\)$/u;
