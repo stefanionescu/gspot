@@ -9,6 +9,7 @@ import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { CHECK_CODE } from '#cli/configurations/registry.ts';
 import { ignoreSchema } from '#cli/schemas/settings/file.ts';
+import { assertCheckSelected } from '#cli/settings/scopes.ts';
 import { EVERY_CHECK } from '#cli/config/configurations/gspot.ts';
 import { RUFF_RULE_PREFIX } from '#cli/config/settings/tables.ts';
 import { buildArgumentPaths } from '#cli/settings/values/paths.ts';
@@ -19,7 +20,6 @@ import { readEditContext, writeSettingsEdit } from '#cli/commands/edits.ts';
 import { checkGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
 import { findRuleNaming, readListedRuleExplanation } from '#cli/engine/rules.ts';
 import { GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
-import { assertCheckSelected, selectConfigurationsForScope } from '#cli/settings/scopes.ts';
 import { shipped, findCheck, listChecksById, assertCheckExists } from '#cli/manifests/checks.ts';
 import { RULE_OPTION, PATHS_OPTION, REASON_OPTION, CHECK_ARGUMENT } from '#cli/config/commands/help.ts';
 import type { EditContext, IgnoreFlags, IgnoreOptions, CommandDefinition } from '#cli/types/commands.ts';
@@ -124,18 +124,11 @@ async function runIgnoreCommand(options: IgnoreOptions): Promise<CommandResult> 
     assertNoCheckPaths(context, options.paths ?? []);
     if (options.check !== undefined) {
         assertCheckExists(options.check, settings.commandChecks);
-        assertCheckSelected(
-            ['', ...settings.scopes.keys()].map((scopePath) => ({
-                scopePath,
-                configurations: selectConfigurationsForScope(settings, scopePath),
-            })),
-            options.check,
-        );
+        const session = await openSession(root, { settings, cache, listing });
+        assertCheckSelected(session.scopes, options.check);
         const found = findCheck(options.check, settings.commandChecks);
-        if (options.rule !== undefined && found !== undefined) {
-            const session = await openSession(root, { settings, cache, listing });
+        if (options.rule !== undefined && found !== undefined)
             await assertDocumentedRule(session, { check: found.check, rule: options.rule });
-        }
     }
     assertSelectorsMatch(context, paths ?? []);
     mergeIgnore(file.table, {

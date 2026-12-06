@@ -245,7 +245,7 @@ reason = "The dumps keep their spacing."
         ],
     },
     {
-        name: 'a [[scope]] with no folder still selects the check of an ignore, and only its path is unmatched',
+        name: 'an ignore without paths of a check that only a [[scope]] with no folder selects gets unselected-check',
         files: { 'source.sh': 'echo example\n' },
         tables: `[[ignore]]
 check = "sql/sqlfluff"
@@ -255,7 +255,14 @@ reason = "The dumps keep their spacing."
 path = "db"
 configurations = ["sql"]
 `,
-        findings: [{ rule: 'unmatched-path', message: 'db under scope.0.path matches no tracked file or folder.' }],
+        findings: [
+            { rule: 'unmatched-path', message: 'db under scope.0.path matches no tracked file or folder.' },
+            {
+                rule: 'unselected-check',
+                message:
+                    'sql/sqlfluff under [[ignore]] belongs to sql, which no scope selects. Run gspot unignore sql/sqlfluff, or gspot add sql.',
+            },
+        ],
     },
 ] as const;
 export const UNSELECTED_IGNORE_SAMPLE = {

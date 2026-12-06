@@ -6,11 +6,11 @@ import { findSettingLine } from '#cli/settings/toml/text.ts';
 import { readSettingsText } from '#cli/settings/toml/file.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
+import { listUnselectedIgnores } from '#cli/settings/scopes.ts';
 import { includeParentFolders, stripTrailingSlashes } from '#cli/system/paths.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { joinScopeSelector, visitWrittenPaths } from '#cli/settings/values/paths.ts';
 import { buildRuleLookup } from '#cli/configurations/general/structure/checks/rule-lookup.ts';
-import { listUnselectedIgnores, selectConfigurationsForScope } from '#cli/settings/scopes.ts';
 import type { PathVisitor, SettingLocation, UnselectedIgnore, WrittenScopeTable } from '#cli/types/settings.ts';
 
 import {
@@ -112,13 +112,7 @@ function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFin
     const trackedPaths = session.repository.files.map((file) => file.path);
     const repositoryPaths = [...includeParentFolders(trackedPaths)];
     const { text } = readSettingsText(session.root);
-    const unselected = listUnselectedIgnores(
-        ['', ...session.settings.scopes.keys()].map((scopePath) => ({
-            scopePath,
-            configurations: selectConfigurationsForScope(session.settings, scopePath),
-        })),
-        session.settings.ignore,
-    );
+    const unselected = listUnselectedIgnores(session.scopes, session.settings.ignore);
     const unmatchedPathFindings = [
         { table: session.settings, scopePath: '', path: [] },
         ...[...session.settings.scopes].map(
