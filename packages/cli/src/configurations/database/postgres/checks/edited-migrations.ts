@@ -32,17 +32,26 @@ function hasDriftGuard(statement: SqlStatement): boolean {
 
 async function checkEditedMigrations(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
     const migrations = await readParsedMigrations(session, planned);
-    const replacements = new Set(buildDatabaseSchema(migrations).newReplacements.map(({ statement }) => statement));
+    // Two migrations with the same text share their parsed statements, so a replacement is known by its migration.
+    const replacements = new Set(
+        buildDatabaseSchema(migrations).newReplacements.map(
+            ({ migration, statement }) => `${migration.path}:${statement.start}`,
+        ),
+    );
     const guards = listUnfrozenMigrations(migrations, planned).flatMap((migration) =>
-        migration.statements
-            .filter((statement) => hasDriftGuard(statement) || replacements.has(statement))
-            .map((statement) => ({
-                file: migration.path,
-                ...getPosition(migration.text, statement.start),
-                rule: DRIFT_GUARD_RULE,
-                message: replacements.has(statement) ? REPLACEMENT_DRIFT_MESSAGE : DRIFT_GUARD_MESSAGE,
-                help: EDITED_MIGRATION_EXPLANATIONS[DRIFT_GUARD_RULE].fix,
-            })),
+        migration.statements.flatMap((statement) => {
+            const isReplacement = replacements.has(`${migration.path}:${statement.start}`);
+            if (!isReplacement && !hasDriftGuard(statement)) return [];
+            return [
+                {
+                    file: migration.path,
+                    ...getPosition(migration.text, statement.start),
+                    rule: DRIFT_GUARD_RULE,
+                    message: isReplacement ? REPLACEMENT_DRIFT_MESSAGE : DRIFT_GUARD_MESSAGE,
+                    help: EDITED_MIGRATION_EXPLANATIONS[DRIFT_GUARD_RULE].fix,
+                },
+            ];
+        }),
     );
     const texts = await readCommittedMigrations(session, planned);
     const edited = migrations.flatMap((migration): CheckFinding[] => {

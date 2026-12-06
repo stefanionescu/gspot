@@ -26,6 +26,31 @@ export const DRIFT_GUARD_ORDER_SAMPLE = {
 export const NAME_COLUMN_SQL = 'ALTER TABLE teams ADD COLUMN name text;\n';
 export const REPLACEMENT_DRIFT_CASES = [
     {
+        name: 'CREATE OR REPLACE that repeats the text of an earlier migration',
+        tables: '',
+        files: {
+            'migrations/1_create.sql':
+                'CREATE OR REPLACE FUNCTION app.one() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;\n',
+            'migrations/2_change.sql':
+                'CREATE OR REPLACE FUNCTION app.one() RETURNS int LANGUAGE sql AS $$ SELECT 2 $$;\n',
+            'migrations/3_revert.sql':
+                'CREATE OR REPLACE FUNCTION app.one() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;\n',
+        },
+        findings: [{ file: 'migrations/1_create.sql', line: 1 }],
+    },
+    {
+        name: 'CREATE OR REPLACE whose argument type names another schema than the CREATE',
+        tables: '',
+        files: {
+            'migrations/1_create.sql':
+                'CREATE FUNCTION app.one(p status) RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;\n',
+            'migrations/2_replace.sql': `CREATE OR REPLACE FUNCTION app.one(p public.status) RETURNS int LANGUAGE sql AS $$ SELECT 2 $$;
+CREATE OR REPLACE FUNCTION app.one(p app.status) RETURNS int LANGUAGE sql AS $$ SELECT 3 $$;
+`,
+        },
+        findings: [{ file: 'migrations/2_replace.sql', line: 2 }],
+    },
+    {
         name: 'CREATE OR REPLACE of a new overload, of a new procedure, and of a function that an earlier migration creates',
         tables: '',
         files: {
