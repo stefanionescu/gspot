@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { LINE_BREAK } from '#cli/config/system.ts';
 import type { Finding, ToolOutput } from '#cli/types/engine.ts';
 import { FILE_LINK, LEADING_DOT_SLASH } from '#cli/config/engine.ts';
-import { findLocalPath, findCanonicalPath } from '#cli/system/paths.ts';
+import { findLocalPath, readCanonicalPath } from '#cli/system/paths.ts';
 
 function setMatchedFields(finding: Finding, groups: Record<string, string | undefined>): Finding {
     const line = groups['line'];
@@ -19,7 +19,7 @@ function isLinkInRoot(message: string, root: string): boolean {
     if (link === undefined) return true;
     const target = fileURLToPath(link);
     // The canonical path of the root is read from the file system only when the root as given does not hold the target.
-    return [() => root, () => findCanonicalPath(root) ?? root].some(
+    return [() => root, () => readCanonicalPath(root) ?? root].some(
         (readRoot) => findLocalPath(readRoot(), target) !== undefined,
     );
 }

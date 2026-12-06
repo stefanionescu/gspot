@@ -16,8 +16,8 @@ import { listSelectedFiles } from '#cli/repository/files/selection.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
 import { sep, join, relative, isAbsolute, toNamespacedPath } from 'node:path';
-import { findBytes, readTrackedText, decodeCachedText } from '#cli/system/files/reads.ts';
 import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
+import { readTrackedText, decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 
 import {
     CLONE_RULE,
@@ -79,7 +79,7 @@ async function checkJscpd(session: CheckSession, planned: PlannedCheck): Promise
     writeFileSync(config, JSON.stringify({ ...shipped, path: [...owned].map((path) => join(session.root, path)) }));
     const commandArguments = [JSCPD_TOOL, CONFIG_FLAG, config, ...JSCPD_ARGUMENTS, OUTPUT_FLAG, workFolder.path];
     const result = await runCheckTool(session, planned, commandArguments, { cwd: session.root, exitCodes: [] });
-    const reportBytes = findBytes(workFolder.path, JSCPD_REPORT_FILE, JSCPD_REPORT_FILE);
+    const reportBytes = readOptionalBytes(workFolder.path, JSCPD_REPORT_FILE, JSCPD_REPORT_FILE);
     const output =
         reportBytes === undefined ? undefined : decodeCachedText(workFolder.path, reportBytes, JSCPD_REPORT_FILE);
     if (output === undefined)

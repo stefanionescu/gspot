@@ -1,13 +1,13 @@
 import { posix } from 'node:path';
 import { isUtf8 } from 'node:buffer';
 import type { RunCache } from '#cli/types/system.ts';
-import { findBytes } from '#cli/system/files/reads.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { listEnclosingFolders } from '#cli/system/paths.ts';
 import type { DependencyFile } from '#cli/types/parsers.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
+import { readOptionalBytes } from '#cli/system/files/reads.ts';
 import { GSPOT_FOLDER, INSTALLED_DEPENDENCY_FOLDERS } from '#cli/config/system.ts';
 import { parseRequirements, DEPENDENCY_FILE_PARSERS } from '#cli/parsers/projects/dependencies.ts';
 import { HOOK_PACKAGES, GSPOT_PACKAGES, REQUIREMENTS_FILE } from '#cli/config/repository/projects.ts';
@@ -29,7 +29,7 @@ async function readDependencyFile(cache: RunCache, file: TrackedFile): Promise<D
         ? parseRequirements
         : DEPENDENCY_FILE_PARSERS.get(posix.basename(file.path));
     if (parse === undefined) return undefined;
-    const bytes = findBytes(cache, file.path, file.path);
+    const bytes = readOptionalBytes(cache, file.path, file.path);
     const text = bytes === undefined || !isUtf8(bytes) ? undefined : bytes.toString('utf8');
     return text === undefined ? undefined : await tryParseFile(() => parse(file.path, text, cache));
 }

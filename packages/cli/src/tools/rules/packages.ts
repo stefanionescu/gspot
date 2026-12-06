@@ -11,8 +11,8 @@ import type { RuleExplanation } from '#cli/types/tools.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { listDistinctTools } from '#cli/manifests/tools.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
-import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { findRulePage, findRulePrefix } from '#cli/tools/rules/pages.ts';
+import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import { installedRulesSchema, ruleDocumentationSchema } from '#cli/schemas/tools.ts';
 
 import {
@@ -51,7 +51,7 @@ Find the root entry of an installed package that `require` cannot resolve, becau
 */
 function findImportEntry(root: string, name: string): string | undefined {
     const manifest = `${GSPOT_PATHS.nodeModules}/${name}/package.json`;
-    const bytes = findBytes(root, manifest, manifest);
+    const bytes = readOptionalBytes(root, manifest, manifest);
     const text = bytes === undefined ? undefined : decodeCachedText(root, bytes, manifest);
     if (text === undefined) return undefined;
     const entry = findValueAt(parseJsonFile(manifest, text), ['exports', '.']);

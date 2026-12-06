@@ -17,7 +17,7 @@ const importLookups = new WeakMap<object, unknown>();
 
 const componentParserOptions = { tsconfigRootDir: root, ecmaVersion: 'latest', sourceType: 'module' };
 
-function pickRuleOptions(
+function buildRuleOptionBlocks(
     block: JavascriptBlock,
     options: EslintRuleOptionBlock,
 ): Array<JavascriptBlock & { rules: Record<string, unknown> }> {
@@ -197,9 +197,11 @@ export function setRuleOptions(
 ): JavascriptBlock[] {
     const pairs = blocks.map((block) => ({
         block,
-        picked: ruleOptions.flatMap((options) => pickRuleOptions(block, options)),
+        optionBlocks: ruleOptions.flatMap((options) => buildRuleOptionBlocks(block, options)),
     }));
-    const applied = new Set(pairs.flatMap(({ picked }) => picked.flatMap((option) => Object.keys(option.rules))));
+    const applied = new Set(
+        pairs.flatMap(({ optionBlocks }) => optionBlocks.flatMap((option) => Object.keys(option.rules))),
+    );
     const refused = new Set(ruleOptions.flatMap((options) => Object.keys(options.rules))).difference(applied);
     if (refused.size > 0)
         throw new Error(
@@ -209,7 +211,7 @@ export function setRuleOptions(
                     `gspot does not run ${name} at level ${level}, so it takes no options. For a rule of your own, add a [[tools.eslint.plugins]] record.`,
             ).join('\n'),
         );
-    return pairs.flatMap(({ block, picked }) => [block, ...picked]);
+    return pairs.flatMap(({ block, optionBlocks }) => [block, ...optionBlocks]);
 }
 
 export function setLevelRules(

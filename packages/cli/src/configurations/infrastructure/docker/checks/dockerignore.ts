@@ -6,9 +6,9 @@ import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { EDGE_SLASHES } from '#cli/config/parsers/formats.ts';
 import { DOCKERIGNORE } from '#cli/config/repository/files.ts';
 import { WHITESPACE_RUN, FOLDER_CONTENTS } from '#cli/config/system.ts';
-import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { readDockerInstructions } from '#cli/parsers/formats/dockerfile.ts';
 import { listDockerignorePatterns } from '#cli/parsers/formats/dockerignore.ts';
+import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import type { DockerInstruction, DockerignorePattern } from '#cli/types/parsers.ts';
 import type { DockerIgnoredSource } from '#cli/types/configurations/infrastructure.ts';
@@ -75,7 +75,7 @@ Find the first of `paths` that holds a file, with its text.
 */
 function findIgnoreFile(session: Session, paths: string[]): { path: string; text: string } | undefined {
     for (const path of paths) {
-        const bytes = findBytes(session.cache, path, path);
+        const bytes = readOptionalBytes(session.cache, path, path);
         const text = bytes === undefined ? undefined : decodeCachedText(session.cache, bytes, path);
         if (text !== undefined) return { path, text };
     }

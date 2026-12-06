@@ -11,9 +11,9 @@ import { MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import { miseToolsSchema } from '#cli/schemas/repository.ts';
 import { listMatchingPaths } from '#cli/system/files/folders.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
-import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { NODE_PROGRAM, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import type { MisePin, MiseFile, ManagedKeys } from '#cli/types/repository.ts';
+import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import { GIT_COMMITTED_PATHS_ARGUMENTS } from '#cli/config/repository/revisions.ts';
 import { PACKAGE_JSON, JAVASCRIPT_LOCKFILES } from '#cli/config/parsers/projects.ts';
 import { selectStartRunner, buildInstallCommand } from '#cli/repository/projects/runner.ts';
@@ -52,7 +52,7 @@ export function listMiseFiles(
 export function* readRootMiseFiles(root: string, names: readonly string[]): Generator<MiseFile> {
     const paths = listMiseFiles('', listMatchingPaths(root, [MISE_CONFIG_GLOB], []), names);
     for (const path of paths) {
-        const bytes = findBytes(root, path, path);
+        const bytes = readOptionalBytes(root, path, path);
         const text = bytes === undefined ? undefined : decodeCachedText(root, bytes, path);
         if (text !== undefined) yield { path, tools: parseTomlFile(path, text, miseToolsSchema).tools };
     }

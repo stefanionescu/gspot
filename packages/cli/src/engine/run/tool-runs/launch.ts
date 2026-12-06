@@ -13,9 +13,9 @@ import { RAISE_TIMEOUT_MESSAGE } from '#cli/config/tools/programs.ts';
 import { readToolCommandPrefix } from '#cli/tools/programs/packages.ts';
 import { buildCommandLines } from '#cli/engine/run/tool-runs/batches.ts';
 import { formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
-import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import type { ProcessFailure, ToolRunOptions } from '#cli/types/tools.ts';
 import { sep, join, dirname, basename, relative, delimiter } from 'node:path';
+import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import { listCopyFiles, listCommandConfigs } from '#cli/engine/run/tool-runs/configs.ts';
 import { readToolInspection, buildToolAvailability } from '#cli/tools/programs/inspect.ts';
 import { listCopyPythonArguments, buildCopyPythonEnvironment } from '#cli/tools/python-environment.ts';
@@ -71,7 +71,7 @@ function findMissingConfig(
     const files = openFiles(root);
     const missing = listCommandConfigs(session, planned, command).find((path) => {
         if (path === GSPOT_FOLDER || path.startsWith(`${GSPOT_FOLDER}/`)) return files.read(path) === undefined;
-        const bytes = findBytes(session.cache, path, path);
+        const bytes = readOptionalBytes(session.cache, path, path);
         return (bytes === undefined ? undefined : decodeCachedText(session.cache, bytes, path)) === undefined;
     });
     return missing === undefined

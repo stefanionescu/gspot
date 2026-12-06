@@ -1,10 +1,10 @@
 import { isUtf8 } from 'node:buffer';
 import { getExtension } from '#cli/system/paths.ts';
-import { findBytes } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
+import { readOptionalBytes } from '#cli/system/files/reads.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { readPyproject } from '#cli/parsers/projects/pyproject.ts';
@@ -62,7 +62,7 @@ function detectScriptIndent(repository: Repository): TomlTable {
     const steps = repository.files
         .filter((file) => file.kind === 'source' && SCRIPT_EXTENSIONS.includes(getExtension(file.path)))
         .flatMap((file) => {
-            const bytes = findBytes(repository.root, file.path, file.path);
+            const bytes = readOptionalBytes(repository.root, file.path, file.path);
             return listIndentSteps(bytes !== undefined && isUtf8(bytes) ? bytes.toString('utf8') : '');
         });
     const [step] =
@@ -82,7 +82,7 @@ undefined for a file that does not parse.
 */
 function readRuffFile(root: string, path: string): RuffOptions | null {
     if (path === PYPROJECT_TOML) return readPyproject(root, path, ruffProjectSchema)?.tool?.ruff ?? null;
-    const bytes = findBytes(root, path, path);
+    const bytes = readOptionalBytes(root, path, path);
     const text = bytes !== undefined && isUtf8(bytes) ? bytes.toString('utf8') : undefined;
     return text === undefined ? null : parseTomlFile(path, text, ruffOptionsSchema);
 }

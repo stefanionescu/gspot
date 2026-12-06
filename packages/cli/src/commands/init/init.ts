@@ -11,11 +11,11 @@ import { formatInitPlan } from '#cli/generation/setup/report.ts';
 import { readTemplate } from '#cli/generation/setup/template.ts';
 import { CHANGE_LABEL_WIDTH } from '#cli/config/generation/files.ts';
 import { runCancelableCommand } from '#cli/system/processes/signals.ts';
-import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { assertFilesCommitted } from '#cli/generation/setup/conflicts.ts';
 import { planInit, writeInitFiles } from '#cli/generation/setup/planner.ts';
 import { LEVELS, GSPOT_INIT, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import type { CommandResult, CanceledCommandJson } from '#cli/types/system.ts';
+import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import type { InitJson, InitFlags, CommandDefinition } from '#cli/types/commands.ts';
 import { FROM_OPTION, LEVEL_OPTION, CONFIGURATIONS_OPTION } from '#cli/config/commands/help.ts';
 import type { InitOptions, InitPlanning, GeneratedFilesReport } from '#cli/types/generation.ts';
@@ -65,7 +65,7 @@ async function runInitCommand({
     template,
     configurations,
 }: InitOptions & ToolFolders): Promise<CommandResult<InitJson | CanceledCommandJson>> {
-    const bytes = findBytes(root, SETTINGS_FILE, SETTINGS_FILE);
+    const bytes = readOptionalBytes(root, SETTINGS_FILE, SETTINGS_FILE);
     if ((bytes === undefined ? undefined : decodeCachedText(root, bytes, SETTINGS_FILE)) !== undefined)
         throw new GspotError('arguments', SETTINGS_EXIST_MESSAGE);
     const initPlan = await planInit(root, { level, template, configurations }, GSPOT_INIT);

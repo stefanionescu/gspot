@@ -6,8 +6,8 @@ import { parseSource } from '#cli/parsers/code/grammars.ts';
 import type { ComponentBlock } from '#cli/types/parsers.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { readTsconfig } from '#cli/parsers/projects/tsconfig.ts';
-import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { WHITESPACE_RUN, REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
+import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { readScopeAliases } from '#cli/configurations/language/javascript/aliases.ts';
 import { getStringLiteral, listJavascriptSources } from '#cli/parsers/code/javascript.ts';
@@ -105,7 +105,7 @@ async function checkSiteUnusedAssets(session: Session, planned: PlannedCheck): P
     const texts: AssetSource[] = [];
     for (const path of paths) {
         if (!TEXT_EXTENSIONS.has(posix.extname(path))) continue;
-        const bytes = findBytes(session.cache, path, path);
+        const bytes = readOptionalBytes(session.cache, path, path);
         const text = bytes === undefined ? undefined : decodeCachedText(session.cache, bytes, path);
         if (text !== undefined) texts.push(await readAssetSource(path, text, session, planned.scope.path));
     }

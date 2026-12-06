@@ -4,8 +4,8 @@ import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { listReplacedTools } from '#cli/tools/replaced-tools.ts';
 import { LINT_COMMAND_NAMES } from '#cli/config/repository/setup.ts';
 import { listGeneratedPaths } from '#cli/repository/files/classify.ts';
-import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { listConflictingConfigs } from '#cli/repository/setup/conflicts.ts';
+import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import { findLine, listLintCommands } from '#cli/repository/setup/lint-commands.ts';
 import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 import { GSPOT_RULES, CONFLICTING_CONFIG_EXPLANATIONS } from '#cli/config/configurations/gspot.ts';
@@ -18,7 +18,7 @@ function checkConflictingConfigs(session: CheckSession, _planned: PlannedCheck):
         .map(({ tool, path, shared, table, key }) => {
             let line = 1;
             if (table !== undefined) {
-                const configBytes = findBytes(session.cache, path, path);
+                const configBytes = readOptionalBytes(session.cache, path, path);
                 const configText = configBytes === undefined ? '' : decodeCachedText(session.cache, configBytes, path);
                 line = findLine(configText, `[${table}`);
             }

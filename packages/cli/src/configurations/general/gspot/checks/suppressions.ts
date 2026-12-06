@@ -10,8 +10,8 @@ import { TEXT_TAG, SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { MESSAGE_REFERENCES } from '#cli/config/configurations/general.ts';
 import { parseComments, stripCommentEnd } from '#cli/parsers/code/comments.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
-import { findBytes, readTrackedText, decodeCachedText } from '#cli/system/files/reads.ts';
 import type { FindingPlace, SuppressionSyntax } from '#cli/types/configurations/general.ts';
+import { readTrackedText, decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 
 import {
     REASON_ABOVE,
@@ -139,7 +139,7 @@ async function checkSuppressions(session: Session, planned: PlannedCheck): Promi
             );
         }
     }
-    const settingsBytes = findBytes(session.cache, SETTINGS_FILE, SETTINGS_FILE);
+    const settingsBytes = readOptionalBytes(session.cache, SETTINGS_FILE, SETTINGS_FILE);
     const settings = settingsBytes === undefined ? '' : decodeCachedText(session.cache, settingsBytes, SETTINGS_FILE);
     const settingsReasons = settings
         .matchAll(SETTINGS_REASON)

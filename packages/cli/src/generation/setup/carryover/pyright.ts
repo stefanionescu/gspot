@@ -1,8 +1,8 @@
 import { isUtf8 } from 'node:buffer';
-import { findBytes } from '#cli/system/files/reads.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
+import { readOptionalBytes } from '#cli/system/files/reads.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { GLOB_EXCLUSION, TRAILING_SLASH } from '#cli/config/system.ts';
@@ -20,7 +20,7 @@ import {
 } from '#cli/config/generation/setup.ts';
 
 function readProjectPyrightOptions(root: string) {
-    const bytes = findBytes(root, PYPROJECT_TOML, PYPROJECT_TOML);
+    const bytes = readOptionalBytes(root, PYPROJECT_TOML, PYPROJECT_TOML);
     const project = bytes !== undefined && isUtf8(bytes) ? bytes.toString('utf8') : undefined;
     if (project === undefined) return undefined;
     const tables = tryParseFile(() => parseTomlFile(PYPROJECT_TOML, project, pyrightProjectSchema))?.tool;
@@ -31,7 +31,7 @@ function readProjectPyrightOptions(root: string) {
 function readPyrightOptions(
     root: string,
 ): { path: string; include: string[]; exclude: string[]; typeCheckingMode?: string | undefined } | undefined {
-    const configBytes = findBytes(root, PYRIGHT_CONFIG_FILE, PYRIGHT_CONFIG_FILE);
+    const configBytes = readOptionalBytes(root, PYRIGHT_CONFIG_FILE, PYRIGHT_CONFIG_FILE);
     const config = configBytes !== undefined && isUtf8(configBytes) ? configBytes.toString('utf8') : undefined;
     if (config === undefined) return readProjectPyrightOptions(root);
     const options = tryParseFile(() => parseJsonFile(PYRIGHT_CONFIG_FILE, config, pyrightScopeSchema));

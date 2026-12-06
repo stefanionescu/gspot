@@ -22,9 +22,9 @@ import { buildGitignoreMatcher } from '#cli/repository/files/gitignore.ts';
 import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
 import { listGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
 import type { PathIndex, TaskNames } from '#cli/types/configurations/general.ts';
-import { findBytes, readTrackedText, decodeCachedText } from '#cli/system/files/reads.ts';
 import { TRAILING_SLASH, WHITESPACE_RUN, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
+import { readTrackedText, decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import { readUnlessMissing, includeParentFolders, listEnclosingFolders } from '#cli/system/paths.ts';
 
 import {
@@ -141,7 +141,7 @@ function listMiseTaskNames(session: Session, ancestors: Scope[]): string[] {
     const files = [...new Set(ancestors.flatMap(({ path }) => listMiseFiles(path, session.repository.paths)))];
     return [
         ...files.flatMap((file) => {
-            const bytes = findBytes(session.cache, file, file);
+            const bytes = readOptionalBytes(session.cache, file, file);
             const text = bytes === undefined ? undefined : decodeCachedText(session.cache, bytes, file);
             if (text === undefined) return [];
             const { tasks } = parseTomlFile(file, text, miseTasksSchema);

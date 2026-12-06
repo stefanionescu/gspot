@@ -1,10 +1,10 @@
 import picomatch from 'picomatch';
 import { isUtf8 } from 'node:buffer';
 import { posix, extname } from 'node:path';
-import { findBytes } from '#cli/system/files/reads.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
+import { readOptionalBytes } from '#cli/system/files/reads.ts';
 import { INI_EXTENSIONS } from '#cli/config/parsers/formats.ts';
 import { parseSharedFile } from '#cli/parsers/formats/shared-files.ts';
 import { listProjectFolders } from '#cli/repository/detection/scopes.ts';
@@ -14,7 +14,7 @@ import type { TrackedFile, ConflictingConfig } from '#cli/types/repository.ts';
 function listReplacementConflicts(root: string, paths: string[], replacement: ConflictingConfig): ConflictingConfig[] {
     return paths
         .filter((path) => {
-            const bytes = findBytes(root, path, path);
+            const bytes = readOptionalBytes(root, path, path);
             if (bytes === undefined) return false;
             // A file that gspot replaces whole conflicts whatever its bytes, and only UTF-8 text holds a section.
             if (replacement.table === undefined && replacement.key === undefined) return true;
@@ -50,7 +50,7 @@ function listConfigurationConflicts(
         );
         const isUnlistedLiteralPath =
             !picomatch.scan(replacement.path).isGlob && !files.inventory.has(replacement.path);
-        const bytes = isUnlistedLiteralPath ? findBytes(root, replacement.path, replacement.path) : undefined;
+        const bytes = isUnlistedLiteralPath ? readOptionalBytes(root, replacement.path, replacement.path) : undefined;
         const isRootOnly = bytes !== undefined && isUtf8(bytes);
         return listReplacementConflicts(root, [...paths, ...(isRootOnly ? [replacement.path] : [])], replacement);
     });

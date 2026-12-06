@@ -1,6 +1,6 @@
 import { isUtf8 } from 'node:buffer';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
-import { findBytes } from '#cli/system/files/reads.ts';
+import { readOptionalBytes } from '#cli/system/files/reads.ts';
 import { YAML_EXTENSIONS } from '#cli/config/parsers/formats.ts';
 import type { LintCommandPlace, LintCommandSearch } from '#cli/types/repository.ts';
 
@@ -31,7 +31,7 @@ export function readCommandPlaces({ root, files }: Pick<LintCommandSearch, 'root
         return source === undefined ? [] : [{ file, source }];
     });
     return sources.flatMap(({ file, source }) => {
-        const bytes = findBytes(root, file, file);
+        const bytes = readOptionalBytes(root, file, file);
         return bytes === undefined || !isUtf8(bytes) ? [] : [{ file, text: bytes.toString('utf8'), source }];
     });
 }

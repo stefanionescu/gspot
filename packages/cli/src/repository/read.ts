@@ -9,11 +9,11 @@ import { detectSwiftTags } from '#cli/parsers/code/swift.ts';
 import { detectGrammar } from '#cli/parsers/code/grammars.ts';
 import { gitIndexFileSchema } from '#cli/schemas/repository.ts';
 import { parseListingLine } from '#cli/repository/git/output.ts';
-import { readBytes, findBytes } from '#cli/system/files/reads.ts';
 import { listTrackedFiles } from '#cli/repository/files/tracked.ts';
 import { buildTrackedFile } from '#cli/repository/files/classify.ts';
 import { parsePathAttributes } from '#cli/repository/git/attributes.ts';
 import { detectScopeFolders } from '#cli/repository/detection/scopes.ts';
+import { readBytes, readOptionalBytes } from '#cli/system/files/reads.ts';
 import { runGit, readGitFlag, readGitPaths } from '#cli/repository/git/run.ts';
 import { readDependencyFiles } from '#cli/repository/projects/dependencies.ts';
 
@@ -99,7 +99,7 @@ export async function readRepository(
     for (const listedFile of listing.files) {
         const file = buildTrackedFile(root, listedFile, { generatedPaths, attributes });
         if (!listedFile.isSymlink && file.kind === 'source' && detectGrammar(file) === 'swift') {
-            const bytes = findBytes(cache, file.path, file.path);
+            const bytes = readOptionalBytes(cache, file.path, file.path);
             const text = bytes === undefined || !isUtf8(bytes) ? undefined : bytes.toString('utf8');
             if (text !== undefined) file.tags.push(...(await detectSwiftTags(file.path, text)));
         }

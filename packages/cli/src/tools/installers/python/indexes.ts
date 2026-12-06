@@ -3,14 +3,14 @@ import type { PythonIndexSettings } from '#cli/types/tools.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { listUrlPasswords } from '#cli/tools/installers/credentials.ts';
-import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
+import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import { uvSettingsSchema, uvProjectSettingsSchema } from '#cli/schemas/tools.ts';
 import { URL_SCHEME, INDEX_SETTINGS, UV_SETTINGS_FILE } from '#cli/config/tools/installers.ts';
 
 export function readPythonIndexSettings(root: string): PythonIndexSettings {
-    const uvBytes = findBytes(root, UV_SETTINGS_FILE, UV_SETTINGS_FILE);
+    const uvBytes = readOptionalBytes(root, UV_SETTINGS_FILE, UV_SETTINGS_FILE);
     const uv = uvBytes === undefined ? undefined : decodeCachedText(root, uvBytes, UV_SETTINGS_FILE);
-    const projectBytes = findBytes(root, PYPROJECT_TOML, PYPROJECT_TOML);
+    const projectBytes = readOptionalBytes(root, PYPROJECT_TOML, PYPROJECT_TOML);
     const project = projectBytes === undefined ? undefined : decodeCachedText(root, projectBytes, PYPROJECT_TOML);
     const table =
         uv === undefined

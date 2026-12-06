@@ -1,5 +1,5 @@
 import { isUtf8 } from 'node:buffer';
-import { findBytes } from '#cli/system/files/reads.ts';
+import { readOptionalBytes } from '#cli/system/files/reads.ts';
 import type { PrettierOptions } from '#cli/types/generation.ts';
 import { DIGITS_ONLY } from '#cli/config/configurations/naming.ts';
 import { prettierOptionsSchema } from '#cli/schemas/generation.ts';
@@ -34,7 +34,7 @@ function parseEditorSection(files: string, fields: Record<string, string>): Pret
 }
 
 export function readEditorconfig(folder: string): PrettierOptions | null {
-    const bytes = findBytes(folder, EDITORCONFIG_FILE, EDITORCONFIG_FILE);
+    const bytes = readOptionalBytes(folder, EDITORCONFIG_FILE, EDITORCONFIG_FILE);
     const text = bytes !== undefined && isUtf8(bytes) ? bytes.toString('utf8') : undefined;
     if (text === undefined) return null;
     const sections = parseEditorconfigSections(text);

@@ -18,11 +18,11 @@ import { installTools } from '#cli/tools/installers/install.ts';
 import { prepareScanCopy } from '#cli/repository/revisions/copy.ts';
 import { linkEnvironments } from '#cli/engine/copies/dependencies.ts';
 import { runCancelableCommand } from '#cli/system/processes/signals.ts';
-import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { planInit, writeInitFiles } from '#cli/generation/setup/planner.ts';
 import type { ScanReport, CommandDefinition } from '#cli/types/commands.ts';
 import { formatScanText, buildScanReport } from '#cli/commands/scan/report.ts';
 import { checkGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
+import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import { GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
 import { readUserRules, compareInstalledRules } from '#cli/generation/setup/carryover/installed-rules.ts';
 
@@ -40,7 +40,7 @@ function listCodeRunners(session: Session): string[] {
 }
 
 async function runScanCommand(root: string, cancelSignal: AbortSignal): Promise<CommandResult<ScanReport>> {
-    const bytes = findBytes(root, SETTINGS_FILE, SETTINGS_FILE);
+    const bytes = readOptionalBytes(root, SETTINGS_FILE, SETTINGS_FILE);
     if ((bytes === undefined ? undefined : decodeCachedText(root, bytes, SETTINGS_FILE)) !== undefined)
         throw new GspotError('arguments', SCAN_SETTINGS_MESSAGE);
     using copy = await copyRevision(root, { kind: 'index' }, cancelSignal);

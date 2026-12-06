@@ -33,7 +33,7 @@ export function decodeCachedText(source: string | RunCache, bytes: Buffer, label
     return text;
 }
 
-export function findBytes(source: string | RunCache, path: string, label: string): Buffer | undefined {
+export function readOptionalBytes(source: string | RunCache, path: string, label: string): Buffer | undefined {
     try {
         return readUnlessMissing(() => readBytes(source, path));
     } catch (error) {
@@ -75,7 +75,7 @@ Read tracked UTF-8 text and refuse a missing file. A tracked link whose target i
 empty text, because Git tracks the link and not its target.
 */
 export function readTrackedText(source: string | RunCache, path: string): string {
-    const bytes = findBytes(source, path, path);
+    const bytes = readOptionalBytes(source, path, path);
     const text = bytes === undefined ? undefined : decodeCachedText(source, bytes, path);
     if (text !== undefined) return text;
     const root = typeof source === 'string' ? source : source.root;

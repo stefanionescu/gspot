@@ -1,8 +1,8 @@
 import { posix } from 'node:path';
 import { isUtf8 } from 'node:buffer';
 import type { RunCache } from '#cli/types/system.ts';
-import { findBytes } from '#cli/system/files/reads.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
+import { readOptionalBytes } from '#cli/system/files/reads.ts';
 import { PBXPROJ_SUFFIX } from '#cli/config/parsers/projects.ts';
 import { parseBuildSettings } from '#cli/parsers/projects/xcode/targets.ts';
 import type { DetectedTableBuilder } from '#cli/types/configurations/shared.ts';
@@ -18,7 +18,7 @@ function buildSwiftTable(
         .filter(({ path }) => selectScopePath(path, scopes) === selection.scopePath)
         .find(({ path }) => path.endsWith(PBXPROJ_SUFFIX))?.path;
     if (file === undefined) return {};
-    const bytes = findBytes(repository.root, file, file);
+    const bytes = readOptionalBytes(repository.root, file, file);
     const text = bytes !== undefined && isUtf8(bytes) ? bytes.toString('utf8') : undefined;
     const sdkRoot = text === undefined ? undefined : parseBuildSettings(file, text, cache).sdkRoot;
     const destination = XCODE_DESTINATIONS.get(sdkRoot);

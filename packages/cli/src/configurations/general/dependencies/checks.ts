@@ -15,7 +15,7 @@ import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
 import { listMiseFiles, findMiseFilePin } from '#cli/repository/projects/pin.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { findWrittenPackageManager } from '#cli/repository/projects/package-manager.ts';
-import { findBytes, readTrackedText, decodeCachedText } from '#cli/system/files/reads.ts';
+import { readTrackedText, decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import { readPackageJson, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 
 import {
@@ -116,7 +116,7 @@ function readScopeMisePin(
         listMiseFiles(base, session.repository.paths),
     );
     for (const path of paths) {
-        const bytes = findBytes(session.cache, path, path);
+        const bytes = readOptionalBytes(session.cache, path, path);
         const text = bytes === undefined ? undefined : decodeCachedText(session.cache, bytes, path);
         if (text === undefined) continue;
         const parsed = parseCheckedFile(path, () => parseTomlFile(path, text, miseToolsSchema));
@@ -154,11 +154,11 @@ function listMissingPinFindings(session: Session, planned: PlannedCheck): CheckF
     return LOCKFILES.filter(({ file, packageManager }) => {
         if (!UNBUNDLED_PACKAGE_MANAGERS.includes(packageManager)) return false;
         const lockfilePath = posix.join(folder, file);
-        const lockfileBytes = findBytes(session.cache, lockfilePath, lockfilePath);
+        const lockfileBytes = readOptionalBytes(session.cache, lockfilePath, lockfilePath);
         const lockfileText =
             lockfileBytes === undefined ? undefined : decodeCachedText(session.cache, lockfileBytes, lockfilePath);
         if (lockfileText === undefined) return false;
-        const packageJsonBytes = findBytes(session.cache, packageJsonPath, packageJsonPath);
+        const packageJsonBytes = readOptionalBytes(session.cache, packageJsonPath, packageJsonPath);
         const packageJsonText =
             packageJsonBytes === undefined
                 ? undefined

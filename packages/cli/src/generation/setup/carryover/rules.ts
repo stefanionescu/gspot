@@ -4,10 +4,10 @@ import { isDeepStrictEqual } from 'node:util';
 import { GspotError } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { getExtension } from '#cli/system/paths.ts';
-import { findBytes } from '#cli/system/files/reads.ts';
 import { configTableSchema } from '#cli/schemas/parsers.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { toolsSchema } from '#cli/schemas/settings/tools.ts';
+import { readOptionalBytes } from '#cli/system/files/reads.ts';
 import { buildConfigs } from '#cli/generation/configs/build.ts';
 import { printedRulesSchema } from '#cli/schemas/generation.ts';
 import { MARKDOWNLINT_RULE_ID } from '#cli/config/settings/tables.ts';
@@ -69,7 +69,7 @@ function splitMarkdownlintTable(path: string, table: Record<string, unknown>): M
 function readMarkdownlintFile(root: string, path: string): MarkdownlintConfig | undefined {
     // markdownlint-cli2 runs a script config, which init does not run, so the table names it unread.
     if (SCRIPT_CONFIG_FILE.test(path)) return undefined;
-    const bytes = findBytes(root, path, path);
+    const bytes = readOptionalBytes(root, path, path);
     const text = bytes !== undefined && isUtf8(bytes) ? bytes.toString('utf8') : '';
     const table = tryParseFile(() =>
         parseFileFields(path, parseSharedFile(path, text, getExtension(path)), configTableSchema),

@@ -4,13 +4,13 @@ import { pathToFileURL } from 'node:url';
 import { getTool } from '#cli/manifests/tools.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { muteOutput } from '#cli/system/terminal.ts';
-import { findBytes } from '#cli/system/files/reads.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { parseYamlFile } from '#cli/parsers/formats/yaml.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
+import { readOptionalBytes } from '#cli/system/files/reads.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
@@ -73,7 +73,7 @@ function readPrettierFile(
     name: string,
 ): { path: string; options: PrettierOptions } | undefined {
     const path = scopePath === '' ? name : `${scopePath}/${name}`;
-    const bytes = findBytes(root, path, path);
+    const bytes = readOptionalBytes(root, path, path);
     const text = bytes !== undefined && isUtf8(bytes) ? bytes.toString('utf8') : undefined;
     const options = text === undefined ? undefined : parsePrettierFile(path, text, scripts);
     return options === undefined ? undefined : { path, options };

@@ -1,14 +1,14 @@
 import { COPY_ROOT } from '#cli/config/engine.ts';
 import { sep, posix, isAbsolute } from 'node:path';
 import { DRIVE_LETTER } from '#cli/config/system.ts';
-import { findCanonicalPath } from '#cli/system/paths.ts';
+import { readCanonicalPath } from '#cli/system/paths.ts';
 
 /**
 List the forms of a folder path. A copy lists the folder of the repository too, because a tool that follows a link to an
 installed package reports the path in the repository.
 */
 function listRootForms(root: string): string[] {
-    const forms = [root, findCanonicalPath(root) ?? root];
+    const forms = [root, readCanonicalPath(root) ?? root];
     const copied = COPY_ROOT.exec(root)?.groups;
     return copied === undefined ? forms : [...forms, `${copied['repository'] ?? ''}${copied['folder'] ?? ''}`];
 }
@@ -17,7 +17,7 @@ function stripRoot(root: string, file: string): string {
     const prefix = `${root}/`;
     if (file.startsWith(prefix)) return file.slice(prefix.length);
     if (!isAbsolute(file)) return file;
-    const canonicalFile = findCanonicalPath(file) ?? file;
+    const canonicalFile = readCanonicalPath(file) ?? file;
     const form = listRootForms(root).find((each) => canonicalFile.startsWith(`${each}/`));
     return form === undefined ? posix.relative(root, canonicalFile) : canonicalFile.slice(form.length + 1);
 }

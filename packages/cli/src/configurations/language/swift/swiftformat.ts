@@ -1,7 +1,7 @@
 import { isUtf8 } from 'node:buffer';
 import { join } from 'node:path/posix';
 import type { RunCache } from '#cli/types/system.ts';
-import { findBytes } from '#cli/system/files/reads.ts';
+import { readOptionalBytes } from '#cli/system/files/reads.ts';
 import { getTable, selectFormat } from '#cli/settings/tables.ts';
 import { splitDisabledRules } from '#cli/configurations/rule-options.ts';
 import { parseBuildSettings } from '#cli/parsers/projects/xcode/targets.ts';
@@ -19,12 +19,12 @@ import {
 
 function readSwiftVersion(cache: RunCache, scopePath: string, projectPath: string): string | undefined {
     const packagePath = join(scopePath, PACKAGE_SWIFT);
-    const packageBytes = findBytes(cache, packagePath, packagePath);
+    const packageBytes = readOptionalBytes(cache, packagePath, packagePath);
     const packageText = packageBytes !== undefined && isUtf8(packageBytes) ? packageBytes.toString('utf8') : undefined;
     if (packageText !== undefined) return SWIFT_TOOLS_VERSION.exec(packageText)?.[1];
     if (projectPath === '') return undefined;
     const projectFile = join(projectPath, PBXPROJ_FILE);
-    const projectBytes = findBytes(cache, projectFile, projectFile);
+    const projectBytes = readOptionalBytes(cache, projectFile, projectFile);
     return projectBytes !== undefined && isUtf8(projectBytes)
         ? parseBuildSettings(projectFile, projectBytes.toString('utf8'), cache).swiftVersion
         : undefined;

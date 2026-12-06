@@ -3,11 +3,11 @@ import { isUtf8 } from 'node:buffer';
 import { getExtension } from '#cli/system/paths.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { findBytes } from '#cli/system/files/reads.ts';
 import { tagFile } from '#cli/repository/files/tags.ts';
 import { getPointerPath } from '#cli/manifests/configs.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
+import { readOptionalBytes } from '#cli/system/files/reads.ts';
 import { findBlockSpan } from '#cli/parsers/formats/managed-blocks.ts';
 import { hasGeneratedHeader } from '#cli/repository/files/ownership.ts';
 import { MARKERS, GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
@@ -92,7 +92,7 @@ function detectManagedDocument(root: string, file: RepositoryListing['files'][nu
         return SOURCE_KIND;
     // Bytes that are not UTF-8 give no text, as a missing file does: the file stays source, and `repository/encoding`
     // reports it.
-    const bytes = findBytes(root, file.path, file.path);
+    const bytes = readOptionalBytes(root, file.path, file.path);
     if (bytes === undefined || !isUtf8(bytes)) return SOURCE_KIND;
     return holdsOnlyManagedBlock(file.path, bytes.toString('utf8'))
         ? { kind: 'generated', origin: KIND_ORIGINS.gspot }

@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
 import { isUtf8 } from 'node:buffer';
-import { findBytes } from '#cli/system/files/reads.ts';
+import { readOptionalBytes } from '#cli/system/files/reads.ts';
 import { buildRuffCarryover } from '#cli/generation/setup/carryover/ruff.ts';
 import { listUnparsedCiFiles } from '#cli/repository/setup/lint-commands.ts';
 import { readIgnoreFiles } from '#cli/generation/setup/carryover/ignore-files.ts';
@@ -42,7 +42,7 @@ function listUnreadRows(input: CarryoverInput, rows: CarryoverRow[]): CarryoverR
     return [...new Map(unread.map(({ path, tool }) => [path, tool]))].map(([path, tool]) => {
         let isUnreadable = false;
         if (tool === 'prettier') {
-            const bytes = findBytes(repository.root, path, path);
+            const bytes = readOptionalBytes(repository.root, path, path);
             const text = bytes !== undefined && isUtf8(bytes) ? bytes.toString('utf8') : '';
             isUnreadable = parsePrettierFile(path, text, prettierScripts) === undefined;
         }

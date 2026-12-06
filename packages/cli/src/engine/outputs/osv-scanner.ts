@@ -5,9 +5,9 @@ import { osvScannerReportSchema } from '#cli/schemas/engine.ts';
 import { buildRootRelativePath } from '#cli/engine/outputs/paths.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { PYTHON_NAME_SEPARATORS } from '#cli/config/parsers/projects.ts';
-import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { findLockedPackageLine } from '#cli/parsers/projects/lockfiles.ts';
 import type { Finding, OsvPackage, ToolOutput } from '#cli/types/engine.ts';
+import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 
 /**
 List the advisory IDs of each vulnerability of a package. OSV-Scanner groups the IDs that name one vulnerability, such
@@ -52,7 +52,7 @@ export function parseOsvScannerPackages(stdout: string, source: string | RunCach
     const posixRoot = sep === '/' ? paths.root : paths.root.split(sep).join('/');
     return results.flatMap(({ source: lockfile, packages }) => {
         const file = buildRootRelativePath(lockfile.path, paths.cwd, posixRoot);
-        const bytes = findBytes(source, file, file);
+        const bytes = readOptionalBytes(source, file, file);
         const text = bytes === undefined ? '' : decodeCachedText(source, bytes, file);
         return packages.map((reported) => ({
             ...reported,

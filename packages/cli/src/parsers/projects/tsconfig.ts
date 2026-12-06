@@ -9,7 +9,7 @@ import { GSPOT_FOLDER, NODE_MODULES } from '#cli/config/system.ts';
 import { sep, join, dirname, resolve, relative, isAbsolute } from 'node:path';
 import type { ParsedTsconfig, TypeScriptProject } from '#cli/types/parsers.ts';
 import { findLocalPath, readUnlessMissing, listEnclosingFolders } from '#cli/system/paths.ts';
-import { findBytes, decodeCachedText, readRequiredContainedPath } from '#cli/system/files/reads.ts';
+import { decodeCachedText, readOptionalBytes, readRequiredContainedPath } from '#cli/system/files/reads.ts';
 
 import {
     TSCONFIG_FILE,
@@ -143,7 +143,7 @@ function readCompilerFile(root: string, path: string, cache: RunCache): string |
                 readRequiredContainedPath(realpathSync(root), segments.slice(0, dependency).join('/'));
             return readFileSync(path, 'utf8');
         }
-        const bytes = findBytes(cache, local, local);
+        const bytes = readOptionalBytes(cache, local, local);
         return bytes === undefined ? undefined : decodeCachedText(cache, bytes, local);
     });
 }

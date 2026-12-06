@@ -1,10 +1,10 @@
 import { posix } from 'node:path';
 import { isUtf8 } from 'node:buffer';
 import { getExtension } from '#cli/system/paths.ts';
-import { findBytes } from '#cli/system/files/reads.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { DependencyFile } from '#cli/types/parsers.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
+import { readOptionalBytes } from '#cli/system/files/reads.ts';
 import { findProjectFolder } from '#cli/repository/detection/scopes.ts';
 import { RUNTIME_TAG, PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { EVERY_REPOSITORY_EVIDENCE } from '#cli/config/repository/files.ts';
@@ -77,7 +77,7 @@ function findContentEvidence(
         const isTarget = buildPathMatcher([scopeGlob === '' ? path : `${scopeGlob}/${path}`]);
         const file = contents.files.find((each) => {
             if (!isTarget(each.path)) return false;
-            const bytes = findBytes(root, each.path, each.path);
+            const bytes = readOptionalBytes(root, each.path, each.path);
             const text = bytes === undefined || !isUtf8(bytes) ? undefined : bytes.toString('utf8');
             return text !== undefined && new RegExp(pattern, 'u').test(text);
         });

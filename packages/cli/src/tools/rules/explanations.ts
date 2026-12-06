@@ -12,8 +12,8 @@ import { hasValePackages } from '#cli/tools/installers/vale.ts';
 import { rootSettingSchemas } from '#cli/schemas/settings/file.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
-import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { findRulePage, isUnlistedRule } from '#cli/tools/rules/pages.ts';
+import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import { readPackageRule, readMarkdownlintRule } from '#cli/tools/rules/packages.ts';
 import { ruffRuleSchema, valeRuleSchema, ruffRuleListSchema } from '#cli/schemas/tools.ts';
 import { listExecutablePaths, listRepositoryExecutablePaths } from '#cli/tools/programs/locate.ts';
@@ -85,7 +85,7 @@ function readValeRule(root: string, identifier: string): RuleExplanation | undef
     if (!hasValePackages(root)) throw new GspotError('tool', VALE_PACKAGES_MESSAGE);
     for (const folder of [VALE_STYLES_PATH, GSPOT_PATHS.valePackages]) {
         const path = `${folder}/${identifier.replace('.', '/')}.yml`;
-        const bytes = findBytes(root, path, path);
+        const bytes = readOptionalBytes(root, path, path);
         const text = bytes === undefined ? undefined : decodeCachedText(root, bytes, path);
         if (text !== undefined) {
             const { message, link } = parseYamlFile(path, text, valeRuleSchema);

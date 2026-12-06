@@ -1,11 +1,11 @@
 import { posix } from 'node:path';
 import { isUtf8 } from 'node:buffer';
 import { findValueAt } from '#cli/system/tables.ts';
-import { findBytes } from '#cli/system/files/reads.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { packageJsonSchema } from '#cli/schemas/parsers.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
+import { readOptionalBytes } from '#cli/system/files/reads.ts';
 import { YAML_EXTENSIONS } from '#cli/config/parsers/formats.ts';
 import { LINE_BREAK, MISE_PROGRAM } from '#cli/config/system.ts';
 import { preCommitConfigSchema } from '#cli/schemas/repository.ts';
@@ -159,7 +159,7 @@ function parseMiseTaskRows(place: LintCommandPlace, search: CommandSearch): Lint
 }
 
 function readRootPackage(root: string): { text: string; manifest: LintCommandPackage['manifest'] } | undefined {
-    const bytes = findBytes(root, PACKAGE_JSON, PACKAGE_JSON);
+    const bytes = readOptionalBytes(root, PACKAGE_JSON, PACKAGE_JSON);
     const text = bytes === undefined || !isUtf8(bytes) ? undefined : bytes.toString('utf8');
     if (text === undefined) return undefined;
     const manifest = tryParseFile(() => parseJsonFile(PACKAGE_JSON, text, packageJsonSchema));
@@ -195,7 +195,7 @@ function readOverlappingToolRows({ root, files, tools }: LintCommandSearch): Lin
             .filter((file) => tracked.has(file))
             .map((file) => ({ ...settings, file, line: 1, command: file, tool: name })),
         ...sections.flatMap(([file, table]) => {
-            const bytes = tracked.has(file) ? findBytes(root, file, file) : undefined;
+            const bytes = tracked.has(file) ? readOptionalBytes(root, file, file) : undefined;
             const text = bytes === undefined || !isUtf8(bytes) ? undefined : bytes.toString('utf8');
             return text === undefined || !hasToolSection(text, file, { table })
                 ? []

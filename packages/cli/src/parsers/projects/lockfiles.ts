@@ -8,9 +8,9 @@ import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { parseFileFields } from '#cli/parsers/validation.ts';
 import { parseYamlDocuments } from '#cli/parsers/formats/yaml.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
-import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import type { LockfileName, FoundLockfile } from '#cli/types/parsers.ts';
 import { LINE_BREAK, REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
+import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import { listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 
 import {
@@ -191,7 +191,7 @@ export function findNearestLockfile<Name extends string>(
     for (const base of listEnclosingFolders(folder)) {
         for (const lockfile of lockfiles) {
             const path = posix.join(base, lockfile);
-            const bytes = findBytes(cache, path, path);
+            const bytes = readOptionalBytes(cache, path, path);
             const text = bytes === undefined ? undefined : decodeCachedText(cache, bytes, path);
             if (text !== undefined) return { lockfile, path, base, text };
         }
@@ -214,7 +214,7 @@ export function readLockedVersions(
         'pnpm-lock.yaml': parsePnpmVersions,
         'yarn.lock': (path, text) => {
             const manifest = posix.join(folder, PACKAGE_JSON);
-            const manifestBytes = findBytes(cache, manifest, manifest);
+            const manifestBytes = readOptionalBytes(cache, manifest, manifest);
             const content = manifestBytes === undefined ? undefined : decodeCachedText(cache, manifestBytes, manifest);
             const dependencies =
                 content === undefined

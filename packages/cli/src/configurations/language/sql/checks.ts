@@ -12,8 +12,8 @@ import { listPlacedQueries } from '#cli/parsers/code/placed-queries.ts';
 import { splitDisabledRules } from '#cli/configurations/rule-options.ts';
 import { POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
 import type { BodyCopy, SqlfluffSource } from '#cli/types/configurations/language.ts';
-import { findBytes, readTrackedText, decodeCachedText } from '#cli/system/files/reads.ts';
 import type { CheckCode, CheckResult, PlannedCheck, CheckSession } from '#cli/types/engine.ts';
+import { readTrackedText, decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 
 import {
     SQLFLUFF_EXCLUDE_FLAG,
@@ -117,7 +117,7 @@ async function checkSqlfluff(session: CheckSession, planned: PlannedCheck): Prom
     const readSource = (path: string): SqlfluffSource => {
         let source = sources.get(path);
         if (source === undefined) {
-            const bytes = findBytes(session.cache, path, path);
+            const bytes = readOptionalBytes(session.cache, path, path);
             source = buildSqlfluffSource(bytes === undefined ? '' : decodeCachedText(session.cache, bytes, path));
         }
         sources.set(path, source);

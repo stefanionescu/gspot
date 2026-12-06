@@ -11,9 +11,9 @@ import { buildCheckExplanation } from '#cli/commands/explain/check.ts';
 import { listConfigurationsOffering } from '#cli/settings/available.ts';
 import { formatUnknownSetting } from '#cli/settings/validation/keys.ts';
 import { listInheritedSettings } from '#cli/settings/values/inherit.ts';
-import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { buildSettingExplanation } from '#cli/commands/explain/setting.ts';
 import { RULE_ARGUMENT, SUBJECT_ARGUMENT } from '#cli/config/commands/help.ts';
+import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import { formatCodeList, selectSimilarNames } from '#cli/system/text/messages.ts';
 import { buildConfigurationExplanation } from '#cli/commands/explain/configuration.ts';
 import type { Explanation, ExplainOptions, CommandDefinition } from '#cli/types/commands.ts';
@@ -38,7 +38,7 @@ function formatUnknownSubject(session: Session | undefined, subject: string): st
 async function runExplainCommand(input: ExplainOptions): Promise<CommandResult> {
     const { subject, rule, verbose, cwd, root } = input;
 
-    const bytes = findBytes(root, SETTINGS_FILE, SETTINGS_FILE);
+    const bytes = readOptionalBytes(root, SETTINGS_FILE, SETTINGS_FILE);
     const text = bytes === undefined ? undefined : decodeCachedText(root, bytes, SETTINGS_FILE);
     const session = text === undefined ? undefined : await openSession(root);
 

@@ -2,7 +2,7 @@ import type { Session } from '#cli/types/tools.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { readPyproject } from '#cli/parsers/projects/pyproject.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
-import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
+import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import type { CheckCode, CheckResult, PlannedCheck, CheckSession, CheckRunOptions } from '#cli/types/engine.ts';
 
 import {
@@ -17,7 +17,7 @@ Find the text of a file of the scope folder, or nothing when the file is missing
 */
 function findScopeText(session: Session, scopePath: string, name: string): string | undefined {
     const path = scopePath === '' ? name : `${scopePath}/${name}`;
-    const bytes = findBytes(session.cache, path, path);
+    const bytes = readOptionalBytes(session.cache, path, path);
     return bytes === undefined ? undefined : decodeCachedText(session.cache, bytes, path);
 }
 

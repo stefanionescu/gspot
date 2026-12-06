@@ -109,7 +109,7 @@ export function readUnlessMissing<T>(read: () => T): T | undefined {
     }
 }
 
-export function findCanonicalPath(path: string): string | undefined {
+export function readCanonicalPath(path: string): string | undefined {
     return readUnlessMissing(() => {
         const canonical = realpathSync.native(path);
         return sep === '/' ? canonical : canonical.split(sep).join('/');

@@ -14,7 +14,7 @@ import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { listMatchingPaths } from '#cli/system/files/folders.ts';
 import { workspaceGlobsSchema } from '#cli/schemas/repository.ts';
 import { sep, join, posix, dirname, resolve, relative } from 'node:path';
-import { findBytes, readContainedPath } from '#cli/system/files/reads.ts';
+import { readOptionalBytes, readContainedPath } from '#cli/system/files/reads.ts';
 import { PnpmTool, RushTool, LernaTool, InvalidMonorepoError } from '@manypkg/tools';
 import { listSourceFiles, readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
 import { readPackageJson, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
@@ -90,7 +90,7 @@ function listWorkspacePackages(
             file: PNPM_WORKSPACE_FILE,
             isRoot: () => PnpmTool.isMonorepoRootSync(root),
             list: () => {
-                const bytes = findBytes(root, PNPM_WORKSPACE_FILE, PNPM_WORKSPACE_FILE);
+                const bytes = readOptionalBytes(root, PNPM_WORKSPACE_FILE, PNPM_WORKSPACE_FILE);
                 const text = bytes === undefined || !isUtf8(bytes) ? undefined : bytes.toString('utf8');
                 if (text === undefined) return [];
                 const globs = parseYamlFile(PNPM_WORKSPACE_FILE, text, workspaceGlobsSchema).packages ?? [];
@@ -101,7 +101,7 @@ function listWorkspacePackages(
             file: LERNA_FILE,
             isRoot: () => LernaTool.isMonorepoRootSync(root),
             list: () => {
-                const bytes = findBytes(root, LERNA_FILE, LERNA_FILE);
+                const bytes = readOptionalBytes(root, LERNA_FILE, LERNA_FILE);
                 const text = bytes === undefined || !isUtf8(bytes) ? undefined : bytes.toString('utf8');
                 if (text === undefined) return [];
                 const globs = parseJsonFile(LERNA_FILE, text, workspaceGlobsSchema).packages ?? LERNA_DEFAULT_PACKAGES;

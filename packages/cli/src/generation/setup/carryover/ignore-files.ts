@@ -1,6 +1,6 @@
 import { isUtf8 } from 'node:buffer';
-import { findBytes } from '#cli/system/files/reads.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
+import { readOptionalBytes } from '#cli/system/files/reads.ts';
 import { GSPOT_FOLDER, FOLDER_CONTENTS } from '#cli/config/system.ts';
 import { IGNORE_NEGATION_START } from '#cli/config/repository/files.ts';
 import type { CarryoverInput, CarryoverSection } from '#cli/types/generation.ts';
@@ -46,7 +46,7 @@ export function readIgnoreFiles({ repository, tools, conflictingConfigs }: Carry
         conflictingConfigs
             .filter((config) => config.tool === tool && IGNORE_FILE_NAME.test(config.path))
             .map(({ path }) => {
-                const bytes = findBytes(repository.root, path, path);
+                const bytes = readOptionalBytes(repository.root, path, path);
                 return {
                     path,
                     tool,
