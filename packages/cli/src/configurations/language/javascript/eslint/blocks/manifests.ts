@@ -1,6 +1,5 @@
 import type { Scope } from '#cli/types/settings.ts';
 import type { DependencyFile } from '#cli/types/parsers.ts';
-import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
 import type { EslintRuleBlock } from '#cli/types/configurations/javascript.ts';
 import { findNearestPackageJson } from '#cli/repository/projects/dependencies.ts';
@@ -16,15 +15,7 @@ function listManifestRuleBlocks(scope: Scope, excluded: string[], dependencyName
             .filter(({ dependencies }) => dependencies.every((name) => dependencyNames.includes(name)))
             .map(({ files, public_prefixes, allowed_names }) => ({
                 scopePath: scope.path,
-                ...splitGlobs([
-                    ...files.map((file) =>
-                        joinScopeSelector(
-                            file,
-                            scope.path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`),
-                        ),
-                    ),
-                    ...excluded,
-                ]),
+                ...splitGlobs([...files.map((file) => joinScopeSelector(file, scope.path, 'glob')), ...excluded]),
                 rules: {
                     [CLIENT_ENVIRONMENT_RULE]: [
                         'error',

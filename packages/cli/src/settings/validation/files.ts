@@ -78,7 +78,7 @@ export function validateRuleFilePaths(root: string, settings: Settings): Setting
         listFilePaths(settingsTable).flatMap(({ value, location: { keys, names } }) => {
             const path = [...settingsTable.path, ...keys];
             const key = String(names.at(-1));
-            const stats = readPathStats(files, joinScopeSelector(value, settingsTable.scopePath));
+            const stats = readPathStats(files, joinScopeSelector(value, settingsTable.scopePath, 'file'));
             if (stats instanceof Error)
                 return [
                     {

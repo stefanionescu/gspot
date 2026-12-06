@@ -148,7 +148,7 @@ export function buildPrettierOverrides(
             paths: [override.files]
                 .flat()
                 .map((glob) => convertToGlob(glob, ''))
-                .filter((glob) => trackedPaths.some(buildPathMatcher([joinScopeSelector(glob, scopePath)]))),
+                .filter((glob) => trackedPaths.some(buildPathMatcher([joinScopeSelector(glob, scopePath, 'glob')]))),
             ...convertPrettierFormat(override.options),
         }))
         .filter(

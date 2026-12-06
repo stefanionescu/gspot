@@ -10,7 +10,6 @@ import { readTrackedText } from '#cli/system/files/reads.ts';
 import type { Scope, Settings } from '#cli/types/settings.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
-import { GLOB_EXCLUDE, GLOB_EXCLUSION } from '#cli/config/system.ts';
 import { listApplicableTables } from '#cli/settings/values/written.ts';
 import { listCommandWords } from '#cli/repository/setup/command-words.ts';
 import { JAVASCRIPT_CONFIGURATION } from '#cli/config/settings/detected.ts';
@@ -19,6 +18,7 @@ import { listCodePatterns } from '#cli/configurations/language/javascript/source
 import { MISE_TASK_FOLDERS, COMMAND_SEPARATORS } from '#cli/config/repository/setup.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { convertToGlobs, listCheckIgnoreSections } from '#cli/configurations/ignores.ts';
+import { GLOB_EXCLUDE, GLOB_EXCLUSION, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 
 import {
     KNIP_CHECK,
@@ -33,18 +33,19 @@ function buildScopePattern(pattern: string, scopePath: string): string | undefin
     const sign = GLOB_EXCLUSION.test(pattern) ? GLOB_EXCLUDE : '';
     const source = pattern.replace(GLOB_EXCLUSION, '');
     if (scopePath === '' || source.startsWith('**/')) return pattern;
-    return source.startsWith(`${scopePath}/`) ? `${sign}${source.slice(scopePath.length + 1)}` : undefined;
+    const folder = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+    return source.startsWith(`${folder}/`) ? `${sign}${source.slice(folder.length + 1)}` : undefined;
 }
 
 function selectEntryFiles(settings: Settings, scopes: Scope[], scopePath: string): string[] {
     const authored = listApplicableTables(settings, scopePath).flatMap(({ table, scopePath: tableScopePath = '' }) =>
-        (table.javascript?.entry_files ?? []).map((pattern) => joinScopeSelector(pattern, tableScopePath)),
+        (table.javascript?.entry_files ?? []).map((pattern) => joinScopeSelector(pattern, tableScopePath, 'glob')),
     );
     const nearest = scopes
         .filter((each) => each.path === selectScopePath(scopePath, scopes))
         .flatMap((scope) => [
             ...(isConfigurationSelected([scope], JAVASCRIPT_CONFIGURATION) ? KNIP_JAVASCRIPT_ENTRY_FILES : []).map(
-                (pattern) => joinScopeSelector(pattern, scopePath),
+                (pattern) => joinScopeSelector(pattern, scopePath, 'glob'),
             ),
             ...listCodePatterns(scope.settings.test_files),
             ...(scope.settings.tables.javascript?.script_files ?? []),

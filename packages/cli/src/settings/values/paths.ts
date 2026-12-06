@@ -5,8 +5,8 @@ import { buildArgumentPath } from '#cli/system/paths.ts';
 import { findSchemaAt, unwrapSchemaPipes } from '#cli/settings/lookup.ts';
 import { scopeSchema, settingsSchema } from '#cli/schemas/settings/file.ts';
 import { GLOB_EXCLUDE, GLOB_EXCLUSION, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
-import type { PathVisitor, SettingLocation, WrittenScopeTable } from '#cli/types/settings.ts';
 import { GLOB_BRACKETS, RECORD_PATHS_KEY, REASONED_VALUE_KEY } from '#cli/config/settings/values.ts';
+import type { Setting, PathVisitor, SettingLocation, WrittenScopeTable } from '#cli/types/settings.ts';
 
 function escapeLiteralPath(root: string, path: string): string {
     const segments = path.split('/');
@@ -85,11 +85,17 @@ export function visitWrittenPaths(
     });
 }
 
-export function joinScopeSelector(path: string, scopePath: string): string {
-    if (scopePath === '' || path === '') return path;
+/**
+Join a setting path to the folder in front of it, by the role of the path. A glob or a build path escapes the folder, so
+a folder name such as `(app)` or `[brand]` matches as written, and keeps a leading exclusion in front of the folder.
+*/
+export function joinScopeSelector(path: string, scopePath: string, role: NonNullable<Setting['path_role']>): string {
+    if (scopePath === '') return path;
+    if (role !== 'glob' && role !== 'build') return `${scopePath}/${path}`;
+    const folder = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
     return GLOB_EXCLUSION.test(path)
-        ? `${GLOB_EXCLUDE}${scopePath}/${path.replace(GLOB_EXCLUSION, '')}`
-        : `${scopePath}/${path}`;
+        ? `${GLOB_EXCLUDE}${folder}/${path.replace(GLOB_EXCLUSION, '')}`
+        : `${folder}/${path}`;
 }
 
 export function joinSettingPaths(key: string, value: unknown, scopePath: string, buildFolder = ''): unknown {
@@ -99,7 +105,7 @@ export function joinSettingPaths(key: string, value: unknown, scopePath: string,
         : mapSettingPaths(
               schema,
               value,
-              (path, _location, role) => joinScopeSelector(path, role === 'build' ? buildFolder : scopePath),
+              (path, _location, role) => joinScopeSelector(path, role === 'build' ? buildFolder : scopePath, role),
               { keys: key.split('.'), names: key.split('.') },
           );
 }

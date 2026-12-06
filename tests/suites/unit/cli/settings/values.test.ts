@@ -7,6 +7,7 @@ import { openSession } from '#cli/engine/session.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { validateKeys } from '#cli/settings/validation/keys.ts';
+import { joinSettingPaths } from '#cli/settings/values/paths.ts';
 import { getSettingValue } from '#cli/settings/values/inherit.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -107,6 +108,32 @@ test('a first list written in a scope replaces the shipped default for that scop
         expect(getSettingValue(app!.availableSettings, settings, 'supabase.schemas', scope)?.value).toStrictEqual([
             'api',
         ]);
+});
+
+test.each([
+    {
+        name: 'a glob of a scope whose folder holds brackets escapes the folder',
+        key: 'test_files',
+        value: ['e2e/**'],
+        scopePath: 'sites/[brand]',
+        joined: [String.raw`sites/\[brand\]/e2e/**`],
+    },
+    {
+        name: 'a source path of a scope whose folder holds brackets keeps the folder as written',
+        key: 'postgres.migrations_folder',
+        value: 'db',
+        scopePath: 'sites/[brand]',
+        joined: 'sites/[brand]/db',
+    },
+    {
+        name: 'a glob exclusion of a scope whose folder holds parentheses keeps the exclusion in front',
+        key: 'test_files',
+        value: ['!dist/**'],
+        scopePath: '(app)',
+        joined: [String.raw`!\(app\)/dist/**`],
+    },
+])('$name', ({ key, value, scopePath, joined }) => {
+    expect(joinSettingPaths(key, value, scopePath)).toStrictEqual(joined);
 });
 
 test("a written false overrides a configuration's true default", async () => {

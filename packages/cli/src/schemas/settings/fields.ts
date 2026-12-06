@@ -127,9 +127,9 @@ export const destinationPathSchema = relativePathSchema.meta({ path_role: 'desti
 
 export const filePathSchema = relativePathSchema.meta({ path_role: 'file' });
 
-const relativePathsSchema = relativePathSchema.array();
+export const globSchema = relativePathSchema.meta({ path_role: 'glob' });
 
-export const nonemptyPathsSchema = relativePathsSchema.min(1);
+export const nonemptyPathsSchema = globSchema.array().min(1);
 
 /**
 Build the fields of one settings table that take a value or a `{ value, reason }` table. A definition gives the

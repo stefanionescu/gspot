@@ -18,6 +18,7 @@ import {
     ZUSTAND_DEFINITIONS,
 } from '#cli/config/settings/tables.ts';
 import {
+    globSchema,
     formatSchema,
     relativePathSchema,
     buildReasonedFields,
@@ -77,14 +78,14 @@ const configurationTables = {
     python: pythonSchema,
     trpc: z
         .strictObject({
-            router_files: relativePathSchema
+            router_files: globSchema
                 .array()
                 .default(['**/routers/**', '**/*router*.ts', '**/trpc/**'])
                 .meta({
                     configurations: ['trpc'],
                     description: 'The files that declare tRPC procedures.',
                 }),
-            server_files: relativePathSchema
+            server_files: globSchema
                 .array()
                 .default([])
                 .meta({
@@ -94,9 +95,7 @@ const configurationTables = {
                 }),
         })
         .optional(),
-    zustand: z
-        .strictObject(buildReasonedFields({ store_files: relativePathSchema.array() }, ZUSTAND_DEFINITIONS))
-        .optional(),
+    zustand: z.strictObject(buildReasonedFields({ store_files: globSchema.array() }, ZUSTAND_DEFINITIONS)).optional(),
     licenses: generalTableSchemas.licenses,
     openapi: z
         .strictObject({

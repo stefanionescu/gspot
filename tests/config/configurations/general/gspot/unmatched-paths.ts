@@ -168,11 +168,11 @@ export const UNMATCHED_PATH_CASES = [
         ],
     },
     {
-        name: 'scope paths audit absent folders',
+        name: 'scope paths audit absent folders, and a trailing slash names the folder',
         files: { 'app/deep/kept.sh': 'echo kept\n' },
         settings: {
             configurations: ['bash'],
-            scope: [{ path: 'app' }, { path: 'app/deep' }, { path: 'absent' }, { path: 'absent/nested' }],
+            scope: [{ path: 'app' }, { path: 'app/deep/' }, { path: 'absent' }, { path: 'absent/nested' }],
         },
         unmatched: [
             ['absent', 'scope.2.path'],

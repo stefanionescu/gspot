@@ -1,12 +1,7 @@
 import { z } from 'zod';
 import { nonemptyStringSchema } from '#cli/schemas/manifests/fields.ts';
+import { globSchema, filePathSchema, nonemptyPathsSchema, buildReasonedFields } from '#cli/schemas/settings/fields.ts';
 
-import {
-    filePathSchema,
-    relativePathSchema,
-    nonemptyPathsSchema,
-    buildReasonedFields,
-} from '#cli/schemas/settings/fields.ts';
 import {
     commitlintSchema,
     eslintRulesSchema,
@@ -29,7 +24,7 @@ import {
 
 const javascriptFields = buildReasonedFields(
     {
-        script_files: relativePathSchema.array(),
+        script_files: globSchema.array(),
         externals: z.string().min(1).array(),
         allowed_unused_dependencies: z
             .string()
@@ -43,7 +38,7 @@ const javascriptFields = buildReasonedFields(
 export const javascriptSchema = z
     .strictObject({
         script_files: javascriptFields.script_files,
-        import_boundaries: relativePathSchema
+        import_boundaries: globSchema
             .array()
             .default([])
             .meta({
@@ -76,7 +71,7 @@ export const javascriptSchema = z
                 configurations: ['javascript'],
                 description: 'Imports that this repository refuses, each with a name and a message.',
             }),
-        entry_files: relativePathSchema
+        entry_files: globSchema
             .array()
             .default([])
             .meta({

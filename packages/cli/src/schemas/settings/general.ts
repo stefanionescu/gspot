@@ -3,8 +3,8 @@ import { licensesSchema } from '#cli/schemas/settings/tables.ts';
 import { nonemptyStringSchema } from '#cli/schemas/manifests/fields.ts';
 
 import {
+    globSchema,
     percentageSchema,
-    relativePathSchema,
     buildReasonedFields,
     nonemptyStringsSchema,
     nonnegativeIntegerSchema,
@@ -32,7 +32,7 @@ export const generalTableSchemas = {
                 },
                 STRUCTURE_DEFINITIONS,
             ),
-            environment_readers: relativePathSchema
+            environment_readers: globSchema
                 .array()
                 .default([])
                 .meta({

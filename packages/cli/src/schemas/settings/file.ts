@@ -12,6 +12,7 @@ import { checkFieldsSchema, commandCheckFields } from '#cli/schemas/manifests/ch
 import { ciSchema, namingSchema, ruleFilesSchema, importRulesSchema } from '#cli/schemas/settings/tables.ts';
 
 import {
+    globSchema,
     formatSchema,
     relativePathSchema,
     nonemptyPathsSchema,
@@ -99,7 +100,7 @@ export const commandCheckSchema = z
         paths: nonemptyPathsSchema.meta({
             description: 'The files the check reads, as repository-relative globs.',
         }),
-        outputs: nonemptyPathsSchema.optional().meta({
+        outputs: relativePathSchema.array().min(1).optional().meta({
             description:
                 'The files that the command writes. With outputs, the check runs the command in a copy and reports each output that differs from the committed file.',
         }),
@@ -201,7 +202,7 @@ export const scopeSchema = z.strictObject({
         description:
             'Configurations removed in this folder, each with the reason why; only `gspot add` and `gspot remove` write this table.',
     }),
-    test_files: relativePathSchema.array().optional().meta({
+    test_files: globSchema.array().optional().meta({
         description: 'More test files for this folder, added to the root list.',
     }),
     ...scopeBody,
@@ -215,7 +216,7 @@ export const rootSettingSchemas = {
         description:
             'The time limit in seconds for every tool command, including installation and version reads. Root only.',
     }),
-    test_files: relativePathSchema
+    test_files: globSchema
         .array()
         .default([
             '**/test/**',

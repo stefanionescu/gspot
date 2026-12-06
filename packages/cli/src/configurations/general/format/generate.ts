@@ -31,13 +31,13 @@ function buildSectionPath(pattern: string, scopePath: string): string {
             'settings',
             `EditorConfig cannot represent selector ${JSON.stringify(pattern)}. Keep this override in a \`[[format.override]]\` record with a selector that EditorConfig can read.`,
         );
-    if (scopePath === '' || pattern.startsWith(`${scopePath}/`)) return pattern;
+    const folder = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+    if (scopePath === '' || pattern.startsWith(`${folder}/`)) return pattern;
     if (!pattern.startsWith('**/') || pattern.slice('**/'.length).includes('/'))
         throw new GspotError(
             'settings',
             `EditorConfig cannot intersect selector ${JSON.stringify(pattern)} with scope ${scopePath}. Use a root-relative selector within that scope.`,
         );
-    const folder = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
     return `${folder}/${pattern}`;
 }
 
@@ -70,7 +70,7 @@ function listScopeFormats(settings: Settings): ScopeFormat[] {
     const overrides = tables.flatMap(({ scopePath, format }) =>
         (format.override ?? []).map(({ paths, ...format }) => ({
             scopePath,
-            paths: paths.map((path) => joinScopeSelector(path, scopePath)),
+            paths: paths.map((path) => joinScopeSelector(path, scopePath, 'glob')),
             format,
         })),
     );

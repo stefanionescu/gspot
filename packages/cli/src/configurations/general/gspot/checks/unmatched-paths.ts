@@ -2,11 +2,11 @@ import type { Session } from '#cli/types/tools.ts';
 import { findValueAt } from '#cli/system/tables.ts';
 import { GLOB_EXCLUSION } from '#cli/config/system.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
-import { includeParentFolders } from '#cli/system/paths.ts';
 import { findSettingLine } from '#cli/settings/toml/text.ts';
 import { readSettingsText } from '#cli/settings/toml/file.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
+import { includeParentFolders, stripTrailingSlashes } from '#cli/system/paths.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { joinScopeSelector, visitWrittenPaths } from '#cli/settings/values/paths.ts';
 import { buildRuleLookup } from '#cli/configurations/general/structure/checks/rule-lookup.ts';
@@ -63,21 +63,27 @@ function listEmptyRuleFindings(session: Session, text: string, trackedPaths: rea
 }
 
 /**
-List the source and file paths that a settings table writes, each with its selector from the repository root. An ignore
-of a check that no scope selects gets only its unselected-check finding, because gspot unignore removes the whole
-record.
+List the glob, source, and file paths that a settings table writes, each with its role and its selector from the
+repository root. An ignore of a check that no scope selects gets only its unselected-check finding, because gspot
+unignore removes the whole record.
 */
 function listPathSources(
     entry: Pick<WrittenScopeTable, 'table' | 'scopePath'>,
     unselected: readonly UnselectedIgnore[],
-): Array<{ pattern: string; selector: string; location: SettingLocation; isRule: boolean }> {
-    const sources: Array<{ pattern: string; selector: string; location: SettingLocation; isRule: boolean }> = [];
+) {
+    const sources: Array<{
+        pattern: string;
+        selector: string;
+        location: SettingLocation;
+        role: Parameters<PathVisitor>[2];
+        isRule: boolean;
+    }> = [];
     const visit: PathVisitor = (pattern, location, role) => {
-        const selector = location.keys[0] === 'path' ? pattern : joinScopeSelector(pattern, entry.scopePath);
+        const selector = location.keys[0] === 'path' ? pattern : joinScopeSelector(pattern, entry.scopePath, role);
         const isUnselected =
             location.keys[0] === 'ignore' && unselected.some(({ index }) => index === location.keys[1]);
-        if ((role === 'source' || role === 'file') && !isUnselected)
-            sources.push({ pattern, selector, location, isRule: location.keys[0] === 'import_rule' });
+        if (role !== 'destination' && role !== 'build' && !isUnselected)
+            sources.push({ pattern, selector, location, role, isRule: location.keys[0] === 'import_rule' });
         return pattern;
     };
     visitWrittenPaths(entry, visit);
@@ -122,14 +128,15 @@ function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFin
         const { scopePath, path } = entry;
         const sources = listPathSources(entry, unselected);
         // An import rule owns files, not folders, and its paths skip names that start with a dot, as in its lookup.
-        const isUnmatched = ({ selector, isRule }: (typeof sources)[number]): boolean => {
+        const isUnmatched = ({ selector, role, isRule }: (typeof sources)[number]): boolean => {
+            if (role !== 'glob') return !repositoryPaths.includes(stripTrailingSlashes(selector));
             const isMatched = buildPathMatcher([selector.replace(GLOB_EXCLUSION, '')], { dot: !isRule });
             const paths = isRule ? trackedPaths : repositoryPaths;
             return paths.every((path) => !isMatched(path));
         };
         return sources
             .filter((source) => isUnmatched(source))
-            .map(({ pattern, selector, isRule, location: { keys, names } }) => {
+            .map(({ pattern, selector, role, isRule, location: { keys, names } }) => {
                 const where = formatSettingKey(entry, names);
                 return {
                     file: SETTINGS_FILE,
@@ -137,7 +144,7 @@ function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFin
                     rule: GSPOT_RULES.unmatchedPath,
                     message: `${selector} under ${where} matches no tracked file${isRule ? '' : ' or folder'}.${
                         keys[0] === 'path' ? '' : formatScopeHelp(pattern, scopePath, repositoryPaths)
-                    }${UNESCAPED_BRACKET.test(pattern) ? BRACKET_HELP : ''}`,
+                    }${role === 'glob' && UNESCAPED_BRACKET.test(pattern) ? BRACKET_HELP : ''}`,
                 };
             });
     });

@@ -83,7 +83,7 @@ function buildRuleOptions(settings: Settings, scopes: Scope[]): EslintRuleOption
                 ? []
                 : {
                       scopePath: scope.path,
-                      ...splitGlobs(paths.map((path) => joinScopeSelector(path, scope.path))),
+                      ...splitGlobs(paths.map((path) => joinScopeSelector(path, scope.path, 'glob'))),
                       rules,
                   },
         ),
