@@ -20,12 +20,15 @@ export const EDITED_MIGRATION_EXPLANATIONS = {
     },
     [DRIFT_GUARD_RULE]: {
         description:
-            'No migration after `postgres.frozen_through` uses `IF NOT EXISTS`, except `CREATE INDEX CONCURRENTLY`.',
-        why: 'The guard skips the statement when the object exists in another shape, so the schema drifts unnoticed.',
-        fix: 'Remove `IF NOT EXISTS`, so that the migration fails when the object already exists.',
-        example: '`CREATE TABLE IF NOT EXISTS orders (id bigint)` reports `drift-guard`.',
+            'No migration after `postgres.frozen_through` uses `IF NOT EXISTS`, except `CREATE INDEX CONCURRENTLY`. None uses `OR REPLACE` on a function or procedure that no earlier migration creates.',
+        why: 'The guard skips the statement, or replaces the function, when the object exists in another shape, so the schema drifts unnoticed.',
+        fix: 'Remove `IF NOT EXISTS` or `OR REPLACE`, so that the migration fails when the object already exists.',
+        example:
+            '`CREATE TABLE IF NOT EXISTS orders (id bigint)` reports `drift-guard`, and so does `CREATE OR REPLACE FUNCTION` of a new function.',
     },
 } as const satisfies RuleExplanations;
+export const REPLACEMENT_DRIFT_MESSAGE =
+    '`OR REPLACE` hides schema drift on a function that no earlier migration creates. Remove it, so that the migration fails when the function already exists.';
 
 // generated config
 export const SQUAWK_ALL_LEVEL_ON = ['require-table-schema'] as const;

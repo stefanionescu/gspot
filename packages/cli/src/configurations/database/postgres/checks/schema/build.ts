@@ -181,6 +181,7 @@ export function buildDatabaseSchema(migrations: Migration[]): Schema {
         policies: new Map(),
         functions: new Map(),
         columns: new Map(),
+        newReplacements: [],
         publicCallDefaults: { global: true, schemas: new Set() },
     };
     for (const migration of migrations)
@@ -207,5 +208,6 @@ export function buildDatabaseSchema(migrations: Migration[]): Schema {
         policies: state.policies,
         functions: state.functions,
         columns: state.columns,
+        newReplacements: state.newReplacements,
     };
 }

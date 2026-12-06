@@ -56,6 +56,9 @@ export type Schema = {
     functions: Map<string, DatabaseFunction>;
     // The column names of each table in their order, as its statements name them. A table made with LIKE has none.
     columns: Map<string, string[]>;
+    // Each CREATE OR REPLACE of a function or procedure that no CREATE before it left in place, such as one that only an
+    // ALTER FUNCTION names.
+    newReplacements: MigrationStatement[];
 };
 
 // Postgres gives PUBLIC the EXECUTE privilege on a new function unless the global default privileges revoke it. A
@@ -64,7 +67,7 @@ type PublicCallDefaults = { global: boolean; schemas: Set<string> };
 
 export type SchemaState = Pick<
     Schema,
-    'tables' | 'secured' | 'unprotectedViews' | 'policies' | 'functions' | 'columns'
+    'tables' | 'secured' | 'unprotectedViews' | 'policies' | 'functions' | 'columns' | 'newReplacements'
 > & {
     indexes: Array<TableIndex & { schema: string; table: string; name: string; constraint: string }>;
     foreignKeys: Map<string, Map<string, ForeignKey>>;

@@ -100,7 +100,9 @@ for style, fixes what it reports. [`postgres.frozen_through`](/reference/gspot-t
 checks skip them.
 
 The other checks read every migration, because a new migration fixes what they report, such as with `ALTER FUNCTION`,
-`REVOKE`, `CREATE OR REPLACE FUNCTION`, or `ALTER POLICY`.
+`REVOKE`, `CREATE OR REPLACE FUNCTION`, or `ALTER POLICY`. In a migration after `postgres.frozen_through`,
+`postgres/edited-migrations` reports `CREATE OR REPLACE` of a function that no earlier migration creates, because it
+replaces a function of another shape without an error.
 
 ## Migration layout
 

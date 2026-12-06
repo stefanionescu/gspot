@@ -14,6 +14,8 @@ import { getBuiltInCheck, runSandboxCheck, planSandboxCheck, runSandboxChecks } 
 import {
     NAME_COLUMN_SQL,
     CHILD_SCOPE_MIGRATIONS,
+    REPLACEMENT_DRIFT_CASES,
+    DRIFT_GUARD_ORDER_SAMPLE,
     CHILD_SCOPE_MIGRATION_PATH,
 } from '#tests/config/configurations/database/postgres/migrations.ts';
 
@@ -215,6 +217,48 @@ test('edited-migrations accepts IF NOT EXISTS on CREATE INDEX CONCURRENTLY', asy
         'migrations/2_index.sql': 'CREATE INDEX CONCURRENTLY IF NOT EXISTS team_index ON teams (id);\n',
     });
     expect(await runSandboxCheck(sandbox.path, 'postgres/edited-migrations')).toStrictEqual([]);
+});
+
+test.each([...REPLACEMENT_DRIFT_CASES])('edited-migrations with $name', async ({ tables, files, findings }) => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres'], { tables }),
+        ...files,
+    });
+    const reported = await runSandboxCheck(sandbox.path, 'postgres/edited-migrations');
+    expect(reported.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual(
+        findings.map((finding) => ({ ...finding, rule: 'drift-guard' })),
+    );
+});
+
+test('edited-migrations reports the drift guards of a migration in statement order', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres']),
+        ...DRIFT_GUARD_ORDER_SAMPLE.files,
+    });
+    const reported = await runSandboxCheck(sandbox.path, 'postgres/edited-migrations');
+    expect(reported.map(({ line, message }) => ({ line, message }))).toStrictEqual([
+        ...DRIFT_GUARD_ORDER_SAMPLE.findings,
+    ]);
+});
+
+test('an ignore record of drift-guard drops the finding of CREATE OR REPLACE of a new function', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres'], {
+            tables: `[[ignore]]
+check = "postgres/edited-migrations"
+rule = "drift-guard"
+reason = "The function replaces one that the platform creates."
+`,
+        }),
+        'migrations/1_replace.sql':
+            'CREATE OR REPLACE FUNCTION app.one() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;\n',
+    });
+    const reported = await runSandboxCheck(sandbox.path, 'postgres/edited-migrations');
+    expect(reported.map(({ rule }) => rule)).toStrictEqual(['drift-guard']);
+    const { report } = await runSandboxChecks(sandbox.path, { only: ['postgres/edited-migrations'] });
+    expect(report.checks.map(({ status, findings }) => ({ status, findings }))).toStrictEqual([
+        { status: 'passed', findings: [] },
+    ]);
 });
 
 test('a drift guard in a frozen migration is not reported', async () => {

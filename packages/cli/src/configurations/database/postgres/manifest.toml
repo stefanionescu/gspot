@@ -50,14 +50,14 @@ summary = "Checks that every migration has a version, that no two share one, and
 why = "A migration that sorts before an applied one never runs on databases already past it."
 
 [[check]]
-example = "An edit to a committed migration, or its deletion or rename, reports a finding. Restore the original file under its path, and write the change as a new migration."
+example = "An edit to a committed migration, or its deletion or rename, reports a finding. Restore the original file under its path, and write the change as a new migration. `CREATE OR REPLACE FUNCTION` of a function that no earlier migration creates reports `drift-guard`. Write `CREATE FUNCTION`."
 files = { paths = ["{setting:postgres.migrations_folder}/**/*.sql"] }
-help = "Restore the file with `git checkout`, and write the change as a new migration. Keep `IF NOT EXISTS` only on `CREATE INDEX CONCURRENTLY`."
+help = "Restore the file with `git checkout`, and write the change as a new migration. Keep `IF NOT EXISTS` only on `CREATE INDEX CONCURRENTLY`, and `OR REPLACE` only on a function that an earlier migration creates."
 name = "edited-migrations"
 runs = "scope"
 stage = "commit"
-summary = "Checks that every migration of the base revision still exists under its path with its committed text, and that migrations after postgres.frozen_through use `IF NOT EXISTS` only on `CREATE INDEX CONCURRENTLY`."
-why = "An applied migration never runs again, so an edit reaches only new databases, and environments drift apart. `IF NOT EXISTS` hides that drift."
+summary = "Checks that every migration of the base revision still exists under its path with its committed text, and that migrations after postgres.frozen_through use `IF NOT EXISTS` only on `CREATE INDEX CONCURRENTLY`. It also checks that those migrations use `OR REPLACE` only on a function that an earlier migration creates."
+why = "An applied migration never runs again, so an edit reaches only new databases, and environments drift apart. `IF NOT EXISTS` and `OR REPLACE` hide that drift."
 
 [[check]]
 example = "A new table without row-level security reports a finding. Add `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` for it."

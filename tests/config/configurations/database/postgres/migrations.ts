@@ -234,7 +234,94 @@ export const CHILD_SCOPE_MIGRATIONS = {
     [CHILD_SCOPE_MIGRATION_PATH]: 'SELECT 1;\n',
     'app/supabase/migrations/20240301_members.sql': 'SELECT 1;\n',
 } as const;
+export const DRIFT_GUARD_ORDER_SAMPLE = {
+    files: {
+        'migrations/1_guards.sql':
+            'CREATE OR REPLACE FUNCTION app.one() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;\nCREATE TABLE IF NOT EXISTS teams (id int);\n',
+    },
+    findings: [
+        {
+            line: 1,
+            message:
+                '`OR REPLACE` hides schema drift on a function that no earlier migration creates. Remove it, so that the migration fails when the function already exists.',
+        },
+        {
+            line: 2,
+            message:
+                '`IF NOT EXISTS` hides schema drift. Use it only on `CREATE INDEX CONCURRENTLY`, which cannot run in a transaction.',
+        },
+    ],
+} as const;
 export const NAME_COLUMN_SQL = 'ALTER TABLE teams ADD COLUMN name text;\n';
+export const REPLACEMENT_DRIFT_CASES = [
+    {
+        name: 'CREATE OR REPLACE of a new overload, of a new procedure, and of a function that an earlier migration creates',
+        tables: '',
+        files: {
+            'migrations/1_create.sql': 'CREATE FUNCTION app.one() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;\n',
+            'migrations/2_replace.sql': `CREATE OR REPLACE FUNCTION app.one() RETURNS int LANGUAGE sql AS $$ SELECT 2 $$;
+CREATE OR REPLACE FUNCTION app.one(p_id int) RETURNS int LANGUAGE sql AS $$ SELECT p_id $$;
+CREATE OR REPLACE PROCEDURE app.sweep() LANGUAGE sql AS $$ SELECT 1 $$;
+`,
+        },
+        findings: [
+            { file: 'migrations/2_replace.sql', line: 2 },
+            { file: 'migrations/2_replace.sql', line: 3 },
+        ],
+    },
+    {
+        name: 'CREATE OR REPLACE of a function that only an earlier ALTER FUNCTION names',
+        tables: '',
+        files: {
+            'migrations/1_alter.sql': "ALTER FUNCTION app.one() SET search_path = '';\n",
+            'migrations/2_replace.sql':
+                'CREATE OR REPLACE FUNCTION app.one() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;\n',
+        },
+        findings: [{ file: 'migrations/2_replace.sql', line: 1 }],
+    },
+    {
+        name: 'CREATE OR REPLACE of a new function in a migration with CRLF line ends',
+        tables: '',
+        files: {
+            'migrations/1_replace.sql':
+                "SET lock_timeout = '1s';\r\nCREATE OR REPLACE FUNCTION app.one() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;\r\n",
+        },
+        findings: [{ file: 'migrations/1_replace.sql', line: 2 }],
+    },
+    {
+        name: 'CREATE OR REPLACE of a new function in a frozen migration, and of that function in a later one',
+        tables: '[postgres]\nfrozen_through = "1"\n',
+        files: {
+            'migrations/1_replace.sql':
+                'CREATE OR REPLACE FUNCTION app.one() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;\n',
+            'migrations/2_replace.sql':
+                'CREATE OR REPLACE FUNCTION app.one() RETURNS int LANGUAGE sql AS $$ SELECT 2 $$;\n',
+        },
+        findings: [],
+    },
+    {
+        name: 'CREATE OR REPLACE of a function whose argument type an earlier CREATE writes without public',
+        tables: '',
+        files: {
+            'migrations/1_create.sql':
+                'CREATE FUNCTION app.one(p_status app_status) RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;\n',
+            'migrations/2_replace.sql':
+                'CREATE OR REPLACE FUNCTION app.one(p_status public.app_status) RETURNS int LANGUAGE sql AS $$ SELECT 2 $$;\n',
+        },
+        findings: [],
+    },
+    {
+        name: 'CREATE OR REPLACE with integer of a function that an earlier CREATE declares with int',
+        tables: '',
+        files: {
+            'migrations/1_create.sql':
+                'CREATE FUNCTION app.one(p_id int) RETURNS int LANGUAGE sql AS $$ SELECT p_id $$;\n',
+            'migrations/2_replace.sql':
+                'CREATE OR REPLACE FUNCTION app.one(p_id integer) RETURNS int LANGUAGE sql AS $$ SELECT p_id $$;\n',
+        },
+        findings: [],
+    },
+] as const;
 
 // foreign key indexes
 export const COMPOSITE_INDEX_CASES = [

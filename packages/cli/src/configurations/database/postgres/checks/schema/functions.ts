@@ -25,12 +25,13 @@ import {
 
 /**
 List the argument types of a function for its key. The grammar puts `pg_catalog` before the SQL spelling of a built-in
-type, such as `integer`, and not before its catalog name, such as `int4`, so the key leaves it out.
+type, such as `integer`, and not before its catalog name, such as `int4`, so the key leaves it out. The replay reads an
+unqualified name as a name in `public`, so the key leaves `public` out as well.
 */
 function listArgumentTypes(parameters: Array<TypeName | undefined>): string[] {
     return parameters.map((parameter) => {
         const path = listNodeFields(parameter?.names, 'String').map(({ sval = '' }) => sval);
-        const type = (path[0] === BUILT_IN_SCHEMA ? path.slice(1) : path).join('.');
+        const type = (path[0] === BUILT_IN_SCHEMA || path[0] === PUBLIC_SCHEMA ? path.slice(1) : path).join('.');
         return (parameter?.arrayBounds?.length ?? 0) > 0 ? `${type}[]` : type;
     });
 }
@@ -219,11 +220,17 @@ export function moveFunctions(state: SchemaState, { object, newname, newschema }
     }
 }
 
+/**
+Apply a CREATE FUNCTION or CREATE PROCEDURE. A CREATE OR REPLACE of a function that no earlier CREATE left in place
+joins the new replacements.
+*/
 export const applyCreateFunction: StatementApplier<'CreateFunctionStmt'> = (statement, state, migration) => {
     const [key, base] = buildFunctionEntry(statement.fields.funcname, listInputTypes(statement), {
         migration,
         statement,
     });
+    if (statement.fields.replace === true && state.functions.get(key)?.definition === undefined)
+        state.newReplacements.push({ migration, statement });
     const returnType = qualifyNameList(statement.fields.returnType?.names);
     const returned = returnType.slice(returnType.indexOf('.') + 1);
     const created: DatabaseFunction = {

@@ -2,6 +2,7 @@ import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
+import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 
 import {
     getForwardText,
@@ -14,6 +15,7 @@ import {
     DRIFT_GUARD_RULE,
     DRIFT_GUARD_MESSAGE,
     FROZEN_EDIT_MESSAGE,
+    REPLACEMENT_DRIFT_MESSAGE,
     DELETED_MIGRATION_MESSAGE,
     EDITED_MIGRATION_EXPLANATIONS,
 } from '#cli/config/configurations/postgres/migrations.ts';
@@ -30,14 +32,15 @@ function hasDriftGuard(statement: SqlStatement): boolean {
 
 async function checkEditedMigrations(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
     const migrations = await readParsedMigrations(session, planned);
+    const replacements = new Set(buildDatabaseSchema(migrations).newReplacements.map(({ statement }) => statement));
     const guards = listUnfrozenMigrations(migrations, planned).flatMap((migration) =>
         migration.statements
-            .filter((statement) => hasDriftGuard(statement))
+            .filter((statement) => hasDriftGuard(statement) || replacements.has(statement))
             .map((statement) => ({
                 file: migration.path,
                 ...getPosition(migration.text, statement.start),
                 rule: DRIFT_GUARD_RULE,
-                message: DRIFT_GUARD_MESSAGE,
+                message: replacements.has(statement) ? REPLACEMENT_DRIFT_MESSAGE : DRIFT_GUARD_MESSAGE,
                 help: EDITED_MIGRATION_EXPLANATIONS[DRIFT_GUARD_RULE].fix,
             })),
     );

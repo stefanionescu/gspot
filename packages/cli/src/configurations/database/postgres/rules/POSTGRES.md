@@ -19,7 +19,8 @@ Use the roles and schemas the application declares.
 - Run each migration in one transaction. With `postgres.assume_in_transaction = false`, wrap the migration in
   `BEGIN;` and `COMMIT;`.
 - Use `IF NOT EXISTS` only on a statement that cannot run in a transaction, such as `CREATE INDEX CONCURRENTLY`. Do not
-  hide schema drift with `IF NOT EXISTS` anywhere else.
+  hide schema drift with `IF NOT EXISTS` anywhere else, or with `OR REPLACE` on a function that no earlier migration
+  creates.
 - To index a table that an earlier migration created:
     - With `postgres.assume_in_transaction = false`, write `CREATE INDEX CONCURRENTLY IF NOT EXISTS` alone in its
       own migration, after the timeouts and without `BEGIN`. It blocks no reads or writes, so set `lock_timeout = 0`
