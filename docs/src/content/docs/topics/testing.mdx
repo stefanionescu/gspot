@@ -59,7 +59,8 @@ retries tests, such as `vitest --retry` or `pytest --reruns`, and a step that us
 Install pytest in the Python environment that your shell activated, or otherwise in the `.venv` of your project. An
 unregistered marker or an unknown pytest setting fails the check, and the check skips a scope without test files. The
 coverage settings that gspot writes leave out the files of [`test_files`](#test-files), and your own coverage settings
-take their place when the project has them.
+take their place when the project has them. Coverage settings have no pattern that puts a file back, so a file that a
+`test_files` pattern with a leading `!` puts back stays out of the coverage that gspot sets up.
 
 ## Test files
 

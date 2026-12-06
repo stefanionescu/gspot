@@ -212,6 +212,12 @@ test_files = ["e2e/**"]
         scopePath: '',
         omitted: ['    sites/?brand?/e2e/**', ''],
     },
+    {
+        name: 'leaves out a pattern that puts files back among the code files, which coverage cannot express',
+        tables: 'test_files = ["tests/**", "!tests/helpers.py"]\n',
+        scopePath: '',
+        omitted: ['    tests/**', ''],
+    },
 ] as const;
 export const COVERAGE_PROJECT_FILES = [
     { name: 'generated defaults', files: {}, generated: true },
