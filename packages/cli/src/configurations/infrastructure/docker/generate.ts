@@ -17,12 +17,11 @@ function buildHadolintFile(planned: PlannedConfig): string {
 }
 
 export const DOCKER_CONFIG_BUILDERS: Readonly<Record<string, ConfigBuilder>> = {
-    'docker/trivy.yml': (planned) => {
-        return stringify({
+    'docker/trivy.yml': (planned) =>
+        stringify({
             timeout: `${String(planned.session.settings.tool_timeout_seconds)}s`,
             severity: getTable(planned.scope.settings, 'docker').severity,
             scan: { 'skip-dirs': TRIVY_SKIPPED_FOLDERS },
-        });
-    },
+        }),
     'docker/hadolint.yml': buildHadolintFile,
 };

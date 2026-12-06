@@ -66,9 +66,10 @@ export async function readMigrations(session: Session, planned: PlannedCheck): P
                     path,
                     version: parseMigrationVersion(path) ?? '',
                 }))
-                .toSorted((left, right) => {
-                    return compareMigrationVersions(left.version, right.version) || compareText(left.path, right.path);
-                }),
+                .toSorted(
+                    (left, right) =>
+                        compareMigrationVersions(left.version, right.version) || compareText(left.path, right.path),
+                ),
         ),
     );
     return {

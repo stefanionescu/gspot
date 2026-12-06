@@ -160,14 +160,13 @@ export const PROSE_CONFIG_BUILDERS: Readonly<Record<string, ConfigBuilder>> = {
             `TokenIgnores = ${TOKEN_IGNORES.join(', ')}`,
         ].join('\n');
     },
-    'prose/styles/gspot/heading-case.yml': (planned) => {
-        return stringify({
+    'prose/styles/gspot/heading-case.yml': (planned) =>
+        stringify({
             ...HEADING_CASE_STYLE,
             extends: 'capitalization',
             level: 'error',
             exceptions: [...listExceptions(listAllowedWords(planned.session)), FILE_NAME_PATTERN, DIGIT_WORD_PATTERN],
-        });
-    },
+        }),
     'prose/styles/gspot/paragraph-length.yml': (planned) => buildLengthStyle(planned, 'paragraph'),
     'prose/styles/gspot/banned-headings.yml': buildBannedHeadingsStyle,
     'prose/styles/gspot/terms.yml': buildTermsStyle,

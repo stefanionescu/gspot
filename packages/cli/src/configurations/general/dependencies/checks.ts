@@ -193,11 +193,11 @@ function checkLockfiles(session: Session, planned: PlannedCheck): CheckFinding[]
     const files = planned.files.filter(({ path }) => !(path === GSPOT_FOLDER || path.startsWith(`${GSPOT_FOLDER}/`)));
     return [
         ...listForeignLockfileFindings(files),
-        ...files.flatMap(({ path }) => {
-            return (JAVASCRIPT_LOCKFILES as readonly string[]).includes(posix.basename(path))
+        ...files.flatMap(({ path }) =>
+            (JAVASCRIPT_LOCKFILES as readonly string[]).includes(posix.basename(path))
                 ? validateLockfileHosts(session, path, hosts)
-                : [];
-        }),
+                : [],
+        ),
     ];
 }
 
