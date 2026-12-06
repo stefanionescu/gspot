@@ -1,10 +1,10 @@
 import { posix } from 'node:path';
 import { intersects, validRange } from 'semver';
 import type { Session } from '#cli/types/tools.ts';
-import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
-import { parseSpecifier, readLockedVersions } from '#cli/parsers/projects/lockfiles.ts';
+import { PACKAGE_JSON, JAVASCRIPT_LOCKFILES } from '#cli/config/parsers/projects.ts';
 import { readPackageJson, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
+import { parseSpecifier, readLockedVersions, findNearestLockfile } from '#cli/parsers/projects/lockfiles.ts';
 import { REACT_PACKAGE, REACT_DOM_PACKAGE, REACT_VERSIONS_RULE } from '#cli/config/configurations/framework.ts';
 
 function canRangesMeet(react: string, reactDom: string): boolean {
@@ -22,11 +22,11 @@ function checkReactVersions(session: Session, planned: PlannedCheck): CheckFindi
         Object.entries(listInstalledDependencies(manifest)).flatMap((dependency) => parseSpecifier(dependency)),
     );
     if ([REACT_PACKAGE, REACT_DOM_PACKAGE].some((name) => !specifiers.has(name))) return [];
-    const locked = readLockedVersions(session.cache, folder);
-    const versions = locked === undefined ? specifiers : locked.versions;
+    const found = findNearestLockfile(session.cache, folder, JAVASCRIPT_LOCKFILES);
+    const versions = found === undefined ? specifiers : readLockedVersions(session.cache, folder, found);
     const react = versions.get(REACT_PACKAGE) ?? '';
     const reactDom = versions.get(REACT_DOM_PACKAGE) ?? '';
-    const isCompatible = locked === undefined ? canRangesMeet(react, reactDom) : react === reactDom;
+    const isCompatible = found === undefined ? canRangesMeet(react, reactDom) : react === reactDom;
     if (isCompatible) return [];
     return [
         {

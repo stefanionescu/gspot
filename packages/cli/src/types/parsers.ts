@@ -342,6 +342,7 @@ export type PythonDependency = NonNullable<z.infer<typeof pipfileSchema>['packag
 export type Pyproject = z.infer<typeof pyprojectSchema>;
 
 export type LockfileName = (typeof JAVASCRIPT_LOCKFILES)[number];
+export type FoundLockfile<Name extends string> = { lockfile: Name; path: string; base: string; text: string };
 
 export type LockedTarball = { name: string; version: string; address: string; integrity: string };
 

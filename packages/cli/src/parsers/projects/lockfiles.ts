@@ -3,13 +3,13 @@ import { parseSyml } from '@yarnpkg/parsers';
 import { GspotError } from '#cli/system/errors.ts';
 import { findValueAt } from '#cli/system/tables.ts';
 import type { RunCache } from '#cli/types/system.ts';
-import type { LockfileName } from '#cli/types/parsers.ts';
 import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { parseFileFields } from '#cli/parsers/validation.ts';
 import { parseYamlDocuments } from '#cli/parsers/formats/yaml.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
+import type { LockfileName, FoundLockfile } from '#cli/types/parsers.ts';
 import { LINE_BREAK, REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
 import { listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 
@@ -31,7 +31,6 @@ import {
     PNPM_ROOT_IMPORTER,
     LOCKFILE_URL_FIELDS,
     YARN_CLASSIC_HEADER,
-    JAVASCRIPT_LOCKFILES,
     YARN_CLASSIC_PROPERTY,
     type IMPORTER_LOCKFILES,
 } from '#cli/config/parsers/projects.ts';
@@ -188,7 +187,7 @@ export function findNearestLockfile<Name extends string>(
     cache: RunCache,
     folder: string,
     lockfiles: readonly Name[],
-): { lockfile: Name; path: string; base: string; text: string } | undefined {
+): FoundLockfile<Name> | undefined {
     for (const base of listEnclosingFolders(folder)) {
         for (const lockfile of lockfiles) {
             const path = posix.join(base, lockfile);
@@ -200,10 +199,14 @@ export function findNearestLockfile<Name extends string>(
     return undefined;
 }
 
+/**
+Read the versions that a lockfile, as findNearestLockfile found it, resolves for the package in a folder.
+*/
 export function readLockedVersions(
     cache: RunCache,
     folder: string,
-): { path: string; versions: Map<string, string> } | undefined {
+    found: FoundLockfile<LockfileName>,
+): Map<string, string> {
     const parsers: Record<LockfileName, (path: string, text: string, importer: string) => Map<string, string>> = {
         'package-lock.json': parseNpmVersions,
         'npm-shrinkwrap.json': parseNpmVersions,
@@ -223,13 +226,7 @@ export function readLockedVersions(
             return parseYarnVersions(path, text, specifiers);
         },
     };
-    const found = findNearestLockfile(cache, folder, JAVASCRIPT_LOCKFILES);
-    return found === undefined
-        ? undefined
-        : {
-              path: found.path,
-              versions: parsers[found.lockfile](found.path, found.text, posix.relative(found.base, folder)),
-          };
+    return parsers[found.lockfile](found.path, found.text, posix.relative(found.base, folder));
 }
 
 /**

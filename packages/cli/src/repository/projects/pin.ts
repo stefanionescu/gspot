@@ -9,15 +9,15 @@ import { buildPathMatcher } from '#cli/system/patterns.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import { miseToolsSchema } from '#cli/schemas/repository.ts';
-import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { listMatchingPaths } from '#cli/system/files/folders.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
-import { readLockedVersions } from '#cli/parsers/projects/lockfiles.ts';
 import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { NODE_PROGRAM, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import type { MisePin, MiseFile, ManagedKeys } from '#cli/types/repository.ts';
 import { GIT_COMMITTED_PATHS_ARGUMENTS } from '#cli/config/repository/revisions.ts';
+import { PACKAGE_JSON, JAVASCRIPT_LOCKFILES } from '#cli/config/parsers/projects.ts';
 import { selectStartRunner, buildInstallCommand } from '#cli/repository/projects/runner.ts';
+import { readLockedVersions, findNearestLockfile } from '#cli/parsers/projects/lockfiles.ts';
 import { MISE_FILES, MISE_CONFIG_GLOB, MISE_SHARED_FILES } from '#cli/config/repository/files.ts';
 import { readPackageJson, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 import { GSPOT_MISE_TOOL, GSPOT_MISE_OPTIONS, SETUP_NODE_VERSION } from '#cli/config/repository/projects.ts';
@@ -50,7 +50,7 @@ export function listMiseFiles(
 }
 
 export function* readRootMiseFiles(root: string, names: readonly string[]): Generator<MiseFile> {
-    const paths = listMiseFiles('', listMatchingPaths(root, [MISE_CONFIG_GLOB]), names);
+    const paths = listMiseFiles('', listMatchingPaths(root, [MISE_CONFIG_GLOB], []), names);
     for (const path of paths) {
         const bytes = findBytes(root, path, path);
         const text = bytes === undefined ? undefined : decodeCachedText(root, bytes, path);
@@ -99,10 +99,9 @@ export function readGspotPin(root: string): string | undefined {
     const specifier = manifest === undefined ? undefined : listInstalledDependencies(manifest)[cliPackage.name];
     if (specifier === undefined)
         return findMiseFilePin(readRootMiseFiles(root, MISE_FILES), [GSPOT_MISE_TOOL])?.version;
-    const locked = readLockedVersions(
-        { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() },
-        '',
-    )?.versions.get(cliPackage.name);
+    const cache = { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const found = findNearestLockfile(cache, '', JAVASCRIPT_LOCKFILES);
+    const locked = found === undefined ? undefined : readLockedVersions(cache, '', found).get(cliPackage.name);
     return locked ?? semver.valid(specifier) ?? undefined;
 }
 

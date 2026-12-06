@@ -279,6 +279,12 @@ export const TYPESCRIPT_PIN_CASES = [
         isProjectPin: false,
     },
     {
+        name: 'a range with an untracked lockfile that does not parse',
+        files: { 'package.json': RANGE_PACKAGE, 'pnpm-lock.yaml': 'importers:\n  .: {dependencies: [}\n' },
+        untracked: ['pnpm-lock.yaml'],
+        isProjectPin: false,
+    },
+    {
         name: 'a version that typescript-eslint does not support',
         files: { 'package.json': '{"name":"example","private":true,"devDependencies":{"typescript":"3.9.10"}}\n' },
         untracked: [],

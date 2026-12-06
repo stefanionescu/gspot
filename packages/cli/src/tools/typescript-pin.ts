@@ -2,9 +2,9 @@ import semver from 'semver';
 import { findTool } from '#cli/manifests/tools.ts';
 import type { SessionBase } from '#cli/types/tools.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
-import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
-import { readLockedVersions } from '#cli/parsers/projects/lockfiles.ts';
+import { PACKAGE_JSON, JAVASCRIPT_LOCKFILES } from '#cli/config/parsers/projects.ts';
 import { TYPESCRIPT_PACKAGE, TYPESCRIPT_ESLINT_TOOL } from '#cli/config/tools/programs.ts';
+import { readLockedVersions, findNearestLockfile } from '#cli/parsers/projects/lockfiles.ts';
 
 /**
 Read the TypeScript version that the root lockfile resolves when Git tracks it, so every clone reads the same version.
@@ -12,15 +12,15 @@ With an empty index, the listed files count as tracked, so a listed lockfile cou
 */
 function readLockedTypescript(session: Pick<SessionBase, 'cache' | 'repository'>): string | undefined {
     const { cache, repository } = session;
-    const locked = readLockedVersions(cache, '');
+    const found = findNearestLockfile(cache, '', JAVASCRIPT_LOCKFILES);
     if (
-        locked === undefined ||
+        found === undefined ||
         !(repository.index.length === 0 ? repository.files : repository.index)
             .map(({ path }) => path)
-            .includes(locked.path)
+            .includes(found.path)
     )
         return undefined;
-    return semver.valid(locked.versions.get(TYPESCRIPT_PACKAGE)) ?? undefined;
+    return semver.valid(readLockedVersions(cache, '', found).get(TYPESCRIPT_PACKAGE)) ?? undefined;
 }
 
 function readProjectTypescript(session: Pick<SessionBase, 'cache' | 'repository'>): string | undefined {
