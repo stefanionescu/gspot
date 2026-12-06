@@ -26,6 +26,7 @@ import type {
     CheckFinding,
     CheckSession,
     CheckRunOptions,
+    CommandCheckOptions,
 } from '#cli/types/engine.ts';
 import {
     ENV_KEY_LINE,
@@ -132,7 +133,7 @@ needs none of this.
 async function runGitleaksGitScan(
     session: CheckSession,
     planned: PlannedCheck,
-    options: Pick<CheckRunOptions, 'verbose' | 'command'>,
+    options: Pick<CommandCheckOptions, 'verbose' | 'command'>,
 ): Promise<CheckResult> {
     const { cancelSignal } = session;
     const emptyTree = await readGitText(session.toolsRoot, GIT_EMPTY_TREE_ARGUMENTS, { cancelSignal });
@@ -147,13 +148,13 @@ every file that Git does not ignore, so a secret that an earlier commit added st
 async function checkGitleaksStaged(
     session: CheckSession,
     planned: PlannedCheck,
-    options: Pick<CheckRunOptions, 'verbose' | 'command'>,
+    options: CheckRunOptions,
 ): Promise<CheckResult> {
     const { selection } = session;
     const isRepositoryWide =
         selection === undefined ||
         (selection.content === 'working-tree' && selection.paths === undefined && selection.reference === undefined);
-    if (!isRepositoryWide || options.command !== undefined)
+    if (!isRepositoryWide)
         return addGitleaksIgnoreFinding(session, await runGitleaksGitScan(session, planned, options));
     if (planned.check.command === undefined) throw new Error(`${planned.check.id} has check code but no command.`);
     const command = planned.check.command

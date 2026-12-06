@@ -8,7 +8,7 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 const TWO_WORDS = 'two words';
 
-test('coverage stripping leaves your own checks and given arguments unchanged', async () => {
+test('coverage stripping leaves your own checks unchanged', async () => {
     const command = [process.execPath, '--coverage', '', TWO_WORDS];
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], {
@@ -21,8 +21,7 @@ test('coverage stripping leaves your own checks and given arguments unchanged', 
     });
     const session = await openSession(sandbox.path);
     const planned = planChecks(session, { stage: 'push', only: ['project/tests'] })[0]!;
-    expect(selectCheckCommand(planned, undefined)).toStrictEqual(command);
-    expect(selectCheckCommand(planned, ['echo', '', TWO_WORDS])).toStrictEqual(['echo', '', TWO_WORDS]);
+    expect(selectCheckCommand(planned)).toStrictEqual(command);
 });
 
 test('a shared function coverage limit enables Jest coverage without enabling pytest coverage', async () => {
@@ -39,6 +38,6 @@ test('a shared function coverage limit enables Jest coverage without enabling py
     });
     const jestPlan = plans.find(({ check }) => check.id === 'jest/tests')!;
     const pytestPlan = plans.find(({ check }) => check.id === 'pytest/tests')!;
-    expect(selectCheckCommand(jestPlan, undefined)).toContain('--coverage');
-    expect(selectCheckCommand(pytestPlan, undefined)).not.toContain('--cov');
+    expect(selectCheckCommand(jestPlan)).toContain('--coverage');
+    expect(selectCheckCommand(pytestPlan)).not.toContain('--cov');
 });

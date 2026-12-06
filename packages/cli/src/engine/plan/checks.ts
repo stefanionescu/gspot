@@ -49,7 +49,7 @@ function planCheck(context: ScopePlanContext, scopeCheck: ScopeCheck): PlannedCh
     // The tool configurations of the session hold the pins that the tool project installs.
     const tool = findCheckTool([...session.toolConfigurations, ...readConfigurations().values()], check);
     const checkScope = ROOT_RUNS.includes(check.runs) ? rootScope : scope;
-    const command = selectCheckCommand({ check, scope: checkScope, configuration }, undefined);
+    const command = selectCheckCommand({ check, scope: checkScope, configuration });
     const plannedCheck: PlannedCheck = {
         scope: checkScope,
         check,

@@ -230,7 +230,6 @@ type CheckRun = (
 
 export type CheckRunOptions = {
     verbose?: boolean | undefined;
-    command?: string[];
 };
 
 export type BuiltInCheckResult = { findings: CheckFinding[]; files: string[]; notes?: string[] };
@@ -315,7 +314,8 @@ export type CheckToolOptions = Pick<CommandLaunch, 'cwd'> &
     Partial<Pick<CommandLaunch, 'env'>> &
     Pick<SpawnOptions, 'stdin'> & { exitCodes?: readonly number[] };
 
-export type CommandCheckOptions = Pick<CheckRunOptions, 'verbose' | 'command'> & {
+export type CommandCheckOptions = Pick<CheckRunOptions, 'verbose'> & {
+    command?: string[];
     root?: string | undefined;
     cwd?: string | undefined;
     files?: TrackedFile[];

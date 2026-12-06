@@ -1,11 +1,16 @@
 import type { Session } from '#cli/types/tools.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
-import { selectCheckCommand } from '#cli/engine/plan/coverage.ts';
 import { readPyproject } from '#cli/parsers/projects/pyproject.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
-import { COVERAGE_INI_SECTION } from '#cli/config/configurations/testing.ts';
 import type { CheckCode, CheckResult, PlannedCheck, CheckSession, CheckRunOptions } from '#cli/types/engine.ts';
+
+import {
+    COVERAGE_RC_FILE,
+    COVERAGE_INI_FILES,
+    COVERAGE_CONFIG_FLAG,
+    COVERAGE_INI_SECTION,
+} from '#cli/config/configurations/testing.ts';
 
 /**
 Find the text of a file of the scope folder, or nothing when the file is missing.
@@ -29,23 +34,19 @@ function hasPyprojectCoverage(session: Session, scopePath: string): boolean {
 }
 
 function hasProjectCoverage(session: Session, scopePath: string): boolean {
-    if (findScopeText(session, scopePath, '.coveragerc') !== undefined) return true;
+    if (findScopeText(session, scopePath, COVERAGE_RC_FILE) !== undefined) return true;
     if (hasPyprojectCoverage(session, scopePath)) return true;
-    return ['setup.cfg', 'tox.ini'].some((name) =>
-        COVERAGE_INI_SECTION.test(findScopeText(session, scopePath, name) ?? ''),
-    );
+    return COVERAGE_INI_FILES.some((name) => COVERAGE_INI_SECTION.test(findScopeText(session, scopePath, name) ?? ''));
 }
 
 async function checkPytestTests(
     session: CheckSession,
     planned: PlannedCheck,
-    options: Pick<CheckRunOptions, 'verbose' | 'command'>,
+    options: CheckRunOptions,
 ): Promise<CheckResult> {
-    if (options.command !== undefined || !hasProjectCoverage(session, planned.scope.path))
-        return runCommandCheck(session, planned, options);
-    const command = (selectCheckCommand(planned, options.command) as string[]).filter(
-        (argument) => !argument.startsWith('--cov-config='),
-    );
+    if (!hasProjectCoverage(session, planned.scope.path)) return runCommandCheck(session, planned, options);
+    if (planned.command === undefined) throw new Error(`${planned.check.id} has check code but no command.`);
+    const command = planned.command.filter((argument) => !argument.startsWith(COVERAGE_CONFIG_FLAG));
     return runCommandCheck(session, planned, { ...options, command });
 }
 

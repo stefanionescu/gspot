@@ -45,7 +45,7 @@ test('a command check that names the config of an unselected configuration names
     const { session, planned } = await planMarkdownlint(sandbox.path);
     const command = ['markdownlint-cli2', '{config_file:eslint}'];
     const code = SHIPPED_RUN.selectCheckCode(planned.check);
-    const error = await captureRejection(runCheckCode(session, planned, code, { command }));
+    const error = await captureRejection(runCheckCode(session, { ...planned, command }, code, {}));
     expect(error).toMatchObject({
         name: 'GspotError',
         code: 'settings',

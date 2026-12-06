@@ -67,7 +67,7 @@ export function listSecondaryTools(scope: Scope, check: Check, command: string[]
 }
 
 export function listCheckTools(planned: ScopeCheck): string[] {
-    const secondaryTools = listSecondaryTools(planned.scope, planned.check, selectCheckCommand(planned, undefined));
+    const secondaryTools = listSecondaryTools(planned.scope, planned.check, selectCheckCommand(planned));
     const names = new Set(
         [planned.tool?.name, ...secondaryTools, planned.check.fix?.[0]].filter((name) => name !== undefined),
     );

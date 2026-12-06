@@ -2,7 +2,6 @@ import { realpathSync } from 'node:fs';
 import { sep, posix } from 'node:path';
 import { COPIES_FOLDER } from '#cli/config/repository/git.ts';
 import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
-import { selectCheckCommand } from '#cli/engine/plan/coverage.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import type { CheckCode, CheckResult, CheckSession, CheckRunOptions, ShippedPlannedCheck } from '#cli/types/engine.ts';
 
@@ -21,6 +20,7 @@ async function checkJest(
     const nested = planned.children;
     const isRoot = planned.scope.path === '';
     if (nested.length === 0 && !isRoot) return runCommandCheck(session, planned, options);
+    if (planned.command === undefined) throw new Error(`${planned.check.id} has check code but no command.`);
     const paths = nested.map((path) =>
         posix.relative(planned.scope.path, path).replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`),
     );
@@ -33,7 +33,7 @@ async function checkJest(
         ...(isRoot ? [`(?!(?:${root}/)?${copies}/)`] : []),
     ];
     const command = [
-        ...(selectCheckCommand(planned, options.command) as string[]),
+        ...planned.command,
         ...(nested.length === 0 ? [] : ['--passWithNoTests']),
         `^${lookaheads.join('')}`,
     ];

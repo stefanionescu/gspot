@@ -3,14 +3,12 @@ import type { ScopeCheck } from '#cli/types/tools.ts';
 import { COVERAGE_DIMENSIONS } from '#cli/config/engine.ts';
 
 /**
-Select the command of a check: the command that its caller builds, or else the manifest command. The manifest command
-drops its coverage arguments when every coverage minimum that it names is 0.
+Select the command of a check: the manifest command, which drops its coverage arguments when every coverage minimum that
+it names is 0.
 */
 export function selectCheckCommand(
     scopeCheck: Pick<ScopeCheck, 'check' | 'scope' | 'configuration'>,
-    command: string[] | undefined,
 ): string[] | undefined {
-    if (command !== undefined) return command;
     const manifestCommand = scopeCheck.check.command;
     const coverageArguments = scopeCheck.check.coverage_arguments;
     if (
