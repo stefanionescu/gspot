@@ -43,7 +43,7 @@ function listUnreadRows(input: CarryoverInput, rows: CarryoverRow[]): CarryoverR
             tools.has(tool) &&
             rows.every((row) => row.path !== path || (shared && row.tool !== tool)),
     );
-    return [...new Map(unread.map(({ path, tool }) => [path, tool]))].map(([path, tool]) => {
+    return unread.map(({ path, tool }) => {
         let isUnreadable = false;
         if (tool === 'prettier') {
             const bytes = readOptionalBytes(repository.root, path, path);

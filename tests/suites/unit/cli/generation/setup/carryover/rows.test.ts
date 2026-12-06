@@ -94,6 +94,19 @@ test('init names each replaced config that it does not read', async () => {
     ]);
 });
 
+test('init gives its own row to each key that it does not read in one package.json', async () => {
+    // A lint folder is no scope, so init reads no config of its package.json.
+    await using sandbox = await createGitSandbox({
+        'lint/package.json': '{"private":true,"commitlint":{},"prettier":{"semi":false}}\n',
+        'src/a.js': 'export const a = 1;\n',
+    });
+    const { plan } = await planSandboxInit(sandbox.path, { level: 'all' });
+    expect(plan.carryover.filter(({ path }) => path === 'lint/package.json')).toMatchObject([
+        { tool: 'commitlint', dropped: [UNREAD_CONFIG_MESSAGE] },
+        { tool: 'prettier', dropped: [UNREAD_CONFIG_MESSAGE] },
+    ]);
+});
+
 test('init names the words of a replaced typos config, which it drops', async () => {
     await using sandbox = await createGitSandbox({
         'typos.toml': '[default.extend-words]\nNebulix = "Nebulix"\n',
