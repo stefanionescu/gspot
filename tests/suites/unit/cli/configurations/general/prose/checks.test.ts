@@ -76,7 +76,7 @@ test('the Vale check fails with the error line Vale prints when Vale exits non-z
     );
     const runtimeError = await captureRejection(runSandboxCheck(session.root, 'prose/vale'));
     expect(runtimeError).toMatchObject({ name: 'CheckStop', status: 'error' });
-    expect(runtimeError.message).toContain('E100 [loadStyles] Runtime error');
+    expect(runtimeError.message).toBe('Vale failed (exit 2): E100 [loadStyles] Runtime error');
 });
 
 test('the Vale check fails before running Vale when the Vale packages are not installed', async () => {
