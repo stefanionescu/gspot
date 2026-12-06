@@ -1,8 +1,8 @@
 import { test, expect } from 'bun:test';
 import { planSandboxInit } from '#tests/setup/cli/init.ts';
-import { SCAN_FIRST_MESSAGE } from '#cli/config/generation/setup.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { CARRYOVER_ROW_CASES } from '#tests/config/generation/carryover.ts';
+import { SCAN_FIRST_MESSAGE, UNREAD_CONFIG_MESSAGE } from '#cli/config/generation/setup.ts';
 
 test('init turns the ignore files into ignore records, and keeps what matches a tracked file', async () => {
     await using sandbox = await createGitSandbox({
@@ -63,6 +63,20 @@ test('init sends the rules of an ESLint config to gspot scan, which can compare 
         tool: 'eslint',
         dropped: [SCAN_FIRST_MESSAGE],
     });
+});
+
+test('init gives each replaced key of package.json its own carryover row', async () => {
+    await using sandbox = await createGitSandbox({
+        'package.json': '{"private":true,"commitlint":{},"eslintConfig":{},"stylelint":{}}\n',
+        'src/a.css': 'a { color: red; }\n',
+        'src/a.js': 'export const a = 1;\n',
+    });
+    const { plan } = await planSandboxInit(sandbox.path, { level: 'all' });
+    expect(plan.carryover.filter(({ path }) => path === 'package.json')).toMatchObject([
+        { tool: 'eslint', dropped: [SCAN_FIRST_MESSAGE] },
+        { tool: 'stylelint', dropped: [SCAN_FIRST_MESSAGE] },
+        { tool: 'commitlint', dropped: [UNREAD_CONFIG_MESSAGE] },
+    ]);
 });
 
 test('init names each replaced config that it does not read', async () => {

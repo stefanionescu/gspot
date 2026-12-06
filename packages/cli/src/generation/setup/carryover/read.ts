@@ -28,16 +28,19 @@ import {
 function listUncomparedRows({ conflictingConfigs, tools }: CarryoverInput): CarryoverRow[] {
     return PRINTED_RULE_TOOLS.flatMap(({ tool }) =>
         conflictingConfigs
-            .filter((config) => config.tool === tool && !config.shared && tools.has(tool))
+            .filter((config) => config.tool === tool && tools.has(tool))
             .map(({ path }) => ({ ...CARRYOVER_ROW_START, path, tool, dropped: [SCAN_FIRST_MESSAGE] })),
     );
 }
 
 function listUnreadRows(input: CarryoverInput, rows: CarryoverRow[]): CarryoverRow[] {
     const { conflictingConfigs, tools, repository, prettierScripts } = input;
-    const read = new Set(rows.map(({ path }) => path));
+    // A shared file holds the config of each tool under its own key, so only a row of that tool reads the key.
     const unread = conflictingConfigs.filter(
-        ({ path, tool }) => CARRIED_TOOLS.has(tool) && tools.has(tool) && !read.has(path),
+        ({ path, tool, shared }) =>
+            CARRIED_TOOLS.has(tool) &&
+            tools.has(tool) &&
+            rows.every((row) => row.path !== path || (shared && row.tool !== tool)),
     );
     return [...new Map(unread.map(({ path, tool }) => [path, tool]))].map(([path, tool]) => {
         let isUnreadable = false;
