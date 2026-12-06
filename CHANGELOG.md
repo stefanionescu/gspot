@@ -293,6 +293,12 @@ Checks that newly fail at level `all`:
 - In a nested scope, the pytest coverage config writes the `test_files` patterns from the scope folder, where pytest
   runs, so those files stop counting toward `coverage.min_line_percent`. A root pattern of another folder no longer
   leaves out files of the scope. (fd3ff80)
+- In a scope whose folder name holds `[` or `]`, such as `sites/[brand]`, `pytest/tests` passes `.` as its test path,
+  and the pytest coverage config writes `?` for each bracket. So pytest runs there, and the `test_files` patterns leave
+  their files out of the coverage. (2cb0dc6)
+- The pytest coverage config leaves out a `test_files` pattern that starts with `!`, which coverage read as part of a
+  file name. Coverage has no pattern that puts a file back, so the files that such a pattern puts back stay out of the
+  coverage. (2e813f0)
 
 #### Fixers
 
@@ -465,6 +471,12 @@ Checks that newly fail at level `all`:
   which says that `gspot scan` compares their rules. Run `gspot scan` before `gspot init` to see what they drop.
   (bf9aa2a)
 - `gspot scan` prints no carryover heading when no replaced config carries over or drops anything. (6989b15)
+- A carryover row of a key in a shared file names that key, such as `eslintConfig in package.json`, in `gspot init` and
+  `gspot scan`, and the JSON report gives it in the new `section` field. (0bb5173)
+- `gspot init` gives each config that it does not read its own carryover row, also when one `package.json` holds
+  several, such as a `commitlint` and a `prettier` key. (ba752cc)
+- `gspot scan` replaces only the carryover row of the config that it compares, so the rows of the other keys of that
+  file, such as `prettier` in `package.json`, stay. (b5fcf59)
 
 #### Messages and crashes
 
