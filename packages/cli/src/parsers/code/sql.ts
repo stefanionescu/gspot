@@ -227,6 +227,20 @@ export function parseSqlFile(text: string, cache: RunCache): Promise<SqlFile> {
     });
 }
 
+/**
+List the names of the identifiers of SQL text as the text writes them, before Postgres cuts a long one: an unquoted name
+in lower case, and a quoted one without its quotes.
+*/
+export async function listWrittenNames(text: string): Promise<string[]> {
+    const { scan } = await import('libpg-query');
+    const { tokens } = await scan(text);
+    return tokens
+        .filter(({ tokenName }) => tokenName === 'IDENT')
+        .map(({ text: written }) =>
+            written.startsWith('"') ? written.slice(1, -1).replaceAll('""', '"') : written.toLowerCase(),
+        );
+}
+
 const TOKEN_MATCHERS: Record<string, (text: string, at: number) => MatchedToken | undefined> = {
     '-': (text, at) => {
         return text[at + 1] === '-' ? { end: findLineEnd(text, at, '\n'), kind: 'line-comment' } : undefined;

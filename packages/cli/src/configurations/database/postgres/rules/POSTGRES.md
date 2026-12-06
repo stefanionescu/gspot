@@ -154,6 +154,9 @@ three comment lines:
   put each item on its own line.
 - Name a policy `<role>_can_<action>_<subject>`, such as `shopper_can_read_orders`. The action is `read`, `insert`,
   `update`, `delete`, or `manage` for `FOR ALL`, and `user` stands for the `authenticated` role.
+- Name a constraint `<table>_<subject>_<suffix>`, with `key` for `UNIQUE`, `excl` for `EXCLUDE`, `fkey` for
+  `FOREIGN KEY`, or `check` for `CHECK`, and a primary key `<table>_pkey`. Name an index `<table>_<subject>_index`, or
+  `<table>_<subject>_key` when it is unique.
 
 ## Tests
 

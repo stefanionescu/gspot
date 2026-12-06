@@ -202,6 +202,11 @@ CREATE TABLE posts (id int, author_id int REFERENCES users (id));
         fingerprints: ['public.posts(author_id)'],
     },
     {
+        name: 'a CHECK on a foreign key column does not count as an index',
+        files: { 'migrations/1_posts.sql': 'CREATE TABLE posts (user_id int REFERENCES users CHECK (user_id > 0));\n' },
+        fingerprints: ['public.posts(user_id)'],
+    },
+    {
         name: 'a column addition adds its foreign key',
         files: { 'migrations/1_posts.sql': ADDED_COLUMN_SQL },
         fingerprints: ['public.posts(user_id)'],

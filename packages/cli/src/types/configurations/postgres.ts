@@ -3,7 +3,7 @@ import type { CheckFinding } from '#cli/types/engine.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import type { STATEMENT_CLAUSES } from '#cli/config/configurations/postgres/layout.ts';
 import type { MIGRATION_SECTIONS } from '#cli/config/configurations/postgres/sections.ts';
-import type { Node, RenameStmt, AlterTableCmd, AlterObjectSchemaStmt } from '@pgsql/types';
+import type { Node, RenameStmt, Constraint, AlterTableCmd, AlterObjectSchemaStmt } from '@pgsql/types';
 import type { SqlFile, SqlStatement, BodyStatement, SqlNodeFields, PlpgsqlFunction } from '#cli/types/parsers.ts';
 
 export type StatementApplier<Kind extends keyof SqlNodeFields> = (
@@ -66,6 +66,21 @@ export type Location = { migration: Migration; statement: SqlStatement; table: s
 export type MigrationRead = { migrations: Migration[]; findings: CheckFinding[] };
 
 export type MigrationStatement = { migration: Migration; statement: SqlStatement };
+
+// A constraint that a statement writes, with the name of its column when the statement writes it in a column.
+export type WrittenConstraint = { node: Constraint; column?: string };
+
+// The name of a constraint or an index that a statement creates, with what the check reads beside it: the rule that
+// covers the name, the word for the object in a message, the name as Postgres keeps it, its template, and where a
+// constraint starts, in bytes of the parsed text. The template holds the text before and after the subject of the name,
+// or the whole name when the name takes no subject. An index starts at its statement.
+export type CheckedName = {
+    rule: string;
+    noun: string;
+    name: string;
+    template: [string] | [string, string];
+    location: number | undefined;
+};
 
 type FunctionGrant = MigrationStatement & { role: string };
 

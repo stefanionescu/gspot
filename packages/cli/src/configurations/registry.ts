@@ -125,6 +125,7 @@ import { POSTGRES_POLICY_NAMES_CHECKS } from '#cli/configurations/database/postg
 import { GSPOT_CONFLICTING_CONFIGS_CHECKS } from '#cli/configurations/general/gspot/checks/conflicting-configs.ts';
 import { PASS_THROUGH_FOLDERS_CHECKS } from '#cli/configurations/general/structure/checks/pass-through-folders.ts';
 import { STRUCTURE_SHARED_PREFIXES_CHECKS } from '#cli/configurations/general/structure/checks/shared-prefixes.ts';
+import { POSTGRES_CONSTRAINT_NAMES_CHECKS } from '#cli/configurations/database/postgres/checks/constraint-names.ts';
 import { POSTGRES_DYNAMIC_SQL_CHECKS } from '#cli/configurations/database/postgres/checks/functions/dynamic-sql.ts';
 import { SUPABASE_STORAGE_POLICIES_CHECKS } from '#cli/configurations/platform/supabase/checks/storage-policies.ts';
 import { DETECTED_CONFIGURATIONS_CHECKS } from '#cli/configurations/general/gspot/checks/detected-configurations.ts';
@@ -194,6 +195,7 @@ export const CHECK_CODE = joinTables<CheckCode>([
     POSTGRES_GRANTS_CHECKS,
     POSTGRES_LIST_LAYOUT_CHECKS,
     POSTGRES_MIGRATION_ORDER_CHECKS,
+    POSTGRES_CONSTRAINT_NAMES_CHECKS,
     POSTGRES_POLICY_NAMES_CHECKS,
     POSTGRES_SECTIONS_CHECKS,
     POSTGRES_STATEMENT_LAYOUT_CHECKS,

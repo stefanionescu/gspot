@@ -91,7 +91,7 @@ summary = "Checks that every SECURITY DEFINER function sets its search_path to a
 why = "A definer function runs with its owner's rights, and a caller who controls the search path chooses the objects it touches."
 
 [[check]]
-example = "A foreign key on `orders.customer_id` without an index starting with that column reports a missing index. Add `SET lock_timeout = '1s'; SET statement_timeout = '60s'; CREATE INDEX orders_customer_id_idx ON orders (customer_id);` in the migration set."
+example = "A foreign key on `orders.customer_id` without an index starting with that column reports a missing index. Add `SET lock_timeout = '1s'; SET statement_timeout = '60s'; CREATE INDEX orders_customer_id_index ON orders (customer_id);` in the migration set."
 files = { paths = ["{setting:postgres.migrations_folder}/**/*.sql"] }
 help = "Create an index that starts with all columns of the foreign key."
 name = "foreign-key-indexes"
@@ -179,6 +179,17 @@ runs = "scope"
 stage = "commit"
 summary = "Checks that each policy that a migration after the frozen ones creates is named for its role, its action, and what it guards."
 why = "A name that says who may do what lets a reader find the policy of a role and an action without reading its expressions."
+
+[[check]]
+example = "`CREATE INDEX ON app.orders (customer_id);` reports an index without a name. Name it `orders_customer_id_index`."
+files = { paths = ["{setting:postgres.migrations_folder}/**/*.sql"] }
+help = "Name each primary key `<table>_pkey`, each other constraint `<table>_<subject>_<suffix>` with the suffix `key`, `excl`, `fkey`, or `check`, and each index `<table>_<subject>_index`, or `<table>_<subject>_key` when it is unique."
+level = "all"
+name = "constraint-names"
+runs = "scope"
+stage = "commit"
+summary = "Checks that each constraint and index that a migration after the frozen ones creates is named for its table, what it covers, and its kind."
+why = "Postgres names the broken constraint in the error of a write, and a migration drops a constraint or an index by its name. A name built from the table, what it covers, and the kind tells a reader what each one is."
 
 [[check]]
 example = "`CREATE TRIGGER trg_items_touch BEFORE UPDATE ON app.items FOR EACH ROW EXECUTE FUNCTION app.touch();` reports `trigger-layout`. Run `gspot check --fix` to put each clause on its own line."

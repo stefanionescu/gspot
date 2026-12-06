@@ -23,7 +23,9 @@ export const CASE_COLUMN_NAME = 'case';
 export const CONSTRAINT_SUFFIXES: Readonly<Record<string, string>> = {
     CONSTR_PRIMARY: 'pkey',
     CONSTR_UNIQUE: 'key',
+    CONSTR_EXCLUSION: 'excl',
     CONSTR_FOREIGN: 'fkey',
+    CONSTR_CHECK: 'check',
 };
 // Postgres ends the name that it gives an unnamed index with this suffix.
 export const DEFAULT_INDEX_SUFFIX = 'idx';
@@ -50,6 +52,8 @@ export const KEYWORD_ROLES: Readonly<Record<string, string>> = {
     ROLESPEC_PUBLIC: PUBLIC_ROLE,
     ROLESPEC_SESSION_USER: 'session_user',
 };
+// The replay keeps state only for keys: a primary or unique key indexes its columns, and a foreign key needs an index.
+export const KEY_CONSTRAINT_KINDS: ReadonlySet<string> = new Set(['CONSTR_FOREIGN', 'CONSTR_PRIMARY', 'CONSTR_UNIQUE']);
 // Postgres cuts a longer name to this many bytes.
 export const MAX_NAME_BYTES = 63;
 export const PUBLIC_SCHEMA = 'public';
@@ -60,3 +64,25 @@ export const SCHEMA_NAME_INDEX = -2;
 export const SEARCH_PATH_SETTING = 'search_path';
 export const SECURITY_INVOKER_OPTION = 'security_invoker';
 export const TRIGGER_RETURN_TYPES: ReadonlySet<string> = new Set(['trigger', 'event_trigger']);
+
+// constraint-names check
+export const CONSTRAINT_NAME_RULE = 'constraint-name';
+export const INDEX_NAME_RULE = 'index-name';
+export const CONSTRAINT_NAME_EXPLANATIONS = {
+    [CONSTRAINT_NAME_RULE]: {
+        description: `A constraint carries a name made of its table without the schema, what it covers, and the suffix of its kind: \`<table>_<subject>_<suffix>\`. The suffix is \`key\` for \`UNIQUE\`, \`excl\` for \`EXCLUDE\`, \`fkey\` for \`FOREIGN KEY\`, and \`check\` for \`CHECK\`. A primary key is \`<table>_pkey\`. A key that \`USING INDEX\` adds without a name takes the name of its index. Postgres cuts a name longer than ${MAX_NAME_BYTES} bytes, so a name written longer fits when what Postgres keeps starts with \`<table>_\`, or for a primary key, is \`<table>_pkey\` cut the same way.`,
+        why: 'Postgres names the broken constraint in the error of a write, and a migration drops a constraint by its name. A name built from the table, what it covers, and its kind tells a reader which rule a row broke.',
+        fix: 'Name the constraint with `CONSTRAINT <name>` in the statement that creates it.',
+        example:
+            '`CONSTRAINT orders_customer_fk FOREIGN KEY (customer_id) REFERENCES app.customers (id)` in `CREATE TABLE app.orders` reports `constraint-name`. Name it `orders_customer_id_fkey`.',
+    },
+    [INDEX_NAME_RULE]: {
+        description: `An index carries a name made of its table without the schema, what it covers, and \`index\`: \`<table>_<subject>_index\`. A unique index ends in \`key\`, as a unique constraint does: \`<table>_<subject>_key\`. Postgres cuts a name longer than ${MAX_NAME_BYTES} bytes, so a name written longer fits when what Postgres keeps starts with \`<table>_\`.`,
+        why: 'A migration drops or rebuilds an index by its name, and a query plan names each index it reads. A name built from the table and what it covers tells a reader which index a plan uses, and `key` marks an index that refuses duplicates.',
+        fix: 'Name the index in the `CREATE INDEX` statement that creates it.',
+        example:
+            '`CREATE INDEX ON app.orders (customer_id);` reports `index-name`. Name it `orders_customer_id_index`.',
+    },
+} as const satisfies RuleExplanations;
+// A unique index takes the suffix of a unique key instead.
+export const INDEX_NAME_SUFFIX = 'index';

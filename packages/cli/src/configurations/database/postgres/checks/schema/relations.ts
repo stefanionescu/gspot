@@ -2,9 +2,9 @@ import type { Node, AlterTableCmd } from '@pgsql/types';
 import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import { moveEntry } from '#cli/configurations/database/postgres/checks/schema/state.ts';
 import { qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
-import { addConstraint } from '#cli/configurations/database/postgres/checks/schema/constraints.ts';
 import { dropForeignKeys } from '#cli/configurations/database/postgres/checks/schema/foreign-keys.ts';
 import { DISABLED_OPTION_VALUES, SECURITY_INVOKER_OPTION } from '#cli/config/configurations/postgres/schema.ts';
+import { addConstraint, listConstraints } from '#cli/configurations/database/postgres/checks/schema/constraints.ts';
 
 import type {
     Location,
@@ -39,20 +39,14 @@ export const applyCreateTable: StatementApplier<'CreateStmt'> = (statement, stat
             table,
             columns.map((column) => column.colname ?? ''),
         );
-    const inColumns = columns.flatMap((column) =>
-        listNodeFields(column.constraints, 'Constraint').map((node) => ({ node, column: column.colname ?? '' })),
-    );
-    for (const inColumn of inColumns) addConstraint(state, at, inColumn.node, inColumn.column);
-    const inTable = listNodeFields(statement.fields.tableElts, 'Constraint');
-    for (const node of inTable) addConstraint(state, at, node);
+    for (const { node, column } of listConstraints(statement.fields.tableElts)) addConstraint(state, at, node, column);
 };
 
 export function addColumn(state: SchemaState, at: Location, command: AlterTableCmd): void {
     const column = command.def !== undefined && 'ColumnDef' in command.def ? command.def.ColumnDef : undefined;
-    const name = column?.colname ?? '';
-    state.columns.get(at.table)?.push(name);
-    const constraints = listNodeFields(column?.constraints, 'Constraint');
-    for (const node of constraints) addConstraint(state, at, node, name);
+    state.columns.get(at.table)?.push(column?.colname ?? '');
+    const constraints = listConstraints(command.def === undefined ? [] : [command.def]);
+    for (const { node, column: name } of constraints) addConstraint(state, at, node, name);
 }
 
 export function dropColumn(state: SchemaState, at: Location, command: AlterTableCmd): void {

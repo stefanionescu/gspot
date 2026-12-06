@@ -1,14 +1,26 @@
 import { listNodeFields } from '#cli/parsers/code/sql.ts';
-import type { Constraint, AlterTableCmd } from '@pgsql/types';
-import type { Location, SchemaState } from '#cli/types/configurations/postgres.ts';
-import { CONSTRAINT_SUFFIXES } from '#cli/config/configurations/postgres/schema.ts';
+import type { Node, Constraint, AlterTableCmd } from '@pgsql/types';
+import { KEY_CONSTRAINT_KINDS } from '#cli/config/configurations/postgres/schema.ts';
 import { moveEntry } from '#cli/configurations/database/postgres/checks/schema/state.ts';
 import { buildConstraintName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { addForeignKey } from '#cli/configurations/database/postgres/checks/schema/foreign-keys.ts';
+import type { Location, SchemaState, WrittenConstraint } from '#cli/types/configurations/postgres.ts';
+
+/**
+List the constraints that table elements or the definitions of ALTER TABLE commands write: the constraints of each
+column with the name of the column, then the table constraints.
+*/
+export function listConstraints(nodes: Node[] | undefined): WrittenConstraint[] {
+    const inColumns = listNodeFields(nodes, 'ColumnDef').flatMap((column) =>
+        listNodeFields(column.constraints, 'Constraint').map((node) => ({ node, column: column.colname ?? '' })),
+    );
+    const inTable = listNodeFields(nodes, 'Constraint').map((node) => ({ node }));
+    return [...inColumns, ...inTable];
+}
 
 export function addConstraint(state: SchemaState, location: Location, node: Constraint, column?: string): void {
     const kind = node.contype ?? '';
-    if (!Reflect.has(CONSTRAINT_SUFFIXES, kind)) return;
+    if (!KEY_CONSTRAINT_KINDS.has(kind)) return;
     const { keys, columns } =
         column === undefined
             ? {

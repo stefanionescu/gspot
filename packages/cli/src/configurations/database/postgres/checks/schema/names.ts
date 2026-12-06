@@ -8,7 +8,8 @@ import {
     CONSTRAINT_SUFFIXES,
 } from '#cli/config/configurations/postgres/schema.ts';
 
-function clipName(name: string, bytes: number): string {
+// Cut a name to at most the given bytes, as Postgres cuts a name that is too long, without splitting a character.
+export function clipName(name: string, bytes: number): string {
     let clipped = '';
     for (const character of name) {
         if (Buffer.byteLength(clipped + character) > bytes) break;

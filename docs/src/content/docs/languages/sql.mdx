@@ -102,7 +102,7 @@ The other checks read every migration, because a new migration fixes what they r
 
 ## Migration layout
 
-At level `all`, six checks hold each migration after `postgres.frozen_through` to one layout. `postgres/sections`
+At level `all`, seven checks hold each migration after `postgres.frozen_through` to one layout. `postgres/sections`
 reads the banners that open its sections:
 
 ```sql
@@ -136,6 +136,9 @@ their table, and each run of revokes or grants by length, shortest first. A blan
 `postgres/policy-names` reads each policy name as `<role>_can_<action>_<subject>`, such as `shopper_can_read_orders`.
 The action is `read`, `insert`, `update`, `delete`, or `manage` for `FOR ALL`, and `user` may stand for the
 `authenticated` role.
+
+`postgres/constraint-names` reads each constraint and index name as its table, what it covers, and the suffix of its
+kind, such as `orders_customer_id_fkey`.
 
 `gspot check --fix` sorts the runs of revokes, grants, and the `ALTER TABLE` lines of row level security, lays out the
 lists, statements, and comments, and splits a grant on several objects. It writes a migration only when its statements

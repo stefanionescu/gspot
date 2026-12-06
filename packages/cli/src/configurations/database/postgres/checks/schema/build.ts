@@ -16,6 +16,7 @@ import {
 import {
     addConstraint,
     dropConstraint,
+    listConstraints,
     renameConstraint,
 } from '#cli/configurations/database/postgres/checks/schema/constraints.ts';
 import type {
@@ -52,9 +53,11 @@ const ALTERATIONS: SchemaAlterations = {
     AT_AddColumn: addColumn,
     AT_DropColumn: dropColumn,
     AT_AddConstraint: (state, at, command) => {
-        const node = command.def !== undefined && 'Constraint' in command.def ? command.def.Constraint : undefined;
-        if (node?.indexname !== undefined) adoptIndex(state, at.table, node);
-        else if (node !== undefined) addConstraint(state, at, node);
+        const constraints = listConstraints(command.def === undefined ? [] : [command.def]);
+        for (const { node } of constraints) {
+            if (node.indexname === undefined) addConstraint(state, at, node);
+            else adoptIndex(state, at.table, node);
+        }
     },
     AT_SetRelOptions: (state, at, command) => {
         applyViewOptions(
