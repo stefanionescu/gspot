@@ -195,6 +195,23 @@ test_files = ["e2e/**"]
         scopePath: 'app',
         omitted: ['    **/conftest.py', '    e2e/**', ''],
     },
+    {
+        name: 'of a scope whose folder name holds brackets starts each pattern with that folder, a ? for each bracket',
+        tables: `test_files = ["**/conftest.py"]
+[[scope]]
+path = "sites/[brand]"
+test_files = ["e2e/**"]
+`,
+        scopePath: 'sites/[brand]',
+        omitted: ['    **/conftest.py', '    **/sites/?brand?/e2e/**', ''],
+    },
+    {
+        name: 'writes a ? for each escaped bracket of a pattern',
+        tables: String.raw`test_files = ['sites/\[brand\]/e2e/**']
+`,
+        scopePath: '',
+        omitted: ['    sites/?brand?/e2e/**', ''],
+    },
 ] as const;
 export const COVERAGE_PROJECT_FILES = [
     { name: 'generated defaults', files: {}, generated: true },

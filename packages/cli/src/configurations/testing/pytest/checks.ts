@@ -2,6 +2,7 @@ import type { Session } from '#cli/types/tools.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { readPyproject } from '#cli/parsers/projects/pyproject.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
+import { selectCommandFolder } from '#cli/engine/run/tool-runs/launch.ts';
 import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import type { CheckCode, CheckResult, PlannedCheck, CheckSession, CheckRunOptions } from '#cli/types/engine.ts';
 
@@ -10,6 +11,8 @@ import {
     COVERAGE_INI_FILES,
     COVERAGE_CONFIG_FLAG,
     COVERAGE_INI_SECTION,
+    PARAMETRIZED_TEST_PATH,
+    PYTEST_FOLDER_ARGUMENT,
 } from '#cli/config/configurations/testing.ts';
 
 /**
@@ -44,10 +47,17 @@ async function checkPytestTests(
     planned: PlannedCheck,
     options: CheckRunOptions,
 ): Promise<CheckResult> {
-    if (!hasProjectCoverage(session, planned.scope.path)) return runCommandCheck(session, planned, options);
     if (planned.command === undefined) throw new Error(`${planned.check.id} has check code but no command.`);
-    const command = planned.command.filter((argument) => !argument.startsWith(COVERAGE_CONFIG_FLAG));
-    return runCommandCheck(session, planned, { ...options, command });
+    const command = hasProjectCoverage(session, planned.scope.path)
+        ? planned.command.filter((argument) => !argument.startsWith(COVERAGE_CONFIG_FLAG))
+        : planned.command;
+    // With no test path, pytest collects its folder by the absolute path, and refuses a [ there as a test parameter. A
+    // test path also makes pytest skip its testpaths setting, so only such a folder gets one.
+    const isParametrized = PARAMETRIZED_TEST_PATH.test(selectCommandFolder(session.cache, session.root, planned));
+    return runCommandCheck(session, planned, {
+        ...options,
+        command: isParametrized ? [...command, PYTEST_FOLDER_ARGUMENT] : command,
+    });
 }
 
 export const PYTEST_CHECKS: Readonly<Record<string, CheckCode>> = {

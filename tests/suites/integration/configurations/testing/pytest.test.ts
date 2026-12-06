@@ -14,6 +14,7 @@ import {
     PYTEST_SANDBOX,
     PYTEST_PYPROJECT,
     ARITHMETIC_TESTS,
+    BRACKET_SCOPE_FILES,
     COVERAGE_LIMIT_CASES,
 } from '#tests/config/integration/python.ts';
 
@@ -109,5 +110,33 @@ test('pytest/tests with pytest-cov and a limit of 100 reports an untested functi
     expect(covered.code, covered.stdout + covered.stderr).toBe(0);
     expect(covered.report.checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual(
         ['', 'app'].map((scope) => ({ scope, status: 'passed' })),
+    );
+});
+
+test('pytest/tests runs in a scope whose folder name holds brackets, and coverage omits the test files there', async () => {
+    const { root } = installedSandbox();
+    await using _change = await writeSandboxChanges(installedSandbox(), {
+        files: {
+            ...BRACKET_SCOPE_FILES,
+            'gspot.toml': buildSandboxSettings(['python', 'pytest'], {
+                level: 'all',
+                tables: String.raw`test_files = ['sites/\[brand\]/support/**']
+[coverage]
+min_line_percent = 100
+[[scope]]
+path = "sites/[brand]"
+configurations = ["python", "pytest"]
+`,
+            }),
+        },
+    });
+    const checkedOutput = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'pytest/tests', '--json'], {
+        cwd: root,
+        env: { ...GSPOT_ENVIRONMENT },
+    });
+    const checked = { ...checkedOutput, report: runReportSchema.parse(JSON.parse(checkedOutput.stdout)) };
+    expect(checked.code, checked.stdout + checked.stderr).toBe(0);
+    expect(checked.report.checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual(
+        ['', 'sites/[brand]'].map((scope) => ({ scope, status: 'passed' })),
     );
 });

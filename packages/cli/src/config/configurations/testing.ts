@@ -5,8 +5,16 @@ export const COVERAGE_CONFIG_FLAG = '--cov-config=';
 export const COVERAGE_INI_FILES = ['setup.cfg', 'tox.ini'] as const;
 export const COVERAGE_INI_SECTION = /^[\t ]*\[coverage:run\][\t ]*\r?$/mu;
 export const COVERAGE_RC_FILE = '.coveragerc';
+// pytest reads the text after a [ of a test path as a test parameter.
+export const PARAMETRIZED_TEST_PATH = /\[/u;
+export const PYTEST_FOLDER_ARGUMENT = '.';
 
 // pytest generated config
+export const COVERAGE_ANY_CHARACTER = '?';
+export const COVERAGE_ESCAPED_BRACKETS = /\\[[\]]/gu;
+export const COVERAGE_FOLDER_BRACKETS = /[[\]]/gu;
+// coverage reads a pattern that starts with a wildcard as it is, and joins any other to the folder where pytest runs.
+export const COVERAGE_WILDCARD_START = /^[*?]/u;
 export const NON_PYTHON_TEST_PATTERNS: ReadonlySet<string> = new Set([
     '**/*.test.*',
     '**/*.spec.*',

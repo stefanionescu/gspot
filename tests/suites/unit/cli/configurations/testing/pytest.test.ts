@@ -66,6 +66,19 @@ test.each(COVERAGE_PROJECT_FILES)(
     },
 );
 
+test('pytest gets its folder as a relative test path only in a folder whose name holds a [', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['pytest', 'python'], { tables: '[[scope]]\npath = "sites/[brand]"\n' }),
+        'test_root.py': 'def test_root():\n    assert True\n',
+        'sites/[brand]/test_brand.py': 'def test_brand():\n    assert True\n',
+        '.venv/.keep': '',
+    });
+    const root = await runPytest(sandbox.path, '');
+    const brand = await runPytest(sandbox.path, 'sites/[brand]');
+    expect(root.commands[0]).not.toContain('.');
+    expect(brand.commands[0]?.at(-1)).toBe('.');
+});
+
 test.each(COVERAGE_OMISSION_CASES)('the pytest coverage file $name', async ({ tables, scopePath, omitted }) => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['pytest', 'python'], { level: 'all', tables }),

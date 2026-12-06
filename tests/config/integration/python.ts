@@ -81,6 +81,16 @@ def test_multiplication() -> None:
     assert double(2) == 4
     assert triple(2) == 6
 `;
+// The support module holds a line that no test runs, so the coverage minimum of 100 passes only when it is omitted.
+export const BRACKET_SCOPE_FILES = {
+    'sites/[brand]/support/values.py': 'def unused():\n    return 1\n',
+    'sites/[brand]/test_brand.py': `from support.values import unused
+
+
+def test_brand():
+    assert unused is not None
+`,
+} as const;
 export const COVERAGE_LIMIT_CASES = [
     {
         limit: 80,
