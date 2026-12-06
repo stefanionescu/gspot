@@ -129,12 +129,12 @@ List the selected checks that read a key of `limits`: `limits.<limit>` for every
 for one.
 */
 function listLimitReaders(scope: Scope, key: string): Check[] {
-    const names = key.slice('limits.'.length).split('.');
-    const limit = names.at(-1) as string;
-    const language = names.length === 1 ? undefined : names[0];
     const checks = scope.configurations.flatMap((configuration) => configuration.checks);
-    return LIMIT_CHECKS.filter(
-        (reader) => reader.limits.includes(limit) && (language === undefined || reader.languages.includes(language)),
+    return LIMIT_CHECKS.filter((reader) =>
+        reader.limits.some(
+            (limit) =>
+                key === `limits.${limit}` || reader.languages.some((language) => key === `limits.${language}.${limit}`),
+        ),
     ).flatMap((reader) => checks.find((check) => check.id === reader.check) ?? []);
 }
 
@@ -153,11 +153,9 @@ export function listLocalRuleConfigs(scope: Scope, level: Level, tool: string): 
 }
 
 export function findSystemSkip(check: Check, tool: Tool | undefined, host: Host): Skip | undefined {
-    if (
-        check.operating_systems !== undefined &&
-        !(check.operating_systems as readonly string[]).includes(host.platform)
-    ) {
-        const systemList = new Intl.ListFormat('en', { type: 'conjunction' }).format(check.operating_systems);
+    const operatingSystems: readonly string[] | undefined = check.operating_systems;
+    if (operatingSystems !== undefined && !operatingSystems.includes(host.platform)) {
+        const systemList = new Intl.ListFormat('en', { type: 'conjunction' }).format(operatingSystems);
         return {
             cause: 'system',
             note: `Runs on ${systemList} only, and this machine runs ${host.platform}.`,

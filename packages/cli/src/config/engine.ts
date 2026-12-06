@@ -139,25 +139,25 @@ export const FILE_LINK = /^file:\/\/\/[^\s#?]+/u;
 export const INVALID_FINDING_MESSAGE = 'The JSON report contains an invalid finding object.';
 export const JSON_PREVIEW_LENGTH = 80;
 export const JSON_START = /[[{]/u;
-export const KNIP_ISSUE_MESSAGES = {
-    binaries: 'Unlisted binary',
-    catalog: 'Unused catalog entry',
-    catalogReferences: 'Unresolved catalog reference',
-    cycles: 'Circular dependency',
-    dependencies: 'Unused dependency',
-    devDependencies: 'Unused development dependency',
-    duplicates: 'Duplicate export',
-    enumMembers: 'Unused exported enum member',
-    exports: 'Unused export',
-    files: 'Unused file',
-    namespaceMembers: 'Unused exported namespace member',
-    nsExports: 'Export in used namespace',
-    nsTypes: 'Exported type in used namespace',
-    optionalPeerDependencies: 'Referenced optional peer dependency',
-    types: 'Unused exported type',
-    unlisted: 'Unlisted dependency',
-    unresolved: 'Unresolved import',
-} as const;
+export const KNIP_ISSUE_MESSAGES = new Map([
+    ['binaries', 'Unlisted binary'],
+    ['catalog', 'Unused catalog entry'],
+    ['catalogReferences', 'Unresolved catalog reference'],
+    ['cycles', 'Circular dependency'],
+    ['dependencies', 'Unused dependency'],
+    ['devDependencies', 'Unused development dependency'],
+    ['duplicates', 'Duplicate export'],
+    ['enumMembers', 'Unused exported enum member'],
+    ['exports', 'Unused export'],
+    ['files', 'Unused file'],
+    ['namespaceMembers', 'Unused exported namespace member'],
+    ['nsExports', 'Export in used namespace'],
+    ['nsTypes', 'Exported type in used namespace'],
+    ['optionalPeerDependencies', 'Referenced optional peer dependency'],
+    ['types', 'Unused exported type'],
+    ['unlisted', 'Unlisted dependency'],
+    ['unresolved', 'Unresolved import'],
+] as const);
 export const LEADING_DOT_SLASH = /^\.\//u;
 export const MISSING_RULE_HELP = 'This comment names a rule of a plugin that gspot does not run. Delete the comment.';
 export const MISSING_RULE_MESSAGE = /^Definition for rule '.+' was not found\.$/u;

@@ -8,11 +8,11 @@ import { compareText } from '#cli/system/text/order.ts';
 import { readContents } from '#cli/system/files/reads.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
+import type { PathBytes, SpawnResult } from '#cli/types/system.ts';
 import { isReportedCrash } from '#cli/engine/run/tool-runs/failures.ts';
 import { FIX_ROUNDS, FIX_CANCELED_MESSAGE } from '#cli/config/engine.ts';
 import { listConflictedPaths } from '#cli/repository/files/conflicts.ts';
 import { parseSource, detectGrammar } from '#cli/parsers/code/grammars.ts';
-import type { PathBytes, SpawnResult, FileContents } from '#cli/types/system.ts';
 import { prepareCommandLaunch, runPooledToolProcess } from '#cli/engine/run/tool-runs/launch.ts';
 
 import type {
@@ -179,12 +179,13 @@ async function runFixerRounds(session: CheckSession, checks: FixerPlannedCheck[]
     for (let round = 0; round < FIX_ROUNDS && pending.length > 0; round += 1) {
         const groups = Map.groupBy(pending, ({ check }) => check.check.id).values();
         for (const group of groups) {
-            const fixed = await Promise.all(group.map(({ check }) => runFixer(session, check)));
-            for (const [position, { index }] of group.entries()) {
-                const { result, contents } = fixed[position] as FixRun;
-                results.set(index, mergeFixResults(results.get(index), result));
+            const fixed = await Promise.all(
+                group.map(async ({ check, index }) => ({ index, run: await runFixer(session, check) })),
+            );
+            for (const { index, run } of fixed) {
+                results.set(index, mergeFixResults(results.get(index), run.result));
                 // A rerun reads only the files that changed, so the other files keep the bytes of the fixer's last run.
-                fixedContents.set(index, new Map([...(fixedContents.get(index) ?? []), ...(contents ?? [])]));
+                fixedContents.set(index, new Map([...(fixedContents.get(index) ?? []), ...(run.contents ?? [])]));
             }
         }
         after = readContents(session.root, paths);
@@ -213,8 +214,8 @@ async function listBrokenFiles(changed: TrackedFile[], before: PathBytes, after:
 function restoreBrokenFiles(root: string, broken: string[], rounds: FixRounds): void {
     const files = openFiles(root);
     for (const path of broken) {
-        const now = files.read(path) as FileContents;
-        files.write(path, { ...now, bytes: getRequired(rounds.before, path, 'file contents') });
+        const now = files.read(path);
+        if (now !== undefined) files.write(path, { ...now, bytes: getRequired(rounds.before, path, 'file contents') });
     }
 }
 

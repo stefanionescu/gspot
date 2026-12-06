@@ -20,9 +20,10 @@ export async function runCheckTool(
     options: CheckToolOptions,
 ): Promise<SpawnResult> {
     const { cwd, env, ...launch } = options;
-    const name = command[0] as string;
-    const tool: Tool = findTool(readConfigurations().values(), name) ?? {
-        name,
+    const [program, ...programArguments] = command;
+    if (program === undefined) throw new Error(`${planned.check.id} runs an empty command.`);
+    const tool: Tool = findTool(readConfigurations().values(), program) ?? {
+        name: program,
         kind: 'program',
         system: true,
         installers: {},
@@ -31,7 +32,7 @@ export async function runCheckTool(
     if ('status' in found)
         throw new CheckStop(found.status === 'missing' ? 'missing' : 'error', found.note, { missing: found.missing });
     const setup = buildCommandSetup(session, planned, { root: session.root, cwd });
-    const commandArguments = [...readToolCommandPrefix(session.toolsRoot, tool, found.path), ...command.slice(1)];
+    const commandArguments = [...readToolCommandPrefix(session.toolsRoot, tool, found.path), ...programArguments];
     const { result, failure } = await runPooledToolProcess(session, commandArguments, {
         ...launch,
         cwd,

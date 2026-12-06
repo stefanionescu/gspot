@@ -31,7 +31,8 @@ function splitOutsideLinks(findings: Finding[], root: string): { kept: Finding[]
 
 export function parseRegexFindings(output: ToolOutput): Finding[] {
     const { check, output: format, text } = output;
-    const pattern = new RegExp(format.pattern as string, 'u');
+    if (format.format !== 'regex') throw new Error(`${check} has ${format.format} output, not regex output.`);
+    const pattern = new RegExp(format.pattern, 'u');
     const fixable = format.fixable === undefined ? undefined : new RegExp(format.fixable, 'u');
     const findings = text.split(LINE_BREAK).flatMap((line) => {
         const groups = pattern.exec(line)?.groups;

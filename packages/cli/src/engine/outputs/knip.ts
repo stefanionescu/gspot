@@ -8,7 +8,7 @@ export function parseKnipFindings(output: ToolOutput): Finding[] {
     const report = parseToolOutput('Knip', stdout, knipOutputSchema);
     const findings: Finding[] = [];
     for (const row of report.issues) {
-        for (const category of Object.keys(KNIP_ISSUE_MESSAGES) as Array<keyof typeof KNIP_ISSUE_MESSAGES>) {
+        for (const [category, label] of KNIP_ISSUE_MESSAGES) {
             findings.push(
                 ...(row[category] ?? []).flatMap((issue) => {
                     const symbols = Array.isArray(issue) ? issue : [issue];
@@ -19,7 +19,7 @@ export function parseKnipFindings(output: ToolOutput): Finding[] {
                             check,
                             file: row.file,
                             rule: category,
-                            message: `${KNIP_ISSUE_MESSAGES[category]}: ${names}${namespace}`,
+                            message: `${label}: ${names}${namespace}`,
                             fixable: false,
                             ...(symbol.line !== undefined && { line: symbol.line }),
                             ...(symbol.col !== undefined && { column: symbol.col }),
