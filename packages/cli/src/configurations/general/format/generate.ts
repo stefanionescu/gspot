@@ -1,27 +1,21 @@
-import { isTable } from '#cli/system/tables.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import type { Settings } from '#cli/types/settings.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { PrettierPlugin } from '#cli/types/engine.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { compareScopeDepth } from '#cli/repository/scopes.ts';
 import { listPrettierPlugins } from '#cli/engine/plan/tools.ts';
+import { includeFolderContents } from '#cli/system/patterns.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
-import { listSettingsTables } from '#cli/settings/values/written.ts';
 import { DEFAULT_QUOTES } from '#cli/config/configurations/shared.ts';
 import { BASH_CONFIGURATION } from '#cli/config/settings/detected.ts';
+import type { Settings, WrittenScopeTable } from '#cli/types/settings.ts';
+import { GLOB_EXCLUSION, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import type { ScopeFormat, WrittenFormat, FormatOverride } from '#cli/types/configurations/general.ts';
-import { escapeGlob, isGlobExclusion, stripGlobExclusion, includeFolderContents } from '#cli/system/patterns.ts';
+import { keepFirstPatterns, orderIgnorePatterns, listCheckIgnoreSections } from '#cli/configurations/ignores.ts';
 
-import {
-    keepFirstPatterns,
-    buildTitleComments,
-    orderIgnorePatterns,
-    listPlannedIgnoreSections,
-} from '#cli/configurations/ignores.ts';
 import {
     PRETTIER_CHECK,
     EDITORCONFIG_ROOT_LINE,
@@ -32,7 +26,7 @@ import {
 } from '#cli/config/configurations/general.ts';
 
 function buildSectionPath(pattern: string, scopePath: string): string {
-    if (isGlobExclusion(pattern) || UNREPRESENTABLE_SELECTOR.test(pattern))
+    if (GLOB_EXCLUSION.test(pattern) || UNREPRESENTABLE_SELECTOR.test(pattern))
         throw new GspotError(
             'settings',
             `EditorConfig cannot represent selector ${JSON.stringify(pattern)}. Keep this override in a \`[[format.override]]\` record with a selector that EditorConfig can read.`,
@@ -43,17 +37,28 @@ function buildSectionPath(pattern: string, scopePath: string): string {
             'settings',
             `EditorConfig cannot intersect selector ${JSON.stringify(pattern)} with scope ${scopePath}. Use a root-relative selector within that scope.`,
         );
-    return `${escapeGlob(scopePath)}/${pattern}`;
+    const folder = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+    return `${folder}/${pattern}`;
 }
 
 function listScopeFormats(settings: Settings): ScopeFormat[] {
-    const orderedTables = listSettingsTables(settings).toSorted((first, second) =>
-        compareScopeDepth(first.scopePath, second.scopePath),
-    );
+    const orderedTables = [
+        { table: settings, scopePath: '', path: [] },
+        ...[...settings.scopes].map(
+            ([scopePath, table], index) => ({ table, scopePath, path: ['scope', index] }) satisfies WrittenScopeTable,
+        ),
+    ].toSorted((first, second) => compareScopeDepth(first.scopePath, second.scopePath));
     const tables: Array<{ scopePath: string; format: WrittenFormat }> = [];
     for (const { scopePath, table } of orderedTables) {
         const authored = table.written['format'];
-        if (table.format === undefined || !isTable(authored)) continue;
+        if (
+            table.format === undefined ||
+            typeof authored !== 'object' ||
+            authored === null ||
+            Array.isArray(authored) ||
+            authored instanceof Date
+        )
+            continue;
         const format = Object.fromEntries(
             Object.entries(table.format).filter(([key]) => Object.hasOwn(authored, key)),
         ) as WrittenFormat;
@@ -72,27 +77,32 @@ function listScopeFormats(settings: Settings): ScopeFormat[] {
     return [...base, ...overrides];
 }
 
-function buildPrettierOptions(format: ScopeFormat['format']): Record<string, unknown> {
-    return {
-        tabWidth: format.indent_width,
-        useTabs: format.indent_style === undefined ? undefined : format.indent_style === 'tab',
-        printWidth: format.print_width,
-        singleQuote: format.quotes === undefined ? undefined : format.quotes === 'single',
-        trailingComma: format.trailing_commas,
-        semi: format.semicolons,
-        bracketSpacing: format.bracket_spacing,
-        arrowParens: format.arrow_parens,
-        proseWrap: format.prose_wrap,
-    };
-}
-
 function listFormatOverrides(settings: Settings): FormatOverride[] {
     return listScopeFormats(settings).map(({ scopePath, paths, format }) => {
         const included = includeFolderContents(paths);
-        const files = included.filter((path) => !isGlobExclusion(path));
-        const excludeFiles = included.filter((path) => isGlobExclusion(path)).map((path) => stripGlobExclusion(path));
-        if (scopePath !== '') excludeFiles.push(`!${escapeGlob(scopePath)}/**`);
-        return { files, excludeFiles, options: buildPrettierOptions(format) };
+        const files = included.filter((path) => !GLOB_EXCLUSION.test(path));
+        const excludeFiles = included
+            .filter((path) => GLOB_EXCLUSION.test(path))
+            .map((path) => path.replace(GLOB_EXCLUSION, ''));
+        if (scopePath !== '') {
+            const folder = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+            excludeFiles.push(`!${folder}/**`);
+        }
+        return {
+            files,
+            excludeFiles,
+            options: {
+                tabWidth: format.indent_width,
+                useTabs: format.indent_style === undefined ? undefined : format.indent_style === 'tab',
+                printWidth: format.print_width,
+                singleQuote: format.quotes === undefined ? undefined : format.quotes === 'single',
+                trailingComma: format.trailing_commas,
+                semi: format.semicolons,
+                bracketSpacing: format.bracket_spacing,
+                arrowParens: format.arrow_parens,
+                proseWrap: format.prose_wrap,
+            },
+        };
     });
 }
 
@@ -155,8 +165,17 @@ function buildPrettierFile(planned: PlannedConfig): string {
         ...plugins.flatMap((plugin) => plugin.overrides),
         ...listFormatOverrides(settings),
     ];
+    const scopeFormat = { ...format, quotes: format.quotes ?? DEFAULT_QUOTES.prettier };
     const value = {
-        ...buildPrettierOptions({ ...format, quotes: format.quotes ?? DEFAULT_QUOTES.prettier }),
+        tabWidth: scopeFormat.indent_width,
+        useTabs: scopeFormat.indent_style === 'tab',
+        printWidth: scopeFormat.print_width,
+        singleQuote: scopeFormat.quotes === 'single',
+        trailingComma: scopeFormat.trailing_commas,
+        semi: scopeFormat.semicolons,
+        bracketSpacing: scopeFormat.bracket_spacing,
+        arrowParens: scopeFormat.arrow_parens,
+        proseWrap: scopeFormat.prose_wrap,
         ...buildPluginsOption(plugins),
         overrides,
     };
@@ -164,13 +183,25 @@ function buildPrettierFile(planned: PlannedConfig): string {
 }
 
 function buildPrettierignoreFile(planned: PlannedConfig): string {
-    const ordered = listPlannedIgnoreSections(planned, PRETTIER_CHECK).map((section) => ({
-        ...section,
-        // Prettier reads every leading ! of .prettierignore as a negation, !( included.
-        patterns: orderIgnorePatterns(section.patterns.toSorted(compareText), (pattern) => pattern.startsWith('!')),
-    }));
+    const ordered = [...planned.ignoreSections, ...listCheckIgnoreSections(planned.scope.settings, PRETTIER_CHECK)].map(
+        (section) => ({
+            ...section,
+            // Prettier reads every leading ! of .prettierignore as a negation, !( included.
+            patterns: orderIgnorePatterns(section.patterns.toSorted(compareText), (pattern) => pattern.startsWith('!')),
+        }),
+    );
     const lines = keepFirstPatterns(ordered).flatMap(({ title, patterns }) =>
-        patterns.length === 0 ? [] : ['', ...buildTitleComments(title, ''), ...patterns],
+        patterns.length === 0
+            ? []
+            : [
+                  '',
+                  ...title
+                      .replaceAll('\r\n', '\n')
+                      .replaceAll('\r', '\n')
+                      .split('\n')
+                      .map((line) => `# ${line}`),
+                  ...patterns,
+              ],
     );
     return [...lines, ''].join('\n').trimStart();
 }

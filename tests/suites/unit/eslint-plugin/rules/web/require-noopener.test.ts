@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { requireNoopener } from '#eslint-plugin/rules/web/require-noopener.ts';
 
-buildRuleTester().run('require-noopener', requireNoopener, {
+ruleTester.run('require-noopener', requireNoopener, {
     valid: [
         "window.open('https://example.com', '_blank', 'noopener,noreferrer');",
         "window.open('/help');",

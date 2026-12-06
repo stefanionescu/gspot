@@ -1,3 +1,4 @@
+import type { MarkdownHeading } from 'astro';
 import { isDeepStrictEqual } from 'node:util';
 import type { ReferencePage } from '#docs/types/pages.ts';
 import { DOCS_ROUTES, CLI_REFERENCE, SETTING_NAME_PLACEHOLDER } from '@gspothq/cli/reference';
@@ -19,9 +20,10 @@ import {
     MONOREPOS_SCOPE_MESSAGE,
 } from '#docs/config/reference.ts';
 
-function buildSettingAnchor(key: string, kind: SettingReference['kind']): string {
+function buildSettingHeading(key: string, kind: SettingReference['kind']): Pick<MarkdownHeading, 'slug' | 'text'> {
     const name = key.replaceAll(ANGLE_BRACKETS, '');
-    return kind === 'value' ? name : name.toLowerCase().replaceAll('.', '');
+    if (kind === 'value') return { slug: name, text: key };
+    return { slug: name.toLowerCase().replaceAll('.', ''), text: kind === 'record' ? `[[${key}]]` : `[${key}]` };
 }
 
 function formatAcceptedValue(accepted: AcceptedSettingValues): string {
@@ -75,20 +77,17 @@ function formatPresence({ required, default: schemaValue, variants }: SettingRef
     return shown === 'unset' ? '' : `Default: ${shown}.`;
 }
 
-function formatSentenceStart(text: string): string {
-    return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
 function formatSetting(node: SettingReference): string {
     const { variants } = node;
     const reasons = [...new Set(variants.flatMap(({ setting }) => setting.reason_for ?? []))];
     const accepted = node.reasoned ? formatReasonedValue(node.accepted) : formatAcceptedValue(node.accepted);
+    const reasonedChanges = reasons.join(' or ');
     const facts = [
-        formatSentenceStart(accepted) + (SENTENCE_END.test(accepted) ? '' : '.'),
+        accepted.charAt(0).toUpperCase() + accepted.slice(1) + (SENTENCE_END.test(accepted) ? '' : '.'),
         formatPresence(node),
         reasons.length === 0
             ? ''
-            : `${formatSentenceStart(reasons.join(' or '))} needs a reason: ${REASONED_VALUE_LABEL}.`,
+            : `${reasonedChanges.charAt(0).toUpperCase()}${reasonedChanges.slice(1)} needs a reason: ${REASONED_VALUE_LABEL}.`,
         formatLanguageDefaults(variants),
     ];
     return (
@@ -98,14 +97,10 @@ function formatSetting(node: SettingReference): string {
 
 function formatSettingKeys(nodes: SettingReference[], headingLevel: number): string {
     return nodes
-        .map((node) =>
-            formatSection(
-                `\`${node.key}\``,
-                formatSetting(node),
-                headingLevel,
-                buildSettingAnchor(node.key, node.kind),
-            ),
-        )
+        .map((node) => {
+            const heading = buildSettingHeading(node.key, node.kind);
+            return formatSection(`\`${heading.text}\``, formatSetting(node), headingLevel, heading.slug);
+        })
         .join('\n');
 }
 
@@ -133,19 +128,15 @@ function formatVariantSection(node: SettingReference, headingLevel: number): str
                       )}\n`
             }`,
         headingLevel,
-        buildSettingAnchor(pattern, 'table'),
+        buildSettingHeading(pattern, 'table').slug,
     );
 }
 
-function formatTableHeader(node: SettingReference): string {
-    return node.kind === 'record' ? `[[${node.key}]]` : `[${node.key}]`;
-}
-
 function formatSettingTable(node: SettingReference, headingLevel: number): string {
-    const header = formatTableHeader(node);
+    const heading = buildSettingHeading(node.key, node.kind);
     const keys = node.children.filter((child) => child.kind === 'value');
     return formatSection(
-        `\`${header}\``,
+        `\`${heading.text}\``,
         (node.description === undefined ? '' : `${formatText(node.description)}\n\n`) +
             (node.key === 'naming' ? BANNED_NAME_MESSAGE : '') +
             (keys.length === 0 ? '' : `${formatSettingKeys(keys, headingLevel + 1)}\n`) +
@@ -155,7 +146,7 @@ function formatSettingTable(node: SettingReference, headingLevel: number): strin
                 .join('') +
             formatVariantSection(node, headingLevel + 1),
         headingLevel,
-        buildSettingAnchor(node.key, node.kind),
+        heading.slug,
     );
 }
 
@@ -175,7 +166,7 @@ function formatScopeSection(node: SettingReference): string {
             )
         }\n\nOnly the root takes these settings: ${rootOnlyNames}.\n`,
         TABLE_HEADING_LEVEL,
-        buildSettingAnchor(node.key, node.kind),
+        buildSettingHeading(node.key, node.kind).slug,
     );
 }
 
@@ -197,8 +188,8 @@ function getSettingHeading(key: string): { key: string; kind: SettingReference['
 
 export function formatSettingLink(key: string): string {
     const heading = getSettingHeading(key);
-    const anchor = buildSettingAnchor(heading.key, heading.kind);
-    return `[\`${key}\`](${DOCS_ROUTES.settings}#${anchor})`;
+    const { slug } = buildSettingHeading(heading.key, heading.kind);
+    return `[\`${key}\`](${DOCS_ROUTES.settings}#${slug})`;
 }
 
 export function buildSettingsPage(): ReferencePage {
@@ -223,11 +214,7 @@ export function buildSettingsPage(): ReferencePage {
         { depth: TABLE_HEADING_LEVEL, slug: TOP_LEVEL_ANCHOR, text: TOP_LEVEL_HEADING },
         ...roots
             .filter((node) => node.kind !== 'value')
-            .map((node) => ({
-                depth: TABLE_HEADING_LEVEL,
-                slug: buildSettingAnchor(node.key, node.kind),
-                text: formatTableHeader(node),
-            })),
+            .map((node) => ({ depth: TABLE_HEADING_LEVEL, ...buildSettingHeading(node.key, node.kind) })),
     ];
     page.data.tableOfContents = { maxHeadingLevel: TABLE_HEADING_LEVEL };
     return page;

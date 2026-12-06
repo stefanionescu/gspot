@@ -6,7 +6,6 @@ import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { DOCKERIGNORE_PATTERNS } from '#cli/config/configurations/docker.ts';
 import { matchFields, captureRejection } from '#tests/setup/cli/matchers.ts';
@@ -23,7 +22,9 @@ import {
 async function scanImages(root: string, stdout: string, resources: DisposableStack) {
     const session = resources.use(await openSession(root));
     resources.use(fakeToolExecutables(['trivy']));
-    const scan = resources.use(fakeCommands().mockResolvedValue(buildProcessResult({ code: 10, stdout })));
+    const scan = resources.use(
+        fakeCommands().mockResolvedValue({ code: 10, stdout, stderr: '', end: 'exited', duration: 1 }),
+    );
     return { scan, findings: await runSandboxCheck(session.root, 'docker/trivy-image') };
 }
 
@@ -53,7 +54,9 @@ test('Compose docker-compose.production.yml runs after docker-compose.yml in one
     });
     using resources = new DisposableStack();
     resources.use(fakeToolExecutables(['docker']));
-    const toolRun = resources.use(fakeCommands().mockResolvedValue(buildProcessResult()));
+    const toolRun = resources.use(
+        fakeCommands().mockResolvedValue({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 }),
+    );
     expect(await runSandboxCheck(sandbox.path, 'docker/compose')).toStrictEqual([]);
     expect(
         toolRun.mock.calls.map(([command]) => command.filter((_, index) => command[index - 1] === '-f')),
@@ -122,7 +125,7 @@ test(`docker/trivy-image fails with Trivy's error text when Trivy exits 1`, asyn
     using resources = new DisposableStack();
     const session = resources.use(await openSession(sandbox.path));
     resources.use(fakeToolExecutables(['trivy']));
-    resources.use(fakeCommands().mockResolvedValue(buildProcessResult({ code, stdout, stderr })));
+    resources.use(fakeCommands().mockResolvedValue({ code, stdout, stderr, end: 'exited', duration: 1 }));
     const error = await captureRejection(runSandboxCheck(session.root, 'docker/trivy-image'));
     expect(error).toMatchObject({ name: 'CheckStop', status: 'error' });
     expect(error.message).toContain(stderr);

@@ -1,8 +1,8 @@
 import { join } from 'node:path';
 import { statSync } from 'node:fs';
 import type { Tool } from '#cli/types/manifests.ts';
+import { environment } from '#cli/system/environment.ts';
 import { PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
-import { readEnvironmentVariable } from '#cli/system/environment.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
 import { UV_PROJECT_ENVIRONMENT } from '#cli/config/tools/installers.ts';
 import { PYTHON_EXECUTABLE, ACTIVE_ENVIRONMENT_VARIABLE } from '#cli/config/tools/programs.ts';
@@ -11,18 +11,9 @@ import { PYTHON_EXECUTABLE, ACTIVE_ENVIRONMENT_VARIABLE } from '#cli/config/tool
 Find the Python environment that the shell activated. Poetry, pip-tools, and conda keep it outside the project folder.
 */
 export function findActiveEnvironment(): string | undefined {
-    const active = readEnvironmentVariable(ACTIVE_ENVIRONMENT_VARIABLE);
+    const active = environment[ACTIVE_ENVIRONMENT_VARIABLE];
     if (active === undefined || active === '') return undefined;
     return statSync(active, { throwIfNoEntry: false })?.isDirectory() === true ? active : undefined;
-}
-
-/**
-Find the .venv folder of a scope and return its absolute path. A link to a folder counts, and a link whose target is
-gone does not.
-*/
-export function findProjectEnvironment(root: string, scopePath: string): string | undefined {
-    const environment = join(root, scopePath, PYTHON_ENVIRONMENT_FOLDER);
-    return statSync(environment, { throwIfNoEntry: false })?.isDirectory() === true ? environment : undefined;
 }
 
 export function listCopyPythonArguments(tool: Tool, environment: Record<string, string>): string[] {
@@ -51,6 +42,8 @@ export function buildCopyPythonEnvironment(
     const active = findActiveEnvironment();
     if (active !== undefined) return { [UV_PROJECT_ENVIRONMENT]: active };
     if (roots.root === roots.toolsRoot) return {};
-    const environment = findProjectEnvironment(roots.toolsRoot, scopePath);
-    return environment === undefined ? {} : { [UV_PROJECT_ENVIRONMENT]: environment };
+    const environment = join(roots.toolsRoot, scopePath, PYTHON_ENVIRONMENT_FOLDER);
+    return statSync(environment, { throwIfNoEntry: false })?.isDirectory() === true
+        ? { [UV_PROJECT_ENVIRONMENT]: environment }
+        : {};
 }

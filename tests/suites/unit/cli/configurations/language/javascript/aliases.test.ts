@@ -1,15 +1,20 @@
 import { join } from 'node:path';
 import { testdir } from 'testdirs';
+import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
-import { buildRunCache } from '#cli/system/cache.ts';
 import { readScopeAliases, readPackageAliases } from '#cli/configurations/language/javascript/aliases.ts';
 import { ALIAS_PROJECT, SCOPE_ALIASES } from '#tests/config/configurations/language/javascript/checks.ts';
 
 test('root and child aliases read their own files, and tsconfig paths win', async () => {
     await using sandbox = await testdir(ALIAS_PROJECT);
-    expect(readScopeAliases(sandbox.path, '', buildRunCache(sandbox.path))).toStrictEqual(SCOPE_ALIASES);
-    expect(readScopeAliases(sandbox.path, 'web', buildRunCache(sandbox.path))).toStrictEqual({
+    const root = realpathSync(sandbox.path);
+    expect(
+        readScopeAliases(sandbox.path, '', { root, sources: new Map(), texts: new WeakMap(), values: new Map() }),
+    ).toStrictEqual(SCOPE_ALIASES);
+    expect(
+        readScopeAliases(sandbox.path, 'web', { root, sources: new Map(), texts: new WeakMap(), values: new Map() }),
+    ).toStrictEqual({
         '#app/*': 'web/src/*',
         '@web/*': 'web/typed/*',
         '#shared/*': 'web/compiler/*',
@@ -21,15 +26,19 @@ test('inherited aliases are read relative to the file that declares them', async
         'tsconfig.json': '{"extends":"./configs/tsconfig.json"}',
         'configs/tsconfig.json': '{"compilerOptions":{"paths":{"@app/*":["../src/*"]}}}',
     });
-
-    expect(readScopeAliases(sandbox.path, '', buildRunCache(sandbox.path))).toStrictEqual({
+    const root = realpathSync(sandbox.path);
+    expect(
+        readScopeAliases(sandbox.path, '', { root, sources: new Map(), texts: new WeakMap(), values: new Map() }),
+    ).toStrictEqual({
         '@app/*': 'src/*',
     });
     await writeFile(
         join(sandbox.path, 'configs/tsconfig.json'),
         '{"compilerOptions":{"baseUrl":"../app","paths":{"@app/*":["src/*"]}}}',
     );
-    expect(readScopeAliases(sandbox.path, '', buildRunCache(sandbox.path))).toStrictEqual({
+    expect(
+        readScopeAliases(sandbox.path, '', { root, sources: new Map(), texts: new WeakMap(), values: new Map() }),
+    ).toStrictEqual({
         '@app/*': 'app/src/*',
     });
 });

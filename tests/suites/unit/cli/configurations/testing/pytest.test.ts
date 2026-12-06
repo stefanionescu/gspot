@@ -2,20 +2,21 @@ import { test, expect } from 'bun:test';
 import { join, resolve } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import type { CheckResult } from '#cli/types/engine.ts';
+import { runCheckCode } from '#cli/engine/run/checks.ts';
+import { SHIPPED_RUN } from '#tests/setup/cli/checks.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
-import { selectCheckCode } from '#cli/configurations/registry.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { runCheckCode, buildCheckSession } from '#cli/engine/run/checks.ts';
 import { COVERAGE_FLAG, COVERAGE_PROJECT_FILES } from '#tests/config/configurations/language/python.ts';
 
 async function runPytest(root: string): Promise<{ result: CheckResult; commands: string[][] }> {
-    await applyGeneratedFiles(root);
+    using generationSession = await openSession(root);
+    await writeEveryGeneratedFile(generationSession, openFiles(root));
     const session = await openSession(root);
     const planned = planChecks(session, { only: ['pytest/tests'], stage: 'push' })[0]!;
     planned.tool = { name: process.execPath, kind: 'program', installers: {} };
@@ -23,19 +24,15 @@ async function runPytest(root: string): Promise<{ result: CheckResult; commands:
     const commands: string[][] = [];
     using _spawn = fakeCommands(process.execPath, (command) => {
         commands.push([...command]);
-        return Promise.resolve(buildProcessResult());
+        return Promise.resolve({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 });
     });
     const result = await runCheckCode(
-        buildCheckSession(session, CHECK_GENERATION),
+        { ...session, generation: CHECK_GENERATION },
         planned,
-        selectCheckCode(planned.check),
+        SHIPPED_RUN.selectCheckCode(planned.check),
         {},
     );
     return { result, commands };
-}
-
-function findCoverageFile(commands: string[][]): string | undefined {
-    return commands[0]?.find((argument) => argument.startsWith(COVERAGE_FLAG))?.slice(COVERAGE_FLAG.length);
 }
 
 test.each(COVERAGE_PROJECT_FILES)(
@@ -53,7 +50,10 @@ test.each(COVERAGE_PROJECT_FILES)(
         const { result, commands } = await runPytest(sandbox.path);
         expect(result.status, result.note).toBe('passed');
         expect(commands).toHaveLength(1);
-        expect(findCoverageFile(commands) !== undefined).toBe(generated);
+        expect(
+            commands[0]?.find((argument) => argument.startsWith(COVERAGE_FLAG))?.slice(COVERAGE_FLAG.length) !==
+                undefined,
+        ).toBe(generated);
         for (const [path, content] of Object.entries(files))
             expect(await readFile(join(sandbox.path, path), 'utf8')).toBe(content);
     },
@@ -69,6 +69,12 @@ test('the pytest coverage file omits only Python test patterns', async () => {
         '.venv/.keep': '',
     });
     const { commands } = await runPytest(sandbox.path);
-    const text = await readFile(resolve(sandbox.path, findCoverageFile(commands) ?? ''), 'utf8');
+    const text = await readFile(
+        resolve(
+            sandbox.path,
+            commands[0]?.find((argument) => argument.startsWith(COVERAGE_FLAG))?.slice(COVERAGE_FLAG.length) ?? '',
+        ),
+        'utf8',
+    );
     expect(text.split('\n').slice(text.split('\n').indexOf('omit =') + 1)).toStrictEqual(['    tests/test_*.py', '']);
 });

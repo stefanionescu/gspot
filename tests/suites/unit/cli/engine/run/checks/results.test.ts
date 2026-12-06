@@ -6,34 +6,25 @@ import { CheckStop } from '#cli/system/errors.ts';
 import { stringify } from '@decimalturn/toml-patch';
 import * as mise from '#cli/tools/programs/mise.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import type { CallRecord } from '#tests/types/setup.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
+import { runCheckPlan } from '#cli/engine/run/checks.ts';
+import { CHECK_GENERATION } from '#cli/generation/stale.ts';
+import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { formatUnexpectedError } from '#cli/system/terminal.ts';
+import { readCallRecords } from '#tests/setup/system/programs.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProgramCommand } from '#tests/setup/system/programs.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { waitForExit, waitForFile } from '#tests/setup/system/processes.ts';
 
-function parseJsonLines<Line>(text: string): Line[] {
-    const lines = text.trim().split('\n');
-    return lines.map((line) => JSON.parse(line) as Line);
-}
-
-function selectFailingCheckCode() {
-    return {
-        check: () => {
-            throw new TypeError('Private failure stack');
-        },
-    };
-}
+const FAKE_TOOL = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
 
 test('an aborted run stops its command and reports cancellation on every system', async () => {
     await using sandbox = await createGitSandbox({});
     const marker = join(sandbox.path, 'command-ready');
-    const command = buildProgramCommand('fakes/tool', '--mark', marker, '--wait');
+    const command = [...FAKE_TOOL, '--mark', marker, '--wait'];
     await createFileTree(sandbox.path, {
         'gspot.toml': buildSandboxSettings([], {
             tables: stringify({
@@ -45,7 +36,7 @@ test('an aborted run stops its command and reports cancellation on every system'
     const controller = new AbortController();
     using session = await openSession(sandbox.path);
     session.cancelSignal = controller.signal;
-    const running = runChecks(session, buildRunOptions({ only: ['project/cancel'] }));
+    const running = runSandboxChecks(session, { only: ['project/cancel'] });
     expect(await waitForFile(marker)).toBe(true);
     controller.abort(143);
     const result = await running;
@@ -57,7 +48,7 @@ test('an aborted run stops its command and reports cancellation on every system'
 test('a check whose code fails because the run was canceled reports the cancellation', async () => {
     await using sandbox = await createGitSandbox({});
     const marker = join(sandbox.path, 'build-ready');
-    const command = buildProgramCommand('fakes/tool', '--mark', marker, '--wait');
+    const command = [...FAKE_TOOL, '--mark', marker, '--wait'];
     await createFileTree(sandbox.path, {
         'gspot.toml': buildSandboxSettings(['site'], {
             level: 'all',
@@ -68,7 +59,7 @@ test('a check whose code fails because the run was canceled reports the cancella
     const controller = new AbortController();
     using session = await openSession(sandbox.path);
     session.cancelSignal = controller.signal;
-    const running = runChecks(session, buildRunOptions({ only: ['site/build'] }));
+    const running = runSandboxChecks(session, { only: ['site/build'] });
     expect(await waitForFile(marker)).toBe(true);
     controller.abort(130);
     const result = await running;
@@ -81,29 +72,32 @@ test('a run canceled during its tool lookups reports the check canceled', async 
         'gspot.toml': buildSandboxSettings(['spelling']),
         'notes.md': 'Notes.\n',
     });
-    await applyGeneratedFiles(sandbox.path);
+    using generationSession = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
     const controller = new AbortController();
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     session.cancelSignal = controller.signal;
     using _binPaths = spyOn(mise, 'readToolBinList').mockImplementation(() => {
         controller.abort(130);
         return Promise.resolve({ folders: [] });
     });
-    const running = runChecks(session, buildRunOptions({ only: ['spelling/typos'] }));
-    const result = await running;
+    const result = await runSandboxChecks(session, { only: ['spelling/typos'] });
     expect(result.report.checks).toMatchObject([{ check: 'spelling/typos', status: 'canceled' }]);
 });
 
 test('a path ignore keeps the check and its fixer off those paths, and a run of only ignored paths is skipped', async () => {
     const search = ['--text', 'corrected\n', '--match', 'differs', '--log', 'checked.txt', '--', '{files}'];
-    const record = ['--record', 'fixed.txt', '--text', 'corrected\n', '--', '{files}'];
     const settings = buildSandboxSettings([], {
         tables: stringify({
             command_check: [
                 {
                     id: 'project/quality',
-                    command: buildProgramCommand('checks/search', ...search),
-                    fix: buildProgramCommand('fakes/tool', ...record),
+                    command: [
+                        process.execPath,
+                        join(REPOSITORY_ROOT, 'tests/setup/programs/checks/search.ts'),
+                        ...search,
+                    ],
+                    fix: [...FAKE_TOOL, '--record', 'fixed.txt', '--text', 'corrected\n', '--', '{files}'],
                     paths: ['inputs/**'],
                     stage: 'commit',
                 },
@@ -123,20 +117,24 @@ test('a path ignore keeps the check and its fixer off those paths, and a run of 
         'inputs/skip café.txt': 'defect\n',
         'inputs/skip-keep.txt': 'defect\n',
     });
-    const options = buildRunOptions({ cwd: sandbox.path, only: ['project/quality'], fix: true });
-    const corrected = await runChecks(await openSession(sandbox.path), options);
+    const options = { cwd: sandbox.path, only: ['project/quality'], fix: true };
+    const corrected = await runSandboxChecks(sandbox.path, options);
     expect(corrected.report.exitCode).toBe(0);
     expect(corrected.report.checks[0]).toMatchObject({ status: 'passed', fileCount: 2, findings: [] });
     const checked = await readFile(join(sandbox.path, 'checked.txt'), 'utf8');
     const fixed = await readFile(join(sandbox.path, 'fixed.txt'), 'utf8');
+    const fixedCalls = await readCallRecords(join(sandbox.path, 'fixed.txt'));
     const fileLists = [
-        ...parseJsonLines<string[]>(checked),
-        ...parseJsonLines<CallRecord>(fixed).map((call) => call.arguments),
+        ...checked
+            .trim()
+            .split('\n')
+            .map((line) => JSON.parse(line) as string[]),
+        ...fixedCalls.map((call) => call.arguments),
     ];
     for (const files of fileLists)
         expect(files.toSorted(compareText)).toStrictEqual(['inputs/regular.txt', 'inputs/skip-keep.txt']);
     const paths = ['inputs/skip café.txt'];
-    const skipped = await runChecks(await openSession(sandbox.path), { ...options, paths, pathArguments: paths });
+    const skipped = await runSandboxChecks(sandbox.path, { ...options, paths, pathArguments: paths });
     expect(skipped.report.exitCode).toBe(0);
     expect(skipped.report.checks[0]).toMatchObject({ status: 'skipped', cause: 'ignore', findings: [] });
     expect(await readFile(join(sandbox.path, 'checked.txt'), 'utf8')).toBe(checked);
@@ -171,7 +169,7 @@ test('a path ignore covers its own paths, not the scopes below or beside it', as
         'app/child/cleanup.sh': source,
         'sibling/cleanup.sh': source,
     });
-    const { report } = await runChecks(await openSession(sandbox.path), buildRunOptions({ only: ['bash/safety'] }));
+    const { report } = await runSandboxChecks(sandbox.path, { only: ['bash/safety'] });
     expect(report.checks.flatMap(({ findings }) => findings.map(({ file, rule }) => ({ file, rule })))).toStrictEqual([
         { file: 'app/child/cleanup.sh', rule: 'recursive-remove' },
         { file: 'sibling/cleanup.sh', rule: 'recursive-remove' },
@@ -186,8 +184,8 @@ test.each([
     async ({ pattern, line }) => {
         const check = {
             id: 'project/quality',
-            command: buildProgramCommand('fakes/tool', '--line', line, '--exit', '1'),
-            fix: buildProgramCommand('fakes/tool'),
+            command: [...FAKE_TOOL, '--line', line, '--exit', '1'],
+            fix: FAKE_TOOL,
             paths: ['sub/**'],
             runs: 'once',
             exit_codes: [1],
@@ -198,7 +196,7 @@ test.each([
             'gspot.toml': buildSandboxSettings([], { tables: stringify({ command_check: [check] }) }),
             'sub/source.txt': 'text\n',
         });
-        const result = await runChecks(await openSession(sandbox.path), buildRunOptions({ only: ['project/quality'] }));
+        const result = await runSandboxChecks(sandbox.path, { only: ['project/quality'] });
         expect(result.report.checks).toMatchObject([{ check: 'project/quality', status: 'failed' }]);
         expect(result.report.checks[0]).not.toHaveProperty('fixCommand');
     },
@@ -207,8 +205,8 @@ test.each([
 test('the fix command of a file that starts with a dash names it as ./-f.txt', async () => {
     const check = {
         id: 'project/quality',
-        command: buildProgramCommand('fakes/tool', '--line=-f.txt:oops', '--exit', '1'),
-        fix: buildProgramCommand('fakes/tool'),
+        command: [...FAKE_TOOL, '--line=-f.txt:oops', '--exit', '1'],
+        fix: FAKE_TOOL,
         paths: ['*.txt'],
         runs: 'once',
         exit_codes: [1],
@@ -220,13 +218,13 @@ test('the fix command of a file that starts with a dash names it as ./-f.txt', a
         '-f.txt': 'text\n',
     });
     const paths = ['-f.txt'];
-    const options = buildRunOptions({ only: ['project/quality'], cwd: sandbox.path, paths, pathArguments: paths });
-    const result = await runChecks(await openSession(sandbox.path), options);
+    const options = { only: ['project/quality'], cwd: sandbox.path, paths, pathArguments: paths };
+    const result = await runSandboxChecks(sandbox.path, options);
     expect(result.report.checks[0]?.fixCommand).toEndWith(' ./-f.txt');
 });
 
 test('a check with malformed JSON reports an error, and the other checks keep their results', async () => {
-    const reporter = buildProgramCommand('fakes/tool', '--stdout', 'source.txt\n', '--exit', '1');
+    const reporter = [...FAKE_TOOL, '--stdout', 'source.txt\n', '--exit', '1'];
     const checks = ['broken', 'kept'].map((name) => ({
         id: `sandbox/${name}`,
         command: reporter,
@@ -239,16 +237,9 @@ test('a check with malformed JSON reports an error, and the other checks keep th
         'source.txt': 'input\n',
     });
 
-    const result = await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({ only: ['sandbox/broken', 'sandbox/kept'] }),
-    );
+    const result = await runSandboxChecks(sandbox.path, { only: ['sandbox/broken', 'sandbox/kept'] });
     expect(result.report.checks).toMatchObject([
-        {
-            check: 'sandbox/broken',
-            status: 'error',
-            note: expect.stringContaining('source.txt') as string,
-        },
+        { check: 'sandbox/broken', status: 'error', note: expect.stringContaining('source.txt') as string },
         { check: 'sandbox/kept', status: 'failed', findings: [{ message: 'source.txt' }] },
     ]);
 });
@@ -259,17 +250,19 @@ test('a check that fails inside gspot reports the internal error note, and its s
         'source.txt': 'Input.\n',
     });
     const note = formatUnexpectedError('repository/encoding');
-    const concise = await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({ only: ['repository/encoding'], selectCheckCode: selectFailingCheckCode }),
-    );
+    const failingCode = {
+        check: () => {
+            throw new TypeError('Private failure stack');
+        },
+    };
+    const options = { generation: CHECK_GENERATION, only: ['repository/encoding'], selectCheckCode: () => failingCode };
+    using conciseSession = await openSession(sandbox.path);
+    const concise = await runCheckPlan(conciseSession, options);
     expect(concise.report.checks.map(({ status, note: text, stack }) => ({ status, note: text, stack }))).toStrictEqual(
         [{ status: 'error', note, stack: undefined }],
     );
-    const verbose = await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({ only: ['repository/encoding'], selectCheckCode: selectFailingCheckCode, verbose: true }),
-    );
+    using verboseSession = await openSession(sandbox.path);
+    const verbose = await runCheckPlan(verboseSession, { ...options, verbose: true });
     expect(verbose.report.checks).toMatchObject([
         { status: 'error', note, stack: expect.stringContaining('TypeError: Private failure stack') as string },
     ]);
@@ -285,17 +278,16 @@ test.each([
             'gspot.toml': buildSandboxSettings([]),
             'source.txt': 'Input.\n',
         });
-        const { report } = await runChecks(
-            await openSession(sandbox.path),
-            buildRunOptions({
-                only: ['repository/encoding'],
-                selectCheckCode: () => ({
-                    check: () => {
-                        throw new CheckStop('skipped', 'No input.', options);
-                    },
-                }),
+        using session = await openSession(sandbox.path);
+        const { report } = await runCheckPlan(session, {
+            generation: CHECK_GENERATION,
+            only: ['repository/encoding'],
+            selectCheckCode: () => ({
+                check: () => {
+                    throw new CheckStop('skipped', 'No input.', options);
+                },
             }),
-        );
+        });
         expect(report.checks.map(({ status, cause: reported }) => ({ status, cause: reported }))).toStrictEqual([
             { status: 'skipped', cause },
         ]);

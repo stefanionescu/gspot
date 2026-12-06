@@ -1,15 +1,16 @@
 import { join } from 'node:path';
+import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
+import { getTool } from '#cli/manifests/tools.ts';
 import { testdir, createFileTree } from 'testdirs';
+import type { ToolSearch } from '#cli/types/tools.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { getShippedTool } from '#cli/manifests/read.ts';
-import { buildToolSearch } from '#tests/setup/cli/tools.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
 import { unlink, symlink, writeFile } from 'node:fs/promises';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
-import { SYSTEM_PLUGIN_REPORTS } from '#tests/config/tools/programs.ts';
 import { readUncachedToolInspection } from '#cli/tools/programs/inspect.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
+import { TOOL_SEARCH_DEFAULTS, SYSTEM_PLUGIN_REPORTS } from '#tests/config/tools/programs.ts';
 
 test('a system library is read from the requested project, not from the tool project', async () => {
     await using sandbox = await testdir({
@@ -18,11 +19,21 @@ test('a system library is read from the requested project, not from the tool pro
         'app/package.json': '{}',
     });
 
-    const tool = getShippedTool('@vitest/coverage-v8');
-    const context = buildToolSearch(sandbox.path, { cwd: join(sandbox.path, 'app') });
+    const tool = getTool(readConfigurations().values(), '@vitest/coverage-v8');
+    const context: ToolSearch = {
+        ...TOOL_SEARCH_DEFAULTS,
+        root: sandbox.path,
+        toolCache: { root: realpathSync(sandbox.path), sources: new Map(), texts: new WeakMap(), values: new Map() },
+        cwd: join(sandbox.path, 'app'),
+    };
     expect(await readUncachedToolInspection(context, tool)).toMatchObject({ name: tool.name, state: 'missing' });
     await using project = await testdir();
-    const selected = buildToolSearch(project.path, { cwd: join(project.path, 'app') });
+    const selected: ToolSearch = {
+        ...TOOL_SEARCH_DEFAULTS,
+        root: project.path,
+        toolCache: { root: realpathSync(project.path), sources: new Map(), texts: new WeakMap(), values: new Map() },
+        cwd: join(project.path, 'app'),
+    };
     await createFileTree(project.path, {
         'app/node_modules/@vitest/coverage-v8/package.json': '{"name":"@vitest/coverage-v8","version":"4.1.11"}',
     });
@@ -36,15 +47,22 @@ test('a system library is read from the requested project, not from the tool pro
 
 test.each([...SYSTEM_PLUGIN_REPORTS])('a system plugin query classifies the $name report', async (report) => {
     await using sandbox = await testdir();
-    const tool = getShippedTool('pytest-cov');
+    const tool = getTool(readConfigurations().values(), 'pytest-cov');
     using _which = fakeExecutableLookup('/native/pytest');
-    using versionRun = fakeCommands().mockResolvedValue(
-        buildProcessResult({ code: report.code, stdout: report.stdout }),
-    );
-    const inspected = await readUncachedToolInspection(
-        buildToolSearch(sandbox.path, { cwd: join(sandbox.path, 'app') }),
-        tool,
-    );
+    using versionRun = fakeCommands().mockResolvedValue({
+        code: report.code,
+        stdout: report.stdout,
+        stderr: '',
+        end: 'exited',
+        duration: 1,
+    });
+    const search: ToolSearch = {
+        ...TOOL_SEARCH_DEFAULTS,
+        root: sandbox.path,
+        toolCache: { root: realpathSync(sandbox.path), sources: new Map(), texts: new WeakMap(), values: new Map() },
+        cwd: join(sandbox.path, 'app'),
+    };
+    const inspected = await readUncachedToolInspection(search, tool);
     expect(inspected).toStrictEqual({
         name: 'pytest-cov',
         path: '/native/pytest',
@@ -68,7 +86,11 @@ test('a library linked inside the tool project is accepted and one linked outsid
     await createFileTree(outside.path, { 'package.json': '{"name":"globals","version":"17.12.0"}' });
     const link = join(sandbox.path, `${GSPOT_PATHS.nodeModules}/globals`);
     await symlink('.store/globals', link);
-    const context = buildToolSearch(sandbox.path);
+    const context: ToolSearch = {
+        ...TOOL_SEARCH_DEFAULTS,
+        root: sandbox.path,
+        toolCache: { root: realpathSync(sandbox.path), sources: new Map(), texts: new WeakMap(), values: new Map() },
+    };
     const tool = {
         name: 'globals',
         kind: 'package' as const,
@@ -90,7 +112,11 @@ test('a tool project library with a non-string version is refused until it is fi
     await createFileTree(sandbox.path, {
         [`${GSPOT_PATHS.nodeModules}/teller/package.json`]: '{"name":"teller","version":false}',
     });
-    const context = buildToolSearch(sandbox.path);
+    const context: ToolSearch = {
+        ...TOOL_SEARCH_DEFAULTS,
+        root: sandbox.path,
+        toolCache: { root: realpathSync(sandbox.path), sources: new Map(), texts: new WeakMap(), values: new Map() },
+    };
     const tool = {
         name: 'teller',
         kind: 'package' as const,

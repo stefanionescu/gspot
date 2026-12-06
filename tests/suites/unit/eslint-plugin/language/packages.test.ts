@@ -4,10 +4,10 @@ import { test, expect } from 'bun:test';
 import { writeFileSync } from 'node:fs';
 import type { FileContext } from '#eslint-plugin/types/plugin.ts';
 import { readPackageFacts } from '#eslint-plugin/language/packages.ts';
-import { writePackageFolders } from '#tests/setup/eslint/rule-tester.ts';
+import { createPackageRoot } from '#tests/setup/eslint/rule-tester.ts';
 
 test('a package.json that is not valid JSON, or that holds null, lists no dependencies', () => {
-    const root = writePackageFolders({ template: {} });
+    const { root } = createPackageRoot({ template: {} });
     writeFileSync(join(root, 'template/package.json'), '{ "name": <%= name %> }');
     writeFileSync(join(root, 'package.json'), 'null');
     const facts: Array<ReturnType<typeof readPackageFacts>> = [];

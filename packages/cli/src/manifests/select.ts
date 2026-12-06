@@ -1,7 +1,7 @@
 import { GspotError } from '#cli/system/errors.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { formatSimilarNames } from '#cli/system/text/messages.ts';
 import { DOCS_PATHS, SOURCE_FILE_GROUPS } from '#cli/config/manifests.ts';
+import { formatCodeList, selectSimilarNames } from '#cli/system/text/messages.ts';
 import type { Configuration, RequirementWalk, WrittenConfiguration } from '#cli/types/manifests.ts';
 
 function addRequiredConfigurations(walk: RequirementWalk, name: string): void {
@@ -52,19 +52,23 @@ export function listUnknownConfigurations<Written extends Pick<WrittenConfigurat
     const available = configurations.keys().toArray();
     return written
         .filter(({ name }) => !configurations.has(name))
-        .map((missing) => ({
-            ...missing,
-            message: `There is no configuration called ${missing.name}.${formatSimilarNames(missing.name, available)} See ${DOCS_PATHS.configurations} for the available configurations.`,
-        }));
-}
-
-export function formatAlwaysOnMessage(name: string): string {
-    return `${name} is always on, so you cannot add or remove it. To run more or fewer of its checks, run gspot set level. To ignore one check, run gspot ignore.`;
+        .map((missing) => {
+            const near = selectSimilarNames(missing.name, available);
+            const suggestion = near.length === 0 ? '' : ` Did you mean ${formatCodeList(near)}?`;
+            return {
+                ...missing,
+                message: `There is no configuration called ${missing.name}.${suggestion} See ${DOCS_PATHS.configurations} for the available configurations.`,
+            };
+        });
 }
 
 export function assertConfigurationsEditable(names: string[]): void {
     const name = names.find((each) => readConfigurations().get(each)?.always_selected === true);
-    if (name !== undefined) throw new GspotError('arguments', formatAlwaysOnMessage(name));
+    if (name !== undefined)
+        throw new GspotError(
+            'arguments',
+            `${name} is always on, so you cannot add or remove it. To run more or fewer of its checks, run gspot set level. To ignore one check, run gspot ignore.`,
+        );
 }
 
 /**
@@ -82,26 +86,6 @@ export function findRequirementChain(required: string, from: string, seen: Set<s
         if (rest !== undefined) return [from, ...rest];
     }
     return undefined;
-}
-
-/**
-Say why a configuration cannot be removed.
-
-@param chain the names from a kept configuration down to the one that it requires.
-*/
-export function formatRequiredRemoval(configuration: string, chain: string[]): string {
-    return `Cannot remove ${configuration}: ${chain.join(' requires ')}. Remove ${chain[0] as string} first, or keep ${configuration}.`;
-}
-
-/**
-Say that a setting or a check belongs to a configuration that no scope selects, and what to run about it.
-*/
-export function formatUnselectedConfiguration(
-    subject: string,
-    configuration: string,
-    advice = `Run gspot add ${configuration}.`,
-): string {
-    return `${subject} belongs to ${configuration}, which no scope selects. ${advice}`;
 }
 
 export function assertConfigurationsExist(names: string[]): void {

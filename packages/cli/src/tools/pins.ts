@@ -1,8 +1,8 @@
-import { getShippedTool } from '#cli/manifests/read.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { listDistinctTools } from '#cli/manifests/tools.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
 import { UV_PROGRAM, NODE_PROGRAM } from '#cli/config/system.ts';
 import type { Tool, Configuration } from '#cli/types/manifests.ts';
+import { getTool, listDistinctTools } from '#cli/manifests/tools.ts';
 import type { Session, PackagePin, MiseToolPin, PackagePins } from '#cli/types/tools.ts';
 
 export function listMisePins(configurations: Configuration[]): MiseToolPin[] {
@@ -17,7 +17,7 @@ export function listMisePins(configurations: Configuration[]): MiseToolPin[] {
 }
 
 export function getUvPin(): MiseToolPin {
-    const pin = findMisePin(getShippedTool(UV_PROGRAM));
+    const pin = findMisePin(getTool(readConfigurations().values(), UV_PROGRAM));
     if (pin === undefined) throw new Error('The uv manifest has no mise pin.');
     return pin;
 }

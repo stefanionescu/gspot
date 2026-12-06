@@ -4,20 +4,18 @@ import { createFileTree } from 'testdirs';
 import { existsSync, readFileSync } from 'node:fs';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { fakeNpmTool } from '#tests/setup/cli/tools.ts';
 import { tsconfigSchema } from '#tests/schemas/setup.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
-import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { listFindingRows } from '#tests/setup/cli/commands.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { stat, chmod, readFile, writeFile } from 'node:fs/promises';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { writeScopeTsconfig } from '#cli/configurations/tsc/scope-tsconfig.ts';
+import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { REFERENCE_BUILD_RESULTS } from '#tests/config/configurations/language/typescript.ts';
 import { linkTypescript, linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
 
@@ -29,8 +27,9 @@ test('a project with its own tsconfig.json keeps its own compiler options', asyn
         'source.ts': 'export function echo(value) { return value; }\n',
     });
     await linkInstalledModules(join(sandbox.path, 'node_modules'));
-    await applyGeneratedFiles(sandbox.path);
-    const result = await runChecks(await openSession(sandbox.path), buildRunOptions({ only: ['typescript/tsc'] }));
+    using generationSession = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    const result = await runSandboxChecks(sandbox.path, { only: ['typescript/tsc'] });
     expect(result.report.checks.map(({ status, findings }) => ({ status, findings }))).toStrictEqual([
         { status: 'passed', findings: [] },
     ]);
@@ -113,8 +112,9 @@ test('a solution builds referenced projects in a copy and leaves each scope its 
     await chmod(join(sandbox.path, 'app/tsconfig.json'), 0o640);
     const { mode } = await stat(join(sandbox.path, 'app/tsconfig.json'));
     await linkInstalledModules(join(sandbox.path, 'node_modules'));
-    await applyGeneratedFiles(sandbox.path);
-    const failed = await runChecks(await openSession(sandbox.path), buildRunOptions({ only: ['typescript/tsc'] }));
+    using generationSession = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    const failed = await runSandboxChecks(sandbox.path, { only: ['typescript/tsc'] });
     expect(
         failed.report.checks.map(({ scope, status, findings }) => ({
             scope,
@@ -129,7 +129,7 @@ test('a solution builds referenced projects in a copy and leaves each scope its 
     expect(attributes.mode).toBe(mode);
     expect(await readFile(join(sandbox.path, 'config/base.json'), 'utf8')).toBe(baseConfig);
     await writeFile(join(sandbox.path, 'app/src/main.ts'), mainSource.replace('"wrong"', '8080'));
-    const remaining = await runChecks(await openSession(sandbox.path), buildRunOptions({ only: ['typescript/tsc'] }));
+    const remaining = await runSandboxChecks(sandbox.path, { only: ['typescript/tsc'] });
     expect(
         remaining.report.checks.flatMap(({ findings }) => findings).map(({ file, rule }) => ({ file, rule })),
     ).toStrictEqual([{ file: 'neighbor/source.ts', rule: 'TS18047' }]);
@@ -149,8 +149,9 @@ test('a scope with a declaration file outside the parent tsconfig checks the par
         'packages/b/src/count.ts': 'export const count: number = "b";\n',
     });
     await linkTypescript(join(sandbox.path, 'node_modules'));
-    await applyGeneratedFiles(sandbox.path);
-    const { report } = await runChecks(await openSession(sandbox.path), buildRunOptions({ only: ['typescript/tsc'] }));
+    using generationSession = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    const { report } = await runSandboxChecks(sandbox.path, { only: ['typescript/tsc'] });
     expect(report.checks).toMatchObject([
         { scope: 'packages/a', status: 'failed' },
         { scope: 'packages/b', status: 'skipped', cause: 'replaced' },
@@ -171,7 +172,7 @@ test('vue-tsc reads its project from the TypeScript files of its scope, not from
         const path = commandArguments[commandArguments.indexOf('-p') + 1] ?? '';
         const text = readFileSync(path, 'utf8');
         extended.push(tsconfigSchema.parse(JSON.parse(text)).extends ?? null);
-        return Promise.resolve(buildProcessResult());
+        return Promise.resolve({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 });
     });
     expect(await runSandboxCheck(sandbox.path, 'vue/vue-tsc', { scope: 'web' })).toStrictEqual([]);
     expect(extended).toStrictEqual([null]);
@@ -188,8 +189,9 @@ test('typescript/tsc notes that a missing module is a package of this repository
     });
     await linkTypescript(join(sandbox.path, 'node_modules'));
     commitAll(sandbox.path);
-    await applyGeneratedFiles(sandbox.path);
-    const result = await runChecks(await openSession(sandbox.path), buildRunOptions({ only: ['typescript/tsc'] }));
+    using generationSession = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    const result = await runSandboxChecks(sandbox.path, { only: ['typescript/tsc'] });
     expect(result.report.checks.map(({ status, note }) => ({ status, note }))).toStrictEqual([
         { status: 'failed', note: expect.stringContaining('@example/shared') as string },
     ]);

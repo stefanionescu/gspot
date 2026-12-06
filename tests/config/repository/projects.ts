@@ -235,7 +235,6 @@ export const NESTED_LOCKFILE_RUNNER = {
 } as const;
 export const OPTIONAL_CLI_PIN = {
     files: { 'package.json': '{"optionalDependencies":{"@gspothq/cli":"0.0.0-test"}}' },
-    specifier: '0.0.0-test',
     runner: 'npm',
 } as const;
 

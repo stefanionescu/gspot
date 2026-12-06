@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import semver from 'semver';
 import { buildProgram } from '#cli/main.ts';
+import { getRequired } from '#cli/system/maps.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { listChecksById } from '#cli/manifests/checks.ts';
@@ -7,34 +9,39 @@ import { COMMAND_HELP } from '#cli/config/commands/help.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { unwrapFieldSchema } from '#cli/settings/lookup.ts';
 import { GROUP_LABELS } from '#cli/config/commands/setup.ts';
+import { CHECK_CODE } from '#cli/configurations/registry.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import type { FrozenLockfile } from '#cli/types/generation.ts';
-import { YARN_LOCKFILE } from '#cli/config/parsers/projects.ts';
 import { buildCheckDescription } from '#cli/engine/reference.ts';
 import { findMisePin, findPackagePin } from '#cli/tools/pins.ts';
-import { selectCheckCode } from '#cli/configurations/registry.ts';
-import { buildCiReference } from '#cli/generation/builders/ci.ts';
 import { buildSetupReference } from '#cli/repository/reference.ts';
-import { formatRerunMessage } from '#cli/tools/installers/steps.ts';
 import { commandJsonSchemas } from '#cli/schemas/commands/reports.ts';
 import { MINIMUM_NODE_VERSION } from '#cli/system/package/runtime.ts';
 import { RELEASE_AGE_VERSIONS } from '#cli/config/tools/installers.ts';
 import { SETTINGS_BY_CONFIGURATION } from '#cli/settings/available.ts';
 import { HOOK_PROGRAM_MISSING } from '#cli/config/generation/builders.ts';
+import { buildCiReference } from '#cli/generation/builders/ci/reference.ts';
+import { YARN_LOCKFILE, LOCKFILE_ROWS } from '#cli/config/parsers/projects.ts';
 import { LEVEL_SUMMARY, ALL_LEVEL_SUMMARY } from '#cli/config/settings/file.ts';
+import { checkGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
+import { GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
 import { buildJsonSchema, buildSettingsReference } from '#cli/settings/reference.ts';
-import { buildFrozenInstallCommand } from '#cli/repository/projects/package-manager.ts';
-import { FROZEN_INSTALLS, YARN_BERRY_VERSION } from '#cli/config/repository/projects.ts';
 import { listRuleReferences, formatDetectionConditions } from '#cli/manifests/reference.ts';
 import type { JsonField, CliReference, CommandReference, ConfigurationReference } from '#cli/types/main.ts';
 import { GLOBAL_OPTIONS, YARN_BERRY_NOTE, YARN_CLASSIC_NOTE, PROGRAM_EXIT_CODES } from '#cli/config/main.ts';
 import { GITHUB_TOKEN_MESSAGE, MISE_MINIMUM_VERSION, CHECKSUM_MISMATCH_MESSAGE } from '#cli/config/tools/mise.ts';
 import { formatDetectedConfiguration } from '#cli/configurations/general/gspot/checks/detected-configurations.ts';
 
+import {
+    FROZEN_INSTALLS,
+    YARN_BERRY_MAJOR,
+    YARN_BERRY_VERSION,
+    YARN_BERRY_INSTALL,
+} from '#cli/config/repository/projects.ts';
+
 // The docs site imports the CLI only through this file. package.json names it in `exports` under the condition
 // `gspot-source`, which only this repository sets, because the published package holds no source.
 export { compareText } from '#cli/system/text/order.ts';
-export { formatNameList } from '#cli/system/text/messages.ts';
 export { MISE_RELEASE_HOSTS } from '#cli/config/tools/mise.ts';
 export { DOCS_PATHS, DOCS_ROUTES } from '#cli/config/manifests.ts';
 export { SETTING_NAME_PLACEHOLDER } from '#cli/config/settings/file.ts';
@@ -121,7 +128,29 @@ function listToolSuppressions(configurations: ConfigurationReference[]): CliRefe
         .toArray();
 }
 
-const YARN_BERRY_INSTALL_COMMAND = buildFrozenInstallCommand(YARN_LOCKFILE, YARN_BERRY_VERSION).join(' ');
+/**
+List the command that installs the locked dependencies of a clone for each lockfile. A yarn.lock gets one command for
+Yarn Berry and one for Yarn Classic.
+*/
+function listCloneInstalls(): Pick<CliReference, 'yarnClassicInstall' | 'cloneInstalls'> {
+    const { packageManager: yarn } = getRequired(LOCKFILE_ROWS, YARN_LOCKFILE, 'lockfile');
+    const isYarnBerry = semver.major(YARN_BERRY_VERSION) >= YARN_BERRY_MAJOR;
+    const berryInstall = [yarn, ...(isYarnBerry ? YARN_BERRY_INSTALL : FROZEN_INSTALLS[YARN_LOCKFILE])].join(' ');
+    return {
+        yarnClassicInstall: [yarn, ...FROZEN_INSTALLS[YARN_LOCKFILE]].join(' '),
+        cloneInstalls: [
+            { lockfile: YARN_LOCKFILE, note: YARN_BERRY_NOTE, command: berryInstall },
+            ...(Object.keys(FROZEN_INSTALLS) as FrozenLockfile[]).map((lockfile) => {
+                const { packageManager } = getRequired(LOCKFILE_ROWS, lockfile, 'lockfile');
+                return {
+                    lockfile,
+                    note: lockfile === YARN_LOCKFILE ? YARN_CLASSIC_NOTE : undefined,
+                    command: [packageManager, ...FROZEN_INSTALLS[lockfile]].join(' '),
+                };
+            }),
+        ],
+    };
+}
 
 /**
 Read the public facts that the documentation shows. This opens no repository and starts no tool.
@@ -135,7 +164,12 @@ function readCliReference(): CliReference {
     const checks = listChecksById(configurations)
         .values()
         .map(({ check, configuration }) => {
-            const explanations = selectCheckCode(check)?.explanations;
+            const explanations = (
+                CHECK_CODE[check.id] ??
+                (check.generator_outputs === undefined
+                    ? undefined
+                    : { check: checkGeneratorOutputs, explanations: GENERATOR_OUTPUT_EXPLANATIONS })
+            )?.explanations;
             return {
                 check,
                 configuration,
@@ -162,8 +196,8 @@ function readCliReference(): CliReference {
         ),
         setup,
         hookProgramMissing: HOOK_PROGRAM_MISSING,
-        githubTokenMessage: formatRerunMessage(GITHUB_TOKEN_MESSAGE, GSPOT_INSTALL),
-        checksumMismatchMessage: formatRerunMessage(CHECKSUM_MISMATCH_MESSAGE, GSPOT_INSTALL),
+        githubTokenMessage: GITHUB_TOKEN_MESSAGE.replace('<command>', () => GSPOT_INSTALL),
+        checksumMismatchMessage: CHECKSUM_MISMATCH_MESSAGE.replace('<command>', () => GSPOT_INSTALL),
         runtimeMinimums: { node: MINIMUM_NODE_VERSION },
         packageManagerMinimums: RELEASE_AGE_VERSIONS,
         installerMinimums: { mise: MISE_MINIMUM_VERSION },
@@ -171,15 +205,7 @@ function readCliReference(): CliReference {
         allLevelTools: [...new Set(checks.flatMap(({ tools }) => tools))]
             .filter((tool) => !minimumLevelTools.has(tool))
             .toSorted(compareText),
-        yarnClassicInstall: buildFrozenInstallCommand(YARN_LOCKFILE, undefined).join(' '),
-        cloneInstalls: [
-            { lockfile: YARN_LOCKFILE, note: YARN_BERRY_NOTE, command: YARN_BERRY_INSTALL_COMMAND },
-            ...(Object.keys(FROZEN_INSTALLS) as FrozenLockfile[]).map((lockfile) => ({
-                lockfile,
-                note: lockfile === YARN_LOCKFILE ? YARN_CLASSIC_NOTE : undefined,
-                command: buildFrozenInstallCommand(lockfile, undefined).join(' '),
-            })),
-        ],
+        ...listCloneInstalls(),
         ci: buildCiReference(setup),
         suppressions: listToolSuppressions(configurations),
     };

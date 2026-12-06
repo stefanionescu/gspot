@@ -1,7 +1,7 @@
+import { realpathSync } from 'node:fs';
 import type { Session } from '#cli/types/tools.ts';
-import { join, dirname, relative } from 'node:path';
-import { buildRunCache } from '#cli/system/cache.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
+import { sep, join, dirname, relative } from 'node:path';
+import { selectScopePath } from '#cli/repository/scopes.ts';
 import { runTsc } from '#cli/configurations/tsc/compiler.ts';
 import { restoreCommandPaths } from '#cli/engine/results.ts';
 import { createCheckCopy } from '#cli/engine/copies/files.ts';
@@ -10,7 +10,6 @@ import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
 import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
-import { joinScope, selectScopePath, isOutsideChildScopes } from '#cli/repository/scopes.ts';
 import type { CheckCode, CheckResult, PlannedCheck, CheckSession } from '#cli/types/engine.ts';
 import { listCompilerFiles, writeReferenceProjects } from '#cli/configurations/tsc/references.ts';
 import { QUOTED_MODULE, TYPESCRIPT_TAG, MISSING_MODULE_RULE } from '#cli/config/configurations/shared.ts';
@@ -20,9 +19,10 @@ function addUnbuiltPackageNote(session: CheckSession, result: CheckResult): Chec
         rule === MISSING_MODULE_RULE ? (QUOTED_MODULE.exec(message)?.groups?.['name'] ?? []) : [],
     );
     if (missing.length === 0) return result;
-    const packages = listWorkspaceMembers(session.cache).flatMap(
-        (folder) => readPackageJson(session.cache, joinScope(folder, PACKAGE_JSON))?.name ?? [],
-    );
+    const packages = listWorkspaceMembers(session.cache).flatMap((folder) => {
+        const manifestPath = folder === '' ? PACKAGE_JSON : `${folder}/${PACKAGE_JSON}`;
+        return readPackageJson(session.cache, manifestPath)?.name ?? [];
+    });
     const name = packages.find((each) => missing.some((module) => module === each || module.startsWith(`${each}/`)));
     return name === undefined
         ? result
@@ -55,7 +55,13 @@ async function checkTsc(session: CheckSession, planned: PlannedCheck): Promise<C
         planned.scope.path,
         // The file table of vue-tsc selects only components, so the TypeScript files come from the whole plan.
         planned.files
-            .filter((file) => file.tags.includes(TYPESCRIPT_TAG) && isOutsideChildScopes(file.path, planned.children))
+            .filter(
+                (file) =>
+                    file.tags.includes(TYPESCRIPT_TAG) &&
+                    planned.children.every(
+                        (child) => !(child === '' || file.path === child || file.path.startsWith(`${child}/`)),
+                    ),
+            )
             .map((file) => file.path),
         session.cache,
     );
@@ -65,10 +71,10 @@ async function checkTsc(session: CheckSession, planned: PlannedCheck): Promise<C
             ? []
             : listCompilerFiles(
                   session,
-                  [...references.projects].map(([path, config]) => [
-                      convertToPosixPath(relative(session.root, dirname(path))),
-                      config,
-                  ]),
+                  [...references.projects].map(([path, config]) => {
+                      const projectFolder = relative(session.root, dirname(path));
+                      return [sep === '/' ? projectFolder : projectFolder.split(sep).join('/'), config];
+                  }),
               );
     using scratch =
         references === undefined ? createTemporaryFolder() : await createCheckCopy(session, planned, prerequisites);
@@ -81,7 +87,11 @@ async function checkTsc(session: CheckSession, planned: PlannedCheck): Promise<C
             cache: session.cache,
             projects: references.projects,
         });
-        scratchSession = { ...session, root: scratch.path, cache: buildRunCache(scratch.path) };
+        scratchSession = {
+            ...session,
+            root: scratch.path,
+            cache: { root: realpathSync(scratch.path), sources: new Map(), texts: new WeakMap(), values: new Map() },
+        };
         scopeProject = { ...references, path: join(scratch.path, relative(session.root, references.path)) };
     }
     const result = restoreCommandPaths(

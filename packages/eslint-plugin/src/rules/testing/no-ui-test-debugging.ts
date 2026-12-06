@@ -3,17 +3,14 @@ import { isLibraryName, isCypressChain, isTestRelatedPath } from '../../librarie
 import { DEBUG_ROOTS, DEBUG_METHODS, TESTING_LIBRARY_DEBUGGERS } from '../../config/testing.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
-function isTestingLibraryDebugger(callee: TSESTree.Node, source: TSESLint.SourceCode): boolean {
-    return TESTING_LIBRARY_DEBUGGERS.some((command) => isLibraryName(callee, command, source));
-}
-
 function isDebugCommand(callee: TSESTree.Node, source: TSESLint.SourceCode): boolean {
-    if (callee.type !== AST_NODE_TYPES.MemberExpression) return isTestingLibraryDebugger(callee, source);
+    if (callee.type !== AST_NODE_TYPES.MemberExpression)
+        return TESTING_LIBRARY_DEBUGGERS.some((command) => isLibraryName(callee, command, source));
     const receiver = callee.object;
     const kinds = new Set([
         ...(isCypressChain(receiver, source) ? ['cypress'] : []),
         ...(ASTUtils.isIdentifier(receiver) && receiver.name === 'page' ? ['page'] : []),
-        ...(isTestingLibraryDebugger(callee, source) ? ['library'] : []),
+        ...(TESTING_LIBRARY_DEBUGGERS.some((command) => isLibraryName(callee, command, source)) ? ['library'] : []),
     ]);
     return (DEBUG_METHODS.get(ASTUtils.getPropertyName(callee)) ?? []).some((kind) => kinds.has(kind));
 }

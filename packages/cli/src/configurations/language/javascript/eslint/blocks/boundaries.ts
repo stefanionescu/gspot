@@ -1,18 +1,14 @@
-import { joinScopeGlob } from '#cli/repository/scopes.ts';
+import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { includeFolderContents } from '#cli/system/patterns.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
-import { TRPC_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { IMPORT_RULE_CATEGORY } from '#cli/config/configurations/shared.ts';
+import { listCodePatterns } from '#cli/configurations/language/javascript/sources.ts';
+import { TRPC_CONFIGURATION, JAVASCRIPT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 
 import {
     formatRefusedImport,
     listAllowedImportRules,
 } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
-import {
-    listExternals,
-    listCodePatterns,
-    listJavascriptScopes,
-} from '#cli/configurations/language/javascript/sources.ts';
 import type {
     EslintBlock,
     ScopeBoundaries,
@@ -119,18 +115,30 @@ export function buildBoundaryBlocks(planned: Pick<PlannedEslintFile, 'session' |
     const { session, eslintFiles } = planned;
     const { settings, scopes } = session;
     const importRules = settings.import_rule;
-    const javascriptScopes = listJavascriptScopes(scopes);
+    const javascriptScopes = scopes.filter(({ settings: scopeSettings }) =>
+        scopeSettings.configurations.includes(JAVASCRIPT_CONFIGURATION),
+    );
     const isEnforceTests = settings.level === 'all' && javascriptScopes.length > 0;
     const trpcScopes = scopes.filter((scope) => isConfigurationSelected([scope], TRPC_CONFIGURATION));
     const serverFiles = includeFolderContents([
         ...new Set(trpcScopes.flatMap(({ settings: scopeSettings }) => scopeSettings.tables.trpc?.server_files ?? [])),
     ]);
-    const trpcPaths = serverFiles.length === 0 ? [] : trpcScopes.map(({ path }) => joinScopeGlob(path, '**/*'));
+    const trpcPaths =
+        serverFiles.length === 0
+            ? []
+            : trpcScopes.map(({ path }) => {
+                  const folder = path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+                  return path === '' ? '**/*' : `${folder}/**/*`;
+              });
     const hasFixedPolicies = trpcPaths.length > 0 || isEnforceTests;
     if (!hasFixedPolicies && importRules.length === 0) return [];
     const testFiles = [...new Set(javascriptScopes.flatMap(({ settings: scopeSettings }) => scopeSettings.test_files))];
     const tests = isEnforceTests ? includeFolderContents(listCodePatterns(testFiles)) : [];
-    const externals = listExternals(javascriptScopes);
+    const externals = [
+        ...new Set(
+            javascriptScopes.flatMap(({ settings: scopeSettings }) => scopeSettings.tables.javascript?.externals ?? []),
+        ),
+    ];
     const boundaries = {
         importRules,
         tests,

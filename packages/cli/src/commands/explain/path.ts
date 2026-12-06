@@ -1,16 +1,16 @@
 import { GspotError } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
+import { selectScope } from '#cli/repository/scopes.ts';
 import { buildArgumentPath } from '#cli/system/paths.ts';
 import type { PlannedCheck } from '#cli/types/engine.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
-import { formatNameList } from '#cli/system/text/messages.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { EVERY_CHECK } from '#cli/config/configurations/gspot.ts';
-import { formatScope, selectScope } from '#cli/repository/scopes.ts';
+import { ROOT_SCOPE_MARK } from '#cli/config/repository/setup.ts';
+import { planChecks, buildCheckState } from '#cli/engine/plan/checks.ts';
 import type { Explanation, PathExplanation } from '#cli/types/commands.ts';
-import { planChecks, buildCheckState, formatCheckStatus } from '#cli/engine/plan/checks.ts';
-import { isIgnoredFile, listCheckedFiles, buildCheckedFileMatcher } from '#cli/engine/plan/files.ts';
+import { listCheckedFiles, buildCheckedFileMatcher } from '#cli/engine/plan/files.ts';
 
 import {
     CHECKS_HEADING,
@@ -40,13 +40,19 @@ function formatRemedy(session: Session, file: TrackedFile, plannedChecks: Planne
     );
     const undos = session.settings.ignore
         .filter(
-            (ignore) => isIgnoredFile(ignore, file.path) && (ignore.check === undefined || readers.has(ignore.check)),
+            (ignore) =>
+                ignore.paths !== undefined &&
+                ignore.rule === undefined &&
+                file.path !== '' &&
+                buildPathMatcher(ignore.paths)(file.path) &&
+                (ignore.check === undefined || readers.has(ignore.check)),
         )
         .map((ignore) => formatIgnoreCommand('unignore', ignore, { root: session.root, cwd }));
     if (undos.length === 0) return MARK_GENERATED_MESSAGE;
     const [one, many] = COVERING_IGNORES;
     const ignores = undos.length === 1 ? one : many;
-    return `${ignores} this file. To check it, run ${formatNameList(undos)}.`;
+    const undoList = new Intl.ListFormat('en', { type: 'conjunction' }).format(undos);
+    return `${ignores} this file. To check it, run ${undoList}.`;
 }
 
 function buildPathFacts(session: Session, file: TrackedFile, cwd: string): PathExplanation {
@@ -91,14 +97,18 @@ function buildPathFacts(session: Session, file: TrackedFile, cwd: string): PathE
 }
 
 function formatPathExplanation(explanation: PathExplanation): string {
-    const checks = explanation.checks.map((check) => `  ${check.check}  ${check.stage}  ${formatCheckStatus(check)}`);
+    const checks = explanation.checks.map((check) => {
+        const status = 'cause' in check ? `${check.status} (${check.cause})` : check.status;
+        return `  ${check.check}  ${check.stage}  ${status}`;
+    });
     const ignores = explanation.ignores.map((ignore) => {
         const rule = ignore.rule === undefined ? '' : ` ${ignore.rule}`;
         const reason = `  ${ignore.reason}`;
         return `  ${ignore.check ?? EVERY_CHECK}${rule}${reason}`;
     });
+    const scopeName = explanation.scope === '' ? ROOT_SCOPE_MARK : explanation.scope;
     const lines = [
-        `${explanation.path}  (scope ${formatScope(explanation.scope)}, kind ${explanation.fileKind} by ${explanation.fileKindOrigin})`,
+        `${explanation.path}  (scope ${scopeName}, kind ${explanation.fileKind} by ${explanation.fileKindOrigin})`,
         '',
         ...(explanation.unchecked === null ? [] : [explanation.unchecked]),
         ...(explanation.configurations.length === 0 ? [] : [`Checked by: ${explanation.configurations.join(', ')}`]),

@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { findValueAt } from '#cli/system/tables.ts';
-import { formatNameList } from '#cli/system/text/messages.ts';
 import type { KeyPath, TomlSyntax } from '#cli/types/parsers.ts';
 import type { Setting, SettingsError } from '#cli/types/settings.ts';
 import { formatUnknownSetting } from '#cli/settings/validation/keys.ts';
@@ -24,7 +23,7 @@ function formatValueAdvice(
     error: z.ZodError,
 ): string {
     const issue = error.issues.find((issue) => issue.code === 'invalid_value');
-    if (issue !== undefined) return formatNameList(issue.values.map(String), 'disjunction');
+    if (issue !== undefined) return new Intl.ListFormat('en', { type: 'disjunction' }).format(issue.values.map(String));
     const inner = schema === undefined ? undefined : unwrapSetting(schema);
     if (inner instanceof z.ZodNumber) return formatNumberAdvice(inner);
     if (inner instanceof z.ZodBoolean) return 'true or false';

@@ -1,7 +1,7 @@
+import { ruleTester, typedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noSmallSwitch } from '#eslint-plugin/rules/control-flow/no-small-switch.ts';
-import { buildRuleTester, buildTypedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
 
-buildRuleTester().run('no-small-switch', noSmallSwitch, {
+ruleTester.run('no-small-switch', noSmallSwitch, {
     valid: [
         'switch (mode) { case 1: run(); break; case 2: stop(); }',
         'switch (mode) { case 1: run(); break; case 2: stop(); break; default: wait(); }',
@@ -17,7 +17,7 @@ buildRuleTester().run('no-small-switch', noSmallSwitch, {
     ],
 });
 
-buildTypedRuleTester().run('no-small-switch with types', noSmallSwitch, {
+typedRuleTester.run('no-small-switch with types', noSmallSwitch, {
     valid: [
         'declare function assertNever(value: never): never; declare const mode: "dark"; switch (mode) { case "dark": paint(); break; default: assertNever(mode); }',
         'declare function assertNever(value: never): never; declare const mode: "dark"; function paint() { switch (mode) { case "dark": return 1; default: return assertNever(mode); } }',

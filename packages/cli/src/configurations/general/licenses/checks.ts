@@ -2,14 +2,13 @@ import semver from 'semver';
 import { join, posix } from 'node:path';
 import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
-import { readText } from '#cli/system/files/reads.ts';
+import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { findSettingLine } from '#cli/settings/toml/text.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
-import { assertShippedCheck } from '#cli/engine/plan/checks.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
-import { isGspotPath } from '#cli/repository/files/ownership.ts';
-import { normalizePythonName } from '#cli/parsers/projects/dependencies.ts';
+import { PYTHON_NAME_SEPARATORS } from '#cli/config/parsers/projects.ts';
+import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { parseOsvScannerPackages } from '#cli/engine/outputs/osv-scanner.ts';
 import { buildPathMatcher, buildFilenameMatcher } from '#cli/system/patterns.ts';
 import type { LockedPackage, AllowedPackage } from '#cli/types/configurations/general.ts';
@@ -29,7 +28,9 @@ import {
 
 async function readLockedPackages(session: CheckSession, planned: PlannedCheck): Promise<LockedPackage[]> {
     const { allowed } = getTable(planned.scope.settings, 'licenses');
-    const lockfiles = listCheckedFiles(planned).filter(({ path }) => !isGspotPath(path));
+    const lockfiles = listCheckedFiles(planned).filter(
+        ({ path }) => !(path === GSPOT_FOLDER || path.startsWith(`${GSPOT_FOLDER}/`)),
+    );
     const cwd = join(session.root, planned.scope.path);
     const result = await runCheckTool(
         session,
@@ -45,7 +46,10 @@ async function readLockedPackages(session: CheckSession, planned: PlannedCheck):
         ({ file, line, package: locked, license_violations: licenses }) => ({
             file,
             line,
-            name: locked.ecosystem === OSV_PYTHON_ECOSYSTEM ? normalizePythonName(locked.name) : locked.name,
+            name:
+                locked.ecosystem === OSV_PYTHON_ECOSYSTEM
+                    ? locked.name.toLowerCase().replaceAll(PYTHON_NAME_SEPARATORS, '-')
+                    : locked.name,
             version: locked.version,
             isPython: locked.ecosystem === OSV_PYTHON_ECOSYSTEM,
             licenses,
@@ -59,7 +63,7 @@ at no other file, so such an ignore hides nothing.
 */
 function listUnmatchedIgnoreFindings(
     session: CheckSession,
-    planned: ShippedPlannedCheck,
+    planned: Pick<ShippedPlannedCheck, 'check' | 'configuration'>,
     text: string,
 ): CheckFinding[] {
     const isLockfile = buildFilenameMatcher(planned.configuration.files.filenames);
@@ -83,7 +87,7 @@ function listUnmatchedIgnoreFindings(
 }
 
 function isPackageAllowed(record: AllowedPackage, { name, version, isPython }: LockedPackage): boolean {
-    const pattern = isPython ? normalizePythonName(record.name) : record.name;
+    const pattern = isPython ? record.name.toLowerCase().replaceAll(PYTHON_NAME_SEPARATORS, '-') : record.name;
     if (!buildPathMatcher([pattern])(name)) return false;
     if ([ANY_VERSION, version].includes(record.version)) return true;
     return (
@@ -94,7 +98,8 @@ function isPackageAllowed(record: AllowedPackage, { name, version, isPython }: L
 }
 
 async function checkAllowed(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
-    assertShippedCheck(planned);
+    if (planned.configuration === undefined)
+        throw new Error(`${planned.check.id} has check code but no configuration.`);
     const packages = await readLockedPackages(session, planned);
     if (packages.length === 0) throw new CheckStop('missing', EMPTY_SCAN_MESSAGE);
     const { allowed_package: records } = getTable(planned.scope.settings, 'licenses');
@@ -107,7 +112,8 @@ async function checkAllowed(session: CheckSession, planned: PlannedCheck): Promi
             rule: LICENSE_RULES.disallowedLicense,
             message: `${name}@${version} uses ${licenses.join(' or ')}, which is not allowed.`,
         }));
-    const text = readText(session.cache, SETTINGS_FILE) ?? '';
+    const settingsBytes = findBytes(session.cache, SETTINGS_FILE, SETTINGS_FILE);
+    const text = settingsBytes === undefined ? '' : decodeCachedText(session.cache, settingsBytes, SETTINGS_FILE);
     const unused = records.flatMap((record, index) =>
         packages.some((locked) => isPackageAllowed(record, locked))
             ? []
@@ -120,7 +126,8 @@ async function checkAllowed(session: CheckSession, planned: PlannedCheck): Promi
                   },
               ],
     );
-    return [...disallowed, ...unused, ...listUnmatchedIgnoreFindings(session, planned, text)];
+    const shipped = { check: planned.check, configuration: planned.configuration };
+    return [...disallowed, ...unused, ...listUnmatchedIgnoreFindings(session, shipped, text)];
 }
 
 export const LICENSES_CHECKS: Readonly<Record<string, CheckCode>> = {

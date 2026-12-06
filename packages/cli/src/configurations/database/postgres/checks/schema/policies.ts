@@ -1,13 +1,5 @@
-import type { Node } from '@pgsql/types';
-import { listNodeFields } from '#cli/parsers/code/sql.ts';
-import { qualifyNameList, qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
-
-import type {
-    SchemaState,
-    DatabasePolicy,
-    StatementApplier,
-    MigrationStatement,
-} from '#cli/types/configurations/postgres.ts';
+import { qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import type { DatabasePolicy, StatementApplier, MigrationStatement } from '#cli/types/configurations/postgres.ts';
 
 function setPolicyClause<Clause extends keyof DatabasePolicy['sources']>(
     policy: DatabasePolicy,
@@ -18,12 +10,6 @@ function setPolicyClause<Clause extends keyof DatabasePolicy['sources']>(
     if (value === undefined) return;
     policy[clause] = value;
     policy.sources[clause] = source;
-}
-
-// A DROP POLICY names the table, then the policy.
-export function dropPolicy(state: SchemaState, _name: string, names: Node[] | undefined): void {
-    const [policy] = listNodeFields(names?.slice(-1), 'String');
-    state.policies.get(qualifyNameList(names?.slice(0, -1)))?.delete(policy?.sval ?? '');
 }
 
 export const applyCreatePolicy: StatementApplier<'CreatePolicyStmt'> = (statement, state, migration) => {

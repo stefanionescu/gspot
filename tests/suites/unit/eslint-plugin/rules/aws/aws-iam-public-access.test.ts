@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { awsIamPublicAccess } from '#eslint-plugin/rules/aws/aws-iam-public-access.ts';
 
-buildRuleTester().run('aws-iam-public-access', awsIamPublicAccess, {
+ruleTester.run('aws-iam-public-access', awsIamPublicAccess, {
     valid: [
         "import * as iam from 'aws-cdk-lib/aws-iam';\nnew iam.PolicyStatement({ principals: [new iam.AccountPrincipal('123456789012')] });",
     ],

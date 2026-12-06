@@ -1,9 +1,9 @@
 import { join } from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { buildRuleTester, writePackageFolders } from '#tests/setup/eslint/rule-tester.ts';
+import { createPackageRoot } from '#tests/setup/eslint/rule-tester.ts';
 import { requireTestAssertions } from '#eslint-plugin/rules/assertions/require-test-assertions.ts';
 
-const root = writePackageFolders({
+const { root, ruleTester, projectServiceRuleTester } = createPackageRoot({
     cypress: { devDependencies: { cypress: '15.0.0' } },
     jasmine: { devDependencies: { 'karma-jasmine': '5.1.0' } },
     jest: { devDependencies: { jest: '30.0.0' } },
@@ -30,7 +30,7 @@ writeFileSync(
 );
 writeFileSync(join(root, 'typed/a.test.ts'), '');
 
-buildRuleTester({ root }).run('require-test-assertions', requireTestAssertions, {
+ruleTester.run('require-test-assertions', requireTestAssertions, {
     valid: [
         'it("adds", () => { run(); });',
         'import { expect } from "chai";\nit("adds", () => { expect(add(1, 2)).to.equal(3); });',
@@ -93,10 +93,7 @@ buildRuleTester({ root }).run('require-test-assertions', requireTestAssertions, 
     ],
 });
 
-buildRuleTester({
-    root,
-    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: root } },
-}).run('require-test-assertions with types', requireTestAssertions, {
+projectServiceRuleTester.run('require-test-assertions with types', requireTestAssertions, {
     valid: [
         {
             code: 'import { expect } from "chai";\nimport { checkTotal } from "./helpers";\nit("adds", () => { checkTotal(3); });',

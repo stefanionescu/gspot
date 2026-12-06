@@ -1,11 +1,12 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
+import { runReportSchema } from '#cli/schemas/engine.ts';
+import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { PYPROJECT, GOOGLE_PYPROJECT } from '#tests/config/setup/languages.ts';
-import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 import {
     PYTHON_SANDBOX,
@@ -19,7 +20,7 @@ const PYDOCLINT_CHECK_ARGUMENTS = ['check', '--only', 'python/pydoclint', '--jso
 const installedSandbox = createSharedSandbox(PYTHON_SANDBOX);
 
 test('pydoclint finds the docstring style of each file and does not ask for types again', async () => {
-    const { root } = installedSandbox();
+    const { root, run } = installedSandbox();
     const files = Object.fromEntries(
         ['', 'app/'].flatMap((scope) => Object.entries(DOCSTRING_MODULES).map(([file, text]) => [scope + file, text])),
     );
@@ -34,13 +35,14 @@ test('pydoclint finds the docstring style of each file and does not ask for type
             ...files,
         },
     });
-    const failed = parseCheckReport(await spawnGspot(root, PYDOCLINT_CHECK_ARGUMENTS));
+    const failed = await run(root, PYDOCLINT_CHECK_ARGUMENTS);
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
-    expect(failed.report.checks.map(({ scope, status }) => [scope, status])).toStrictEqual([
+    const failedReport = runReportSchema.parse(JSON.parse(failed.stdout));
+    expect(failedReport.checks.map(({ scope, status }) => [scope, status])).toStrictEqual([
         ['', 'failed'],
         ['app', 'failed'],
     ]);
-    expect(listFindingRows(failed.report)).toStrictEqual(
+    expect(listFindingRows(failedReport)).toStrictEqual(
         ['', 'app/'].flatMap((scope) => [
             { file: `${scope}google.py`, line: 1, rule: 'DOC103' },
             { file: `${scope}numpy.py`, line: 5, rule: 'DOC103' },
@@ -48,16 +50,17 @@ test('pydoclint finds the docstring style of each file and does not ask for type
     );
     for (const [file, text] of Object.entries(files))
         await writeFile(join(root, file), text.replace('amount', 'value'));
-    const corrected = parseCheckReport(await spawnGspot(root, PYDOCLINT_CHECK_ARGUMENTS));
+    const corrected = await run(root, PYDOCLINT_CHECK_ARGUMENTS);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
-    expect(corrected.report.checks.map((check) => [check.scope, check.status, check.findings])).toStrictEqual([
+    const correctedChecks = runReportSchema.parse(JSON.parse(corrected.stdout)).checks;
+    expect(correctedChecks.map((check) => [check.scope, check.status, check.findings])).toStrictEqual([
         ['', 'passed', []],
         ['app', 'passed', []],
     ]);
 });
 
 test('pydoclint keeps the authored settings that ask for types in docstrings', async () => {
-    const { root } = installedSandbox();
+    const { root, run } = installedSandbox();
     const project = `${GOOGLE_PYPROJECT}arg-type-hints-in-docstring = true
 check_return_types = true
 check-yield-types = true
@@ -70,9 +73,10 @@ check-yield-types = true
             [ARITHMETIC_MODULE_PATH]: ARITHMETIC_MODULE,
         },
     });
-    const failed = parseCheckReport(await spawnGspot(root, PYDOCLINT_CHECK_ARGUMENTS));
-    expect(failed.code, failed.stdout + failed.stderr).toBe(1);
-    expect(listFindingRows(failed.report)).toStrictEqual(
+    const untyped = await run(root, PYDOCLINT_CHECK_ARGUMENTS);
+    expect(untyped.code, untyped.stdout + untyped.stderr).toBe(1);
+    const untypedRows = listFindingRows(runReportSchema.parse(JSON.parse(untyped.stdout)));
+    expect(untypedRows).toStrictEqual(
         [3, 15].flatMap((line) =>
             ['DOC109', 'DOC110', 'DOC105', 'DOC203'].map((rule) => ({ file: ARITHMETIC_MODULE_PATH, line, rule })),
         ),
@@ -83,6 +87,6 @@ check-yield-types = true
             .replace('Twice the number.', 'int: Twice the number.')
             .replace('Three times the number.', 'int: Three times the number.'),
     );
-    const corrected = parseCheckReport(await spawnGspot(root, PYDOCLINT_CHECK_ARGUMENTS));
-    expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
+    const typed = await run(root, PYDOCLINT_CHECK_ARGUMENTS);
+    expect(typed.code, typed.stdout + typed.stderr).toBe(0);
 });

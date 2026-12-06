@@ -1,17 +1,15 @@
 import which from 'which';
 import { statSync } from 'node:fs';
 import { runTool } from '#cli/tools/run.ts';
-import { hasErrorCode } from '#cli/system/errors.ts';
+import { remember } from '#cli/system/cache.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
 import type { Files, RunCache } from '#cli/types/system.ts';
 import { NPM_BIN_FOLDER } from '#cli/config/tools/programs.ts';
-import { isGspotPath } from '#cli/repository/files/ownership.ts';
-import { join, dirname, basename, relative, isAbsolute } from 'node:path';
 import type { ExecutableList, ExecutableSearch } from '#cli/types/tools.ts';
 import { MISE_WHICH, MISE_LAUNCHER_FOLDER } from '#cli/config/tools/mise.ts';
-import { isMiseOnPath, formatMiseFailure } from '#cli/tools/programs/mise.ts';
+import { MISE_PRESENCE, formatMiseFailure } from '#cli/tools/programs/mise.ts';
+import { sep, join, dirname, basename, relative, isAbsolute } from 'node:path';
 import { GSPOT_FOLDER, MISE_PROGRAM, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { executableLayout, listProgramPaths, listExecutableNames } from '#cli/system/processes/programs.ts';
 
@@ -27,13 +25,15 @@ function listSearchFolders(root: string, options: ExecutableSearch): string[] {
 }
 
 function isExecutablePresent(files: Files, root: string, path: string): boolean {
-    if (!isGspotPath(convertToPosixPath(relative(root, path))))
+    const nativePath = relative(root, path);
+    const localPath = sep === '/' ? nativePath : nativePath.split(sep).join('/');
+    if (!(localPath === GSPOT_FOLDER || localPath.startsWith(`${GSPOT_FOLDER}/`)))
         return statSync(path, { throwIfNoEntry: false }) !== undefined;
     try {
-        files.readCanonicalPath(convertToPosixPath(relative(root, path)));
+        files.readCanonicalPath(localPath);
         return true;
     } catch (error) {
-        if (!hasErrorCode(error, 'ENOENT')) throw error;
+        if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
         return false;
     }
 }
@@ -45,12 +45,23 @@ async function listSystemExecutablePaths(
 ): Promise<ExecutableList> {
     const outside = new Set(listProgramPaths(name));
     // A tool folder of .gspot on the search path holds what gspot installs, so its programs count as well.
-    const paths = (which.sync(name, { nothrow: true, all: true }) ?? []).filter(
-        (path) => outside.has(path) || isGspotPath(convertToPosixPath(relative(root, path))),
-    );
+    const paths = (which.sync(name, { nothrow: true, all: true }) ?? []).filter((path) => {
+        if (outside.has(path)) return true;
+        const nativePath = relative(root, path);
+        const localPath = sep === '/' ? nativePath : nativePath.split(sep).join('/');
+        return localPath === GSPOT_FOLDER || localPath.startsWith(`${GSPOT_FOLDER}/`);
+    });
     const selected = await Promise.all(
         paths.map(async (path): Promise<ExecutableList> => {
-            if (basename(dirname(path)) !== MISE_LAUNCHER_FOLDER || !isMiseOnPath(options.toolCache))
+            if (
+                basename(dirname(path)) !== MISE_LAUNCHER_FOLDER ||
+                !remember(
+                    options.toolCache,
+                    MISE_PRESENCE,
+                    MISE_PROGRAM,
+                    () => listProgramPaths(MISE_PROGRAM)[0] !== undefined,
+                )
+            )
                 return { paths: [path] };
             const command = [MISE_PROGRAM, MISE_WHICH, name];
             const result = await runTool(command, { cwd: root, timeoutSeconds: options.timeoutSeconds });

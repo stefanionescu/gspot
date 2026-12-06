@@ -1,18 +1,15 @@
 import type { SqlStatement } from '#cli/types/parsers.ts';
+import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
-import { maskSqlTokens, findClosingBracket } from '#cli/parsers/code/sql.ts';
+import { listSqlTokens, findClosingBracket } from '#cli/parsers/code/sql.ts';
 import type { LayoutFormat, CheckConstraint } from '#cli/types/configurations/postgres.ts';
-import { getLineIndent } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
+import { joinSqlText, maskNestedText } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 
-import {
-    canLayOut,
-    joinSqlText,
-    maskNestedText,
-} from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 import {
     CHECK_OPEN,
     CASE_DEPTHS,
     MASK_FILLER,
+    COMMENT_TOKENS,
     CONDITION_WORD,
     CHECK_STATEMENTS,
     CHECK_LAYOUT_MESSAGES,
@@ -53,7 +50,8 @@ function listConstraintEdits(text: string, constraint: CheckConstraint, format: 
     const joined = `${keyword}${joinSqlText(written)})`;
     const rest = text.slice(close + 1, lineEnd === -1 ? text.length : lineEnd).trimEnd();
     const isJoined = start - lineStart + joined.length + rest.length <= format.width;
-    const indent = getLineIndent(text, start);
+    const lineBeforeCheck = text.slice(lineStart, start);
+    const indent = lineBeforeCheck.slice(0, lineBeforeCheck.length - lineBeforeCheck.trimStart().length);
     const deeper = `${indent}${format.unit}`;
     const starts = splitConditions(written);
     const lines = starts.map((at, index) => {
@@ -61,7 +59,8 @@ function listConstraintEdits(text: string, constraint: CheckConstraint, format: 
         const flat = joinSqlText(line);
         const lineStart = open + 1 + at + (written.slice(at).length - written.slice(at).trimStart().length);
         // The lines after the first move with it, so the text inside the brackets of the condition keeps its shape.
-        const from = getLineIndent(text, lineStart);
+        const lineBeforeCondition = text.slice(text.lastIndexOf('\n', lineStart - 1) + 1, lineStart);
+        const from = lineBeforeCondition.slice(0, lineBeforeCondition.length - lineBeforeCondition.trimStart().length);
         const kept = line
             .split('\n')
             .map((conditionLine, lineIndex) =>
@@ -80,13 +79,20 @@ function listConstraintEdits(text: string, constraint: CheckConstraint, format: 
 
 function listCheckConstraints(text: string, statement: SqlStatement): CheckConstraint[] {
     const source = text.slice(statement.start, statement.end);
-    const masked = maskSqlTokens(source, MASK_FILLER);
+    const masked = replaceRanges(source, MASK_FILLER.repeat(source.length), listSqlTokens(source).toArray());
     return masked
         .matchAll(CHECK_OPEN)
         .flatMap(({ index, 0: matched }) => {
             const open = index + matched.length - 1;
             const close = findClosingBracket(masked, open);
-            if (close === -1 || !canLayOut(source.slice(index, close + 1))) return [];
+            if (close === -1) return [];
+            const checkText = source.slice(index, close + 1);
+            if (
+                listSqlTokens(checkText).some(
+                    ({ kind, start, end }) => COMMENT_TOKENS.has(kind) || checkText.slice(start, end).includes('\n'),
+                )
+            )
+                return [];
             return [{ start: statement.start + index, open: statement.start + open, close: statement.start + close }];
         })
         .toArray();

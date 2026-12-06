@@ -1,7 +1,7 @@
-import { buildTypedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { typedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noAsyncConstructor } from '#eslint-plugin/rules/promises/no-async-constructor.ts';
 
-buildTypedRuleTester().run('no-async-constructor', noAsyncConstructor, {
+typedRuleTester.run('no-async-constructor', noAsyncConstructor, {
     valid: [
         'class Store { ready: Promise<void>; constructor() { this.ready = Promise.resolve(); } }',
         'declare function load(): Promise<void>; class Store { constructor() { const start = () => { load(); }; } }',

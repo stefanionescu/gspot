@@ -2,19 +2,16 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { chmod, readFile } from 'node:fs/promises';
-import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { EXECUTABLE_FILE } from '#cli/config/system.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
-import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
+import { executableLayout } from '#cli/system/processes/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
+import { fakeToolExecutables, buildPythonToolFiles } from '#tests/setup/cli/tools.ts';
 import { getManifestTarget, readGeneratedFile } from '#tests/setup/cli/generated-files.ts';
 import { buildSqlfluffSource, isSqlfluffFindingKept } from '#cli/configurations/language/sql/misreads.ts';
-import { fakeToolExecutables, buildPythonToolFiles, buildVenvExecutablePath } from '#tests/setup/cli/tools.ts';
 
 import {
     KEYWORD_CASES,
@@ -35,7 +32,11 @@ import {
 const MIGRATION = 'migrations/1_touch.sql';
 
 async function writeSqlProject(root: string, dialect: string, source: string): Promise<void> {
-    const executable = buildVenvExecutablePath(GSPOT_PATHS.pythonEnvironment, 'sqlfluff');
+    const executable = join(
+        GSPOT_PATHS.pythonEnvironment,
+        executableLayout.environmentFolder,
+        `sqlfluff${executableLayout.environmentSuffix}`,
+    );
     await createFileTree(root, {
         [MIGRATION]: source,
         'gspot.toml': buildSandboxSettings(['sql'], { tables: `[sql]\ndialect = "${dialect}"\n` }),
@@ -64,7 +65,13 @@ async function runFakeSqlfluff(
     using run = fakeCommands('sqlfluff', async (command, options) => {
         const file = command.at(-1) ?? '';
         if (run.mock.calls.length === 1)
-            return buildProcessResult({ stdout: JSON.stringify([{ filepath: file, violations: [] }]) });
+            return {
+                code: 0,
+                stdout: JSON.stringify([{ filepath: file, violations: [] }]),
+                stderr: '',
+                end: 'exited',
+                duration: 1,
+            };
         const copy = await readFile(join(options.cwd, file), 'utf8');
         copies.push(copy);
         const reported = bodyFindings.map(({ code, line, column }) => ({
@@ -73,7 +80,13 @@ async function runFakeSqlfluff(
             start_line_pos: column,
             description: `${code} finding`,
         }));
-        return buildProcessResult({ code: 1, stdout: JSON.stringify([{ filepath: file, violations: reported }]) });
+        return {
+            code: 1,
+            stdout: JSON.stringify([{ filepath: file, violations: reported }]),
+            stderr: '',
+            end: 'exited',
+            duration: 1,
+        };
     });
     const findings = await runSandboxCheck(root, 'sql/sqlfluff');
     return {
@@ -190,10 +203,7 @@ test.each([...KEYWORD_CASES])('sql/keywords reports and fixes $name', async ({ s
                 .map(([rule, found]) => [rule, found.length]),
         ),
     ).toStrictEqual(rules);
-    const run = await runChecks(await openSession(sandbox.path), {
-        ...buildRunOptions({ only: ['sql/keywords'] }),
-        fix: true,
-    });
+    const run = await runSandboxChecks(sandbox.path, { only: ['sql/keywords'], fix: true });
     expect(run.fixes?.results).toMatchObject([{ status: 'changed', changed: [MIGRATION] }]);
     expect(await readFile(join(sandbox.path, MIGRATION), 'utf8')).toBe(fixed);
     expect(await runSandboxCheck(sandbox.path, 'sql/keywords')).toStrictEqual([]);
@@ -212,7 +222,7 @@ test('sql/keywords skips a scope without the postgres dialect, with a note that 
         'gspot.toml': buildSandboxSettings(['sql']),
         [MIGRATION]: KEYWORD_CASES[1].sql,
     });
-    const { report } = await runChecks(await openSession(sandbox.path), buildRunOptions({ only: ['sql/keywords'] }));
+    const { report } = await runSandboxChecks(sandbox.path, { only: ['sql/keywords'] });
     expect(report.checks).toMatchObject([
         { check: 'sql/keywords', status: 'skipped', note: expect.stringContaining('sql.dialect') as string },
     ]);

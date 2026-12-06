@@ -1,9 +1,9 @@
 import { join } from 'node:path';
 import type { TrivialFilesOptions } from '#eslint-plugin/types/structure.ts';
+import { ruleTester, createPackageRoot } from '#tests/setup/eslint/rule-tester.ts';
 import { noTrivialFiles } from '#eslint-plugin/rules/structure/no-trivial-files.ts';
-import { buildRuleTester, writePackageFolders } from '#tests/setup/eslint/rule-tester.ts';
 
-buildRuleTester().run<keyof (typeof noTrivialFiles)['meta']['messages'], [Partial<TrivialFilesOptions[0]>]>(
+ruleTester.run<keyof (typeof noTrivialFiles)['meta']['messages'], [Partial<TrivialFilesOptions[0]>]>(
     'no-trivial-files',
     noTrivialFiles,
     {
@@ -125,11 +125,11 @@ buildRuleTester().run<keyof (typeof noTrivialFiles)['meta']['messages'], [Partia
     },
 );
 
-const packageRoot = writePackageFolders({
+const { root: packageRoot, ruleTester: packageRuleTester } = createPackageRoot({
     store: { exports: { './middleware': { import: './src/middleware.ts' } } },
 });
 
-buildRuleTester({ root: packageRoot }).run('no-trivial-files package entries', noTrivialFiles, {
+packageRuleTester.run('no-trivial-files package entries', noTrivialFiles, {
     valid: [{ code: "export * from './vanilla.ts';", filename: join(packageRoot, 'store/src/middleware.ts') }],
     invalid: [
         {

@@ -1,15 +1,14 @@
 import { createHash } from 'node:crypto';
-import { dirname, basename } from 'node:path';
+import { join, dirname, basename } from 'node:path';
 import type { GrammarName } from '#cli/types/parsers.ts';
-import { formatCount } from '#cli/system/text/messages.ts';
 import { OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
+import { readCacheFolder } from '#cli/system/environment.ts';
+import { detectGrammar } from '#cli/parsers/code/grammars.ts';
 import { mkdirSync, existsSync, readFileSync } from 'node:fs';
 import { replaceBoundedFile } from '#cli/system/files/bounded.ts';
 import { listSelectedConfigurations } from '#cli/settings/scopes.ts';
 import type { ToolInstall, DownloadSession } from '#cli/types/tools.ts';
 import { downloadArchive } from '#cli/tools/installers/network/downloads.ts';
-import { detectGrammar, buildGrammarPath } from '#cli/parsers/code/grammars.ts';
-import { GRAMMAR_NAMES, COMPONENT_GRAMMARS, COMPONENT_EXTENSION } from '#cli/config/parsers/code.ts';
 
 import {
     GRAMMAR_RELEASES,
@@ -17,6 +16,13 @@ import {
     GRAMMAR_ARCHIVE_LIMIT,
     CONFIGURATION_GRAMMARS,
 } from '#cli/config/tools/installers.ts';
+import {
+    GRAMMAR_NAMES,
+    GRAMMARS_FOLDER,
+    COMPONENT_GRAMMARS,
+    COMPONENT_EXTENSION,
+    GRAMMAR_FILE_EXTENSION,
+} from '#cli/config/parsers/code.ts';
 
 function listRepositoryGrammars(install: ToolInstall): GrammarName[] {
     const { repository, scopes } = install.session;
@@ -37,7 +43,7 @@ A failed verification names `rerun`, the command that downloads the grammar agai
 */
 export async function downloadGrammar(grammar: GrammarName, session: DownloadSession, rerun: string): Promise<boolean> {
     const { url, sha256 } = GRAMMAR_RELEASES[grammar];
-    const path = buildGrammarPath(grammar);
+    const path = join(readCacheFolder(), GRAMMARS_FOLDER, `${grammar}${GRAMMAR_FILE_EXTENSION}`);
     if (existsSync(path) && createHash('sha256').update(readFileSync(path)).digest('hex') === sha256) return false;
     const bytes = await downloadArchive(session, {
         url,
@@ -56,5 +62,7 @@ export async function installGrammars(install: ToolInstall): Promise<string> {
         listRepositoryGrammars(install).map((grammar) => downloadGrammar(grammar, install.session, install.rerun)),
     );
     const downloaded = downloads.filter(Boolean).length;
-    return downloaded === 0 ? '' : `installed ${formatCount(downloaded, GRAMMAR_TOOL_NOUN)}`;
+    if (downloaded === 0) return '';
+    const grammarCount = `${String(downloaded)} ${GRAMMAR_TOOL_NOUN}${downloaded === 1 ? '' : 's'}`;
+    return `installed ${grammarCount}`;
 }

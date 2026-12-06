@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { maxSwitchCases } from '#eslint-plugin/rules/control-flow/max-switch-cases.ts';
 
-buildRuleTester().run('max-switch-cases', maxSwitchCases, {
+ruleTester.run('max-switch-cases', maxSwitchCases, {
     valid: [{ code: 'switch (value) { case 1: case 2: run(); default: finish(); }', options: [1] }],
     invalid: [
         {

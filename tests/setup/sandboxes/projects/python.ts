@@ -1,10 +1,12 @@
 import { join } from 'node:path';
 import { createFileTree } from 'testdirs';
+import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import type { PythonProject } from '#tests/types/setup.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 
 import {
@@ -46,7 +48,8 @@ export async function createPythonProject(
     const rootProject = await readFile(join(root, 'pyproject.toml'));
     const rootConfiguration = await readFile(join(root, indexFile));
     commitAll(root);
-    await applyGeneratedFiles(root);
+    using generationSession = await openSession(root);
+    await writeEveryGeneratedFile(generationSession, openFiles(root));
     const owned = resources.move();
     return {
         rootProject,

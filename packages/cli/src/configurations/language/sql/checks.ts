@@ -1,21 +1,18 @@
 import { getTable } from '#cli/settings/tables.ts';
-import { PRIVATE_FILE } from '#cli/config/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
-import { findToolName } from '#cli/manifests/tools.ts';
 import { parseSqlFile } from '#cli/parsers/code/sql.ts';
 import { createCopy } from '#cli/engine/copies/files.ts';
-import { blankText } from '#cli/system/text/positions.ts';
 import { mergeCheckResults } from '#cli/engine/results.ts';
 import type { BodyStatement } from '#cli/types/parsers.ts';
+import { PRIVATE_FILE, NOT_LINE_BREAK } from '#cli/config/system.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
-import { readText, readTrackedText } from '#cli/system/files/reads.ts';
 import { RAN_STATUSES, FILES_PLACEHOLDER } from '#cli/config/engine.ts';
-import { listDisabledRules } from '#cli/configurations/rule-options.ts';
 import { listPlacedQueries } from '#cli/parsers/code/placed-queries.ts';
+import { splitDisabledRules } from '#cli/configurations/rule-options.ts';
 import { POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
-import { assertHasCommand, assertShippedCheck } from '#cli/engine/plan/checks.ts';
 import type { BodyCopy, SqlfluffSource } from '#cli/types/configurations/language.ts';
+import { findBytes, readTrackedText, decodeCachedText } from '#cli/system/files/reads.ts';
 import type { CheckCode, CheckResult, PlannedCheck, CheckSession } from '#cli/types/engine.ts';
 
 import {
@@ -35,7 +32,7 @@ Build a copy of a SQL file that holds only the SQL statements of its function bo
 the file. Every line break stays, and a semicolon that lands on one goes in front of it.
 */
 function buildBodyCopy(text: string, statements: readonly BodyStatement[]): string {
-    const characters = blankText(text).split('');
+    const characters = text.replaceAll(NOT_LINE_BREAK, (character) => ' '.repeat(character.length)).split('');
     for (const { start, text: query } of statements)
         for (const [index, character] of query.split('').entries()) {
             const at = start + index;
@@ -85,11 +82,18 @@ SQLFluff computes them. `--exclude-rules` replaces the list in sqlfluff.cfg, so 
 generator of sqlfluff.cfg turns off for the tool.
 */
 function buildBodyCommand(session: CheckSession, planned: PlannedCheck): string[] {
-    assertHasCommand(planned);
-    assertShippedCheck(planned);
+    if (planned.check.command === undefined) throw new Error(`${planned.check.id} has check code but no command.`);
+    if (planned.configuration === undefined)
+        throw new Error(`${planned.check.id} has check code but no configuration.`);
     const { configuration, scope, check } = planned;
-    const config = { tool: [findToolName(check) ?? []].flat() };
-    const disabled = listDisabledRules({ config, configuration, scope, level: session.settings.level });
+    const config = { tool: [check.tool ?? check.command?.[0] ?? []].flat() };
+    const { ignored, always, levelOff } = splitDisabledRules({
+        config,
+        configuration,
+        scope,
+        level: session.settings.level,
+    });
+    const disabled = [...new Set([...ignored, ...always, ...levelOff])];
     const rules = new Set([...disabled, ...SQLFLUFF_BODY_RULES_OFF]);
     const { command } = planned.check;
     const files = command.findIndex((argument) => FILES_PLACEHOLDER.test(argument));
@@ -111,7 +115,11 @@ async function checkSqlfluff(session: CheckSession, planned: PlannedCheck): Prom
     const ran = await runCommandCheck(session, planned);
     const sources = new Map<string, SqlfluffSource>();
     const readSource = (path: string): SqlfluffSource => {
-        const source = sources.get(path) ?? buildSqlfluffSource(readText(session.cache, path) ?? '');
+        let source = sources.get(path);
+        if (source === undefined) {
+            const bytes = findBytes(session.cache, path, path);
+            source = buildSqlfluffSource(bytes === undefined ? '' : decodeCachedText(session.cache, bytes, path));
+        }
         sources.set(path, source);
         return source;
     };

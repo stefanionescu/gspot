@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { test, spyOn, expect } from 'bun:test';
 import { GspotError } from '#cli/system/errors.ts';
 import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runGspot } from '#tests/setup/cli/commands.ts';
@@ -10,14 +11,13 @@ import { readTree } from '#tests/setup/system/files.ts';
 import { installOutputSchema } from '#tests/schemas/setup.ts';
 import * as installers from '#cli/tools/installers/install.ts';
 import { GSPOT_FOLDER, MISSING_CODE } from '#cli/config/system.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { SHARED_GRAMMARS } from '#tests/setup/runner/run-folder.ts';
 import { TOOLS_MISSING_MESSAGE } from '#cli/config/commands/setup.ts';
 import { EMPTY_TOOL_INSTALL } from '#tests/config/setup/sandboxes.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { testdir, createFileTree, type TestdirResult } from 'testdirs';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { serveGrammar, buildToolLockfiles } from '#tests/setup/cli/tools.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
@@ -27,7 +27,8 @@ async function createMarkdownSandbox(): Promise<TestdirResult> {
         'gspot.toml': buildSandboxSettings(['markdown']),
         'README.md': '# Example\n',
     });
-    await applyGeneratedFiles(sandbox.path);
+    using session = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
     return sandbox;
 }
 
@@ -37,8 +38,11 @@ test('writing the generated files starts no npm, and install reports the missing
         'entry.sh': 'echo example\n',
     });
 
-    using npm = fakeCommands('npm', () => Promise.resolve(buildProcessResult({ code: MISSING_CODE, end: 'missing' })));
-    await applyGeneratedFiles(sandbox.path);
+    using npm = fakeCommands('npm', () =>
+        Promise.resolve({ code: MISSING_CODE, stdout: '', stderr: '', end: 'missing', duration: 1 }),
+    );
+    using session = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
     expect(npm).not.toHaveBeenCalled();
     const before = await readTree(sandbox.path);
     const structured = await runGspot(sandbox.path, ['install', '--json']);
@@ -57,7 +61,7 @@ test('an unexpected error during install prints the internal error once, its sta
     using _commands = fakeCommands(undefined, (command) =>
         command[0] === 'npm'
             ? Promise.reject(new Error('Unexpected process failure.'))
-            : Promise.resolve(buildProcessResult()),
+            : Promise.resolve({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 }),
     );
     const failed = await runGspot(sandbox.path, ['install', '--json']);
     expect(failed.code).toBe(2);
@@ -76,13 +80,14 @@ test('install writes the tool projects again when an edit changed one', async ()
         'gspot.toml': buildSandboxSettings(['bash']),
         'entry.sh': 'echo example\n',
     });
-    await applyGeneratedFiles(sandbox.path);
+    using session = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
     const project = join(sandbox.path, GSPOT_PATHS.miseProject);
     const generated = await readFile(project, 'utf8');
     await writeFile(project, '[tools]\n');
     using _commands = fakeCommands(undefined, (command) => {
         if (command[1] === 'lock') throw new GspotError('install', 'The test stops at the first tool.');
-        return Promise.resolve(buildProcessResult({ stdout: '11.19.0\n' }));
+        return Promise.resolve({ code: 0, stdout: '11.19.0\n', stderr: '', end: 'exited', duration: 1 });
     });
     await runGspot(sandbox.path, ['install', '--json']);
     expect(await readFile(project, 'utf8')).toBe(generated);
@@ -97,7 +102,9 @@ test('install writes the generated files, exits 1, and names the tools that stay
     const session = await openSession(sandbox.path);
     await createFileTree(sandbox.path, buildToolLockfiles(session.toolConfigurations));
     using _lookup = fakeExecutableLookup((name) => (name === 'node' ? undefined : null));
-    using _commands = fakeCommands(undefined, () => Promise.resolve(buildProcessResult({ stdout: '1.4.2\n' })));
+    using _commands = fakeCommands(undefined, () =>
+        Promise.resolve({ code: 0, stdout: '1.4.2\n', stderr: '', end: 'exited', duration: 1 }),
+    );
     const result = await runGspot(sandbox.path, ['install', '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(1);
     const report = installOutputSchema.parse(JSON.parse(result.stdout));
@@ -115,7 +122,9 @@ test('one install of npm and Python tools looks for mise on PATH once', async ()
     const session = await openSession(sandbox.path);
     await createFileTree(sandbox.path, buildToolLockfiles(session.toolConfigurations));
     using lookup = fakeExecutableLookup((name) => (name === 'node' ? undefined : null));
-    using _commands = fakeCommands(undefined, () => Promise.resolve(buildProcessResult({ stdout: '1.4.2\n' })));
+    using _commands = fakeCommands(undefined, () =>
+        Promise.resolve({ code: 0, stdout: '1.4.2\n', stderr: '', end: 'exited', duration: 1 }),
+    );
     await runGspot(sandbox.path, ['install', '--json']);
     expect(lookup.mock.calls.filter(([name]) => name === 'mise')).toHaveLength(1);
 });
@@ -165,10 +174,17 @@ test('a refused pinned package manager keeps project files and gives no install 
         source: 'kept\n',
         'gspot.toml': buildSandboxSettings([]),
     });
-    await applyGeneratedFiles(sandbox.path);
+    using session = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
     const previous = await readFile(join(sandbox.path, GSPOT_PATHS.npmProject), 'utf8');
     using _mise = fakeCommands('mise', () =>
-        Promise.resolve(buildProcessResult({ code: 1, stderr: 'The requested version is not available.' })),
+        Promise.resolve({
+            code: 1,
+            stdout: '',
+            stderr: 'The requested version is not available.',
+            end: 'exited',
+            duration: 1,
+        }),
     );
     const failure = await runGspot(sandbox.path, ['install', '--json']);
     expect(failure.code).toBe(2);

@@ -2,14 +2,15 @@ import { join } from 'node:path';
 import { remember } from '#cli/system/cache.ts';
 import { CheckStop } from '#cli/system/errors.ts';
 import { PRIVATE_FILE } from '#cli/config/system.ts';
+import { PASSED_RESULT } from '#cli/config/engine.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { formatCount } from '#cli/system/text/messages.ts';
+import { mergeCheckResults } from '#cli/engine/results.ts';
+import { limitProcess } from '#cli/engine/run/tool-runs/pool.ts';
 import { runGit, readGitSetting } from '#cli/repository/git/run.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { readSelectedCommits } from '#cli/repository/revisions/push.ts';
 import type { CommitMessage } from '#cli/types/configurations/general.ts';
-import { buildBaseResult, mergeCheckResults } from '#cli/engine/results.ts';
 import type { CheckCode, CheckResult, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 
 import {
@@ -27,7 +28,7 @@ const COMMENT_CHARACTER = Symbol('comment character');
 async function checkCommitlintPushed(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
     using folder = createTemporaryFolder();
     const commits = await readSelectedCommits(session.toolsRoot, session.selection?.commits, session.cancelSignal);
-    const read = await session.limitProcess(() =>
+    const read = await limitProcess(() =>
         runGit(session.toolsRoot, GIT_COMMIT_MESSAGE_ARGUMENTS, {
             stdin: `${commits.join('\n')}\n`,
             cancelSignal: session.cancelSignal,
@@ -53,10 +54,13 @@ async function checkCommitlintPushed(session: CheckSession, planned: PlannedChec
             };
         }),
     );
-    let result = { ...buildBaseResult(planned), fileCount: 0 };
+    let result: CheckResult = { check: planned.check.id, scope: planned.scope.path, ...PASSED_RESULT };
     for (const next of results) result = mergeCheckResults(result, next);
     return result.status === 'passed' || result.status === 'failed'
-        ? { ...result, note: `Checked ${formatCount(commits.length, 'commit message')}.` }
+        ? {
+              ...result,
+              note: `Checked ${String(commits.length)} commit message${commits.length === 1 ? '' : 's'}.`,
+          }
         : result;
 }
 

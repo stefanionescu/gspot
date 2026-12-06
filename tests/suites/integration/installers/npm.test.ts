@@ -5,25 +5,29 @@ import { runTool } from '#cli/tools/run.ts';
 import { testdir, createFileTree } from 'testdirs';
 import { join, dirname, basename } from 'node:path';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
+import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import { CLI_BIN } from '#tests/setup/cli/commands.ts';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import type { ToolPackageManager } from '#cli/types/tools.ts';
 import type { NpmProject } from '#tests/types/integration.ts';
 import { readToolProjectFiles } from '#tests/setup/cli/tools.ts';
 import { PNPM_WORKSPACE } from '#tests/config/setup/sandboxes.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { rootSettingSchemas } from '#cli/schemas/settings/file.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
+import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { startNpmRegistry } from '#tests/setup/runner/npm-registry.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import prettierPackage from 'prettier/package.json' with { type: 'json' };
-import { buildLockfilePath } from '#cli/tools/installers/npm/lockfiles.ts';
 import type { NpmRegistry, ToolProjectFiles } from '#tests/types/setup.ts';
+import { selectLockfileName } from '#cli/tools/installers/npm/lockfiles.ts';
 import { readRegistryEnvironment } from '#cli/tools/installers/npm/registry.ts';
 import { chmod, mkdir, readFile, writeFile, appendFile } from 'node:fs/promises';
 import { doctorOutputSchema, installOutputSchema } from '#tests/schemas/setup.ts';
 import { spawnCommand, spawnBlockingCommand } from '#tests/setup/system/processes.ts';
-import { spawnGspot, runGspotStep, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { REGISTRY_HOST, AUTHENTICATION_REQUIRED_MESSAGE } from '#tests/config/setup/runner.ts';
 
 import {
@@ -84,7 +88,8 @@ async function createNpmProject(packageManager: ToolPackageManager['name']): Pro
     };
     const registry = resources.use(await startNpmRegistry(artifacts, installPlan));
     const rootPackage = await writeNpmProject({ root, artifacts, registry, packageManager });
-    await applyGeneratedFiles(root);
+    using generationSession = await openSession(root);
+    await writeEveryGeneratedFile(generationSession, openFiles(root));
     const owned = resources.move();
     return {
         root,
@@ -100,12 +105,13 @@ async function assertFreshClone(
     { projectFile, lockfile, lockfilePath }: ToolProjectFiles,
 ): Promise<void> {
     const clone = join(artifacts, 'clone');
+    const options = { cwd: clone, env: { ...GSPOT_ENVIRONMENT } };
     await appendFile(join(root, '.gitattributes'), '\n.gspot/* -text\n');
     commitAll(root);
     runGitStep(root, ['clone', '--quiet', '--no-local', root, clone]);
     expect(existsSync(join(clone, GSPOT_PATHS.nodeModules))).toBe(false);
     for (let round = 0; round < 2; round++) {
-        const cloneInstall = await spawnGspot(clone, ['install']);
+        const cloneInstall = await spawnCommand([process.execPath, CLI_BIN, 'install'], options);
         expect(cloneInstall.code, cloneInstall.stdout + cloneInstall.stderr).toBe(0);
         const status = spawnBlockingCommand(['git', 'status', '--porcelain'], { cwd: clone, env: {} });
         expect(status, status.stderr).toMatchObject({ code: 0, stdout: '' });
@@ -113,7 +119,7 @@ async function assertFreshClone(
         expect(contents).toStrictEqual(Buffer.from(lockfile));
         expect(await readFile(join(clone, GSPOT_PATHS.npmProject))).toStrictEqual(Buffer.from(projectFile));
     }
-    const diagnosed = await spawnGspot(clone, ['doctor', '--json']);
+    const diagnosed = await spawnCommand([process.execPath, CLI_BIN, 'doctor', '--json'], options);
     expect(
         doctorOutputSchema.parse(JSON.parse(diagnosed.stdout)).tools.find((tool) => tool.name === 'prettier')?.state,
     ).toBe('ok');
@@ -122,31 +128,36 @@ async function assertFreshClone(
 test.concurrent('a write of the generated files keeps a stale npm lockfile and install repairs it', async () => {
     await using sandbox = await createNpmProject('npm');
     const { root } = sandbox;
-    await runGspotStep({ root, run: spawnGspot }, ['install']);
+    const options = { cwd: root, env: { ...GSPOT_ENVIRONMENT } };
+    const generatedCheck = [process.execPath, CLI_BIN, 'check', '--only', 'gspot/generated-files', '--json'];
+    const toolsInstalled = await spawnCommand([process.execPath, CLI_BIN, 'install'], options);
+    expect(toolsInstalled.code, toolsInstalled.stdout + toolsInstalled.stderr).toBe(0);
     const { lockfilePath, lockfile } = await readToolProjectFiles(root, 'npm');
     for (let round = 0; round < 2; round++) {
-        await applyGeneratedFiles(root);
+        using roundSession = await openSession(root);
+        await writeEveryGeneratedFile(roundSession, openFiles(root));
         expect(await readFile(lockfilePath)).toStrictEqual(Buffer.from(lockfile));
     }
     const stale = Buffer.from(lockfile).toString('utf8').replaceAll(prettierPackage.version, '0.0.0');
     await chmod(lockfilePath, 0o644);
     await writeFile(lockfilePath, stale);
-    await applyGeneratedFiles(root);
+    using staleSession = await openSession(root);
+    await writeEveryGeneratedFile(staleSession, openFiles(root));
     expect(await readFile(lockfilePath, 'utf8')).toBe(stale);
-    const preview = await spawnGspot(root, ['check', '--only', 'gspot/generated-files', '--json']);
-    expect(
-        parseCheckReport(preview)
-            .report.checks.flatMap(({ findings }) => findings)
-            .map(({ file, rule }) => ({ file, rule })),
-    ).toContainEqual({
-        file: buildLockfilePath('npm'),
+    const preview = await spawnCommand(generatedCheck, options);
+    const previewFindings = runReportSchema
+        .parse(JSON.parse(preview.stdout))
+        .checks.flatMap(({ findings }) => findings);
+    expect(previewFindings.map(({ file, rule }) => ({ file, rule }))).toContainEqual({
+        file: `${GSPOT_FOLDER}/${selectLockfileName('npm')}`,
         rule: 'changed',
     });
-    const installed = await spawnGspot(root, ['install', '--json']);
+    const installed = await spawnCommand([process.execPath, CLI_BIN, 'install', '--json'], options);
     expect(installed.code, installed.stdout + installed.stderr).toBe(0);
     expect(await readFile(lockfilePath)).toStrictEqual(Buffer.from(lockfile));
-    const repaired = await spawnGspot(root, ['check', '--only', 'gspot/generated-files', '--json']);
-    expect(parseCheckReport(repaired).report.checks.flatMap(({ findings }) => findings)).toStrictEqual([]);
+    const repaired = await spawnCommand(generatedCheck, options);
+    const repairedReport = runReportSchema.parse(JSON.parse(repaired.stdout));
+    expect(repairedReport.checks.flatMap(({ findings }) => findings)).toStrictEqual([]);
 });
 
 test.concurrent.each([...PACKAGE_MANAGERS])(
@@ -154,7 +165,8 @@ test.concurrent.each([...PACKAGE_MANAGERS])(
     async (packageManager) => {
         await using sandbox = await createNpmProject(packageManager);
         const { root, rootPackage, registry } = sandbox;
-        const installed = await spawnGspot(root, ['install', '--json']);
+        const options = { cwd: root, env: { ...GSPOT_ENVIRONMENT } };
+        const installed = await spawnCommand([process.execPath, CLI_BIN, 'install', '--json'], options);
         expect(installed.code, installed.stdout + installed.stderr).toBe(0);
         const version = await spawnCommand([packageManager, '--version'], { cwd: root });
         expect(installOutputSchema.parse(JSON.parse(installed.stdout)).installed).toContain(
@@ -164,7 +176,7 @@ test.concurrent.each([...PACKAGE_MANAGERS])(
         const { lockfilePath, lockfile } = toolProject;
         const lockfileText = Buffer.from(lockfile).toString('utf8');
         expect(lockfileText).not.toContain(registry.url);
-        const repeated = await spawnGspot(root, ['install', '--json']);
+        const repeated = await spawnCommand([process.execPath, CLI_BIN, 'install', '--json'], options);
         expect(
             { code: repeated.code, installed: installOutputSchema.parse(JSON.parse(repeated.stdout)).installed },
             repeated.stdout + repeated.stderr,
@@ -179,18 +191,18 @@ test.concurrent.each([...PACKAGE_MANAGERS])(
             dependencies: 'keep project dependencies',
         });
         const readyTools = ['prettier', 'editorconfig-checker'];
-        const diagnosed = await spawnGspot(root, ['doctor', '--json']);
+        const diagnosed = await spawnCommand([process.execPath, CLI_BIN, 'doctor', '--json'], options);
         const report = doctorOutputSchema.parse(JSON.parse(diagnosed.stdout));
         expect(readyTools.map((name) => report.tools.find((tool) => tool.name === name)?.state)).toStrictEqual(
             readyTools.map(() => 'ok'),
         );
-        const preview = await spawnGspot(root, ['check', '--only', 'gspot/generated-files', '--json']);
-        expect(
-            parseCheckReport(preview)
-                .report.checks.flatMap(({ findings }) => findings)
-                .map(({ file, rule }) => ({ file, rule })),
-        ).toStrictEqual([]);
-        const second = await applyGeneratedFiles(root);
+        const generatedCheck = [process.execPath, CLI_BIN, 'check', '--only', 'gspot/generated-files', '--json'];
+        const checked = await spawnCommand(generatedCheck, options);
+        const checkedReport = runReportSchema.parse(JSON.parse(checked.stdout));
+        const checkedFindings = checkedReport.checks.flatMap(({ findings }) => findings);
+        expect(checkedFindings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([]);
+        using generationSession = await openSession(root);
+        const second = await writeEveryGeneratedFile(generationSession, openFiles(root));
         expect(second.written).toStrictEqual([]);
         expect(await readFile(lockfilePath)).toStrictEqual(Buffer.from(lockfile));
         await assertFreshClone(sandbox, toolProject);
@@ -200,7 +212,8 @@ test.concurrent.each([...PACKAGE_MANAGERS])(
 test('a repeated npm install keeps the lockfile and the modules with the registry offline', async () => {
     await using sandbox = await createNpmProject('npm');
     const { root, registry } = sandbox;
-    const first = await spawnGspot(root, ['install']);
+    const options = { cwd: root, env: { ...GSPOT_ENVIRONMENT } };
+    const first = await spawnCommand([process.execPath, CLI_BIN, 'install'], options);
     expect(first.code, first.stdout + first.stderr).toBe(0);
     const lockfile = await readFile(join(root, GSPOT_FOLDER, 'package-lock.json'), 'utf8');
     const marker = join(root, GSPOT_PATHS.nodeModules, 'prettier/keep.txt');
@@ -208,7 +221,7 @@ test('a repeated npm install keeps the lockfile and the modules with the registr
     const requests = registry.requests.filter((request) => request !== 'GET /npm');
     for (const isOnline of [true, false]) {
         if (!isOnline) registry[Symbol.dispose]();
-        const next = await spawnGspot(root, ['install', '--json']);
+        const next = await spawnCommand([process.execPath, CLI_BIN, 'install', '--json'], options);
         expect(next.code, next.stdout + next.stderr).toBe(0);
         expect(JSON.parse(next.stdout)).toMatchObject({ installed: [], written: [], deleted: [], updated: [] });
         expect(await readFile(join(root, GSPOT_FOLDER, 'package-lock.json'), 'utf8')).toBe(lockfile);

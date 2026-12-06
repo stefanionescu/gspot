@@ -1,4 +1,3 @@
-import { realpathSync } from 'node:fs';
 import type { RunCache } from '#cli/types/system.ts';
 
 /**
@@ -12,8 +11,4 @@ export function remember<Value>(cache: RunCache, key: symbol, id: unknown, compu
     }
     if (!values.has(id)) values.set(id, compute());
     return values.get(id) as Value;
-}
-
-export function buildRunCache(root: string): RunCache {
-    return { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() };
 }

@@ -2,14 +2,15 @@ import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { join, dirname } from 'node:path';
 import { stringify } from '@decimalturn/toml-patch';
-import { readHost } from '#cli/system/environment.ts';
+import { OPERATING_SYSTEMS } from '#cli/config/system.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { MISE_CHECKSUM_MISMATCH } from '#cli/config/tools/mise.ts';
-import { buildMiseFolderEnvironment } from '#tests/setup/system/environment.ts';
 
 test('a locked mise install of a download with another checksum prints the mismatch lines that gspot repeats', async () => {
     using server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response('teller archive') });
-    const { platform, arch } = readHost();
+    const platform =
+        OPERATING_SYSTEMS.find((platform) => platform.nodeName === process.platform)?.name ?? process.platform;
+    const arch = process.arch;
     const locked = {
         url: `http://127.0.0.1:${String(server.port)}/teller.tar.gz`,
         checksum: `sha256:${'0'.repeat(64)}`,
@@ -28,7 +29,10 @@ test('a locked mise install of a download with another checksum prints the misma
         cwd: sandbox.path,
         env: {
             MISE_LOCKED: '1',
-            ...buildMiseFolderEnvironment(sandbox.path),
+            MISE_CONFIG_DIR: join(sandbox.path, 'config'),
+            MISE_DATA_DIR: join(sandbox.path, 'data'),
+            MISE_STATE_DIR: join(sandbox.path, 'state'),
+            MISE_CACHE_DIR: join(sandbox.path, 'cache'),
             MISE_TRUSTED_CONFIG_PATHS: join(sandbox.path, 'mise.toml'),
             MISE_CEILING_PATHS: dirname(sandbox.path),
         },

@@ -1,13 +1,12 @@
+import { sep, relative } from 'node:path';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { buildRelativePath } from '#cli/system/paths.ts';
 import type { GeneratedFile } from '#cli/types/tools.ts';
-import { joinScopeGlob } from '#cli/repository/scopes.ts';
 import { join, dirname, basename } from 'node:path/posix';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
+import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { assertRunningRuleOptions } from '#cli/configurations/rule-options.ts';
-import { convertToGlobs, listPlannedIgnoreSections } from '#cli/configurations/ignores.ts';
-import { convertToEslintGlob } from '#cli/configurations/language/javascript/eslint/files.ts';
+import { convertToGlobs, listCheckIgnoreSections } from '#cli/configurations/ignores.ts';
 import { buildPlannedEslintFile } from '#cli/configurations/language/javascript/eslint/plan.ts';
 import type { ConfigText, ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { buildBoundaryBlocks } from '#cli/configurations/language/javascript/eslint/blocks/boundaries.ts';
@@ -26,6 +25,7 @@ import {
     ESLINT_FUNCTIONS_FILE,
     ESLINT_PLUGIN_PACKAGES,
     UNICORN_PLUGIN_PACKAGE,
+    LEADING_NEGATED_EXTGLOB,
     LEVEL_ALL_PLUGIN_PACKAGE,
     BOUNDARIES_PLUGIN_PACKAGE,
     CONFIGURATION_BLOCKS_SUFFIX,
@@ -50,16 +50,6 @@ function serializeImports(
     return `${lines.join('\n')}\n`;
 }
 
-function buildFileWriter(writer: BlockWriter): EslintFileWriter {
-    return {
-        ...writer,
-        functions: new Set<string>(),
-        packages: new Set<string>(),
-        modules: new Map<string, string>(),
-        constants: new Map<string, string>(),
-    };
-}
-
 function buildConfigurationFiles(
     planned: PlannedConfig,
     blocks: Map<Configuration, PlannedEslintBlock[]>,
@@ -68,15 +58,24 @@ function buildConfigurationFiles(
     const folder = dirname(planned.targetPath);
     return [...blocks].map(([configuration, configurationBlocks]) => {
         const path = join(GSPOT_PATHS.configurations, configuration.name, basename(planned.targetPath));
-        const fileWriter = buildFileWriter(writer);
+        const fileWriter = {
+            ...writer,
+            functions: new Set<string>(),
+            packages: new Set<string>(),
+            modules: new Map<string, string>(),
+            constants: new Map<string, string>(),
+        };
         const [blockTexts = []] = buildBlockLists(fileWriter, [configurationBlocks]);
         const body = `export default [\n${blockTexts.join(',\n')},\n];\n`;
+        const nativeModule = relative(folder, path);
+        const nativeShippedFolder = relative(dirname(path), folder);
+        const shippedFolder = sep === '/' ? nativeShippedFolder : nativeShippedFolder.split(sep).join('/');
         return {
             importName: buildImportName(configuration.name) + CONFIGURATION_BLOCKS_SUFFIX,
-            module: buildRelativePath(folder, path),
+            module: sep === '/' ? nativeModule : nativeModule.split(sep).join('/'),
             file: {
                 path,
-                content: serializeImports(fileWriter, buildRelativePath(dirname(path), folder)) + body,
+                content: serializeImports(fileWriter, shippedFolder) + body,
             },
         };
     });
@@ -96,20 +95,34 @@ function serializeExport(blockTexts: string[], blockWriter: EslintFileWriter): s
     const blocks = `defineConfig([\n${blockTexts.join(',\n')},\n])`;
     if (blockWriter.ruleOptions.length === 0) return `export default ${blocks};\n`;
     blockWriter.functions.add('setRuleOptions');
-    const ruleOptions = blockWriter.ruleOptions.map((options) => ({
-        paths: options.includes.map((path) => [joinScopeGlob(options.scopePath, '**/*'), convertToEslintGlob(path)]),
-        ignores: options.excludes,
-        rules: options.rules,
-    }));
+    const ruleOptions = blockWriter.ruleOptions.map((options) => {
+        const folder = options.scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+        const scopeFiles = options.scopePath === '' ? '**/*' : `${folder}/**/*`;
+        return {
+            // ESLint reads a leading `!` as a negation, so an extglob such as `!(scripts)/**` goes inside `@(` and `)`.
+            paths: options.includes.map((path) => [scopeFiles, path.replace(LEADING_NEGATED_EXTGLOB, '@($&)')]),
+            ignores: options.excludes,
+            rules: options.rules,
+        };
+    });
     return `export default setRuleOptions(${blocks}, ${JSON.stringify(ruleOptions, null, JSON_INDENT)}, ${JSON.stringify(blockWriter.level)});\n`;
 }
 
 function buildEslintFile(planned: PlannedConfig): ConfigText {
     const { session } = planned;
     const eslintFile = buildPlannedEslintFile(planned);
-    const blockWriter = buildFileWriter(eslintFile.blockWriter);
+    const blockWriter = {
+        ...eslintFile.blockWriter,
+        functions: new Set<string>(),
+        packages: new Set<string>(),
+        modules: new Map<string, string>(),
+        constants: new Map<string, string>(),
+    };
     const boundaryBlocks = buildBoundaryBlocks(eslintFile);
-    const ignoredGlobs = convertToGlobs(listPlannedIgnoreSections(planned, ESLINT_CHECK));
+    const ignoredGlobs = convertToGlobs([
+        ...planned.ignoreSections,
+        ...listCheckIgnoreSections(planned.scope.settings, ESLINT_CHECK),
+    ]);
     const configurationFiles = buildConfigurationFiles(planned, listConfigurationBlocks(eslintFile), blockWriter);
     const plugins = [
         ...ESLINT_PLUGIN_PACKAGES,

@@ -1,11 +1,12 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
+import { getTool } from '#cli/manifests/tools.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { readFile, writeFile } from 'node:fs/promises';
-import { getShippedTool } from '#cli/manifests/read.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { pathOutputSchema } from '#tests/schemas/setup.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
 import { parseBashScript } from '#cli/parsers/code/bash/script.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { CLEAN_BASH_SCRIPT } from '#tests/config/setup/languages.ts';
@@ -138,7 +139,7 @@ test.each([...UNKNOWN_SUBJECT_CASES])(
 
 test('explain <check> lists the minimum versions of the tools that the check runs, not of every tool of its configuration', async () => {
     await using sandbox = await createGitSandbox({});
-    const minimum = getShippedTool('node').min_version;
+    const minimum = getTool(readConfigurations().values(), 'node').min_version;
     const result = await runGspot(sandbox.path, ['explain', 'javascript/eslint']);
     expect(result.code, result.stdout + result.stderr).toBe(0);
     expect(result.stdout.split('\n').filter((line) => line.startsWith('Needs '))).toStrictEqual([

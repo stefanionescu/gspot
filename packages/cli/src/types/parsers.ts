@@ -17,7 +17,6 @@ import type {
     pyprojectSchema,
     uvLockfileSchema,
     packageJsonSchema,
-    miseLockfileSchema,
     dependencySectionsSchema,
 } from '#cli/schemas/parsers.ts';
 
@@ -180,7 +179,7 @@ type PlpgsqlSource = { text: string; mode: number; line: number };
 
 export type PlpgsqlCatch = { conditions: string[]; line: number; statements: PlpgsqlStatement[] };
 
-export type StatementNode = { kind: string; fields: Record<string, unknown> };
+export type StatementNode = { kind: string; fields: object };
 
 export type PlpgsqlStatement = {
     kind: string;
@@ -281,6 +280,8 @@ export type TomlValue = TomlKeyValue['value'];
 
 export type TomlCommentNode = Extract<TomlBlock, { type: 'Comment' }>;
 
+export type TomlKind = 'inline-array' | 'table-array';
+
 export type SourceRange = { range?: readonly [number, number] };
 
 export type TomlTableOptions = { keys: KeyPath; create: boolean };
@@ -343,8 +344,6 @@ export type Pyproject = z.infer<typeof pyprojectSchema>;
 export type LockfileName = (typeof JAVASCRIPT_LOCKFILES)[number];
 
 export type LockedTarball = { name: string; version: string; address: string; integrity: string };
-
-export type MiseLockfile = z.infer<typeof miseLockfileSchema>;
 
 export type UvLockfile = z.infer<typeof uvLockfileSchema>;
 

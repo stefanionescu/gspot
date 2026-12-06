@@ -3,8 +3,8 @@ import type { Node } from 'web-tree-sitter';
 import { remember } from '#cli/system/cache.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
+import type { SwiftMemberCall } from '#cli/types/parsers.ts';
 import { PACKAGE_SWIFT } from '#cli/config/parsers/projects.ts';
-import type { SwiftMemberCall, GrammarSourceFiles } from '#cli/types/parsers.ts';
 
 import {
     SWIFT_TEST_TAG,
@@ -40,7 +40,7 @@ export async function detectSwiftTags(path: string, text: string): Promise<strin
     using tree = await parseSource('swift', text);
     const imports = tree.rootNode
         .descendantsOfType(SWIFT_IMPORT_NODE)
-        .map((node) => findImportedModule(node))
+        .map((node) => node.namedChildren.find((child) => child.type === SWIFT_IDENTIFIER_NODE)?.text.split('.', 1)[0])
         .filter((name) => name !== undefined);
     const attributes = tree.rootNode.descendantsOfType(SWIFT_ATTRIBUTE_NODE);
     const isTest =
@@ -57,14 +57,6 @@ export async function detectSwiftTags(path: string, text: string): Promise<strin
         ...(isTest ? [SWIFT_TEST_TAG] : []),
         ...(hasTarget && posix.basename(path) === PACKAGE_SWIFT ? [SWIFT_TEST_TARGET_TAG] : []),
     ];
-}
-
-export function findImportedModule(node: Node): string | undefined {
-    return node.namedChildren.find((child) => child.type === SWIFT_IDENTIFIER_NODE)?.text.split('.', 1)[0];
-}
-
-export function listSwiftSources(files: ReadonlyArray<{ path: string }>): GrammarSourceFiles<'swift'>['files'] {
-    return files.map(({ path }) => ({ path, grammar: 'swift' }));
 }
 
 export function isPrivateSwiftDeclaration(declaration: Node): boolean {

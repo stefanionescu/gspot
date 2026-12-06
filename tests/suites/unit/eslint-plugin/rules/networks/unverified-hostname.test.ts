@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { unverifiedHostname } from '#eslint-plugin/rules/networks/unverified-hostname.ts';
 
-buildRuleTester().run('unverified-hostname', unverifiedHostname, {
+ruleTester.run('unverified-hostname', unverifiedHostname, {
     valid: [
         "import tls from 'tls';\ntls.connect(443, 'example.com', { checkServerIdentity: (host, cert) => tls.checkServerIdentity(host, cert) });",
         "import https from 'https';\nhttps.request({ checkServerIdentity: () => { return true; } });",

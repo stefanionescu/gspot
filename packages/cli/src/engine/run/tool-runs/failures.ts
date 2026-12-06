@@ -1,10 +1,10 @@
+import { sep } from 'node:path';
 import { CheckStop } from '#cli/system/errors.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
 import type { Tool, Check } from '#cli/types/manifests.ts';
+import { formatOutputTail } from '#cli/system/processes/run.ts';
 import type { Finding, OutputCheck } from '#cli/types/engine.ts';
-import { formatExit, formatOutputTail } from '#cli/system/processes/run.ts';
 
 import {
     OUT_OF_MEMORY,
@@ -12,7 +12,6 @@ import {
     BROKEN_TOOL_ADVICE,
     OUT_OF_MEMORY_MESSAGE,
     NO_ERROR_OUTPUT_MESSAGE,
-    MISSING_GENERATED_FILE_MESSAGE,
 } from '#cli/config/engine.ts';
 
 /**
@@ -31,7 +30,8 @@ export function buildUnexplainedFailure(
     result: SpawnResult,
     file: string | undefined,
 ): Finding {
-    const emptyOutputText = formatToolExit(tool.name, result);
+    const exitText = result.signal === undefined ? `exit ${String(result.code)}` : `stopped by ${result.signal}`;
+    const emptyOutputText = `${tool.name} failed (${exitText})`;
     let text: string;
     if (file === undefined) text = formatToolOutput(result, emptyOutputText);
     else {
@@ -40,9 +40,11 @@ export function buildUnexplainedFailure(
             tool.finding_header_pattern === undefined ? undefined : new RegExp(tool.finding_header_pattern, 'u');
         text = output.split('\n').find((line) => line.trim() !== '' && header?.test(line) !== true) ?? emptyOutputText;
     }
+    let findingFile = '';
+    if (file !== undefined) findingFile = sep === '/' ? file : file.split(sep).join('/');
     return {
         check: check.id,
-        file: file === undefined ? '' : convertToPosixPath(file),
+        file: findingFile,
         message: addInstallAdvice(text, result),
         fixable: false,
     };
@@ -57,18 +59,15 @@ export function formatCrash(
     result: SpawnResult,
     options: { verbose?: boolean | undefined },
 ): string {
-    const failure = formatToolExit(planned.tool?.name ?? planned.check.id, result);
+    const exitText = result.signal === undefined ? `exit ${String(result.code)}` : `stopped by ${result.signal}`;
+    const failure = `${planned.tool?.name ?? planned.check.id} failed (${exitText})`;
     const errors = options.verbose === true ? '' : formatToolOutput({ stdout: '', stderr: result.stderr }, '', options);
     const detail = errors === '' ? formatToolOutput(result, '', options) : errors;
     return detail === '' ? `${failure} and printed nothing.` : addInstallAdvice(`${failure}:\n${detail}`, result);
 }
 
-export function isUnlistedExit(code: number, exitCodes: readonly number[] | undefined): boolean {
-    return code !== 0 && exitCodes !== undefined && !exitCodes.includes(code);
-}
-
 export function isReportedCrash(check: Check, tool: Tool | undefined, result: SpawnResult): boolean {
-    if (isUnlistedExit(result.code, check.exit_codes)) return true;
+    if (result.code !== 0 && check.exit_codes !== undefined && !check.exit_codes.includes(result.code)) return true;
     const pattern = tool?.crash_pattern;
     return pattern !== undefined && new RegExp(pattern, 'mu').test(`${result.stdout}\n${result.stderr}`);
 }
@@ -85,17 +84,6 @@ export function formatToolOutput(
     return formatOutputTail(result, emptyOutputText, options);
 }
 
-export function formatToolExit(name: string, result: Pick<SpawnResult, 'code' | 'signal'>): string {
-    return `${name} failed (${formatExit(result)})`;
-}
-
-export function formatCommandFailure(
-    name: string,
-    result: Pick<SpawnResult, 'code' | 'signal' | 'stdout' | 'stderr'>,
-): string {
-    return `${formatToolExit(name, result)}: ${formatToolOutput(result)}`;
-}
-
 /**
 Return the findings that a tool reported, or stop the check when the tool exited nonzero and they hold none, because the
 tool then failed instead of finding something.
@@ -105,14 +93,9 @@ export function assertToolFindings<Found>(
     findings: Found[],
     toolName: string,
 ): Found[] {
-    if (result.code !== 0 && findings.length === 0)
-        throw new CheckStop('error', formatCommandFailure(toolName, result));
+    if (result.code !== 0 && findings.length === 0) {
+        const exitText = result.signal === undefined ? `exit ${String(result.code)}` : `stopped by ${result.signal}`;
+        throw new CheckStop('error', `${toolName} failed (${exitText}): ${formatToolOutput(result)}`);
+    }
     return findings;
-}
-
-export function buildMissingFileStop(path: string): CheckStop {
-    return new CheckStop(
-        'error',
-        MISSING_GENERATED_FILE_MESSAGE.replace('<path>', () => path),
-    );
 }

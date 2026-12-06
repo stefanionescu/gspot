@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noPathCommand } from '#eslint-plugin/rules/security/no-path-command.ts';
 
-buildRuleTester().run('no-path-command', noPathCommand, {
+ruleTester.run('no-path-command', noPathCommand, {
     valid: [
         'import { spawn } from "node:child_process"; spawn("/usr/bin/git");',
         String.raw`import { spawn } from "child_process"; spawn("C:\\Tools\\git.exe");`,

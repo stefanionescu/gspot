@@ -1,6 +1,5 @@
 import type { FixReport } from '#cli/types/engine.ts';
 import { printWarning } from '#cli/system/terminal.ts';
-import { formatCount } from '#cli/system/text/messages.ts';
 import type { ReportOptions } from '#cli/types/commands.ts';
 import { FIXER_ERROR_PREFIX, UNCHANGED_FIX_MESSAGE } from '#cli/config/commands/check.ts';
 
@@ -32,7 +31,9 @@ export function formatFixes(fixes: FixReport): string[] {
     return [
         ...(count === 0
             ? []
-            : [`Fixed ${formatCount(count, 'file')}: ${fixes.changed.join(', ')}. The changes are not staged.`]),
+            : [
+                  `Fixed ${String(count)} file${count === 1 ? '' : 's'}: ${fixes.changed.join(', ')}. The changes are not staged.`,
+              ]),
         ...fixes.broken.map(
             (path) => `The fixers left a syntax error in ${path}; gspot put back the file as it was before the fixers.`,
         ),

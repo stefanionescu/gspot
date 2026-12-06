@@ -1,7 +1,7 @@
+import { getTool } from '#cli/manifests/tools.ts';
 import { GspotError } from '#cli/system/errors.ts';
-import { findToolName } from '#cli/manifests/tools.ts';
-import { getShippedTool } from '#cli/manifests/read.ts';
 import { listIgnoredRules } from '#cli/settings/tables.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
 import type { SourcedConfig, PlannedConfig, RuleOptionsRun } from '#cli/types/configurations/shared.ts';
 
 export function assertRunningRuleOptions({ configured, running, allLevelRules, level }: RuleOptionsRun): void {
@@ -27,9 +27,9 @@ export function splitDisabledRules(
     planned: Pick<PlannedConfig, 'configuration' | 'scope' | 'level'> & { config: Pick<SourcedConfig, 'tool'> },
 ): { ignored: string[]; always: string[]; levelOff: string[] } {
     const { config, configuration, scope, level } = planned;
-    const tools = config.tool.map((name) => getShippedTool(name));
+    const tools = config.tool.map((name) => getTool(readConfigurations().values(), name));
     const checks = configuration.checks.filter((check) => {
-        const tool = findToolName(check);
+        const tool = check.tool ?? check.command?.[0];
         return tool !== undefined && config.tool.includes(tool);
     });
     return {
@@ -37,9 +37,4 @@ export function splitDisabledRules(
         always: tools.flatMap(({ off }) => off?.always ?? []),
         levelOff: level === 'all' ? [] : tools.flatMap(({ off }) => off?.basic ?? []),
     };
-}
-
-export function listDisabledRules(planned: Parameters<typeof splitDisabledRules>[0]): string[] {
-    const { ignored, always, levelOff } = splitDisabledRules(planned);
-    return [...new Set([...ignored, ...always, ...levelOff])];
 }

@@ -1,4 +1,4 @@
-import { isTypedScope } from '#cli/configurations/language/javascript/eslint/scopes.ts';
+import { TYPESCRIPT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { ASTRO_RULES, ASTRO_TYPED_RULES, ASTRO_RULE_OPTIONS } from '#cli/config/configurations/framework.ts';
 import { ASTRO_FILES, ASTRO_SCRIPT_FILES, TYPESCRIPT_ESLINT_PARSER } from '#cli/config/configurations/shared.ts';
 import type { EslintScope, EslintBlockBuilder, ConfigurationBlocks } from '#cli/types/configurations/javascript.ts';
@@ -21,7 +21,7 @@ function buildAstroBlocks(scope: Pick<EslintScope, 'settings'>): ConfigurationBl
             ],
         },
     ];
-    if (isTypedScope(scope)) {
+    if (scope.settings.configurations.includes(TYPESCRIPT_CONFIGURATION)) {
         blocks.push(
             {
                 fields: {

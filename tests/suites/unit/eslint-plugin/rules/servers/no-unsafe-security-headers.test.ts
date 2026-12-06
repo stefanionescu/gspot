@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noUnsafeSecurityHeaders } from '#eslint-plugin/rules/servers/no-unsafe-security-headers.ts';
 
-buildRuleTester().run('no-unsafe-security-headers', noUnsafeSecurityHeaders, {
+ruleTester.run('no-unsafe-security-headers', noUnsafeSecurityHeaders, {
     valid: [
         'import express from "express"; import helmet from "helmet"; const app = express(); app.use(helmet());',
         'import express from "express"; import helmet from "helmet"; const app = express(); app.use(helmet.hsts({ maxAge: 15552000, includeSubDomains: true }));',

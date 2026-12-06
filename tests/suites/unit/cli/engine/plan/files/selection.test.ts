@@ -3,17 +3,15 @@ import { test, expect } from 'bun:test';
 import { symlink } from 'node:fs/promises';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
+import { listCheckedFiles } from '#cli/engine/plan/files.ts';
+import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { isActive, planChecks } from '#cli/engine/plan/checks.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { listCheckedFiles, isIgnoredFinding } from '#cli/engine/plan/files.ts';
 
 import {
     TSC_PUSH_OPTIONS,
@@ -113,10 +111,10 @@ test('a root vitest that runs the tests of a nested scope counts the files of th
         'packages/a/a.test.js': 'test("a", () => {});\n',
     });
     using _pins = fakeToolExecutables(['vitest']);
-    using _run = fakeCommands().mockResolvedValue(buildProcessResult());
+    using _run = fakeCommands().mockResolvedValue({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 });
     const session = await openSession(sandbox.path);
     // With no --only, a JavaScript check plans the root scope first, and it leaves out the nested scope.
-    const { report } = await runChecks(session, buildRunOptions({ cwd: sandbox.path, stage: 'push' }));
+    const { report } = await runSandboxChecks(session, { cwd: sandbox.path, stage: 'push' });
     expect(report.checks.find(({ check }) => check === 'vitest/tests')).toMatchObject({
         scope: '',
         fileCount: session.repository.files.length,
@@ -202,20 +200,4 @@ test('oversized and invalid UTF-8 files stay out of the planned files of a tool'
     expect(paths).toContain('small.md');
     expect(paths).not.toContain('large.md');
     expect(paths).not.toContain('latin1.md');
-});
-
-test('an ignore that names a fingerprint accepts that finding and not a sibling with the same rule and file', () => {
-    const records = [{ rule: 'storage.buckets.shows', reason: 'Posters are public.' }];
-    const finding = { file: 'supabase/config.toml', rule: 'bucket-policy' };
-    expect(isIgnoredFinding(records, { ...finding, fingerprint: 'storage.buckets.shows' })).toBe(true);
-    expect(isIgnoredFinding(records, { ...finding, fingerprint: 'storage.buckets.avatars' })).toBe(false);
-});
-
-test('an ignore with paths accepts no finding that names no file, and an ignore with no paths does', () => {
-    const findings = [{ file: '' }, { file: '', rule: 'session-link' }];
-    for (const finding of findings) {
-        const reason = 'The record puts one file back.';
-        expect(isIgnoredFinding([{ paths: ['**', '!NOTES.md'], reason }], finding)).toBe(false);
-        expect(isIgnoredFinding([{ reason }], finding)).toBe(true);
-    }
 });

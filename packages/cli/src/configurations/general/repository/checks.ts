@@ -1,14 +1,14 @@
+import { isUtf8 } from 'node:buffer';
+import { remember } from '#cli/system/cache.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { hasErrorCode } from '#cli/system/errors.ts';
+import { findLocalPath } from '#cli/system/paths.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
-import { getMaxFileBytes } from '#cli/engine/plan/files.ts';
-import { selectScopePath } from '#cli/repository/scopes.ts';
 import { lstatSync, readlinkSync, realpathSync } from 'node:fs';
-import { isInside, getParentFolder } from '#cli/system/paths.ts';
-import { readBytes, isUtf8File } from '#cli/system/files/reads.ts';
+import { readBytes, UTF8_FILES } from '#cli/system/files/reads.ts';
+import { join, posix, dirname, resolve, isAbsolute } from 'node:path';
+import { selectScope, selectScopePath } from '#cli/repository/scopes.ts';
 import { listConflictMarkerLines } from '#cli/repository/files/conflicts.ts';
-import { join, posix, dirname, resolve, relative, isAbsolute } from 'node:path';
 import { BYTES_PER_KILOBYTE, FILE_ENCODING_MESSAGE } from '#cli/config/system.ts';
 import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 import { TEXT_TAG, LFS_FILTER, SYMLINK_TAG, SYMLINK_MODE, FILTER_ATTRIBUTE } from '#cli/config/repository/files.ts';
@@ -20,6 +20,21 @@ import {
     ENCODING_EXPLANATIONS,
     LOCAL_FILE_EXPLANATIONS,
 } from '#cli/config/configurations/general.ts';
+
+/**
+Resolve the target of a link to its real path. A target that is missing or that links in a loop keeps the path that the
+link names, which still tells whether the link leaves the repository.
+*/
+function findLinkTarget(source: string, link: string): string {
+    const target = resolve(dirname(source), link);
+    try {
+        return realpathSync(target);
+    } catch (error) {
+        if (error instanceof Error && 'code' in error && (error.code === 'ENOENT' || error.code === 'ELOOP'))
+            return target;
+        throw error;
+    }
+}
 
 function listLinkFindings(root: string, path: string): CheckFinding[] {
     const source = join(root, path);
@@ -35,15 +50,8 @@ function listLinkFindings(root: string, path: string): CheckFinding[] {
                 help: ABSOLUTE_LINK_HELP,
             },
         ];
-    let target = resolve(dirname(source), link);
-    try {
-        target = realpathSync(target);
-    } catch (error) {
-        if (!hasErrorCode(error, 'ENOENT') && !hasErrorCode(error, 'ELOOP')) throw error;
-    }
-    return isInside(relative(root, target))
-        ? []
-        : [
+    return findLocalPath(root, findLinkTarget(source, link)) === undefined
+        ? [
               {
                   file: path,
                   line: 1,
@@ -51,7 +59,8 @@ function listLinkFindings(root: string, path: string): CheckFinding[] {
                   message: `${path} links outside the repository.`,
                   help: OUTWARD_LINK_HELP,
               },
-          ];
+          ]
+        : [];
 }
 
 function listInvalidLinkFindings(session: Session, narrowedLinks: string[] | undefined): CheckFinding[] {
@@ -62,7 +71,9 @@ function listInvalidLinkFindings(session: Session, narrowedLinks: string[] | und
 
 function checkLargeFiles(session: Session, planned: PlannedCheck): CheckFinding[] {
     return planned.files.flatMap((file) => {
-        const maxBytes = getMaxFileBytes(session.scopes, file.path);
+        const maxBytes =
+            getTable(selectScope(file.path, session.scopes).settings, 'repository').max_file_kilobytes *
+            BYTES_PER_KILOBYTE;
         if (file.size <= maxBytes || session.repository.attributes.get(file.path)?.[FILTER_ATTRIBUTE] === LFS_FILTER)
             return [];
         return [
@@ -88,7 +99,8 @@ function checkLocalFiles(session: CheckSession, planned: PlannedCheck): CheckFin
             return [
                 scopePath,
                 (path) => {
-                    const parent = getParentFolder(path);
+                    const slash = path.lastIndexOf('/');
+                    const parent = slash === -1 ? '' : path.slice(0, slash);
                     return (
                         isIgnored(path) &&
                         (!examples.has(posix.basename(path)) || isIgnored(parent === '' ? parent : `${parent}/`))
@@ -128,8 +140,10 @@ function checkEncoding(session: Session, planned: PlannedCheck): CheckFinding[] 
                 (file) =>
                     file.tags.includes(TEXT_TAG) &&
                     !file.tags.includes(SYMLINK_TAG) &&
-                    file.size <= getMaxFileBytes(session.scopes, file.path) &&
-                    !isUtf8File(session.cache, file.path),
+                    file.size <=
+                        getTable(selectScope(file.path, session.scopes).settings, 'repository').max_file_kilobytes *
+                            BYTES_PER_KILOBYTE &&
+                    !remember(session.cache, UTF8_FILES, file.path, () => isUtf8(readBytes(session.cache, file.path))),
             )
             .map((file) => ({
                 file: file.path,

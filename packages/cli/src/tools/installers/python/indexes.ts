@@ -1,24 +1,17 @@
-import { writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { stringify } from '@decimalturn/toml-patch';
-import { PRIVATE_FILE } from '#cli/config/system.ts';
-import { readText } from '#cli/system/files/reads.ts';
+import { resolve } from 'node:path';
 import type { PythonIndexSettings } from '#cli/types/tools.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { listUrlPasswords } from '#cli/tools/installers/credentials.ts';
-import { TOOL_PROJECT_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
+import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { uvSettingsSchema, uvProjectSettingsSchema } from '#cli/schemas/tools.ts';
 import { URL_SCHEME, INDEX_SETTINGS, UV_SETTINGS_FILE } from '#cli/config/tools/installers.ts';
 
-export function writeUvSettings(folder: string, indexes: PythonIndexSettings['settings'], days: number): void {
-    const settings = stringify({ ...indexes, 'exclude-newer': `${String(days)} days` }, TOOL_PROJECT_TOML_FORMAT);
-    writeFileSync(join(folder, UV_SETTINGS_FILE), settings, { mode: PRIVATE_FILE });
-}
-
 export function readPythonIndexSettings(root: string): PythonIndexSettings {
-    const uv = readText(root, UV_SETTINGS_FILE);
-    const project = readText(root, PYPROJECT_TOML);
+    const uvBytes = findBytes(root, UV_SETTINGS_FILE, UV_SETTINGS_FILE);
+    const uv = uvBytes === undefined ? undefined : decodeCachedText(root, uvBytes, UV_SETTINGS_FILE);
+    const projectBytes = findBytes(root, PYPROJECT_TOML, PYPROJECT_TOML);
+    const project = projectBytes === undefined ? undefined : decodeCachedText(root, projectBytes, PYPROJECT_TOML);
     const table =
         uv === undefined
             ? parseTomlFile(PYPROJECT_TOML, project ?? '', uvProjectSettingsSchema).tool.uv

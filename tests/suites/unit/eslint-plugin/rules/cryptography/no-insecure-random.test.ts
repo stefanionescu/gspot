@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noInsecureRandom } from '#eslint-plugin/rules/cryptography/no-insecure-random.ts';
 
-buildRuleTester().run('no-insecure-random', noInsecureRandom, {
+ruleTester.run('no-insecure-random', noInsecureRandom, {
     valid: [
         'function draw(Math) { return Math.random(); }',
         'const Math = { random() { return 1; } }; Math.random();',

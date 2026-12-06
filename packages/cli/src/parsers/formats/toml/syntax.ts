@@ -1,6 +1,6 @@
+import { findValueAt } from '#cli/system/tables.ts';
 import { parseDocument } from '@decimalturn/toml-patch';
-import { isTable, findValueAt } from '#cli/system/tables.ts';
-import { MISSING_RANGE_MESSAGE } from '#cli/config/parsers/formats.ts';
+import { TOML_KINDS, MISSING_RANGE_MESSAGE } from '#cli/config/parsers/formats.ts';
 
 import type {
     KeyPath,
@@ -20,8 +20,10 @@ function addTomlRanges(node: unknown, lineStarts: readonly number[]): void {
         for (const child of node) addTomlRanges(child, lineStarts);
         return;
     }
-    if (!isTable(node) || node['loc'] === undefined) return;
-    const { start, end } = node['loc'] as TomlLocation;
+    if (typeof node !== 'object' || node === null || node instanceof Date) return;
+    const location = findValueAt(node, ['loc']);
+    if (location === undefined) return;
+    const { start, end } = location as TomlLocation;
     const range = [start, end].map(({ line, column }) => (lineStarts[line - 1] ?? 0) + column);
     Object.defineProperty(node, 'range', { value: range });
     for (const child of Object.values(node)) addTomlRanges(child, lineStarts);
@@ -37,7 +39,7 @@ function buildTablePath(
         if (!Array.isArray(findValueAt(positions.value, path))) continue;
         const name = JSON.stringify(node.key.item.value.slice(0, index + 1));
         let position = positions.active.get(name) ?? 0;
-        if (isTomlKind(node, 'TableArray') && index === node.key.item.value.length - 1) {
+        if (TOML_KINDS.get(node.type) === 'table-array' && index === node.key.item.value.length - 1) {
             position = positions.counts.get(name) ?? 0;
             positions.counts.set(name, position + 1);
             positions.active.set(name, position);
@@ -48,25 +50,17 @@ function buildTablePath(
 }
 
 function listNestedNodes(node: TomlValue, keys: KeyPath): TomlSyntax['pathNodes'] {
-    if (isTomlKind(node, 'InlineArray'))
-        return node.items.flatMap(({ item }, index): TomlSyntax['pathNodes'] => {
-            const value = item as TomlValue;
-            const child = [...keys, index];
-            return [{ kind: 'item', path: child, node: value }, ...listNestedNodes(value, child)];
-        });
-    if (isTomlKind(node, 'InlineTable'))
-        return node.items.flatMap(({ item }): TomlSyntax['pathNodes'] => {
+    if (!('items' in node)) return [];
+    // Each item of an inline table is a pair with a key, and each item of an inline array is a value.
+    return node.items.flatMap(({ item }, index): TomlSyntax['pathNodes'] => {
+        if ('key' in item) {
             const child = [...keys, ...item.key.value];
             return [{ kind: 'key', path: child, node: item }, ...listNestedNodes(item.value, child)];
-        });
-    return [];
-}
-
-export function isTomlKind<Kind extends string>(
-    node: { type: unknown },
-    kind: Kind,
-): node is Extract<TomlBlock | TomlValue, { type: Kind }> {
-    return String(node.type) === kind;
+        }
+        const value = item as TomlValue;
+        const child = [...keys, index];
+        return [{ kind: 'item', path: child, node: value }, ...listNestedNodes(value, child)];
+    });
 }
 
 export function parseTomlDocument(source: string): TomlDocument {
@@ -83,15 +77,15 @@ export function parseTomlSyntax(source: string, parsed: Record<string, unknown>)
     const comments: TomlSyntax['comments'] = [];
     const positions = { value: parsed, counts: new Map<string, number>(), active: new Map<string, number>() };
     const pathNodes = document.cst.flatMap((node): TomlSyntax['pathNodes'] => {
-        if (isTomlKind(node, 'Comment')) {
+        if ('raw' in node) {
             comments.push(node);
             return [];
         }
-        if (isTomlKind(node, 'KeyValue'))
+        if ('value' in node)
             return [{ kind: 'key', path: node.key.value, node }, ...listNestedNodes(node.value, node.key.value)];
         const path = buildTablePath(node, positions);
         const children = node.items.flatMap((child): TomlSyntax['pathNodes'] => {
-            if (isTomlKind(child, 'Comment')) {
+            if ('raw' in child) {
                 comments.push(child);
                 return [];
             }

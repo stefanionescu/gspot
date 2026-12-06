@@ -1,11 +1,11 @@
 import type { TomlTable } from '#cli/types/settings.ts';
 import { overlayTable } from '#cli/settings/toml/edit.ts';
 import { buildSettingsText } from '#cli/settings/toml/text.ts';
-import { listWrittenSelections } from '#cli/settings/scopes.ts';
 import { stripDefaults } from '#cli/generation/setup/defaults.ts';
 import { LEADING_COMMENTS } from '#cli/config/generation/setup.ts';
 import { SETTINGS_PREFACE_LINES } from '#cli/config/settings/file.ts';
 import { buildDetectedTables } from '#cli/configurations/detected.ts';
+import { selectConfigurationsForScope } from '#cli/settings/scopes.ts';
 import { readScopeFormat } from '#cli/generation/setup/format/prettier.ts';
 import { leaveOutUnreadSettings } from '#cli/generation/setup/template.ts';
 import type { InitOptions, SettingsDraft } from '#cli/types/generation.ts';
@@ -17,7 +17,10 @@ function buildSettingsTable(draft: SettingsDraft, repository: Repository): TomlT
         removed_configurations: {},
         scopes: new Map(draft.scopes.map((scope) => [scope.path, { ...scope, removed_configurations: {} }])),
     };
-    const scopeConfigurations = listWrittenSelections(selected);
+    const scopeConfigurations = ['', ...selected.scopes.keys()].map((scopePath) => ({
+        scopePath,
+        configurations: selectConfigurationsForScope(selected, scopePath),
+    }));
     const detected = buildDetectedTables(scopeConfigurations, { repository, scopes: draft.scopes });
     const tables = new Map(
         scopeConfigurations.map((selection) => [

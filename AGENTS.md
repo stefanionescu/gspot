@@ -77,7 +77,7 @@ Do not edit the files that gspot writes. `gspot/generated-files` reports an edit
     - Use `runSandboxCheck` for one check's findings or error.
     - Use `planSandboxCheck` with `getBuiltInCheck` when files or the run cache change after the session opens.
     - Use `runCheckCode` for a command check whose plan the test changes.
-    - Use `runChecks` with `buildRunOptions` for status, notes, skip causes, or cancellation.
+    - Use `runSandboxChecks` for status, notes, skip causes, or cancellation.
     - Use `assertCheckSample` for a sample that fails and passes after its fix.
 - Keep CLI calls out of `tests/suites/unit/cli/`, except in `commands/` and in the tests of `main.ts` and `bin.ts`. Exit
   codes, JSON output, and other CLI behavior belong to `tests/suites/unit/cli/commands/`.

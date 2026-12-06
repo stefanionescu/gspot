@@ -1,6 +1,6 @@
 import { createRule } from '../../rule.ts';
 import type { FileContext } from '../../types/plugin.ts';
-import { isLocatorQuery } from '../../libraries/testing.ts';
+import { PLAYWRIGHT_LOCATOR } from '../../config/testing.ts';
 import { readPackageFacts } from '../../language/packages.ts';
 import { readAssertion } from '../../libraries/assertions.ts';
 import { isVersionRequired } from '../../language/versions.ts';
@@ -157,11 +157,11 @@ web-first matcher such as `toBeVisible` takes only a locator, so an element hand
 */
 function isLocator(node: TSESTree.Node, source: TSESLint.SourceCode, seen: Set<TSESTree.Node>): boolean {
     const value = getExpressionValue(node, source, seen);
-    if (value !== undefined && isLocatorQuery(value)) return true;
     const callee = value?.type === AST_NODE_TYPES.CallExpression ? value.callee : undefined;
-    const isRefinement =
-        callee?.type === AST_NODE_TYPES.MemberExpression && LOCATOR_REFINEMENTS.has(ASTUtils.getPropertyName(callee));
-    return isRefinement && isLocator(callee.object, source, seen);
+    if (callee?.type !== AST_NODE_TYPES.MemberExpression) return false;
+    const method = ASTUtils.getPropertyName(callee);
+    if (PLAYWRIGHT_LOCATOR.test(method ?? '')) return true;
+    return LOCATOR_REFINEMENTS.has(method) && isLocator(callee.object, source, seen);
 }
 
 function getLocatorGetter(

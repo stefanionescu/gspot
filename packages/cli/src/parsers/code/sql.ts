@@ -1,8 +1,7 @@
 import { remember } from '#cli/system/cache.ts';
-import { isTable } from '#cli/system/tables.ts';
 import type { Node, ParseResult } from '@pgsql/types';
+import { getPosition } from '#cli/system/text/positions.ts';
 import type { RunCache, TextRange } from '#cli/types/system.ts';
-import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import { WORD_CHARACTER, IDENTIFIER_START, DOLLAR_TAG_BLOCKER } from '#cli/config/parsers/code.ts';
 
 import type {
@@ -63,12 +62,6 @@ function findVariableEnd(text: string, offset: number): number {
     if (end === start) return -1;
     if (!isQuoted) return end;
     return text[end] === quote ? end + 1 : -1;
-}
-
-function matchEscapedString(text: string, offset: number): MatchedToken | undefined {
-    return text[offset + 1] !== "'" || WORD_CHARACTER.test(text[offset - 1] ?? '')
-        ? undefined
-        : { end: findEscapedStringEnd(text, offset + "E'".length), kind: 'other' };
 }
 
 function matchDollarTag(text: string, offset: number): MatchedToken | undefined {
@@ -154,13 +147,12 @@ function listSqlStatements(source: string, statements: NonNullable<ParseResult['
 
 const PARSED_SQL_FILES = Symbol('parsed sql files');
 
-export function findNodeFields<Kind extends keyof SqlNodeFields>(
-    node: Node | undefined,
-    kind: Kind,
-): SqlNodeFields[Kind] | undefined {
-    return node === undefined || !Reflect.has(node, kind)
-        ? undefined
-        : (node as Record<Kind, SqlNodeFields[Kind]>)[kind];
+function* walkSqlFields(table: object): Generator<[string, Record<string, unknown>]> {
+    for (const [key, fields] of Object.entries(table)) {
+        if (typeof fields === 'object' && fields !== null && !Array.isArray(fields) && !(fields instanceof Date))
+            yield [key, fields];
+        yield* walkSqlNodes(fields);
+    }
 }
 
 export function listNodeFields<Kind extends keyof SqlNodeFields>(
@@ -168,7 +160,7 @@ export function listNodeFields<Kind extends keyof SqlNodeFields>(
     kind: Kind,
 ): Array<SqlNodeFields[Kind]> {
     return (nodes ?? []).flatMap((node) => {
-        const fields = findNodeFields(node, kind);
+        const fields = Reflect.has(node, kind) ? (node as Record<Kind, SqlNodeFields[Kind]>)[kind] : undefined;
         return fields === undefined ? [] : [fields];
     });
 }
@@ -179,22 +171,9 @@ Walk every node below a value of a parse tree, depth first, as pairs of the node
 export function* walkSqlNodes(value: unknown): Generator<[string, Record<string, unknown>]> {
     if (Array.isArray(value)) {
         for (const node of value) yield* walkSqlNodes(node);
-        return;
+    } else if (typeof value === 'object' && value !== null && !(value instanceof Date)) {
+        yield* walkSqlFields(value);
     }
-    if (!isTable(value)) return;
-    for (const [key, fields] of Object.entries(value)) {
-        if (isTable(fields)) yield [key, fields];
-        yield* walkSqlNodes(fields);
-    }
-}
-
-/**
-Mask each token of SQL text, such as a string, a quoted name, a comment, or a cast, with one character repeated over
-its length. The brackets, commas, and words of the tokens then count for nothing and every offset matches the text.
-A mask that is not white space also keeps the white space of the tokens out of the statement.
-*/
-export function maskSqlTokens(text: string, mask: string): string {
-    return replaceRanges(text, mask.repeat(text.length), listSqlTokens(text).toArray());
 }
 
 /**
@@ -240,8 +219,14 @@ const TOKEN_MATCHERS: Record<string, (text: string, at: number) => MatchedToken 
     '/': (text, at) => {
         return text[at + 1] === '*' ? { end: at + '/*'.length, kind: 'block-comment' } : undefined;
     },
-    E: matchEscapedString,
-    e: matchEscapedString,
+    E: (text, offset) =>
+        text[offset + 1] !== "'" || WORD_CHARACTER.test(text[offset - 1] ?? '')
+            ? undefined
+            : { end: findEscapedStringEnd(text, offset + "E'".length), kind: 'other' },
+    e: (text, offset) =>
+        text[offset + 1] !== "'" || WORD_CHARACTER.test(text[offset - 1] ?? '')
+            ? undefined
+            : { end: findEscapedStringEnd(text, offset + "E'".length), kind: 'other' },
     "'": (text, at) => ({ end: findDoubledQuoteEnd(text, at + 1, "'"), kind: 'other' }),
     '"': (text, at) => ({ end: findDoubledQuoteEnd(text, at + 1, '"'), kind: 'other' }),
     $: matchDollarTag,

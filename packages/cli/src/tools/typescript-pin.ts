@@ -1,10 +1,9 @@
 import semver from 'semver';
 import { findTool } from '#cli/manifests/tools.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import type { SessionBase } from '#cli/types/tools.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
-import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
 import { readLockedVersions } from '#cli/parsers/projects/lockfiles.ts';
+import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { PACKAGE_JSON, JAVASCRIPT_LOCKFILES } from '#cli/config/parsers/projects.ts';
 import { TYPESCRIPT_PACKAGE, TYPESCRIPT_ESLINT_TOOL } from '#cli/config/tools/programs.ts';
 
@@ -13,8 +12,14 @@ Read the TypeScript version that the root lockfile resolves when Git tracks it, 
 */
 function readLockedTypescript(session: Pick<SessionBase, 'cache' | 'repository'>): string | undefined {
     const { cache, repository } = session;
-    const tracked = new Set(listTrackedPaths(repository));
-    const lockfile = JAVASCRIPT_LOCKFILES.find((name) => readText(cache, name) !== undefined);
+    const tracked = new Set(
+        (repository.index.length === 0 ? repository.files : repository.index).map(({ path }) => path),
+    );
+    const lockfile = JAVASCRIPT_LOCKFILES.find((name) => {
+        const bytes = findBytes(cache, name, name);
+        const text = bytes === undefined ? undefined : decodeCachedText(cache, bytes, name);
+        return text !== undefined;
+    });
     if (lockfile === undefined || !tracked.has(lockfile)) return undefined;
     return semver.valid(readLockedVersions(cache, '')?.get(TYPESCRIPT_PACKAGE)) ?? undefined;
 }

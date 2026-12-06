@@ -3,21 +3,25 @@ import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { stringify } from '@decimalturn/toml-patch';
+import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
+import { runGspot } from '#tests/setup/cli/commands.ts';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { rm, writeFile, appendFile } from 'node:fs/promises';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProgramCommand } from '#tests/setup/system/programs.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
-import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { commitAll, runGitStep, stageQuotedPath } from '#tests/setup/system/git.ts';
+import { commitAll, runGitStep, writeIndexEntries } from '#tests/setup/system/git.ts';
 import { UNREAD_ARGUMENT_SCRIPTS, ARGUMENT_READING_LIBRARY } from '#tests/config/commands/check.ts';
 
 const CHECKS = 'docs/missing-paths,bash/unread-arguments';
 
 async function listStagedFindings(root: string, paths: string[]): Promise<string[]> {
     runGitStep(root, ['add', ...paths]);
-    const run = parseCheckReport(await runGspot(root, ['check', '--staged', '--only', CHECKS, '--json']));
+    const output = await runGspot(root, ['check', '--staged', '--only', CHECKS, '--json']);
+    const run = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
     return run.report.checks.flatMap(({ findings }) => findings.map(({ file }) => file)).toSorted(compareText);
 }
 
@@ -28,7 +32,8 @@ test('a commit reports an old finding only in a file that it stages or a change 
         'notes.txt': 'first\n',
         ...UNREAD_ARGUMENT_SCRIPTS,
     });
-    await applyGeneratedFiles(sandbox.path);
+    using session = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
     commitAll(sandbox.path);
     await writeFile(join(sandbox.path, 'notes.txt'), 'second\n');
     expect(await listStagedFindings(sandbox.path, ['notes.txt'])).toStrictEqual([]);
@@ -44,7 +49,8 @@ test('a fix that the commit leaves out does not hide a finding of the staged cha
         'gspot.toml': buildSandboxSettings(['docs', 'bash'], { level: 'basic' }),
         ...UNREAD_ARGUMENT_SCRIPTS,
     });
-    await applyGeneratedFiles(sandbox.path);
+    using session = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
     commitAll(sandbox.path);
     await appendFile(join(sandbox.path, 'scripts/run.sh'), 'say two\n');
     await createFileTree(sandbox.path, ARGUMENT_READING_LIBRARY);
@@ -54,7 +60,12 @@ test('a fix that the commit leaves out does not hide a finding of the staged cha
 test('an unstaged deletion of a file whose name is not UTF-8 makes a staged check run in a copy', async () => {
     const check = {
         id: 'project/writes',
-        command: buildProgramCommand('fakes/tool', '--write', 'created.txt=written'),
+        command: [
+            process.execPath,
+            join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
+            '--write',
+            'created.txt=written',
+        ],
         paths: ['notes.txt'],
         stage: 'commit',
     };
@@ -66,7 +77,7 @@ test('an unstaged deletion of a file whose name is not UTF-8 makes a staged chec
     await writeFile(join(sandbox.path, 'notes.txt'), 'second\n');
     runGitStep(sandbox.path, ['add', 'notes.txt']);
     // Only the index holds this name, so Git reports the missing file as an unstaged deletion.
-    stageQuotedPath(sandbox.path, 'notes.txt', String.raw`"notes-\377.txt"`);
+    writeIndexEntries(sandbox.path, 'notes.txt', String.raw`"notes-\377.txt"`, [0]);
     const result = await runGspot(sandbox.path, ['check', '--staged', '--only', 'project/writes', '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(0);
     expect(existsSync(join(sandbox.path, 'created.txt'))).toBe(false);
@@ -79,7 +90,8 @@ test('a staged deletion of .mise/tasks/lint reports the document that names its 
         'mise.toml': '[tasks.test]\nrun = "true"\n',
         '.mise/tasks/lint': '#!/usr/bin/env bash\n',
     });
-    await applyGeneratedFiles(sandbox.path);
+    using session = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
     commitAll(sandbox.path);
     await rm(join(sandbox.path, '.mise/tasks/lint'));
     expect(await listStagedFindings(sandbox.path, ['.mise/tasks/lint'])).toStrictEqual(['README.md']);

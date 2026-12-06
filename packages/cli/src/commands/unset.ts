@@ -1,6 +1,5 @@
 import { GspotError } from '#cli/system/errors.ts';
 import type { CommandResult } from '#cli/types/system.ts';
-import { formatNameList, formatNameState } from '#cli/system/text/messages.ts';
 import { removeKey, removeFromList, removeTableKeys } from '#cli/settings/toml/edit.ts';
 import { SCOPE_OPTION, KEYS_ARGUMENT, SETTING_ARGUMENT } from '#cli/config/commands/help.ts';
 import { writeSettingsEdit, selectSettingToEdit, readSettingsEditContext } from '#cli/commands/edits.ts';
@@ -12,8 +11,8 @@ function formatUnsetSummary(
     scopePath: string,
 ): Pick<SettingsEditOptions, 'summary' | 'unchangedSummary'> {
     const where = scopePath === '' ? '' : ` in scope ${scopePath}`;
-    const names = formatNameList(keys);
-    const absent = formatNameState(keys, `not in ${key}${where}`);
+    const names = new Intl.ListFormat('en', { type: 'conjunction' }).format(keys);
+    const absent = `${names} ${keys.length === 1 ? 'is' : 'are'} not in ${key}${where}`;
     return {
         summary: keys.length === 0 ? `Removed your value for ${key}${where}.` : `Removed ${names} from ${key}${where}.`,
         unchangedSummary:

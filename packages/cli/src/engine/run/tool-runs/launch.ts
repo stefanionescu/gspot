@@ -1,29 +1,31 @@
 import { runTool } from '#cli/tools/run.ts';
+import { CheckStop } from '#cli/system/errors.ts';
 import type { Tool } from '#cli/types/manifests.ts';
+import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
-import { readText } from '#cli/system/files/reads.ts';
-import { getSessionTool } from '#cli/manifests/read.ts';
 import { createCopy } from '#cli/engine/copies/files.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
-import { isGspotPath } from '#cli/repository/files/ownership.ts';
+import { environment } from '#cli/system/environment.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
+import { getTool, findTool } from '#cli/manifests/tools.ts';
+import { limitProcess } from '#cli/engine/run/tool-runs/pool.ts';
 import type { RunCache, SpawnResult } from '#cli/types/system.ts';
 import { RAISE_TIMEOUT_MESSAGE } from '#cli/config/tools/programs.ts';
-import { readToolAvailability } from '#cli/tools/programs/inspect.ts';
 import { readToolCommandPrefix } from '#cli/tools/programs/packages.ts';
-import { join, dirname, basename, relative, delimiter } from 'node:path';
+import { buildCommandLines } from '#cli/engine/run/tool-runs/batches.ts';
+import { formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
+import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import type { ProcessFailure, ToolRunOptions } from '#cli/types/tools.ts';
-import { findPathKey, readEnvironmentVariable } from '#cli/system/environment.ts';
+import { sep, join, dirname, basename, relative, delimiter } from 'node:path';
 import { listCopyFiles, listCommandConfigs } from '#cli/engine/run/tool-runs/configs.ts';
-import { buildCommandLines, buildDashSafePath } from '#cli/engine/run/tool-runs/batches.ts';
-import { FILES_PLACEHOLDER, CANCELED_CHECK_NOTE, PROCESS_KILLED_LINE } from '#cli/config/engine.ts';
+import { readToolInspection, buildToolAvailability } from '#cli/tools/programs/inspect.ts';
 import { listCopyPythonArguments, buildCopyPythonEnvironment } from '#cli/tools/python-environment.ts';
 
 import {
-    isUnlistedExit,
-    formatToolOutput,
-    buildMissingFileStop,
-    formatCommandFailure,
-} from '#cli/engine/run/tool-runs/failures.ts';
+    FILES_PLACEHOLDER,
+    CANCELED_CHECK_NOTE,
+    PROCESS_KILLED_LINE,
+    MISSING_GENERATED_FILE_MESSAGE,
+} from '#cli/config/engine.ts';
 import {
     expandCommand,
     isPackageFolderRun,
@@ -48,8 +50,11 @@ function buildCommandSubstitutions(
 ): Substitutions {
     const substitutions: Substitutions = {
         files: planned.files
-            .map((file) => convertToPosixPath(relative(cwd, join(root, file.path))))
-            .map((path) => buildDashSafePath(path)),
+            .map((file) => {
+                const relativePath = relative(cwd, join(root, file.path));
+                return sep === '/' ? relativePath : relativePath.split(sep).join('/');
+            })
+            .map((path) => (path.startsWith('-') ? `./${path}` : path)),
         scopePath: planned.scope.path,
         root,
     };
@@ -64,10 +69,29 @@ function findMissingConfig(
     { command, root }: { command: string[]; root: string },
 ): ProcessFailure | undefined {
     const files = openFiles(root);
-    const missing = listCommandConfigs(session, planned, command).find(
-        (path) => (isGspotPath(path) ? files.read(path) : readText(session.cache, path)) === undefined,
-    );
-    return missing === undefined ? undefined : { status: 'error', note: buildMissingFileStop(missing).message };
+    const missing = listCommandConfigs(session, planned, command).find((path) => {
+        if (path === GSPOT_FOLDER || path.startsWith(`${GSPOT_FOLDER}/`)) return files.read(path) === undefined;
+        const bytes = findBytes(session.cache, path, path);
+        return (bytes === undefined ? undefined : decodeCachedText(session.cache, bytes, path)) === undefined;
+    });
+    return missing === undefined
+        ? undefined
+        : {
+              status: 'error',
+              note: new CheckStop(
+                  'error',
+                  MISSING_GENERATED_FILE_MESSAGE.replace('<path>', () => missing),
+              ).message,
+          };
+}
+
+function findExitFailure(
+    result: SpawnResult,
+    { name, exitCodes }: { name: string; exitCodes: readonly number[] | undefined },
+): ProcessFailure | undefined {
+    if (result.code === 0 || exitCodes === undefined || exitCodes.includes(result.code)) return undefined;
+    const exitText = result.signal === undefined ? `exit ${String(result.code)}` : `stopped by ${result.signal}`;
+    return { status: 'error', note: `${basename(name)} failed (${exitText}): ${formatToolOutput(result)}` };
 }
 
 function findProcessFailure(
@@ -92,9 +116,7 @@ function findProcessFailure(
     if (result.end === 'missing')
         return { status: 'missing', note: `gspot cannot start ${name}: ${result.stderr.trim()}` };
     if (result.end === 'failed') return { status: 'error', note: `${name} failed to run: ${result.stderr.trim()}` };
-    if (isUnlistedExit(result.code, exitCodes))
-        return { status: 'error', note: formatCommandFailure(basename(name), result) };
-    return undefined;
+    return findExitFailure(result, { name, exitCodes });
 }
 
 function buildCommandLaunch(
@@ -202,27 +224,30 @@ export async function findLaunchTools(
     session: CheckSession,
     { tool, secondaryTools, cwd }: { tool: Tool; secondaryTools: readonly string[]; cwd: string },
 ): Promise<ProcessFailure | { path: string; folders: string[] }> {
-    const availability = await readToolAvailability(session, tool, cwd);
+    const availability = buildToolAvailability(tool, await readToolInspection(session, tool, cwd), session.toolCache);
     if ('status' in availability) return availability;
     const folders: string[] = [];
     for (const name of secondaryTools) {
-        const secondary = await readToolAvailability(session, getSessionTool(session, name), cwd);
+        // The tool configurations of the session hold the pins that the tool project installs.
+        const secondaryTool =
+            findTool(session.toolConfigurations, name) ?? getTool(readConfigurations().values(), name);
+        const secondary = buildToolAvailability(
+            secondaryTool,
+            await readToolInspection(session, secondaryTool, cwd),
+            session.toolCache,
+        );
         if ('status' in secondary) return secondary;
         folders.push(dirname(secondary.path));
     }
     return { path: availability.path, folders };
 }
 
-export function addToolFolders(
-    environment: Record<string, string>,
-    folders: readonly string[],
-): Record<string, string> {
-    if (folders.length === 0) return environment;
-    const pathKey = findPathKey(environment) ?? 'PATH';
-    return {
-        ...environment,
-        [pathKey]: [...folders, environment[pathKey] ?? readEnvironmentVariable('PATH') ?? ''].join(delimiter),
-    };
+export function addToolFolders(variables: Record<string, string>, folders: readonly string[]): Record<string, string> {
+    if (folders.length === 0) return variables;
+    const pathKey =
+        Object.keys(variables).find((name) => (process.platform === 'win32' ? name.toUpperCase() : name) === 'PATH') ??
+        'PATH';
+    return { ...variables, [pathKey]: [...folders, variables[pathKey] ?? environment['PATH'] ?? ''].join(delimiter) };
 }
 
 /**
@@ -255,9 +280,9 @@ export async function prepareCommandLaunch(
 }
 
 /**
-Run a tool process in the process pool of the session, so that command checks, fixers, and code checks together start no
-more processes at once than the pool allows, and classify a failure. With exit codes, any other nonzero exit code is a
-failure too. The result holds the time when the process started.
+Run a tool process in the process pool, so that command checks, fixers, and code checks together start no more processes
+at once than the pool allows, and classify a failure. With exit codes, any other nonzero exit code is a failure too. The
+result holds the time when the process started.
 */
 export function runPooledToolProcess(
     session: CheckSession,
@@ -266,7 +291,7 @@ export function runPooledToolProcess(
 ): Promise<ToolProcessResult & { start: number }> {
     const { name, exitCodes, ...spawnOptions } = options;
     const timeoutSeconds = session.settings.tool_timeout_seconds;
-    return session.limitProcess(async () => {
+    return limitProcess(async () => {
         const start = performance.now();
         const { cancelSignal } = session;
         const result = await runTool(commandArguments, { ...spawnOptions, cancelSignal, timeoutSeconds });

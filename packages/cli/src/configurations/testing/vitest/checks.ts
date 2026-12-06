@@ -1,6 +1,5 @@
 import { realpathSync } from 'node:fs';
-import { join, posix } from 'node:path';
-import { convertToPosixPath } from '#cli/system/paths.ts';
+import { sep, join, posix } from 'node:path';
 import { COPIES_FOLDER } from '#cli/config/repository/git.ts';
 import { selectCheckCommand } from '#cli/engine/plan/coverage.ts';
 import { EXCLUDE_FLAG } from '#cli/config/configurations/shared.ts';
@@ -19,12 +18,15 @@ async function checkVitest(
 ): Promise<CheckResult> {
     const nested = planned.children;
     const root = realpathSync(session.root);
-    const excludes = nested.flatMap((path) => [
-        EXCLUDE_FLAG,
-        `${posix.relative(planned.scope.path, path)}/**`,
-        EXCLUDE_FLAG,
-        `${convertToPosixPath(join(root, path))}/**`,
-    ]);
+    const excludes = nested.flatMap((path) => {
+        const absolutePath = join(root, path);
+        return [
+            EXCLUDE_FLAG,
+            `${posix.relative(planned.scope.path, path)}/**`,
+            EXCLUDE_FLAG,
+            `${sep === '/' ? absolutePath : absolutePath.split(sep).join('/')}/**`,
+        ];
+    });
     const command = [
         ...(selectCheckCommand(planned, options.command) as string[]),
         EXCLUDE_FLAG,

@@ -1,9 +1,13 @@
+import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
+import { runGspot } from '#tests/setup/cli/commands.ts';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProgramCommand } from '#tests/setup/system/programs.ts';
-import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+
+const FAKE_TOOL = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
 
 test('GitHub Actions fences untrusted report text with a unique token and leaves JSON intact', async () => {
     const tables = stringify({
@@ -13,13 +17,7 @@ test('GitHub Actions fences untrusted report text with a unique token and leaves
                 stage: 'commit',
                 paths: ['source.txt'],
                 output: { format: 'regex', pattern: '(?<message>.+)' },
-                command: buildProgramCommand(
-                    'fakes/tool',
-                    '--stdout',
-                    '::error::forged\n::add-mask::hidden\n',
-                    '--exit',
-                    '1',
-                ),
+                command: [...FAKE_TOOL, '--stdout', '::error::forged\n::add-mask::hidden\n', '--exit', '1'],
             },
         ],
     });
@@ -46,12 +44,11 @@ test('GitHub Actions fences untrusted report text with a unique token and leaves
     ).toBe(ordinary.stdout.trimEnd().replaceAll(/\b\d+\.\ds\b/gu, '0.0s'));
     const repeated = await runGspot(sandbox.path, command, { GITHUB_ACTIONS: 'true' });
     expect(repeated.stdout.split('\n', 1)[0]).not.toBe(lines[0]);
-    const json = parseCheckReport(await runGspot(sandbox.path, [...command, '--json'], { GITHUB_ACTIONS: 'true' }));
+    const json = await runGspot(sandbox.path, [...command, '--json'], { GITHUB_ACTIONS: 'true' });
     expect(json.code).toBe(1);
-    expect(json.report.checks[0]?.findings.map(({ message }) => message)).toStrictEqual([
-        '::error::forged',
-        '::add-mask::hidden',
-    ]);
+    expect(
+        runReportSchema.parse(JSON.parse(json.stdout)).checks[0]?.findings.map(({ message }) => message),
+    ).toStrictEqual(['::error::forged', '::add-mask::hidden']);
 });
 
 test('GitHub Actions gets an escaped error annotation for each finding, up to ten for the step', async () => {
@@ -66,7 +63,7 @@ test('GitHub Actions gets an escaped error annotation for each finding, up to te
                     format: 'regex',
                     pattern: String.raw`^(?<file>[^:]+):(?<line>\d+):(?<column>\d+):(?<rule>[^:]+):(?<message>.*)$`,
                 },
-                command: buildProgramCommand('fakes/tool', '--stdout', `${findings.join('\n')}\n`, '--exit', '1'),
+                command: [...FAKE_TOOL, '--stdout', `${findings.join('\n')}\n`, '--exit', '1'],
             },
         ],
     });

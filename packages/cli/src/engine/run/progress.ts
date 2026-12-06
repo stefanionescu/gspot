@@ -1,6 +1,6 @@
+import { MILLISECONDS_PER_SECOND } from '#cli/config/system.ts';
 import type { CheckResult, CheckProgress } from '#cli/types/engine.ts';
 import { writeProgress, rewriteProgress } from '#cli/system/terminal.ts';
-import { formatSeconds, formatNameList } from '#cli/system/text/messages.ts';
 
 import {
     STAGED_FILES,
@@ -11,15 +11,14 @@ import {
 } from '#cli/config/engine.ts';
 
 function formatRunningChecks(running: Array<Pick<CheckResult, 'check' | 'scope'>>): string {
-    const names = running
-        .slice(0, RUNNING_CHECKS_SHOWN)
-        .map(({ check, scope }) => `${formatScopePrefix(scope)}${check}`);
+    const names = running.slice(0, RUNNING_CHECKS_SHOWN).map(({ check, scope }) => {
+        const scopePrefix = scope === '' ? '' : `${scope}  `;
+        return `${scopePrefix}${check}`;
+    });
     const hidden = running.length - names.length;
-    return formatNameList(hidden > 0 ? [...names, `${String(hidden)} more`] : names);
-}
-
-export function formatScopePrefix(path: string): string {
-    return path === '' ? '' : `${path}  `;
+    return new Intl.ListFormat('en', { type: 'conjunction' }).format(
+        hidden > 0 ? [...names, `${String(hidden)} more`] : names,
+    );
 }
 
 export function formatCheckedContent(comparison: CheckProgress['comparison']): string {
@@ -38,10 +37,14 @@ export function printProgress(progress: CheckProgress): void {
     if (rewriteProgress(`Checking ${subject}: ${String(progress.finished)} of ${String(progress.total)} checks done`))
         return;
     if (progress.kind === 'running') {
-        if (progress.running.length > 0)
-            writeProgress(`running  ${formatRunningChecks(progress.running)}  ${formatSeconds(progress.elapsed)}\n`);
+        if (progress.running.length > 0) {
+            const elapsedSeconds = `${(progress.elapsed / MILLISECONDS_PER_SECOND).toFixed(1)}s`;
+            writeProgress(`running  ${formatRunningChecks(progress.running)}  ${elapsedSeconds}\n`);
+        }
         return;
     }
     if (progress.duration < PROGRESS_INTERVAL_MILLISECONDS) return;
-    writeProgress(`done  ${formatScopePrefix(progress.scope)}${progress.check}  ${formatSeconds(progress.duration)}\n`);
+    const scopePrefix = progress.scope === '' ? '' : `${progress.scope}  `;
+    const seconds = `${(progress.duration / MILLISECONDS_PER_SECOND).toFixed(1)}s`;
+    writeProgress(`done  ${scopePrefix}${progress.check}  ${seconds}\n`);
 }

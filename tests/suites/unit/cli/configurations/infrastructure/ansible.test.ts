@@ -1,14 +1,15 @@
+import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
+import { executableLayout } from '#cli/system/processes/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { getBuiltInCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
-import { fakeToolExecutables, buildPythonToolFiles, buildVenvExecutablePath } from '#tests/setup/cli/tools.ts';
+import { fakeToolExecutables, buildPythonToolFiles } from '#tests/setup/cli/tools.ts';
 
 test('each Ansible project lints its own files and not those of a nested project', async () => {
     await using sandbox = await createGitSandbox({
@@ -22,22 +23,27 @@ test('each Ansible project lints its own files and not those of a nested project
     const session = resources.use(await openSession(sandbox.path));
     resources.use(fakeToolExecutables(['ansible-lint']));
     await createFileTree(sandbox.path, {
-        [buildVenvExecutablePath(GSPOT_PATHS.pythonEnvironment, 'ansible-lint')]: 'stub',
+        [join(
+            GSPOT_PATHS.pythonEnvironment,
+            executableLayout.environmentFolder,
+            `ansible-lint${executableLayout.environmentSuffix}`,
+        )]: 'stub',
         [getSandboxConfigPath(session, 'ansible-lint')]: '',
         ...buildPythonToolFiles('ansible-lint'),
     });
     const input = planSandboxCheck(session, 'ansible/ansible-lint');
     resources.use(
         fakeCommands().mockImplementation(() =>
-            Promise.resolve(
-                buildProcessResult({
-                    code: 2,
-                    stdout: [
-                        'site.yml:1: command-instead-of-module: Use an Ansible module.',
-                        'edge/site.yml:1: command-instead-of-module: Use an Ansible module.',
-                    ].join('\n'),
-                }),
-            ),
+            Promise.resolve({
+                code: 2,
+                stdout: [
+                    'site.yml:1: command-instead-of-module: Use an Ansible module.',
+                    'edge/site.yml:1: command-instead-of-module: Use an Ansible module.',
+                ].join('\n'),
+                stderr: '',
+                end: 'exited',
+                duration: 1,
+            }),
         ),
     );
     const findings = await getBuiltInCheck('ansible/ansible-lint')(session, input);

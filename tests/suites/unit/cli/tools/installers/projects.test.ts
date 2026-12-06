@@ -4,16 +4,17 @@ import { join, parse } from 'node:path';
 import { createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
 import { symlink, writeFile } from 'node:fs/promises';
-import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { listNpmProjectPins } from '#cli/tools/pins.ts';
+import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
+import { buildToolLockfiles } from '#tests/setup/cli/tools.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
+import { buildToolInstall } from '#cli/tools/installers/install.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
+import { GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
-import { buildToolLockfiles, buildSandboxToolInstall } from '#tests/setup/cli/tools.ts';
 
 import {
     listStaleLockfiles,
@@ -92,9 +93,10 @@ test('a changed npm tool lockfile installs into an empty node_modules', async ()
     const lockfile = buildToolLockfiles(session.toolConfigurations)['.gspot/bun.lock']!;
     using _bun = fakeCommands('mise', async (command, options) => {
         if (command.includes('--lockfile-only')) await writeFile(join(options.cwd, 'bun.lock'), lockfile);
-        return buildProcessResult({ stdout: command.at(-1) === '--version' ? '0.0.0-test\n' : '' });
+        const stdout = command.at(-1) === '--version' ? '0.0.0-test\n' : '';
+        return { code: 0, stdout, stderr: '', end: 'exited', duration: 1 };
     });
-    const install = await buildSandboxToolInstall(session);
+    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     await installNpmToolProject(install);
     expect(existsSync(join(sandbox.path, GSPOT_PATHS.nodeModules, 'dropped'))).toBe(false);
 });
@@ -116,16 +118,20 @@ test.each([
         const lockfile = buildNpmLockfile(packageManager, listNpmProjectPins(session));
         let lockRuns = 0;
         using _packageManager = fakeCommands('mise', async (command, options) => {
-            if (command.at(-1) === '--version') return buildProcessResult({ stdout: '0.0.0-test\n' });
+            if (command.at(-1) === '--version')
+                return { code: 0, stdout: '0.0.0-test\n', stderr: '', end: 'exited', duration: 1 };
             const isLockRun =
                 packageManager === 'bun' ? command.includes('--lockfile-only') : !command.includes('--no-save');
             if (isLockRun) {
                 lockRuns += 1;
                 await writeFile(join(options.cwd, lockfileName), lockfile);
             }
-            return buildProcessResult();
+            return { code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 };
         });
-        const install = await buildSandboxToolInstall(session);
+        const install = await buildToolInstall(session, {
+            checkTools: listHostCheckTools(session),
+            rerun: GSPOT_INSTALL,
+        });
         await installNpmToolProject(install);
         await createFileTree(sandbox.path, { [`${GSPOT_PATHS.nodeModules}/kept/package.json`]: '{}\n' });
         await installNpmToolProject(install);
@@ -148,8 +154,9 @@ test.each([
         ...(venv && { '.venv/pyvenv.cfg': 'home = /usr/bin\n' }),
     });
     using _lookup = fakeExecutableLookup((name) => (name === 'uv' ? '/tools/uv' : undefined));
-    using uv = fakeCommands('uv', () => Promise.resolve(buildProcessResult({ code })));
-    const install = await buildSandboxToolInstall(await openSession(sandbox.path));
+    using uv = fakeCommands('uv', () => Promise.resolve({ code, stdout: '', stderr: '', end: 'exited', duration: 1 }));
+    const session = await openSession(sandbox.path);
+    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     expect(await isEveryEnvironmentReady(install, [])).toBe(synced);
     expect(uv.mock.calls.map(([command]) => command)).toStrictEqual(
         venv ? [['/tools/uv', 'sync', '--locked', '--inexact', '--check']] : [],
@@ -165,8 +172,11 @@ test('a uv-locked project whose .venv links to a folder runs uv sync --check and
     });
     await symlink(join(sandbox.path, 'environment'), join(sandbox.path, '.venv'), 'junction');
     using _lookup = fakeExecutableLookup((name) => (name === 'uv' ? '/tools/uv' : undefined));
-    using uv = fakeCommands('uv', () => Promise.resolve(buildProcessResult()));
-    const install = await buildSandboxToolInstall(await openSession(sandbox.path));
+    using uv = fakeCommands('uv', () =>
+        Promise.resolve({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 }),
+    );
+    const session = await openSession(sandbox.path);
+    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     expect(await isEveryEnvironmentReady(install, [])).toBe(true);
     expect(uv.mock.calls.map(([command]) => command)).toStrictEqual([
         ['/tools/uv', 'sync', '--locked', '--inexact', '--check'],
@@ -175,7 +185,8 @@ test('a uv-locked project whose .venv links to a folder runs uv sync --check and
 
 test('a uv inside the repository never runs', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['python']) });
-    const install = await buildSandboxToolInstall(await openSession(sandbox.path));
+    const session = await openSession(sandbox.path);
+    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     const folder = await writeProgramCommand(sandbox.path, 'bin/uv', 'fakes/tool', '--line', 'committed uv');
     using _environment = overrideEnvironment({ PATH: folder });
     const previous = process.cwd();

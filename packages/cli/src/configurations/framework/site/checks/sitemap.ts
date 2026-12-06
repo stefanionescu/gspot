@@ -1,3 +1,4 @@
+import { sep, normalize } from 'node:path';
 import { getTable } from '#cli/settings/tables.ts';
 import { LEADING_SLASH } from '#cli/config/system.ts';
 import { readBytes } from '#cli/system/files/reads.ts';
@@ -5,8 +6,8 @@ import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { listSitemapLocations } from '#cli/parsers/formats/sitemap.ts';
 import type { SitemapUrls } from '#cli/types/configurations/framework.ts';
+import { readSuccessfulBuild } from '#cli/configurations/framework/site/checks/build.ts';
 import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
-import { convertToBuildPath, readSuccessfulBuild } from '#cli/configurations/framework/site/checks/build.ts';
 
 import {
     INDEX_PAGE,
@@ -24,8 +25,10 @@ function readSitemapLocations(folder: string, file: string, planned: PlannedChec
     const text = readBytes(folder, file).toString('utf8');
     for (const { value, url, offset } of listSitemapLocations(text)) {
         if (url === undefined) {
+            const buildFolderPath = getTable(planned.scope.settings, 'site').build_folder;
+            const sitemapPath = normalize(file);
             findings.push({
-                file: convertToBuildPath(planned, file),
+                file: `${buildFolderPath}/${sep === '/' ? sitemapPath : sitemapPath.split(sep).join('/')}`,
                 ...getPosition(text, offset),
                 rule: SITE_RULES.invalidUrl,
                 message: `The sitemap lists ${value}, which is not an absolute URL with valid escapes.`,
@@ -88,23 +91,33 @@ async function checkSitemap(session: CheckSession, planned: PlannedCheck): Promi
     const isLeftOut = buildPathMatcher(getTable(planned.scope.settings, 'site').allowed_unlisted_pages);
     const missing = entries
         .filter(({ pages }) => pages.every((page) => !files.has(page)))
-        .map(({ url }) => ({
-            file: convertToBuildPath(planned, sitemapFile),
-            line: 1,
-            rule: SITE_RULES.missingPage,
-            message: `The sitemap lists ${url.href}, and the build wrote no such page.`,
-        }));
+        .map(({ url }) => {
+            const buildFolderPath = getTable(planned.scope.settings, 'site').build_folder;
+            const sitemapPath = normalize(sitemapFile);
+            return {
+                file: `${buildFolderPath}/${sep === '/' ? sitemapPath : sitemapPath.split(sep).join('/')}`,
+                line: 1,
+                rule: SITE_RULES.missingPage,
+                message: `The sitemap lists ${url.href}, and the build wrote no such page.`,
+            };
+        });
     const unlisted = [...files]
-        .filter(
-            (path) =>
-                path.endsWith(HTML_EXTENSION) && !listed.has(path) && !isLeftOut(convertToBuildPath(planned, path)),
-        )
-        .map((path) => ({
-            file: convertToBuildPath(planned, path),
-            line: 1,
-            rule: SITE_RULES.unlistedPage,
-            message: UNLISTED_PAGE_MESSAGE,
-        }));
+        .filter((path) => {
+            if (!path.endsWith(HTML_EXTENSION) || listed.has(path)) return false;
+            const buildFolderPath = getTable(planned.scope.settings, 'site').build_folder;
+            const pagePath = normalize(path);
+            return !isLeftOut(`${buildFolderPath}/${sep === '/' ? pagePath : pagePath.split(sep).join('/')}`);
+        })
+        .map((path) => {
+            const buildFolderPath = getTable(planned.scope.settings, 'site').build_folder;
+            const pagePath = normalize(path);
+            return {
+                file: `${buildFolderPath}/${sep === '/' ? pagePath : pagePath.split(sep).join('/')}`,
+                line: 1,
+                rule: SITE_RULES.unlistedPage,
+                message: UNLISTED_PAGE_MESSAGE,
+            };
+        });
     return [...findings, ...missing, ...unlisted];
 }
 

@@ -1,52 +1,54 @@
 import { z } from 'zod';
 import { resolve } from 'node:path';
-import { isTable } from '#cli/system/tables.ts';
+import { isUtf8 } from 'node:buffer';
 import { statSync, readFileSync } from 'node:fs';
-import { decodeUtf8 } from '#cli/system/files/reads.ts';
+import { GspotError } from '#cli/system/errors.ts';
+import { buildSettings } from '#cli/settings/parse.ts';
 import { LEFT_OUT_NOTES } from '#cli/config/settings/file.ts';
 import { settingsSchema } from '#cli/schemas/settings/file.ts';
-import { buildSettingsFromTable } from '#cli/settings/parse.ts';
-import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { removeUnselectedIgnores } from '#cli/settings/ignores.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
 import { parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
+import { findSchemaAt, unwrapSetting } from '#cli/settings/lookup.ts';
 import type { TomlTable, IgnoreRecord } from '#cli/types/settings.ts';
 import { setKey, removeUnknownKeys } from '#cli/settings/toml/edit.ts';
 import type { ProposedConfigurations } from '#cli/types/repository.ts';
 import type { Template, LeftOutSetting } from '#cli/types/generation.ts';
-import { unwrapSetting, findSettingSchema } from '#cli/settings/lookup.ts';
 import { LOCAL_RECORDS, UNREAD_SETTING_NOTE } from '#cli/config/generation/setup.ts';
 import { formatSettingsIssue, formatSettingsErrors } from '#cli/settings/validation/messages.ts';
 import { listAlwaysSelected, selectConfigurations, listUnknownConfigurations } from '#cli/manifests/select.ts';
 
-function listSettingValues(table: TomlTable, prefix: string): Array<{ key: string; value: unknown }> {
-    return Object.entries(table).flatMap(([name, value]) => {
+/**
+List the values under a key of the settings: each value in a table that the settings schema describes as a table of
+settings, or else the value itself.
+*/
+function listSettingValues(value: unknown, prefix: string): Array<{ key: string; value: unknown }> {
+    if (typeof value !== 'object' || value === null || Array.isArray(value) || value instanceof Date)
+        return [{ key: prefix, value }];
+    return Object.entries(value).flatMap(([name, entry]: [string, unknown]) => {
         const key = prefix === '' ? name : `${prefix}.${name}`;
-        const schema = findSettingSchema(key);
+        const schema = findSchemaAt(key.split('.'));
         const isSettingsTable =
             schema !== undefined && unwrapSetting(schema) instanceof z.ZodObject && schema.meta()?.reasoned !== true;
-        return isTable(value) && isSettingsTable ? listSettingValues(value, key) : [{ key, value }];
+        return isSettingsTable ? listSettingValues(entry, key) : [{ key, value: entry }];
     });
 }
 
 function hasPathRole(node: unknown): boolean {
     if (Array.isArray(node)) return node.some((value) => hasPathRole(value));
     return (
-        isTable(node) && (Object.hasOwn(node, 'path_role') || Object.values(node).some((value) => hasPathRole(value)))
+        typeof node === 'object' &&
+        node !== null &&
+        !Array.isArray(node) &&
+        !(node instanceof Date) &&
+        (Object.hasOwn(node, 'path_role') || Object.values(node).some((value) => hasPathRole(value)))
     );
 }
 
 function findIgnoreNote(ignore: TomlTable, commandChecks: Set<unknown>): string | undefined {
     if (ignore['paths'] !== undefined) return LEFT_OUT_NOTES.paths;
     return commandChecks.has(ignore['check']) ? LEFT_OUT_NOTES.check : undefined;
-}
-
-function formatIgnoreKey(record: TomlTable): string {
-    return ['[[ignore]]', record['check'], record['rule']]
-        .filter((segment) => segment !== undefined)
-        .map(String)
-        .join(' ');
 }
 
 function splitIgnores(
@@ -57,14 +59,20 @@ function splitIgnores(
     const kept = records.filter((record) => {
         const note = findIgnoreNote(record, commandChecks);
         if (note === undefined) return true;
-        leftOut.push({ key: formatIgnoreKey(record), note });
+        leftOut.push({
+            key: ['[[ignore]]', record['check'], record['rule']]
+                .filter((segment) => segment !== undefined)
+                .map(String)
+                .join(' '),
+            note,
+        });
         return false;
     });
     return { kept, leftOut };
 }
 
 function findSettingNote(key: string): string | undefined {
-    const schema = findSettingSchema(key);
+    const schema = findSchemaAt(key.split('.'));
     const local = schema?.meta()?.leftOut;
     if (local !== undefined) return LEFT_OUT_NOTES[local];
     if (schema === undefined) return undefined;
@@ -114,7 +122,8 @@ function readTemplateBytes(file: string, cwd: string): Buffer {
         if (stat.isDirectory()) throw new GspotError('arguments', `--from needs a file, and ${file} is a folder.`);
         return readFileSync(path);
     } catch (error) {
-        if (hasErrorCode(error, 'ENOENT')) throw new GspotError('arguments', `There is no file at ${file}.`);
+        if (error instanceof Error && 'code' in error && error.code === 'ENOENT')
+            throw new GspotError('arguments', `There is no file at ${file}.`);
         throw error;
     }
 }
@@ -130,10 +139,19 @@ export function leaveOutUnreadSettings(template: Template, configurations: Propo
         ...listAlwaysSelected(),
     ]);
     const table = structuredClone(template.table);
-    const written = buildSettingsFromTable(table);
+    const written = buildSettings(settingsSchema.parse(table), table);
     const unread = removeUnknownKeys(table, written, buildAvailableSettings(selected, 'basic'));
     const ignores = removeUnselectedIgnores(table, [{ configurations: selected }]);
-    const keys = [...unread, ...ignores.map(({ index }) => formatIgnoreKey(written.ignore[index] as IgnoreRecord))];
+    const keys = [
+        ...unread,
+        ...ignores.map(({ index }) => {
+            const record = written.ignore[index] as IgnoreRecord;
+            return ['[[ignore]]', record.check, record.rule]
+                .filter((segment) => segment !== undefined)
+                .map(String)
+                .join(' ');
+        }),
+    ];
     return {
         ...template,
         table,
@@ -142,7 +160,8 @@ export function leaveOutUnreadSettings(template: Template, configurations: Propo
 }
 
 export function readTemplate(file: string, cwd: string): Template {
-    const text = decodeUtf8(readTemplateBytes(file, cwd));
+    const bytes = readTemplateBytes(file, cwd);
+    const text = isUtf8(bytes) ? bytes.toString('utf8') : undefined;
     if (text === undefined) throw new GspotError('settings', `${file} must contain valid UTF-8 text.`);
     const written = parseTomlFile(file, text);
     const result = settingsSchema.safeParse(written);

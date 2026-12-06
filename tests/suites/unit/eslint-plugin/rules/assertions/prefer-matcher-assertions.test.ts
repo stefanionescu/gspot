@@ -1,8 +1,8 @@
 import { join } from 'node:path';
-import { buildRuleTester, writePackageFolders } from '#tests/setup/eslint/rule-tester.ts';
+import { createPackageRoot } from '#tests/setup/eslint/rule-tester.ts';
 import { preferMatcherAssertions } from '#eslint-plugin/rules/assertions/prefer-matcher-assertions.ts';
 
-const root = writePackageFolders({
+const { root, ruleTester } = createPackageRoot({
     cypress: { devDependencies: { cypress: '15.0.0' } },
     jasmine: { devDependencies: { 'jasmine-core': '^5.1.0' } },
     early: { devDependencies: { 'jasmine-core': '~3.5.0' } },
@@ -10,7 +10,7 @@ const root = writePackageFolders({
     capped: { devDependencies: { 'jasmine-core': '<4' } },
 });
 
-buildRuleTester({ root }).run('prefer-matcher-assertions', preferMatcherAssertions, {
+ruleTester.run('prefer-matcher-assertions', preferMatcherAssertions, {
     valid: [
         'import { expect } from "vitest";\nexpect(value).toBe(1);',
         'import { expect } from "vitest";\nexpect(left > right).toBe(true);',

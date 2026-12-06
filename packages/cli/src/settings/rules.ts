@@ -1,4 +1,3 @@
-import { formatNameList } from '#cli/system/text/messages.ts';
 import { LIMIT_SETTING_RULES } from '#cli/manifests/limits.ts';
 import { SETTING_RULES } from '#cli/config/settings/validation.ts';
 
@@ -14,14 +13,11 @@ export function listRuleSettings(checkId: string, rule: string): string[] {
     });
 }
 
-export function formatRuleSettingCommands(settings: readonly string[]): string {
-    return formatNameList(
-        settings.map((setting) => `gspot set ${setting} <value>`),
-        'disjunction',
-    );
-}
-
 export function formatRuleSettingRefusal(rule: string, settings: readonly string[]): string {
     const change = settings.length === 1 ? 'that setting' : 'those settings';
-    return `gspot writes the options of ${rule} from ${formatNameList(settings)}. Change ${change} instead: ${formatRuleSettingCommands(settings)}, with --reason when you raise it.`;
+    const settingNames = new Intl.ListFormat('en', { type: 'conjunction' }).format(settings);
+    const commands = new Intl.ListFormat('en', { type: 'disjunction' }).format(
+        settings.map((setting) => `gspot set ${setting} <value>`),
+    );
+    return `gspot writes the options of ${rule} from ${settingNames}. Change ${change} instead: ${commands}, with --reason when you raise it.`;
 }

@@ -1,7 +1,8 @@
+import { CheckStop } from '#cli/system/errors.ts';
+import { findTool } from '#cli/manifests/tools.ts';
+import type { Tool } from '#cli/types/manifests.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
-import { getCommandTool } from '#cli/manifests/tools.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { buildFailureStop } from '#cli/engine/run/tool-runs/check.ts';
 import { readToolCommandPrefix } from '#cli/tools/programs/packages.ts';
 import type { CheckSession, PlannedCheck, CheckToolOptions } from '#cli/types/engine.ts';
 
@@ -19,9 +20,15 @@ export async function runCheckTool(
     options: CheckToolOptions,
 ): Promise<SpawnResult> {
     const { cwd, env, ...launch } = options;
-    const tool = getCommandTool(readConfigurations().values(), command[0] as string);
+    const name = command[0] as string;
+    const tool: Tool = findTool(readConfigurations().values(), name) ?? {
+        name,
+        kind: 'program',
+        system: true,
+        installers: {},
+    };
     const found = await findLaunchTools(session, { tool, secondaryTools: planned.secondaryTools, cwd });
-    if ('status' in found) throw buildFailureStop(found);
+    if ('status' in found) throw new CheckStop(found.status === 'missing' ? 'missing' : 'error', found.note);
     const setup = buildCommandSetup(session, planned, { root: session.root, cwd });
     const commandArguments = [...readToolCommandPrefix(session.toolsRoot, tool, found.path), ...command.slice(1)];
     const { result, failure } = await runPooledToolProcess(session, commandArguments, {
@@ -30,6 +37,6 @@ export async function runCheckTool(
         env: addToolFolders({ ...setup.env, ...env }, found.folders),
         name: tool.name,
     });
-    if (failure !== undefined) throw buildFailureStop(failure);
+    if (failure !== undefined) throw new CheckStop(failure.status === 'missing' ? 'missing' : 'error', failure.note);
     return result;
 }

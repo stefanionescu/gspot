@@ -1,29 +1,31 @@
-import { posix } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { sep, posix, relative } from 'node:path';
 import { getRequired } from '#cli/system/maps.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { listCheckTools } from '#cli/engine/plan/tools.ts';
+import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
+import { listEnclosingFolders } from '#cli/system/paths.ts';
 import type { ManagedKeys } from '#cli/types/repository.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
+import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { formatHeader } from '#cli/generation/builders/header.ts';
 import type { Session, GeneratedFile } from '#cli/types/tools.ts';
-import { selectScopeChecks } from '#cli/generation/configs/owned.ts';
 import type { Config, ConfigTargets } from '#cli/types/manifests.ts';
 import { listSelectedFiles } from '#cli/repository/files/selection.ts';
-import { escapeGlob, buildPathMatcher } from '#cli/system/patterns.ts';
 import type { ConfigOwner } from '#cli/types/configurations/shared.ts';
+import { getPointerPath, getConfigTarget } from '#cli/manifests/configs.ts';
 import type { OwnedConfig, PlannedPointerField } from '#cli/types/generation.ts';
-import { getPointerPath, getConfigTarget, listPointerPatterns } from '#cli/manifests/configs.ts';
-import { listOwnFiles, listNestedScopes, isOutsideChildScopes } from '#cli/repository/scopes.ts';
-import { isInFolder, getParentFolder, buildModuleSpecifier, listEnclosingFolders } from '#cli/system/paths.ts';
+import { selectScopePath, listNestedScopePaths } from '#cli/repository/scopes.ts';
 import { TARGET_PLACEHOLDER, OVERRIDES_PLACEHOLDER, TARGET_MODULE_PLACEHOLDER } from '#cli/config/generation/files.ts';
 
 function fillTarget(body: string, pointerPath: string, targetPath: string): string {
-    const target = buildModuleSpecifier(pointerPath, targetPath);
+    const systemRelativePath = relative(posix.dirname(pointerPath), targetPath);
+    const relativePath = sep === '/' ? systemRelativePath : systemRelativePath.split(sep).join('/');
+    const target = relativePath.startsWith('../') ? relativePath : `./${relativePath}`;
     return body.replaceAll(TARGET_PLACEHOLDER, (placeholder) => {
         if (placeholder === TARGET_MODULE_PLACEHOLDER) {
             return JSON.stringify(
@@ -41,10 +43,10 @@ function buildPointerLocation(
     file: Config,
     target: string,
     scopePath: string,
-    scopePaths: PlannedPointerField['scopePaths'],
+    scopes: PlannedPointerField['scopes'],
 ): { scopePath: string; children: string[]; target: string } {
     const pointerScopePath = file.per_scope ? scopePath : '';
-    const children = file.per_scope ? listNestedScopes(scopePaths, pointerScopePath) : [];
+    const children = file.per_scope ? listNestedScopePaths(scopes, pointerScopePath) : [];
     const pointerPath =
         pointerScopePath !== '' && file.pointer?.overrides === true
             ? target
@@ -59,7 +61,7 @@ function listPointerFieldTargets({
     consumed,
     paths,
     configs,
-    scopePaths,
+    scopes,
 }: PlannedPointerField) {
     return (tool.replace_key ?? [])
         .filter((replacement) => replacement.pointer === true)
@@ -72,14 +74,18 @@ function listPointerFieldTargets({
                 )
                 .map(({ file, target }) => ({
                     key: replacement.key,
-                    ...buildPointerLocation(file, target, scope.path, scopePaths),
+                    ...buildPointerLocation(file, target, scope.path, scopes),
                 })),
         );
 }
 
 function listPointerFieldTools(session: Session) {
     return session.scopes.flatMap((scope) => {
-        const required = new Set(selectScopeChecks(session, scope.path).flatMap((check) => listCheckTools(check)));
+        const required = new Set(
+            session.configuredChecks
+                .filter((planned) => planned.scope.path === scope.path || planned.check.runs === 'once')
+                .flatMap((check) => listCheckTools(check)),
+        );
         return readConfigurations()
             .values()
             .flatMap((configuration) =>
@@ -98,20 +104,22 @@ export function listPointerPaths(owner: ConfigOwner, config: Config): string[] {
     const { scopes, repository } = owner.session;
     const { pointer } = config;
     const scopePath = scope.path;
-    if (pointer?.folders === undefined) return listPointerPatterns(config, scopePath);
+    if (pointer?.folders === undefined)
+        return [getPointerPath(config, scopePath, '')].filter((path) => path !== undefined);
     const isMatch = buildPathMatcher(pointer.folders);
-    const owned = listOwnFiles(
-        listSelectedFiles(configuration.files, repository.files, { ...scope, path: '' }),
-        scopes,
-        scopePath,
+    const owned = listSelectedFiles(configuration.files, repository.files, { ...scope, path: '' }).filter(
+        (file) => selectScopePath(file.path, scopes) === scopePath,
     );
     const folders = new Set(
         owned.flatMap(({ path }) => {
-            const folder = listEnclosingFolders(getParentFolder(path)).findLast(
+            const slash = path.lastIndexOf('/');
+            const folder = listEnclosingFolders(slash === -1 ? '' : path.slice(0, slash)).findLast(
                 (enclosing) => enclosing !== '' && isMatch(enclosing),
             );
             if (folder === undefined) return [];
-            return [isInFolder(folder, scopePath) ? folder : scopePath];
+            return [
+                scopePath === '' || folder === scopePath || folder.startsWith(`${scopePath}/`) ? folder : scopePath,
+            ];
         }),
     );
     return [...folders].map((folder) => `${folder}/${pointer.path}`);
@@ -130,10 +138,9 @@ export function buildPointerFieldEdits(
 ): ManagedKeys[] {
     const { root, repository, scopes } = session;
     const paths = new Set(generated.map(({ path }) => path));
-    const scopePaths = scopes.map(({ path }) => path);
     const tools = listPointerFieldTools(session);
     const pointerTargets = tools.flatMap((selected) =>
-        listPointerFieldTargets({ ...selected, paths, configs, scopePaths }),
+        listPointerFieldTargets({ ...selected, paths, configs, scopes }),
     );
     const pointerFields = new Map(
         pointerTargets.map((row) => [JSON.stringify([row.key, row.scopePath, row.target]), row]),
@@ -154,12 +161,16 @@ export function buildPointerFieldEdits(
         if (document === undefined) continue;
         const keys = pointerFields
             .values()
-            .map((row) => ({ ...row, extends: buildModuleSpecifier(path, row.target) }))
+            .map((row) => {
+                const systemRelativePath = relative(posix.dirname(path), row.target);
+                const relativePath = sep === '/' ? systemRelativePath : systemRelativePath.split(sep).join('/');
+                return { ...row, extends: relativePath.startsWith('../') ? relativePath : `./${relativePath}` };
+            })
             .filter(
                 (row) =>
                     Object.hasOwn(document, row.key) &&
-                    isInFolder(path, row.scopePath) &&
-                    isOutsideChildScopes(path, row.children) &&
+                    (row.scopePath === '' || path === row.scopePath || path.startsWith(`${row.scopePath}/`)) &&
+                    row.children.every((child) => child !== '' && path !== child && !path.startsWith(`${child}/`)) &&
                     (paths.has(row.target) || isDeepStrictEqual(document[row.key], { extends: row.extends })),
             )
             .map((row) => ({
@@ -190,10 +201,15 @@ export function buildPointerFiles(
                 JSON.stringify(
                     [...targets]
                         .toSorted(([left], [right]) => compareText(left, right))
-                        .map(([scopePath, target]) => ({
-                            files: [scopePath === '' ? '**' : `${escapeGlob(scopePath)}/**`],
-                            extends: buildModuleSpecifier(path, target),
-                        })),
+                        .map(([scopePath, target]) => {
+                            const systemRelativePath = relative(posix.dirname(path), target);
+                            const relativePath =
+                                sep === '/' ? systemRelativePath : systemRelativePath.split(sep).join('/');
+                            const moduleSpecifier = relativePath.startsWith('../') ? relativePath : `./${relativePath}`;
+                            if (scopePath === '') return { files: ['**'], extends: moduleSpecifier };
+                            const escapedScope = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, String.raw`\$&`);
+                            return { files: [`${escapedScope}/**`], extends: moduleSpecifier };
+                        }),
                 ),
         );
         return { path, content: `${formatHeader(path, pointer.note === undefined ? [] : [pointer.note])}${body}` };

@@ -3,14 +3,12 @@ import { createFileTree } from 'testdirs';
 import { join, basename } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { planSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { isActive, planChecks } from '#cli/engine/plan/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { planSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { readMigrations, selectFrozenMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 
 import {
@@ -32,7 +30,7 @@ test('postgres/migration-order reports a migration that does not parse at its li
         .map(({ id }) => id);
     expect(checks).toContain('postgres/migration-order');
 
-    const failed = await runChecks(await openSession(sandbox.path), buildRunOptions({ only: checks }));
+    const failed = await runSandboxChecks(sandbox.path, { only: checks });
 
     const syntax = failed.report.checks.find(({ check }) => check === 'postgres/migration-order');
     expect(syntax?.status).toBe('failed');

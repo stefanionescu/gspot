@@ -4,9 +4,9 @@ import { readFile } from 'node:fs/promises';
 import { test, spyOn, expect } from 'bun:test';
 import * as childProcess from 'node:child_process';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
-import { buildProgramCommand } from '#tests/setup/system/programs.ts';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
+import { fakeHost, isWindows } from '#tests/setup/system/platform.ts';
 import { CHILD_TIMEOUT_SECONDS } from '#tests/config/setup/programs.ts';
-import { isWindows, fakePlatform } from '#tests/setup/system/platform.ts';
 import { spawnProcess, streamProcess } from '#cli/system/processes/run.ts';
 import { STREAM_FAILURE, STOPPED_CAPTURES } from '#tests/config/system.ts';
 import type { SpawnResult, CancelableSpawnOptions } from '#cli/types/system.ts';
@@ -15,11 +15,14 @@ import { spawnChild, waitForExit, waitForFile, limitCommand } from '#tests/setup
 async function stopTool(root: string, ...toolArguments: string[]): Promise<Awaited<ReturnType<typeof spawnProcess>>> {
     using children = spyOn(childProcess, 'spawn');
     const controller = new AbortController();
-    const running = spawnProcess(buildProgramCommand('processes/sigterm', ...toolArguments), {
-        cwd: root,
-        cancelSignal: controller.signal,
-        timeoutSeconds: CHILD_TIMEOUT_SECONDS,
-    });
+    const running = spawnProcess(
+        [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/processes/sigterm.ts'), ...toolArguments],
+        {
+            cwd: root,
+            cancelSignal: controller.signal,
+            timeoutSeconds: CHILD_TIMEOUT_SECONDS,
+        },
+    );
     const launched = children.mock.results[0];
     if (launched?.type !== 'return' || launched.value.pid === undefined) throw new Error('The stop started no child.');
     const isReady = await waitForFile(join(root, 'ready'));
@@ -51,7 +54,11 @@ async function captureProcess(
 test('a failed byte stream read stops the child and rejects with the stream error', async () => {
     await using sandbox = await testdir();
     using children = spyOn(childProcess, 'spawn');
-    const running = captureProcess('bytes', buildProgramCommand('fakes/tool', '--wait'), { cwd: sandbox.path });
+    const running = captureProcess(
+        'bytes',
+        [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'), '--wait'],
+        { cwd: sandbox.path },
+    );
     const launched = children.mock.results[0];
     if (launched?.type !== 'return') throw new Error('The capture started no child.');
     const child = launched.value;
@@ -70,7 +77,14 @@ test.each([...STOPPED_CAPTURES])(
     async (capture, termination) => {
         await using sandbox = await testdir();
         const marker = join(sandbox.path, 'descendant-survived');
-        const parent = buildProgramCommand('processes/descendant', '--marker', marker, '--line', 'descendant-ready');
+        const parent = [
+            process.execPath,
+            join(REPOSITORY_ROOT, 'tests/setup/programs/processes/descendant.ts'),
+            '--marker',
+            marker,
+            '--line',
+            'descendant-ready',
+        ];
         const controller = new AbortController();
         const running = captureProcess(capture, parent, {
             cwd: sandbox.path,
@@ -96,7 +110,7 @@ test.each([...STOPPED_CAPTURES])(
 
 test('an exiting CLI stops its running process group', async () => {
     await using sandbox = await testdir();
-    const command = buildProgramCommand('processes/process-group', '19');
+    const command = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/processes/process-group.ts'), '19'];
     await using started = spawnChild(command, {
         cwd: sandbox.path,
         timeoutSeconds: CHILD_TIMEOUT_SECONDS,
@@ -112,15 +126,16 @@ test.each(['text', 'bytes'] as const)(
     async (capture) => {
         await using sandbox = await testdir();
         const marker = join(sandbox.path, 'orphan-survived');
-        const parent = buildProgramCommand(
-            'processes/descendant',
+        const parent = [
+            process.execPath,
+            join(REPOSITORY_ROOT, 'tests/setup/programs/processes/descendant.ts'),
             '--marker',
             marker,
             '--line',
             'ready',
             '--forward',
             '7',
-        );
+        ];
         const result = await captureProcess(capture, parent, {
             cwd: sandbox.path,
         });
@@ -143,11 +158,15 @@ test('the stop after a normal exit accepts the macOS refusal to signal an exited
             return kill(pid, kind);
         }),
     );
-    using _operatingSystem = fakePlatform('darwin');
+    using _host = fakeHost('darwin');
 
-    const result = await captureProcess('text', buildProgramCommand('fakes/tool'), {
-        cwd: sandbox.path,
-    });
+    const result = await captureProcess(
+        'text',
+        [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')],
+        {
+            cwd: sandbox.path,
+        },
+    );
     expect(result.code, result.stderr).toBe(0);
     expect(result.end).toBe('exited');
 });

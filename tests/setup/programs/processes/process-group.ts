@@ -1,9 +1,9 @@
+import { join } from 'node:path';
 import { streamProcess } from '#cli/system/processes/run.ts';
-import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 
 const [exitCode = '0'] = process.argv.slice(2);
 await streamProcess(
-    buildProgramCommand('fakes/tool', '--print-pid', '--wait'),
+    [process.execPath, join(import.meta.dir, '../fakes/tool.ts'), '--print-pid', '--wait'],
     { cwd: process.cwd() },
     async (stdout) => {
         for await (const chunk of stdout) {

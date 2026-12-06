@@ -1,10 +1,10 @@
-import { readText } from '#cli/system/files/reads.ts';
 import { listToolNames } from '#cli/manifests/tools.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { listReplacedTools } from '#cli/tools/replaced-tools.ts';
 import { LINT_COMMAND_NAMES } from '#cli/config/repository/setup.ts';
 import { listGeneratedPaths } from '#cli/repository/files/classify.ts';
+import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { listConflictingConfigs } from '#cli/repository/setup/conflicts.ts';
 import { findLine, listLintCommands } from '#cli/repository/setup/lint-commands.ts';
 import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
@@ -15,14 +15,22 @@ function checkConflictingConfigs(session: CheckSession, _planned: PlannedCheck):
     const generated = listGeneratedPaths(session.repository.files);
     const conflicts = listConflictingConfigs(session.root, session.repository.files, readConfigurations().values())
         .filter(({ tool, path, pointer }) => tools.has(tool) && !generated.has(path) && pointer !== true)
-        .map(({ tool, path, shared, table, key }) => ({
-            file: path,
-            line: table === undefined ? 1 : findLine(readText(session.cache, path) ?? '', `[${table}`),
-            rule: GSPOT_RULES.conflictingConfig,
-            message: shared
-                ? `gspot writes the settings for ${tool}, so ${table ?? key ?? tool} in ${path} no longer applies. Delete the section, and move any rule you need into gspot.toml.`
-                : `gspot writes the settings for ${tool}, so ${path} no longer applies. Delete it, and move any rule you need into gspot.toml.`,
-        }));
+        .map(({ tool, path, shared, table, key }) => {
+            let line = 1;
+            if (table !== undefined) {
+                const configBytes = findBytes(session.cache, path, path);
+                const configText = configBytes === undefined ? '' : decodeCachedText(session.cache, configBytes, path);
+                line = findLine(configText, `[${table}`);
+            }
+            return {
+                file: path,
+                line,
+                rule: GSPOT_RULES.conflictingConfig,
+                message: shared
+                    ? `gspot writes the settings for ${tool}, so ${table ?? key ?? tool} in ${path} no longer applies. Delete the section, and move any rule you need into gspot.toml.`
+                    : `gspot writes the settings for ${tool}, so ${path} no longer applies. Delete it, and move any rule you need into gspot.toml.`,
+            };
+        });
     const commands = listLintCommands({
         root: session.root,
         files: session.repository.files,

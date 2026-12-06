@@ -1,9 +1,11 @@
+import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
-import { test, spyOn, expect } from 'bun:test';
+import { test, expect } from 'bun:test';
 import type { Level } from '#cli/types/settings.ts';
 import { openSession } from '#cli/engine/session.ts';
-import * as assets from '#cli/system/package/assets.ts';
+import { packageFolder } from '#cli/system/package/assets.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
+import { fakePackageFolder } from '#tests/setup/system/fakes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { readRuleFiles } from '#cli/generation/builders/rule-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -23,7 +25,7 @@ const PLACEHOLDER_RULES = readConfigurations()
     .values()
     .flatMap((configuration) =>
         listRuleFiles(configuration)
-            .filter(({ source }) => assets.readAssetText(source).includes('{setting:'))
+            .filter(({ source }) => readFileSync(join(packageFolder, source), 'utf8').includes('{setting:'))
             .map(({ path }) => ({ configuration: configuration.name, path })),
     )
     .toArray();
@@ -37,14 +39,9 @@ async function selectGuideContents(text: string, level: Level): Promise<string[]
         'rules/GUIDE.md': text,
     });
     const session = await openSession(sandbox.path);
-    const configuration = {
-        ...readConfigurations().get('bash')!,
-        folder: sandbox.path.replaceAll('\\', '/'),
-        rules: {},
-    };
-    using _list = spyOn(assets, 'listAssets').mockReturnValue([`${configuration.folder}/rules/GUIDE.md`]);
-    using _read = spyOn(assets, 'readAssetText').mockImplementation((path) => readFileSync(path, 'utf8'));
+    const configuration = { ...readConfigurations().get('bash')!, folder: '.', rules: {} };
     const scopes = [{ ...session.scopes[0]!, configurations: [configuration] }];
+    await using _assets = await fakePackageFolder(sandbox.path);
     return readRuleFiles({ ...session, scopes }).map(({ content }) => content);
 }
 
@@ -181,7 +178,7 @@ test('POSTGRES.md shows the limits of the sub-scope that selects Postgres when t
         'db/migrations/0001_init.sql': 'CREATE TABLE notes (id bigint PRIMARY KEY);\n',
     });
     const postgres = readRuleFiles(await openSession(sandbox.path)).find(({ path }) => path === 'POSTGRES.md');
-    expect(postgres?.content).toContain('Inline a function of 3 code lines');
+    expect(postgres?.content).toContain('Inline every function of 2 statements or fewer');
 });
 
 test('a rule file that names a setting of an unselected configuration is refused', async () => {

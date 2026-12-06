@@ -2,7 +2,6 @@ import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { getShippedCheck } from '#tests/setup/cli/manifests.ts';
 import { TOOL_PATTERN_CASES } from '#tests/config/engine/run.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { parseCommandFindings } from '#cli/engine/run/tool-runs/output.ts';
 
 test.each(TOOL_PATTERN_CASES)(
@@ -15,7 +14,7 @@ test.each(TOOL_PATTERN_CASES)(
         expect(
             parseCommandFindings(
                 { check },
-                buildProcessResult({ code, stdout: output }),
+                { code, stdout: output, stderr: '', end: 'exited', duration: 1 },
                 {
                     root: sandbox.path,
                     cwd: sandbox.path,

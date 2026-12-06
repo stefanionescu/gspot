@@ -1,14 +1,13 @@
 import { posix } from 'node:path';
-import { joinScopeGlob } from '#cli/repository/scopes.ts';
-import { formatCount } from '#cli/system/text/messages.ts';
+import { isUtf8 } from 'node:buffer';
+import { getExtension } from '#cli/system/paths.ts';
+import { findBytes } from '#cli/system/files/reads.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { DependencyFile } from '#cli/types/parsers.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
-import { findReadableText } from '#cli/system/files/reads.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
-import { isInFolder, getExtension } from '#cli/system/paths.ts';
-import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { findProjectFolder } from '#cli/repository/detection/scopes.ts';
+import { GSPOT_FOLDER, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { listToolOnlyPackages } from '#cli/repository/projects/dependencies.ts';
 import { buildPathMatcher, buildFilenameMatcher } from '#cli/system/patterns.ts';
 import { RUNTIME_TAG, EVERY_REPOSITORY_EVIDENCE } from '#cli/config/repository/files.ts';
@@ -23,7 +22,10 @@ import type {
 
 function buildScopeContents(files: TrackedFile[], dependencyFiles: DependencyFile[], scopePath: string): ScopeContents {
     const scopeFiles = files.filter(
-        (file) => file.kind === 'source' && !isGspotPath(file.path) && isInFolder(file.path, scopePath),
+        (file) =>
+            file.kind === 'source' &&
+            !(file.path === GSPOT_FOLDER || file.path.startsWith(`${GSPOT_FOLDER}/`)) &&
+            (scopePath === '' || file.path === scopePath || file.path.startsWith(`${scopePath}/`)),
     );
     const extensionCounts = new Map<string, number>();
     const paths = new Set(scopeFiles.map((file) => file.path));
@@ -60,7 +62,7 @@ function findExtensionEvidence(
     const extensions = detect.extensions.filter((extension) => contents.extensionCounts.has(extension));
     if (extensions.length === 0) return undefined;
     const count = extensions.reduce((sum, extension) => sum + (contents.extensionCounts.get(extension) ?? 0), 0);
-    return { evidence: formatCount(count, `${extensions.join(', ')} file`), count };
+    return { evidence: `${String(count)} ${extensions.join(', ')} file${count === 1 ? '' : 's'}`, count };
 }
 
 function findContentEvidence(
@@ -69,10 +71,12 @@ function findContentEvidence(
     contents: ScopeContents,
 ): DetectionEvidence | undefined {
     for (const [path, pattern] of Object.entries(detect.content)) {
-        const isTarget = buildPathMatcher([joinScopeGlob(contents.scopePath, path)]);
+        const scopeGlob = contents.scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+        const isTarget = buildPathMatcher([scopeGlob === '' ? path : `${scopeGlob}/${path}`]);
         const file = contents.files.find((each) => {
             if (!isTarget(each.path)) return false;
-            const text = findReadableText(root, each.path);
+            const bytes = findBytes(root, each.path, each.path);
+            const text = bytes === undefined || !isUtf8(bytes) ? undefined : bytes.toString('utf8');
             return text !== undefined && new RegExp(pattern, 'u').test(text);
         });
         if (file !== undefined) return { evidence: file.path };

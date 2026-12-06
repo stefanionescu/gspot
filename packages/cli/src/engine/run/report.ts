@@ -1,14 +1,21 @@
 import { getRequired } from '#cli/system/maps.ts';
 import type { Session } from '#cli/types/tools.ts';
 import type { Check } from '#cli/types/manifests.ts';
-import { buildBaseResult } from '#cli/engine/results.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { formatExplainCommand } from '#cli/engine/rules.ts';
 import { buildCheckState } from '#cli/engine/plan/checks.ts';
+import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { EXIT_ERROR, EXIT_FINDINGS } from '#cli/config/system.ts';
 import { listUnparsedDependencyFiles } from '#cli/repository/projects/dependencies.ts';
-import { REPORT_STAGES, FAILED_STATUSES, NO_FILES_MESSAGE, INCOMPLETE_STATUSES } from '#cli/config/engine.ts';
 import type { CheckCode, FixReport, RunReport, CheckResult, FinishedRun, StageFilter } from '#cli/types/engine.ts';
+
+import {
+    REPORT_STAGES,
+    PASSED_RESULT,
+    FAILED_STATUSES,
+    NO_FILES_MESSAGE,
+    INCOMPLETE_STATUSES,
+} from '#cli/config/engine.ts';
 
 function listFailedChecks(results: CheckResult[], fixes: FixReport | undefined): string[] {
     const checks = results.filter((result) => FAILED_STATUSES.has(result.status)).map((result) => result.check);
@@ -64,10 +71,17 @@ export function buildRunReport(run: FinishedRun): RunReport {
     const results = new Map(run.active.map((check, index) => [check, ran[index]]));
     const checks = plannedChecks.map((check) => {
         const state = buildCheckState(check, options.selection);
-        const result =
-            state.status === 'on'
-                ? getRequired(results, check, 'check result')
-                : { ...buildBaseResult(check), ...state, note: check.skip?.note ?? NO_FILES_MESSAGE };
+        let result: CheckResult;
+        if (state.status === 'on') result = getRequired(results, check, 'check result');
+        else {
+            const base: CheckResult = {
+                check: check.check.id,
+                scope: check.scope.path,
+                ...PASSED_RESULT,
+                fileCount: listCheckedFiles(check).length,
+            };
+            result = { ...base, ...state, note: check.skip?.note ?? NO_FILES_MESSAGE };
+        }
         return addFindingExplanations(result, { check: check.check, code: codes.get(check.check.id) });
     });
     const ranChecks = new Set(checks.filter(({ status }) => status !== 'skipped').map(({ check }) => check));

@@ -1,15 +1,16 @@
+import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { join, dirname } from 'node:path';
 import { createFileTree } from 'testdirs';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
-import { buildRunCache } from '#cli/system/cache.ts';
+import type { RunCache } from '#cli/types/system.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
-import { readTestRepository } from '#tests/setup/cli/repository.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { chmod, mkdir, unlink, symlink, writeFile } from 'node:fs/promises';
+import { readRepository, listRepositoryFiles } from '#cli/repository/read.ts';
 import { readHooks, readRepositorySetup } from '#cli/repository/setup/read.ts';
 import { LINKED_RUFF_SECTION, SIMPLE_GIT_HOOKS_PACKAGES } from '#tests/config/repository/projects.ts';
 
@@ -21,8 +22,10 @@ test('tool discovery finds nested config files and skips root .gspot and vendore
         [GSPOT_PATHS.npmProject]: 'unowned malformed output',
     });
 
-    const repository = await readTestRepository(sandbox.path);
-    const discovered = await readRepositorySetup(buildRunCache(sandbox.path), { files: repository.files });
+    const root = realpathSync(sandbox.path);
+    const cache: RunCache = { root, sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const { files } = await readRepository(cache, await listRepositoryFiles(cache), { generatedPaths: [], scopes: [] });
+    const discovered = await readRepositorySetup(cache, { files });
     expect(discovered.conflictingConfigs.map((conflictingConfig) => conflictingConfig.path)).toStrictEqual([
         'src/.prettierrc.json',
     ]);
@@ -33,7 +36,10 @@ test('tool discovery reads tool sections through a link inside the repository', 
     const source = '[tool.ruff]\nline-length = 100\n';
     await createFileTree(sandbox.path, { 'settings/python.toml': source });
     await symlink('settings/python.toml', join(sandbox.path, 'pyproject.toml'));
-    const repositorySetup = await readRepositorySetup(buildRunCache(sandbox.path), { files: [] });
+    const repositorySetup = await readRepositorySetup(
+        { root: realpathSync(sandbox.path), sources: new Map(), texts: new WeakMap(), values: new Map() },
+        { files: [] },
+    );
     expect(repositorySetup.conflictingConfigs).toStrictEqual([LINKED_RUFF_SECTION]);
 });
 
@@ -48,11 +54,17 @@ test('a linked .claude/rules counts as present without reading a rules folder ou
     runGitStep(root, ['init', '-q']);
     await mkdir(dirname(join(root, path)), { recursive: true });
     await symlink(join(sandbox.path, 'outside'), join(root, path), 'dir');
-    const linked = await readRepositorySetup(buildRunCache(root), { files: [] });
+    const linked = await readRepositorySetup(
+        { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() },
+        { files: [] },
+    );
     expect(linked.ruleFolders).toStrictEqual([path]);
     await unlink(join(root, path));
     await createFileTree(root, { [`${path}/guide.md`]: 'authored rules\n' });
-    const authored = await readRepositorySetup(buildRunCache(root), { files: [] });
+    const authored = await readRepositorySetup(
+        { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() },
+        { files: [] },
+    );
     expect(authored.ruleFolders).toStrictEqual([path]);
 });
 

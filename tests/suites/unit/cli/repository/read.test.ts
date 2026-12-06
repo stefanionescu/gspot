@@ -1,18 +1,18 @@
 import { join } from 'node:path';
 import { testdir } from 'testdirs';
+import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
-import { buildRunCache } from '#cli/system/cache.ts';
+import type { RunCache } from '#cli/types/system.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
-import { readTestRepository } from '#tests/setup/cli/repository.ts';
 import { listSubmodulePaths } from '#cli/repository/files/tracked.ts';
 import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { rm, chmod, mkdir, symlink, writeFile } from 'node:fs/promises';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { DUBIOUS_GIT_ENVIRONMENT } from '#tests/config/repository/git.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { readRepositoryRoot, listRepositoryFiles } from '#cli/repository/read.ts';
-import { commitAll, runGitStep, stageQuotedPath, stageUnmergedFile } from '#tests/setup/system/git.ts';
+import { commitAll, runGitStep, writeIndexEntries } from '#tests/setup/system/git.ts';
+import { readRepository, readRepositoryRoot, listRepositoryFiles } from '#cli/repository/read.ts';
 
 test('inside Git, gspot takes the worktree root from a nested folder', async () => {
     await using sandbox = await createGitSandbox({ 'nested/source.ts': 'export {});\n' });
@@ -38,10 +38,16 @@ test('a broken Git index is a Git error', async () => {
     const cwd = sandbox.path;
     runGitStep(cwd, ['init']);
     runGitStep(cwd, ['add', 'source.ts']);
-    const { files } = await listRepositoryFiles(buildRunCache(cwd));
+    const root = realpathSync(cwd);
+    const { files } = await listRepositoryFiles({ root, sources: new Map(), texts: new WeakMap(), values: new Map() });
     expect(files.map((file) => file.path)).toStrictEqual(['source.ts']);
     await writeFile(join(cwd, '.git', 'index'), 'corrupt index');
-    const error = await captureRejection(readTestRepository(cwd));
+    const cache: RunCache = { root, sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const error = await captureRejection(
+        Promise.try(async () =>
+            readRepository(cache, await listRepositoryFiles(cache), { generatedPaths: [], scopes: [] }),
+        ),
+    );
     expect(error).toMatchObject({ name: 'GspotError', code: 'git' });
 });
 
@@ -55,7 +61,8 @@ test.skipIf(!isWindows)('on Windows the executable bit comes from the Git index'
     ])
         runGitStep(sandbox.path, commandArguments);
     await chmod(join(sandbox.path, 'local.sh'), 0o700);
-    const { files } = await listRepositoryFiles(buildRunCache(sandbox.path));
+    const root = realpathSync(sandbox.path);
+    const { files } = await listRepositoryFiles({ root, sources: new Map(), texts: new WeakMap(), values: new Map() });
     expect(files.map(({ path, executable }) => ({ path, executable }))).toStrictEqual([
         { path: 'indexed.sh', executable: true },
         { path: 'local.sh', executable: false },
@@ -65,15 +72,17 @@ test.skipIf(!isWindows)('on Windows the executable bit comes from the Git index'
 test('an unmerged index lists each stage and keeps the working file readable', async () => {
     await using sandbox = await createGitSandbox({ 'source.txt': 'working content\n' });
 
-    stageUnmergedFile(sandbox.path, 'source.txt');
-    const { index } = await readTestRepository(sandbox.path);
+    writeIndexEntries(sandbox.path, 'source.txt', 'source.txt', [1, 2, 3]);
+    const root = realpathSync(sandbox.path);
+    const cache: RunCache = { root, sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const listing = await listRepositoryFiles(cache);
+    const { index } = await readRepository(cache, listing, { generatedPaths: [], scopes: [] });
     expect(index.map(({ path, stage }) => ({ path, stage }))).toStrictEqual([
         { path: 'source.txt', stage: 1 },
         { path: 'source.txt', stage: 2 },
         { path: 'source.txt', stage: 3 },
     ]);
-    const { files } = await listRepositoryFiles(buildRunCache(sandbox.path));
-    expect(files).toMatchObject([
+    expect(listing.files).toMatchObject([
         { path: 'source.txt', size: Buffer.byteLength('working content\n'), executable: false, isSymlink: false },
     ]);
 });
@@ -84,17 +93,22 @@ test('the index keeps deleted tracked paths and encoded names and leaves out unt
 
     runGitStep(sandbox.path, ['add', '--', path]);
     await rm(join(sandbox.path, path));
-    const { index } = await readTestRepository(sandbox.path);
+    const root = realpathSync(sandbox.path);
+    const cache: RunCache = { root, sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const { index } = await readRepository(cache, await listRepositoryFiles(cache), { generatedPaths: [], scopes: [] });
     expect(index.map((file) => file.path)).toStrictEqual([path]);
 });
 
 test('an invalid UTF-8 index name is reported separately from readable files', async () => {
     await using sandbox = await createGitSandbox({ 'valid.ts': 'export {};\n' });
     runGitStep(sandbox.path, ['add', 'valid.ts']);
-    stageQuotedPath(sandbox.path, 'valid.ts', String.raw`"\377.ts"`);
-    const repository = await readTestRepository(sandbox.path);
-    expect(repository.files.map(({ path }) => path)).toStrictEqual(['valid.ts']);
-    expect(repository.unreadablePaths).toStrictEqual([String.raw`"\377.ts"`]);
+    writeIndexEntries(sandbox.path, 'valid.ts', String.raw`"\377.ts"`, [0]);
+    const root = realpathSync(sandbox.path);
+    const cache: RunCache = { root, sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const listing = await listRepositoryFiles(cache);
+    const { files, unreadablePaths } = await readRepository(cache, listing, { generatedPaths: [], scopes: [] });
+    expect(files.map(({ path }) => path)).toStrictEqual(['valid.ts']);
+    expect(unreadablePaths).toStrictEqual([String.raw`"\377.ts"`]);
 });
 
 test('a bare repository is refused with a Git error', async () => {
@@ -112,7 +126,10 @@ test('a gitlink is a submodule path and not a tracked file', async () => {
     runGitStep(sandbox.path, ['update-index', '--add', '--cacheinfo', `160000,${commitId},${path}`]);
     await mkdir(join(sandbox.path, 'vendor'));
     await symlink(outside.path, join(sandbox.path, path), 'dir');
-    const { index, files } = await readTestRepository(sandbox.path);
+    const root = realpathSync(sandbox.path);
+    const cache: RunCache = { root, sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const listing = await listRepositoryFiles(cache);
+    const { index, files } = await readRepository(cache, listing, { generatedPaths: [], scopes: [] });
     expect(listSubmodulePaths(index)).toStrictEqual([path]);
     expect(files.map((file) => file.path)).toStrictEqual(['source.txt']);
 });

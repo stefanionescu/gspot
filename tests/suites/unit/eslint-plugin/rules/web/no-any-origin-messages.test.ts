@@ -1,7 +1,7 @@
-import { buildTypedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { typedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noAnyOriginMessages } from '#eslint-plugin/rules/web/no-any-origin-messages.ts';
 
-buildTypedRuleTester().run('no-any-origin-messages', noAnyOriginMessages, {
+typedRuleTester.run('no-any-origin-messages', noAnyOriginMessages, {
     valid: [
         "declare function handler(event: MessageEvent): void;\nwindow.addEventListener('message', handler);",
 

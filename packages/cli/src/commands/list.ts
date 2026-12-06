@@ -1,16 +1,15 @@
-import { isTable } from '#cli/system/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
+import { ROOT_RUNS } from '#cli/config/manifests.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { formatScope } from '#cli/repository/scopes.ts';
+import { findSchemaAt } from '#cli/settings/lookup.ts';
 import type { PlannedCheck } from '#cli/types/engine.ts';
 import type { CommandResult } from '#cli/types/system.ts';
-import { formatCount } from '#cli/system/text/messages.ts';
+import { isRootOnlyCheck } from '#cli/manifests/checks.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { findSettingSchema } from '#cli/settings/lookup.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import type { Scope, Settings } from '#cli/types/settings.ts';
-import { isRepositoryRun, isRootOnlyCheck } from '#cli/manifests/checks.ts';
-import { planChecks, buildCheckState, formatCheckStatus } from '#cli/engine/plan/checks.ts';
+import { ROOT_SCOPE_MARK } from '#cli/config/repository/setup.ts';
+import { planChecks, buildCheckState } from '#cli/engine/plan/checks.ts';
 import { formatSettingSource, listInheritedSettings } from '#cli/settings/values/inherit.ts';
 import { listRemovedConfigurations, listSelectedConfigurations } from '#cli/settings/scopes.ts';
 import type { SettingsListJson, CommandDefinition, ConfigurationsListJson } from '#cli/types/commands.ts';
@@ -31,9 +30,11 @@ import {
 
 function formatScopeGroup(scopes: readonly string[]): string {
     const nested = scopes.filter((scopePath) => scopePath !== '');
-    const named = nested.length === 1 ? formatScope(nested[0] as string) : formatCount(nested.length, 'scope');
-    if (nested.length === 0) return formatScope('');
-    return nested.length === scopes.length ? named : `${formatScope('')} and ${named}`;
+    let named: string;
+    if (nested.length === 1) named = nested[0] === '' ? ROOT_SCOPE_MARK : (nested[0] as string);
+    else named = `${String(nested.length)} scopes`;
+    if (nested.length === 0) return ROOT_SCOPE_MARK;
+    return nested.length === scopes.length ? named : `${ROOT_SCOPE_MARK} and ${named}`;
 }
 
 /**
@@ -42,7 +43,14 @@ is too long to read.
 */
 function formatValueLines(value: unknown): string[] {
     if (value === undefined) return [NOT_SET];
-    if (Array.isArray(value) && value.length > 0 && value.every((record) => isTable(record)))
+    if (
+        Array.isArray(value) &&
+        value.length > 0 &&
+        value.every(
+            (record) =>
+                typeof record === 'object' && record !== null && !Array.isArray(record) && !(record instanceof Date),
+        )
+    )
         return value.map((record) => JSON.stringify(record));
     return [JSON.stringify(value)];
 }
@@ -81,7 +89,7 @@ function listCheckStates(
     return session.scopes.flatMap((scope) => {
         if (!scope.configurations.includes(configuration)) return [];
         return configuration.checks.flatMap((check) => {
-            const path = isRepositoryRun(check) || isRootOnlyCheck(configuration, check) ? '' : scope.path;
+            const path = ROOT_RUNS.includes(check.runs) || isRootOnlyCheck(configuration, check) ? '' : scope.path;
             const key = JSON.stringify([path, check.id]);
             if (listed.has(key)) return [];
             listed.add(key);
@@ -92,7 +100,9 @@ function listCheckStates(
 }
 
 function formatCheckStates(checks: ConfigurationsListJson['selected'][number]['checks']): string {
-    const states = [...Map.groupBy(checks, (state) => formatCheckStatus(state))];
+    const states = [
+        ...Map.groupBy(checks, (state) => ('cause' in state ? `${state.status} (${state.cause})` : state.status)),
+    ];
     const [only] = states as [[string, typeof checks]];
     if (states.length > 1)
         return states
@@ -101,7 +111,7 @@ function formatCheckStates(checks: ConfigurationsListJson['selected'][number]['c
                 const place =
                     scopes.length > SCOPES_NAMED
                         ? formatScopeGroup(scopes)
-                        : scopes.map((scope) => formatScope(scope)).join(', ');
+                        : scopes.map((scope) => (scope === '' ? ROOT_SCOPE_MARK : scope)).join(', ');
                 return `${status} in ${place}`;
             })
             .join('; ');
@@ -148,7 +158,7 @@ function buildSettingRows(settings: Settings, scopes: Scope[]): SettingsListJson
         const scopePath = scope.path;
         const rows = listInheritedSettings(scope.availableSettings, settings, scopePath);
         return rows
-            .filter(({ key }) => findSettingSchema(key) !== undefined)
+            .filter(({ key }) => findSchemaAt(key.split('.')) !== undefined)
             .map((row) => ({
                 setting: row.key,
                 value: row.value,

@@ -13,11 +13,9 @@ import { readConfigurations } from '#cli/manifests/read.ts';
 import * as installers from '#cli/tools/installers/install.ts';
 import { buildToolLockfiles } from '#tests/setup/cli/tools.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
-import { formatRerunMessage } from '#cli/tools/installers/steps.ts';
 import { SCAN_SETTINGS_MESSAGE } from '#cli/config/commands/setup.ts';
 import { CHECKSUM_MISMATCH_MESSAGE } from '#cli/config/tools/mise.ts';
 import { EMPTY_TOOL_INSTALL } from '#tests/config/setup/sandboxes.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { CHECKSUM_MISMATCH_OUTPUT } from '#tests/config/tools/installers.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
@@ -45,15 +43,23 @@ test('after a checksum mismatch, scan advises gspot scan, because gspot install 
     const mise = join(tmpdir(), 'test-tools', MISE_PROGRAM);
     using _lookup = fakeExecutableLookup((name) => (name === MISE_PROGRAM ? mise : undefined));
     using _commands = fakeCommands(undefined, async (command, options) => {
-        if (command[0] !== MISE_PROGRAM) return buildProcessResult({ stdout: '11.19.0\n' });
+        if (command[0] !== MISE_PROGRAM)
+            return { code: 0, stdout: '11.19.0\n', stderr: '', end: 'exited', duration: 1 };
         if (command[1] === 'lock') await writeFile(join(options.cwd, MISE_LOCKFILE), lockfile);
-        return buildProcessResult(command[1] === 'install' ? { code: 1, stderr: CHECKSUM_MISMATCH_OUTPUT } : {});
+        return {
+            code: 0,
+            stdout: '',
+            stderr: '',
+            end: 'exited',
+            duration: 1,
+            ...(command[1] === 'install' && { code: 1, stderr: CHECKSUM_MISMATCH_OUTPUT }),
+        };
     });
     const result = await runGspot(sandbox.path, ['scan', '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(2);
     const { error, message } = JSON.parse(result.stdout) as { error: string; message: string };
     expect(error).toBe('install');
-    expect(message).toEndWith(formatRerunMessage(CHECKSUM_MISMATCH_MESSAGE, GSPOT_SCAN));
+    expect(message).toEndWith(CHECKSUM_MISMATCH_MESSAGE.replace('<command>', () => GSPOT_SCAN));
     expect(message).not.toContain(GSPOT_INSTALL);
 });
 

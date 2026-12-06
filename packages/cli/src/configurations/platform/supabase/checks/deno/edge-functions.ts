@@ -3,10 +3,9 @@ import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
-import { joinScope } from '#cli/repository/scopes.ts';
+import { findLocalPath } from '#cli/system/paths.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { CONFIG_FLAG } from '#cli/config/tools/programs.ts';
-import { labelPath, isInFolder } from '#cli/system/paths.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import type { CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 import { DENO_CONFIG_FILES } from '#cli/config/configurations/shared.ts';
@@ -38,15 +37,18 @@ function addConfiguredFunctions(
     const projectFolder = posix.dirname(SUPABASE_PROJECT_FILE);
     for (const [name, settings] of configured) {
         const folder = posix.join(base, name);
-        const path =
-            settings.entrypoint === undefined
-                ? entrypoints.get(folder)?.path
-                : joinScope(planned.scope.path, posix.join(projectFolder, settings.entrypoint));
+        let path: string | undefined;
+        if (settings.entrypoint === undefined) path = entrypoints.get(folder)?.path;
+        else {
+            const entrypoint = posix.join(projectFolder, settings.entrypoint);
+            path = planned.scope.path === '' ? entrypoint : `${planned.scope.path}/${entrypoint}`;
+        }
         if (path === undefined) continue;
-        const importMap =
-            settings.import_map === undefined
-                ? undefined
-                : joinScope(planned.scope.path, posix.join(projectFolder, settings.import_map));
+        let importMap: string | undefined;
+        if (settings.import_map !== undefined) {
+            const projectImportMap = posix.join(projectFolder, settings.import_map);
+            importMap = planned.scope.path === '' ? projectImportMap : `${planned.scope.path}/${projectImportMap}`;
+        }
         entrypoints.set(folder, { path, importMap });
     }
 }
@@ -57,7 +59,7 @@ function listDefaultEntrypoints(planned: PlannedCheck): Map<string, FunctionEntr
     for (const { path } of planned.files) {
         const folder = posix.dirname(path);
         if (
-            !isInFolder(path, base) ||
+            !(base === '' || path.startsWith(`${base}/`)) ||
             !FUNCTION_ENTRYPOINT.test(path) ||
             folder.split('/').length !== base.split('/').length + 1 ||
             posix.basename(folder).startsWith(SHARED_PREFIX)
@@ -68,8 +70,14 @@ function listDefaultEntrypoints(planned: PlannedCheck): Map<string, FunctionEntr
     return entrypoints;
 }
 
+/**
+Name a file that Deno reports, as a path or as a file URL, by its path from the root when it sits inside the root, and
+by its absolute path when it sits outside.
+*/
 export function normalizeDenoPath(root: string, locator: string): string {
-    return labelPath(root, locator.startsWith(FILE_URL_PREFIX) ? fileURLToPath(locator) : locator);
+    const located = locator.startsWith(FILE_URL_PREFIX) ? fileURLToPath(locator) : locator;
+    const local = findLocalPath(root, located);
+    return local === undefined || local === '' ? located : local;
 }
 
 export function listFunctionEntrypoints(

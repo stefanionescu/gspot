@@ -1,18 +1,20 @@
-import type { z } from 'zod';
 import { join } from 'node:path';
 import { expect } from 'bun:test';
 import { Readable } from 'node:stream';
 import { runProgram } from '#cli/main.ts';
+import { readFile } from 'node:fs/promises';
 import type { RunReport } from '#cli/types/engine.ts';
 import { readTree } from '#tests/setup/system/files.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { readHeadCommit } from '#tests/setup/system/git.ts';
+import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { captureTerminal } from '#tests/setup/system/terminal.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
+import type { ErrorCode, CommandFailureJson } from '#cli/types/system.ts';
 import type { Sandbox, FindingRow, StdinOptions, ProcessOutput } from '#tests/types/setup.ts';
-import type { ErrorCode, CommandFailureJson, CancelableSpawnOptions } from '#cli/types/system.ts';
 
 export const CLI_BIN = join(REPOSITORY_ROOT, 'packages/cli/src/bin.ts');
 
@@ -48,33 +50,16 @@ export async function runGspot(
     }
 }
 
-export function parseCheckReport(output: ProcessOutput): ProcessOutput & { report: z.infer<typeof runReportSchema> } {
-    return { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
-}
-
-export async function spawnGspot(
-    cwd: string,
-    commandArguments: readonly string[],
-    environment: Record<string, string> = {},
-    options: Pick<CancelableSpawnOptions, 'stdin'> = {},
-): Promise<ProcessOutput> {
-    return await spawnCommand([process.execPath, CLI_BIN, ...commandArguments], {
-        cwd,
-        env: { ...GSPOT_ENVIRONMENT, ...environment },
-        ...options,
-    });
-}
-
-export async function spawnCheck(root: string, ids: readonly string[]): Promise<ProcessOutput & { report: RunReport }> {
-    return parseCheckReport(await spawnGspot(root, ['check', '--only', ids.join(','), '--json']));
-}
-
 export async function readSuppressionResults(
     root: string,
     paths: readonly string[],
     reported: ReadonlySet<string>,
 ): Promise<Array<{ path: string; suppressed: boolean; directives: Array<Pick<FindingRow, 'line' | 'rule'>> }>> {
-    const { report } = await spawnCheck(root, ['gspot/suppressions']);
+    const output = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'gspot/suppressions', '--json'], {
+        cwd: root,
+        env: { ...GSPOT_ENVIRONMENT },
+    });
+    const report = runReportSchema.parse(JSON.parse(output.stdout));
     const findings = report.checks.flatMap((check) => check.findings);
     return paths.map((path) => ({
         path,
@@ -90,6 +75,24 @@ export async function runGspotStep(sandbox: Sandbox, commandArguments: readonly 
         throw new Error(message);
     }
     return result;
+}
+
+/**
+Run `command` as the pre-push hook on the refs that Git writes to its stdin, then read the commit and the files that
+the working tree holds after the run.
+*/
+export async function runPushCommand(
+    root: string,
+    command: readonly string[],
+    stdin: string,
+): Promise<ProcessOutput & { tree: { head: string | undefined; settings: string; changed: string } }> {
+    const output = await runGspot(root, command, {}, { stdin });
+    const tree = {
+        head: readHeadCommit(root),
+        settings: await readFile(join(root, SETTINGS_FILE), 'utf8'),
+        changed: await readFile(join(root, 'changed.sh'), 'utf8'),
+    };
+    return { ...output, tree };
 }
 
 export async function assertRefusalWithoutWrites(

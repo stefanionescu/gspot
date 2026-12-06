@@ -1,7 +1,6 @@
 import { posix } from 'node:path';
 import { GspotError } from '#cli/system/errors.ts';
 import type { TextRange } from '#cli/types/system.ts';
-import { detectLineEnd } from '#cli/system/text/positions.ts';
 import { MARKERS, BLOCK_STYLES, LEADING_NEWLINE, GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
 
 function addBlock(text: string, body: string, placement: { isFirst: boolean; newline: string }): string {
@@ -11,13 +10,10 @@ function addBlock(text: string, body: string, placement: { isFirst: boolean; new
     return text + (text.endsWith('\n') ? newline : newline + newline) + body;
 }
 
-function selectMarkers(path: string): (typeof MARKERS)[keyof typeof MARKERS] {
-    const name = posix.basename(path);
-    return MARKERS[Object.hasOwn(BLOCK_STYLES, name) ? BLOCK_STYLES[name as keyof typeof BLOCK_STYLES] : 'hash'];
-}
-
 export function findBlockSpan(path: string, text: string): TextRange | undefined {
-    const markersForStyle = selectMarkers(path);
+    const name = posix.basename(path);
+    const markersForStyle =
+        MARKERS[Object.hasOwn(BLOCK_STYLES, name) ? BLOCK_STYLES[name as keyof typeof BLOCK_STYLES] : 'hash'];
     const start = text.indexOf(markersForStyle.start);
     const closing = text.indexOf(markersForStyle.end);
     if (start === -1 && closing === -1) return undefined;
@@ -44,10 +40,12 @@ Replace a complete block or add it, and keep the text around it. A new block goe
 later line wins there, so the rules that the repository already has keep winning over the catch-all in the block.
 */
 export function replaceBlock(path: string, text: string, block: string): string {
-    const { start, end, gap } = selectMarkers(path);
+    const name = posix.basename(path);
+    const { start, end, gap } =
+        MARKERS[Object.hasOwn(BLOCK_STYLES, name) ? BLOCK_STYLES[name as keyof typeof BLOCK_STYLES] : 'hash'];
     const span = findBlockSpan(path, text);
     const authored = span === undefined ? text : text.slice(0, span.start) + text.slice(span.end);
-    const newline = detectLineEnd(authored);
+    const newline = authored.includes('\r\n') && !authored.replaceAll('\r\n', '').includes('\n') ? '\r\n' : '\n';
     const body = `${start}${gap}${block.trim()}${gap}${end}\n`.replaceAll('\r\n', '\n').replaceAll('\n', () => newline);
     if (span !== undefined) return text.slice(0, span.start) + body + text.slice(span.end);
     return addBlock(text, body, { isFirst: posix.basename(path) === GITATTRIBUTES_FILE, newline });
@@ -56,12 +54,9 @@ export function replaceBlock(path: string, text: string, block: string): string 
 export function findBlockBody(path: string, text: string): string | undefined {
     const span = findBlockSpan(path, text);
     if (span === undefined) return undefined;
-    const { start, end } = selectMarkers(path);
+    const name = posix.basename(path);
+    const { start, end } =
+        MARKERS[Object.hasOwn(BLOCK_STYLES, name) ? BLOCK_STYLES[name as keyof typeof BLOCK_STYLES] : 'hash'];
     const block = text.slice(span.start, span.end).trimEnd();
     return block.slice(start.length, -end.length).trim();
-}
-
-export function stripBlock(path: string, text: string): string {
-    const span = findBlockSpan(path, text);
-    return span === undefined ? text : text.slice(0, span.start) + text.slice(span.end);
 }

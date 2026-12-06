@@ -1,7 +1,7 @@
-import { buildTypedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { typedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noSelectorParameter } from '#eslint-plugin/rules/functions/no-selector-parameter.ts';
 
-buildTypedRuleTester().run('no-selector-parameter', noSelectorParameter, {
+typedRuleTester.run('no-selector-parameter', noSelectorParameter, {
     valid: [
         'declare function store(): void; function save(draft: boolean) { if (draft) store(); }',
         'declare function store(): void; function save(draft: boolean) { store(); if (draft) store(); else store(); }',

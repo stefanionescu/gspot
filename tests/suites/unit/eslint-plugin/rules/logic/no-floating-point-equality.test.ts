@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noFloatingPointEquality } from '#eslint-plugin/rules/logic/no-floating-point-equality.ts';
 
-buildRuleTester().run('no-floating-point-equality', noFloatingPointEquality, {
+ruleTester.run('no-floating-point-equality', noFloatingPointEquality, {
     valid: [
         'if (total === 0.5) pay();',
         'if (total === 4 / 2) pay();',

@@ -22,10 +22,6 @@ function isTemporaryValue(assignment: Node): boolean {
     return substitution?.namedChild(0)?.childForFieldName('name')?.text === TEMPORARY_FILE_COMMAND;
 }
 
-function buildVariableKey(functionId: number | undefined, name: string): string {
-    return JSON.stringify([functionId, name]);
-}
-
 function findVariableName(child: Node): string | undefined {
     if (child.type === 'variable_assignment') return child.childForFieldName('name')?.text;
     return child.type === 'variable_name' ? child.text : undefined;
@@ -42,7 +38,7 @@ function listLocalNames(syntaxRoot: Node): Set<string> {
             if (owner === undefined) return [];
             return declaration.namedChildren.flatMap((child) => {
                 const name = findVariableName(child);
-                return name === undefined ? [] : [buildVariableKey(owner, name)];
+                return name === undefined ? [] : [JSON.stringify([owner, name])];
             });
         }),
     );
@@ -56,7 +52,7 @@ function buildScriptTemporaryPaths(syntaxRoot: Node): ScriptTemporaryPaths {
     for (const assignment of assignments) {
         const name = assignment.childForFieldName('name')?.text;
         if (name === undefined) continue;
-        const key = buildVariableKey(findFunctionNode(assignment)?.id, name);
+        const key = JSON.stringify([findFunctionNode(assignment)?.id, name]);
         counts.set(key, (counts.get(key) ?? 0) + 1);
         names.set(name, (names.get(name) ?? 0) + 1);
     }
@@ -64,7 +60,7 @@ function buildScriptTemporaryPaths(syntaxRoot: Node): ScriptTemporaryPaths {
     const paths = assignments.flatMap((assignment) => {
         const name = assignment.childForFieldName('name')?.text;
         if (name === undefined || !isTemporaryValue(assignment)) return [];
-        const key = buildVariableKey(findFunctionNode(assignment)?.id, name);
+        const key = JSON.stringify([findFunctionNode(assignment)?.id, name]);
         const path: TemporaryPath = {
             name,
             line: assignment.startPosition.row + 1,
@@ -89,8 +85,8 @@ function findTemporaryPath(
     if (reference === undefined) return undefined;
     const name = reference.namedChildren[0]?.text;
     if (name === undefined || ![`$${name}`, `\${${name}}`].includes(reference.text)) return undefined;
-    const key = buildVariableKey(owner, name);
-    const target = temporaryPaths.assigned.has(key) ? key : buildVariableKey(undefined, name);
+    const key = JSON.stringify([owner, name]);
+    const target = temporaryPaths.assigned.has(key) ? key : JSON.stringify([null, name]);
     return temporaryPaths.variables.get(target);
 }
 

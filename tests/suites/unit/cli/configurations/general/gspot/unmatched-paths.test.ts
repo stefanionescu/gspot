@@ -1,14 +1,11 @@
 import { test, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
-import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
 import type { RunOptions } from '#cli/types/engine.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
-import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { TERMS_SOURCE } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
 import {
     UNMATCHED_PATH_CASES,
@@ -158,7 +155,7 @@ test('a full run and a commit that stages only gspot.toml report a rule that own
         selection: { content: 'index', paths: ['gspot.toml'] },
     };
     for (const options of [{ only }, staged]) {
-        const { report } = await runChecks(await openSession(sandbox.path), buildRunOptions(options));
+        const { report } = await runSandboxChecks(sandbox.path, options);
         expect(
             report.checks.flatMap(({ check, findings: each }) => each.map(({ rule }) => ({ check, rule }))),
         ).toStrictEqual([...findings]);

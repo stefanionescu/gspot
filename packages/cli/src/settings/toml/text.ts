@@ -7,11 +7,11 @@ import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { buildPatchedToml } from '#cli/parsers/formats/toml/edit.ts';
 import { findValueAt, normalizeTables } from '#cli/system/tables.ts';
-import { SETTINGS_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
 import type { KeyPath, TomlBlock, TomlValue } from '#cli/types/parsers.ts';
 import type { Settings, TomlTable, TaploLayout } from '#cli/types/settings.ts';
+import { TOML_KINDS, SETTINGS_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
 import { ROOT_KEYS, TOML_FILES, LAST_TABLES, FIRST_TABLES } from '#cli/config/settings/file.ts';
-import { isTomlKind, getTomlRange, parseTomlSyntax, parseTomlDocument } from '#cli/parsers/formats/toml/syntax.ts';
+import { getTomlRange, parseTomlSyntax, parseTomlDocument } from '#cli/parsers/formats/toml/syntax.ts';
 
 function sortTable(table: TomlTable): TomlTable {
     const placed = new Set<string>([...ROOT_KEYS, ...FIRST_TABLES, ...LAST_TABLES]);
@@ -40,7 +40,7 @@ function findLineStart(text: string, blocks: TomlBlock[], block: TomlBlock): num
     let previous = blocks[index - 1];
     while (
         previous !== undefined &&
-        isTomlKind(previous, 'Comment') &&
+        'raw' in previous &&
         previous.loc.end.line === (blocks[index] as TomlBlock).loc.start.line - 1
     ) {
         index -= 1;
@@ -50,16 +50,12 @@ function findLineStart(text: string, blocks: TomlBlock[], block: TomlBlock): num
     return text.lastIndexOf('\n', start - 1) + 1;
 }
 
-function addLastSection(text: string, written: string): string {
-    return text.trim() === '' ? `${written}\n` : `${text.trimEnd()}\n\n${written}\n`;
-}
-
 function addSection(
     text: string,
     written: string,
     place: { blocks: TomlBlock[]; next: TomlBlock | undefined },
 ): string {
-    if (place.next === undefined) return addLastSection(text, written);
+    if (place.next === undefined) return text.trim() === '' ? `${written}\n` : `${text.trimEnd()}\n\n${written}\n`;
     const position = findLineStart(text, place.blocks, place.next);
     const before = text.slice(0, position);
     const separator = position === 0 || before.endsWith('\n\n') ? '' : '\n';
@@ -79,11 +75,10 @@ function addRootKey(
     place: { blocks: TomlBlock[]; next: TomlBlock | undefined; last: TomlBlock | undefined },
 ): string {
     const { blocks, next, last } = place;
-    if (last !== undefined && (next === undefined || !isTomlKind(next, 'KeyValue')))
-        return addAfterLine(text, written, last);
-    if (next === undefined) return addLastSection(text, written);
+    if (last !== undefined && (next === undefined || !('value' in next))) return addAfterLine(text, written, last);
+    if (next === undefined) return text.trim() === '' ? `${written}\n` : `${text.trimEnd()}\n\n${written}\n`;
     const position = findLineStart(text, blocks, next);
-    const gap = isTomlKind(next, 'KeyValue') ? '\n' : '\n\n';
+    const gap = 'value' in next ? '\n' : '\n\n';
     return `${text.slice(0, position)}${written}${gap}${text.slice(position)}`;
 }
 
@@ -92,11 +87,11 @@ function addTopLevelSetting(text: string, setting: { key: string; value: unknown
     const blocks = parseTomlDocument(text).cst;
     const rank = order.indexOf(setting.key);
     const ranked = blocks.flatMap((block) => {
-        if (isTomlKind(block, 'Comment')) return [];
-        const keys = isTomlKind(block, 'KeyValue') ? block.key.value : block.key.item.value;
-        return [{ block, isKey: isTomlKind(block, 'KeyValue'), rank: order.indexOf(String(keys[0])) }];
+        if ('raw' in block) return [];
+        const keys = 'value' in block ? block.key.value : block.key.item.value;
+        return [{ block, isKey: 'value' in block, rank: order.indexOf(String(keys[0])) }];
     });
-    if (!isTomlKind(parseTomlDocument(written).cst[0] as TomlBlock, 'KeyValue'))
+    if (!('value' in (parseTomlDocument(written).cst[0] as TomlBlock)))
         return addSection(text, written, {
             blocks,
             next: ranked.find((each) => !each.isKey && each.rank > rank)?.block,
@@ -109,14 +104,18 @@ function addTopLevelSetting(text: string, setting: { key: string; value: unknown
 }
 
 function formatTaploValue(node: TomlValue, text: string): string {
-    if (isTomlKind(node, 'InlineArray'))
-        return `[${node.items.map(({ item: element }) => formatTaploValue(element as TomlValue, text)).join(', ')}]`;
-    if (isTomlKind(node, 'InlineTable')) {
-        const pairs = node.items.map(({ item: pair }) => `${pair.key.raw} = ${formatTaploValue(pair.value, text)}`);
-        return pairs.length === 0 ? '{}' : `{ ${pairs.join(', ')} }`;
+    if (!('items' in node)) {
+        const [start, end] = getTomlRange(node);
+        return text.slice(start, end);
     }
-    const [start, end] = getTomlRange(node);
-    return text.slice(start, end);
+    // Each entry of an inline table is a pair with a key, and each entry of an inline array is a value.
+    const formatted = node.items.map(({ item: entry }) =>
+        'key' in entry
+            ? `${entry.key.raw} = ${formatTaploValue(entry.value, text)}`
+            : formatTaploValue(entry as TomlValue, text),
+    );
+    if (TOML_KINDS.get(node.type) === 'inline-array') return `[${formatted.join(', ')}]`;
+    return formatted.length === 0 ? '{}' : `{ ${formatted.join(', ')} }`;
 }
 
 function formatTaploRow(text: string, value: TomlValue, layout: TaploLayout): string {
@@ -124,7 +123,8 @@ function formatTaploRow(text: string, value: TomlValue, layout: TaploLayout): st
     const lineStart = text.lastIndexOf('\n', start - 1) + 1;
     const inline = formatTaploValue(value, text);
     if (
-        !isTomlKind(value, 'InlineArray') ||
+        !('items' in value) ||
+        TOML_KINDS.get(value.type) !== 'inline-array' ||
         value.items.length === 0 ||
         start - lineStart + inline.length <= layout.width
     )
@@ -141,15 +141,15 @@ function formatTaploValues(text: string, previous: Record<string, unknown>, layo
     const syntax = parseTomlSyntax(text, edited);
     const rows = new Set(
         syntax.document.cst.flatMap((block) => {
-            if (isTomlKind(block, 'KeyValue')) return [block];
-            return isTomlKind(block, 'Comment') ? [] : block.items.filter((row) => isTomlKind(row, 'KeyValue'));
+            if ('value' in block) return [block];
+            return 'raw' in block ? [] : block.items.filter((row) => 'value' in row);
         }),
     );
     const replacements = syntax.pathNodes.flatMap((pathNode) => {
         if (pathNode.kind !== 'key' || !rows.has(pathNode.node)) return [];
         const { value } = pathNode.node;
         const [start, end] = getTomlRange(value);
-        const isList = isTomlKind(value, 'InlineArray') || isTomlKind(value, 'InlineTable');
+        const isList = 'items' in value;
         const isWritten = !isDeepStrictEqual(findValueAt(previous, pathNode.path), findValueAt(edited, pathNode.path));
         return isList && isWritten && !text.slice(start, end).includes('\n')
             ? [{ start, end, text: formatTaploRow(text, value, layout) }]

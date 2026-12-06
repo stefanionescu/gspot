@@ -2,17 +2,17 @@ import { Linter } from 'eslint';
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import plugin from '#eslint-plugin/plugin.ts';
-import { buildRuleTester, writePackageFolders } from '#tests/setup/eslint/rule-tester.ts';
+import { createPackageRoot } from '#tests/setup/eslint/rule-tester.ts';
 import { noVueClassComponents } from '#eslint-plugin/rules/vue/no-vue-class-components.ts';
 
-const root = writePackageFolders({
+const { root, ruleTester } = createPackageRoot({
     three: { dependencies: { vue: '^3.4.0' } },
     two: { dependencies: { vue: '^2.7.0' } },
     plain: {},
 });
 const filename = join(root, 'three/cart.ts');
 
-buildRuleTester({ root }).run('no-vue-class-components', noVueClassComponents, {
+ruleTester.run('no-vue-class-components', noVueClassComponents, {
     valid: [
         {
             code: 'import { Vue } from "vue-class-component";\nexport class Cart extends Vue {}',

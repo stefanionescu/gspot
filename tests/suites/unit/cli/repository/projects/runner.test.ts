@@ -1,6 +1,6 @@
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
-import { readCliSpecifier, selectStartRunner } from '#cli/repository/projects/runner.ts';
+import { selectStartRunner } from '#cli/repository/projects/runner.ts';
 import { OPTIONAL_CLI_PIN, NESTED_LOCKFILE_RUNNER } from '#tests/config/repository/projects.ts';
 
 test('the pnpm install of gspot names the workspace root, because pnpm refuses a plain add there', async () => {
@@ -19,7 +19,6 @@ test('the pnpm install of gspot names the workspace root, because pnpm refuses a
 
 test('a gspot pin in optionalDependencies counts, so the package manager starts gspot', async () => {
     await using sandbox = await testdir(OPTIONAL_CLI_PIN.files);
-    expect(readCliSpecifier(sandbox.path)).toBe(OPTIONAL_CLI_PIN.specifier);
     expect(selectStartRunner(sandbox.path, []).name).toBe(OPTIONAL_CLI_PIN.runner);
 });
 

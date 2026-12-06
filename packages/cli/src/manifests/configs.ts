@@ -37,11 +37,3 @@ export function getPointerPath(config: Config, scopePath: string, folder: string
     if (pointer === undefined) return undefined;
     return posix.join(config.per_scope && pointer.overrides !== true ? scopePath : '', folder, pointer.path);
 }
-
-/**
-List where a config file puts its pointer for the files of a scope. A pointer with folders gives one pattern for each
-folder pattern, because files get their kind before gspot can list the folders that hold them.
-*/
-export function listPointerPatterns(config: Config, scopePath: string): string[] {
-    return (config.pointer?.folders ?? ['']).flatMap((folder) => getPointerPath(config, scopePath, folder) ?? []);
-}

@@ -4,16 +4,18 @@ import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { parse } from '@decimalturn/toml-patch';
 import { findValueAt } from '#cli/system/tables.ts';
+import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { SETTING_REASON } from '#tests/config/setup/sandboxes.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { settingsListOutputSchema } from '#tests/schemas/setup.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { rm, symlink, readFile, writeFile } from 'node:fs/promises';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { ROOT_EDITORCONFIG, STRING_SETTING_VALUES } from '#tests/config/commands/edits.ts';
 
@@ -59,7 +61,8 @@ test('set keeps its change in gspot.toml and exits 2 when the write of the gener
         'entry.sh': 'echo example\n',
     });
 
-    await applyGeneratedFiles(sandbox.path);
+    using session = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
     const generated = join(sandbox.path, '.editorconfig');
     const authored = join(sandbox.path, 'authored-editorconfig');
     await writeFile(authored, ROOT_EDITORCONFIG);
@@ -134,7 +137,8 @@ test('set level all writes the level in a fresh clone', async () => {
         'entry.sh': 'echo example\n',
     });
     runGitStep(source, ['init', '-q']);
-    await applyGeneratedFiles(source);
+    using session = await openSession(source);
+    await writeEveryGeneratedFile(session, openFiles(source));
     commitAll(source);
     runGitStep(sandbox.path, ['clone', '--quiet', source, checkout]);
     const changed = await runGspot(checkout, ['set', 'level', 'all']);

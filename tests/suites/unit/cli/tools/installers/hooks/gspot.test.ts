@@ -1,6 +1,8 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
+import type { TestdirResult } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { rm, chmod, writeFile } from 'node:fs/promises';
@@ -8,13 +10,22 @@ import { readGitSetting } from '#cli/repository/git/run.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { TOOL_ENVIRONMENT } from '#cli/config/tools/programs.ts';
-import { HOOKS_SETTINGS } from '#tests/config/setup/sandboxes.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { STOCK_LFS_PRE_PUSH } from '#tests/config/tools/installers.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
-import { createGitSandbox, createLfsRepository } from '#tests/setup/sandboxes/repositories.ts';
+import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { HOOKS_SETTINGS, LFS_ATTRIBUTES } from '#tests/config/setup/sandboxes.ts';
 import { installHooks, readHookStatus, readHookRunnerStatus } from '#cli/tools/installers/hooks.ts';
+
+/**
+Create a repository that turns the hooks on, with the hook files that gspot generates.
+*/
+async function createHookSandbox(): Promise<TestdirResult> {
+    const sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([], { tables: HOOKS_SETTINGS }) });
+    using generationSession = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    return sandbox;
+}
 
 test('a gspot.toml without hooks installs none', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
@@ -37,13 +48,21 @@ test('hooks turned off leave a foreign core.hooksPath unchanged', async () => {
 });
 
 test('the hooks that git lfs install wrote are not other hooks, so install points Git at the gspot hooks', async () => {
-    await using sandbox = await createLfsRepository();
+    await using sandbox = await createGitSandbox(
+        {
+            'gspot.toml': buildSandboxSettings([], { tables: HOOKS_SETTINGS }),
+            '.gitattributes': LFS_ATTRIBUTES,
+            'asset.bin': 'binary',
+        },
+        { commit: true },
+    );
     await writeFile(join(sandbox.path, '.git/hooks/pre-push'), STOCK_LFS_PRE_PUSH);
     await writeFile(
         join(sandbox.path, '.git/hooks/post-merge'),
         STOCK_LFS_PRE_PUSH.replaceAll('pre-push', 'post-merge'),
     );
-    await applyGeneratedFiles(sandbox.path);
+    using generationSession = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
     const steps: Array<readonly string[]> = [];
     const session = await openSession(sandbox.path);
     await installHooks(session, steps);
@@ -57,10 +76,7 @@ test('the hooks that git lfs install wrote are not other hooks, so install point
 });
 
 test('a core.hooksPath that names the gspot hooks as an absolute, ./, or slash-ended path is installed', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings([], { tables: HOOKS_SETTINGS }),
-    });
-    await applyGeneratedFiles(sandbox.path);
+    await using sandbox = await createHookSandbox();
     const session = await openSession(sandbox.path);
     const root = session.repository.root;
     for (const hooksPath of [join(root, GSPOT_PATHS.hooks), `./${GSPOT_PATHS.hooks}`, `${GSPOT_PATHS.hooks}/`]) {
@@ -73,10 +89,7 @@ test('a core.hooksPath that names the gspot hooks as an absolute, ./, or slash-e
 });
 
 test('the gspot hooks are not ready while a hook file is missing', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings([], { tables: HOOKS_SETTINGS }),
-    });
-    await applyGeneratedFiles(sandbox.path);
+    await using sandbox = await createHookSandbox();
     runGitStep(sandbox.path, ['config', 'core.hooksPath', GSPOT_PATHS.hooks]);
     await rm(join(sandbox.path, GSPOT_PATHS.hooks, 'pre-push'));
     const session = await openSession(sandbox.path);
@@ -89,10 +102,7 @@ test('the gspot hooks are not ready while a hook file is missing', async () => {
 });
 
 test.skipIf(isWindows)('the gspot hooks are not ready while a hook file is not executable', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings([], { tables: HOOKS_SETTINGS }),
-    });
-    await applyGeneratedFiles(sandbox.path);
+    await using sandbox = await createHookSandbox();
     runGitStep(sandbox.path, ['config', 'core.hooksPath', GSPOT_PATHS.hooks]);
     await chmod(join(sandbox.path, GSPOT_PATHS.hooks, 'pre-commit'), 0o644);
     const session = await openSession(sandbox.path);
@@ -103,13 +113,12 @@ test.skipIf(isWindows)('the gspot hooks are not ready while a hook file is not e
 });
 
 test('the hook runner status runs the gspot version command with the tool environment', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings([], { tables: HOOKS_SETTINGS }),
-    });
-    await applyGeneratedFiles(sandbox.path);
+    await using sandbox = await createHookSandbox();
     runGitStep(sandbox.path, ['config', 'core.hooksPath', GSPOT_PATHS.hooks]);
     const session = await openSession(sandbox.path);
-    using run = fakeCommands(undefined, () => Promise.resolve(buildProcessResult()));
+    using run = fakeCommands(undefined, () =>
+        Promise.resolve({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 }),
+    );
     expect(await readHookRunnerStatus(session)).toMatchObject({ ready: true, text: 'installed' });
     expect(run.mock.calls.map(([command, options]) => ({ flag: command.at(-1), env: options.env }))).toMatchObject([
         { flag: '--version', env: TOOL_ENVIRONMENT },

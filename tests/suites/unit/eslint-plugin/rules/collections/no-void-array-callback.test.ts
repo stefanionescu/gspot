@@ -1,9 +1,9 @@
-import { buildTypedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { typedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noVoidArrayCallback } from '#eslint-plugin/rules/collections/no-void-array-callback.ts';
 
 const declarations = 'declare function log(value: unknown): void; declare const values: number[];';
 
-buildTypedRuleTester().run('no-void-array-callback', noVoidArrayCallback, {
+typedRuleTester.run('no-void-array-callback', noVoidArrayCallback, {
     valid: [
         `${declarations} values.forEach(log);`,
         `${declarations} values.map((value) => { log(value); });`,

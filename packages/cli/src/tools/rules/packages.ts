@@ -1,17 +1,19 @@
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
-import { isInside } from '#cli/system/paths.ts';
+import { GspotError } from '#cli/system/errors.ts';
+import { join, dirname, resolve } from 'node:path';
 import { findValueAt } from '#cli/system/tables.ts';
+import { findLocalPath } from '#cli/system/paths.ts';
 import { readFileSync, realpathSync } from 'node:fs';
-import { readText } from '#cli/system/files/reads.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import type { RuleExplanation } from '#cli/types/tools.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
+import { listDistinctTools } from '#cli/manifests/tools.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
-import { join, dirname, resolve, relative } from 'node:path';
-import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
+import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
+import { findRulePage, findRulePrefix } from '#cli/tools/rules/pages.ts';
 import { installedRulesSchema, ruleDocumentationSchema } from '#cli/schemas/tools.ts';
-import { findRulePage, findRulePlugin, findRulePrefix } from '#cli/tools/rules/pages.ts';
 
 import {
     UNDEFINED_NAME_FIX,
@@ -28,8 +30,11 @@ function findInstalledToolPath(root: string, specifier: string, subpath?: string
     try {
         path = createRequire(join(root, GSPOT_PATHS.npmProject)).resolve(specifier);
     } catch (error) {
-        if (!hasErrorCode(error, 'MODULE_NOT_FOUND') && !hasErrorCode(error, 'ERR_PACKAGE_PATH_NOT_EXPORTED'))
-            throw error;
+        const isMissingModule =
+            error instanceof Error &&
+            'code' in error &&
+            (error.code === 'MODULE_NOT_FOUND' || error.code === 'ERR_PACKAGE_PATH_NOT_EXPORTED');
+        if (!isMissingModule) throw error;
         path = findImportEntry(root, specifier);
     }
     if (path === undefined) return undefined;
@@ -46,7 +51,8 @@ Find the root entry of an installed package that `require` cannot resolve, becau
 */
 function findImportEntry(root: string, name: string): string | undefined {
     const manifest = `${GSPOT_PATHS.nodeModules}/${name}/package.json`;
-    const text = readText(root, manifest);
+    const bytes = findBytes(root, manifest, manifest);
+    const text = bytes === undefined ? undefined : decodeCachedText(root, bytes, manifest);
     if (text === undefined) return undefined;
     const entry = findValueAt(parseJsonFile(manifest, text), ['exports', '.']);
     const target = findValueAt(entry, ['import']) ?? findValueAt(entry, ['default']);
@@ -56,7 +62,7 @@ function findImportEntry(root: string, name: string): string | undefined {
 function assertInstalledPath(root: string, specifier: string, path: string): void {
     const modules = join(realpathSync(root), GSPOT_PATHS.nodeModules);
     const canonical = realpathSync(path);
-    if (!isInside(relative(modules, canonical)))
+    if (findLocalPath(modules, canonical) === undefined)
         throw new GspotError(
             'tool',
             `The installed ${specifier} resolves outside .gspot/node_modules. Run gspot install.`,
@@ -72,7 +78,9 @@ async function importInstalledTool(root: string, specifier: string): Promise<unk
 async function readEslintPluginRule(root: string, identifier: string): Promise<unknown> {
     const prefix = findRulePrefix(identifier);
     if (prefix === undefined) return undefined;
-    const plugin = findRulePlugin(prefix);
+    const plugin = listDistinctTools(readConfigurations().values().toArray()).find(
+        (tool) => tool.rule_prefix === prefix,
+    );
     const npm = plugin?.installers['npm'];
     if (npm === undefined) return undefined;
     const installed = await importInstalledTool(root, npm.name);

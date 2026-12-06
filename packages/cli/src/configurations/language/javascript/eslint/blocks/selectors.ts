@@ -1,7 +1,7 @@
 import type { Session } from '#cli/types/tools.ts';
 import type { Level, Scope } from '#cli/types/settings.ts';
 import { fillSettingGlobs } from '#cli/repository/files/selection.ts';
-import { listProjectDependencyNames } from '#cli/repository/projects/dependencies.ts';
+import { findNearestPackageJson } from '#cli/repository/projects/dependencies.ts';
 import type { SelectorBlock, SelectorPaths } from '#cli/types/configurations/javascript.ts';
 import { listNestedScopeGlobs } from '#cli/configurations/language/javascript/eslint/scopes.ts';
 
@@ -31,9 +31,9 @@ export function buildSelectorBlocks(
     level: Level,
     dependencyFiles: Session['repository']['dependencyFiles'],
 ): SelectorBlock[] {
-    const scopePaths = scopes.map((each) => each.path);
     return scopes.map((scope) => {
-        const installed = new Set(listProjectDependencyNames(dependencyFiles, scope.path));
+        const packageJson = findNearestPackageJson(dependencyFiles, scope.path);
+        const installed = new Set(packageJson === undefined ? [] : Object.keys(packageJson.dependencies));
         const declarations = scope.configurations
             .flatMap((configuration) => configuration.eslint.selectors)
             .filter(
@@ -54,7 +54,7 @@ export function buildSelectorBlocks(
             .toArray();
         return {
             scopePath: scope.path,
-            ignoredScopes: listNestedScopeGlobs(scopePaths, scope.path),
+            ignoredScopes: listNestedScopeGlobs(scopes, scope.path),
             selectors: [...(level === 'all' ? BASE_SELECTORS : []), ...applied, ...listSettingSelectors(scope, level)],
         };
     });

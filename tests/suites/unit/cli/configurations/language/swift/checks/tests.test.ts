@@ -1,22 +1,19 @@
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
-import { test, spyOn, expect } from 'bun:test';
+import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
 import type { RunResult } from '#cli/types/engine.ts';
-import * as environment from '#cli/system/environment.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
+import { fakeHost } from '#tests/setup/system/platform.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { testdir, createFileTree, type TestdirResult } from 'testdirs';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { rm, mkdir, symlink, readFile, writeFile } from 'node:fs/promises';
-import { runSandboxCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { prepareSwiftCheck, redirectCacheFolder } from '#tests/setup/cli/swift.ts';
 import { planSwiftBuild } from '#cli/configurations/language/swift/checks/cache.ts';
 import { XCTEST_SOURCE, SWIFT_PACKAGE_HEADER } from '#tests/config/setup/languages.ts';
+import { runSandboxCheck, planSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
 import {
     XCTEST_TABLES,
@@ -29,9 +26,9 @@ async function runXcodeCoverage(
     sandbox: TestdirResult,
     options: { tables: string; xcodebuild: string[]; xcrun: string[] },
 ): Promise<RunResult> {
-    using _system = spyOn(environment, 'readHost').mockReturnValue({ platform: 'macos', arch: process.arch });
+    using _host = fakeHost('darwin');
     await writeXcodeProject(sandbox, options);
-    return await runChecks(await openSession(sandbox.path), buildRunOptions({ stage: 'push', only: ['swift/tests'] }));
+    return await runSandboxChecks(sandbox.path, { stage: 'push', only: ['swift/tests'] });
 }
 
 async function writeXcodeProject(
@@ -61,7 +58,7 @@ test.each([
 ])('$name failure reports failed-test at its source position and runs no xccov', async ({ line, position }) => {
     await using sandbox = await createGitSandbox({});
     await using _cache = await redirectCacheFolder();
-    using _system = spyOn(environment, 'readHost').mockReturnValue({ platform: 'macos', arch: process.arch });
+    using _host = fakeHost('darwin');
     await writeXcodeProject(sandbox, {
         tables: XCTEST_TABLES,
         xcodebuild: ['--exit', '65', '--failure', line],
@@ -85,7 +82,7 @@ test('xccov output without targets stops swift/tests with an error', async () =>
 });
 
 test('swift/tests: XCTest coverage refuses an external result link and removes a previous result bundle', async () => {
-    using _system = spyOn(environment, 'readHost').mockReturnValue({ platform: 'macos', arch: process.arch });
+    using _host = fakeHost('darwin');
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['swift', 'xcode'], { tables: XCTEST_TABLES }),
         'ExampleTests.swift': XCTEST_SOURCE,
@@ -120,7 +117,7 @@ test('swift/tests: XCTest coverage refuses an external result link and removes a
 });
 
 test('Swift package coverage runs swift test, reads the custom target paths, and applies every target limit', async () => {
-    using _system = spyOn(environment, 'readHost').mockReturnValue({ platform: 'macos', arch: process.arch });
+    using _host = fakeHost('darwin');
     await using sandbox = await createGitSandbox({});
     await using _cache = await redirectCacheFolder();
     const reportPath = join(sandbox.path, 'coverage-input.json');
@@ -145,10 +142,7 @@ test('Swift package coverage runs swift test, reads the custom target paths, and
         JSON.stringify({ targets: SWIFT_PACKAGE_COVERAGE_TARGETS }),
         '--',
     );
-    const measured = await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({ stage: 'push', only: ['swift/tests'] }),
-    );
+    const measured = await runSandboxChecks(sandbox.path, { stage: 'push', only: ['swift/tests'] });
 
     expect(measured.report.checks[0]?.findings.map(({ message }) => message)).toStrictEqual([
         'Core covers 50% of its lines, under the limit of 51%.',
@@ -158,10 +152,7 @@ test('Swift package coverage runs swift test, reads the custom target paths, and
         reportPath,
         JSON.stringify(SWIFT_PACKAGE_COVERAGE_FILES.filter(({ filename }) => !filename.endsWith('API.swift'))),
     );
-    const omitted = await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({ stage: 'push', only: ['swift/tests'] }),
-    );
+    const omitted = await runSandboxChecks(sandbox.path, { stage: 'push', only: ['swift/tests'] });
 
     expect(omitted.report.checks[0]?.note).toMatch(/\bAPI\b/u);
 });
@@ -171,7 +162,7 @@ test.each([...COVERAGE_LIMIT_CASES])(
     async ({ report, tables, expected }) => {
         await using _cache = await redirectCacheFolder();
         await using sandbox = await createGitSandbox({});
-        using _system = spyOn(environment, 'readHost').mockReturnValue({ platform: 'macos', arch: process.arch });
+        using _host = fakeHost('darwin');
         await writeXcodeProject(sandbox, {
             tables: `[swift]\nxcode_project = "Example.xcodeproj"\nxcode_scheme = "Example"\n${tables}`,
             xcodebuild: [],
@@ -187,7 +178,7 @@ test.each([...COVERAGE_LIMIT_CASES])(
 test('swift/tests skips when the build fails', async () => {
     await using sandbox = await createGitSandbox({});
     await using prepared = await prepareSwiftCheck(sandbox, 'swift/tests');
-    using _build = fakeCommands().mockResolvedValue(buildProcessResult({ code: 1 }));
-    const { report } = await runChecks(prepared.session, buildRunOptions({ only: ['swift/tests'] }));
+    using _build = fakeCommands().mockResolvedValue({ code: 1, stdout: '', stderr: '', end: 'exited', duration: 1 });
+    const { report } = await runSandboxChecks(prepared.session, { only: ['swift/tests'] });
     expect(report.checks).toMatchObject([{ check: 'swift/tests', status: 'skipped' }]);
 });

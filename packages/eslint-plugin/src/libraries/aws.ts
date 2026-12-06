@@ -24,20 +24,6 @@ import {
     POLICY_DOCUMENT_FROM_JSON,
 } from '../config/aws.ts';
 
-/**
-Tell whether nothing in the file gives an expression a value. The expression, or the start of its member chain, names
-an undeclared variable, or a variable without an import or a write, such as a parameter.
-*/
-function isUnresolved(source: Readonly<TSESLint.SourceCode>, node: TSESTree.Node | undefined): boolean {
-    const root = node && getMemberRoot(node);
-    if (root?.type !== AST_NODE_TYPES.Identifier || root.name === UNDEFINED_NAME) return false;
-    const variable = ASTUtils.findVariable(source.getScope(root), root);
-    if (variable === null) return true;
-    return (
-        getQualifiedName(root, source) === undefined && variable.references.every((reference) => !reference.isWrite())
-    );
-}
-
 function isEmptyValue(node: TSESTree.Node): boolean {
     const isUndefined = ASTUtils.isIdentifier(node) && node.name === UNDEFINED_NAME;
     const isEmptyList = node.type === AST_NODE_TYPES.ArrayExpression && node.elements.length === 0;
@@ -64,18 +50,6 @@ function listChildTargets(source: Readonly<TSESLint.SourceCode>, value: TSESTree
     return property === undefined ? [] : [{ value: property.value, report: target.report }];
 }
 
-function listLiteralTargets(
-    source: Readonly<TSESLint.SourceCode>,
-    target: CdkTarget,
-    seen: ReadonlySet<TSESTree.Node> = new Set(),
-): CdkLiteralTarget[] {
-    const value = getExpressionValue(target.value, source);
-    if (value === undefined || seen.has(value)) return [];
-    if (value.type === AST_NODE_TYPES.ObjectExpression) return [{ literal: value, report: target.report }];
-    const reached = new Set([...seen, value]);
-    return listChildTargets(source, value, target).flatMap((child) => listLiteralTargets(source, child, reached));
-}
-
 function getPathStep(
     source: Readonly<TSESLint.SourceCode>,
     child: CdkLiteralTarget,
@@ -95,7 +69,8 @@ function listPathTargets(
     path: readonly string[],
     check: Pick<CdkPropertyCheck, 'required'>,
 ): CdkPathResult {
-    const results = listCdkLiterals(source, target).map((child) =>
+    const literals = isUnresolved(source, target.value) ? [] : listLiteralTargets(source, target);
+    const results = literals.map((child) =>
         getPathStep(source, child, path, { required: check.required, report: target.report }),
     );
     return {
@@ -141,6 +116,32 @@ function isAllowed(source: Readonly<TSESLint.SourceCode>, policy: PolicyStatemen
     const { node } = effect;
     const value = policy.keys.isJson ? node.type === AST_NODE_TYPES.Literal && node.value : getCdkName(source, node);
     return effect.status === 'found' && value === policy.keys.allow;
+}
+
+/**
+Tell whether nothing in the file gives an expression a value. The expression, or the start of its member chain, names
+an undeclared variable, or a variable without an import or a write, such as a parameter.
+*/
+export function isUnresolved(source: Readonly<TSESLint.SourceCode>, node: TSESTree.Node | undefined): boolean {
+    const root = node && getMemberRoot(node);
+    if (root?.type !== AST_NODE_TYPES.Identifier || root.name === UNDEFINED_NAME) return false;
+    const variable = ASTUtils.findVariable(source.getScope(root), root);
+    if (variable === null) return true;
+    return (
+        getQualifiedName(root, source) === undefined && variable.references.every((reference) => !reference.isWrite())
+    );
+}
+
+export function listLiteralTargets(
+    source: Readonly<TSESLint.SourceCode>,
+    target: CdkTarget,
+    seen: ReadonlySet<TSESTree.Node> = new Set(),
+): CdkLiteralTarget[] {
+    const value = getExpressionValue(target.value, source);
+    if (value === undefined || seen.has(value)) return [];
+    if (value.type === AST_NODE_TYPES.ObjectExpression) return [{ literal: value, report: target.report }];
+    const reached = new Set([...seen, value]);
+    return listChildTargets(source, value, target).flatMap((child) => listLiteralTargets(source, child, reached));
 }
 
 /**
@@ -216,14 +217,6 @@ export function getCdkProperty(source: Readonly<TSESLint.SourceCode>, result: Cd
     if (node.type !== AST_NODE_TYPES.ObjectExpression) return { status: 'unknown', node };
     const property = getOptionProperties(node, source).get(key);
     return property === undefined ? { status: 'missing', node } : getCdkResult(source, property.value);
-}
-
-/**
-List the object literals that a value gives. A value that nothing in the file gives, such as a parameter or the result
-of a call, gives none.
-*/
-export function listCdkLiterals(source: Readonly<TSESLint.SourceCode>, target: CdkTarget): CdkLiteralTarget[] {
-    return isUnresolved(source, target.value) ? [] : listLiteralTargets(source, target);
 }
 
 /**

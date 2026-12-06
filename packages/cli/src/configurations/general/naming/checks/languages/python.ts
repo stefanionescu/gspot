@@ -13,11 +13,6 @@ import {
     PYTHON_PARAMETER_NODES,
 } from '#cli/config/configurations/naming.ts';
 
-function getHolderType(node: Node): string {
-    const block = node.parent?.type === 'decorated_definition' ? node.parent.parent : node.parent;
-    return block?.type === 'block' ? (block.parent?.type ?? 'module') : 'module';
-}
-
 function addClasses(found: FileIdentifiers, syntaxRoot: Node): void {
     for (const node of syntaxRoot.descendantsOfType('class_definition')) {
         const name = node.childForFieldName('name');
@@ -43,17 +38,28 @@ function addParameters(found: FileIdentifiers, definition: Node): void {
             addIdentifier(found, name, 'parameters');
 }
 
+/**
+Find the type of the definition whose block holds the parent of a node, such as the function definition of a name or
+the statement of an assignment: a class definition, a function definition, or the module. A decorated definition stands
+in its block inside its decorators.
+*/
+function findHolderType(node: Node): string {
+    const statement = node.parent ?? node;
+    const block = statement.parent?.type === 'decorated_definition' ? statement.parent.parent : statement.parent;
+    return block?.type === 'block' ? (block.parent?.type ?? 'module') : 'module';
+}
+
 function addFunctions(found: FileIdentifiers, syntaxRoot: Node): void {
     for (const node of syntaxRoot.descendantsOfType('function_definition')) {
         addParameters(found, node);
         const name = node.childForFieldName('name');
         if (name !== null)
-            addIdentifier(found, name, getHolderType(node) === 'class_definition' ? 'methods' : 'functions');
+            addIdentifier(found, name, findHolderType(name) === 'class_definition' ? 'methods' : 'functions');
     }
 }
 
 function detectNameCategory(node: Node, name: string): NamedCategory {
-    const holder = getHolderType(node.parent ?? node);
+    const holder = findHolderType(node);
     if (holder === 'class_definition') return 'attributes';
     return holder === 'module' && CONSTANT_NAME.test(name) ? 'constants' : 'variables';
 }
@@ -81,8 +87,7 @@ function isTypeForm(node: Node | null): boolean {
 }
 
 function isTypeAlias(node: Node): boolean {
-    const holder = getHolderType(node.parent ?? node);
-    if (holder !== 'module') return false;
+    if (findHolderType(node) !== 'module') return false;
     const annotation = node.childForFieldName('type');
     return annotation === null
         ? isTypeForm(node.childForFieldName('right'))

@@ -1,15 +1,20 @@
 import ignore from 'ignore';
-import { posix } from 'node:path';
+import { sep, posix, isAbsolute } from 'node:path';
 import type { RunCache } from '#cli/types/system.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
-import { isGspotPath } from '#cli/repository/files/ownership.ts';
-import { isInside, getParentFolder } from '#cli/system/paths.ts';
+import { compareScopeDepth } from '#cli/repository/scopes.ts';
 import type { GitignoreMatcher } from '#cli/types/repository.ts';
 import { runGit, buildGitError } from '#cli/repository/git/run.ts';
-import { joinScope, compareScopeDepth } from '#cli/repository/scopes.ts';
-import { isGlobExclusion, stripGlobExclusion } from '#cli/system/patterns.ts';
-import { LINE_BREAK, GLOB_EXCLUDE, LEADING_SLASH, TRAILING_SLASH, FOLDER_CONTENTS } from '#cli/config/system.ts';
 
+import {
+    LINE_BREAK,
+    GLOB_EXCLUDE,
+    GSPOT_FOLDER,
+    LEADING_SLASH,
+    TRAILING_SLASH,
+    GLOB_EXCLUSION,
+    FOLDER_CONTENTS,
+} from '#cli/config/system.ts';
 import {
     GITIGNORE_FILE,
     ANY_FOLDER_PREFIX,
@@ -23,7 +28,7 @@ Anchor a pattern of a .gitignore file at the folder of that file.
 */
 function anchorPattern(pattern: string, folder: string): string {
     const body = pattern.replace(LEADING_SLASH, '');
-    const isAnchored = isAnchoredPattern(pattern);
+    const isAnchored = pattern.slice(0, -1).includes('/');
     if (folder === '') return isAnchored ? `/${body}` : body;
     return isAnchored ? `/${folder}/${body}` : `/${folder}/**/${body}`;
 }
@@ -37,14 +42,6 @@ function isIgnored(path: string, ignores: GitignoreMatcher[]): boolean {
         else if (result.unignored) isPathIgnored = false;
     }
     return isPathIgnored;
-}
-
-/**
-Tell whether an ignore pattern is anchored at the folder of its file. A pattern with a slash before its end is relative
-to that folder, and any other pattern matches at any depth below it.
-*/
-function isAnchoredPattern(pattern: string): boolean {
-    return pattern.slice(0, -1).includes('/');
 }
 
 /**
@@ -63,12 +60,13 @@ Convert an ignore pattern of a file in a folder into a glob from the repository 
 leading ! stays an exclusion.
 */
 export function convertToGlob(pattern: string, folder: string): string {
-    const exclusion = isGlobExclusion(pattern) ? GLOB_EXCLUDE : '';
-    const path = stripGlobExclusion(pattern);
+    const exclusion = GLOB_EXCLUSION.test(pattern) ? GLOB_EXCLUDE : '';
+    const path = pattern.replace(GLOB_EXCLUSION, '');
     const body = path.replace(LEADING_SLASH, '').replace(TRAILING_SLASH, '');
     const contents = TRAILING_SLASH.test(path) ? FOLDER_CONTENTS : '';
-    const glob = isAnchoredPattern(path) ? `${body}${contents}` : `${ANY_FOLDER_PREFIX}${body}${contents}`;
-    return `${exclusion}${joinScope(folder, glob)}`;
+    const glob = path.slice(0, -1).includes('/') ? `${body}${contents}` : `${ANY_FOLDER_PREFIX}${body}${contents}`;
+    const globInFolder = folder === '' ? glob : `${folder}/${glob}`;
+    return `${exclusion}${globInFolder}`;
 }
 
 /**
@@ -77,14 +75,19 @@ A deeper .gitignore overrides the ones above it, so its matcher runs last.
 export function buildGitignoreMatcher(cache: RunCache, trackedPaths: string[]): (path: string) => boolean {
     const ignores: GitignoreMatcher[] = trackedPaths
         .filter((path) => posix.basename(path) === GITIGNORE_FILE)
-        .map((file) => getParentFolder(file))
+        .map((file) => {
+            const slash = file.lastIndexOf('/');
+            return slash === -1 ? '' : file.slice(0, slash);
+        })
         .toSorted(compareScopeDepth)
         .map((folder) => ({
-            base: joinScope(folder, ''),
-            matcher: ignore().add(readTrackedText(cache, joinScope(folder, GITIGNORE_FILE))),
+            base: folder === '' ? '' : `${folder}/`,
+            matcher: ignore().add(
+                readTrackedText(cache, folder === '' ? GITIGNORE_FILE : `${folder}/${GITIGNORE_FILE}`),
+            ),
         }));
     return (path) => {
-        if (!isInside(path)) return false;
+        if (path === '..' || isAbsolute(path) || path.startsWith('../') || path.startsWith(`..${sep}`)) return false;
         const segments = path.split('/');
         const folders = segments.slice(0, -1).map((_, index) => `${segments.slice(0, index + 1).join('/')}/`);
         return [...folders, path, `${path}/`].some((checkedPath) => isIgnored(checkedPath, ignores));
@@ -100,11 +103,18 @@ export function listGitignorePatterns(cache: RunCache, trackedPaths: string[]): 
     const patterns = [
         ...new Set(
             trackedPaths
-                .filter((path) => posix.basename(path) === GITIGNORE_FILE && !isGspotPath(path))
+                .filter(
+                    (path) =>
+                        posix.basename(path) === GITIGNORE_FILE &&
+                        !(path === GSPOT_FOLDER || path.startsWith(`${GSPOT_FOLDER}/`)),
+                )
                 .flatMap((file) =>
                     listIgnoreLines(readTrackedText(cache, file))
                         .filter((pattern) => !pattern.includes('\\') && !pattern.startsWith(IGNORE_NEGATION_START))
-                        .map((pattern) => anchorPattern(pattern, getParentFolder(file))),
+                        .map((pattern) => {
+                            const slash = file.lastIndexOf('/');
+                            return anchorPattern(pattern, slash === -1 ? '' : file.slice(0, slash));
+                        }),
                 ),
         ),
     ];

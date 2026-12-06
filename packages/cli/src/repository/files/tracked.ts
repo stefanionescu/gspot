@@ -1,12 +1,16 @@
 import { join, posix } from 'node:path';
 import { statSync, lstatSync } from 'node:fs';
-import { hasErrorCode } from '#cli/system/errors.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { readContainedPath } from '#cli/system/files/reads.ts';
+import type { ListedFile, GitIndexFile } from '#cli/types/repository.ts';
 import { GITLINK_MODE, GIT_FILE_MODES } from '#cli/config/repository/files.ts';
-import type { ListedFile, Repository, GitIndexFile } from '#cli/types/repository.ts';
-import { isInFolder, getParentFolder, isInInstalledFolder } from '#cli/system/paths.ts';
 import { EXECUTABLE_BITS, EXECUTABLE_FILE, INSTALLED_DEPENDENCY_FOLDERS } from '#cli/config/system.ts';
+
+function statLinkTarget(link: ListedFile, target: string | undefined): ListedFile | undefined {
+    if (target === undefined) return undefined;
+    const stat = statSync(target);
+    return stat.isFile() ? { ...link, size: stat.size } : undefined;
+}
 
 function readSymlinkFile(root: string, path: string, { isTracked }: { isTracked: boolean }): ListedFile | undefined {
     const link = { path, size: 0, executable: false, isSymlink: true };
@@ -14,12 +18,11 @@ function readSymlinkFile(root: string, path: string, { isTracked }: { isTracked:
     try {
         target = readContainedPath(root, path);
     } catch (error) {
-        if (!hasErrorCode(error, 'ENOENT') && !hasErrorCode(error, 'ELOOP')) throw error;
+        if (!(error instanceof Error && 'code' in error && (error.code === 'ENOENT' || error.code === 'ELOOP')))
+            throw error;
         return isTracked ? link : undefined;
     }
-    if (target === undefined) return undefined;
-    const stat = statSync(target);
-    return stat.isFile() ? { ...link, size: stat.size } : undefined;
+    return statLinkTarget(link, target);
 }
 
 function readListedFile(
@@ -31,7 +34,9 @@ function readListedFile(
     if (stat === undefined) return undefined;
     if (stat.isSymbolicLink()) {
         if (INSTALLED_DEPENDENCY_FOLDERS.has(posix.basename(path))) return undefined;
-        return isInInstalledFolder(getParentFolder(path))
+        const slash = path.lastIndexOf('/');
+        const folder = slash === -1 ? '' : path.slice(0, slash);
+        return folder.split('/').some((segment) => INSTALLED_DEPENDENCY_FOLDERS.has(segment))
             ? { path, size: stat.size, executable: false, isSymlink: true }
             : readSymlinkFile(root, path, { isTracked: tracked.has(path) });
     }
@@ -64,15 +69,10 @@ export function listTrackedFiles(root: string, index: GitIndexFile[], untracked:
               )
             : undefined;
     return [...new Set(paths)]
-        .filter((path) => submodules.every((module) => !isInFolder(path, module)))
+        .filter((path) =>
+            submodules.every((module) => !(module === '' || path === module || path.startsWith(`${module}/`))),
+        )
         .toSorted((a, b) => compareText(a, b))
         .map((path) => readListedFile(root, path, { executables, tracked }))
         .filter((file) => file !== undefined);
-}
-
-/**
-List the paths of the index, or of the listed files when the index is empty.
-*/
-export function listTrackedPaths(repository: Pick<Repository, 'index' | 'files'>): string[] {
-    return (repository.index.length === 0 ? repository.files : repository.index).map(({ path }) => path);
 }

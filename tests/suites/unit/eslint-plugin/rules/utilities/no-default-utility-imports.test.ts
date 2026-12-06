@@ -1,8 +1,8 @@
 import { join } from 'node:path';
-import { buildRuleTester, writePackageFolders } from '#tests/setup/eslint/rule-tester.ts';
+import { createPackageRoot } from '#tests/setup/eslint/rule-tester.ts';
 import { noDefaultUtilityImports } from '#eslint-plugin/rules/utilities/no-default-utility-imports.ts';
 
-const root = writePackageFolders({
+const { root, ruleTester } = createPackageRoot({
     modern: { dependencies: { lodash: '^4.17.21', rxjs: '~7.8.0', validator: '*' } },
     old: { dependencies: { lodash: '^3.10.0', rxjs: '~7.1.0', validator: 'github:validatorjs/validator.js' } },
     capped: { dependencies: { lodash: '<=4.0.0' } },
@@ -11,7 +11,7 @@ const root = writePackageFolders({
 });
 const filename = join(root, 'modern/cart.ts');
 
-buildRuleTester({ root }).run('no-default-utility-imports', noDefaultUtilityImports, {
+ruleTester.run('no-default-utility-imports', noDefaultUtilityImports, {
     valid: [
         { code: 'import _ from "lodash";', filename: join(root, 'old/cart.ts') },
         { code: 'import rx from "rxjs";', filename: join(root, 'old/cart.ts') },

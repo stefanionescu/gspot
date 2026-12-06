@@ -1,16 +1,14 @@
 import { GspotError } from '#cli/system/errors.ts';
-import { joinScope } from '#cli/repository/scopes.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { listGeneratedPaths } from '#cli/repository/files/classify.ts';
 import type { CheckSession, PlannedCheck } from '#cli/types/engine.ts';
-import { formatUnselectedConfiguration } from '#cli/manifests/select.ts';
 import { getConfigTarget, listNamedConfigs } from '#cli/manifests/configs.ts';
 import { CONFIG_PLACEHOLDER, POINTER_PLACEHOLDER } from '#cli/config/engine.ts';
 
 export function selectPointerPath(session: CheckSession, scopePath: string, name: string): string {
-    const path = joinScope(scopePath, name);
+    const path = scopePath === '' ? name : `${scopePath}/${name}`;
     const generated = listGeneratedPaths(session.repository.files);
     return !generated.has(path) && generated.has(name) ? name : path;
 }
@@ -32,7 +30,7 @@ export function getConfigPath(session: CheckSession, planned: PlannedCheck, name
     if (selected === undefined)
         throw new GspotError(
             'settings',
-            formatUnselectedConfiguration(`{config_file:${name}} in ${planned.check.id}`, first.configuration),
+            `{config_file:${name}} in ${planned.check.id} belongs to ${first.configuration}, which no scope selects. Run gspot add ${first.configuration}.`,
         );
     return getConfigTarget(planned.scope.path, selected.config, session.generation.buildConfigs(session));
 }

@@ -1,7 +1,7 @@
-import { buildTypedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { typedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noUndefinedArgument } from '#eslint-plugin/rules/functions/no-undefined-argument.ts';
 
-buildTypedRuleTester().run('no-undefined-argument', noUndefinedArgument, {
+typedRuleTester.run('no-undefined-argument', noUndefinedArgument, {
     valid: [
         'function format(value: number, style: string | undefined) {} format(1, undefined);',
         'function format(value: number, style?: string) {} format(1);',

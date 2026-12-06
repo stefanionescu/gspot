@@ -1,16 +1,12 @@
 import { test, expect } from 'bun:test';
 import { GSPOT_SCAN } from '#cli/config/manifests.ts';
+import type { CheckResult } from '#cli/types/engine.ts';
 import type { ScanReport } from '#cli/types/commands.ts';
 import { planInit } from '#cli/generation/setup/planner.ts';
-import type { Finding, CheckResult } from '#cli/types/engine.ts';
 import { SCAN_RUN_REPORT } from '#tests/config/commands/setup.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { MISE_NODE_PIN_COMMAND } from '#cli/config/repository/projects.ts';
 import { formatScanText, buildScanReport } from '#cli/commands/scan/report.ts';
-
-function buildRuffFinding(rule: string, line: number): Finding {
-    return { check: 'python/ruff', file: 'a.py', line, rule, message: 'A message.', fixable: false };
-}
 
 async function buildSampleReport(): Promise<ScanReport> {
     await using sandbox = await createGitSandbox({ 'README.md': '# Example\n', 'src/a.js': 'export const a = 1;\n' });
@@ -92,7 +88,11 @@ test('scan names the largest rules, takes examples from the largest, and groups 
             ...base,
             check: 'python/ruff',
             status: 'failed' as const,
-            findings: [buildRuffFinding('E1', 1), buildRuffFinding('E2', 2), buildRuffFinding('E2', 3)],
+            findings: [
+                { check: 'python/ruff', file: 'a.py', line: 1, rule: 'E1', message: 'A message.', fixable: false },
+                { check: 'python/ruff', file: 'a.py', line: 2, rule: 'E2', message: 'A message.', fixable: false },
+                { check: 'python/ruff', file: 'a.py', line: 3, rule: 'E2', message: 'A message.', fixable: false },
+            ],
         },
         ...['a/one', 'a/two'].map((check) => ({
             ...base,
@@ -138,7 +138,16 @@ test('scan quotes a rule that a shell would split in the ignore line', async () 
                     duration: 1,
                     check: 'python/ruff',
                     status: 'failed',
-                    findings: [buildRuffFinding('two words', 1)],
+                    findings: [
+                        {
+                            check: 'python/ruff',
+                            file: 'a.py',
+                            line: 1,
+                            rule: 'two words',
+                            message: 'A message.',
+                            fixable: false,
+                        },
+                    ],
                 },
             ],
         },

@@ -7,16 +7,17 @@ import { symlink } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import plugin from '#eslint-plugin/plugin.ts';
 import { stringify } from '@decimalturn/toml-patch';
+import { findValueAt } from '#cli/system/tables.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
+import { configTableSchema } from '#cli/schemas/parsers.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
-import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { getShippedCheck } from '#tests/setup/cli/manifests.ts';
+import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
 import { toolModules } from '#tests/setup/sandboxes/node-modules.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { buildReportingCheck, buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 
 import {
     RULE_PAGES,
@@ -25,6 +26,8 @@ import {
     MARKDOWNLINT_INSTALLED_FILES,
 } from '#tests/config/commands/lookup.ts';
 
+const FAKE_TOOL = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
+
 async function readToolRules(name: string, specifier: string): Promise<Record<string, unknown>> {
     if (name === '@gspothq/eslint-plugin') return plugin.rules;
     const require = createRequire(join(toolModules, 'package.json'));
@@ -32,9 +35,11 @@ async function readToolRules(name: string, specifier: string): Promise<Record<st
     const builtin: unknown = findValueAt(installed, ['builtinRules']);
     if (builtin instanceof Map) return Object.fromEntries(builtin) as Record<string, unknown>;
     const exported = findValueAt(installed, ['default']) ?? installed;
-    const rules: unknown = Reflect.get(new Object(exported), 'rules') ?? findValueAt(exported, ['plugin', 'rules']);
-    if (!isTable(rules)) throw new Error(`No rules in ${name}.`);
-    return rules;
+    const rules = configTableSchema.safeParse(
+        Reflect.get(new Object(exported), 'rules') ?? findValueAt(exported, ['plugin', 'rules']),
+    );
+    if (!rules.success) throw new Error(`No rules in ${name}.`);
+    return rules.data;
 }
 
 async function readRulePage(tool: keyof typeof RULE_PACKAGES, key: string): Promise<unknown> {
@@ -155,9 +160,13 @@ test.each([
         'gspot.toml': buildSandboxSettings(['python']),
         [`.gspot/.venv/${executableLayout.environmentFolder}/ruff${isWindows ? '.exe' : ''}`]: '',
     });
-    using _commands = fakeCommands().mockResolvedValue(
-        buildProcessResult({ stdout: JSON.stringify({ name: 'a-rule', summary, explanation: '' }) }),
-    );
+    using _commands = fakeCommands().mockResolvedValue({
+        code: 0,
+        stdout: JSON.stringify({ name: 'a-rule', summary, explanation: '' }),
+        stderr: '',
+        end: 'exited',
+        duration: 1,
+    });
     const result = await runGspot(sandbox.path, ['explain', 'python/ruff', 'FA100', '--json']);
     expect(result.code, result.stderr).toBe(0);
     expect(JSON.parse(result.stdout)).toMatchObject({ description, changeOptions: null });
@@ -172,15 +181,17 @@ test('explain gives Ruff summaries and reserves its full explanation for verbose
         'app/source.swift': 'let count = 1\n',
         [`.gspot/.venv/${executableLayout.environmentFolder}/ruff${isWindows ? '.exe' : ''}`]: '',
     });
-    using commands = fakeCommands().mockResolvedValue(
-        buildProcessResult({
-            stdout: JSON.stringify({
-                name: 'unused-import',
-                summary: 'Unused import',
-                explanation: 'Delete the import that no expression reads.',
-            }),
+    using commands = fakeCommands().mockResolvedValue({
+        code: 0,
+        stdout: JSON.stringify({
+            name: 'unused-import',
+            summary: 'Unused import',
+            explanation: 'Delete the import that no expression reads.',
         }),
-    );
+        stderr: '',
+        end: 'exited',
+        duration: 1,
+    });
     const root = await runGspot(sandbox.path, ['explain', 'python/ruff', 'F401', '--json']);
     expect(root.code, root.stderr).toBe(0);
     expect(JSON.parse(root.stdout)).toMatchObject({ description: 'Unused import', rule: 'F401', explanation: null });
@@ -197,7 +208,14 @@ test('explain prints the check help when Ruff stops before it answers', async ()
         'gspot.toml': buildSandboxSettings(['python']),
         [`.gspot/.venv/${executableLayout.environmentFolder}/ruff${isWindows ? '.exe' : ''}`]: '',
     });
-    using _commands = fakeCommands().mockResolvedValue(buildProcessResult({ end: 'failed', signal: 'SIGABRT' }));
+    using _commands = fakeCommands().mockResolvedValue({
+        code: 0,
+        stdout: '',
+        stderr: '',
+        end: 'failed',
+        duration: 1,
+        signal: 'SIGABRT',
+    });
     const result = await runGspot(sandbox.path, ['explain', 'python/ruff', 'F401', '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(0);
     expect(JSON.parse(result.stdout)).toMatchObject({ rule: 'F401', fix: getShippedCheck('python/ruff').help });
@@ -272,14 +290,15 @@ test('explain refuses a rule of a check that names no rules', async () => {
 });
 
 test('explain of a command check rule prints its help and the ignore command', async () => {
-    const check = buildReportingCheck({ id: 'project/lint', paths: ['*'], stage: 'commit' });
+    const check = {
+        id: 'project/lint',
+        command: [...FAKE_TOOL, '--line', '{file}', '--exit', '1'],
+        paths: ['*'],
+        stage: 'commit',
+        output: { format: 'regex', pattern: String.raw`(?<rule>R\d+) (?<message>.+)` },
+    };
     await using sandbox = await createGitSandbox({
-        'gspot.toml': stringify({
-            configurations: [],
-            command_check: [
-                { ...check, output: { format: 'regex', pattern: String.raw`(?<rule>R\d+) (?<message>.+)` } },
-            ],
-        }),
+        'gspot.toml': stringify({ configurations: [], command_check: [check] }),
     });
     const result = await runGspot(sandbox.path, ['explain', 'project/lint', 'R1', '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(0);

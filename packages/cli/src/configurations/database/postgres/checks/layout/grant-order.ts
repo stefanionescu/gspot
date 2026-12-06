@@ -1,6 +1,7 @@
 import type { Session } from '#cli/types/tools.ts';
 import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
+import { getPosition } from '#cli/system/text/positions.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import type { Migration } from '#cli/types/configurations/postgres.ts';
 import { FUNCTION_KINDS } from '#cli/config/configurations/postgres/schema.ts';
@@ -11,15 +12,14 @@ import { buildDatabaseSchema } from '#cli/configurations/database/postgres/check
 import { buildMigrationLayout } from '#cli/configurations/database/postgres/checks/layout/banners.ts';
 
 import {
+    readParsedMigrations,
+    listUnfrozenMigrations,
+} from '#cli/configurations/database/postgres/checks/migrations.ts';
+import {
     listRuns,
     listRunEdits,
     listShorterStatements,
 } from '#cli/configurations/database/postgres/checks/layout/runs.ts';
-import {
-    readParsedMigrations,
-    buildStatementFinding,
-    listUnfrozenMigrations,
-} from '#cli/configurations/database/postgres/checks/migrations.ts';
 import {
     GRANT_GROUPS,
     GRANTS_SECTION,
@@ -54,7 +54,14 @@ function listGroupFindings(migration: Migration, statements: readonly SqlStateme
         furthest = Math.max(furthest, group);
         if (group >= reached) return [];
         const message = `Move this ${GRANT_GROUPS[group] ?? ''} above the ${GRANT_GROUPS[reached] ?? ''}s.`;
-        return [buildStatementFinding(migration, statement, GRANT_ORDER_RULES.order, message)];
+        return [
+            {
+                file: migration.path,
+                ...getPosition(migration.text, statement.start),
+                rule: GRANT_ORDER_RULES.order,
+                message,
+            },
+        ];
     });
 }
 
@@ -62,10 +69,6 @@ function listPrivilegeRanks(statement: SqlStatement<'GrantStmt'>): number[] {
     return listNodeFields(statement.fields.privileges, 'AccessPriv')
         .map(({ priv_name: name = '' }) => PRIVILEGE_ORDER.indexOf(name as (typeof PRIVILEGE_ORDER)[number]))
         .filter((rank) => rank !== -1);
-}
-
-function listTables(statement: SqlStatement<'GrantStmt'>): string[] {
-    return listNodeFields(statement.fields.objects, 'RangeVar').map((relation) => qualifyRelation(relation));
 }
 
 /**
@@ -77,7 +80,7 @@ function isPrivilegeOrderBroken(statement: SqlStatement<'GrantStmt'>, reached: M
     const isSorted = ranks.every((rank, index) => index === 0 || rank > (ranks[index - 1] ?? -1));
     const [first] = ranks;
     if (statement.fields.is_grant !== true || first === undefined) return !isSorted;
-    const tables = listTables(statement);
+    const tables = listNodeFields(statement.fields.objects, 'RangeVar').map((relation) => qualifyRelation(relation));
     const isEarlier = tables.some((table) => first < (reached.get(table) ?? -1));
     for (const table of tables) reached.set(table, Math.max(reached.get(table) ?? -1, first));
     return !isSorted || isEarlier;
@@ -88,7 +91,14 @@ function listPrivilegeFindings(migration: Migration, statements: readonly SqlSta
     return statements.flatMap((statement) => {
         if (statement.kind !== 'GrantStmt' || !TABLE_GRANT_KINDS.has(statement.fields.objtype ?? '')) return [];
         if (!isPrivilegeOrderBroken(statement, reached)) return [];
-        return [buildStatementFinding(migration, statement, GRANT_ORDER_RULES.privileges, PRIVILEGE_ORDER_MESSAGE)];
+        return [
+            {
+                file: migration.path,
+                ...getPosition(migration.text, statement.start),
+                rule: GRANT_ORDER_RULES.privileges,
+                message: PRIVILEGE_ORDER_MESSAGE,
+            },
+        ];
     });
 }
 
@@ -110,26 +120,39 @@ function listColumnFindings(
 ): CheckFinding[] {
     return statements.flatMap((statement) => {
         if (statement.kind !== 'GrantStmt') return [];
-        return listTables(statement).flatMap((table) => {
-            const order = columns.get(table);
-            if (order === undefined || !isColumnOrderBroken(statement, order)) return [];
-            const message = `List the columns in the order ${table} defines them.`;
-            return [buildStatementFinding(migration, statement, GRANT_ORDER_RULES.columns, message)];
-        });
+        return listNodeFields(statement.fields.objects, 'RangeVar')
+            .map((relation) => qualifyRelation(relation))
+            .flatMap((table) => {
+                const order = columns.get(table);
+                if (order === undefined || !isColumnOrderBroken(statement, order)) return [];
+                const message = `List the columns in the order ${table} defines them.`;
+                return [
+                    {
+                        file: migration.path,
+                        ...getPosition(migration.text, statement.start),
+                        rule: GRANT_ORDER_RULES.columns,
+                        message,
+                    },
+                ];
+            });
     });
 }
 
-function selectRunGroup(statement: SqlStatement): number | undefined {
-    const group = selectGroup(statement);
-    return group === undefined || GRANT_GROUPS[group]?.startsWith('function') !== true ? undefined : group;
-}
-
 function listLengthFindings(migration: Migration, statements: readonly SqlStatement[]): CheckFinding[] {
-    const runs = listRuns(migration.text, statements, selectRunGroup);
+    const runs = listRuns(migration.text, statements, (statement) => {
+        const group = selectGroup(statement);
+        return group === undefined || GRANT_GROUPS[group]?.startsWith('function') !== true ? undefined : group;
+    });
     return listShorterStatements(migration.text, runs).map((statement) => {
         const kind = statement.kind === 'GrantStmt' && statement.fields.is_grant === true ? 'GRANT' : 'REVOKE';
         const message = `Sort this run of ${kind} statements by length, shortest first.`;
-        return { ...buildStatementFinding(migration, statement, GRANT_ORDER_RULES.length, message), fixable: true };
+        return {
+            file: migration.path,
+            ...getPosition(migration.text, statement.start),
+            rule: GRANT_ORDER_RULES.length,
+            message,
+            fixable: true,
+        };
     });
 }
 
@@ -161,7 +184,10 @@ List the edits that sort each run of revokes and grants by length, shortest firs
 */
 function listGrantRunEdits(migration: Migration): LayoutEdit[] {
     const statements = listGrantStatements(migration);
-    const runs = listRuns(migration.text, statements, selectRunGroup);
+    const runs = listRuns(migration.text, statements, (statement) => {
+        const group = selectGroup(statement);
+        return group === undefined || GRANT_GROUPS[group]?.startsWith('function') !== true ? undefined : group;
+    });
     return listRunEdits(migration.text, runs, GRANT_ORDER_RULES.length, GRANT_RUN_MESSAGE);
 }
 

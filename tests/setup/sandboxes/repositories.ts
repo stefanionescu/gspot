@@ -1,30 +1,10 @@
 import { join } from 'node:path';
-import { readFile, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
-import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
+import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { testdir, createFileTree, type DirectoryJSON, type TestdirResult } from 'testdirs';
 import { buildSandboxSettings, BASH_SYNTAX_PUSH_CHECK } from '#tests/setup/cli/settings.ts';
-
-import {
-    PUSH_CONTENT,
-    HOOKS_SETTINGS,
-    LFS_ATTRIBUTES,
-    CHANGED_CONTEXT,
-    TEAMS_TABLE_SQL,
-    NESTED_SCOPE_FILES,
-    TEAMS_MIGRATION_PATH,
-    MEMBERS_MIGRATION_PATH,
-} from '#tests/config/setup/sandboxes.ts';
-
-export async function readPushWorkingTree(
-    root: string,
-): Promise<{ head: string | undefined; settings: string; changed: string }> {
-    return {
-        head: readHeadCommit(root),
-        settings: await readFile(join(root, SETTINGS_FILE), 'utf8'),
-        changed: await readFile(join(root, 'changed.sh'), 'utf8'),
-    };
-}
+import { PUSH_CONTENT, CHANGED_CONTEXT, NESTED_SCOPE_FILES } from '#tests/config/setup/sandboxes.ts';
 
 export async function preparePushRepository(
     root: string,
@@ -60,35 +40,6 @@ export async function prepareNestedRepository(
     return { project, base, commitId };
 }
 
-export async function createLfsRepository(): Promise<TestdirResult> {
-    return await createGitSandbox(
-        {
-            'gspot.toml': buildSandboxSettings([], { tables: HOOKS_SETTINGS }),
-            '.gitattributes': LFS_ATTRIBUTES,
-            'asset.bin': 'binary',
-        },
-        { commit: true },
-    );
-}
-
-export async function createMigrationHistory(): Promise<AsyncDisposable & { path: string }> {
-    return await createGitSandbox(
-        {
-            'gspot.toml': buildSandboxSettings(['postgres'], { tables: '[postgres]\nfrozen_through = "all"\n' }),
-            [TEAMS_MIGRATION_PATH]: TEAMS_TABLE_SQL,
-        },
-        { commit: true },
-    );
-}
-
-/**
-Commit a migration after the one of the migration history, and return the commit.
-*/
-export async function commitMembersMigration(root: string): Promise<string> {
-    await writeFile(join(root, MEMBERS_MIGRATION_PATH), 'SELECT 1;\n');
-    return commitAll(root, 'members');
-}
-
 export async function createGitSandbox(
     files: DirectoryJSON,
     options: { commit?: boolean } = {},
@@ -97,11 +48,4 @@ export async function createGitSandbox(
     runGitStep(sandbox.path, ['init', '--quiet']);
     if (options.commit === true) commitAll(sandbox.path);
     return sandbox;
-}
-
-/**
-Name each migration text by its place in the list, from `migrations/1_change.sql` on.
-*/
-export function buildNumberedMigrations(texts: readonly string[]): Record<string, string> {
-    return Object.fromEntries(texts.map((text, index) => [`migrations/${String(index + 1)}_change.sql`, text]));
 }

@@ -1,10 +1,9 @@
 import type { Node, AlterTableCmd } from '@pgsql/types';
-import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
+import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import { moveEntry } from '#cli/configurations/database/postgres/checks/schema/state.ts';
-import { dropIndexes } from '#cli/configurations/database/postgres/checks/schema/indexes.ts';
+import { qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { addConstraint } from '#cli/configurations/database/postgres/checks/schema/constraints.ts';
 import { dropForeignKeys } from '#cli/configurations/database/postgres/checks/schema/foreign-keys.ts';
-import { splitName, qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { DISABLED_OPTION_VALUES, SECURITY_INVOKER_OPTION } from '#cli/config/configurations/postgres/schema.ts';
 
 import type {
@@ -22,7 +21,7 @@ export function dropTables(state: SchemaState, isDropped: (table: string) => boo
     for (const entries of [state.tables, state.columns, state.policies, state.foreignKeys])
         for (const table of entries.keys()) if (isDropped(table)) entries.delete(table);
     for (const table of state.secured) if (isDropped(table)) state.secured.delete(table);
-    dropIndexes(state, (index) => isDropped(index.table));
+    state.indexes = state.indexes.filter((index) => !isDropped(index.table));
     // Postgres drops a table that a foreign key references only with CASCADE, which drops that foreign key.
     dropForeignKeys(state, (key) => isDropped(key.referencedTable));
 }
@@ -49,10 +48,11 @@ export const applyCreateTable: StatementApplier<'CreateStmt'> = (statement, stat
 };
 
 export function addColumn(state: SchemaState, at: Location, command: AlterTableCmd): void {
-    const column = findNodeFields(command.def, 'ColumnDef');
-    state.columns.get(at.table)?.push(column?.colname ?? '');
+    const column = command.def !== undefined && 'ColumnDef' in command.def ? command.def.ColumnDef : undefined;
+    const name = column?.colname ?? '';
+    state.columns.get(at.table)?.push(name);
     const constraints = listNodeFields(column?.constraints, 'Constraint');
-    for (const node of constraints) addConstraint(state, at, node, column?.colname ?? '');
+    for (const node of constraints) addConstraint(state, at, node, name);
 }
 
 export function dropColumn(state: SchemaState, at: Location, command: AlterTableCmd): void {
@@ -64,7 +64,7 @@ export function dropColumn(state: SchemaState, at: Location, command: AlterTable
             names.filter((column) => column !== name),
         );
     dropForeignKeys(state, (key) => key.table === at.table && key.columns.includes(name));
-    dropIndexes(state, (index) => index.table === at.table && index.columns.includes(name));
+    state.indexes = state.indexes.filter((index) => !(index.table === at.table && index.columns.includes(name)));
 }
 
 export function renameColumn(state: SchemaState, table: string, previous: string | undefined, name: string): void {
@@ -94,7 +94,7 @@ export function renameRelation(state: SchemaState, table: string, renamed: strin
         if (key.table === table) key.table = renamed;
         if (key.referencedTable === table) key.referencedTable = renamed;
     }
-    const [schema] = splitName(renamed);
+    const schema = renamed.slice(0, renamed.indexOf('.'));
     for (const index of state.indexes) {
         if (index.table !== table) continue;
         index.table = renamed;
@@ -111,17 +111,10 @@ export function applyViewOptions(
     const isInvoker = listNodeFields(options, 'DefElem').some(
         (option) =>
             option.defname === SECURITY_INVOKER_OPTION &&
-            !DISABLED_OPTION_VALUES.has(findNodeFields(option.arg, 'String')?.sval ?? ''),
+            !DISABLED_OPTION_VALUES.has(
+                option.arg !== undefined && 'String' in option.arg ? (option.arg.String.sval ?? '') : '',
+            ),
     );
     if (isInvoker) state.unprotectedViews.delete(view);
     else if (source !== undefined) state.unprotectedViews.set(view, source);
-}
-
-export const applyCreateView: StatementApplier<'ViewStmt'> = (statement, state, migration) => {
-    const view = qualifyRelation(statement.fields.view);
-    applyViewOptions(state, view, statement.fields.options, { migration, statement });
-};
-
-export function dropView(state: SchemaState, view: string): void {
-    state.unprotectedViews.delete(view);
 }

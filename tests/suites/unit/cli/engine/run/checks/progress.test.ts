@@ -2,14 +2,14 @@ import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { test, spyOn, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
-import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
 import type { CheckProgress } from '#cli/types/engine.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
+import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { waitForFile } from '#tests/setup/system/processes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProgramCommand } from '#tests/setup/system/programs.ts';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+
+const FAKE_TOOL = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
 
 test('progress is reported as soon as each check ends, with ignores applied to the final results', async () => {
     const tables = stringify({
@@ -19,20 +19,14 @@ test('progress is reported as soon as each check ends, with ignores applied to t
                 id: 'project/fast',
                 paths: ['source.sh'],
                 stage: 'commit',
-                command: buildProgramCommand(
-                    'fakes/tool',
-                    '--stdout',
-                    'source.sh:demo:Ignored finding\n',
-                    '--exit',
-                    '1',
-                ),
+                command: [...FAKE_TOOL, '--stdout', 'source.sh:demo:Ignored finding\n', '--exit', '1'],
                 output: { format: 'regex', pattern: '^(?<file>[^:]+):(?<rule>[^:]+):(?<message>.*)$' },
             },
             {
                 id: 'project/waiting',
                 paths: ['source.sh'],
                 stage: 'commit',
-                command: buildProgramCommand('fakes/tool', '--until', 'completed'),
+                command: [...FAKE_TOOL, '--until', 'completed'],
             },
         ],
     });
@@ -43,16 +37,13 @@ test('progress is reported as soon as each check ends, with ignores applied to t
 
     const finished: number[] = [];
     const ready = Promise.withResolvers<number>();
-    const running = runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({
-            only: ['project/fast', 'project/waiting'],
-            onProgress: (progress) => {
-                finished.push(progress.finished);
-                if (progress.finished === 1) ready.resolve(progress.finished);
-            },
-        }),
-    );
+    const running = runSandboxChecks(sandbox.path, {
+        only: ['project/fast', 'project/waiting'],
+        onProgress: (progress) => {
+            finished.push(progress.finished);
+            if (progress.finished === 1) ready.resolve(progress.finished);
+        },
+    });
     await Promise.race([ready.promise, running]);
     await writeFile(join(sandbox.path, 'completed'), 'ready');
     const result = await running;
@@ -63,7 +54,7 @@ test('progress is reported as soon as each check ends, with ignores applied to t
 });
 
 test('a check still running at the progress interval is reported as running, and then as finished', async () => {
-    const command = buildProgramCommand('fakes/tool', '--write', 'started=yes', '--until', 'completed');
+    const command = [...FAKE_TOOL, '--write', 'started=yes', '--until', 'completed'];
     const waiting = { id: 'project/waiting', paths: ['notes.txt'], stage: 'commit', command };
     await using sandbox = await createGitSandbox({
         'notes.txt': 'plain\n',
@@ -75,15 +66,12 @@ test('a check still running at the progress interval is reported as running, and
         ticks.push(tick);
         return 0;
     }) as typeof setInterval);
-    const running = runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({
-            only: ['project/waiting'],
-            onProgress: (progress) => {
-                events.push(progress);
-            },
-        }),
-    );
+    const running = runSandboxChecks(sandbox.path, {
+        only: ['project/waiting'],
+        onProgress: (progress) => {
+            events.push(progress);
+        },
+    });
     expect(await waitForFile(join(sandbox.path, 'started'))).toBe(true);
     for (const tick of ticks) tick();
     await writeFile(join(sandbox.path, 'completed'), 'ready');

@@ -1,9 +1,9 @@
 import type { z } from 'zod';
 import { parse } from '@decimalturn/toml-patch';
 import { GspotError } from '#cli/system/errors.ts';
-import { findSettingSchema } from '#cli/settings/lookup.ts';
+import { findValueAt } from '#cli/system/tables.ts';
+import { findSchemaAt } from '#cli/settings/lookup.ts';
 import { stripTrailingSlashes } from '#cli/system/paths.ts';
-import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { settingsSchema } from '#cli/schemas/settings/file.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
@@ -57,6 +57,23 @@ function parseWords(values: string[], setting: Setting): ParsedSettingValue {
     };
 }
 
+function removeRefusedPath(written: TomlTable, path: readonly PropertyKey[]): void {
+    const parent = findValueAt(
+        written,
+        path.slice(0, -1).filter((segment) => typeof segment !== 'symbol'),
+    );
+    const key = path.at(-1);
+    if (Array.isArray(parent) && typeof key === 'number') parent.splice(key, 1);
+    else if (
+        typeof parent === 'object' &&
+        parent !== null &&
+        !Array.isArray(parent) &&
+        !(parent instanceof Date) &&
+        typeof key === 'string'
+    )
+        Reflect.deleteProperty(parent, key);
+}
+
 /**
 Remove from the written table the paths that the schema issues name, so one unknown or renamed key costs that key and
 the rest still parses. The removal edits `written` in place, and the settings keep that table, so no reader of the
@@ -67,18 +84,10 @@ function removeRefusedPaths(written: TomlTable, issues: readonly z.core.$ZodIssu
     const refused = issues.flatMap((issue) =>
         issue.code === 'unrecognized_keys' ? issue.keys.map((key) => [...issue.path, key]) : [issue.path],
     );
-    for (const path of refused.toReversed()) {
-        const parent = findValueAt(
-            written,
-            path.slice(0, -1).filter((segment) => typeof segment !== 'symbol'),
-        );
-        const key = path.at(-1);
-        if (Array.isArray(parent) && typeof key === 'number') parent.splice(key, 1);
-        else if (isTable(parent) && typeof key === 'string') Reflect.deleteProperty(parent, key);
-    }
+    for (const path of refused.toReversed()) removeRefusedPath(written, path);
 }
 
-function buildSettings(parsed: ParsedSettings, written: TomlTable): Settings {
+export function buildSettings(parsed: ParsedSettings, written: TomlTable): Settings {
     const { command_check: commandChecks, scope: scopes = [], ...document } = parsed;
     const writtenScopes = (written['scope'] ?? []) as TomlTable[];
     return {
@@ -123,13 +132,9 @@ export function parseSettings(text: string, root: string, selecting?: readonly s
     throw new GspotError('settings', formatSettingsErrors(result.errors, result.syntax, SETTINGS_FILE));
 }
 
-export function buildSettingsFromTable(table: TomlTable): Settings {
-    return buildSettings(settingsSchema.parse(table), table);
-}
-
 export function parseSettingValue(values: string[], setting: Setting): ParsedSettingValue {
     const parsed = parseWords(values, setting);
-    const schema = findSettingSchema(setting.name);
+    const schema = findSchemaAt(setting.name.split('.'));
     const validation = schema?.safeParse(parsed.value);
     if (schema === undefined || validation?.success !== false) return parsed;
     throw new GspotError(
@@ -149,5 +154,7 @@ export function parseAcceptedSettings(text: string): Settings {
         removeRefusedPaths(written, parsed.error.issues);
         parsed = settingsSchema.safeParse(written);
     }
-    return parsed.success ? buildSettings(parsed.data, written) : buildSettingsFromTable({});
+    if (parsed.success) return buildSettings(parsed.data, written);
+    const emptyTable: TomlTable = {};
+    return buildSettings(settingsSchema.parse(emptyTable), emptyTable);
 }

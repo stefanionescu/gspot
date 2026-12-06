@@ -26,6 +26,6 @@ The `gspot/restricted-syntax` rule reports two patterns:
 | `@Res()` or `@Response()` without `passthrough` | Both  | Taking the response object turns off interceptors and the return value. Return the value, or pass `{ passthrough: true }`. |
 | A `forwardRef()` call                           | `all` | `forwardRef` hides a cycle between two modules that import each other. Move what both need into a third module.            |
 
-At level `all`, gspot reports functions and files that do almost nothing, and `*.module.ts` files do not count, because a
-Nest module is an empty decorated class. Level `all` also reports sibling files that share a name prefix, and Nest files
-such as `users.controller.ts` and `users.service.ts` do not count.
+At level `all`, gspot reports files that do almost nothing, and `*.module.ts` files do not count, because a Nest module
+is an empty decorated class. Level `all` also reports sibling files that share a name prefix, and Nest files such as
+`users.controller.ts` and `users.service.ts` do not count.

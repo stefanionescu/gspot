@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noExcessCallArguments } from '#eslint-plugin/rules/functions/no-excess-call-arguments.ts';
 
-buildRuleTester().run('no-excess-call-arguments', noExcessCallArguments, {
+ruleTester.run('no-excess-call-arguments', noExcessCallArguments, {
     valid: [
         'function read(value) { return value; } read(); read(1);',
         'function read(...values) { return values; } read(1, 2);',

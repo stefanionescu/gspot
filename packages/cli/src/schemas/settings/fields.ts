@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { getRequired } from '#cli/system/maps.ts';
 import { CASE_NAMES } from '#cli/config/manifests.ts';
-import type { ReasonedValue } from '#cli/types/settings.ts';
-import { stripGlobExclusion } from '#cli/system/patterns.ts';
-import { NAMING_LANGUAGES } from '#cli/config/settings/tables.ts';
+import { GLOB_EXCLUSION } from '#cli/config/system.ts';
 import { nonemptyStringSchema } from '#cli/schemas/manifests/fields.ts';
+import { NAMING_CATEGORY_DEFINITIONS } from '#cli/config/settings/tables.ts';
+import type { ReasonedFields, ReasonedFieldDefinition } from '#cli/types/settings.ts';
 
 import {
     INDENT_MAX,
@@ -117,7 +118,7 @@ export const relativePathSchema = z
         'Use a relative path with forward slashes, without parent traversal or a drive prefix.',
     )
     .refine((path) => {
-        const relative = stripGlobExclusion(path);
+        const relative = path.replace(GLOB_EXCLUSION, '');
         return !relative.startsWith('/') && !relative.split('/').includes('..');
     }, 'Use a relative path with forward slashes, without parent traversal or a drive prefix.')
     .meta({ path_role: 'source' });
@@ -130,55 +131,45 @@ const relativePathsSchema = relativePathSchema.array();
 
 export const nonemptyPathsSchema = relativePathsSchema.min(1);
 
-export function allowReasonedValue<Output, Input>(
-    schema: z.ZodType<Output, Input>,
-    definition: z.GlobalMeta & { description: string; default: z.util.NoUndefined<Output> },
-): z.ZodDefault<z.ZodUnion<readonly [z.ZodType<Output, Input>, z.ZodType<Output, ReasonedValue<Input>>]>> {
-    return z
-        .union([
-            schema,
+/**
+Build the fields of one settings table that take a value or a `{ value, reason }` table. A definition gives the
+description, the default, and the metadata of its field, and `reason_for` picks the description of the reason.
+*/
+export function buildReasonedFields<Schemas extends Record<string, z.ZodType>>(
+    schemas: Schemas,
+    definitions: { readonly [Name in keyof Schemas]: ReasonedFieldDefinition<z.output<Schemas[Name]>> },
+): ReasonedFields<Schemas> {
+    const definitionsByName = new Map(Object.entries<ReasonedFieldDefinition>(definitions));
+    const fields = Object.entries(schemas).map(([name, schema]) => {
+        const definition = getRequired(definitionsByName, name, 'field definition');
+        const reasonSchema = z
+            .string()
+            .describe(
+                definition.reason_for === undefined
+                    ? BOUND_REASON_DESCRIPTION
+                    : REASON_DESCRIPTIONS[definition.reason_for],
+            );
+        const reasonedSchema = z
+            .strictObject({ value: schema.describe(definition.description), reason: reasonSchema })
+            .transform((reasoned) => reasoned.value);
+        return [
+            name,
             z
-                .strictObject({
-                    value: schema.describe(definition.description),
-                    reason: z
-                        .string()
-                        .describe(
-                            definition.reason_for === undefined
-                                ? BOUND_REASON_DESCRIPTION
-                                : REASON_DESCRIPTIONS[definition.reason_for],
-                        ),
-                })
-                .transform((reasoned) => reasoned.value),
-        ])
-        .default(definition.default)
-        .meta({ ...definition, reasoned: true });
+                .union([schema, reasonedSchema])
+                .default(definition.default)
+                .meta({ ...definition, reasoned: true }),
+        ];
+    });
+    return Object.fromEntries(fields) as ReasonedFields<Schemas>;
 }
 
 export const namingCategorySchema = z
-    .strictObject({
-        max_characters: allowReasonedValue(z.int().positive(), {
-            configurations: ['naming'],
-            description: 'The most characters one identifier may have.',
-            languages: NAMING_LANGUAGES,
-            language_defaults: { swift: 40, sql: 55 },
-            default: 35,
-        }),
-        max_words: allowReasonedValue(z.int().positive(), {
-            configurations: ['naming'],
-            description: 'The most words one identifier may have.',
-            languages: NAMING_LANGUAGES,
-            language_defaults: { swift: 5, sql: 7 },
-            default: 4,
-        }),
-        cases: allowReasonedValue(z.enum(CASE_NAMES).array(), {
-            configurations: ['naming'],
-            description:
-                'The case patterns that one identifier category accepts: camel, pascal, kebab, snake, upper-snake, pascal-extension (String+Format.swift), or timestamp-snake (20260103120000_create_users.sql). Ruff checks the case of Python classes, functions, and parameters, and SwiftLint checks Swift types, variables, parameters, and enum cases; this setting covers the rest.',
-            reason_for: 'adding',
-            languages: NAMING_LANGUAGES,
-            default: [],
-        }),
-    })
+    .strictObject(
+        buildReasonedFields(
+            { max_characters: z.int().positive(), max_words: z.int().positive(), cases: z.enum(CASE_NAMES).array() },
+            NAMING_CATEGORY_DEFINITIONS,
+        ),
+    )
     .register(z.globalRegistry, { id: 'namingCategory' });
 
 type FormatFields = typeof formatFieldsSchema.shape;

@@ -1,15 +1,17 @@
 import { findCheck } from '#cli/manifests/checks.ts';
 import { CODE_MARK } from '#cli/config/commands/help.ts';
-import { quoteCommand } from '#cli/system/text/quoting.ts';
+import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
+import { CHECK_CODE } from '#cli/configurations/registry.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import type { Session, ScopeCheck } from '#cli/types/tools.ts';
 import { buildCheckDescription } from '#cli/engine/reference.ts';
-import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import type { Check, Configuration } from '#cli/types/manifests.ts';
 import { readRuleFiles } from '#cli/generation/builders/rule-files.ts';
 import { SETTINGS_BY_CONFIGURATION } from '#cli/settings/available.ts';
+import { checkGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
+import { GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
 import type { CheckIgnore, Explanation, CheckExplanation } from '#cli/types/commands.ts';
 
 import {
@@ -43,8 +45,14 @@ function formatCheckIgnore(ignore: CheckIgnore): string {
 
 function formatRepositoryUse(facts: CheckExplanation): string[] {
     const lines: string[] = [];
-    if (facts.command !== null)
-        lines.push(`Command: ${quoteCommand(facts.command)}`, `Paths: ${(facts.paths ?? []).join(', ')}`);
+    if (facts.command !== null) {
+        const quotedCommand = facts.command
+            .map((argument) =>
+                UNQUOTED_ARGUMENT.test(argument) ? argument : `'${argument.replaceAll("'", "'\"'\"'")}'`,
+            )
+            .join(' ');
+        lines.push(`Command: ${quotedCommand}`, `Paths: ${(facts.paths ?? []).join(', ')}`);
+    }
     if (facts.selected !== null)
         lines.push(
             facts.selected
@@ -84,12 +92,15 @@ function formatCheckExplanation(facts: CheckExplanation): string {
 }
 
 function buildCheckOrigin(
-    check: Check,
-    configuration: Configuration | undefined,
-): Pick<CheckExplanation, 'configuration' | 'command' | 'paths'> {
-    if (configuration !== undefined) return { configuration: configuration.name, command: null, paths: null };
+    { check, configuration }: Pick<ScopeCheck, 'check' | 'configuration'>,
+    session: Session | undefined,
+): Pick<CheckExplanation, 'configuration' | 'command' | 'paths' | 'selected'> {
+    if (configuration !== undefined) {
+        const selected = session === undefined ? null : isConfigurationSelected(session.scopes, configuration.name);
+        return { configuration: configuration.name, command: null, paths: null, selected };
+    }
     const paths = check.files?.paths ?? null;
-    return { configuration: null, command: check.command ?? null, paths };
+    return { configuration: null, command: check.command ?? null, paths, selected: null };
 }
 
 function listToolSettings(configuration: Configuration | undefined, toolName: string | undefined): string[] {
@@ -114,15 +125,17 @@ function buildCheckFacts(
     const { toolName, crashPattern, minVersions, turnOff } = buildCheckDescription(
         check,
         readConfigurations().values().toArray(),
-        selectCheckCode(check)?.explanations,
+        (
+            CHECK_CODE[check.id] ??
+            (check.generator_outputs === undefined
+                ? undefined
+                : { check: checkGeneratorOutputs, explanations: GENERATOR_OUTPUT_EXPLANATIONS })
+        )?.explanations,
     );
-    const selected =
-        session === undefined || configuration === undefined
-            ? null
-            : isConfigurationSelected(session.scopes, configuration.name);
+    const { selected, ...origin } = buildCheckOrigin(found, session);
     return {
         check: check.id,
-        ...buildCheckOrigin(check, configuration),
+        ...origin,
         stage: check.stage,
         level: check.level,
         summary: check.summary,

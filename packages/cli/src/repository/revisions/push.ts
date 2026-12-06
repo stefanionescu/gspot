@@ -4,9 +4,10 @@ import { isDeepStrictEqual } from 'node:util';
 import { GspotError } from '#cli/system/errors.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { HASH_PATTERN } from '#cli/config/repository/git.ts';
+import { readHead } from '#cli/repository/revisions/files.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
-import { readHead, isShallowClone } from '#cli/repository/revisions/files.ts';
+import { HASH_PATTERN, TRAILING_NEWLINE, GIT_PATH_ARGUMENTS } from '#cli/config/repository/git.ts';
+import { runGit, readGitText, readGitLines, readGitPaths, buildGitError } from '#cli/repository/git/run.ts';
 
 import {
     readMergeBase,
@@ -14,14 +15,6 @@ import {
     readDefaultRef,
     findRemoteDefaultBranch,
 } from '#cli/repository/revisions/changes.ts';
-import {
-    runGit,
-    readGitPath,
-    readGitText,
-    readGitLines,
-    readGitPaths,
-    buildGitError,
-} from '#cli/repository/git/run.ts';
 import type {
     PushLine,
     Comparison,
@@ -49,6 +42,7 @@ import {
     PUSH_INPUT_MESSAGE,
     GIT_REMOTE_ARGUMENTS,
     PEEL_FAILURE_MESSAGE,
+    GIT_SHALLOW_ARGUMENTS,
     GIT_REV_LIST_ARGUMENTS,
     UNFETCHED_PUSH_MESSAGE,
     GIT_DIFF_NAMES_ARGUMENTS,
@@ -108,7 +102,8 @@ async function readPeeledCommits(
 }
 
 async function readShallowBoundaries(root: string, cancelSignal?: AbortSignal): Promise<Set<string>> {
-    const path = await readGitPath(root, 'shallow', cancelSignal);
+    const pathLine = await readGitText(root, [...GIT_PATH_ARGUMENTS, 'shallow'], { cancelSignal });
+    const path = pathLine.replace(TRAILING_NEWLINE, '');
     const text = readFileSync(path, 'utf8');
     return new Set(text.trim().split('\n'));
 }
@@ -234,7 +229,8 @@ export async function readPushedRevisions(
         .split('\n')
         .filter((row) => row.trim() !== '')
         .map((line) => parsePushLine(line));
-    const isShallow = await isShallowClone(root, cancelSignal);
+    const shallowAnswer = await readGitText(root, GIT_SHALLOW_ARGUMENTS, { cancelSignal });
+    const isShallow = shallowAnswer.trim() === 'true';
     const remotes = remote === undefined ? [] : await readGitLines(root, GIT_REMOTE_ARGUMENTS, { cancelSignal });
     const remoteName = remotes.find((name) => name === remote);
     const remoteRefs = await listRemoteRefs(root, cancelSignal);

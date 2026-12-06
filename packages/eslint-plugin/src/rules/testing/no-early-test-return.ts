@@ -1,7 +1,7 @@
 import { createRule } from '../../rule.ts';
 import type { TestCall, EarlyReturnFramework } from '../../types/testing.ts';
 import { type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
-import { getTestCall, isFrameworkModule, selectFrameworkInOrder } from '../../libraries/testing.ts';
+import { getTestCall, selectFramework, isFrameworkModule, isFrameworkImported } from '../../libraries/testing.ts';
 
 import {
     EARLY_RETURN_GUARD,
@@ -46,7 +46,9 @@ export const noEarlyTestReturn = createRule<[], EarlyReturnFramework>({
         },
     },
     create(context) {
-        const selected = selectFrameworkInOrder(context, [...EARLY_RETURN_FRAMEWORKS, ...EARLY_RETURN_OFF_FRAMEWORKS]);
+        const frameworks = [...EARLY_RETURN_FRAMEWORKS, ...EARLY_RETURN_OFF_FRAMEWORKS];
+        const selected =
+            frameworks.find((each) => isFrameworkImported(context, [each])) ?? selectFramework(context, frameworks);
         const framework = EARLY_RETURN_FRAMEWORKS.find((each) => each === selected);
         if (framework === undefined) return {};
         return {

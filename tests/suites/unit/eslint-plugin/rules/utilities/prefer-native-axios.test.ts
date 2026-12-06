@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { preferNativeAxios } from '#eslint-plugin/rules/utilities/prefer-native-axios.ts';
 
-buildRuleTester().run('prefer-native-axios', preferNativeAxios, {
+ruleTester.run('prefer-native-axios', preferNativeAxios, {
     valid: [
         'import axios from "axios";\nawait Promise.all([axios.get(first), axios.get(second)]);',
         'import axios from "axios";\nawait axios.get(url, { signal: controller.signal });',

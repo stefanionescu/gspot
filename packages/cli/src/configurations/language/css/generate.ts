@@ -1,7 +1,7 @@
+import { sep, posix, relative } from 'node:path';
 import { getTable } from '#cli/settings/tables.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
-import { isInFolder, buildModuleSpecifier } from '#cli/system/paths.ts';
-import { listProjectDependencyNames } from '#cli/repository/projects/dependencies.ts';
+import { findNearestPackageJson } from '#cli/repository/projects/dependencies.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { splitDisabledRules, assertRunningRuleOptions } from '#cli/configurations/rule-options.ts';
 
@@ -12,20 +12,6 @@ import {
     STYLELINT_COMPONENTS,
 } from '#cli/config/configurations/language.ts';
 
-function buildFunctionValueRule(functions: readonly string[]): unknown {
-    return [true, { ignoreProperties: { '/.*/': functions.map((name) => String.raw`/\b${name}\(/`) } }];
-}
-
-function keepUnsetRules(
-    rules: Record<string, unknown>,
-    picked: Record<string, unknown>,
-    offRules: string[],
-): Record<string, unknown> {
-    return Object.fromEntries(
-        Object.entries(rules).filter(([rule]) => !offRules.includes(rule) && picked[rule] === undefined),
-    );
-}
-
 function buildComponentOverrides(tailwindFunctions: string[], picked: Record<string, unknown>, offRules: string[]) {
     return STYLELINT_COMPONENTS.map((override) => {
         const { files, ignorePseudoClasses } = override;
@@ -34,11 +20,20 @@ function buildComponentOverrides(tailwindFunctions: string[], picked: Record<str
             'selector-pseudo-class-no-unknown': [true, { ignorePseudoClasses }],
             ...(functions.length > 0 && {
                 'function-no-unknown': [true, { ignoreFunctions: functions }],
-                'declaration-property-value-no-unknown': buildFunctionValueRule(functions),
+                'declaration-property-value-no-unknown': [
+                    true,
+                    { ignoreProperties: { '/.*/': functions.map((name) => String.raw`/\b${name}\(/`) } },
+                ],
                 'value-keyword-case': ['lower', { ignoreFunctions: override.functions }],
             }),
         };
-        return { files, customSyntax: override.customSyntax, rules: keepUnsetRules(rules, picked, offRules) };
+        return {
+            files,
+            customSyntax: override.customSyntax,
+            rules: Object.fromEntries(
+                Object.entries(rules).filter(([rule]) => !offRules.includes(rule) && picked[rule] === undefined),
+            ),
+        };
     });
 }
 
@@ -50,21 +45,31 @@ function buildCssModulesOverrides(
 ) {
     const scopePath = planned.scope.path;
     const hasModules = planned.session.repository.files.some(
-        (file) => isInFolder(file.path, scopePath) && file.path.endsWith(CSS_MODULES_OVERRIDE.suffix),
+        (file) =>
+            (scopePath === '' || file.path === scopePath || file.path.startsWith(`${scopePath}/`)) &&
+            file.path.endsWith(CSS_MODULES_OVERRIDE.suffix),
     );
     if (!hasModules) return [];
     const rules: Record<string, unknown> = {
         ...CSS_MODULES_OVERRIDE.rules,
         'at-rule-no-unknown': [true, { ignoreAtRules: [...tailwindAtRules, ...CSS_MODULES_OVERRIDE.atRules] }],
     };
-    return [{ files: [...CSS_MODULES_OVERRIDE.files], rules: keepUnsetRules(rules, picked, offRules) }];
+    return [
+        {
+            files: [...CSS_MODULES_OVERRIDE.files],
+            rules: Object.fromEntries(
+                Object.entries(rules).filter(([rule]) => !offRules.includes(rule) && picked[rule] === undefined),
+            ),
+        },
+    ];
 }
 
 function buildStylelintFile(planned: PlannedConfig): string {
     const { scope } = planned;
     const { dependencyFiles } = planned.session.repository;
     const options = getTable(scope.settings, 'tools.stylelint');
-    const scopeDependencies = listProjectDependencyNames(dependencyFiles, scope.path);
+    const packageJson = findNearestPackageJson(dependencyFiles, scope.path);
+    const scopeDependencies = packageJson === undefined ? [] : Object.keys(packageJson.dependencies);
     const { ignored, always, levelOff } = splitDisabledRules(planned);
     const off = [...ignored, ...always];
     const configured = Object.keys(options.rules);
@@ -86,12 +91,18 @@ function buildStylelintFile(planned: PlannedConfig): string {
         ? {
               'at-rule-no-unknown': [true, { ignoreAtRules: tailwindAtRules }],
               'function-no-unknown': [true, { ignoreFunctions: tailwindFunctions }],
-              'declaration-property-value-no-unknown': buildFunctionValueRule(tailwindFunctions),
+              'declaration-property-value-no-unknown': [
+                  true,
+                  { ignoreProperties: { '/.*/': tailwindFunctions.map((name) => String.raw`/\b${name}\(/`) } },
+              ],
           }
         : {};
-    const plugins = options.plugins.map(
-        (plugin) => plugin.package ?? buildModuleSpecifier(planned.targetPath, plugin.path as string),
-    );
+    const plugins = options.plugins.map((plugin) => {
+        if (plugin.package !== undefined) return plugin.package;
+        const nativePath = relative(posix.dirname(planned.targetPath), plugin.path as string);
+        const relativePath = sep === '/' ? nativePath : nativePath.split(sep).join('/');
+        return relativePath.startsWith('../') ? relativePath : `./${relativePath}`;
+    });
     const document = {
         extends: 'stylelint-config-standard',
         ...(plugins.length > 0 && { plugins }),

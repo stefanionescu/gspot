@@ -1,13 +1,14 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
+import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildPythonToolFiles } from '#tests/setup/cli/tools.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test.each([
@@ -28,8 +29,15 @@ test.each([
             [join(join(GSPOT_PATHS.pythonEnvironment, executableLayout.environmentFolder), 'semgrep')]: 'stub',
             ...buildPythonToolFiles('semgrep'),
         });
-        await applyGeneratedFiles(sandbox.path);
-        using spawn = fakeCommands().mockResolvedValue(buildProcessResult({ stdout: '{"results":[],"errors":[]}' }));
+        using generationSession = await openSession(sandbox.path);
+        await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+        using spawn = fakeCommands().mockResolvedValue({
+            code: 0,
+            stdout: '{"results":[],"errors":[]}',
+            stderr: '',
+            end: 'exited',
+            duration: 1,
+        });
         await runSandboxCheck(sandbox.path, 'security/semgrep');
         const command = spawn.mock.calls.map(([each]) => each).find((each) => each.includes('scan')) ?? [];
         expect(command.filter((_, index) => command[index - 1] === '--config')).toStrictEqual(

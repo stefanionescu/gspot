@@ -6,11 +6,9 @@ import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import { listPythonImports } from '#cli/parsers/code/python.ts';
-import { findImportedModule } from '#cli/parsers/code/swift.ts';
 import type { SwiftModule, PythonSearch } from '#cli/types/parsers.ts';
 import { parseSource, detectGrammar } from '#cli/parsers/code/grammars.ts';
 import type { CheckCode, CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
-import { PYTHON_EXTENSIONS, SWIFT_IMPORT_NODE } from '#cli/config/parsers/code.ts';
 import { listScriptPatterns } from '#cli/configurations/language/javascript/sources.ts';
 import { SWIFT_CONFIGURATION, PYTHON_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import type { ImportOwners, ImportRuleLookup } from '#cli/types/configurations/structure.ts';
@@ -18,6 +16,7 @@ import { buildRuleLookup } from '#cli/configurations/general/structure/checks/ru
 import { listSwiftModules } from '#cli/configurations/general/structure/checks/swift-modules.ts';
 import { formatRefusedImport } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
 import { listRefusedTypeFindings } from '#cli/configurations/general/structure/checks/refused-types.ts';
+import { PYTHON_EXTENSIONS, SWIFT_IMPORT_NODE, SWIFT_IDENTIFIER_NODE } from '#cli/config/parsers/code.ts';
 import { NODE_SHEBANG_TAG, IMPORT_RULE_CATEGORY, ESLINT_SETTINGS_TABLE } from '#cli/config/configurations/shared.ts';
 
 import {
@@ -143,7 +142,7 @@ function listSwiftImports(
 ): ImportOwners[] {
     const own = new Set(modules.filter((module) => module.files.includes(path)).map(({ name }) => name));
     return syntaxRoot.descendantsOfType(SWIFT_IMPORT_NODE).flatMap((node) => {
-        const name = findImportedModule(node);
+        const name = node.namedChildren.find((child) => child.type === SWIFT_IDENTIFIER_NODE)?.text.split('.', 1)[0];
         const module = modules.find((each) => each.name === name);
         return module === undefined || own.has(module.name)
             ? []

@@ -1,7 +1,6 @@
-import type { Tool } from '#cli/types/manifests.ts';
 import { RULE_PLACEHOLDER } from '#cli/config/manifests.ts';
-import { listDistinctTools } from '#cli/manifests/tools.ts';
-import { getShippedTool, readConfigurations } from '#cli/manifests/read.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
+import { getTool, listDistinctTools } from '#cli/manifests/tools.ts';
 import { VALE_TOOL, VALE_BUILTIN_RULE_PREFIX } from '#cli/config/tools/vale.ts';
 
 import {
@@ -27,16 +26,14 @@ export function isUnlistedRule(tool: string, rule: string): boolean {
     return rule === STYLELINT_SYNTAX_RULE || (rule.includes('/') && findRulePrefix(rule) === undefined);
 }
 
-export function findRulePlugin(prefix: string): Tool | undefined {
-    return listDistinctTools(readConfigurations().values().toArray()).find((tool) => tool.rule_prefix === prefix);
-}
-
 export function findRulePage(tool: string, rule: string): string | undefined {
     const prefix = findRulePrefix(rule);
     if (prefix === undefined) {
-        const shippedTool = getShippedTool(tool);
+        const shippedTool = getTool(readConfigurations().values(), tool);
         return shippedTool.rule_url?.replace(RULE_PLACEHOLDER, () => rule);
     }
-    const plugin = findRulePlugin(prefix);
+    const plugin = listDistinctTools(readConfigurations().values().toArray()).find(
+        (tool) => tool.rule_prefix === prefix,
+    );
     return plugin?.rule_url?.replace(RULE_PLACEHOLDER, () => rule.slice(prefix.length + 1));
 }

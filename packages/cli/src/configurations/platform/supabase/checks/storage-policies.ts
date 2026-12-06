@@ -1,19 +1,14 @@
 import type { Node } from '@pgsql/types';
 import type { Session } from '#cli/types/tools.ts';
-import { joinScope } from '#cli/repository/scopes.ts';
+import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlNodeFields } from '#cli/types/parsers.ts';
 import { BUCKETS_TABLE } from '#cli/config/configurations/shared.ts';
-import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
+import { qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 import { readSupabaseProjectFile } from '#cli/configurations/platform/supabase/checks/project-file.ts';
 
-import {
-    splitName,
-    getColumnName,
-    qualifyNameList,
-} from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import {
     BUCKET_COLUMN,
     STORAGE_POLICY_TABLE,
@@ -22,8 +17,15 @@ import {
     STORAGE_POLICY_EXPLANATIONS,
 } from '#cli/config/configurations/supabase.ts';
 
-function isBucketColumn(node: Node | undefined): boolean {
-    return getColumnName(node) === BUCKET_COLUMN;
+/**
+Find the bucket that `column = value` compares the bucket column with. A column reference ends with the column, after
+any table, schema, and database that it names.
+*/
+function findComparedBucket(column: Node | undefined, value: Node | undefined): string | undefined {
+    if (column === undefined || value === undefined || !('ColumnRef' in column) || !('A_Const' in value))
+        return undefined;
+    const name = listNodeFields(column.ColumnRef.fields, 'String').at(-1)?.sval;
+    return name === BUCKET_COLUMN ? value.A_Const.sval?.sval : undefined;
 }
 
 function listEqualityBuckets(expression: SqlNodeFields['A_Expr']): string[] {
@@ -31,30 +33,39 @@ function listEqualityBuckets(expression: SqlNodeFields['A_Expr']): string[] {
         [expression.lexpr, expression.rexpr],
         [expression.rexpr, expression.lexpr],
     ]) {
-        if (!isBucketColumn(column)) continue;
-        const name = findNodeFields(value, 'A_Const')?.sval?.sval;
+        const name = findComparedBucket(column, value);
         if (name !== undefined) return [name];
     }
     return [];
 }
 
+/**
+List the values that `IN (...)` or `= ANY (ARRAY[...])` compares with.
+*/
+function listMemberValues({ kind, rexpr }: SqlNodeFields['A_Expr']): Node[] | undefined {
+    if (rexpr === undefined) return undefined;
+    if (kind === 'AEXPR_IN' && 'List' in rexpr) return rexpr.List.items;
+    return kind === 'AEXPR_OP_ANY' && 'A_ArrayExpr' in rexpr ? rexpr.A_ArrayExpr.elements : undefined;
+}
+
 function listMembershipBuckets(expression: SqlNodeFields['A_Expr']): string[] {
-    if (!isBucketColumn(expression.lexpr)) return [];
-    let values: Node[] | undefined;
-    if (expression.kind === 'AEXPR_IN') values = findNodeFields(expression.rexpr, 'List')?.items;
-    else if (expression.kind === 'AEXPR_OP_ANY') values = findNodeFields(expression.rexpr, 'A_ArrayExpr')?.elements;
-    return listNodeFields(values, 'A_Const').flatMap((literal) => literal.sval?.sval ?? []);
+    const { lexpr } = expression;
+    const column = lexpr !== undefined && 'ColumnRef' in lexpr ? listNodeFields(lexpr.ColumnRef.fields, 'String') : [];
+    if (column.at(-1)?.sval !== BUCKET_COLUMN) return [];
+    return listNodeFields(listMemberValues(expression), 'A_Const').flatMap((literal) => literal.sval?.sval ?? []);
 }
 
 function listBucketConditions(node: Node | undefined): string[] {
-    const boolean = findNodeFields(node, 'BoolExpr');
-    if (boolean !== undefined) {
-        return boolean.boolop === 'NOT_EXPR'
-            ? []
-            : (boolean.args ?? []).flatMap((child) => listBucketConditions(child));
+    if (node === undefined) return [];
+    if ('BoolExpr' in node) {
+        const { boolop, args } = node.BoolExpr;
+        return boolop === 'NOT_EXPR' ? [] : (args ?? []).flatMap((child) => listBucketConditions(child));
     }
-    const expression = findNodeFields(node, 'A_Expr');
-    if (expression === undefined || splitName(qualifyNameList(expression.name))[1] !== '=') return [];
+    if (!('A_Expr' in node)) return [];
+    const expression = node.A_Expr;
+    // The replay keeps no name with a dot in it, so the first dot of the operator name ends its schema.
+    const operator = qualifyNameList(expression.name);
+    if (operator.slice(operator.indexOf('.') + 1) !== '=') return [];
     return expression.kind === 'AEXPR_OP' ? listEqualityBuckets(expression) : listMembershipBuckets(expression);
 }
 
@@ -62,7 +73,10 @@ async function checkStoragePolicies(session: Session, planned: PlannedCheck): Pr
     const parsed = readSupabaseProjectFile(session, planned);
     if (parsed === undefined) return [];
     if ('error' in parsed) return [parsed.error];
-    const place = { file: joinScope(planned.scope.path, SUPABASE_PROJECT_FILE), line: 1 };
+    const place = {
+        file: planned.scope.path === '' ? SUPABASE_PROJECT_FILE : `${planned.scope.path}/${SUPABASE_PROJECT_FILE}`,
+        line: 1,
+    };
     const migrations = await readParsedMigrations(session, planned);
     const policies = buildDatabaseSchema(migrations).policies.get(STORAGE_POLICY_TABLE)?.values() ?? [];
     const policed = new Set(

@@ -1,8 +1,7 @@
-import { posix } from 'node:path';
 import { realpathSync } from 'node:fs';
-import { escapeRegExp } from '#cli/system/patterns.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
+import { sep, posix } from 'node:path';
 import { COPIES_FOLDER } from '#cli/config/repository/git.ts';
+import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
 import { selectCheckCommand } from '#cli/engine/plan/coverage.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import type { CheckCode, CheckResult, CheckSession, CheckRunOptions, ShippedPlannedCheck } from '#cli/types/engine.ts';
@@ -22,11 +21,16 @@ async function checkJest(
     const nested = planned.children;
     const isRoot = planned.scope.path === '';
     if (nested.length === 0 && !isRoot) return runCommandCheck(session, planned, options);
-    const paths = nested.map((path) => escapeRegExp(posix.relative(planned.scope.path, path)));
-    const root = escapeRegExp(convertToPosixPath(realpathSync(session.root)));
+    const paths = nested.map((path) =>
+        posix.relative(planned.scope.path, path).replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`),
+    );
+    const canonicalRoot = realpathSync(session.root);
+    const posixRoot = sep === '/' ? canonicalRoot : canonicalRoot.split(sep).join('/');
+    const root = posixRoot.replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`);
+    const copies = COPIES_FOLDER.replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`);
     const lookaheads = [
         ...(nested.length === 0 ? [] : [`(?!(?:.*/)?(?:${paths.join('|')})/)`]),
-        ...(isRoot ? [`(?!(?:${root}/)?${escapeRegExp(COPIES_FOLDER)}/)`] : []),
+        ...(isRoot ? [`(?!(?:${root}/)?${copies}/)`] : []),
     ];
     const command = [
         ...(selectCheckCommand(planned, options.command) as string[]),

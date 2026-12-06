@@ -1,10 +1,10 @@
 import type { Scope } from '#cli/types/settings.ts';
-import { escapeGlob } from '#cli/system/patterns.ts';
 import type { DependencyFile } from '#cli/types/parsers.ts';
+import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
 import type { EslintRuleBlock } from '#cli/types/configurations/javascript.ts';
+import { findNearestPackageJson } from '#cli/repository/projects/dependencies.ts';
 import { splitGlobs } from '#cli/configurations/language/javascript/eslint/files.ts';
-import { listProjectDependencyNames } from '#cli/repository/projects/dependencies.ts';
 import { CLIENT_ENVIRONMENT_RULE } from '#cli/config/configurations/javascript/blocks.ts';
 import { listNestedScopeGlobs } from '#cli/configurations/language/javascript/eslint/scopes.ts';
 
@@ -16,7 +16,15 @@ function listManifestRuleBlocks(scope: Scope, excluded: string[], dependencyName
             .filter(({ dependencies }) => dependencies.every((name) => dependencyNames.includes(name)))
             .map(({ files, public_prefixes, allowed_names }) => ({
                 scopePath: scope.path,
-                ...splitGlobs([...files.map((file) => joinScopeSelector(file, escapeGlob(scope.path))), ...excluded]),
+                ...splitGlobs([
+                    ...files.map((file) =>
+                        joinScopeSelector(
+                            file,
+                            scope.path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`),
+                        ),
+                    ),
+                    ...excluded,
+                ]),
                 rules: {
                     [CLIENT_ENVIRONMENT_RULE]: [
                         'error',
@@ -39,14 +47,12 @@ function listManifestRuleBlocks(scope: Scope, excluded: string[], dependencyName
 }
 
 export function buildManifestRuleBlocks(scopes: Scope[], dependencyFiles: DependencyFile[]): EslintRuleBlock[] {
-    return scopes.flatMap((scope) =>
-        listManifestRuleBlocks(
+    return scopes.flatMap((scope) => {
+        const packageJson = findNearestPackageJson(dependencyFiles, scope.path);
+        return listManifestRuleBlocks(
             scope,
-            listNestedScopeGlobs(
-                scopes.map((each) => each.path),
-                scope.path,
-            ).map((glob) => `!${glob}`),
-            listProjectDependencyNames(dependencyFiles, scope.path),
-        ),
-    );
+            listNestedScopeGlobs(scopes, scope.path).map((glob) => `!${glob}`),
+            packageJson === undefined ? [] : Object.keys(packageJson.dependencies),
+        );
+    });
 }

@@ -2,11 +2,13 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { parse } from '@decimalturn/toml-patch';
+import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { MANAGED_KEYS_NOTE } from '#cli/config/commands/edits.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { settingsEditOutputSchema } from '#tests/schemas/setup.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { BUN_SCANNER_SETTINGS } from '#tests/config/setup/sandboxes.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runGspot, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
 
@@ -47,7 +49,8 @@ test('unset removes the scanner setting and keeps bunfig.toml', async () => {
         }),
         'bun.lock': '{"lockfileVersion":1,"workspaces":{},"packages":{}}',
     });
-    await applyGeneratedFiles(sandbox.path);
+    using session = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
     const previous = await readFile(join(sandbox.path, 'bunfig.toml'), 'utf8');
     const unset = await runGspot(sandbox.path, ['unset', 'dependencies.bun_scanner']);
     expect(unset.code, unset.stdout + unset.stderr).toBe(0);
@@ -55,7 +58,8 @@ test('unset removes the scanner setting and keeps bunfig.toml', async () => {
     const settings = await readFile(join(sandbox.path, 'gspot.toml'), 'utf8');
     expect(parse(settings)).not.toHaveProperty('dependencies.bun_scanner');
     expect(await readFile(join(sandbox.path, 'bunfig.toml'), 'utf8')).toBe(previous);
-    await applyGeneratedFiles(sandbox.path);
+    using reopened = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(reopened, openFiles(sandbox.path));
     expect(await readFile(join(sandbox.path, 'bunfig.toml'), 'utf8')).toBe(previous);
 });
 
@@ -64,7 +68,8 @@ test('a settings edit while gspot manages the scanner adds no note about unmanag
         'gspot.toml': buildSandboxSettings([], { tables: BUN_SCANNER_SETTINGS }),
         'bun.lock': '{"lockfileVersion":1,"workspaces":{},"packages":{}}',
     });
-    await applyGeneratedFiles(sandbox.path);
+    using session = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
     const result = await runGspot(sandbox.path, ['set', 'level', 'all']);
     expect(result.code, result.stdout + result.stderr).toBe(0);
     expect(result.stdout).not.toContain(MANAGED_KEYS_NOTE);

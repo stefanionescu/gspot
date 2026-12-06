@@ -1,16 +1,13 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { rm, writeFile } from 'node:fs/promises';
-import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { GROUPED_PBXPROJ } from '#tests/config/setup/configurations.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { runSandboxCheck, runCheckAtCommit } from '#tests/setup/cli/checks.ts';
+import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
 import {
     LOGO_IMAGE_SET,
@@ -53,10 +50,7 @@ test('membership combines projects in a scope and checks nested scopes independe
         'nested/Extra.swift': 'let verbatim = 1\n',
     });
 
-    const broken = await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({ only: ['xcode/files-without-target'] }),
-    );
+    const broken = await runSandboxChecks(sandbox.path, { only: ['xcode/files-without-target'] });
 
     expect(broken.report.checks.map(({ scope, findings }) => ({ scope, findings }))).toStrictEqual([
         { scope: '', findings: [] },
@@ -93,7 +87,13 @@ test('a commit of a Swift file alone skips xcode/assets', async () => {
         ...LOGO_IMAGE_SET.files,
     });
     commitAll(sandbox.path);
-    const report = await runCheckAtCommit(sandbox.path, 'xcode/assets', ['App/Home.swift']);
+    // The run is verbose, so its report keeps a check that no staged path matches.
+    const { report } = await runSandboxChecks(sandbox.path, {
+        stage: 'commit',
+        only: ['xcode/assets'],
+        verbose: true,
+        selection: { content: 'index', paths: ['App/Home.swift'] },
+    });
     expect(report.checks.map(({ status, cause }) => ({ status, cause }))).toStrictEqual([
         { status: 'skipped', cause: 'no-files' },
     ]);
@@ -197,7 +197,7 @@ test('xcode/entitlements checks the deepest scope only', async () => {
         [`app/child/${path}`]: broken,
         [`sibling/${path}`]: rootContent,
     });
-    const { report } = await runChecks(await openSession(sandbox.path), buildRunOptions({ only: [check] }));
+    const { report } = await runSandboxChecks(sandbox.path, { only: [check] });
     expect(report.checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual([...ENTITLEMENT_SCOPE_RESULTS]);
     expect(listFindingRows(report)).toStrictEqual([{ file: `app/child/${path}`, line: 1, rule: 'entitlement' }]);
 });

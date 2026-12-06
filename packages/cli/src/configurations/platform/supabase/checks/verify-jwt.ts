@@ -1,7 +1,6 @@
 import type { Session } from '#cli/types/tools.ts';
-import { joinScope } from '#cli/repository/scopes.ts';
-import { readText } from '#cli/system/files/reads.ts';
-import { isTomlKind, parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
+import { parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
+import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { readSupabaseProjectFile } from '#cli/configurations/platform/supabase/checks/project-file.ts';
 
@@ -13,8 +12,9 @@ import {
 } from '#cli/config/configurations/supabase.ts';
 
 function checkVerifyJwt(session: Session, planned: PlannedCheck): CheckFinding[] {
-    const file = joinScope(planned.scope.path, SUPABASE_PROJECT_FILE);
-    const text = readText(session.cache, file);
+    const file = planned.scope.path === '' ? SUPABASE_PROJECT_FILE : `${planned.scope.path}/${SUPABASE_PROJECT_FILE}`;
+    const bytes = findBytes(session.cache, file, file);
+    const text = bytes === undefined ? undefined : decodeCachedText(session.cache, bytes, file);
     const parsed = readSupabaseProjectFile(session, planned);
     if (text === undefined || parsed === undefined) return [];
     if ('error' in parsed) return [parsed.error];
@@ -25,7 +25,8 @@ function checkVerifyJwt(session: Session, planned: PlannedCheck): CheckFinding[]
     return pathNodes.flatMap((pathNode) => {
         if (pathNode.kind !== 'key' || pathNode.path.at(-1) !== VERIFY_JWT_KEY) return [];
         const { value, loc } = pathNode.node;
-        if (!isTomlKind(value, 'Boolean') || value.value || explained.has(loc.end.line)) return [];
+        // Only a Boolean node holds the value false.
+        if (!('value' in value) || value.value !== false || explained.has(loc.end.line)) return [];
         return [{ file, line: loc.start.line, rule: SUPABASE_CHECK_RULES.verifyJwt, message: VERIFY_JWT_MESSAGE }];
     });
 }

@@ -10,7 +10,7 @@ import { BYTES_PER_KILOBYTE } from '#cli/config/system.ts';
 import { unlink, symlink, writeFile } from 'node:fs/promises';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { getBuiltInCheck, runSandboxCheck, planSandboxCheck, runCheckAtCommit } from '#tests/setup/cli/checks.ts';
+import { getBuiltInCheck, runSandboxCheck, planSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
 test(`local-files reports each tracked path that a scope's configurations leave untracked, once, including a path only in the Git index`, async () => {
     const paths = {
@@ -141,7 +141,13 @@ test('a commit of one large generated file skips large-files', async () => {
         'data/big.bin': Buffer.alloc(BYTES_PER_KILOBYTE + 1),
     });
     runGitStep(sandbox.path, ['add', '-f', '.']);
-    const report = await runCheckAtCommit(sandbox.path, 'repository/large-files', ['data/big.bin']);
+    // The run is verbose, so its report keeps a check that no staged path matches.
+    const { report } = await runSandboxChecks(sandbox.path, {
+        stage: 'commit',
+        only: ['repository/large-files'],
+        verbose: true,
+        selection: { content: 'index', paths: ['data/big.bin'] },
+    });
     expect(report.checks.map(({ status, cause }) => ({ status, cause }))).toStrictEqual([
         { status: 'skipped', cause: 'no-files' },
     ]);

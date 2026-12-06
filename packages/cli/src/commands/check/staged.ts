@@ -2,7 +2,6 @@ import { GspotError } from '#cli/system/errors.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { runTreeCheck } from '#cli/commands/check/tree.ts';
 import { copyRevision } from '#cli/engine/copies/revision.ts';
-import { formatNameState } from '#cli/system/text/messages.ts';
 import { TOOL_PROJECTS } from '#cli/config/tools/installers.ts';
 import { buildEmptyRunReport } from '#cli/engine/run/report.ts';
 import { readTreeStatus } from '#cli/repository/revisions/changes.ts';
@@ -18,8 +17,12 @@ import {
 
 async function assertSetupStaged(root: string, cancelSignal: AbortSignal): Promise<void> {
     const unstaged = await listUnstagedSetupPaths(root, cancelSignal);
-    if (unstaged.length > 0)
-        throw new GspotError('git', `${formatNameState(unstaged, UNSTAGED_STATE)}. ${STAGE_SETUP_MESSAGE}`);
+    if (unstaged.length === 0) return;
+    const names = new Intl.ListFormat('en', { type: 'conjunction' }).format(unstaged);
+    throw new GspotError(
+        'git',
+        `${names} ${unstaged.length === 1 ? 'is' : 'are'} ${UNSTAGED_STATE}. ${STAGE_SETUP_MESSAGE}`,
+    );
 }
 
 export async function runStagedCheck(
@@ -60,7 +63,7 @@ export async function runStagedCheck(
         selection: { ...selection, reference: copy.tree },
         ...(copy.dependencyNote !== undefined && { dependencyNote: copy.dependencyNote }),
         ...(toolFiles.length > 0 && {
-            missingToolsNote: formatNameState(toolFiles, UNSTAGED_TOOLS_NOTE, ['has', 'have']),
+            missingToolsNote: `${new Intl.ListFormat('en', { type: 'conjunction' }).format(toolFiles)} ${toolFiles.length === 1 ? 'has' : 'have'} ${UNSTAGED_TOOLS_NOTE}`,
         }),
     });
 }

@@ -4,14 +4,17 @@ import { commitAll } from '#tests/setup/system/git.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { BINARY_OUTPUT_HEX } from '#tests/config/configurations/shared.ts';
 
 test('a [[command_check]] with outputs reports an output that differs from what its command writes', async () => {
-    const generator = JSON.stringify(
-        buildProgramCommand('fakes/tool', '--text', 'export const version = 2;\n', 'generated/api.ts'),
-    );
+    const generator = JSON.stringify([
+        process.execPath,
+        join(import.meta.dir, '../../../../../setup/programs/fakes/tool.ts'),
+        '--text',
+        'export const version = 2;\n',
+        'generated/api.ts',
+    ]);
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], {
             tables: `[[command_check]]\nid = "project/codegen"\ncommand = ${generator}\npaths = ["schema/**"]\noutputs = ["generated/api.ts"]\nstage = "commit"\n`,
@@ -30,7 +33,12 @@ test('a [[command_check]] with outputs reports an output that differs from what 
 });
 
 test('an unchanged binary output passes and a changed one reports stale', async () => {
-    const command = buildProgramCommand('fakes/tool', '--write-hex', `generated/image.bin=${BINARY_OUTPUT_HEX}`);
+    const command = [
+        process.execPath,
+        join(import.meta.dir, '../../../../../setup/programs/fakes/tool.ts'),
+        '--write-hex',
+        `generated/image.bin=${BINARY_OUTPUT_HEX}`,
+    ];
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], {
             tables: `[[command_check]]\nid = "project/image"\ncommand = ${JSON.stringify(command)}\npaths = ["source.txt"]\noutputs = ["generated/image.bin"]\nstage = "commit"\n`,

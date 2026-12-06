@@ -4,7 +4,7 @@ import type { Scope } from '#cli/types/settings.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { getLimit, getTable, listIgnores, listIgnoredRules } from '#cli/settings/tables.ts';
+import { getLimit, getTable, listIgnoredRules, buildPathIgnores } from '#cli/settings/tables.ts';
 
 import {
     PATH_ONLY_IGNORE,
@@ -118,9 +118,14 @@ test('an ignore without a check applies to every check but a secret scan', async
     const { scopes } = await openSession(sandbox.path);
     const selected = scopes[0]!.settings;
     const secretScan = { id: 'secrets/gitleaks-staged', secret_scan: true };
-    expect(listIgnores(selected, { id: 'python/ruff' })).toStrictEqual([PATH_ONLY_IGNORE]);
-    expect(listIgnores(selected, { ...secretScan, id: 'secrets/gitleaks-pushed' })).toStrictEqual([]);
-    expect(listIgnores(selected, secretScan)).toStrictEqual([SECRET_SCAN_IGNORE]);
+    // Each path is one that the paths of an ignore cover, so only the check of an ignore keeps it from a check.
+    const paths = ['generated/client.ts', 'tests/keys.json'];
+    const ruff = buildPathIgnores(selected, { id: 'python/ruff' });
+    const pushedScan = buildPathIgnores(selected, { ...secretScan, id: 'secrets/gitleaks-pushed' });
+    const stagedScan = buildPathIgnores(selected, secretScan);
+    expect(paths.flatMap((path) => ruff(path))).toStrictEqual([PATH_ONLY_IGNORE]);
+    expect(paths.flatMap((path) => pushedScan(path))).toStrictEqual([]);
+    expect(paths.flatMap((path) => stagedScan(path))).toStrictEqual([SECRET_SCAN_IGNORE]);
 });
 
 test('a table rule option keeps its value and reason fields', async () => {
@@ -133,4 +138,15 @@ test('a table rule option keeps its value and reason fields', async () => {
     expect(rules).toStrictEqual({
         'selector-class-pattern': { value: '^[a-z]+$', reason: 'The style rule receives both fields.' },
     });
+});
+
+test('an ignore with paths accepts no finding that names no file, and an ignore with no paths does', async () => {
+    const reason = 'The record puts one file back.';
+    // An ignore with no paths must name its check. A finding that names no file has the empty path.
+    const everywhere = { check: 'python/ruff', reason };
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': stringify({ ignore: [{ paths: ['**', '!NOTES.md'], reason }, everywhere] }),
+    });
+    const { scopes } = await openSession(sandbox.path);
+    expect(buildPathIgnores(scopes[0]!.settings, { id: 'python/ruff' })('')).toStrictEqual([everywhere]);
 });

@@ -1,7 +1,8 @@
 import { createRule } from '../../rule.ts';
+import { getMemberRoot } from '../../language/syntax.ts';
+import { getMarkedTestCall } from '../../libraries/testing.ts';
+import { getReceivedValue } from '../../libraries/assertions.ts';
 import type { OrderedArguments } from '../../types/assertions.ts';
-import { isCallOf, getMemberRoot } from '../../language/syntax.ts';
-import { listEnclosingTestCalls } from '../../libraries/testing.ts';
 import { ASTUtils, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 import { ORDERED_ASSERTIONS, ORDERED_EXPECT_METHODS } from '../../config/assertions/styles.ts';
 
@@ -22,8 +23,7 @@ function getAssertArguments(node: TSESTree.CallExpression): OrderedArguments | u
 function getExpectArguments(node: TSESTree.CallExpression): OrderedArguments | undefined {
     if (node.callee.type !== AST_NODE_TYPES.MemberExpression) return undefined;
     const method = ASTUtils.getPropertyName(node.callee) ?? '';
-    const value = getMemberRoot(node.callee.object);
-    const [first] = isCallOf(value, 'expect') ? value.arguments : [];
+    const first = getReceivedValue(getMemberRoot(node.callee.object));
     const [second] = node.arguments;
     const isOrdered = ORDERED_EXPECT_METHODS.has(method) && first !== undefined && second !== undefined;
     return isOrdered ? { first, second, format: `expect(actual).to.${method}(expected)` } : undefined;
@@ -56,7 +56,10 @@ export const noInvertedAssertions = createRule<[], 'swap' | 'swapArguments'>({
                 const ordered = getAssertArguments(node) ?? getExpectArguments(node);
                 const isInverted =
                     ordered?.first.type === AST_NODE_TYPES.Literal && ordered.second.type !== AST_NODE_TYPES.Literal;
-                const isInsideTest = listEnclosingTestCalls(node, source).some(({ kind }) => kind === 'test');
+                const isInsideTest = source
+                    .getAncestors(node)
+                    .flatMap((ancestor) => getMarkedTestCall(ancestor, source) ?? [])
+                    .some(({ kind }) => kind === 'test');
                 if (!isInverted || !isInsideTest) return;
                 const { first, second, format } = ordered;
                 context.report({

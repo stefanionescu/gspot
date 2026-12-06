@@ -3,15 +3,12 @@ import { test, expect } from 'bun:test';
 import { pathToFileURL } from 'node:url';
 import { writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
-import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { DENO_PANIC_OUTPUT } from '#tests/config/configurations/platform/supabase.ts';
 
 async function prepareDenoSession(root: string) {
@@ -19,7 +16,13 @@ async function prepareDenoSession(root: string) {
     const session = resources.use(await openSession(root));
     resources.use(fakeToolExecutables(['deno']));
     const run = resources.use(
-        fakeCommands().mockResolvedValue(buildProcessResult({ stdout: '{"diagnostics":[],"errors":[]}' })),
+        fakeCommands().mockResolvedValue({
+            code: 0,
+            stdout: '{"diagnostics":[],"errors":[]}',
+            stderr: '',
+            end: 'exited',
+            duration: 1,
+        }),
     );
     const owned = resources.move();
     return { session, run, [Symbol.dispose]: owned[Symbol.dispose].bind(owned) };
@@ -54,7 +57,13 @@ test("supabase/deno-lint fails with Deno's error text when Deno exits without a 
     });
 
     using deno = await prepareDenoSession(sandbox.path);
-    deno.run.mockResolvedValue(buildProcessResult({ code: 1, stderr: 'The project configuration is invalid.' }));
+    deno.run.mockResolvedValue({
+        code: 1,
+        stdout: '',
+        stderr: 'The project configuration is invalid.',
+        end: 'exited',
+        duration: 1,
+    });
     const error = await captureRejection(runSandboxCheck(sandbox.path, 'supabase/deno-lint'));
     expect(error.message).toBe('deno lint failed (exit 1): The project configuration is invalid.');
 });
@@ -88,9 +97,9 @@ test('Deno checks skip a scope with no edge functions', async () => {
     using resources = new DisposableStack();
     const session = resources.use(await openSession(sandbox.path));
     resources.use(fakeToolExecutables(['deno']));
-    const lint = await runChecks(session, buildRunOptions({ only: ['supabase/deno-lint'] }));
+    const lint = await runSandboxChecks(session, { only: ['supabase/deno-lint'] });
     expect(lint.report.checks).toStrictEqual([]);
-    const typeCheck = await runChecks(session, buildRunOptions({ only: ['supabase/deno-check'] }));
+    const typeCheck = await runSandboxChecks(session, { only: ['supabase/deno-check'] });
     expect(typeCheck.report.checks[0]).toMatchObject({
         status: 'skipped',
         note: expect.stringContaining('supabase/functions') as string,
@@ -110,15 +119,16 @@ test('Deno type errors use their location or the entrypoint', async () => {
     const entrypoint = join('greet', 'index.ts');
     resources.use(
         fakeCommands().mockImplementation((command) =>
-            Promise.resolve(
-                buildProcessResult({
-                    code: 1,
-                    stderr:
-                        command.at(-1)?.includes(entrypoint) === true
-                            ? `\u{1B}[31merror\u{1B}[0m: TS2322 [ERROR]: Type mismatch.\n    at ${location}:4:7\n`
-                            : 'error: Module not found "./missing.ts".\n',
-                }),
-            ),
+            Promise.resolve({
+                code: 1,
+                stdout: '',
+                stderr:
+                    command.at(-1)?.includes(entrypoint) === true
+                        ? `\u{1B}[31merror\u{1B}[0m: TS2322 [ERROR]: Type mismatch.\n    at ${location}:4:7\n`
+                        : 'error: Module not found "./missing.ts".\n',
+                end: 'exited',
+                duration: 1,
+            }),
         ),
     );
     const findings = await runSandboxCheck(sandbox.path, 'supabase/deno-check');
@@ -144,7 +154,7 @@ test('a deno check that crashes without a diagnostic stops with an error instead
         'supabase/functions/greet/index.ts': 'export {};\n',
     });
     using deno = await prepareDenoSession(sandbox.path);
-    deno.run.mockResolvedValue(buildProcessResult({ code: 134, stderr: 'Deno has panicked.\n' }));
+    deno.run.mockResolvedValue({ code: 134, stdout: '', stderr: 'Deno has panicked.\n', end: 'exited', duration: 1 });
     const error = await captureRejection(runSandboxCheck(sandbox.path, 'supabase/deno-check'));
     expect(error).toMatchObject({ status: 'error', message: 'deno failed (exit 134): Deno has panicked.' });
 });
@@ -155,7 +165,7 @@ test('a deno check that panics with exit 1 stops with an error instead of a type
         'supabase/functions/greet/index.ts': 'export {};\n',
     });
     using deno = await prepareDenoSession(sandbox.path);
-    deno.run.mockResolvedValue(buildProcessResult({ code: 1, stderr: DENO_PANIC_OUTPUT }));
+    deno.run.mockResolvedValue({ code: 1, stdout: '', stderr: DENO_PANIC_OUTPUT, end: 'exited', duration: 1 });
     const error = await captureRejection(runSandboxCheck(sandbox.path, 'supabase/deno-check'));
     expect(error).toMatchObject({
         status: 'error',
@@ -170,12 +180,13 @@ test('a deno lint error entry becomes a syntax finding at its repository path', 
     });
     using deno = await prepareDenoSession(sandbox.path);
     const entry = join(sandbox.path, 'supabase/functions/greet/index.ts');
-    deno.run.mockResolvedValue(
-        buildProcessResult({
-            code: 1,
-            stdout: JSON.stringify({ diagnostics: [], errors: [{ file_path: entry, message: 'Unexpected token.' }] }),
-        }),
-    );
+    deno.run.mockResolvedValue({
+        code: 1,
+        stdout: JSON.stringify({ diagnostics: [], errors: [{ file_path: entry, message: 'Unexpected token.' }] }),
+        stderr: '',
+        end: 'exited',
+        duration: 1,
+    });
     const findings = await runSandboxCheck(sandbox.path, 'supabase/deno-lint');
     expect(findings.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual([
         { file: 'supabase/functions/greet/index.ts', line: 1, rule: 'syntax' },
@@ -188,14 +199,12 @@ test('a commit of an edge function written in TSX alone runs supabase/deno-lint'
         'supabase/functions/greet/index.tsx': 'export {};\n',
     });
     using deno = await prepareDenoSession(sandbox.path);
-    const { report } = await runChecks(
-        deno.session,
-        buildRunOptions({
-            stage: 'commit',
-            only: ['supabase/deno-lint'],
-            verbose: true,
-            selection: { content: 'index', paths: ['supabase/functions/greet/index.tsx'] },
-        }),
-    );
+    const reportSession = deno.session;
+    const { report } = await runSandboxChecks(reportSession, {
+        stage: 'commit',
+        only: ['supabase/deno-lint'],
+        verbose: true,
+        selection: { content: 'index', paths: ['supabase/functions/greet/index.tsx'] },
+    });
     expect(report.checks.map(({ status }) => status)).toStrictEqual(['passed']);
 });

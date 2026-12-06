@@ -1,11 +1,10 @@
 import { GspotError } from '#cli/system/errors.ts';
-import { ROOT_RUNS } from '#cli/config/manifests.ts';
 import { getConfigName } from '#cli/manifests/configs.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { formatSimilarNames } from '#cli/system/text/messages.ts';
+import { formatCodeList, selectSimilarNames } from '#cli/system/text/messages.ts';
 import type { Check, Configuration, ConfigurationCheck } from '#cli/types/manifests.ts';
 
-const shipped: { checks?: Map<string, ConfigurationCheck> } = {};
+export const shipped: { checks?: Map<string, ConfigurationCheck> } = {};
 
 export function listChecksById(configurations: Iterable<Configuration>): Map<string, ConfigurationCheck> {
     const checks = new Map<string, ConfigurationCheck>();
@@ -17,22 +16,13 @@ export function listChecksById(configurations: Iterable<Configuration>): Map<str
     return checks;
 }
 
-export function readShippedChecks(): ReadonlyMap<string, ConfigurationCheck> {
-    shipped.checks ??= listChecksById(readConfigurations().values());
-    return shipped.checks;
-}
-
-export function listCheckIds(commandChecks: Readonly<Record<string, Check>> | undefined): string[] {
-    return [...readShippedChecks().keys(), ...(commandChecks === undefined ? [] : Object.keys(commandChecks))];
-}
-
-export function formatUnknownCheck(checkId: string, checkIds: string[]): string {
-    return `There is no check called ${checkId}.${formatSimilarNames(checkId, checkIds)}`;
-}
-
 export function assertCheckExists(checkId: string, commandChecks: Readonly<Record<string, Check>> | undefined): void {
-    const checkIds = listCheckIds(commandChecks);
-    if (!checkIds.includes(checkId)) throw new GspotError('arguments', formatUnknownCheck(checkId, checkIds));
+    shipped.checks ??= listChecksById(readConfigurations().values());
+    const checkIds = [...shipped.checks.keys(), ...(commandChecks === undefined ? [] : Object.keys(commandChecks))];
+    if (checkIds.includes(checkId)) return;
+    const near = selectSimilarNames(checkId, checkIds);
+    const suggestion = near.length === 0 ? '' : ` Did you mean ${formatCodeList(near)}?`;
+    throw new GspotError('arguments', `There is no check called ${checkId}.${suggestion}`);
 }
 
 /**
@@ -47,11 +37,8 @@ export function findCheck(
 ): { check: Check; configuration: Configuration | undefined } | undefined {
     const commandCheck = commandChecks?.[checkId];
     if (commandCheck !== undefined) return { check: commandCheck, configuration: undefined };
-    return readShippedChecks().get(checkId);
-}
-
-export function isRepositoryRun(check: Pick<Check, 'runs'>): boolean {
-    return (ROOT_RUNS as readonly string[]).includes(check.runs);
+    shipped.checks ??= listChecksById(readConfigurations().values());
+    return shipped.checks.get(checkId);
 }
 
 /**

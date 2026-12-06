@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { readGitPaths } from '#cli/repository/git/run.ts';
-import { getParentFolder, listEnclosingFolders } from '#cli/system/paths.ts';
+import { listEnclosingFolders } from '#cli/system/paths.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 
 import {
@@ -33,20 +33,26 @@ async function listEmptyFolderFindings({ toolsRoot, cancelSignal }: CheckSession
         }));
 }
 
-function isPlaceholder(path: string): boolean {
-    return PLACEHOLDER_FILES.has(posix.basename(path));
-}
-
 function listPlaceholderFolderFindings({ repository, selection }: CheckSession): CheckFinding[] {
     const paths = repository.files.map(({ path }) => path);
     const holding = new Set(
-        paths.filter((path) => !isPlaceholder(path)).flatMap((path) => listEnclosingFolders(getParentFolder(path))),
+        paths
+            .filter((path) => !PLACEHOLDER_FILES.has(posix.basename(path)))
+            .flatMap((path) => {
+                const slash = path.lastIndexOf('/');
+                return listEnclosingFolders(slash === -1 ? '' : path.slice(0, slash));
+            }),
     );
     const placeholders = paths.filter(
-        (path) => isPlaceholder(path) && (selection?.paths === undefined || selection.paths.includes(path)),
+        (path) =>
+            PLACEHOLDER_FILES.has(posix.basename(path)) &&
+            (selection?.paths === undefined || selection.paths.includes(path)),
     );
     return placeholders.flatMap((path) => {
-        const top = listEnclosingFolders(getParentFolder(path)).findLast((folder) => !holding.has(folder));
+        const slash = path.lastIndexOf('/');
+        const top = listEnclosingFolders(slash === -1 ? '' : path.slice(0, slash)).findLast(
+            (folder) => !holding.has(folder),
+        );
         if (top === undefined) return [];
         return [
             {

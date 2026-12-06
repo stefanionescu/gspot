@@ -1,8 +1,7 @@
 import { z } from 'zod';
 import semver from 'semver';
-import { isTable } from '#cli/system/tables.ts';
 import parseExpression from 'spdx-expression-parse';
-import { isGlobExclusion } from '#cli/system/patterns.ts';
+import { GLOB_EXCLUSION } from '#cli/config/system.ts';
 import { SETTING_LANGUAGES } from '#cli/config/manifests.ts';
 import { CI_PROVIDERS } from '#cli/config/repository/setup.ts';
 import { commandSchema } from '#cli/schemas/manifests/checks.ts';
@@ -10,13 +9,14 @@ import type { ImportRule, SettingsError, NamingCategory } from '#cli/types/setti
 import { nonemptyStringSchema, namingExceptionSchema } from '#cli/schemas/manifests/fields.ts';
 
 import {
-    allowReasonedValue,
     relativePathSchema,
     nonemptyPathsSchema,
+    buildReasonedFields,
     namingCategorySchema,
 } from '#cli/schemas/settings/fields.ts';
 import {
     NAMING_TERM,
+    PYTHON_DEFINITIONS,
     DOCSTRING_CONVENTIONS,
     NAMING_TABLE_CATEGORIES,
     NAMING_LANGUAGE_CATEGORIES,
@@ -60,7 +60,7 @@ function validateImportRules(rules: ImportRule[]): SettingsError[] {
                 : { path: [index, 'can_import', edge], message: `There is no import rule called "${name}".` },
         ),
         ...rule.paths.flatMap((path, position) =>
-            isGlobExclusion(path)
+            GLOB_EXCLUSION.test(path)
                 ? {
                       path: [index, 'paths', position],
                       message: `The import rule "${rule.name}" cannot exclude ${path}. Put a narrower rule for those files first, and list what it may import in can_import.`,
@@ -85,14 +85,7 @@ export const importRulesSchema = importRuleSchema
 
 export const pythonSchema = z
     .strictObject({
-        externals: allowReasonedValue(z.string().min(1).array(), {
-            reason_for: 'adding',
-            leftOut: 'repository',
-            configurations: ['python'],
-            description:
-                'Modules that the host application provides at run time, such as folder_paths. A name covers its submodules.',
-            default: [],
-        }),
+        ...buildReasonedFields({ externals: z.string().min(1).array() }, PYTHON_DEFINITIONS),
         docstring_convention: z
             .enum(DOCSTRING_CONVENTIONS)
             .optional()
@@ -139,7 +132,7 @@ export const licensesSchema = z.strictObject({
             } catch {
                 return false;
             }
-            return isTable(expression) && 'license' in expression;
+            return typeof expression === 'object' && expression !== null && 'license' in expression;
         }, 'Use one SPDX license ID, such as MIT or Apache-2.0, not an AND or OR expression.')
         .array()
         .default([])

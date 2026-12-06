@@ -1,11 +1,8 @@
 import { test, expect } from 'bun:test';
-import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
-import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { SERVICE_KEY_SETTINGS } from '#tests/config/configurations/platform/supabase.ts';
 
 test("service role keys are allowed in each scope's test files and refused in client files", async () => {
@@ -20,10 +17,7 @@ test("service role keys are allowed in each scope's test files and refused in cl
         'apps/web/client.ts': reader,
     });
 
-    const result = await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({ only: ['supabase/service-role-key'] }),
-    );
+    const result = await runSandboxChecks(sandbox.path, { only: ['supabase/service-role-key'] });
 
     expect(
         result.report.checks.flatMap(({ findings }) => findings.map(({ file, rule }) => ({ file, rule }))),
@@ -75,10 +69,7 @@ test('a secret Supabase key is refused in client files', async () => {
         ...Object.fromEntries(clients.map((path) => [path, source])),
     });
 
-    const failed = await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({ only: ['supabase/service-role-key'] }),
-    );
+    const failed = await runSandboxChecks(sandbox.path, { only: ['supabase/service-role-key'] });
 
     expect(listFindingRows(failed.report)).toStrictEqual(
         clients.map((file) => ({ file, line: 1, rule: 'service-role-key' })),

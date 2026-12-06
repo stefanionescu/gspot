@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noNestedTemplateLiterals } from '#eslint-plugin/rules/layout/no-nested-template-literals.ts';
 
-buildRuleTester().run('no-nested-template-literals', noNestedTemplateLiterals, {
+ruleTester.run('no-nested-template-literals', noNestedTemplateLiterals, {
     valid: ['const text = `value ${name}`;', 'const text = `outer\n${`inner ${name}`}\nend`;'],
     invalid: [
         { code: 'const text = `outer ${`inner\n${name}`}\nend`;', errors: [{ messageId: 'template' }] },

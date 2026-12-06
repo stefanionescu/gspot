@@ -1,16 +1,18 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { Scope } from '#cli/types/settings.ts';
 import { findParentScope } from '#cli/settings/scopes.ts';
-import { TYPESCRIPT_CONFIGURATION } from '#cli/config/settings/detected.ts';
-import type { EslintScope, ScopeOverride } from '#cli/types/configurations/javascript.ts';
-import { joinScopeGlob, listNestedScopes, compareScopeDepth } from '#cli/repository/scopes.ts';
+import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
+import type { ScopeOverride } from '#cli/types/configurations/javascript.ts';
+import { compareScopeDepth, listNestedScopePaths } from '#cli/repository/scopes.ts';
 
-export function isTypedScope(scope: Pick<EslintScope, 'settings'>): boolean {
-    return scope.settings.configurations.includes(TYPESCRIPT_CONFIGURATION);
-}
-
-export function listNestedScopeGlobs(paths: readonly string[], scopePath: string): string[] {
-    return listNestedScopes(paths, scopePath).map((path) => joinScopeGlob(path, '**'));
+/**
+List a glob for each scope nested in the scope at `scopePath`, so that a block of that scope leaves their files to them.
+*/
+export function listNestedScopeGlobs(scopes: ReadonlyArray<{ path: string }>, scopePath: string): string[] {
+    return listNestedScopePaths(scopes, scopePath).map((path) => {
+        const folder = path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+        return `${folder}/**`;
+    });
 }
 
 /**
@@ -35,7 +37,7 @@ export function buildScopeOverrideBlocks<Value, Block>(
             parent,
             value,
             ignores: listNestedScopeGlobs(
-                changes.map((change) => change.scope.path),
+                changes.map((change) => change.scope),
                 scope.path,
             ),
         }),

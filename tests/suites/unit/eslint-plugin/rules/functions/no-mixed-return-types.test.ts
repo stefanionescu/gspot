@@ -1,7 +1,7 @@
-import { buildTypedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { typedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noMixedReturnTypes } from '#eslint-plugin/rules/functions/no-mixed-return-types.ts';
 
-buildTypedRuleTester().run('no-mixed-return-types', noMixedReturnTypes, {
+typedRuleTester.run('no-mixed-return-types', noMixedReturnTypes, {
     valid: [
         'function read(raw: boolean) { if (raw) return "1"; return "2"; }',
         'function check(raw: boolean) { if (raw) return "invalid"; return true; }',

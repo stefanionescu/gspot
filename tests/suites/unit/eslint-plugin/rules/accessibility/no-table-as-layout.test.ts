@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noTableAsLayout } from '#eslint-plugin/rules/accessibility/no-table-as-layout.ts';
 
-buildRuleTester().run('no-table-as-layout', noTableAsLayout, {
+ruleTester.run('no-table-as-layout', noTableAsLayout, {
     valid: [
         'const table = <table role="grid"><tr><th>Name</th></tr></table>;',
         'const a = <div role="presentation" />;',

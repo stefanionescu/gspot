@@ -9,13 +9,12 @@ import { PYVENV_HOME } from '#tests/config/engine/run.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
-import { buildCheckSession } from '#cli/engine/run/checks.ts';
+import { readCallRecords } from '#tests/setup/system/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { UV_PROJECT_ENVIRONMENT } from '#cli/config/tools/installers.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { readCallRecords, buildProgramCommand } from '#tests/setup/system/programs.ts';
 
 test('a Python check that runs in a copy uses the environment that the working tree installed', async () => {
     await using working = await createGitSandbox({});
@@ -37,13 +36,19 @@ test('a Python check that runs in a copy uses the environment that the working t
             pythonPath: flag === -1 ? undefined : command[flag + 1],
             environment: options.env?.[UV_PROJECT_ENVIRONMENT],
         });
-        return Promise.resolve(buildProcessResult({ stdout: '{"generalDiagnostics":[]}' }));
+        return Promise.resolve({
+            code: 0,
+            stdout: '{"generalDiagnostics":[]}',
+            stderr: '',
+            end: 'exited',
+            duration: 1,
+        });
     });
     for (const session of [copy, await openSession(working.path)]) {
         const planned = planChecks(session, { stage: 'all', only: ['python/basedpyright'] }).find(
             ({ check }) => check.id === 'python/basedpyright',
         )!;
-        expect(await runCommandCheck(buildCheckSession(session, CHECK_GENERATION), planned)).toMatchObject({
+        expect(await runCommandCheck({ ...session, generation: CHECK_GENERATION }, planned)).toMatchObject({
             status: 'passed',
         });
     }
@@ -63,7 +68,14 @@ test('a command check that runs in a copy reports repository paths', async () =>
         id: 'project/copied',
         stage: 'commit',
         paths: ['source.txt'],
-        command: buildProgramCommand('fakes/tool', '--record', trace, '--', '{files}'),
+        command: [
+            process.execPath,
+            join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
+            '--record',
+            trace,
+            '--',
+            '{files}',
+        ],
     };
     await createFileTree(sandbox.path, {
         'gspot.toml': buildSandboxSettings([], { tables: stringify({ command_check: [check] }) }),
@@ -72,7 +84,7 @@ test('a command check that runs in a copy reports repository paths', async () =>
     const session = await openSession(sandbox.path);
     const planned = planChecks(session, { stage: 'commit', only: ['project/copied'] })[0]!;
     planned.check = { ...planned.check, run_in_copy: true };
-    const result = await runCommandCheck(buildCheckSession(session, CHECK_GENERATION), planned);
+    const result = await runCommandCheck({ ...session, generation: CHECK_GENERATION }, planned);
     expect(result.status, result.note).toBe('passed');
     const [call] = await readCallRecords(trace);
     expect(call?.cwd).toContain('.gspot-copies');

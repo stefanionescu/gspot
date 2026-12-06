@@ -1,14 +1,13 @@
 import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
 import { listPackagePins } from '#cli/tools/pins.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
+import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { listSettingReaders } from '#cli/engine/plan/skips.ts';
 import { NEXT_INTL_PROJECTS } from '#tests/config/engine/plan.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { fakeHost, isWindows } from '#tests/setup/system/platform.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { isWindows, fakePlatform } from '#tests/setup/system/platform.ts';
 
 test('a check whose required setting is missing is skipped with a note naming the setting', async () => {
     const settings = buildSandboxSettings(['xcode'], { level: 'all' });
@@ -18,9 +17,7 @@ test('a check whose required setting is missing is skipped with a note naming th
             '<?xml version="1.0"?><plist><dict><key>aps-environment</key><string>development</string></dict></plist>',
     });
 
-    const options = buildRunOptions({ only: ['xcode/entitlements'] });
-    const session = await openSession(sandbox.path);
-    const result = await runChecks(session, options);
+    const result = await runSandboxChecks(sandbox.path, { only: ['xcode/entitlements'] });
     expect(result.report.checks).toMatchObject([
         {
             check: 'xcode/entitlements',
@@ -81,7 +78,7 @@ test.skipIf(!isWindows)('a check whose tool has no Windows build is skipped on W
 });
 
 test.each([false, true])('Semgrep tools follow local rules at plan time (custom rules: %p)', async (hasRuleFiles) => {
-    using _platform = fakePlatform('linux');
+    using _host = fakeHost('linux');
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['python'], {
             tables: hasRuleFiles ? '[security]\nsemgrep_rules = ["rules.yml"]\n' : '',
@@ -105,7 +102,7 @@ test.each([false, true])('Semgrep tools follow local rules at plan time (custom 
 });
 
 test('shipped Semgrep rules select its tool', async () => {
-    using _platform = fakePlatform('linux');
+    using _host = fakeHost('linux');
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['fastapi']),
         'pyproject.toml': '[project]\nname = "example"\nversion = "1.0.0"\ndependencies = ["fastapi"]\n',
@@ -161,7 +158,7 @@ test('a check for other systems names the host in its skip note', async () => {
         'gspot.toml': buildSandboxSettings(['swift'], { level: 'all' }),
         'main.swift': 'let value = 1\n',
     });
-    using _platform = fakePlatform('linux');
+    using _host = fakeHost('linux');
     const plannedChecks = planChecks(await openSession(sandbox.path), {
         stage: 'all',
         only: ['swift/swiftlint-analyze'],

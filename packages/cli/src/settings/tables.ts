@@ -1,11 +1,11 @@
 import { findValueAt } from '#cli/system/tables.ts';
+import { findSchemaAt } from '#cli/settings/lookup.ts';
 import { isScopeCovered } from '#cli/repository/scopes.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { findTomlTable } from '#cli/parsers/formats/toml/edit.ts';
 import { rootSettingSchemas } from '#cli/schemas/settings/file.ts';
 import type { Check, Configuration } from '#cli/types/manifests.ts';
 import { namingCategorySchema } from '#cli/schemas/settings/fields.ts';
-import { getKeyName, findSettingSchema } from '#cli/settings/lookup.ts';
 import { tableValuesSchema } from '#cli/schemas/settings/configurations.ts';
 import { getSettingValue, listInheritedSettings } from '#cli/settings/values/inherit.ts';
 import { NAMING_LANGUAGES, NAMING_LANGUAGE_CATEGORIES } from '#cli/config/settings/tables.ts';
@@ -32,7 +32,9 @@ function listLimitVariantKeys(availableSettings: AvailableSettings): string[] {
         .values()
         .filter((setting) => setting.name.startsWith('limits.') && setting.type === 'number')
         .flatMap((setting) =>
-            (setting.languages ?? []).map((language) => `limits.${language}.${getKeyName(setting.name)}`),
+            (setting.languages ?? []).map(
+                (language) => `limits.${language}.${setting.name.slice(setting.name.lastIndexOf('.') + 1)}`,
+            ),
         )
         .toArray();
 }
@@ -47,7 +49,8 @@ function fillTableValues(tables: Record<string, unknown>, rows: InheritedSetting
             return { row, name, path: path.slice(0, -1), field: path.at(-1) ?? '' };
         })
         .filter(
-            ({ row, name }) => Object.hasOwn(tableValuesSchema.shape, name) && findSettingSchema(row.key) !== undefined,
+            ({ row, name }) =>
+                Object.hasOwn(tableValuesSchema.shape, name) && findSchemaAt(row.key.split('.')) !== undefined,
         );
     const empty = valueRows.filter(({ row }) => row.value === undefined);
     for (const { row, name } of empty) {
@@ -58,7 +61,7 @@ function fillTableValues(tables: Record<string, unknown>, rows: InheritedSetting
     for (const { row, name, path, field } of written) {
         const table = findTomlTable(tables, { keys: [name, ...path], create: true });
         if (table === undefined) throw new Error(`The setting ${row.key} runs through a non-table value.`);
-        table[field] = row.reason === undefined ? row.value : { value: row.value, reason: row.reason };
+        Reflect.set(table, field, row.reason === undefined ? row.value : { value: row.value, reason: row.reason });
     }
 }
 
@@ -128,16 +131,21 @@ export function getLimit(scopeSettings: ScopeSettings, key: string, language?: s
 }
 
 /**
-List the ignores that reach a check: those that name it, and those that name no check, unless the check is a secret
-scan. A leaked key stays in history, so only an ignore that names the scan may hide it.
+Return a function that lists the ignores that reach a check at a path. An ignore reaches the check when it names the
+check, or when it names no check and the check is not a secret scan. A leaked key stays in history, so only an ignore
+that names the scan may hide its findings. An ignore with no paths reaches every path, and the empty path of a finding
+on the whole check reaches only such an ignore. Each ignore matches its paths alone, so a path that starts with `!` puts
+files back only for its own ignore.
 */
-export function listIgnores(
+export function buildPathIgnores(
     scopeSettings: ScopeSettings,
     check: Pick<Check, 'id' | 'secret_scan'>,
-): ScopeSettings['ignores'] {
-    return scopeSettings.ignores.filter(
+): (path: string) => ScopeSettings['ignores'] {
+    const ignores = scopeSettings.ignores.filter(
         (ignore) => ignore.check === check.id || (ignore.check === undefined && check.secret_scan !== true),
     );
+    return (path) =>
+        ignores.filter(({ paths }) => paths === undefined || (path !== '' && buildPathMatcher(paths)(path)));
 }
 
 export function listIgnoredRules(scope: Scope, checkId: string): string[] {

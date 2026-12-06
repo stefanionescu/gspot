@@ -5,11 +5,11 @@ import type { ImportRule } from '#cli/types/settings.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { PACKAGE_SWIFT } from '#cli/config/parsers/projects.ts';
+import { isPrivateSwiftDeclaration } from '#cli/parsers/code/swift.ts';
 import type { CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
 import { IMPORT_RULE_CATEGORY } from '#cli/config/configurations/shared.ts';
 import type { SourceTree, GrammarSourceFiles } from '#cli/types/parsers.ts';
 import { detectGrammar, visitParsedSources } from '#cli/parsers/code/grammars.ts';
-import { listSwiftSources, isPrivateSwiftDeclaration } from '#cli/parsers/code/swift.ts';
 import type { ImportRuleLookup, SwiftDeclarations } from '#cli/types/configurations/structure.ts';
 import { formatRefusedImport } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
 
@@ -22,20 +22,22 @@ import {
     IMPORT_RULE_CHECK_RULES,
 } from '#cli/config/configurations/structure.ts';
 
-function listRuleSwiftFiles(files: TrackedFile[], lookup: ImportRuleLookup): GrammarSourceFiles<'swift'>['files'] {
-    return listSwiftSources(
-        files.filter(
+/**
+List the Swift sources among `files` that an import rule owns, apart from the package manifest.
+*/
+function listRuleSwiftFiles(
+    files: readonly TrackedFile[],
+    lookup: ImportRuleLookup,
+): GrammarSourceFiles<'swift'>['files'] {
+    return files
+        .filter(
             (file) =>
                 file.kind === 'source' &&
                 detectGrammar(file) === 'swift' &&
                 posix.basename(file.path) !== PACKAGE_SWIFT &&
                 lookup.findOwner(file.path) !== undefined,
-        ),
-    );
-}
-
-function addToSet(table: Map<string, Set<string>>, key: string, value: string): void {
-    table.set(key, (table.get(key) ?? new Set()).add(value));
+        )
+        .map(({ path }) => ({ path, grammar: 'swift' }));
 }
 
 async function readDeclarations(
@@ -54,8 +56,11 @@ async function readDeclarations(
         for (const node of rootNode.descendantsOfType(DECLARATION_NODES)) {
             const name = node.type === 'type_parameter' ? node.firstNamedChild : node.childForFieldName('name');
             if (name?.type !== 'type_identifier') continue;
-            if (!isTest(path) && sharedTopLevel.has(node.id)) addToSet(declarations.owners, name.text, rule);
-            else addToSet(declarations.hidden, rule, name.text);
+            const [table, key, value] =
+                !isTest(path) && sharedTopLevel.has(node.id)
+                    ? [declarations.owners, name.text, rule]
+                    : [declarations.hidden, rule, name.text];
+            table.set(key, (table.get(key) ?? new Set()).add(value));
         }
     });
     return declarations;

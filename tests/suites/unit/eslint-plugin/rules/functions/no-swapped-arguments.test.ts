@@ -1,7 +1,7 @@
-import { buildRuleTester, buildTypedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester, typedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noSwappedArguments } from '#eslint-plugin/rules/functions/no-swapped-arguments.ts';
 
-buildRuleTester().run('no-swapped-arguments', noSwappedArguments, {
+ruleTester.run('no-swapped-arguments', noSwappedArguments, {
     valid: [
         'function divide(dividend, divisor) {} divide(dividend, divisor);',
         'function divide(dividend, divisor) {} if (dividend < divisor) divide(divisor, dividend);',
@@ -41,7 +41,7 @@ buildRuleTester().run('no-swapped-arguments', noSwappedArguments, {
     ],
 });
 
-buildTypedRuleTester().run('no-swapped-arguments', noSwappedArguments, {
+typedRuleTester.run('no-swapped-arguments', noSwappedArguments, {
     valid: [
         'function pair(left: string, right: number) {} declare const left: number; declare const right: string; pair(right, left);',
     ],

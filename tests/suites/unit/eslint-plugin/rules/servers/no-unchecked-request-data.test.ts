@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noUncheckedRequestData } from '#eslint-plugin/rules/servers/no-unchecked-request-data.ts';
 
-buildRuleTester().run('no-unchecked-request-data', noUncheckedRequestData, {
+ruleTester.run('no-unchecked-request-data', noUncheckedRequestData, {
     valid: [
         "res.redirect(req.query.next === 'home' ? '/home' : '/');",
         'const page = parseInt(req.query.page, 10);\nres.send(`<p>Page ${page}</p>`);',

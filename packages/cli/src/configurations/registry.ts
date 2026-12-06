@@ -1,4 +1,3 @@
-import type { Check } from '#cli/types/manifests.ts';
 import type { CheckCode } from '#cli/types/engine.ts';
 import { joinTables } from '#cli/configurations/tables.ts';
 import { TSC_CHECKS } from '#cli/configurations/tsc/check.ts';
@@ -17,7 +16,6 @@ import { COMMITS_CHECKS } from '#cli/configurations/general/commits/checks.ts';
 import { SECRETS_CHECKS } from '#cli/configurations/general/secrets/checks.ts';
 import { LICENSES_CHECKS } from '#cli/configurations/general/licenses/checks.ts';
 import { SECURITY_CHECKS } from '#cli/configurations/general/security/checks.ts';
-import { checkGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
 import { NGINX_CHECKS } from '#cli/configurations/infrastructure/nginx/checks.ts';
 import { XCODE_CHECKS } from '#cli/configurations/infrastructure/xcode/checks.ts';
 import { MARKDOWN_CHECKS } from '#cli/configurations/language/markdown/checks.ts';
@@ -25,7 +23,6 @@ import { SQL_KEYWORD_CHECKS } from '#cli/configurations/language/sql/keywords.ts
 import { CSS_CONFIG_BUILDERS } from '#cli/configurations/language/css/generate.ts';
 import { SQL_CONFIG_BUILDERS } from '#cli/configurations/language/sql/generate.ts';
 import { DOCS_CONFIG_BUILDERS } from '#cli/configurations/general/docs/generate.ts';
-import { GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
 import { REACT_DOM_CHECKS } from '#cli/configurations/framework/react-dom/checks.ts';
 import { REPOSITORY_CHECKS } from '#cli/configurations/general/repository/checks.ts';
 import { BASH_CONFIG_BUILDERS } from '#cli/configurations/language/bash/generate.ts';
@@ -295,12 +292,3 @@ export const DETECTED_TABLE_BUILDERS = joinTables<DetectedTableBuilder>([
     TRANSLATIONS_TABLE_BUILDERS,
     JAVASCRIPT_TABLE_BUILDERS,
 ]);
-
-export function selectCheckCode(check: Check): CheckCode | undefined {
-    return (
-        CHECK_CODE[check.id] ??
-        (check.generator_outputs === undefined
-            ? undefined
-            : { check: checkGeneratorOutputs, explanations: GENERATOR_OUTPUT_EXPLANATIONS })
-    );
-}

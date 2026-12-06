@@ -89,17 +89,24 @@ test('a Swift file reports the first use of each type from a rule it may not imp
         'gspot.toml': buildSandboxSettings(['swift'], { tables: SWIFT_LAYER_RULES }),
     });
     const findings = await runSandboxCheck(sandbox.path, 'structure/import-rules');
-    const refused = (name: string): string =>
-        expect.stringMatching(new RegExp(String.raw`"core".+\b${name} from rule "app"`, 'u')) as string;
+    const refusedUses = [
+        [2, 16, 'Service'],
+        [4, 28, 'Worker'],
+        [4, 41, 'Token'],
+        [5, 17, 'Keyed'],
+        [7, 11, 'Tracking'],
+    ] as const;
     expect(
         findings.map(({ file, line, column, rule, message }) => ({ file, line, column, rule, message })),
-    ).toStrictEqual([
-        { file: 'Core/Model.swift', line: 2, column: 16, rule: 'refused-import', message: refused('Service') },
-        { file: 'Core/Model.swift', line: 4, column: 28, rule: 'refused-import', message: refused('Worker') },
-        { file: 'Core/Model.swift', line: 4, column: 41, rule: 'refused-import', message: refused('Token') },
-        { file: 'Core/Model.swift', line: 5, column: 17, rule: 'refused-import', message: refused('Keyed') },
-        { file: 'Core/Model.swift', line: 7, column: 11, rule: 'refused-import', message: refused('Tracking') },
-    ]);
+    ).toStrictEqual(
+        refusedUses.map(([line, column, name]) => ({
+            file: 'Core/Model.swift',
+            line,
+            column,
+            rule: 'refused-import',
+            message: expect.stringMatching(new RegExp(String.raw`"core".+\b${name} from rule "app"`, 'u')) as string,
+        })),
+    );
 });
 
 test('a Swift name that the rules declare for a narrower reach reports nothing, and a real use beside it does', async () => {

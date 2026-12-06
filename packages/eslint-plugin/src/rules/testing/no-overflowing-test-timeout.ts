@@ -1,8 +1,8 @@
 import { createRule } from '../../rule.ts';
 import type { TSESTree } from '@typescript-eslint/utils';
+import { getMarkedTestCall } from '../../libraries/testing.ts';
 import { getLiteralValue } from '../../language/expressions.ts';
 import { listImportedModules } from '../../language/modules.ts';
-import { listEnclosingTestCalls } from '../../libraries/testing.ts';
 import { MOCHA_CONSTRUCTS, MAXIMUM_TIMER_DELAY } from '../../config/testing.ts';
 
 export const noOverflowingTestTimeout = createRule<[], 'overflow'>({
@@ -30,9 +30,10 @@ export const noOverflowingTestTimeout = createRule<[], 'overflow'>({
                 node: TSESTree.CallExpression,
             ) {
                 const value = getLiteralValue(node.arguments[0], context.sourceCode);
-                const isInsideTest = listEnclosingTestCalls(node, context.sourceCode).some(({ name }) =>
-                    MOCHA_CONSTRUCTS.has(name),
-                );
+                const isInsideTest = context.sourceCode
+                    .getAncestors(node)
+                    .flatMap((ancestor) => getMarkedTestCall(ancestor, context.sourceCode) ?? [])
+                    .some(({ name }) => MOCHA_CONSTRUCTS.has(name));
                 if (isInsideTest && typeof value === 'number' && value > MAXIMUM_TIMER_DELAY)
                     context.report({ node: node.arguments[0] ?? node, messageId: 'overflow' });
             },

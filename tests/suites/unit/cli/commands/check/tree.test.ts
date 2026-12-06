@@ -1,10 +1,12 @@
 import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
+import { runGspot } from '#tests/setup/cli/commands.ts';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { installHooks } from '#cli/tools/installers/hooks.ts';
 import { HOOKS_SETTINGS } from '#tests/config/setup/sandboxes.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
-import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { buildSandboxSettings, BASH_SYNTAX_PUSH_CHECK } from '#tests/setup/cli/settings.ts';
 
@@ -30,7 +32,8 @@ test('check warns once for missing hooks, skips the warning for pre-push, and st
     await installHooks(await openSession(sandbox.path), []);
     const missing = await runGspot(sandbox.path, ['check', '--only', 'repository/encoding']);
     expect(missing.stderr).toMatch(/^\[warn\] .*\.gspot\/hooks\/pre-commit/u);
-    await applyGeneratedFiles(sandbox.path);
+    using session = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
     const installed = await runGspot(sandbox.path, ['check', '--only', 'repository/encoding']);
     expect(installed.code, installed.stdout + installed.stderr).toBe(0);
     expect(installed.stderr).toBe('');
@@ -42,9 +45,8 @@ test('--only runs a check that the level turns off and notes that it stays off i
         'package.json': JSON.stringify({ name: 'example', version: '1.2.3' }),
         'README.md': '# Example\n\nRun `npm install example@1.2.3`.\n',
     });
-    const checked = parseCheckReport(
-        await runGspot(sandbox.path, ['check', '--only', 'docs/version-strings', '--json']),
-    );
+    const output = await runGspot(sandbox.path, ['check', '--only', 'docs/version-strings', '--json']);
+    const checked = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
     expect(checked.code, checked.stdout + checked.stderr).toBe(1);
     expect(checked.report.checks.map(({ check, status }) => ({ check, status }))).toStrictEqual([
         { check: 'docs/version-strings', status: 'failed' },

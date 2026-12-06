@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noInvertedAssertions } from '#eslint-plugin/rules/assertions/no-inverted-assertions.ts';
 
-buildRuleTester().run('no-inverted-assertions', noInvertedAssertions, {
+ruleTester.run('no-inverted-assertions', noInvertedAssertions, {
     valid: [
         'it("adds", () => { assert.equal(total, 3); });',
         'it("adds", () => { assert.equal(3, 4); });',

@@ -1,24 +1,24 @@
 import { GspotError } from '#cli/system/errors.ts';
-import { readShippedChecks } from '#cli/manifests/checks.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
-import { isInFolder, getParentFolder } from '#cli/system/paths.ts';
+import { shipped, listChecksById } from '#cli/manifests/checks.ts';
 import { NO_ROOT_SCOPE_MESSAGE } from '#cli/config/settings/file.ts';
 import { selectScopePath, compareScopeDepth } from '#cli/repository/scopes.ts';
-import { listAlwaysSelected, selectConfigurations, formatUnselectedConfiguration } from '#cli/manifests/select.ts';
+import { listAlwaysSelected, selectConfigurations } from '#cli/manifests/select.ts';
 
 import type {
     Scope,
     Settings,
     IgnoreRecord,
     UnselectedIgnore,
-    ScopeConfigurations,
     RemovedConfiguration,
     SelectedConfigurations,
 } from '#cli/types/settings.ts';
 
 export function findParentScope(scopes: Scope[], path: string): Scope | undefined {
     if (path === '') return undefined;
-    const parent = selectScopePath(getParentFolder(path), scopes);
+    const slash = path.lastIndexOf('/');
+    const parent = selectScopePath(slash === -1 ? '' : path.slice(0, slash), scopes);
     return scopes.find((scope) => scope.path === parent);
 }
 
@@ -28,7 +28,7 @@ export function selectConfigurationsForScope(selected: SelectedConfigurations, s
     const tables = [
         selected,
         ...[...selected.scopes]
-            .filter(([ancestor]) => isInFolder(scopePath, ancestor))
+            .filter(([ancestor]) => ancestor === '' || scopePath === ancestor || scopePath.startsWith(`${ancestor}/`))
             .toSorted(([left], [right]) => compareScopeDepth(left, right))
             .map(([, scopeTable]) => scopeTable),
     ];
@@ -56,31 +56,15 @@ export function isConfigurationSelected(
     return scopes.some((scope) => scope.configurations.some((configuration) => configuration.name === name));
 }
 
-/**
-Name the configuration that ships a check when no scope selects it.
-*/
-export function findUnselectedConfiguration(
-    scopes: ReadonlyArray<{ configurations: Configuration[] }>,
-    checkId: string,
-): string | undefined {
-    const owner = readShippedChecks().get(checkId)?.configuration.name;
-    return owner === undefined || isConfigurationSelected(scopes, owner) ? undefined : owner;
-}
-
 export function assertCheckSelected(scopes: ReadonlyArray<{ configurations: Configuration[] }>, checkId: string): void {
-    const owner = findUnselectedConfiguration(scopes, checkId);
-    if (owner !== undefined) throw new GspotError('arguments', formatUnselectedConfiguration(checkId, owner));
-}
-
-/**
-List the configurations that the root table and each [[scope]] table select. It reads the settings alone, not the scope
-folders of the repository, so the list holds what gspot.toml states, also for a [[scope]] whose folder is missing.
-*/
-export function listWrittenSelections(selected: SelectedConfigurations): ScopeConfigurations[] {
-    return ['', ...selected.scopes.keys()].map((scopePath) => ({
-        scopePath,
-        configurations: selectConfigurationsForScope(selected, scopePath),
-    }));
+    shipped.checks ??= listChecksById(readConfigurations().values());
+    const checkOwner = shipped.checks.get(checkId)?.configuration.name;
+    const owner = checkOwner === undefined || isConfigurationSelected(scopes, checkOwner) ? undefined : checkOwner;
+    if (owner !== undefined)
+        throw new GspotError(
+            'arguments',
+            `${checkId} belongs to ${owner}, which no scope selects. Run gspot add ${owner}.`,
+        );
 }
 
 /**
@@ -92,7 +76,9 @@ export function listUnselectedIgnores(
 ): UnselectedIgnore[] {
     return ignores.flatMap(({ check }, index) => {
         if (check === undefined) return [];
-        const configuration = findUnselectedConfiguration(scopes, check);
+        shipped.checks ??= listChecksById(readConfigurations().values());
+        const owner = shipped.checks.get(check)?.configuration.name;
+        const configuration = owner === undefined || isConfigurationSelected(scopes, owner) ? undefined : owner;
         return configuration === undefined ? [] : [{ index, check, configuration }];
     });
 }

@@ -1,7 +1,7 @@
-import { buildTypedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { typedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noStringRegexPattern } from '#eslint-plugin/rules/regex/no-string-regex-pattern.ts';
 
-buildTypedRuleTester().run('no-string-regex-pattern', noStringRegexPattern, {
+typedRuleTester.run('no-string-regex-pattern', noStringRegexPattern, {
     valid: [
         String.raw`declare const title: string; title.match(/v1\.2/u);`,
         'declare const title: string; title.replace("v1", "v2");',

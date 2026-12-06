@@ -21,34 +21,37 @@ import type {
     EslintLanguageRules,
 } from '#cli/types/configurations/javascript.ts';
 
-function buildLimitRules(scopeSettings: ScopeSettings, language: CodeLanguage): Record<string, unknown> {
-    return Object.fromEntries(
-        Object.entries(ESLINT_LIMIT_OPTIONS).map(([rule, options]): [string, unknown] => {
-            const maximum = getRuleLimit(scopeSettings, rule, language);
-            return [rule, ['error', Object.keys(options).length > 0 ? { max: maximum, ...options } : maximum]];
-        }),
-    );
-}
-
 /**
 Get the limit of a scope for one language, from the limits setting that the manifest of javascript/eslint maps to the
 rule.
 */
-export function getRuleLimit(scopeSettings: ScopeSettings, rule: string, language: string): number {
+export function getRuleLimit(settings: ScopeSettings, rule: string, language: CodeLanguage): number {
     const limitRules = getRequired(LIMIT_RULES_BY_CHECK, ESLINT_CHECK, 'limit rules');
-    return getLimit(scopeSettings, limitRules[rule] as string, language);
+    const limit = limitRules[rule];
+    if (limit === undefined) throw new Error(`Missing limit setting: ${rule}.`);
+    return getLimit(settings, limit, language);
 }
 
+/**
+Build the limit rules of a scope for its code files and for its JavaScript files.
+*/
 export function buildScopeLimitRules(settings: ScopeSettings): EslintLanguageRules {
+    const buildLanguageRules = (language: CodeLanguage): Record<string, unknown> =>
+        Object.fromEntries(
+            Object.entries(ESLINT_LIMIT_OPTIONS).map(([rule, options]): [string, unknown] => {
+                const maximum = getRuleLimit(settings, rule, language);
+                return [rule, ['error', Object.keys(options).length > 0 ? { max: maximum, ...options } : maximum]];
+            }),
+        );
     return {
         code: {
-            ...buildLimitRules(settings, 'typescript'),
+            ...buildLanguageRules('typescript'),
             'gspot/no-identical-functions': [
                 'error',
                 { minLines: getTable(settings, 'structure').min_duplicate_lines },
             ],
         },
-        javascript: buildLimitRules(settings, 'javascript'),
+        javascript: buildLanguageRules('javascript'),
     };
 }
 

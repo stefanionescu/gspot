@@ -1,10 +1,9 @@
-import { readText } from '#cli/system/files/reads.ts';
-import { escapeRegExp } from '#cli/system/patterns.ts';
 import { listToolNames } from '#cli/manifests/tools.ts';
 import { CONFIG_PLACEHOLDER } from '#cli/config/engine.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
-import { buildCarriedIgnore } from '#cli/generation/setup/carryover/ignore-files.ts';
+import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
+import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import type { RuleRead, CarryoverRow, InitPlanning } from '#cli/types/generation.ts';
 import { compareRules, readPrintedRules, findConfigTarget } from '#cli/generation/setup/carryover/rules.ts';
 
@@ -13,13 +12,10 @@ import {
     IGNORE_FILE_NAME,
     PRINTED_RULE_TOOLS,
     CARRYOVER_ROW_START,
+    IGNORE_REASON_START,
     NOT_COMPARED_MESSAGE,
     OTHER_CONFIG_MESSAGE,
 } from '#cli/config/generation/setup.ts';
-
-function getPluginPrefix(rule: string): string {
-    return rule.slice(0, rule.lastIndexOf('/') + 1);
-}
 
 /**
 Read the rules that the ESLint and Stylelint of the repository resolve. Call this before init replaces their configs.
@@ -44,12 +40,13 @@ export async function readUserRules(planning: InitPlanning): Promise<RuleRead[]>
                 findConfigTarget(session, scopePath, name),
             ),
         );
+        const bytes = findBytes(root, path, path);
         return [
             {
                 definition: { ...definition, gspotArguments },
                 path,
                 others: others.map((other) => other.path),
-                text: readText(root, path) ?? '',
+                text: bytes === undefined ? '' : decodeCachedText(root, bytes, path),
                 sample,
             },
         ];
@@ -88,9 +85,10 @@ export async function compareInstalledRules(root: string, reads: RuleRead[]): Pr
             const user =
                 printed &&
                 new Map(
-                    [...printed].filter(([rule]) =>
-                        new RegExp(String.raw`(?:^|[^\w@/-])${escapeRegExp(rule)}(?:[^\w/-]|$)`, 'mu').test(text),
-                    ),
+                    [...printed].filter(([rule]) => {
+                        const escapedRule = rule.replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`);
+                        return new RegExp(String.raw`(?:^|[^\w@/-])${escapedRule}(?:[^\w/-]|$)`, 'mu').test(text);
+                    }),
                 );
             const { tool, check, hasSeverity, gspotArguments } = definition;
             const shipped = await readPrintedRules({
@@ -103,10 +101,10 @@ export async function compareInstalledRules(root: string, reads: RuleRead[]): Pr
             if (user === undefined || shipped === undefined)
                 return { ...CARRYOVER_ROW_START, path, tool, dropped: [NOT_COMPARED_MESSAGE] };
             const compared = compareRules({ check, user, lookup: (rule) => shipped.get(rule) });
-            const prefixes = new Set(shipped.keys().map(getPluginPrefix));
+            const prefixes = new Set(shipped.keys().map((rule) => rule.slice(0, rule.lastIndexOf('/') + 1)));
             const added = Map.groupBy(
                 compared.added,
-                (rule) => rule.includes('/') && !prefixes.has(getPluginPrefix(rule)),
+                (rule) => rule.includes('/') && !prefixes.has(rule.slice(0, rule.lastIndexOf('/') + 1)),
             );
             return {
                 ...CARRYOVER_ROW_START,
@@ -114,8 +112,9 @@ export async function compareInstalledRules(root: string, reads: RuleRead[]): Pr
                 tool,
                 covered: compared.covered,
                 differing: [...compared.options].map(([rule, options]) => `${rule} ${JSON.stringify(options)}`),
+                // The command writes the same [[ignore]] record that init carries from the replaced config.
                 reasons: compared.weakened.map((rule) =>
-                    formatIgnoreCommand('ignore', buildCarriedIgnore(path, { check, rule })),
+                    formatIgnoreCommand('ignore', { check, rule, reason: `${IGNORE_REASON_START} ${path}.` }),
                 ),
                 plugins: (added.get(true) ?? []).map((rule) => `${rule} ${JSON.stringify(user.get(rule)?.options)}`),
                 commandChecks: added.get(false) ?? [],

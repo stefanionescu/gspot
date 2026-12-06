@@ -1,16 +1,13 @@
 import { test, expect } from 'bun:test';
 import { join, dirname } from 'node:path';
 import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { getBuiltInCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { mkdir, symlink, readFile, realpath, writeFile } from 'node:fs/promises';
+import { getBuiltInCheck, planSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
 import {
     GPL_PACKAGE,
@@ -39,7 +36,9 @@ async function runLicenseCheck(
     });
     const session = resources.use(await openSession(root));
     resources.use(fakeToolExecutables(['osv-scanner']));
-    const spawn = resources.use(fakeCommands().mockResolvedValue(buildProcessResult({ code: 1, stdout })));
+    const spawn = resources.use(
+        fakeCommands().mockResolvedValue({ code: 1, stdout, stderr: '', end: 'exited', duration: 1 }),
+    );
     const findings = await getBuiltInCheck('licenses/allowed')(session, planSandboxCheck(session, 'licenses/allowed'));
     return { findings, command: spawn.mock.calls[0]?.[0] ?? [] };
 }
@@ -144,8 +143,10 @@ test('licenses/allowed stops on no locked package', async () => {
     });
     const session = resources.use(await openSession(sandbox.path));
     resources.use(fakeToolExecutables(['osv-scanner']));
-    resources.use(fakeCommands().mockResolvedValue(buildProcessResult({ code: 0, stdout: '{"results":[]}' })));
-    const { report } = await runChecks(session, buildRunOptions({ only: ['licenses/allowed'], stage: 'push' }));
+    resources.use(
+        fakeCommands().mockResolvedValue({ code: 0, stdout: '{"results":[]}', stderr: '', end: 'exited', duration: 1 }),
+    );
+    const { report } = await runSandboxChecks(session, { only: ['licenses/allowed'], stage: 'push' });
     expect(report.checks).toMatchObject([{ check: 'licenses/allowed', status: 'missing' }]);
 });
 
@@ -154,10 +155,7 @@ test('the check skips with a note while licenses.allowed is empty', async () => 
         'gspot.toml': buildSandboxSettings(['licenses']),
         'package-lock.json': '{}\n',
     });
-    const { report } = await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({ only: ['licenses/allowed'], stage: 'push' }),
-    );
+    const { report } = await runSandboxChecks(sandbox.path, { only: ['licenses/allowed'], stage: 'push' });
     expect(report.checks).toMatchObject([
         { check: 'licenses/allowed', status: 'skipped', note: expect.stringContaining('licenses.allowed') as string },
     ]);

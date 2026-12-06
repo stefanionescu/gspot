@@ -1,9 +1,9 @@
-import { readText } from '#cli/system/files/reads.ts';
 import type { PrettierOptions } from '#cli/types/generation.ts';
 import { DIGITS_ONLY } from '#cli/config/configurations/naming.ts';
 import { prettierOptionsSchema } from '#cli/schemas/generation.ts';
 import { EDITORCONFIG_FILE } from '#cli/config/generation/setup.ts';
 import { parseEditorconfigSections } from '#cli/parsers/formats/ini.ts';
+import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { EDITORCONFIG_FIXED_SECTIONS } from '#cli/config/configurations/general.ts';
 
 function listLineSettings(files: string, fields: Record<string, string>): string[] {
@@ -33,7 +33,8 @@ function parseEditorSection(files: string, fields: Record<string, string>): Pret
 }
 
 export function readEditorconfig(folder: string): PrettierOptions | null {
-    const text = readText(folder, EDITORCONFIG_FILE);
+    const bytes = findBytes(folder, EDITORCONFIG_FILE, EDITORCONFIG_FILE);
+    const text = bytes === undefined ? undefined : decodeCachedText(folder, bytes, EDITORCONFIG_FILE);
     if (text === undefined) return null;
     const sections = parseEditorconfigSections(text);
     const project = Object.fromEntries(

@@ -1,11 +1,11 @@
 import { z } from 'zod';
+import { findValueAt } from '#cli/system/tables.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { commandSchema } from '#cli/schemas/manifests/checks.ts';
 import { joinSettingPaths } from '#cli/settings/values/paths.ts';
+import { findSchemaAt, unwrapSetting } from '#cli/settings/lookup.ts';
 import { NAMING_LANGUAGE_CATEGORIES } from '#cli/config/settings/tables.ts';
-import { getKeyName, unwrapSetting, findSettingSchema } from '#cli/settings/lookup.ts';
 import { listWrittenKeys, findWrittenSetting, listApplicableTables } from '#cli/settings/values/written.ts';
 
 import {
@@ -102,7 +102,7 @@ outranks the general key that a user writes, so a stricter general value never l
 function listPossibleKeys(availableSettings: AvailableSettings, match: SettingMatch, key: string): string[] {
     const { language, category } = match;
     if (language === undefined) return [key];
-    const field = getKeyName(key);
+    const field = key.slice(key.lastIndexOf('.') + 1);
     const table = match.setting.name.slice(0, match.setting.name.indexOf('.'));
     const hasLanguageDefault = availableSettings.defaults.has(`${table}.${language}.${field}`);
     const keys = hasLanguageDefault ? [] : [match.setting.name];
@@ -119,7 +119,7 @@ Merge two values: lists of plain values append without repeats, tables merge the
 of tables, and single values replace.
 */
 export function mergeValue(setting: Setting, inherited: unknown, found: unknown): unknown {
-    let schema = findSettingSchema(setting.name);
+    let schema = findSchemaAt(setting.name.split('.'));
     if (schema !== undefined) schema = unwrapSetting(schema);
     if (
         schema !== commandSchema &&
@@ -129,7 +129,17 @@ export function mergeValue(setting: Setting, inherited: unknown, found: unknown)
     )
         return [...new Set([inherited, found].flat())];
     return setting.type === 'table'
-        ? Object.fromEntries([inherited, found].filter(isTable).flatMap((table) => Object.entries(table)))
+        ? Object.fromEntries(
+              [inherited, found]
+                  .filter(
+                      (value): value is Record<string, unknown> =>
+                          typeof value === 'object' &&
+                          value !== null &&
+                          !Array.isArray(value) &&
+                          !(value instanceof Date),
+                  )
+                  .flatMap((table) => Object.entries(table)),
+          )
         : found;
 }
 
@@ -150,7 +160,7 @@ export function findSettingDefault(
 ): SettingDefault | undefined {
     const { setting } = match;
     const table = setting.name.slice(0, setting.name.indexOf('.'));
-    const field = getKeyName(setting.name);
+    const field = setting.name.slice(setting.name.lastIndexOf('.') + 1);
     const keys = [setting.name];
     if (match.language !== undefined) {
         keys.unshift(`${table}.${match.language}.${field}`);

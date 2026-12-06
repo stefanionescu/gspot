@@ -1,7 +1,6 @@
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import type { ScriptFile } from '#cli/types/configurations/language.ts';
 import { BASH_SOURCE_COMMANDS } from '#cli/config/configurations/shared.ts';
-import { formatCount, formatNameState } from '#cli/system/text/messages.ts';
 import { readScripts } from '#cli/configurations/language/bash/checks/scripts.ts';
 import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 import { ZSH_TAG, READS_NO_POSITIONAL, UNREAD_ARGUMENTS_RULE } from '#cli/config/configurations/bash/scripts.ts';
@@ -15,7 +14,9 @@ function listFunctionCalls(scripts: ScriptFile[], target: ScriptFile, name: stri
 
 function formatUnreadPositions(width: number, highest: number): string {
     const unread = Array.from({ length: width - highest }, (_, offset) => String(highest + offset + 1));
-    return `${unread.length === 1 ? 'position' : 'positions'} ${formatNameState(unread, 'never read')}`;
+    const unreadList = new Intl.ListFormat('en', { type: 'conjunction' }).format(unread);
+    const unreadState = `${unreadList} ${unread.length === 1 ? 'is' : 'are'} never read`;
+    return `${unread.length === 1 ? 'position' : 'positions'} ${unreadState}`;
 }
 
 function isChanged(
@@ -46,12 +47,13 @@ async function checkUnreadArguments(session: CheckSession, planned: PlannedCheck
             if (width <= highest) return [];
             const read = highest === 0 ? READS_NO_POSITIONAL : `reads none past $${String(highest)}`;
             const positions = formatUnreadPositions(width, highest);
+            const argumentCount = `${String(width)} argument${width === 1 ? '' : 's'}`;
             return [
                 {
                     file: file.path,
                     line: scriptFunction.start,
                     rule: UNREAD_ARGUMENTS_RULE,
-                    message: `${scriptFunction.name} is called with up to ${formatCount(width, 'argument')} but ${read}: ${positions}.`,
+                    message: `${scriptFunction.name} is called with up to ${argumentCount} but ${read}: ${positions}.`,
                 },
             ];
         }),

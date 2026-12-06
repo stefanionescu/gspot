@@ -2,11 +2,12 @@ import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
+import { buildSettings } from '#cli/settings/parse.ts';
 import type { GspotError } from '#cli/system/errors.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { readSettingsFile } from '#cli/settings/toml/file.ts';
-import { buildSettingsFromTable } from '#cli/settings/parse.ts';
+import { settingsSchema } from '#cli/schemas/settings/file.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
 import { setKey, removeKey, addScopeTable, removeUnknownKeys, buildEditedSettings } from '#cli/settings/toml/edit.ts';
 
@@ -50,7 +51,11 @@ test('setting a nested key, then deleting it, removes the empty table', async ()
 
 test('removeUnknownKeys deletes the keys that no setting offers and returns them', () => {
     const table: TomlTable = { level: 'all', postgres: { assume_in_transaction: false }, tool_timeout_seconds: 600 };
-    const removed = removeUnknownKeys(table, buildSettingsFromTable(table), buildAvailableSettings([], 'basic'));
+    const removed = removeUnknownKeys(
+        table,
+        buildSettings(settingsSchema.parse(table), table),
+        buildAvailableSettings([], 'basic'),
+    );
     expect(removed).toStrictEqual(['postgres.assume_in_transaction']);
     expect(table).toStrictEqual({ level: 'all', tool_timeout_seconds: 600 });
 });

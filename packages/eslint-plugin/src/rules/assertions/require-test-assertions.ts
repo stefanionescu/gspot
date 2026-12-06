@@ -4,8 +4,8 @@ import { listChildren } from '../../language/syntax.ts';
 import type { TypeReader } from '../../types/plugin.ts';
 import { findFunction } from '../../language/functions.ts';
 import type { AssertionSearch } from '../../types/assertions.ts';
-import { getCalleeChain, selectFramework } from '../../libraries/testing.ts';
-import { readAssertionKind, hasAssertionEvidence } from '../../libraries/assertions.ts';
+import { readAssertionKind, readAssertionStyles } from '../../libraries/assertions.ts';
+import { getCalleeChain, selectFramework, isFrameworkImported } from '../../libraries/testing.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 import {
@@ -14,6 +14,7 @@ import {
     DONE_CALLBACKS,
     HTTP_EXPECTATIONS,
     CHECKED_TEST_NAMES,
+    EVIDENCE_FRAMEWORKS,
     HTTP_TESTING_MODULE,
     CHECKED_TEST_MODIFIERS,
     CHECKED_TEST_FRAMEWORKS,
@@ -43,20 +44,16 @@ function isDoneUsed(
     return isFirst && done?.references.some((reference) => doneUses.has(reference.identifier)) === true;
 }
 
-function getCallDeclaration(callee: TSESTree.Node, types: TypeReader) {
-    return types.get(callee).getCallSignatures().at(0)?.getDeclaration();
-}
-
 function isHttpExpectation(node: TSESTree.CallExpression, types: TypeReader | undefined): boolean {
     const { callee } = node;
     const method = callee.type === AST_NODE_TYPES.MemberExpression ? ASTUtils.getPropertyName(callee) : null;
-    const declaration = types && getCallDeclaration(callee, types);
+    const declaration = types?.get(callee).getCallSignatures().at(0)?.getDeclaration();
     const file = declaration?.getSourceFile().fileName ?? '';
     return HTTP_EXPECTATIONS.has(method) && file.includes(HTTP_TESTING_MODULE);
 }
 
 function getImportedText(callee: TSESTree.Node, types: TypeReader): string {
-    const declaration = getCallDeclaration(callee, types);
+    const declaration = types.get(callee).getCallSignatures().at(0)?.getDeclaration();
     const isOwn = declaration !== undefined && !types.program.isSourceFileDefaultLibrary(declaration.getSourceFile());
     return isOwn ? declaration.getText() : '';
 }
@@ -123,7 +120,14 @@ export const requireTestAssertions = createRule<[], 'missing'>({
         const doneUses = new Set<TSESTree.Node>();
         const hasTests = selectFramework(context, CHECKED_TEST_FRAMEWORKS) !== undefined;
         const search = { context, source, types: getTypes(context), visited: new Map<TSESTree.Node, boolean>() };
-        if (!hasTests || !hasAssertionEvidence(context)) return {};
+        // A file can assert when it imports a module that asserts, or when the `expect` of its framework is a global
+        // that counts as an assertion. A package.json file that lists only a library, such as Vitest with its globals
+        // or chai, does not count, because its global `expect` is not known to assert.
+        if (
+            !hasTests ||
+            (!isFrameworkImported(context, EVIDENCE_FRAMEWORKS) && !readAssertionStyles(context).globalExpect)
+        )
+            return {};
         return {
             [DONE_CALLBACKS]: (node: TSESTree.Identifier) => doneUses.add(node),
             'CallExpression:exit': function (node: TSESTree.CallExpression) {

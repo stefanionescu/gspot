@@ -1,10 +1,12 @@
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
+import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { readTree } from '#tests/setup/system/files.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test('setting level all and unsetting it restores every generated file and its bytes', async () => {
@@ -14,7 +16,8 @@ test('setting level all and unsetting it restores every generated file and its b
         'main.py': 'PORT = 8080\n',
         'README.md': '# Example\n',
     });
-    await applyGeneratedFiles(sandbox.path);
+    using session = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
     const before = await readTree(sandbox.path);
     const all = await runGspot(sandbox.path, ['set', 'level', 'all']);
     expect(all.code, all.stdout + all.stderr).toBe(0);

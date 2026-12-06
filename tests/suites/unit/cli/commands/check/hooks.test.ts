@@ -2,10 +2,11 @@ import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
+import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { HOOK_OPTION } from '#cli/config/commands/help.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test('gspot check --help lists --hook', async () => {
@@ -22,18 +23,17 @@ test('the commit-msg selector keeps the message stage, reads the file after --, 
     });
     runGitStep(sandbox.path, ['add', 'gspot.toml']);
     await writeFile(join(sandbox.path, 'gspot.toml'), 'this edit is not TOML');
-    const result = parseCheckReport(
-        await runGspot(sandbox.path, [
-            'check',
-            '--hook',
-            'commit-msg',
-            '--only',
-            'commits/references',
-            '--json',
-            '--',
-            'message.txt',
-        ]),
-    );
+    const output = await runGspot(sandbox.path, [
+        'check',
+        '--hook',
+        'commit-msg',
+        '--only',
+        'commits/references',
+        '--json',
+        '--',
+        'message.txt',
+    ]);
+    const result = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
     expect(result.code, result.stdout + result.stderr).toBe(0);
     expect(result.report.stages).toStrictEqual(['message']);
     expect(result.report.checks.map(({ check, status }) => ({ check, status }))).toStrictEqual([

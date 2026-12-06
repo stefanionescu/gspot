@@ -1,24 +1,12 @@
+import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import { COMMAND_JSON_FIELDS } from '#docs/config/reference.ts';
-import { CLI_REFERENCE, formatNameList } from '@gspothq/cli/reference';
 import type { JsonField, JsonTable, SectionLinks } from '#docs/types/reference.ts';
-
-function getSectionAnchor(field: JsonField, links: SectionLinks): string | undefined {
-    return field.fields.length === 0 ? undefined : links[field.name];
-}
-
-function listParentFields(fields: readonly JsonField[], links: SectionLinks): JsonField[] {
-    return fields.flatMap((field) =>
-        field.fields.length === 0 || getSectionAnchor(field, links) !== undefined
-            ? []
-            : [field, ...listParentFields(field.fields, links)],
-    );
-}
 
 function buildJsonRows(command: string, fields: readonly JsonField[], links: SectionLinks): JsonTable['rows'] {
     return fields.map((field) => {
         if (field.description === undefined)
             throw new Error(`The JSON output of ${command} has no description of ${field.name}.`);
-        const anchor = getSectionAnchor(field, links);
+        const anchor = field.fields.length === 0 ? undefined : links[field.name];
         return {
             name: field.name,
             description: field.description,
@@ -38,18 +26,24 @@ export function buildJsonTables(command: string, links: SectionLinks = {}): Json
     const fields = CLI_REFERENCE.jsonFields[command];
     if (fields === undefined) throw new Error(`The CLI has no JSON output named ${command}.`);
     const tables = new Map<string, { names: string[]; fields: readonly JsonField[] }>();
-    for (const field of listParentFields(fields, links)) {
-        const key = JSON.stringify(field.fields);
-        const name = `\`${field.name}\``;
-        const table = tables.get(key);
-        if (table === undefined) tables.set(key, { names: [name], fields: field.fields });
-        else table.names.push(name);
+    const pending = fields.toReversed();
+    let field = pending.pop();
+    while (field !== undefined) {
+        if (field.fields.length > 0 && links[field.name] === undefined) {
+            pending.push(...field.fields.toReversed());
+            const key = JSON.stringify(field.fields);
+            const name = `\`${field.name}\``;
+            const table = tables.get(key);
+            if (table === undefined) tables.set(key, { names: [name], fields: field.fields });
+            else table.names.push(name);
+        }
+        field = pending.pop();
     }
     const listedFields = fields.filter(({ name }) => !COMMAND_JSON_FIELDS.has(name));
     return [
         { label: 'Field', rows: buildJsonRows(command, listedFields, links) },
         ...tables.values().map((table) => ({
-            label: `Field of ${formatNameList(table.names, 'disjunction')}`,
+            label: `Field of ${new Intl.ListFormat('en', { type: 'disjunction' }).format(table.names)}`,
             rows: buildJsonRows(command, table.fields, links),
         })),
     ];

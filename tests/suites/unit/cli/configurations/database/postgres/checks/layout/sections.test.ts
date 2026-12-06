@@ -1,12 +1,9 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
-import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
-import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
 import {
     SECTION_CASES,
@@ -67,8 +64,7 @@ test('sections sorts each run of row level security lines by length with --fix',
         'gspot.toml': SETTINGS,
         'migrations/1_layout.sql': ROW_SECURITY_RUN_SQL,
     });
-    const options = buildRunOptions({ only: ['postgres/sections'] });
-    const fixed = await runChecks(await openSession(sandbox.path), { ...options, fix: true });
+    const fixed = await runSandboxChecks(sandbox.path, { only: ['postgres/sections'], fix: true });
     expect(fixed.fixes?.results).toMatchObject([{ status: 'changed', changed: ['migrations/1_layout.sql'] }]);
     expect(await readFile(join(sandbox.path, 'migrations/1_layout.sql'), 'utf8')).toBe(ROW_SECURITY_SORTED_SQL);
 });

@@ -1,28 +1,21 @@
 import { GspotError } from '#cli/system/errors.ts';
+import { ROOT_RUNS } from '#cli/config/manifests.ts';
 import type { Check } from '#cli/types/manifests.ts';
-import { readHost } from '#cli/system/environment.ts';
 import { getRootScope } from '#cli/settings/scopes.ts';
+import { findCheckTool } from '#cli/manifests/tools.ts';
+import { OPERATING_SYSTEMS } from '#cli/config/system.ts';
+import { isRootOnlyCheck } from '#cli/manifests/checks.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { listNestedScopes } from '#cli/repository/scopes.ts';
 import type { Scope, Settings } from '#cli/types/settings.ts';
 import { listSecondaryTools } from '#cli/engine/plan/tools.ts';
 import type { Session, ScopeCheck } from '#cli/types/tools.ts';
+import { listNestedScopePaths } from '#cli/repository/scopes.ts';
 import { selectCheckCommand } from '#cli/engine/plan/coverage.ts';
-import { findToolName, getCommandTool } from '#cli/manifests/tools.ts';
 import { SHALLOW_CLONE_HELP } from '#cli/config/repository/revisions.ts';
 import { findFirstSkip, findSettingsSkip } from '#cli/engine/plan/skips.ts';
-import { isRepositoryRun, isRootOnlyCheck } from '#cli/manifests/checks.ts';
 import { selectCheckFiles, buildPlanInventory } from '#cli/engine/plan/files.ts';
 import { isRunElsewhere, isChildLeftOut } from '#cli/engine/plan/test-scopes.ts';
-
-import type {
-    CheckState,
-    PlanOptions,
-    PlannedCheck,
-    RunSelection,
-    ScopePlanContext,
-    ShippedPlannedCheck,
-} from '#cli/types/engine.ts';
+import type { CheckState, PlanOptions, PlannedCheck, RunSelection, ScopePlanContext } from '#cli/types/engine.ts';
 
 function listScopeChecks(settings: Settings, scope: Scope, root: Scope): ScopeCheck[] {
     const isRoot = scope.path === '';
@@ -53,12 +46,9 @@ function planCheck(context: ScopePlanContext, scopeCheck: ScopeCheck): PlannedCh
     const { session, scope } = context;
     const { check, configuration } = scopeCheck;
     const rootScope = getRootScope(session.scopes);
-    const name = findToolName(check);
-    const tool =
-        name === undefined
-            ? undefined
-            : getCommandTool([...session.toolConfigurations, ...readConfigurations().values()], name);
-    const checkScope = isRepositoryRun(check) ? rootScope : scope;
+    // The tool configurations of the session hold the pins that the tool project installs.
+    const tool = findCheckTool([...session.toolConfigurations, ...readConfigurations().values()], check);
+    const checkScope = ROOT_RUNS.includes(check.runs) ? rootScope : scope;
     const command = selectCheckCommand({ check, scope: checkScope, configuration }, undefined);
     const plannedCheck: PlannedCheck = {
         scope: checkScope,
@@ -106,7 +96,7 @@ function listKeptScopeChecks(
     return scopes
         .flatMap((scope) => listScopeChecks(settings, scope, root).filter(({ check }) => isKept(scope, check)))
         .filter(({ check }) => {
-            if (!isRepositoryRun(check)) return true;
+            if (!ROOT_RUNS.includes(check.runs)) return true;
             if (repositoryRuns.has(check.id)) return false;
             repositoryRuns.add(check.id);
             return true;
@@ -115,10 +105,13 @@ function listKeptScopeChecks(
 
 function planScopes(session: Session, options: PlanOptions): PlannedCheck[][] {
     const { settings, scopes } = session;
-    const host = readHost();
+    const host = {
+        platform:
+            OPERATING_SYSTEMS.find((platform) => platform.nodeName === process.platform)?.name ?? process.platform,
+        arch: process.arch,
+    };
     const narrowedPaths = buildNarrowedPaths(options);
     const inventory = buildPlanInventory(session.repository.files, narrowedPaths, options.selection);
-    const scopePaths = scopes.map(({ path }) => path);
     const enumerated = Map.groupBy(
         listKeptScopeChecks(settings, scopes, (_scope, check) => isWanted(check, options)).filter(
             ({ scope, configuration }) => !isRunElsewhere(session, scope.path, configuration),
@@ -132,7 +125,7 @@ function planScopes(session: Session, options: PlanOptions): PlannedCheck[][] {
             options,
             host,
             narrowedPaths,
-            children: listNestedScopes(scopePaths, scope.path),
+            children: listNestedScopePaths(scopes, scope.path),
             inventory,
         };
         const checks = (enumerated.get(scope.path) ?? []).map((configured) =>
@@ -150,13 +143,14 @@ function planScopes(session: Session, options: PlanOptions): PlannedCheck[][] {
     });
 }
 
+/**
+Tell whether a planned check has something to read in a run: the commit message, pushed commits, or the files and deleted
+paths that its plan selects.
+*/
 export function isActive(planned: PlannedCheck, selection?: RunSelection): boolean {
-    return (
-        planned.files.length > 0 ||
-        planned.triggerPaths.length > 0 ||
-        planned.check.stage === 'message' ||
-        (planned.check.runs === 'history' && (selection?.commits?.length ?? 0) > 0)
-    );
+    if (planned.check.stage === 'message') return true;
+    if (planned.check.runs === 'history' && (selection?.commits?.length ?? 0) > 0) return true;
+    return planned.files.length > 0 || planned.triggerPaths.length > 0;
 }
 
 /**
@@ -166,27 +160,6 @@ export function buildCheckState(planned: PlannedCheck | undefined, selection?: R
     if (planned === undefined) return { status: 'skipped', cause: 'replaced' };
     if (planned.skip !== undefined) return { status: 'skipped', cause: planned.skip.cause };
     return isActive(planned, selection) ? { status: 'on' } : { status: 'skipped', cause: 'no-files' };
-}
-
-export function formatCheckStatus({ status, cause }: { status: string; cause?: string | undefined }): string {
-    return cause === undefined ? status : `${status} (${cause})`;
-}
-
-/**
-Narrow a check that a configuration ships. Only a [[command_check]] has no configuration.
-*/
-export function assertShippedCheck(planned: PlannedCheck): asserts planned is ShippedPlannedCheck {
-    if (planned.configuration === undefined)
-        throw new Error(`${planned.check.id} has check code but no configuration.`);
-}
-
-/**
-Narrow a check that runs a command. The check code of a manifest check without a command is a broken manifest.
-*/
-export function assertHasCommand(
-    planned: PlannedCheck,
-): asserts planned is PlannedCheck & { check: { command: string[] } } {
-    if (planned.check.command === undefined) throw new Error(`${planned.check.id} has check code but no command.`);
 }
 
 export function planChecks(session: Session, options: PlanOptions): PlannedCheck[] {
@@ -211,9 +184,10 @@ export function listEnabledChecks(scopes: Scope[], settings: Settings): ScopeChe
         settings,
         scopes,
         (scope, check) => findSettingsSkip(settings, scope, check) === undefined,
-    ).map(({ scope, check, configuration }) => {
-        const name = findToolName(check);
-        const tool = name === undefined ? undefined : getCommandTool(configurations, name);
-        return { scope: isRepositoryRun(check) ? root : scope, check, configuration, tool };
-    });
+    ).map(({ scope, check, configuration }) => ({
+        scope: ROOT_RUNS.includes(check.runs) ? root : scope,
+        check,
+        configuration,
+        tool: findCheckTool(configurations, check),
+    }));
 }

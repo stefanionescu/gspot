@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { disabledAutoEscaping } from '#eslint-plugin/rules/security/disabled-auto-escaping.ts';
 
-buildRuleTester().run('disabled-auto-escaping', disabledAutoEscaping, {
+ruleTester.run('disabled-auto-escaping', disabledAutoEscaping, {
     valid: [
         "import Handlebars from 'handlebars';\nHandlebars.compile(source);",
         "import Mustache from 'mustache';\nMustache.escape = (text) => escapeHtml(text);",

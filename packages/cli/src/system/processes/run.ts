@@ -2,9 +2,9 @@ import { execa } from 'execa';
 import { stripVTControlCharacters } from 'node:util';
 import { setInterval, clearInterval } from 'node:timers';
 import { trackProcessTree } from '#cli/system/processes/stop.ts';
+import { buildSpawnEnvironment } from '#cli/system/environment.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { join, dirname, resolve, delimiter, isAbsolute } from 'node:path';
-import { findPathKey, buildSpawnEnvironment } from '#cli/system/environment.ts';
 import { openSync, statSync, closeSync, readFileSync, createWriteStream } from 'node:fs';
 import { findProgramCommand, listExecutableNames } from '#cli/system/processes/programs.ts';
 
@@ -36,7 +36,7 @@ import {
 
 function buildExecaOptions(options: SpawnOptions, executable: string) {
     const env: Record<string, string | undefined> = { ...buildSpawnEnvironment(options.env), PWD: options.cwd };
-    const path = findPathKey(env);
+    const path = Object.keys(env).find((name) => (process.platform === 'win32' ? name.toUpperCase() : name) === 'PATH');
     if (path !== undefined && isAbsolute(executable))
         env[path] = [dirname(executable), env[path]].filter((value) => value !== '').join(delimiter);
     return {
@@ -161,11 +161,6 @@ function findUnstartedProcess(
     );
 }
 
-function buildExecaCommand(command: readonly string[], program: readonly string[] | undefined, options: SpawnOptions) {
-    const [executable, ...commandArguments] = program as readonly [string, ...string[]];
-    return { executable, commandArguments, base: buildExecaOptions(options, command[0] as string) };
-}
-
 /**
 Wait for a process whose output goes to two files, and read them. A process that passes the output limit stops and
 fails, as it does when gspot buffers a pipe.
@@ -175,13 +170,12 @@ async function readOutputFiles(
     supervision: ProcessTreeControl,
     paths: readonly [string, string],
 ): Promise<SpawnCompletion> {
-    const isOverLimit = () => paths.some((path) => statSync(path).size > OUTPUT_LIMIT);
     const timer = setInterval(() => {
-        if (isOverLimit()) supervision.stop();
+        if (paths.some((path) => statSync(path).size > OUTPUT_LIMIT)) supervision.stop();
     }, OUTPUT_POLL_MILLISECONDS);
     try {
         const result = await child;
-        if (isOverLimit()) return { ...result, ...OVER_LIMIT_COMPLETION };
+        if (paths.some((path) => statSync(path).size > OUTPUT_LIMIT)) return { ...result, ...OVER_LIMIT_COMPLETION };
         const [stdout, stderr] = paths.map((path) => readFileSync(path, 'utf8')) as [string, string];
         return { ...result, stdout, stderr };
     } finally {
@@ -208,7 +202,8 @@ export async function spawnProcess(command: readonly string[], options: Cancelab
         try {
             // The child takes the descriptor of each stream, so it writes to the file itself.
             const [stdout, stderr] = descriptors.map((fd) => createWriteStream('', { fd, autoClose: false }));
-            const { executable, commandArguments, base } = buildExecaCommand(command, program, options);
+            const [executable, ...commandArguments] = program as readonly [string, ...string[]];
+            const base = buildExecaOptions(options, command[0] as string);
             child = execa(executable, commandArguments, { ...base, stdout, stderr });
         } catch (error) {
             // Under Bun, execa throws for a file that the system cannot execute, such as an empty one, where Node.js
@@ -239,7 +234,8 @@ export async function streamProcess(
     const program = findProgramCommand(command, options.env);
     const unstarted = findUnstartedProcess(command, program, options, started);
     if (unstarted !== undefined) return unstarted;
-    const { executable, commandArguments, base } = buildExecaCommand(command, program, options);
+    const [executable, ...commandArguments] = program as readonly [string, ...string[]];
+    const base = buildExecaOptions(options, command[0] as string);
     const child = execa(executable, commandArguments, {
         ...base,
         stdout: 'pipe',
@@ -248,10 +244,6 @@ export async function streamProcess(
     });
     const supervision = trackProcessTree(child, options);
     return finishProcess(child, supervision, started, readProcessOutput(child, options, readStdout));
-}
-
-export function formatExit(result: Pick<SpawnResult, 'code' | 'signal'>): string {
-    return result.signal === undefined ? `exit ${String(result.code)}` : `stopped by ${result.signal}`;
 }
 
 /**

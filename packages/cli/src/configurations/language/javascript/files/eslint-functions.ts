@@ -227,10 +227,6 @@ export function setLevelRules(
     return { ...block, rules };
 }
 
-export function addPlugins(block: JavascriptBlock, plugins: Record<string, unknown>): JavascriptBlock {
-    return { ...block, plugins: { ...block.plugins, ...plugins } };
-}
-
 export function setRootFolder(block: JavascriptBlock, keys: string[][], scopePath = ''): JavascriptBlock {
     const result: JavascriptBlock = { ...block };
     for (const path of keys) {
@@ -258,18 +254,6 @@ export function setImportLookup(
     return { ...block, settings: { ...block.settings, 'import-x/resolver-next': [importLookup] } };
 }
 
-export function setBoundaryLookup(block: JavascriptBlock, projects: string[]): JavascriptBlock {
-    return {
-        ...block,
-        settings: {
-            ...block.settings,
-            'import/resolver': {
-                typescript: { project: projects.map((project) => join(root, project)), noWarnOnMultipleProjects: true },
-            },
-        },
-    };
-}
-
 export function setRuntime(
     block: JavascriptBlock,
     globals: Record<string, EslintGlobals>,
@@ -282,44 +266,6 @@ export function setRuntime(
             `The globals package has no runtime named ${names}. Set tools.eslint.override.runtime to one of: ${Object.keys(globals).join(', ')}.`,
         );
     return { ...block, languageOptions: { ...block.languageOptions, sourceType, globals: selected } };
-}
-
-export function setComponentParser(
-    block: JavascriptBlock,
-    parser: unknown,
-    typescriptParser?: unknown,
-): JavascriptBlock {
-    const options = block.languageOptions?.['parserOptions'] as Record<string, unknown> | undefined;
-    return {
-        ...block,
-        languageOptions: {
-            ...block.languageOptions,
-            parser,
-            parserOptions: {
-                ...options,
-                ...(typescriptParser !== undefined && {
-                    parser: { ts: typescriptParser, typescript: typescriptParser },
-                }),
-            },
-        },
-    };
-}
-
-export function setScriptParser(block: JavascriptBlock, parser: unknown): JavascriptBlock {
-    return {
-        ...block,
-        languageOptions: {
-            ...block.languageOptions,
-            parserOptions: { ...(block.languageOptions?.['parserOptions'] as Record<string, unknown>), parser },
-        },
-    };
-}
-
-export function setJestGlobals(
-    block: JavascriptBlock,
-    plugin: { environments: { globals: { globals: EslintGlobals } } },
-): JavascriptBlock {
-    return { ...block, languageOptions: { ...block.languageOptions, globals: plugin.environments.globals.globals } };
 }
 
 /**

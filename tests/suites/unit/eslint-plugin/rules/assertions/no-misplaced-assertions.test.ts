@@ -1,13 +1,13 @@
 import { join } from 'node:path';
-import { buildRuleTester, writePackageFolders } from '#tests/setup/eslint/rule-tester.ts';
+import { createPackageRoot } from '#tests/setup/eslint/rule-tester.ts';
 import { noMisplacedAssertions } from '#eslint-plugin/rules/assertions/no-misplaced-assertions.ts';
 
-const root = writePackageFolders({
+const { root, ruleTester } = createPackageRoot({
     jest: { devDependencies: { jest: '30.0.0' } },
     vitest: { devDependencies: { vitest: '4.0.0' } },
 });
 
-buildRuleTester({ root }).run('no-misplaced-assertions', noMisplacedAssertions, {
+ruleTester.run('no-misplaced-assertions', noMisplacedAssertions, {
     valid: [
         'describe("cart", () => { expect(cart.items).toHaveLength(0); });',
         'import { expect } from "chai";\ndescribe("cart", () => { it("is empty", () => { expect(cart.items).to.be.empty; }); });',

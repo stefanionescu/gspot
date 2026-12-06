@@ -3,18 +3,17 @@ import { realpathSync } from 'node:fs';
 import { runTool } from '#cli/tools/run.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
+import { findLocalPath } from '#cli/system/paths.ts';
 import { stripVTControlCharacters } from 'node:util';
 import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import type { PackageJson } from '#cli/types/parsers.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
-import { join, dirname, basename, relative } from 'node:path';
-import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
-import { isGspotPath } from '#cli/repository/files/ownership.ts';
-import { normalizePythonName } from '#cli/parsers/projects/dependencies.ts';
-import { formatExit, formatOutputTail } from '#cli/system/processes/run.ts';
-import { readPackageJsonAt, readToolProjectPackage } from '#cli/tools/programs/packages.ts';
+import { formatOutputTail } from '#cli/system/processes/run.ts';
+import { sep, join, dirname, basename, relative } from 'node:path';
+import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
+import { readToolProjectPackage } from '#cli/tools/programs/packages.ts';
+import { PACKAGE_JSON, PYTHON_NAME_SEPARATORS } from '#cli/config/parsers/projects.ts';
 import type { InspectedTool, ToolInspection, ParsedToolVersion } from '#cli/types/tools.ts';
 
 import {
@@ -41,11 +40,22 @@ function findVersionAbove(
 
 function readPackageVersion(root: string, path: string, name: string | undefined): string | undefined {
     if (name === undefined) return undefined;
-    const relativePath = convertToPosixPath(relative(root, path));
-    const isToolProject = isGspotPath(relativePath);
+    const nativePath = relative(root, path);
+    const relativePath = sep === '/' ? nativePath : nativePath.split(sep).join('/');
+    const isToolProject = relativePath === GSPOT_FOLDER || relativePath.startsWith(`${GSPOT_FOLDER}/`);
     const folder = dirname(isToolProject ? openFiles(root).readCanonicalPath(relativePath) : realpathSync(path));
     const start = basename(folder) === basename(NPM_BIN_FOLDER) ? join(dirname(folder), name) : folder;
-    return findVersionAbove(root, start, name, isToolProject ? readToolProjectPackage : readPackageJsonAt);
+    // A tool outside the tool project can sit outside the repository, as a global install does, so each read stays in
+    // the folder of its package.json. An error names the file by its path from the repository root, or by its absolute
+    // path outside the repository.
+    return findVersionAbove(
+        root,
+        start,
+        name,
+        isToolProject
+            ? readToolProjectPackage
+            : (from, path) => readPackageJson(dirname(path), basename(path), findLocalPath(from, path) ?? path),
+    );
 }
 
 function parseVersion(text: string, tool: Tool): string | undefined {
@@ -73,7 +83,8 @@ function findRunFailure(result: SpawnResult, tool: Tool, text: string): ParsedTo
         return { state: 'missing', note: text === '' ? `${tool.name} is not installed.` : text };
     if (text.includes(NO_VERSION)) return { state: 'missing', note: 'not installed' };
     if (result.code === 0) return undefined;
-    const failure = `The version command of ${tool.name} failed (${formatExit(result)})`;
+    const exitStatus = result.signal === undefined ? `exit ${String(result.code)}` : `stopped by ${result.signal}`;
+    const failure = `The version command of ${tool.name} failed (${exitStatus})`;
     const detail = formatOutputTail(result, '');
     return { state: 'error', note: detail === '' ? `${failure}.` : `${failure}: ${detail}` };
 }
@@ -98,18 +109,32 @@ function readDistributionVersion(root: string, tool: Tool): string | undefined {
     const name = tool.installers.pypi?.name;
     if (name === undefined) return undefined;
     const files = openFiles(root);
-    const prefix = `${normalizePythonName(name)}-`;
+    const prefix = `${name.toLowerCase().replaceAll(PYTHON_NAME_SEPARATORS, '-')}-`;
     const folders = PYTHON_LIBRARY_FOLDERS.flatMap((library) => {
         const path = `${GSPOT_PATHS.pythonEnvironment}/${library}`;
         return [path, ...files.list(path).map((name) => `${path}/${name}`)];
     }).map((path) => `${path}/${PYTHON_PACKAGES_FOLDER}`);
     for (const folder of folders) {
         const found = files.list(folder).find((folderName) => {
-            return folderName.endsWith(DISTRIBUTION_SUFFIX) && normalizePythonName(folderName).startsWith(prefix);
+            return (
+                folderName.endsWith(DISTRIBUTION_SUFFIX) &&
+                folderName.toLowerCase().replaceAll(PYTHON_NAME_SEPARATORS, '-').startsWith(prefix)
+            );
         });
         if (found !== undefined) return found.slice(prefix.length, -DISTRIBUTION_SUFFIX.length);
     }
     return undefined;
+}
+
+function runVersionCommand(inspected: InspectedTool, path: string): Promise<SpawnResult> {
+    const { root, cwd, tool, timeoutSeconds } = inspected;
+    const nativePath = relative(root, path);
+    const localPath = sep === '/' ? nativePath : nativePath.split(sep).join('/');
+    const isToolProgram = localPath === GSPOT_FOLDER || localPath.startsWith(`${GSPOT_FOLDER}/`);
+    return runTool([path, ...(tool.version_command ?? [VERSION_FLAG])], {
+        cwd: isToolProgram ? join(root, GSPOT_FOLDER) : cwd,
+        timeoutSeconds,
+    });
 }
 
 function readMetadataVersion(inspected: InspectedTool, path: string): string | undefined {
@@ -142,14 +167,10 @@ With runsVersionCommand, every program runs it. A package keeps its package vers
 another one. A program in a mise folder reports what it prints, because the pin does not prove what the folder holds.
 */
 export async function readToolVersion(inspected: InspectedTool, path: string): Promise<ParsedToolVersion> {
-    const { root, cwd, tool, timeoutSeconds, miseBinPaths, runsVersionCommand } = inspected;
+    const { tool, miseBinPaths, runsVersionCommand } = inspected;
     const metadataVersion = readMetadataVersion(inspected, path);
     if (metadataVersion !== undefined && runsVersionCommand !== true) return { version: metadataVersion };
-    const isToolProgram = isGspotPath(convertToPosixPath(relative(root, path)));
-    const result = await runTool([path, ...(tool.version_command ?? [VERSION_FLAG])], {
-        cwd: isToolProgram ? join(root, GSPOT_FOLDER) : cwd,
-        timeoutSeconds,
-    });
+    const result = await runVersionCommand(inspected, path);
     return parseVersionOutput(
         tool,
         result,

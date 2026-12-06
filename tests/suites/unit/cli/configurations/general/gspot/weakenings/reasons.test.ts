@@ -1,10 +1,8 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
-import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
+import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
@@ -33,7 +31,7 @@ test.each([
     commitAll(sandbox.path);
     await writeFile(join(sandbox.path, 'gspot.toml'), head);
     const only = ['gspot/weakenings'];
-    const { report } = await runChecks(await openSession(sandbox.path), buildRunOptions({ only }));
+    const { report } = await runSandboxChecks(sandbox.path, { only });
     expect(report.checks).toMatchObject([{ check: 'gspot/weakenings', status: 'passed', findings: [] }]);
     expect(report.notes).toStrictEqual([expect.stringContaining(reason) as string]);
 });
@@ -51,7 +49,7 @@ test('gspot/weakenings reports only the path that widens an ignore', async () =>
         buildSandboxSettings([], { tables: tables.replace('"a.md"', '"a.md", "b.md"') }),
     );
     const only = ['gspot/weakenings'];
-    const { report } = await runChecks(await openSession(sandbox.path), buildRunOptions({ only }));
+    const { report } = await runSandboxChecks(sandbox.path, { only });
     expect(report.notes).toStrictEqual(['An ignore of docs/missing-paths covers b.md: two words']);
 });
 
@@ -61,7 +59,7 @@ test('gspot/weakenings takes a reason through an ignore of the rule', async () =
     commitAll(sandbox.path);
     await writeFile(join(sandbox.path, 'gspot.toml'), buildSandboxSettings([], { level: 'basic', tables }));
     const only = ['gspot/weakenings'];
-    const { report } = await runChecks(await openSession(sandbox.path), buildRunOptions({ only }));
+    const { report } = await runSandboxChecks(sandbox.path, { only });
     expect(report.checks).toMatchObject([{ check: 'gspot/weakenings', status: 'passed', findings: [] }]);
     expect(report.notes).toStrictEqual(['An ignore of gspot/weakenings level covers every path: the team chose basic']);
 });

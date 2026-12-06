@@ -1,9 +1,11 @@
 import { test, expect } from 'bun:test';
+import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { readTree } from '#tests/setup/system/files.ts';
-import { spawnGspot } from '#tests/setup/cli/commands.ts';
 import { scanOutputSchema } from '#tests/schemas/setup.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { API_TOKEN } from '#tests/config/integration/general.ts';
+import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test('scan installs the tools in its copy, reports a committed secret, and changes nothing', async () => {
@@ -14,7 +16,10 @@ test('scan installs the tools in its copy, reports a committed secret, and chang
     });
     commitAll(sandbox.path);
     const before = await readTree(sandbox.path);
-    const result = await spawnGspot(sandbox.path, ['scan', '--json']);
+    const result = await spawnCommand([process.execPath, CLI_BIN, 'scan', '--json'], {
+        cwd: sandbox.path,
+        env: { ...GSPOT_ENVIRONMENT },
+    });
     expect(result.code, result.stdout + result.stderr).toBe(0);
     const report = scanOutputSchema.parse(JSON.parse(result.stdout));
     expect(report.notRun).toStrictEqual([]);

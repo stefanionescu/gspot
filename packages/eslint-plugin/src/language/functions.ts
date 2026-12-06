@@ -37,10 +37,6 @@ export function findFunction(node: TSESTree.Node | undefined, source: TSESLint.S
     return found?.type === AST_NODE_TYPES.TSDeclareFunction ? undefined : found;
 }
 
-export function findEnclosingFunction(node: TSESTree.Node, source: TSESLint.SourceCode): FunctionNode | undefined {
-    return source.getAncestors(node).findLast((ancestor) => ASTUtils.isFunction(ancestor));
-}
-
 /**
 List the nodes between the enclosing function and a node, from the outermost one to the node itself.
 */

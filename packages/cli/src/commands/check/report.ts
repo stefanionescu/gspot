@@ -1,17 +1,13 @@
 import { styleText } from 'node:util';
-import { dim } from '#cli/system/terminal.ts';
-import { LINE_BREAK } from '#cli/config/system.ts';
 import { CHECK_STATUSES } from '#cli/config/engine.ts';
 import { CODE_MARK } from '#cli/config/commands/help.ts';
-import { formatNoteLine } from '#cli/generation/report.ts';
-import { quoteArgument } from '#cli/system/text/quoting.ts';
 import type { ReportOptions } from '#cli/types/commands.ts';
-import { formatCheckStatus } from '#cli/engine/plan/checks.ts';
 import { EVERY_CHECK } from '#cli/config/configurations/gspot.ts';
-import { formatCount, formatSeconds } from '#cli/system/text/messages.ts';
+import { formatCheckedContent } from '#cli/engine/run/progress.ts';
+import { CHANGE_LABEL_WIDTH } from '#cli/config/generation/files.ts';
 import { PROJECT_ENVIRONMENT_MESSAGE } from '#cli/config/tools/programs.ts';
-import { formatScopePrefix, formatCheckedContent } from '#cli/engine/run/progress.ts';
 import type { Finding, RunReport, CheckResult, CheckStatus } from '#cli/types/engine.ts';
+import { LINE_BREAK, UNQUOTED_ARGUMENT, MILLISECONDS_PER_SECOND } from '#cli/config/system.ts';
 
 import {
     FIX_LABEL,
@@ -33,7 +29,8 @@ import {
 function formatUnstagedChanges(report: RunReport): string[] {
     if (report.unstagedChanges === 0) return [];
     const verb = report.unstagedChanges === 1 ? 'has' : 'have';
-    return [`${formatCount(report.unstagedChanges, 'file')} ${verb} unstaged changes that were not checked.`];
+    const files = `${String(report.unstagedChanges)} file${report.unstagedChanges === 1 ? '' : 's'}`;
+    return [`${files} ${verb} unstaged changes that were not checked.`];
 }
 
 function formatLocation(finding: Finding): string {
@@ -75,20 +72,24 @@ function formatHelpLines(
         const rest = written.replace(FIX_SENTENCE, '');
         const help = result.fixCommand === undefined ? `${rest.charAt(0).toUpperCase()}${rest.slice(1)}` : written;
         const [command, ...others] = new Set(group.map((finding) => finding.explain));
-        const explain =
-            command !== undefined && others.length === 0
-                ? command
-                : `gspot explain ${quoteArgument(result.check)} <rule>`;
+        let explain: string;
+        if (command !== undefined && others.length === 0) explain = command;
+        else {
+            const quotedCheck = UNQUOTED_ARGUMENT.test(result.check)
+                ? result.check
+                : `'${result.check.replaceAll("'", "'\"'\"'")}'`;
+            explain = `gspot explain ${quotedCheck} <rule>`;
+        }
         const text = `${help} Details: ${explain}`.trim();
-        return `  ${dim(HELP_LABEL)} ${text}`;
+        return `  ${styleText('dim', HELP_LABEL, { stream: process.stdout })} ${text}`;
     });
 }
 
 function formatCheckTail(result: CheckResult): string {
     if (NOTE_STATUSES.has(result.status)) return result.note ?? '';
     return result.status === 'failed'
-        ? formatCount(result.findings.length, 'finding')
-        : `${formatCount(result.fileCount, 'file')}  ${formatSeconds(result.duration)}`;
+        ? `${String(result.findings.length)} finding${result.findings.length === 1 ? '' : 's'}`
+        : `${String(result.fileCount)} file${result.fileCount === 1 ? '' : 's'}  ${(result.duration / MILLISECONDS_PER_SECOND).toFixed(1)}s`;
 }
 
 function formatFindings(result: CheckResult, { verbose }: ReportOptions): string[] {
@@ -98,23 +99,26 @@ function formatFindings(result: CheckResult, { verbose }: ReportOptions): string
     const hidden = findings.length - shown.length;
     if (hidden > 0) {
         const message = `and ${String(hidden)} more (--verbose prints every finding)`;
-        lines.push(`  ${dim(message)}`);
+        lines.push(`  ${styleText('dim', message, { stream: process.stdout })}`);
     }
     if (result.note !== undefined && !NOTE_STATUSES.has(result.status))
-        lines.push(`  ${dim(NOTE_LABEL)} ${result.note}`);
+        lines.push(`  ${styleText('dim', NOTE_LABEL, { stream: process.stdout })} ${result.note}`);
     return [...lines, ...formatHelpLines(shown, result)];
 }
 
 function formatReportLine(result: CheckResult, tail: string): string {
-    const status = formatCheckStatus(result).padEnd(STATUS_LABEL_WIDTH);
+    const status = (result.cause === undefined ? result.status : `${result.status} (${result.cause})`).padEnd(
+        STATUS_LABEL_WIDTH,
+    );
     const shown = styleText(CHECK_STATUS_COLORS[result.status], status, { stream: process.stdout });
-    return `${shown}  ${formatScopePrefix(result.scope)}${result.check}  ${tail}`.trimEnd();
+    const scopePrefix = result.scope === '' ? '' : `${result.scope}  `;
+    return `${shown}  ${scopePrefix}${result.check}  ${tail}`.trimEnd();
 }
 
 function formatVerboseLines({ command, stack }: CheckResult): string[] {
     const lines = stack?.split('\n').map((line) => `  ${line}`) ?? [];
     if (!command) return lines;
-    const shown = dim(`$ ${command.join(' ')}`);
+    const shown = styleText('dim', `$ ${command.join(' ')}`, { stream: process.stdout });
     return [`  ${shown}`, ...lines];
 }
 
@@ -122,8 +126,10 @@ function formatCheck(result: CheckResult, { verbose }: ReportOptions): string[] 
     const lines = [formatReportLine(result, formatCheckTail(result))];
     if (verbose) lines.push(...formatVerboseLines(result));
     if (['failed', 'error', 'canceled'].includes(result.status)) lines.push(...formatFindings(result, { verbose }));
-    if (result.fixCommand !== undefined) lines.push(`  ${dim(FIX_LABEL)} ${result.fixCommand}`);
-    if (result.rerun !== undefined) lines.push(`  ${dim(RERUN_LABEL)} ${result.rerun}`);
+    if (result.fixCommand !== undefined)
+        lines.push(`  ${styleText('dim', FIX_LABEL, { stream: process.stdout })} ${result.fixCommand}`);
+    if (result.rerun !== undefined)
+        lines.push(`  ${styleText('dim', RERUN_LABEL, { stream: process.stdout })} ${result.rerun}`);
     return lines;
 }
 
@@ -133,7 +139,8 @@ function formatIgnores(report: RunReport, { verbose }: ReportOptions): string[] 
     return report.ignores.map((ignore) => {
         const rule = ignore.rule === undefined ? '' : ` ${ignore.rule}`;
         const paths = ignore.paths === undefined ? '' : ` ${ignore.paths.join(' ')}`;
-        return `ignore     ${ignore.check ?? EVERY_CHECK}${rule}${paths}  ${dim(ignore.reason)}`;
+        const reason = styleText('dim', ignore.reason, { stream: process.stdout });
+        return `ignore     ${ignore.check ?? EVERY_CHECK}${rule}${paths}  ${reason}`;
     });
 }
 
@@ -157,7 +164,7 @@ function formatIncompleteCounts({ checks }: RunReport, worst: Array<CheckStatus 
         ...(tools.size === 0 ? [] : [`Missing tools: ${String(tools.size)}${hasInstallNote ? INSTALL_REMINDER : ''}.`]),
         ...(environments.length === 0 ? [] : [`Missing environments: ${String(environments.length)}.`]),
         ...(errors === 0 ? [] : [`Errors: ${String(errors)}.`]),
-        ...(canceled === 0 ? [] : [`Canceled: ${formatCount(canceled, 'check')}.`]),
+        ...(canceled === 0 ? [] : [`Canceled: ${String(canceled)} check${canceled === 1 ? '' : 's'}.`]),
     ];
 }
 
@@ -168,10 +175,14 @@ function formatSummary(report: RunReport): string {
     const skipped = Object.values(report.skippedCount).reduce((total, count) => total + count, 0);
     const findings = report.checks.flatMap((check) => (check.status === 'failed' ? check.findings : [])).length;
     const text = [
-        ...(failed === 0 ? [] : [`Failed: ${formatCount(failed, 'check')} with ${formatCount(findings, 'finding')}.`]),
+        ...(failed === 0
+            ? []
+            : [
+                  `Failed: ${String(failed)} check${failed === 1 ? '' : 's'} with ${String(findings)} finding${findings === 1 ? '' : 's'}.`,
+              ]),
         ...formatIncompleteCounts(report, worst),
-        `Passed: ${formatCount(passed, 'check')}.`,
-        `Skipped: ${formatCount(skipped, 'check')}.`,
+        `Passed: ${String(passed)} check${passed === 1 ? '' : 's'}.`,
+        `Skipped: ${String(skipped)} check${skipped === 1 ? '' : 's'}.`,
     ].join(' ');
     return report.exitCode === 0 ? text : styleText('red', text, { stream: process.stdout });
 }
@@ -220,14 +231,14 @@ export function formatRunReport(
     const ending = canceled ? CANCELED_RUN_MESSAGE : `Exit code ${String(report.exitCode)}.`;
     lines.push(
         ...formatMissingChecks(checks),
-        ...report.notes.map((note) => formatNoteLine(note)),
+        ...report.notes.map((note) => `${'note'.padEnd(CHANGE_LABEL_WIDTH)}${note}`),
         ...(report.exitCode === 0 || startCommand === undefined
             ? []
-            : [formatNoteLine(`To run the lines above, write ${startCommand} in place of gspot.`)]),
+            : [`${'note'.padEnd(CHANGE_LABEL_WIDTH)}To run the lines above, write ${startCommand} in place of gspot.`]),
         ...formatIgnores(report, { verbose }),
         ...formatUnstagedChanges(report),
         formatSummary(report),
-        `Time: ${formatSeconds(report.duration)}. ${ending}`,
+        `Time: ${(report.duration / MILLISECONDS_PER_SECOND).toFixed(1)}s. ${ending}`,
     );
     return `${formatComparison(report.comparison)}${lines.join('\n')}\n`;
 }

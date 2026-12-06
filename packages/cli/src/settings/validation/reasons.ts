@@ -1,6 +1,5 @@
 import type { z } from 'zod';
 import { isDeepStrictEqual } from 'node:util';
-import { isTable } from '#cli/system/tables.ts';
 import type { KeyPath } from '#cli/types/parsers.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { findChildSchema } from '#cli/settings/lookup.ts';
@@ -29,7 +28,7 @@ function validateReasonValue(reason: unknown, where: KeyPath, path: KeyPath, sug
 }
 
 function validateReasonTable(table: unknown, keys: KeyPath): SettingsError[] {
-    if (!isTable(table)) return [];
+    if (typeof table !== 'object' || table === null || Array.isArray(table) || table instanceof Date) return [];
     const suggestion = keys.at(-1) === REMOVED_CONFIGURATIONS ? REMOVAL_REASON_SUGGESTION : undefined;
     return Object.entries(table).flatMap(([name, reason]) =>
         validateReasonValue(reason, [...keys, name], [...keys, name], suggestion),
@@ -54,12 +53,32 @@ function validateFieldReasons({
         : validateSettingReasons(field, child, [...keys, key]);
 }
 
+function isAddingWeakening(value: unknown, shipped: unknown): boolean {
+    if (Array.isArray(value))
+        return value.some(
+            (element) =>
+                !Array.isArray(shipped) ||
+                shipped.every((shippedElement) => !isDeepStrictEqual(element, shippedElement)),
+        );
+    if (typeof value !== 'object' || value === null || Array.isArray(value) || value instanceof Date)
+        return !isDeepStrictEqual(value, shipped);
+    const entries: Array<[string, unknown]> = Object.entries(value);
+    return entries.some(
+        ([key, child]) =>
+            typeof shipped !== 'object' ||
+            shipped === null ||
+            Array.isArray(shipped) ||
+            shipped instanceof Date ||
+            !isDeepStrictEqual(child, Reflect.get(shipped, key)),
+    );
+}
+
 export function validateSettingReasons(schema: z.ZodType | undefined, value: unknown, keys: KeyPath): SettingsError[] {
     if (Array.isArray(value))
         return value.flatMap((element, index) =>
             validateSettingReasons(findChildSchema(schema, index), element, [...keys, index]),
         );
-    if (!isTable(value)) return [];
+    if (typeof value !== 'object' || value === null || Array.isArray(value) || value instanceof Date) return [];
     return Object.entries(value).flatMap(([key, child]) =>
         validateFieldReasons({ field: findChildSchema(schema, key), key, child, keys }),
     );
@@ -83,19 +102,7 @@ export function isReasonAccepted(reason: string | undefined): boolean {
 }
 
 export function isWeakening(setting: Setting, value: unknown, shipped: unknown): boolean {
-    if (setting.reason_for === 'adding') {
-        if (Array.isArray(value))
-            return value.some(
-                (element) =>
-                    !Array.isArray(shipped) ||
-                    shipped.every((shippedElement) => !isDeepStrictEqual(element, shippedElement)),
-            );
-        if (isTable(value))
-            return Object.entries(value).some(
-                ([key, child]) => !isTable(shipped) || !isDeepStrictEqual(child, shipped[key]),
-            );
-        return !isDeepStrictEqual(value, shipped);
-    }
+    if (setting.reason_for === 'adding') return isAddingWeakening(value, shipped);
     return (
         (setting.reason_for === 'raising' || setting.reason_for === 'lowering') &&
         isLimitWeakening(setting.reason_for, value, shipped)

@@ -2,12 +2,10 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { getBuiltInCheck, runSandboxCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
+import { getBuiltInCheck, runSandboxCheck, planSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
 import {
     STRICT_OFF_FINDINGS,
@@ -130,10 +128,7 @@ test('a nested scope that a root tsconfig covers is skipped as replaced', async 
         'root.ts': 'export const port = 8080;\n',
         'app/source.ts': 'export const port = 3000;\n',
     });
-    const { report } = await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({ only: ['typescript/tsconfig'] }),
-    );
+    const { report } = await runSandboxChecks(sandbox.path, { only: ['typescript/tsconfig'] });
     expect(report.checks.find(({ scope }) => scope === 'app')).toMatchObject({ status: 'skipped', cause: 'replaced' });
 });
 

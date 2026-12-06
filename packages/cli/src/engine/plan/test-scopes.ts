@@ -1,11 +1,9 @@
 import { remember } from '#cli/system/cache.ts';
-import type { Scope } from '#cli/types/settings.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { CONFIG_BOUND_RUNNERS } from '#cli/config/engine.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import type { Session, SessionBase } from '#cli/types/tools.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
-import { isInFolder, getParentFolder } from '#cli/system/paths.ts';
 
 const TEST_CONFIG_FOLDERS = Symbol('test config folders');
 
@@ -17,16 +15,14 @@ function listTestConfigFolders(session: SessionBase, configuration: Configuratio
     return remember(session.cache, TEST_CONFIG_FOLDERS, configuration.name, () => {
         const isConfig = buildPathMatcher(configuration.files.paths);
         return new Set(
-            session.repository.files.filter(({ path }) => isConfig(path)).map(({ path }) => getParentFolder(path)),
+            session.repository.files
+                .filter(({ path }) => isConfig(path))
+                .map(({ path }) => {
+                    const slash = path.lastIndexOf('/');
+                    return slash === -1 ? '' : path.slice(0, slash);
+                }),
         );
     });
-}
-
-function hasOwnTestRun(session: Session, scope: Scope, configuration: Configuration): boolean {
-    return (
-        isConfigurationSelected([scope], configuration.name) &&
-        listTestConfigFolders(session, configuration).has(scope.path)
-    );
 }
 
 /**
@@ -40,8 +36,9 @@ export function isRunElsewhere(session: Session, scopePath: string, configuratio
     return session.scopes.some(
         (scope) =>
             scope.path !== scopePath &&
-            (scopePath === '' || isInFolder(scopePath, scope.path)) &&
-            hasOwnTestRun(session, scope, configuration),
+            (scopePath === '' || scope.path === '' || scopePath.startsWith(`${scope.path}/`)) &&
+            isConfigurationSelected([scope], configuration.name) &&
+            listTestConfigFolders(session, configuration).has(scope.path),
     );
 }
 
@@ -52,5 +49,9 @@ scope that runs its tests itself, because their run covers the tests of every ot
 export function isChildLeftOut(session: Session, scopePath: string, configuration: Configuration | undefined): boolean {
     if (configuration === undefined || !CONFIG_BOUND_RUNNERS.has(configuration.name)) return true;
     const scope = session.scopes.find(({ path }) => path === scopePath);
-    return scope !== undefined && hasOwnTestRun(session, scope, configuration);
+    return (
+        scope !== undefined &&
+        isConfigurationSelected([scope], configuration.name) &&
+        listTestConfigFolders(session, configuration).has(scope.path)
+    );
 }

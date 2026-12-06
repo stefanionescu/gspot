@@ -1,13 +1,29 @@
 import type { Session } from '#cli/types/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
+import { findCheck } from '#cli/manifests/checks.ts';
+import type { Check } from '#cli/types/manifests.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
-import { readShippedChecks } from '#cli/manifests/checks.ts';
+import { CHECK_CODE } from '#cli/configurations/registry.ts';
 import { ROOT_LABEL } from '#tests/config/setup/programs.ts';
-import { selectCheckCode } from '#cli/configurations/registry.ts';
-import { runChecks, runCheckCode, buildCheckSession } from '#cli/engine/run/checks.ts';
-import type { Finding, RunReport, PlannedCheck, RunSelection } from '#cli/types/engine.ts';
+import { runCheckCode, runCheckPlan } from '#cli/engine/run/checks.ts';
+import { checkGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
+import { GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
+import type { Finding, CheckCode, RunResult, RunOptions, PlannedCheck, RunSelection } from '#cli/types/engine.ts';
+
+/**
+The run options that every test run of the shipped checks takes, as `gspot check` passes them: the generation of the
+files that gspot writes, and the code of each shipped check, which is the generator outputs check for a check without
+code of its own that declares outputs.
+*/
+export const SHIPPED_RUN = {
+    generation: CHECK_GENERATION,
+    selectCheckCode: (check: Check): CheckCode | undefined =>
+        CHECK_CODE[check.id] ??
+        (check.generator_outputs === undefined
+            ? undefined
+            : { check: checkGeneratorOutputs, explanations: GENERATOR_OUTPUT_EXPLANATIONS }),
+} satisfies Pick<RunOptions, 'generation' | 'selectCheckCode'>;
 
 export function planSandboxCheck(
     session: Session,
@@ -28,11 +44,6 @@ export function planSandboxCheck(
     return selected;
 }
 
-export function planFixer(session: Session, fix: readonly string[]): PlannedCheck {
-    const planned = planSandboxCheck(session, 'sandbox/fixer');
-    return { ...planned, check: { ...planned.check, fix: [...fix] } };
-}
-
 export async function runSandboxCheck(
     root: string,
     checkId: string,
@@ -41,9 +52,9 @@ export async function runSandboxCheck(
     using session = await openSession(root);
     const planned = planSandboxCheck(session, checkId, options);
     const result = await runCheckCode(
-        buildCheckSession(session, CHECK_GENERATION),
+        { ...session, generation: CHECK_GENERATION },
         planned,
-        selectCheckCode(planned.check),
+        SHIPPED_RUN.selectCheckCode(planned.check),
         {},
     );
     // A check that did not run holds no finding, so a test that expects none passes without running it.
@@ -53,27 +64,27 @@ export async function runSandboxCheck(
 }
 
 /**
-Run one check at the commit stage on the staged paths. The run is verbose, so its report keeps a check that no staged
-path matches.
+Run the shipped checks of a sandbox as `gspot check` runs them. A test that passes the root of the sandbox runs them in
+a session of its own, which the run closes. A test that changed its session passes the session.
 */
-export async function runCheckAtCommit(root: string, checkId: string, paths: string[]): Promise<RunReport> {
-    using session = await openSession(root);
-    const { report } = await runChecks(
-        session,
-        buildRunOptions({ stage: 'commit', only: [checkId], verbose: true, selection: { content: 'index', paths } }),
-    );
-    return report;
+export async function runSandboxChecks(
+    sandbox: string | Session,
+    options: Omit<RunOptions, keyof typeof SHIPPED_RUN>,
+): Promise<RunResult> {
+    using opened = new DisposableStack();
+    const session = typeof sandbox === 'string' ? opened.use(await openSession(sandbox)) : sandbox;
+    return await runCheckPlan(session, { ...SHIPPED_RUN, ...options });
 }
 
 export function getBuiltInCheck(
     checkId: string,
     selection?: RunSelection,
 ): (session: Session, planned: PlannedCheck) => Promise<Finding[]> {
-    const check = readShippedChecks().get(checkId)?.check;
-    const code = check === undefined ? undefined : selectCheckCode(check);
+    const shipped = findCheck(checkId, undefined);
+    const code = shipped === undefined ? undefined : SHIPPED_RUN.selectCheckCode(shipped.check);
     if (code?.check === undefined) throw new Error(`${checkId} has no built-in check.`);
     return async (session, planned) => {
-        const result = await runCheckCode(buildCheckSession(session, CHECK_GENERATION, selection), planned, code, {});
+        const result = await runCheckCode({ ...session, generation: CHECK_GENERATION, selection }, planned, code, {});
         return [...result.findings];
     };
 }

@@ -2,9 +2,9 @@ import { join, posix, dirname } from 'node:path';
 import type { Session } from '#cli/types/tools.ts';
 import { setImmediate } from 'node:timers/promises';
 import { openFiles } from '#cli/system/files/open.ts';
+import { splitSystemPath } from '#cli/system/paths.ts';
 import { listUnreadFiles } from '#cli/engine/plan/files.ts';
 import { createCopyFolder } from '#cli/engine/copies/folders.ts';
-import { isInFolder, splitSystemPath } from '#cli/system/paths.ts';
 import type { Files, TemporaryFolder } from '#cli/types/system.ts';
 import { listWorkspaceSources } from '#cli/repository/projects/workspaces.ts';
 import type { CopyPlan, CopyPaths, PlannedCheck } from '#cli/types/engine.ts';
@@ -44,7 +44,11 @@ async function writeCopyFiles(plan: CopyPlan): Promise<void> {
         if (written % FILES_BETWEEN_PAUSES === 0) await setImmediate();
         written += 1;
         plan.cancelSignal?.throwIfAborted();
-        if (plan.dependencies.every((dependency) => !isInFolder(file, dependency)))
+        if (
+            plan.dependencies.every(
+                (dependency) => dependency !== '' && file !== dependency && !file.startsWith(`${dependency}/`),
+            )
+        )
             writeCopyFile(files, plan.target, file);
     }
 }

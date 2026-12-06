@@ -4,16 +4,13 @@ import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import type { SqlStatement } from '#cli/types/parsers.ts';
-import { getPosition } from '#cli/system/text/positions.ts';
+import { listPathTags } from '#cli/repository/files/tags.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
-import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
-import { SQL_EXTENSION } from '#cli/config/configurations/shared.ts';
 import { parseSqlFile, listSqlTokens } from '#cli/parsers/code/sql.ts';
-import { buildFileFromPath } from '#cli/repository/files/selection.ts';
+import type { PlannedCheck, CheckSession } from '#cli/types/engine.ts';
 import { FROZEN_ALL, FROZEN_NONE } from '#cli/config/settings/tables.ts';
+import { SYNTAX_RULE, SQL_EXTENSION } from '#cli/config/configurations/shared.ts';
 import { readHead, readCommittedTexts } from '#cli/repository/revisions/files.ts';
-import type { PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 import { listCheckedFiles, buildCheckedFileMatcher } from '#cli/engine/plan/files.ts';
 import type { Migration, MigrationRead } from '#cli/types/configurations/postgres.ts';
 
@@ -48,11 +45,6 @@ async function parseMigrations(
     return migrations;
 }
 
-// A .down.sql file holds the rollback of a migration, which the checks leave alone.
-function isForwardMigration(path: string): boolean {
-    return path.endsWith(SQL_EXTENSION) && !path.endsWith(DOWN_MIGRATION_SUFFIX);
-}
-
 function parseMigrationVersion(path: string): string | undefined {
     const name = posix.basename(path);
     const versioned = name === PRISMA_MIGRATION_FILE ? posix.basename(posix.dirname(path)) : name;
@@ -62,7 +54,8 @@ function parseMigrationVersion(path: string): string | undefined {
 export async function readMigrations(session: Session, planned: PlannedCheck): Promise<MigrationRead> {
     const paths = listCheckedFiles(planned)
         .map(({ path }) => path)
-        .filter((path) => isForwardMigration(path));
+        // A .down.sql file holds the rollback of a migration, which the checks leave alone.
+        .filter((path) => path.endsWith(SQL_EXTENSION) && !path.endsWith(DOWN_MIGRATION_SUFFIX));
     if (paths.length === 0) return { migrations: [], findings: [] };
     const key = JSON.stringify(paths);
     const migrations = await remember(session.cache, MIGRATIONS, key, () =>
@@ -81,7 +74,9 @@ export async function readMigrations(session: Session, planned: PlannedCheck): P
     return {
         migrations,
         findings: migrations.flatMap(({ path, error }) =>
-            error === undefined ? [] : [buildSyntaxFinding(path, error)],
+            error === undefined
+                ? []
+                : [{ file: path, line: error.line, column: error.column, rule: SYNTAX_RULE, message: error.text }],
         ),
     };
 }
@@ -128,15 +123,6 @@ export function listUnfrozenMigrations(migrations: Migration[], planned: Planned
     return migrations.filter(({ path }) => !frozen.has(path));
 }
 
-export function buildStatementFinding(
-    migration: Migration,
-    statement: SqlStatement,
-    rule: string,
-    message: string,
-): CheckFinding {
-    return { file: migration.path, ...getPosition(migration.text, statement.start), rule, message };
-}
-
 export function getForwardText(text: string): string {
     for (const token of listSqlTokens(text)) {
         if (token.kind !== 'line-comment') continue;
@@ -165,7 +151,11 @@ export async function readCommittedMigrations(
         const isChecked = buildCheckedFileMatcher(planned);
         return readCommittedTexts(
             session.root,
-            (path) => isForwardMigration(path) && isChecked(buildFileFromPath(path)),
+            // A .down.sql file holds the rollback of a migration, which the checks leave alone.
+            (path) =>
+                path.endsWith(SQL_EXTENSION) &&
+                !path.endsWith(DOWN_MIGRATION_SUFFIX) &&
+                isChecked({ path, tags: listPathTags(path), kind: 'source' }),
             commit,
             session.cancelSignal,
         );

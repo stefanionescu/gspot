@@ -1,11 +1,11 @@
 import { createRule } from '../../rule.ts';
 import type { TypeReader } from '../../types/plugin.ts';
+import { unwrapExpression } from '../../language/syntax.ts';
 import { getQualifiedName } from '../../language/modules.ts';
 import { getExpressionValue } from '../../language/expressions.ts';
 import { getTypes, getTypeCategory } from '../../language/checker.ts';
-import { isCalleeNamed, unwrapExpression } from '../../language/syntax.ts';
-import { type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 import type { LibraryCall, NativeMessageId, NativeReplacement } from '../../types/utilities.ts';
+import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 import {
     PATTERN_TEXT,
@@ -20,7 +20,9 @@ import {
 
 function isDirectMember(callee: TSESTree.Node): boolean {
     const member = callee.type === AST_NODE_TYPES.MemberExpression ? callee : undefined;
-    const isChained = member?.object.type === AST_NODE_TYPES.CallExpression && !isCalleeNamed(member.object, 'require');
+    const isChained =
+        member?.object.type === AST_NODE_TYPES.CallExpression &&
+        !(ASTUtils.isIdentifier(member.object.callee) && member.object.callee.name === 'require');
     return member === undefined || (!member.computed && !isChained);
 }
 

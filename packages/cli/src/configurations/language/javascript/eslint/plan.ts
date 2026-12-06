@@ -1,18 +1,17 @@
+import { sep } from 'node:path';
 import type { Session } from '#cli/types/tools.ts';
 import { basename, relative } from 'node:path/posix';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { compareScopeDepth } from '#cli/repository/scopes.ts';
-import type { Scope, Settings } from '#cli/types/settings.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
-import { listSettingsTables } from '#cli/settings/values/written.ts';
 import type { Config, Configuration } from '#cli/types/manifests.ts';
 import { NODE_SHEBANG_TAG } from '#cli/config/configurations/shared.ts';
 import { readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
 import type { PlannedConfig } from '#cli/types/configurations/shared.ts';
-import { getParentFolder, convertToPosixPath } from '#cli/system/paths.ts';
 import { BASE_RULES } from '#cli/config/configurations/javascript/rules.ts';
+import type { Scope, Settings, WrittenScopeTable } from '#cli/types/settings.ts';
 import { CODE_LANGUAGES } from '#cli/config/configurations/javascript/projects.ts';
 import { listScriptPatterns } from '#cli/configurations/language/javascript/sources.ts';
 import { buildRuntimes } from '#cli/configurations/language/javascript/eslint/blocks/runtimes.ts';
@@ -41,9 +40,11 @@ function listDefaultProjectFiles(session: Session, projects: string[]): string[]
     const isDefaultProjectFile = buildPathMatcher([...DEFAULT_PROJECT_FILES]);
     const covered = new Set(
         projects.flatMap((path) => {
-            const project = readTsconfigProject(session.root, getParentFolder(path), [], session.cache);
+            const slash = path.lastIndexOf('/');
+            const projectFolder = slash === -1 ? '' : path.slice(0, slash);
+            const project = readTsconfigProject(session.root, projectFolder, [], session.cache);
             return [...(project?.projects.values() ?? [])].flatMap(({ fileNames }) =>
-                fileNames.map((file) => relative(convertToPosixPath(session.root), file)),
+                fileNames.map((file) => relative(sep === '/' ? session.root : session.root.split(sep).join('/'), file)),
             );
         }),
     );
@@ -54,9 +55,12 @@ function listDefaultProjectFiles(session: Session, projects: string[]): string[]
 
 function buildRuleOptions(settings: Settings, scopes: Scope[]): EslintRuleOptions[] {
     const scopesByPath = new Map(scopes.map((scope) => [scope.path, scope]));
-    const tables = listSettingsTables(settings).toSorted((first, second) =>
-        compareScopeDepth(first.scopePath, second.scopePath),
-    );
+    const tables = [
+        { table: settings, scopePath: '', path: [] },
+        ...[...settings.scopes].map(
+            ([scopePath, table], index) => ({ table, scopePath, path: ['scope', index] }) satisfies WrittenScopeTable,
+        ),
+    ].toSorted((first, second) => compareScopeDepth(first.scopePath, second.scopePath));
     const scopeSettings = tables.flatMap<ScopeEslintSettings>(({ scopePath, table }) => {
         const owner = scopesByPath.get(scopePath);
         const options = table.tools?.eslint;

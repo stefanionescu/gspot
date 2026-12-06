@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { dompurifyUnsafeConfig } from '#eslint-plugin/rules/web/dompurify-unsafe-config.ts';
 
-buildRuleTester().run('dompurify-unsafe-config', dompurifyUnsafeConfig, {
+ruleTester.run('dompurify-unsafe-config', dompurifyUnsafeConfig, {
     valid: [
         "import DOMPurify from 'dompurify';\nDOMPurify.sanitize(html, { ALLOWED_TAGS: tags });",
         "import DOMPurify from 'dompurify';\nDOMPurify.sanitize(html, { KEEP_CONTENT: true, RETURN_DOM: true });",

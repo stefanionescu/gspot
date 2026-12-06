@@ -16,14 +16,16 @@ export const CLEAN_COMPONENT = `// A test component.
 import type { ReactNode } from 'react';
 
 /**
-Greets one person.
+Greets one person by name, or a guest when the name is blank.
 
 @param props display text for the visitor
-@param props.name text shown inside the paragraph
+@param props.name name of the visitor, shown inside the paragraph
 @returns a paragraph addressed to the visitor
 */
 export function Greeting({ name }: Readonly<{ name: string }>): ReactNode {
-    return <p>{name}</p>;
+    const trimmed = name.trim();
+    const shown = trimmed === '' ? 'guest' : trimmed;
+    return <p>Hello, {shown}</p>;
 }
 `;
 const COUNTER = `// A test component.

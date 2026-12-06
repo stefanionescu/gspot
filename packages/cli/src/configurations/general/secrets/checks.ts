@@ -1,23 +1,23 @@
 import { join, posix } from 'node:path';
 import { statSync, type Stats } from 'node:fs';
 import { remember } from '#cli/system/cache.ts';
+import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { RAN_STATUSES } from '#cli/config/engine.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { readGitText } from '#cli/repository/git/run.ts';
+import { keepListedFindings } from '#cli/engine/results.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
+import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
-import { assertHasCommand } from '#cli/engine/plan/checks.ts';
 import { PYTHON_EXTENSION } from '#cli/config/parsers/code.ts';
-import { CheckStop, hasErrorCode } from '#cli/system/errors.ts';
 import { ROOT_FOLDER_NAME } from '#cli/config/tools/programs.ts';
 import type { EnvironmentReference } from '#cli/types/parsers.ts';
+import { RAN_STATUSES, PASSED_RESULT } from '#cli/config/engine.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
-import { buildBaseResult, keepListedFindings } from '#cli/engine/results.ts';
 import { readPushedRange, readSelectedCommits } from '#cli/repository/revisions/push.ts';
-import { listEnvironmentReferences, listJavascriptEnvironmentReferences } from '#cli/parsers/code/environment.ts';
+import { ENVIRONMENT_REFERENCE_LISTERS, listJavascriptEnvironmentReferences } from '#cli/parsers/code/environment.ts';
 
 import type {
     CheckCode,
@@ -56,7 +56,7 @@ async function readEnvironmentReferences(
     if (!path.endsWith(PYTHON_EXTENSION))
         return await listJavascriptEnvironmentReferences(path, text, environmentFunctions, session);
     using tree = await parseSource('python', text, session);
-    return listEnvironmentReferences('python', tree.rootNode, { environmentFunctions, readerVariables: new Set() });
+    return ENVIRONMENT_REFERENCE_LISTERS.python(tree.rootNode, { environmentFunctions, readerVariables: new Set() });
 }
 
 function listEnvironmentSources(planned: PlannedCheck): PlannedCheck['files'] {
@@ -117,7 +117,7 @@ function addGitleaksIgnoreFinding(session: CheckSession, result: CheckResult): C
     try {
         ignoreFile = statSync(join(session.root, GITLEAKS_IGNORE_FILE), { throwIfNoEntry: false });
     } catch (error) {
-        if (!hasErrorCode(error, 'ELOOP')) throw error;
+        if (!(error instanceof Error && 'code' in error && error.code === 'ELOOP')) throw error;
     }
     if (ignoreFile?.isFile() !== true) return result;
     return { ...result, findings: [...result.findings, { ...GITLEAKS_IGNORE_FINDING, check: result.check }] };
@@ -155,7 +155,7 @@ async function checkGitleaksStaged(
         (selection.content === 'working-tree' && selection.paths === undefined && selection.reference === undefined);
     if (!isRepositoryWide || options.command !== undefined)
         return addGitleaksIgnoreFinding(session, await runGitleaksGitScan(session, planned, options));
-    assertHasCommand(planned);
+    if (planned.check.command === undefined) throw new Error(`${planned.check.id} has check code but no command.`);
     const command = planned.check.command
         .filter((argument) => argument !== GITLEAKS_STAGED_FLAG)
         .map((argument) => {
@@ -171,9 +171,15 @@ Scans each pushed commit with Gitleaks, so a secret removed before the last comm
 */
 async function checkGitleaksPushed(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
     const commits = await readSelectedCommits(session.toolsRoot, session.selection?.commits, session.cancelSignal);
-    if (commits.length === 0) return buildBaseResult(planned);
+    if (commits.length === 0)
+        return {
+            check: planned.check.id,
+            scope: planned.scope.path,
+            ...PASSED_RESULT,
+            fileCount: listCheckedFiles(planned).length,
+        };
     const range = session.selection?.range ?? (await readPushedRange(session.toolsRoot, session.cancelSignal));
-    assertHasCommand(planned);
+    if (planned.check.command === undefined) throw new Error(`${planned.check.id} has check code but no command.`);
     const result = await runGitleaksGitScan(session, planned, {
         command: [...planned.check.command, GITLEAKS_LOG_FLAG, `${GITLEAKS_LOG_OPTIONS} ${range.join(' ')} --`],
     });

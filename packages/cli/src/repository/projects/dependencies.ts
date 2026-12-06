@@ -1,13 +1,14 @@
 import { posix } from 'node:path';
+import { isUtf8 } from 'node:buffer';
 import type { RunCache } from '#cli/types/system.ts';
+import { findBytes } from '#cli/system/files/reads.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
+import { listEnclosingFolders } from '#cli/system/paths.ts';
 import type { DependencyFile } from '#cli/types/parsers.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
-import { findReadableText } from '#cli/system/files/reads.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
-import { isGspotPath } from '#cli/repository/files/ownership.ts';
-import { isInInstalledFolder, listEnclosingFolders } from '#cli/system/paths.ts';
+import { GSPOT_FOLDER, INSTALLED_DEPENDENCY_FOLDERS } from '#cli/config/system.ts';
 import { parseRequirements, DEPENDENCY_FILE_PARSERS } from '#cli/parsers/projects/dependencies.ts';
 import { HOOK_PACKAGES, GSPOT_PACKAGES, REQUIREMENTS_FILE } from '#cli/config/repository/projects.ts';
 
@@ -28,21 +29,21 @@ async function readDependencyFile(cache: RunCache, file: TrackedFile): Promise<D
         ? parseRequirements
         : DEPENDENCY_FILE_PARSERS.get(posix.basename(file.path));
     if (parse === undefined) return undefined;
-    const text = findReadableText(cache, file.path);
+    const bytes = findBytes(cache, file.path, file.path);
+    const text = bytes === undefined || !isUtf8(bytes) ? undefined : bytes.toString('utf8');
     return text === undefined ? undefined : await tryParseFile(() => parse(file.path, text, cache));
-}
-
-/**
-Tell whether a file is a source file of the project: not a file of gspot, and not inside an installed dependency folder.
-*/
-export function isProjectSource({ path, kind }: Pick<TrackedFile, 'path' | 'kind'>): boolean {
-    return kind === 'source' && !isGspotPath(path) && !isInInstalledFolder(path);
 }
 
 export async function readDependencyFiles(cache: RunCache, files: TrackedFile[]): Promise<DependencyFile[]> {
     const dependencies: DependencyFile[] = [];
     for (const file of files) {
-        if (!isProjectSource(file)) continue;
+        if (
+            file.kind !== 'source' ||
+            file.path === GSPOT_FOLDER ||
+            file.path.startsWith(`${GSPOT_FOLDER}/`) ||
+            file.path.split('/').some((segment) => INSTALLED_DEPENDENCY_FOLDERS.has(segment))
+        )
+            continue;
         const dependencyFile = await readDependencyFile(cache, file);
         if (dependencyFile !== undefined) dependencies.push(dependencyFile);
     }
@@ -54,7 +55,9 @@ export function listUnparsedDependencyFiles(files: TrackedFile[], dependencyFile
     return files
         .filter(
             (file) =>
-                isProjectSource(file) &&
+                file.kind === 'source' &&
+                !(file.path === GSPOT_FOLDER || file.path.startsWith(`${GSPOT_FOLDER}/`)) &&
+                !file.path.split('/').some((segment) => INSTALLED_DEPENDENCY_FOLDERS.has(segment)) &&
                 DEPENDENCY_FILE_PARSERS.has(posix.basename(file.path)) &&
                 !parsed.has(file.path),
         )
@@ -92,9 +95,4 @@ export function findNearestPackageJson(
     return listEnclosingFolders(scopePath)
         .map((folder) => projects.get(posix.join(folder, PACKAGE_JSON)))
         .find((file) => file !== undefined);
-}
-
-export function listProjectDependencyNames(dependencyFiles: DependencyFile[], scopePath: string): string[] {
-    const owner = findNearestPackageJson(dependencyFiles, scopePath);
-    return owner === undefined ? [] : Object.keys(owner.dependencies);
 }

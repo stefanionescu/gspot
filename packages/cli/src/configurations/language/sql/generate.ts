@@ -1,11 +1,12 @@
 import { getTable, selectFormat } from '#cli/settings/tables.ts';
-import { listDisabledRules } from '#cli/configurations/rule-options.ts';
+import { splitDisabledRules } from '#cli/configurations/rule-options.ts';
 import { SQL_FILES, SQLFLUFF_CAPITALISATION } from '#cli/config/configurations/sql.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 
 function buildSqlfluffFile(planned: PlannedConfig): string {
     const format = selectFormat(planned.scope.settings.tables.format, SQL_FILES);
-    const off = listDisabledRules(planned);
+    const { ignored, always, levelOff } = splitDisabledRules(planned);
+    const off = [...new Set([...ignored, ...always, ...levelOff])];
     const sections = {
         sqlfluff: {
             dialect: getTable(planned.scope.settings, 'sql').dialect,

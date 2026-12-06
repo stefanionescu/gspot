@@ -1,16 +1,16 @@
 import { z } from 'zod';
 import { isDeepStrictEqual } from 'node:util';
 import { DOCS_PATHS } from '#cli/config/manifests.ts';
-import { listCheckIds } from '#cli/manifests/checks.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
+import { shipped, listChecksById } from '#cli/manifests/checks.ts';
 import { SHIPPED_DEFAULT_OWNER } from '#cli/config/settings/values.ts';
 import { scopeSchema, settingsSchema } from '#cli/schemas/settings/file.ts';
 import { ROOT_SETTINGS, SETTINGS_BY_CONFIGURATION } from '#cli/settings/available.ts';
+import { findSchemaAt, unwrapSetting, unwrapSchemaPipes } from '#cli/settings/lookup.ts';
 import type { SettingVariant, SettingReference, AcceptedSettingValues } from '#cli/types/settings.ts';
-import { getKeyName, unwrapSetting, findSettingSchema, unwrapSchemaPipes } from '#cli/settings/lookup.ts';
 
 import {
     HIDDEN_FACT_KEYS,
@@ -85,13 +85,13 @@ function buildSettingNode(key: string, schema: z.ZodType, variants: SettingVaria
     const children = isReasoned
         ? []
         : childSchemas(schema).map(([name, child]) => buildSettingNode(`${key}.${name}`, child, variants));
-    const scope = findSettingSchema(key, scopeSchema);
+    const scope = findSchemaAt(key.split('.'), scopeSchema);
     const defaultValue = schema.safeParse(undefined);
     let kind: SettingReference['kind'] = inner instanceof z.ZodArray ? 'record' : 'table';
     if (children.length === 0) kind = 'value';
     return {
         key,
-        name: getKeyName(key),
+        name: key.slice(key.lastIndexOf('.') + 1),
         kind,
         required: !defaultValue.success,
         description: schema.description ?? inner.description,
@@ -115,7 +115,9 @@ function copySchemaExamples(zodSchema: z.core.$ZodType, jsonSchema: z.core.JSONS
     if (definition?.['examples'] !== undefined) Object.assign(jsonSchema, { examples: definition['examples'] });
     if (definition?.value_names === 'configurations')
         jsonSchema.enum = readConfigurations().keys().toArray().toSorted(compareText);
-    if (definition?.value_names === 'checks') jsonSchema.examples = listCheckIds(undefined);
+    if (definition?.value_names !== 'checks') return;
+    shipped.checks ??= listChecksById(readConfigurations().values());
+    jsonSchema.examples = shipped.checks.keys().toArray();
 }
 
 function normalizeSchemaNode(zodSchema: z.core.$ZodType, jsonSchema: z.core.JSONSchema.BaseSchema): void {

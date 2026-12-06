@@ -29,10 +29,6 @@ function buildCeiling(numbers: number[], kind: string | undefined): VersionCeili
         : { version: bumpVersion(numbers, kind), isInclusive: false };
 }
 
-function listRangeComparators(range: string): string[][] {
-    return range.split(VERSION_ALTERNATIVES).map((alternative) => alternative.trim().split(VERSION_SPACES));
-}
-
 function parseComparator(comparator: string): { operator: string; fields: string[] } | undefined {
     const groups = VERSION_PATTERN.exec(comparator)?.groups;
     if (groups === undefined) return undefined;
@@ -54,9 +50,12 @@ function compareVersions(left: readonly number[], right: readonly number[]): num
 }
 
 export function isVersionAllowed(range: string, minimum: readonly number[]): boolean | undefined {
-    const ceilings = listRangeComparators(range).map((comparators) =>
-        comparators.map((comparator) => (UNBOUNDED_VERSIONS.has(comparator) ? null : getCeiling(comparator))),
-    );
+    const ceilings = range
+        .split(VERSION_ALTERNATIVES)
+        .map((alternative) => alternative.trim().split(VERSION_SPACES))
+        .map((comparators) =>
+            comparators.map((comparator) => (UNBOUNDED_VERSIONS.has(comparator) ? null : getCeiling(comparator))),
+        );
     if (ceilings.flat().includes(undefined)) return undefined;
     return ceilings.some((comparators) =>
         comparators.every((ceiling) => {
@@ -71,14 +70,17 @@ Check whether every alternative of a range has a lower bound at or above the min
 the form of a version is skipped.
 */
 export function isVersionRequired(range: string, minimum: readonly number[]): boolean {
-    const lowerBounds = listRangeComparators(range).map((comparators) =>
-        comparators.flatMap((comparator) => {
-            const parsed = parseComparator(comparator);
-            const isLowerBound = parsed !== undefined && !parsed.operator.startsWith('<');
-            return isLowerBound
-                ? [parsed.fields.map((field) => (VERSION_WILDCARD.test(field) ? 0 : Number(field)))]
-                : [];
-        }),
-    );
+    const lowerBounds = range
+        .split(VERSION_ALTERNATIVES)
+        .map((alternative) => alternative.trim().split(VERSION_SPACES))
+        .map((comparators) =>
+            comparators.flatMap((comparator) => {
+                const parsed = parseComparator(comparator);
+                const isLowerBound = parsed !== undefined && !parsed.operator.startsWith('<');
+                return isLowerBound
+                    ? [parsed.fields.map((field) => (VERSION_WILDCARD.test(field) ? 0 : Number(field)))]
+                    : [];
+            }),
+        );
     return lowerBounds.every((versions) => versions.some((version) => compareVersions(version, minimum) >= 0));
 }

@@ -1,10 +1,13 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile, writeFile } from 'node:fs/promises';
+import { runReportSchema } from '#cli/schemas/engine.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
+import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
+import { CLI_BIN, listFindingRows } from '#tests/setup/cli/commands.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
-import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 import {
     SQL_SANDBOX,
@@ -36,30 +39,40 @@ test("SQLFluff uses each scope's dialect setting instead of the PostgreSQL defau
             'warehouse/child/query.sql': 'FROM records SELECT id;\n',
         },
     });
-    const wrong = await spawnGspot(root, ['check', 'query.sql', '--only', 'sql/sqlfluff', '--json']);
+    const wrong = await spawnCommand(
+        [process.execPath, CLI_BIN, 'check', 'query.sql', '--only', 'sql/sqlfluff', '--json'],
+        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+    );
     expect(wrong.code, wrong.stdout + wrong.stderr).toBe(1);
-    expect(listFindingRows(parseCheckReport(wrong).report)).toStrictEqual([
-        { file: 'query.sql', line: 1, rule: 'PRS' },
-    ]);
-    const selected = await spawnGspot(root, ['set', 'sql.dialect', 'sqlite']);
+    const wrongRows = listFindingRows(runReportSchema.parse(JSON.parse(wrong.stdout)));
+    expect(wrongRows).toStrictEqual([{ file: 'query.sql', line: 1, rule: 'PRS' }]);
+    const selected = await spawnCommand([process.execPath, CLI_BIN, 'set', 'sql.dialect', 'sqlite'], {
+        cwd: root,
+        env: { ...GSPOT_ENVIRONMENT },
+    });
     expect(selected.code, selected.stdout + selected.stderr).toBe(0);
-    const corrected = await spawnGspot(root, ['check', 'query.sql', '--only', 'sql/sqlfluff', '--json']);
+    const corrected = await spawnCommand(
+        [process.execPath, CLI_BIN, 'check', 'query.sql', '--only', 'sql/sqlfluff', '--json'],
+        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+    );
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
-    const nested = await spawnGspot(root, ['check', 'warehouse/child/query.sql', '--only', 'sql/sqlfluff', '--json']);
+    const nested = await spawnCommand(
+        [process.execPath, CLI_BIN, 'check', 'warehouse/child/query.sql', '--only', 'sql/sqlfluff', '--json'],
+        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+    );
     expect(nested.code, nested.stdout + nested.stderr).toBe(0);
-    const warehouseDialect = await spawnGspot(root, ['set', 'sql.dialect', 'postgres', '--scope', 'warehouse']);
+    const warehouseDialect = await spawnCommand(
+        [process.execPath, CLI_BIN, 'set', 'sql.dialect', 'postgres', '--scope', 'warehouse'],
+        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+    );
     expect(warehouseDialect.code, warehouseDialect.stdout + warehouseDialect.stderr).toBe(0);
-    const wrongChild = await spawnGspot(root, [
-        'check',
-        'warehouse/child/query.sql',
-        '--only',
-        'sql/sqlfluff',
-        '--json',
-    ]);
+    const wrongChild = await spawnCommand(
+        [process.execPath, CLI_BIN, 'check', 'warehouse/child/query.sql', '--only', 'sql/sqlfluff', '--json'],
+        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+    );
     expect(wrongChild.code, wrongChild.stdout + wrongChild.stderr).toBe(1);
-    expect(listFindingRows(parseCheckReport(wrongChild).report)).toStrictEqual([
-        { file: 'warehouse/child/query.sql', line: 1, rule: 'PRS' },
-    ]);
+    const wrongChildRows = listFindingRows(runReportSchema.parse(JSON.parse(wrongChild.stdout)));
+    expect(wrongChildRows).toStrictEqual([{ file: 'warehouse/child/query.sql', line: 1, rule: 'PRS' }]);
 });
 
 test('SQLFluff reports uppercase function names', async () => {
@@ -74,10 +87,17 @@ test('SQLFluff reports uppercase function names', async () => {
         },
     });
     const command = ['check', 'functions.sql', '--only', 'sql/sqlfluff', '--json'];
-    const clean = await spawnGspot(root, command);
+    const clean = await spawnCommand([process.execPath, CLI_BIN, ...command], {
+        cwd: root,
+        env: { ...GSPOT_ENVIRONMENT },
+    });
     expect(clean.code, clean.stdout + clean.stderr).toBe(0);
     await writeFile(join(root, 'functions.sql'), SQL_FUNCTION_SOURCE.replaceAll('get_user_name', 'GET_USER_NAME'));
-    const failed = parseCheckReport(await spawnGspot(root, command));
+    const failedOutput = await spawnCommand([process.execPath, CLI_BIN, ...command], {
+        cwd: root,
+        env: { ...GSPOT_ENVIRONMENT },
+    });
+    const failed = { ...failedOutput, report: runReportSchema.parse(JSON.parse(failedOutput.stdout)) };
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
     expect(failed.report.checks[0]!.findings.map(({ line, column, rule }) => ({ line, column, rule }))).toStrictEqual([
         { line: 1, column: 17, rule: 'CP03' },
@@ -94,7 +114,11 @@ test('SQLFluff marks only the findings that its fixer corrects, and --fix rewrit
             'wildcard.sql': WILDCARD_SELECT_SQL,
         },
     });
-    const failed = parseCheckReport(await spawnGspot(root, ['check', '--only', 'sql/sqlfluff', '--json']));
+    const failedOutput = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'sql/sqlfluff', '--json'], {
+        cwd: root,
+        env: { ...GSPOT_ENVIRONMENT },
+    });
+    const failed = { ...failedOutput, report: runReportSchema.parse(JSON.parse(failedOutput.stdout)) };
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
     expect(
         failed.report.checks[0]!.findings.map(({ file, column, rule, fixable }) => ({ file, column, rule, fixable })),
@@ -103,7 +127,11 @@ test('SQLFluff marks only the findings that its fixer corrects, and --fix rewrit
         { file: 'keywords.sql', column: 11, rule: 'CP01', fixable: true },
         { file: 'wildcard.sql', column: 8, rule: 'AM04', fixable: false },
     ]);
-    const fixed = parseCheckReport(await spawnGspot(root, ['check', '--only', 'sql/sqlfluff', '--fix', '--json']));
+    const fixedOutput = await spawnCommand(
+        [process.execPath, CLI_BIN, 'check', '--only', 'sql/sqlfluff', '--fix', '--json'],
+        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+    );
+    const fixed = { ...fixedOutput, report: runReportSchema.parse(JSON.parse(fixedOutput.stdout)) };
     expect(fixed.code, fixed.stdout + fixed.stderr).toBe(1);
     expect(listFindingRows(fixed.report)).toStrictEqual([{ file: 'wildcard.sql', line: 1, rule: 'AM04' }]);
     expect(await readFile(join(root, 'keywords.sql'), 'utf8')).toBe('SELECT id FROM user_accounts;\n');
@@ -118,7 +146,11 @@ test('SQLFluff reads the SQL inside a Postgres function body, without a fix and 
             'items.sql': BODY_QUERY_SOURCE,
         },
     });
-    const failed = parseCheckReport(await spawnGspot(root, ['check', 'items.sql', '--only', 'sql/sqlfluff', '--json']));
+    const failedOutput = await spawnCommand(
+        [process.execPath, CLI_BIN, 'check', 'items.sql', '--only', 'sql/sqlfluff', '--json'],
+        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+    );
+    const failed = { ...failedOutput, report: runReportSchema.parse(JSON.parse(failedOutput.stdout)) };
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
     expect(
         failed.report.checks[0]!.findings.map(({ line, column, rule, fixable }) => ({ line, column, rule, fixable })),
@@ -134,7 +166,14 @@ test('SQLFluff reports a bare JOIN in a function body only at level all, which r
         },
     });
     const command = ['check', 'items.sql', '--only', 'sql/sqlfluff', '--json'];
-    const defaultLevel = parseCheckReport(await spawnGspot(root, command));
+    const defaultLevelOutput = await spawnCommand([process.execPath, CLI_BIN, ...command], {
+        cwd: root,
+        env: { ...GSPOT_ENVIRONMENT },
+    });
+    const defaultLevel = {
+        ...defaultLevelOutput,
+        report: runReportSchema.parse(JSON.parse(defaultLevelOutput.stdout)),
+    };
     expect(defaultLevel.code, defaultLevel.stdout + defaultLevel.stderr).toBe(1);
     expect(listFindingRows(defaultLevel.report)).toMatchObject(
         BODY_QUERY_FINDINGS.map(({ line, rule }) => ({ line, rule })),
@@ -144,7 +183,11 @@ test('SQLFluff reports a bare JOIN in a function body only at level all, which r
             'gspot.toml': buildSandboxSettings(['sql'], { level: 'all', tables: '[sql]\ndialect = "postgres"\n' }),
         },
     });
-    const allLevel = parseCheckReport(await spawnGspot(root, command));
+    const allLevelOutput = await spawnCommand([process.execPath, CLI_BIN, ...command], {
+        cwd: root,
+        env: { ...GSPOT_ENVIRONMENT },
+    });
+    const allLevel = { ...allLevelOutput, report: runReportSchema.parse(JSON.parse(allLevelOutput.stdout)) };
     expect(
         allLevel.report.checks.flatMap(({ findings }) =>
             findings.filter(({ rule }) => rule === 'AM05').map(({ line, rule }) => ({ line, rule })),
@@ -160,7 +203,10 @@ test('SQLFluff reads ANY and EXISTS before a bracket as keywords', async () => {
             'keywords.sql': KEYWORD_CALLS_SQL,
         },
     });
-    const checked = await spawnGspot(root, ['check', 'keywords.sql', '--only', 'sql/sqlfluff', '--json']);
+    const checked = await spawnCommand(
+        [process.execPath, CLI_BIN, 'check', 'keywords.sql', '--only', 'sql/sqlfluff', '--json'],
+        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+    );
     expect(checked.code, checked.stdout + checked.stderr).toBe(0);
 });
 
@@ -172,7 +218,10 @@ test('SQLFluff leaves ST05 off a LATERAL subquery that reads the row before it t
             'lateral.sql': CORRELATED_LATERAL_SQL,
         },
     });
-    const checked = await spawnGspot(root, ['check', 'lateral.sql', '--only', 'sql/sqlfluff', '--json']);
+    const checked = await spawnCommand(
+        [process.execPath, CLI_BIN, 'check', 'lateral.sql', '--only', 'sql/sqlfluff', '--json'],
+        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+    );
     expect(checked.code, checked.stdout + checked.stderr).toBe(0);
 });
 
@@ -184,7 +233,10 @@ test('SQLFluff reports nothing that its misreading of ROWS FROM causes', async (
             'rows.sql': ROWS_FROM_SQL,
         },
     });
-    const checked = await spawnGspot(root, ['check', 'rows.sql', '--only', 'sql/sqlfluff', '--json']);
+    const checked = await spawnCommand(
+        [process.execPath, CLI_BIN, 'check', 'rows.sql', '--only', 'sql/sqlfluff', '--json'],
+        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+    );
     expect(checked.code, checked.stdout + checked.stderr).toBe(0);
 });
 
@@ -196,7 +248,11 @@ test('SQLFluff reports no spacing at the gap that the INTO target of a body quer
             'find.sql': INTO_GAP_SQL,
         },
     });
-    const checked = parseCheckReport(await spawnGspot(root, ['check', 'find.sql', '--only', 'sql/sqlfluff', '--json']));
+    const checkedOutput = await spawnCommand(
+        [process.execPath, CLI_BIN, 'check', 'find.sql', '--only', 'sql/sqlfluff', '--json'],
+        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+    );
+    const checked = { ...checkedOutput, report: runReportSchema.parse(JSON.parse(checkedOutput.stdout)) };
     expect(listFindingRows(checked.report).filter(({ rule }) => rule === 'LT01')).toStrictEqual([]);
 });
 
@@ -208,7 +264,11 @@ test('SQLFluff asks no column names or count of a body query that fills variable
             'load.sql': FILLING_QUERIES_SQL,
         },
     });
-    const checked = parseCheckReport(await spawnGspot(root, ['check', 'load.sql', '--only', 'sql/sqlfluff', '--json']));
+    const checkedOutput = await spawnCommand(
+        [process.execPath, CLI_BIN, 'check', 'load.sql', '--only', 'sql/sqlfluff', '--json'],
+        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+    );
+    const checked = { ...checkedOutput, report: runReportSchema.parse(JSON.parse(checkedOutput.stdout)) };
     const rules = new Set(['AM04', 'AL03', 'AL08']);
     expect(listFindingRows(checked.report).filter(({ rule = '' }) => rules.has(rule))).toStrictEqual([]);
 });
@@ -221,9 +281,11 @@ test('SQLFluff accepts NEW, OLD, and the TG_ names in either case, in a body and
             'touch.sql': SPECIAL_NAMES_SQL,
         },
     });
-    const checked = parseCheckReport(
-        await spawnGspot(root, ['check', 'touch.sql', '--only', 'sql/sqlfluff', '--json']),
+    const checkedOutput = await spawnCommand(
+        [process.execPath, CLI_BIN, 'check', 'touch.sql', '--only', 'sql/sqlfluff', '--json'],
+        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
     );
+    const checked = { ...checkedOutput, report: runReportSchema.parse(JSON.parse(checkedOutput.stdout)) };
     expect(listFindingRows(checked.report).filter(({ rule }) => rule === 'CP02')).toStrictEqual([]);
 });
 
@@ -235,6 +297,10 @@ test('SQLFluff lints the expressions of a PL/pgSQL body at their line and column
             'walk.sql': BODY_EXPRESSIONS_SQL,
         },
     });
-    const checked = parseCheckReport(await spawnGspot(root, ['check', 'walk.sql', '--only', 'sql/sqlfluff', '--json']));
+    const checkedOutput = await spawnCommand(
+        [process.execPath, CLI_BIN, 'check', 'walk.sql', '--only', 'sql/sqlfluff', '--json'],
+        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+    );
+    const checked = { ...checkedOutput, report: runReportSchema.parse(JSON.parse(checkedOutput.stdout)) };
     expect(listFindingRows(checked.report)).toStrictEqual([...BODY_EXPRESSION_FINDINGS]);
 });

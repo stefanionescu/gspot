@@ -1,8 +1,8 @@
 import { join } from 'node:path';
-import { buildRuleTester, writePackageFolders } from '#tests/setup/eslint/rule-tester.ts';
+import { createPackageRoot } from '#tests/setup/eslint/rule-tester.ts';
 import { noUnexplainedTestSkips } from '#eslint-plugin/rules/testing/no-unexplained-test-skips.ts';
 
-const root = writePackageFolders({
+const { root, ruleTester } = createPackageRoot({
     jasmine: { devDependencies: { jasmine: '5.0.0' } },
     jest: { devDependencies: { jest: '30.0.0' } },
     vitest: { devDependencies: { vitest: '4.0.0' } },
@@ -12,7 +12,7 @@ const root = writePackageFolders({
     node: {},
 });
 
-buildRuleTester({ root }).run('no-unexplained-test-skips', noUnexplainedTestSkips, {
+ruleTester.run('no-unexplained-test-skips', noUnexplainedTestSkips, {
     valid: [
         { code: 'it.skip("adds", run);', filename: join(root, 'other.test.ts') },
         { code: '// Waits for the tax table.\nit.skip("adds", run);', filename: join(root, 'jest/a.test.ts') },

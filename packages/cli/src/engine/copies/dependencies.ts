@@ -1,15 +1,14 @@
 import { cp } from 'node:fs/promises';
-import { buildRunCache } from '#cli/system/cache.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import type { GitFile } from '#cli/types/repository.ts';
 import type { ParsedTsconfig } from '#cli/types/parsers.ts';
-import { join, posix, dirname, basename, relative } from 'node:path';
 import { readIgnoredPaths } from '#cli/repository/files/gitignore.ts';
+import { sep, join, posix, dirname, basename, relative } from 'node:path';
 import type { CopyPlan, DeclarationDependencies } from '#cli/types/engine.ts';
 import { JSCONFIG_FILE, TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
+import { getExtension, findLocalPath, splitSystemPath } from '#cli/system/paths.ts';
 import { listSourceFiles, readLoadableTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { NODE_MODULES, DECLARATION_EXTENSIONS, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
-import { isInside, isInFolder, getExtension, splitSystemPath, convertToPosixPath } from '#cli/system/paths.ts';
 
 import {
     statSync,
@@ -25,16 +24,16 @@ import {
 
 function listUntrackedDeclarations(root: string, tracked: ReadonlySet<string>, paths: string[]): string[] {
     return paths.flatMap((path) => {
-        const local = convertToPosixPath(relative(root, path));
-        if (!isInside(local) || tracked.has(local)) return [];
+        const local = findLocalPath(root, path);
+        if (local === undefined || tracked.has(local)) return [];
         return DECLARATION_EXTENSIONS.includes(getExtension(local)) ? [local] : [];
     });
 }
 
 function readDependencyTarget(plan: Pick<CopyPlan, 'root' | 'target'>, installed: string): string {
     const targetPath = realpathSync(installed);
-    const local = relative(plan.root, targetPath);
-    return isInside(local) && (local === '' || !splitSystemPath(convertToPosixPath(local)).includes(NODE_MODULES))
+    const local = findLocalPath(plan.root, targetPath);
+    return local !== undefined && (local === '' || !splitSystemPath(local).includes(NODE_MODULES))
         ? join(plan.target, local)
         : targetPath;
 }
@@ -80,7 +79,12 @@ function listCheckedTsconfigs(indexFiles: GitFile[], checkedPaths: string[] | un
         const name = basename(path);
         if (name !== TSCONFIG_FILE && name !== JSCONFIG_FILE) return false;
         const folder = posix.dirname(path);
-        return checkedPaths?.some((checked) => isInFolder(checked, folder === '.' ? '' : folder)) !== false;
+        return (
+            checkedPaths?.some((checked) => {
+                const tsconfigFolder = folder === '.' ? '' : folder;
+                return tsconfigFolder === '' || checked === tsconfigFolder || checked.startsWith(`${tsconfigFolder}/`);
+            }) !== false
+        );
     });
 }
 
@@ -92,7 +96,8 @@ function readMatchingTsconfig(
     if (!unchangedPaths.has(path)) return undefined;
     const tsconfig = readLoadableTsconfig(cache.root, join(cache.root, path), cache);
     const changed = tsconfig?.tsconfigFiles.some((file) => {
-        const local = convertToPosixPath(relative(cache.root, file));
+        const relativePath = relative(cache.root, file);
+        const local = sep === '/' ? relativePath : relativePath.split(sep).join('/');
         return !splitSystemPath(local).includes(NODE_MODULES) && !unchangedPaths.has(local);
     });
     return changed === true ? undefined : tsconfig;
@@ -161,7 +166,7 @@ export async function readDeclarationDependencies(
     cancelSignal?: AbortSignal,
 ): Promise<DeclarationDependencies> {
     const tracked = new Set(indexFiles.map(({ path }) => path));
-    const cache = buildRunCache(root);
+    const cache: RunCache = { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() };
     let paths = new Set<string>();
     let isMismatched = false;
     for (const indexFile of listCheckedTsconfigs(indexFiles, checkedPaths)) {
@@ -178,7 +183,7 @@ export async function readDeclarationDependencies(
             tracked,
             listSourceFiles(root, dirname(indexFile.path), cache, {
                 ...tsconfig,
-                fileNames: tsconfig.fileNames.filter((path) => isInside(relative(root, path))),
+                fileNames: tsconfig.fileNames.filter((path) => findLocalPath(root, path) !== undefined),
             })
                 .filter((source) => source.isDeclarationFile)
                 .map((source) => source.fileName),

@@ -6,7 +6,6 @@ import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { APP_FOLDERS, EXPO_PACKAGE_JSON, FAILED_DOCTOR_OUTPUT } from '#tests/config/configurations/framework/expo.ts';
 
@@ -31,7 +30,7 @@ async function prepareExpoApps(
     resources.use(
         fakeCommands().mockImplementation((_command, options) => {
             folders.push(options.cwd);
-            return Promise.resolve(buildProcessResult(result));
+            return Promise.resolve({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1, ...result });
         }),
     );
     const owned = resources.move();

@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
-import { spawnCheck } from '#tests/setup/cli/commands.ts';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
@@ -40,7 +40,7 @@ const LANGUAGE_SETTINGS = buildSandboxSettings(['bash', 'typescript', 'python'],
 
 test('structure/jscpd reports a copied Bash function on the second file and ignores identical JSON files', async () => {
     const firstScript = `#!/usr/bin/env bash\nset -euo pipefail\n\ncount_first() {\n    local total=0\n${COUNT_STEPS}\n    printf '%s\\n' "$total"\n}\n\ncount_first\n`;
-    const { root } = installedSandbox();
+    const { root, run } = installedSandbox();
     await using _change = await writeSandboxChanges(installedSandbox(), {
         files: {
             'gspot.toml': LANGUAGE_SETTINGS,
@@ -49,12 +49,13 @@ test('structure/jscpd reports a copied Bash function on the second file and igno
             'metadata/second.json': DUPLICATED_METADATA,
         },
     });
-    const jsonCopies = await spawnCheck(root, ['structure/jscpd']);
+    const command = ['check', '--only', 'structure/jscpd', '--json'];
+    const jsonCopies = await run(root, command);
     expect(jsonCopies.code, jsonCopies.stdout + jsonCopies.stderr).toBe(0);
     await writeFile(join(root, 'scripts/second.sh'), firstScript.replaceAll('count_first', 'count_second'));
-    const copiedScript = await spawnCheck(root, ['structure/jscpd']);
+    const copiedScript = await run(root, command);
     expect(copiedScript.code, copiedScript.stdout + copiedScript.stderr).toBe(1);
-    expect(copiedScript.report.checks).toMatchObject([
+    expect(runReportSchema.parse(JSON.parse(copiedScript.stdout)).checks).toMatchObject([
         {
             check: 'structure/jscpd',
             status: 'failed',
@@ -70,13 +71,14 @@ test('structure/jscpd reports a copied Bash function on the second file and igno
         },
     ]);
     await writeFile(join(root, 'scripts/second.sh'), '#!/usr/bin/env bash\nprintf "Independent task\\n"\n');
-    const corrected = await spawnCheck(root, ['structure/jscpd']);
+    const corrected = await run(root, command);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
-    expect(corrected.report.checks).toMatchObject([{ check: 'structure/jscpd', status: 'passed', findings: [] }]);
+    const correctedChecks = runReportSchema.parse(JSON.parse(corrected.stdout)).checks;
+    expect(correctedChecks).toMatchObject([{ check: 'structure/jscpd', status: 'passed', findings: [] }]);
 });
 
 test('structure/jscpd skips an import list that two TypeScript files share and reports a copied function', async () => {
-    const { root } = installedSandbox();
+    const { root, run } = installedSandbox();
     await using _change = await writeSandboxChanges(installedSandbox(), {
         files: {
             'gspot.toml': LANGUAGE_SETTINGS,
@@ -84,9 +86,10 @@ test('structure/jscpd skips an import list that two TypeScript files share and r
             'second.ts': `${SHARED_IMPORTS}\n\nexport const second = value2 * value3;\n`,
         },
     });
-    const imports = await spawnCheck(root, ['structure/jscpd']);
+    const imports = await run(root, ['check', '--only', 'structure/jscpd', '--json']);
     expect(imports.code, imports.stdout + imports.stderr).toBe(0);
-    expect(imports.report.checks).toMatchObject([{ check: 'structure/jscpd', status: 'passed', findings: [] }]);
+    const importChecks = runReportSchema.parse(JSON.parse(imports.stdout)).checks;
+    expect(importChecks).toMatchObject([{ check: 'structure/jscpd', status: 'passed', findings: [] }]);
     const logic = Array.from(
         { length: 20 },
         (_, index) => `    total += values[${String(index)}] * ${String(index + 2)};`,
@@ -96,15 +99,14 @@ test('structure/jscpd skips an import list that two TypeScript files share and r
             join(root, `${name}.ts`),
             `${SHARED_IMPORTS}\n\nexport function ${name}(values: number[]): number {\n    let total = 0;\n${logic}\n    return total;\n}\n`,
         );
-    const copied = await spawnCheck(root, ['structure/jscpd']);
+    const copied = await run(root, ['check', '--only', 'structure/jscpd', '--json']);
     expect(copied.code, copied.stdout + copied.stderr).toBe(1);
-    expect(copied.report.checks).toMatchObject([
-        { check: 'structure/jscpd', status: 'failed', findings: [{ rule: 'clone' }] },
-    ]);
+    const copiedChecks = runReportSchema.parse(JSON.parse(copied.stdout)).checks;
+    expect(copiedChecks).toMatchObject([{ check: 'structure/jscpd', status: 'failed', findings: [{ rule: 'clone' }] }]);
 });
 
 test('structure/jscpd skips shared Python imports and reports duplicated executable statements', async () => {
-    const { root } = installedSandbox();
+    const { root, run } = installedSandbox();
     await using _change = await writeSandboxChanges(installedSandbox(), {
         files: {
             'gspot.toml': LANGUAGE_SETTINGS,
@@ -112,29 +114,30 @@ test('structure/jscpd skips shared Python imports and reports duplicated executa
             'second.py': `${SHARED_PYTHON_IMPORTS}\nprint("second")\n`,
         },
     });
-    const imports = await spawnCheck(root, ['structure/jscpd']);
+    const imports = await run(root, ['check', '--only', 'structure/jscpd', '--json']);
     expect(imports.code, imports.stdout + imports.stderr).toBe(0);
-    expect(imports.report.checks).toMatchObject([{ check: 'structure/jscpd', status: 'passed', findings: [] }]);
+    const importChecks = runReportSchema.parse(JSON.parse(imports.stdout)).checks;
+    expect(importChecks).toMatchObject([{ check: 'structure/jscpd', status: 'passed', findings: [] }]);
     for (const name of ['first', 'second']) {
         await writeFile(
             join(root, `${name}.py`),
             `${SHARED_PYTHON_IMPORTS}\ndef ${name}(values):\n    total = 0\n${DUPLICATED_PYTHON_LOGIC}\n    return total\n`,
         );
     }
-    const copied = await spawnCheck(root, ['structure/jscpd']);
+    const copied = await run(root, ['check', '--only', 'structure/jscpd', '--json']);
     expect(copied.code, copied.stdout + copied.stderr).toBe(1);
-    expect(copied.report.checks).toMatchObject([
-        { check: 'structure/jscpd', status: 'failed', findings: [{ rule: 'clone' }] },
-    ]);
+    const copiedChecks = runReportSchema.parse(JSON.parse(copied.stdout)).checks;
+    expect(copiedChecks).toMatchObject([{ check: 'structure/jscpd', status: 'failed', findings: [{ rule: 'clone' }] }]);
 });
 
 test('structure/jscpd reads the file that the ! path of an ignore puts back, and gspot drops the clones in its other files', async () => {
     const { tables, files, findings } = EXCLUSION_COPIES_SAMPLE;
-    const { root } = installedSandbox();
+    const { root, run } = installedSandbox();
     await using _change = await writeSandboxChanges(installedSandbox(), {
         files: { 'gspot.toml': buildSandboxSettings(['bash'], { level: 'all', tables }), ...files },
     });
-    const result = await spawnCheck(root, ['structure/jscpd']);
+    const result = await run(root, ['check', '--only', 'structure/jscpd', '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(1);
-    expect(result.report.checks.flatMap((check) => check.findings)).toMatchObject([...findings]);
+    const resultChecks = runReportSchema.parse(JSON.parse(result.stdout)).checks;
+    expect(resultChecks.flatMap((check) => check.findings)).toMatchObject([...findings]);
 });

@@ -3,32 +3,32 @@ import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { rm, writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { BYTES_PER_KILOBYTE } from '#cli/config/system.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { TEAMS_TABLE_SQL, TEAMS_MIGRATION_PATH } from '#tests/config/setup/sandboxes.ts';
-import { getBuiltInCheck, runSandboxCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
+import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { TEAMS_TABLE_SQL, TEAMS_MIGRATION_PATH, MEMBERS_MIGRATION_PATH } from '#tests/config/setup/sandboxes.ts';
+import { getBuiltInCheck, runSandboxCheck, planSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
-import {
-    createGitSandbox,
-    createMigrationHistory,
-    commitMembersMigration,
-} from '#tests/setup/sandboxes/repositories.ts';
 import {
     NAME_COLUMN_SQL,
     CHILD_SCOPE_MIGRATIONS,
     CHILD_SCOPE_MIGRATION_PATH,
 } from '#tests/config/configurations/database/postgres/migrations.ts';
 
+const FROZEN_SETTINGS = buildSandboxSettings(['postgres'], { tables: '[postgres]\nfrozen_through = "all"\n' });
+
 test.each([
     { change: 'edit', apply: (path: string) => writeFile(path, TEAMS_TABLE_SQL + NAME_COLUMN_SQL) },
     { change: 'deletion', apply: (path: string) => rm(path) },
 ])('edited-migrations compares a committed $change with the selected base revision', async ({ apply }) => {
-    await using sandbox = await createMigrationHistory();
-    const base = await commitMembersMigration(sandbox.path);
+    await using sandbox = await createGitSandbox(
+        { 'gspot.toml': FROZEN_SETTINGS, [TEAMS_MIGRATION_PATH]: TEAMS_TABLE_SQL },
+        { commit: true },
+    );
+    await writeFile(join(sandbox.path, MEMBERS_MIGRATION_PATH), 'SELECT 1;\n');
+    const base = commitAll(sandbox.path, 'members');
     await apply(join(sandbox.path, TEAMS_MIGRATION_PATH));
     commitAll(sandbox.path, 'change');
     const session = await openSession(sandbox.path);
@@ -44,8 +44,12 @@ test.each([
 });
 
 test('edited-migrations reports a deleted committed migration with no line', async () => {
-    await using sandbox = await createMigrationHistory();
-    await commitMembersMigration(sandbox.path);
+    await using sandbox = await createGitSandbox(
+        { 'gspot.toml': FROZEN_SETTINGS, [TEAMS_MIGRATION_PATH]: TEAMS_TABLE_SQL },
+        { commit: true },
+    );
+    await writeFile(join(sandbox.path, MEMBERS_MIGRATION_PATH), 'SELECT 1;\n');
+    commitAll(sandbox.path, 'members');
     await rm(join(sandbox.path, TEAMS_MIGRATION_PATH));
     const findings = await runSandboxCheck(sandbox.path, 'postgres/edited-migrations');
     expect(findings.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual([
@@ -54,7 +58,10 @@ test('edited-migrations reports a deleted committed migration with no line', asy
 });
 
 test('edited-migrations reports only the old path of a renamed migration', async () => {
-    await using sandbox = await createMigrationHistory();
+    await using sandbox = await createGitSandbox(
+        { 'gspot.toml': FROZEN_SETTINGS, [TEAMS_MIGRATION_PATH]: TEAMS_TABLE_SQL },
+        { commit: true },
+    );
     runGitStep(sandbox.path, ['mv', TEAMS_MIGRATION_PATH, 'migrations/20240301_teams.sql']);
     const findings = await runSandboxCheck(sandbox.path, 'postgres/edited-migrations');
     expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([
@@ -65,7 +72,10 @@ test('edited-migrations reports only the old path of a renamed migration', async
 test.each(['migrations/20240201_teams.down.sql', 'queries/20240201_report.sql'])(
     'deleting the committed %s gives no finding',
     async (path) => {
-        await using sandbox = await createMigrationHistory();
+        await using sandbox = await createGitSandbox(
+            { 'gspot.toml': FROZEN_SETTINGS, [TEAMS_MIGRATION_PATH]: TEAMS_TABLE_SQL },
+            { commit: true },
+        );
         await createFileTree(sandbox.path, { [path]: 'SELECT 1;\n' });
         commitAll(sandbox.path, 'add');
         await rm(join(sandbox.path, path));
@@ -142,17 +152,18 @@ test.each([
         expected: { exitCode: 0, checks: [{ check: 'postgres/edited-migrations', status: 'passed', findings: [] }] },
     },
 ])('a staged run $name', async ({ change, paths, expected }) => {
-    await using sandbox = await createMigrationHistory();
-    await commitMembersMigration(sandbox.path);
-    await change(sandbox.path);
-    const { report } = await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({
-            stage: 'commit',
-            only: ['postgres/edited-migrations'],
-            selection: { content: 'index', paths: [...paths] },
-        }),
+    await using sandbox = await createGitSandbox(
+        { 'gspot.toml': FROZEN_SETTINGS, [TEAMS_MIGRATION_PATH]: TEAMS_TABLE_SQL },
+        { commit: true },
     );
+    await writeFile(join(sandbox.path, MEMBERS_MIGRATION_PATH), 'SELECT 1;\n');
+    commitAll(sandbox.path, 'members');
+    await change(sandbox.path);
+    const { report } = await runSandboxChecks(sandbox.path, {
+        stage: 'commit',
+        only: ['postgres/edited-migrations'],
+        selection: { content: 'index', paths: [...paths] },
+    });
     expect<object>({
         exitCode: report.exitCode,
         checks: report.checks.map(({ check, status, findings }) => ({
@@ -174,7 +185,10 @@ test('edited-migrations accepts committed migrations with CRLF line ends that th
 });
 
 test('edited-migrations reports an edited committed migration', async () => {
-    await using sandbox = await createMigrationHistory();
+    await using sandbox = await createGitSandbox(
+        { 'gspot.toml': FROZEN_SETTINGS, [TEAMS_MIGRATION_PATH]: TEAMS_TABLE_SQL },
+        { commit: true },
+    );
     await writeFile(join(sandbox.path, TEAMS_MIGRATION_PATH), TEAMS_TABLE_SQL + NAME_COLUMN_SQL);
     expect(await runSandboxCheck(sandbox.path, 'postgres/edited-migrations')).toStrictEqual([
         matchFields({ file: TEAMS_MIGRATION_PATH, line: 1, rule: 'frozen' }),
@@ -216,7 +230,10 @@ test('a drift guard in a frozen migration is not reported', async () => {
 });
 
 test('an edit below migrate:down of a committed migration is not reported', async () => {
-    await using sandbox = await createMigrationHistory();
+    await using sandbox = await createGitSandbox(
+        { 'gspot.toml': FROZEN_SETTINGS, [TEAMS_MIGRATION_PATH]: TEAMS_TABLE_SQL },
+        { commit: true },
+    );
     await writeFile(join(sandbox.path, TEAMS_MIGRATION_PATH), `${TEAMS_TABLE_SQL}-- migrate:down\nDROP TABLE teams;\n`);
     expect(await runSandboxCheck(sandbox.path, 'postgres/edited-migrations')).toStrictEqual([]);
 });

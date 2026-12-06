@@ -1,11 +1,12 @@
 import { stringify } from 'yaml';
 import { getTable } from '#cli/settings/tables.ts';
-import { listDisabledRules } from '#cli/configurations/rule-options.ts';
+import { splitDisabledRules } from '#cli/configurations/rule-options.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { TRIVY_SKIPPED_FOLDERS, HADOLINT_FAILURE_THRESHOLD } from '#cli/config/configurations/docker.ts';
 
 function buildHadolintFile(planned: PlannedConfig): string {
-    const off = listDisabledRules(planned);
+    const { ignored, always, levelOff } = splitDisabledRules(planned);
+    const off = [...new Set([...ignored, ...always, ...levelOff])];
     const registries = getTable(planned.scope.settings, 'docker').allowed_registries;
     const document = {
         'failure-threshold': HADOLINT_FAILURE_THRESHOLD,

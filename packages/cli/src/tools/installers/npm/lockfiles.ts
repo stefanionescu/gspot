@@ -1,22 +1,14 @@
 import semver from 'semver';
 import { posix } from 'node:path';
-import { isDeepStrictEqual } from 'node:util';
-import { GSPOT_FOLDER } from '#cli/config/system.ts';
+import type { LockedTarball } from '#cli/types/parsers.ts';
 import { bunLockfileSchema } from '#cli/schemas/parsers.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { modify, applyEdits } from 'jsonc-parser/lib/esm/main.js';
 import type { ToolPackageManagerName } from '#cli/types/repository.ts';
-import type { Dependencies, LockedTarball } from '#cli/types/parsers.ts';
 import { LOCKFILES, BUN_LOCKFILE } from '#cli/config/parsers/projects.ts';
 import type { Lockfile, ToolProjectLockfileName } from '#cli/types/tools.ts';
 import { INTEGRITY, NPM_SETTING_PREFIX } from '#cli/config/tools/installers.ts';
-
-import {
-    isPinLocked,
-    parseBunPackage,
-    listLockedTarballs,
-    parseRootDependencies,
-} from '#cli/parsers/projects/tool-lockfiles.ts';
+import { parseBunPackage, listLockedTarballs } from '#cli/parsers/projects/tool-lockfiles.ts';
 
 function isStandardTarball(tarball: LockedTarball, environment: Record<string, string>): boolean {
     const { name, version, address, integrity } = tarball;
@@ -50,20 +42,6 @@ export function stripBunRegistryUrls(lockfile: string, environment: Record<strin
 }
 
 /**
-Tell whether the tool lockfile locks the pins at their versions, and no other root development dependency.
-*/
-export function hasLockedNpmPins(
-    packageManager: ToolPackageManagerName,
-    document: Record<string, unknown>,
-    dependencies: Dependencies,
-): boolean {
-    return (
-        isDeepStrictEqual(parseRootDependencies(packageManager, document), dependencies) &&
-        Object.entries(dependencies).every((pin) => isPinLocked(packageManager, document, pin))
-    );
-}
-
-/**
 Tell whether each package of the tool lockfile downloads from the registry that the package manager environment names
 for it, at the standard tarball address.
 */
@@ -82,8 +60,4 @@ export function selectLockfileName(packageManager: ToolPackageManagerName): Tool
             (lockfile) => lockfile.packageManager === packageManager,
         ) as Extract<Lockfile, { toolProject: true }>
     ).file;
-}
-
-export function buildLockfilePath(packageManager: ToolPackageManagerName): string {
-    return `${GSPOT_FOLDER}/${selectLockfileName(packageManager)}`;
 }

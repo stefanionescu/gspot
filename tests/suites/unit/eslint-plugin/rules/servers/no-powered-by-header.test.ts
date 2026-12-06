@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noPoweredByHeader } from '#eslint-plugin/rules/servers/no-powered-by-header.ts';
 
-buildRuleTester().run('no-powered-by-header', noPoweredByHeader, {
+ruleTester.run('no-powered-by-header', noPoweredByHeader, {
     valid: [
         'const { Router } = require("express"); const router = Router();',
         'import express from "express"; import helmet from "helmet"; const middleware = [helmet()]; const app = express(); app.use(...middleware);',

@@ -1,13 +1,10 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
-import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
-import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
 import {
     PYTHON_TYPE_SOURCE,
@@ -15,11 +12,6 @@ import {
     REACT_COMPONENT_SOURCE,
     NODE_SCRIPT_IDENTIFIERS,
 } from '#tests/config/configurations/general/naming/source-names.ts';
-
-async function listIdentifierFindings(root: string) {
-    const { report } = await runChecks(await openSession(root), buildRunOptions({ only: ['naming/identifiers'] }));
-    return listFindingRows(report);
-}
 
 test("nextjs's allowed function name getServerSideProps passes only inside its scope", async () => {
     const name = 'getServerSideProps';
@@ -41,7 +33,8 @@ test("nextjs's allowed function name getServerSideProps passes only inside its s
         'sibling/entry.ts': source,
     });
 
-    expect(await listIdentifierFindings(sandbox.path)).toStrictEqual([
+    const { report } = await runSandboxChecks(sandbox.path, { only: ['naming/identifiers'] });
+    expect(listFindingRows(report)).toStrictEqual([
         { file: 'entry.ts', line: 1, rule: 'banned-word' },
         { file: 'app/parameters.ts', line: 1, rule: 'banned-word' },
         { file: 'sibling/entry.ts', line: 1, rule: 'banned-word' },
@@ -83,7 +76,8 @@ test('with pytest selected, the test_ prefix does not count as a word', async ()
         'sibling/test_entry.py': source,
     });
 
-    expect(await listIdentifierFindings(sandbox.path)).toStrictEqual([
+    const { report } = await runSandboxChecks(sandbox.path, { only: ['naming/identifiers'] });
+    expect(listFindingRows(report)).toStrictEqual([
         { file: 'test_entry.py', line: 1, rule: 'words' },
         { file: 'sibling/test_entry.py', line: 1, rule: 'words' },
     ]);
@@ -156,7 +150,7 @@ path = "apps/api"
         'apps/api/verification/entry.js': 'export const testcaseCount = 1;\n',
     });
 
-    const result = await runChecks(await openSession(sandbox.path), buildRunOptions({ only: ['naming/identifiers'] }));
+    const result = await runSandboxChecks(sandbox.path, { only: ['naming/identifiers'] });
 
     expect(
         result.report.checks.flatMap(({ findings }) => findings.map(({ file, rule }) => ({ file, rule }))),
@@ -214,7 +208,8 @@ export class Command {
 }
 `,
     });
-    expect(await listIdentifierFindings(sandbox.path)).toStrictEqual([
+    const { report } = await runSandboxChecks(sandbox.path, { only: ['naming/identifiers'] });
+    expect(listFindingRows(report)).toStrictEqual([
         { file: 'entry.ts', line: 1, rule: 'banned-word' },
         { file: 'entry.ts', line: 2, rule: 'banned-word' },
     ]);
@@ -230,9 +225,8 @@ test('a Swift handle function marked @objc passes, and one without @objc is repo
 }
 `,
     });
-    expect(await listIdentifierFindings(sandbox.path)).toStrictEqual([
-        { file: 'Sources/App/Screen.swift', line: 3, rule: 'banned-word' },
-    ]);
+    const { report } = await runSandboxChecks(sandbox.path, { only: ['naming/identifiers'] });
+    expect(listFindingRows(report)).toStrictEqual([{ file: 'Sources/App/Screen.swift', line: 3, rule: 'banned-word' }]);
 });
 
 test('Next.js JavaScript routes accept PascalCase components', async () => {
@@ -267,8 +261,7 @@ test('a SQL file that Postgres cannot parse reports syntax, except in a scope th
         'store/pragma.sql': 'PRAGMA foreign_keys = ON;\n',
         'store/tables.sql': 'CREATE TABLE user_helper (id integer);\n',
     });
-    const session = await openSession(sandbox.path);
-    const { report } = await runChecks(session, buildRunOptions({ only: ['naming/identifiers'] }));
+    const { report } = await runSandboxChecks(sandbox.path, { only: ['naming/identifiers'] });
     const findings = report.checks.flatMap((check) => check.findings);
     expect(findings.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual([
         { file: 'pragma.sql', line: 1, rule: 'syntax' },

@@ -1,11 +1,11 @@
 import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
+import { getPosition } from '#cli/system/text/positions.ts';
 import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 
 import {
     getForwardText,
     readParsedMigrations,
-    buildStatementFinding,
     listUnfrozenMigrations,
     readCommittedMigrations,
 } from '#cli/configurations/database/postgres/checks/migrations.ts';
@@ -34,7 +34,10 @@ async function checkEditedMigrations(session: CheckSession, planned: PlannedChec
         migration.statements
             .filter((statement) => hasDriftGuard(statement))
             .map((statement) => ({
-                ...buildStatementFinding(migration, statement, DRIFT_GUARD_RULE, DRIFT_GUARD_MESSAGE),
+                file: migration.path,
+                ...getPosition(migration.text, statement.start),
+                rule: DRIFT_GUARD_RULE,
+                message: DRIFT_GUARD_MESSAGE,
                 help: EDITED_MIGRATION_EXPLANATIONS[DRIFT_GUARD_RULE].fix,
             })),
     );

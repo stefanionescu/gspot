@@ -1,5 +1,4 @@
 import { lstatSync } from 'node:fs';
-import { isInFolder } from '#cli/system/paths.ts';
 import { join, dirname, basename } from 'node:path';
 import type { Repository } from '#cli/types/repository.ts';
 import { installHooks } from '#cli/tools/installers/hooks.ts';
@@ -9,12 +8,12 @@ import { VALE_TEMPORARY_NAME } from '#cli/config/tools/vale.ts';
 import type { Files, FileContents } from '#cli/types/system.ts';
 import { openFiles, walkFiles } from '#cli/system/files/open.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
+import { isGspotOwned } from '#cli/repository/files/ownership.ts';
 import { listOwnablePaths } from '#cli/generation/configs/paths.ts';
 import { findBlockSpan } from '#cli/parsers/formats/managed-blocks.ts';
 import { LEADING_PATH_SEGMENTS } from '#cli/config/generation/files.ts';
 import { deleteStaleTemporaryPaths } from '#cli/system/files/temporary.ts';
-import { buildLockfilePath } from '#cli/tools/installers/npm/lockfiles.ts';
-import { isGspotPath, isGspotOwned } from '#cli/repository/files/ownership.ts';
+import { selectLockfileName } from '#cli/tools/installers/npm/lockfiles.ts';
 import { readGspotGeneratedPatterns } from '#cli/repository/git/attributes.ts';
 import { AGENTS_FILE, GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
 import type { GeneratedWritePlans, GeneratedFilesReport } from '#cli/types/generation.ts';
@@ -44,7 +43,11 @@ function listStrayPaths(
     const installations = TOOL_PROJECTS.flatMap(({ folder }) => folder ?? []);
     const ownPaths: string[] = [];
     walkFiles(disk, GSPOT_FOLDER, (path) => {
-        if (isTemporaryPath(path) || installations.some((folder) => isInFolder(path, folder))) return false;
+        if (
+            isTemporaryPath(path) ||
+            installations.some((folder) => folder === '' || path === folder || path.startsWith(`${folder}/`))
+        )
+            return false;
         if (lstatSync(join(session.root, path)).isDirectory()) return true;
         ownPaths.push(path);
         return false;
@@ -59,11 +62,14 @@ function listStrayPaths(
         .filter(
             (path) =>
                 !isTemporaryPath(path) &&
-                !installations.some((folder) => isInFolder(path, folder)) &&
+                !installations.some((folder) => folder === '' || path === folder || path.startsWith(`${folder}/`)) &&
                 !expected.has(path),
         )
         .filter((path) => {
-            if ((isGspotPath(path) || ownablePaths.has(path)) && isGspotOwned(path, disk, generatedPatterns))
+            if (
+                (path === GSPOT_FOLDER || path.startsWith(`${GSPOT_FOLDER}/`) || ownablePaths.has(path)) &&
+                isGspotOwned(path, disk, generatedPatterns)
+            )
                 return true;
             if (!blockPaths.has(path)) return false;
             const text = disk.read(path)?.bytes.toString('utf8');
@@ -83,7 +89,8 @@ one lockfile for each package manager, and the tool package manager of the sessi
 function listExpectedPaths(session: Pick<Session, 'toolPackageManager'>, generated: Generation): Set<string> {
     const paths = new Set([...generated.files, ...generated.blocks, ...generated.managedKeys].map((file) => file.path));
     const { toolPackageManager } = session;
-    const npmLockfile = toolPackageManager === undefined ? undefined : buildLockfilePath(toolPackageManager);
+    const npmLockfile =
+        toolPackageManager === undefined ? undefined : `${GSPOT_FOLDER}/${selectLockfileName(toolPackageManager)}`;
     const lockfiles = TOOL_PROJECTS.filter(({ file }) => paths.has(file)).flatMap((project) =>
         project.lockfiles.filter((lockfile) => project.lockfiles.length === 1 || lockfile === npmLockfile),
     );

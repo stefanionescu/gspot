@@ -46,6 +46,7 @@ export const LOCKFILE_WORKSPACE_KEYS = { npm: 'packages', bun: 'workspaces', pnp
 export const NPM_PACKAGE_FOLDER = `${NODE_MODULES}/`;
 export const PNPM_PEER_START = '(';
 export const PNPM_ROOT_IMPORTER = '.';
+export const LOCKFILE_ROOT_IMPORTERS = { npm: '', bun: '', pnpm: PNPM_ROOT_IMPORTER } as const;
 export const YARN_CLASSIC_HEADER = '# yarn lockfile v1\n';
 export const YARN_CLASSIC_PROPERTY = /^[\t ]+(?:version|resolved|integrity)[\t ]+"/mu;
 

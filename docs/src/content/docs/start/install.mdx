@@ -3,7 +3,7 @@ title: Install
 ---
 
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
-import { CLI_REFERENCE, formatNameList, MISE_RELEASE_HOSTS } from '@gspothq/cli/reference';
+import { CLI_REFERENCE, MISE_RELEASE_HOSTS } from '@gspothq/cli/reference';
 import InlineText from '#docs/components/InlineText.astro';
 import { RELEASE_AGE_EXCLUSIONS } from '#docs/config/reference.ts';
 
@@ -33,7 +33,7 @@ Each kind of tool needs its own programs:
 `gspot install` downloads from these hosts, which a firewall must allow:
 
 - the npm registry, or the registry that `.npmrc` names, for the npm tools
-- <InlineText text={formatNameList([...MISE_RELEASE_HOSTS].map((host) => `\`${host}\``))} />, for the mise tools
+- <InlineText text={new Intl.ListFormat('en', { type: 'conjunction' }).format([...MISE_RELEASE_HOSTS].map((host) => `\`${host}\``))} />, for the mise tools
 - `github.com`, for the tree-sitter grammars and the Vale packages
 - `pypi.org` and `files.pythonhosted.org`, for the Python tools
 

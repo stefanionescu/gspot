@@ -1,12 +1,11 @@
 import { createRule } from '../../rule.ts';
 import { UNTYPED_TYPES } from '../../config/plugin.ts';
 import type { TypeReader } from '../../types/plugin.ts';
+import { getTestCall } from '../../libraries/testing.ts';
 import { getModuleName } from '../../language/modules.ts';
 import type { ThrowAssertion } from '../../types/assertions.ts';
 import { getTypes, isThenable } from '../../language/checker.ts';
-import { getEnclosingTestCall } from '../../libraries/testing.ts';
 import { THROW_EXPECTS } from '../../config/assertions/matchers.ts';
-import { findEnclosingFunction } from '../../language/functions.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 function getThrowExpect(
@@ -52,8 +51,9 @@ function isNonCallable(types: TypeReader, node: TSESTree.Node): boolean {
 }
 
 function isAsyncTest(node: TSESTree.Node, source: TSESLint.SourceCode): boolean {
-    const callback = findEnclosingFunction(node, source);
-    const tested = getEnclosingTestCall(node, source)?.callback;
+    const callback = source.getAncestors(node).findLast((ancestor) => ASTUtils.isFunction(ancestor));
+    const parent = callback?.parent;
+    const tested = parent?.type === AST_NODE_TYPES.CallExpression ? getTestCall(parent, source)?.callback : undefined;
     return tested !== undefined && tested === callback && tested.async && tested.params.length === 0;
 }
 

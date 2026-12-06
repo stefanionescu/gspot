@@ -3,21 +3,17 @@ import { test, expect } from 'bun:test';
 import { join, dirname } from 'node:path';
 import { createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { readGitSetting } from '#cli/repository/git/run.ts';
 import { HOOKS_SETTINGS } from '#tests/config/setup/sandboxes.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { HOOK_REPOSITORIES } from '#tests/config/tools/installers.ts';
 import { chmod, symlink, readFile, writeFile } from 'node:fs/promises';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { installHooks, readHookStatus } from '#cli/tools/installers/hooks.ts';
-
-async function writeGitHook(root: string, name: string, content: string): Promise<void> {
-    await writeFile(join(root, '.git/hooks', name), content);
-    await chmod(join(root, '.git/hooks', name), 0o755);
-}
 
 test.each([...HOOK_REPOSITORIES])(
     'a repository with $name keeps its hooks, gets the lines to add, and is ready only after both lines',
@@ -39,7 +35,8 @@ test.each([...HOOK_REPOSITORIES])(
         const authored = await Promise.all(
             authoredPaths.map(async (path) => ({ path, content: await readFile(join(sandbox.path, path), 'utf8') })),
         );
-        await applyGeneratedFiles(sandbox.path);
+        using generationSession = await openSession(sandbox.path);
+        await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
 
         const steps: Array<readonly string[]> = [];
         const session = await openSession(sandbox.path);
@@ -89,8 +86,10 @@ test('simple-git-hooks counts each hook only after its command and its hook for 
         'package.json':
             '{"simple-git-hooks":{"pre-commit":".gspot/hooks/pre-commit","pre-push":".gspot/hooks/pre-push"}}',
     });
-    await writeGitHook(sandbox.path, 'pre-commit', '#!/bin/sh\nexit 0\n');
-    await writeGitHook(sandbox.path, 'pre-push', '#!/bin/sh\nexit 0\n');
+    await writeFile(join(sandbox.path, '.git/hooks/pre-commit'), '#!/bin/sh\nexit 0\n');
+    await chmod(join(sandbox.path, '.git/hooks/pre-commit'), 0o755);
+    await writeFile(join(sandbox.path, '.git/hooks/pre-push'), '#!/bin/sh\nexit 0\n');
+    await chmod(join(sandbox.path, '.git/hooks/pre-push'), 0o755);
     const session = await openSession(sandbox.path);
     expect(await readHookStatus(session, session.repository)).toMatchObject({ ready: false });
     await writeFile(
@@ -98,7 +97,8 @@ test('simple-git-hooks counts each hook only after its command and its hook for 
         '{"simple-git-hooks":{"pre-commit":".gspot/hooks/pre-commit","pre-push":".gspot/hooks/pre-push","commit-msg":".gspot/hooks/commit-msg"}}',
     );
     expect(await readHookStatus(session, session.repository)).toMatchObject({ ready: false });
-    await writeGitHook(sandbox.path, 'commit-msg', '#!/bin/sh\nexit 0\n');
+    await writeFile(join(sandbox.path, '.git/hooks/commit-msg'), '#!/bin/sh\nexit 0\n');
+    await chmod(join(sandbox.path, '.git/hooks/commit-msg'), 0o755);
     expect(await readHookStatus(session, session.repository)).toMatchObject({
         ready: true,
         text: 'run from package.json, .git/hooks',
@@ -110,7 +110,8 @@ test('pre-commit gets a block for its file, and the push hook stays out because 
         'gspot.toml': buildSandboxSettings([], { tables: HOOKS_SETTINGS }),
         '.pre-commit-config.yaml': 'repos: []\n',
     });
-    await writeGitHook(sandbox.path, 'pre-commit', '#!/bin/sh\nexit 0\n');
+    await writeFile(join(sandbox.path, '.git/hooks/pre-commit'), '#!/bin/sh\nexit 0\n');
+    await chmod(join(sandbox.path, '.git/hooks/pre-commit'), 0o755);
     const session = await openSession(sandbox.path);
     const { note } = await installHooks(session, []);
     const start = 'repos of .pre-commit-config.yaml:\n';
@@ -142,10 +143,13 @@ test('pre-commit gets a block for its file, and the push hook stays out because 
         join(sandbox.path, '.pre-commit-config.yaml'),
         '.gspot/hooks/pre-commit\n.gspot/hooks/pre-push\n.gspot/hooks/commit-msg\n',
     );
-    await writeGitHook(sandbox.path, 'pre-push', '#!/bin/sh\nexit 0\n');
-    await writeGitHook(sandbox.path, 'commit-msg', '#!/bin/sh\nexit 0\n');
+    await writeFile(join(sandbox.path, '.git/hooks/pre-push'), '#!/bin/sh\nexit 0\n');
+    await chmod(join(sandbox.path, '.git/hooks/pre-push'), 0o755);
+    await writeFile(join(sandbox.path, '.git/hooks/commit-msg'), '#!/bin/sh\nexit 0\n');
+    await chmod(join(sandbox.path, '.git/hooks/commit-msg'), 0o755);
     expect(await readHookStatus(session, session.repository)).toMatchObject({ ready: false });
-    await writeGitHook(sandbox.path, 'pre-push', '#!/bin/sh\n.gspot/hooks/pre-push "$@"\n');
+    await writeFile(join(sandbox.path, '.git/hooks/pre-push'), '#!/bin/sh\n.gspot/hooks/pre-push "$@"\n');
+    await chmod(join(sandbox.path, '.git/hooks/pre-push'), 0o755);
     expect(await readHookStatus(session, session.repository)).toMatchObject({ ready: true });
 });
 
@@ -154,7 +158,8 @@ test('Lefthook gets a block that passes the arguments and the push input on', as
         'gspot.toml': buildSandboxSettings([], { tables: HOOKS_SETTINGS }),
         'lefthook.yml': 'pre-commit:\n',
     });
-    await writeGitHook(sandbox.path, 'pre-commit', '#!/bin/sh\nexit 0\n');
+    await writeFile(join(sandbox.path, '.git/hooks/pre-commit'), '#!/bin/sh\nexit 0\n');
+    await chmod(join(sandbox.path, '.git/hooks/pre-commit'), 0o755);
     const session = await openSession(sandbox.path);
     const { note } = await installHooks(session, []);
     const start = 'add this to lefthook.yml:\n';

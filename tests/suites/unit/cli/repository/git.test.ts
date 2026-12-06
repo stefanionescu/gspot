@@ -1,17 +1,16 @@
 import { join } from 'node:path';
 import { testdir } from 'testdirs';
-import { existsSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { test, expect } from 'bun:test';
 import { TAIL_LINES } from '#cli/config/system.ts';
-import { buildRunCache } from '#cli/system/cache.ts';
+import { existsSync, realpathSync } from 'node:fs';
 import { copyFile, writeFile } from 'node:fs/promises';
 import type { GspotError } from '#cli/system/errors.ts';
 import { parseGitBlobs } from '#cli/repository/git/output.ts';
+import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { matchFields, captureRejection } from '#tests/setup/cli/matchers.ts';
 import { readGitText, readGitLines, buildGitError } from '#cli/repository/git/run.ts';
 
 import {
@@ -138,12 +137,15 @@ test('a tracked .gitattributes that is missing from the working tree is refused,
     await using sandbox = await testdir({ '.gitattributes': 'dist/** linguist-generated\n' });
 
     expect(() =>
-        readAuthoredLinguistPatterns(buildRunCache(sandbox.path), ['.gitattributes', 'app/.gitattributes']),
+        readAuthoredLinguistPatterns(
+            { root: realpathSync(sandbox.path), sources: new Map(), texts: new WeakMap(), values: new Map() },
+            ['.gitattributes', 'app/.gitattributes'],
+        ),
     ).toThrow(
-        matchFields<GspotError>({
+        expect.objectContaining({
             name: 'GspotError',
             code: 'filesystem',
             message: expect.stringContaining('app/.gitattributes') as string,
-        }),
+        }) as GspotError,
     );
 });

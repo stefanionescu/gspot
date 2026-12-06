@@ -1,8 +1,8 @@
 import { execaSync } from 'execa';
 import { onExit } from 'signal-exit';
+import { GspotError } from '#cli/system/errors.ts';
 import type { ChildProcess } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
-import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
 import { findProgramCommand } from '#cli/system/processes/programs.ts';
 import type { ProcessTermination, ProcessTreeControl, CancelableSpawnOptions } from '#cli/types/system.ts';
 
@@ -21,11 +21,16 @@ import {
     OUTPUT_CLOSE_MILLISECONDS,
 } from '#cli/config/system.ts';
 
+function isGoneGroupCode(error: Error, { hasExited }: { hasExited: boolean }): boolean {
+    if (!(error instanceof Error) || !('code' in error)) return false;
+    if (error.code === 'ESRCH') return true;
+    return error.code === 'EPERM' && process.platform === 'darwin' && hasExited;
+}
+
 function isGroupGone(error: Error, child: ChildProcess): boolean {
     const hasExited = child.exitCode !== null || child.signalCode !== null;
     if (error instanceof GspotError) return process.platform === 'win32' && hasExited;
-    if (hasErrorCode(error, 'ESRCH')) return true;
-    return hasErrorCode(error, 'EPERM') && process.platform === 'darwin' && hasExited;
+    return isGoneGroupCode(error, { hasExited });
 }
 
 function killProcessTree(pid: number): void {
@@ -56,19 +61,19 @@ function findSignalRefusal(pid: number): Error | undefined {
     }
 }
 
-function isGroupRunning(child: ChildProcess, pid: number): boolean {
-    const error = findSignalRefusal(-pid);
-    return error === undefined || !isGroupGone(error, child);
-}
-
 async function askGroupToStop(child: ChildProcess, pid: number): Promise<void> {
     process.kill(-pid, 'SIGTERM');
-    for (
-        let waited = 0;
-        waited < STOP_GRACE_MILLISECONDS && isGroupRunning(child, pid);
-        waited += STOP_POLL_MILLISECONDS
-    )
+    for (let waited = 0; waited < STOP_GRACE_MILLISECONDS; waited += STOP_POLL_MILLISECONDS) {
+        const error = findSignalRefusal(-pid);
+        if (error !== undefined && isGroupGone(error, child)) return;
         await delay(STOP_POLL_MILLISECONDS);
+    }
+}
+
+function isGroupStillRunning(child: ChildProcess): boolean {
+    if (process.platform === 'win32' || child.pid === undefined) return false;
+    const error = findSignalRefusal(-child.pid);
+    return error === undefined || !isGroupGone(error, child);
 }
 
 function killTrackedTree(child: ChildProcess, termination: ProcessTermination): void {
@@ -100,8 +105,8 @@ Check a process without signaling it. A permission refusal still means that the 
 */
 export function isProcessRunning(pid: number): boolean {
     const error = findSignalRefusal(pid);
-    if (error === undefined || hasErrorCode(error, 'EPERM')) return true;
-    if (hasErrorCode(error, 'ESRCH')) return false;
+    if (error === undefined || (error instanceof Error && 'code' in error && error.code === 'EPERM')) return true;
+    if (error instanceof Error && 'code' in error && error.code === 'ESRCH') return false;
     throw error;
 }
 
@@ -133,7 +138,7 @@ export function trackProcessTree(child: ChildProcess, options: CancelableSpawnOp
     const startExitCleanup = () => {
         clearTimeout(timer);
         exitCleanup = (async () => {
-            if (process.platform !== 'win32' && child.pid !== undefined && isGroupRunning(child, child.pid)) {
+            if (isGroupStillRunning(child)) {
                 await delay(EXIT_CLEANUP_MILLISECONDS);
                 stopTree();
             }

@@ -1,7 +1,7 @@
-import { buildTypedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { typedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { disabledResourceIntegrity } from '#eslint-plugin/rules/web/disabled-resource-integrity.ts';
 
-buildTypedRuleTester().run('disabled-resource-integrity', disabledResourceIntegrity, {
+typedRuleTester.run('disabled-resource-integrity', disabledResourceIntegrity, {
     valid: [
         "const script = document.createElement('script');\nscript.src = 'https://cdn.example.com/v5.3.0/lib.js';\nscript.integrity = 'sha384-abc';\nscript.crossOrigin = 'anonymous';",
         "const script = document.createElement('script');\nscript.src = 'https://cdn.example.com/latest/lib.js';",

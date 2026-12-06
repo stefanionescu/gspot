@@ -1,19 +1,40 @@
 import { GspotError } from '#cli/system/errors.ts';
 import type { Check } from '#cli/types/manifests.ts';
-import { findToolName } from '#cli/manifests/tools.ts';
-import { quoteArgument } from '#cli/system/text/quoting.ts';
+import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
 import { readToolBinList } from '#cli/tools/programs/mise.ts';
 import type { Finding, CheckCode } from '#cli/types/engine.ts';
 import { OUTPUT_FORMATS } from '#cli/engine/outputs/formats.ts';
-import { findUnselectedConfiguration } from '#cli/settings/scopes.ts';
-import { formatUnselectedConfiguration } from '#cli/manifests/select.ts';
+import { isConfigurationSelected } from '#cli/settings/scopes.ts';
+import { shipped, listChecksById } from '#cli/manifests/checks.ts';
 import type { Session, RuleExplanation, RuleExplanationOptions } from '#cli/types/tools.ts';
 import { readLintRuleExplanation, canReadRuleExplanations } from '#cli/tools/rules/explanations.ts';
 
+function findUnselectedOwner(check: Check, session: Session | undefined): string | undefined {
+    if (session === undefined) return undefined;
+    shipped.checks ??= listChecksById(readConfigurations().values());
+    const owner = shipped.checks.get(check.id)?.configuration.name;
+    return owner === undefined || isConfigurationSelected(session.scopes, owner) ? undefined : owner;
+}
+
 function rethrowForUnselectedCheck(error: unknown, check: Check, session: Session | undefined): never {
-    const name = session === undefined ? undefined : findUnselectedConfiguration(session.scopes, check.id);
+    const name = findUnselectedOwner(check, session);
     if (!(error instanceof GspotError) || error.code !== 'tool' || name === undefined) throw error;
-    throw new GspotError('tool', formatUnselectedConfiguration(check.id, name), { cause: error });
+    throw new GspotError('tool', `${check.id} belongs to ${name}, which no scope selects. Run gspot add ${name}.`, {
+        cause: error,
+    });
+}
+
+function buildRuleExplanationOptions(check: Check, session: Session | undefined): RuleExplanationOptions {
+    const options: RuleExplanationOptions = { help: check.help };
+    if (session !== undefined) {
+        options.timeoutSeconds = session.settings.tool_timeout_seconds;
+        options.readMiseBinPaths = async () => {
+            const { folders } = await readToolBinList(session);
+            return folders;
+        };
+    }
+    return options;
 }
 
 async function readCheckRuleExplanation(
@@ -25,42 +46,27 @@ async function readCheckRuleExplanation(
     const explanations = code?.explanations;
     if (explanations !== undefined)
         return Object.hasOwn(explanations, identifier) ? explanations[identifier] : undefined;
-    const tool = findRuleTool(check);
+    const tool = OUTPUT_FORMATS[check.output.format].canNameRules(check.output)
+        ? (check.tool ?? check.command?.[0])
+        : undefined;
     if (tool === undefined) return undefined;
-    const options: RuleExplanationOptions = { help: check.help };
-    if (session !== undefined) {
-        options.timeoutSeconds = session.settings.tool_timeout_seconds;
-        options.readMiseBinPaths = async () => {
-            const { folders } = await readToolBinList(session);
-            return folders;
-        };
-    }
-    return await readLintRuleExplanation(root, tool, identifier, options).catch((error: unknown) =>
-        rethrowForUnselectedCheck(error, check, session),
+    return await readLintRuleExplanation(root, tool, identifier, buildRuleExplanationOptions(check, session)).catch(
+        (error: unknown) => rethrowForUnselectedCheck(error, check, session),
     );
 }
 
 /**
-Tell whether each finding of a check names its object in a fingerprint, which the rule of an ignore can name instead of
-a lint rule.
-*/
-export function hasFingerprints(check: Check, code: CheckCode | undefined): boolean {
-    return code?.fingerprints === true || check.output.fields?.fingerprint !== undefined;
-}
+Find what a finding of a check names that the rule of an ignore can name. Each finding of a check with fingerprints names
+its object in one, which an ignore names instead of a lint rule. The findings of a check whose tool output names rules,
+or whose code explains its rules, name a rule.
 
-export function canIgnoreRule(check: Check, code: CheckCode | undefined): boolean {
-    return (
-        OUTPUT_FORMATS[check.output.format].canNameRules(check.output) ||
-        code?.explanations !== undefined ||
-        hasFingerprints(check, code)
-    );
-}
-
-/**
-Find the tool whose rules gspot reads.
+@returns `undefined` when no finding of the check can name a rule.
 */
-export function findRuleTool(check: Check): string | undefined {
-    return OUTPUT_FORMATS[check.output.format].canNameRules(check.output) ? findToolName(check) : undefined;
+export function findRuleNaming(check: Check, code: CheckCode | undefined): 'fingerprint' | 'rule' | undefined {
+    if (code?.fingerprints === true || check.output.fields?.fingerprint !== undefined) return 'fingerprint';
+    if (OUTPUT_FORMATS[check.output.format].canNameRules(check.output) || code?.explanations !== undefined)
+        return 'rule';
+    return undefined;
 }
 
 /**
@@ -69,13 +75,10 @@ reads. Only then can gspot explain the rule, or check it against the rules that 
 */
 export function hasRuleExplanations(check: Check, code: CheckCode | undefined, rule: string): boolean {
     if (code?.explanations !== undefined) return true;
-    const tool = findRuleTool(check);
+    const tool = OUTPUT_FORMATS[check.output.format].canNameRules(check.output)
+        ? (check.tool ?? check.command?.[0])
+        : undefined;
     return tool !== undefined && canReadRuleExplanations(tool, rule);
-}
-
-export function buildUnknownRuleError(rule: string, checkId: string, advice?: string): GspotError {
-    const refusal = `gspot does not know rule ${rule} of ${checkId}.`;
-    return new GspotError('arguments', advice === undefined ? refusal : `${refusal} ${advice}`);
 }
 
 export function formatExplainCommand(
@@ -90,7 +93,10 @@ export function formatExplainCommand(
         (code?.explanations === undefined || Object.hasOwn(code.explanations, finding.rule))
     )
         argumentsList.push(finding.rule);
-    return `gspot explain ${argumentsList.map((argument) => quoteArgument(argument)).join(' ')}`;
+    const quotedArguments = argumentsList
+        .map((argument) => (UNQUOTED_ARGUMENT.test(argument) ? argument : `'${argument.replaceAll("'", "'\"'\"'")}'`))
+        .join(' ');
+    return `gspot explain ${quotedArguments}`;
 }
 
 /**
@@ -107,6 +113,6 @@ export async function readListedRuleExplanation(
 ): Promise<RuleExplanation | undefined> {
     if (!hasRuleExplanations(check, code, rule)) return undefined;
     const docs = await readCheckRuleExplanation(root, { check, code }, rule, session);
-    if (docs === undefined) throw buildUnknownRuleError(rule, check.id);
+    if (docs === undefined) throw new GspotError('arguments', `gspot does not know rule ${rule} of ${check.id}.`);
     return docs;
 }

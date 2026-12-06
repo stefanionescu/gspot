@@ -1,13 +1,10 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
-import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
-import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
 test('structure/import-rules reports a Python file outside every rule and each refused import, a relative one too', async () => {
     await using sandbox = await createGitSandbox({
@@ -74,10 +71,7 @@ test('without import rules the check is skipped', async () => {
         'gspot.toml': buildSandboxSettings(['python']),
         'main.py': 'import os\n',
     });
-    const { report } = await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({ only: ['structure/import-rules'] }),
-    );
+    const { report } = await runSandboxChecks(sandbox.path, { only: ['structure/import-rules'] });
     expect(report.checks).toMatchObject([
         { check: 'structure/import-rules', status: 'skipped', note: expect.stringContaining('import_rule') as string },
     ]);

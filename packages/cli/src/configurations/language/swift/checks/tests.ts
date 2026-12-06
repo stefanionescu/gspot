@@ -1,11 +1,9 @@
+import { isUtf8 } from 'node:buffer';
 import { realpathSync } from 'node:fs';
 import { CheckStop } from '#cli/system/errors.ts';
 import type { Files } from '#cli/types/system.ts';
 import { getTable } from '#cli/settings/tables.ts';
-import { joinScope } from '#cli/repository/scopes.ts';
 import type { ToolFolders } from '#cli/types/tools.ts';
-import { decodeUtf8 } from '#cli/system/files/reads.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { TableSettings } from '#cli/types/settings.ts';
 import { PACKAGE_SWIFT } from '#cli/config/parsers/projects.ts';
@@ -14,11 +12,11 @@ import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { buildRootRelativePath } from '#cli/engine/outputs/paths.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
-import { join, resolve, basename, relative, isAbsolute } from 'node:path';
-import { SCRATCH_PATH_FLAG } from '#cli/config/configurations/swift/build.ts';
+import { sep, join, resolve, basename, relative, isAbsolute } from 'node:path';
 import { planSwiftBuild } from '#cli/configurations/language/swift/checks/cache.ts';
+import { runSwiftBuild } from '#cli/configurations/language/swift/checks/runners.ts';
 import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
-import { runSwiftBuild, stripPrivatePrefix } from '#cli/configurations/language/swift/checks/runners.ts';
+import { SCRATCH_PATH_FLAG, MACOS_PRIVATE_PATH } from '#cli/config/configurations/swift/build.ts';
 import type { CoverageRun, CoverageOutput, SwiftBuildPlan } from '#cli/types/configurations/language.ts';
 import { xccovSchema, swiftCoverageSchema, packageDescriptionSchema } from '#cli/schemas/configurations.ts';
 
@@ -45,8 +43,17 @@ import {
 } from '#cli/config/configurations/swift/tests.ts';
 
 function findFailureFile(planned: PlannedCheck, file: string, { root, cwd }: ToolFolders): string | undefined {
-    const restored = stripPrivatePrefix(file);
-    if (isAbsolute(restored)) return buildRootRelativePath(restored, cwd, convertToPosixPath(stripPrivatePrefix(root)));
+    const restored = file.replaceAll(
+        MACOS_PRIVATE_PATH,
+        (_match, before: string, folder: string) => `${before}/${folder}/`,
+    );
+    if (isAbsolute(restored)) {
+        const restoredRoot = root.replaceAll(
+            MACOS_PRIVATE_PATH,
+            (_match, before: string, folder: string) => `${before}/${folder}/`,
+        );
+        return buildRootRelativePath(restored, cwd, sep === '/' ? restoredRoot : restoredRoot.split(sep).join('/'));
+    }
     const isTest = buildPathMatcher(planned.scope.settings.test_files);
     const matches = planned.files.filter((file) => isTest(file.path) && basename(file.path) === restored);
     return matches.length === 1 ? matches[0]?.path : undefined;
@@ -97,8 +104,9 @@ async function measurePackageCoverage(
     });
     const described = await runCheckTool(session, planned, SWIFT_DESCRIBE_COMMAND, { cwd, exitCodes: [] });
     const reportPath = reported.stdout.trim();
-    const coverage = files.read(convertToPosixPath(relative(plan.folder, reportPath)));
-    const text = coverage === undefined ? undefined : decodeUtf8(coverage.bytes);
+    const coveragePath = relative(plan.folder, reportPath);
+    const coverage = files.read(sep === '/' ? coveragePath : coveragePath.split(sep).join('/'));
+    const text = coverage !== undefined && isUtf8(coverage.bytes) ? coverage.bytes.toString('utf8') : undefined;
     if (text === undefined) throw new CheckStop('error', MISSING_COVERAGE_MESSAGE);
     return { ...parseSwiftCoverage(text, described.stdout, cwd), failures: [] };
 }
@@ -134,10 +142,6 @@ async function measureCoverage(session: CheckSession, planned: PlannedCheck): Pr
         : await measureXcodeCoverage(session, planned, plan, paths);
 }
 
-function isLimitedTarget(name: string, limit: string): boolean {
-    return name === limit || name === `${limit}${APP_TARGET_SUFFIX}`;
-}
-
 function listCoverageShortfalls(
     output: CoverageOutput,
     settings: Pick<TableSettings<'coverage'>, 'min_line_percent' | 'swift_target'>,
@@ -145,11 +149,17 @@ function listCoverageShortfalls(
     const limits = [
         ...settings.swift_target,
         ...output.targets
-            .filter((target) => settings.swift_target.every((limit) => !isLimitedTarget(target.name, limit.name)))
+            .filter((target) =>
+                settings.swift_target.every(
+                    (limit) => !(target.name === limit.name || target.name === `${limit.name}${APP_TARGET_SUFFIX}`),
+                ),
+            )
             .map((target) => ({ name: target.name, min_line_percent: settings.min_line_percent })),
     ];
     return limits.flatMap((limit) => {
-        const target = output.targets.find((each) => isLimitedTarget(each.name, limit.name));
+        const target = output.targets.find(
+            (each) => each.name === limit.name || each.name === `${limit.name}${APP_TARGET_SUFFIX}`,
+        );
         if (target === undefined) return [`The coverage report has no target named ${limit.name}.`];
         const covered = Math.floor(target.lineCoverage * MAX_PERCENTAGE);
         return covered >= limit.min_line_percent
@@ -194,7 +204,9 @@ async function checkSwiftTests(session: CheckSession, planned: PlannedCheck): Pr
     const report = await measureCoverage(session, planned);
     if (report.failures.length > 0) return report.failures;
     return listCoverageShortfalls(report, settings).map((text) => ({
-        file: getTable(planned.scope.settings, 'swift').xcode_project ?? joinScope(planned.scope.path, PACKAGE_SWIFT),
+        file:
+            getTable(planned.scope.settings, 'swift').xcode_project ??
+            (planned.scope.path === '' ? PACKAGE_SWIFT : `${planned.scope.path}/${PACKAGE_SWIFT}`),
         line: 1,
         rule: COVERAGE_RULE,
         message: text,

@@ -1,30 +1,24 @@
 import type { Session } from '#cli/types/tools.ts';
-import type { RangeVar, ObjectType } from '@pgsql/types';
+import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
-import { formatNameList } from '#cli/system/text/messages.ts';
+import { getPosition } from '#cli/system/text/positions.ts';
 import { BUCKETS_TABLE } from '#cli/config/configurations/shared.ts';
-import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { TRIGGER_RETURN_TYPES } from '#cli/config/configurations/postgres/schema.ts';
 import { fixLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import { buildMigrationLayout } from '#cli/configurations/database/postgres/checks/layout/banners.ts';
+import { qualifyNameList, qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import type { Sections, Migration, MigrationLayout, MigrationSection } from '#cli/types/configurations/postgres.ts';
 
 import {
-    splitName,
-    qualifyNameList,
-    qualifyRelation,
-} from '#cli/configurations/database/postgres/checks/schema/names.ts';
+    readParsedMigrations,
+    listUnfrozenMigrations,
+} from '#cli/configurations/database/postgres/checks/migrations.ts';
 import {
     listRowSecurityEdits,
     listStatementFindings,
 } from '#cli/configurations/database/postgres/checks/layout/statements.ts';
-import {
-    readParsedMigrations,
-    buildStatementFinding,
-    listUnfrozenMigrations,
-} from '#cli/configurations/database/postgres/checks/migrations.ts';
 import {
     CRON_SCHEMA,
     KIND_SECTIONS,
@@ -44,17 +38,10 @@ import {
     SECTION_TOPIC_SEPARATOR,
 } from '#cli/config/configurations/postgres/sections.ts';
 
-function selectRowSections(relation: RangeVar | undefined): Sections {
-    return qualifyRelation(relation) === BUCKETS_TABLE ? PLACED_SECTIONS.buckets : PLACED_SECTIONS.rows;
-}
-
-function getKindSections(kind: ObjectType | undefined): Sections {
-    return KIND_SECTIONS[kind as keyof typeof KIND_SECTIONS];
-}
-
 const SECTION_SELECTORS: SqlStatementVisitors<Sections> = {
     CreateFunctionStmt: ({ fields }) => {
-        const returned = splitName(qualifyNameList(fields.returnType?.names))[1];
+        const returnType = qualifyNameList(fields.returnType?.names);
+        const returned = returnType.slice(returnType.indexOf('.') + 1);
         return TRIGGER_RETURN_TYPES.has(returned) ? PLACED_SECTIONS.triggerFunctions : FUNCTION_SECTIONS;
     },
     AlterTableStmt: ({ fields }) =>
@@ -63,16 +50,22 @@ const SECTION_SELECTORS: SqlStatementVisitors<Sections> = {
             : PLACED_SECTIONS.tables,
     CreateTableAsStmt: ({ fields }) =>
         fields.objtype === 'OBJECT_MATVIEW' ? PLACED_SECTIONS.views : PLACED_SECTIONS.tables,
-    DropStmt: ({ fields }) => getKindSections(fields.removeType),
-    RenameStmt: ({ fields }) => getKindSections(fields.renameType),
-    AlterObjectSchemaStmt: ({ fields }) => getKindSections(fields.objectType),
-    InsertStmt: ({ fields }) => selectRowSections(fields.relation),
-    UpdateStmt: ({ fields }) => selectRowSections(fields.relation),
-    DeleteStmt: ({ fields }) => selectRowSections(fields.relation),
+    DropStmt: ({ fields }) => (fields.removeType === undefined ? undefined : KIND_SECTIONS[fields.removeType]),
+    RenameStmt: ({ fields }) => (fields.renameType === undefined ? undefined : KIND_SECTIONS[fields.renameType]),
+    AlterObjectSchemaStmt: ({ fields }) =>
+        fields.objectType === undefined ? undefined : KIND_SECTIONS[fields.objectType],
+    InsertStmt: ({ fields }) =>
+        qualifyRelation(fields.relation) === BUCKETS_TABLE ? PLACED_SECTIONS.buckets : PLACED_SECTIONS.rows,
+    UpdateStmt: ({ fields }) =>
+        qualifyRelation(fields.relation) === BUCKETS_TABLE ? PLACED_SECTIONS.buckets : PLACED_SECTIONS.rows,
+    DeleteStmt: ({ fields }) =>
+        qualifyRelation(fields.relation) === BUCKETS_TABLE ? PLACED_SECTIONS.buckets : PLACED_SECTIONS.rows,
     SelectStmt: ({ fields }) =>
-        listNodeFields(fields.targetList, 'ResTarget').some(
-            (target) => splitName(qualifyNameList(findNodeFields(target.val, 'FuncCall')?.funcname))[0] === CRON_SCHEMA,
-        )
+        listNodeFields(fields.targetList, 'ResTarget').some((target) => {
+            const call = target.val !== undefined && 'FuncCall' in target.val ? target.val.FuncCall : undefined;
+            const name = qualifyNameList(call?.funcname);
+            return name.slice(0, name.indexOf('.')) === CRON_SCHEMA;
+        })
             ? PLACED_SECTIONS.cron
             : undefined,
     AlterRoleSetStmt: ({ fields }) =>
@@ -92,7 +85,8 @@ function formatTitleMessage(title: string): string {
     const section = MIGRATION_SECTIONS.find((other) => other.toLowerCase() === name.toLowerCase());
     if (section !== undefined && section !== name)
         return `Write this title as \`${section}${title.slice(name.length)}\`.`;
-    return `This title names no section of a migration. Use ${formatNameList(MIGRATION_SECTIONS, 'disjunction')}, with ": <topic>" after it for a topic.`;
+    const sectionList = new Intl.ListFormat('en', { type: 'disjunction' }).format(MIGRATION_SECTIONS);
+    return `This title names no section of a migration. Use ${sectionList}, with ": <topic>" after it for a topic.`;
 }
 
 function listBannerFindings(migration: Migration, layout: MigrationLayout): CheckFinding[] {
@@ -164,14 +158,12 @@ its first statement, instead of one for each statement.
 function listPlacementFindings(migration: Migration, layout: MigrationLayout): CheckFinding[] {
     const stray = layout.preamble.filter(({ kind }) => !PREAMBLE_STATEMENTS.has(kind));
     const isUnsectioned = layout.sections.length === 0;
-    const loose = (isUnsectioned ? stray.slice(0, 1) : stray).map((statement) =>
-        buildStatementFinding(
-            migration,
-            statement,
-            SECTION_RULES.misplaced,
-            isUnsectioned ? NO_SECTIONS_MESSAGE : PREAMBLE_MESSAGE,
-        ),
-    );
+    const loose = (isUnsectioned ? stray.slice(0, 1) : stray).map((statement) => ({
+        file: migration.path,
+        ...getPosition(migration.text, statement.start),
+        rule: SECTION_RULES.misplaced,
+        message: isUnsectioned ? NO_SECTIONS_MESSAGE : PREAMBLE_MESSAGE,
+    }));
     const misplaced = layout.sections.flatMap(({ name, statements }) =>
         statements.flatMap((statement) => {
             const select = SECTION_SELECTORS[statement.kind] as ((statement: SqlStatement) => Sections) | undefined;
@@ -180,8 +172,16 @@ function listPlacementFindings(migration: Migration, layout: MigrationLayout): C
                     ? STATEMENT_SECTIONS[statement.kind as keyof typeof STATEMENT_SECTIONS]
                     : select(statement);
             if (sections === undefined || sections.includes(name)) return [];
-            const message = `Move this statement to the ${formatNameList(sections, 'disjunction')} section.`;
-            return [buildStatementFinding(migration, statement, SECTION_RULES.misplaced, message)];
+            const sectionList = new Intl.ListFormat('en', { type: 'disjunction' }).format(sections);
+            const message = `Move this statement to the ${sectionList} section.`;
+            return [
+                {
+                    file: migration.path,
+                    ...getPosition(migration.text, statement.start),
+                    rule: SECTION_RULES.misplaced,
+                    message,
+                },
+            ];
         }),
     );
     return [...loose, ...misplaced];

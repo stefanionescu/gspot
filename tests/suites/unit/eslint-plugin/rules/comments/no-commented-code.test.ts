@@ -1,10 +1,10 @@
 import { Linter } from 'eslint';
 import { test, expect } from 'bun:test';
 import plugin from '#eslint-plugin/plugin.ts';
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noCommentedCode } from '#eslint-plugin/rules/comments/no-commented-code.ts';
 
-buildRuleTester().run('no-commented-code', noCommentedCode, {
+ruleTester.run('no-commented-code', noCommentedCode, {
     valid: [
         '// Read the user before sending a response.',
         '// }',

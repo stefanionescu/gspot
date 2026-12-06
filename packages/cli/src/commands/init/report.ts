@@ -23,16 +23,16 @@ import {
     UNCHECKED_FILES_SHOWN,
 } from '#cli/config/commands/setup.ts';
 
-function formatDetectionRow(label: string, names: string[]): string | undefined {
-    return names.length === 0
-        ? undefined
-        : `${label.padEnd(DETECTION_LABEL_WIDTH)} ${names.join(' '.repeat(DETECTION_GAP_WIDTH))}`;
-}
-
 function formatDetectedScopes(summary: DetectionSummary): string | undefined {
     const paths = summary.scopes.filter((scope) => scope.path !== '').map((scope) => scope.path);
-    if (summary.scopes.length <= 1) return formatDetectionRow(SCOPES_LABEL, paths);
-    return formatDetectionRow(SCOPES_LABEL, [...paths, PROJECT_FILE_NOTE]);
+    if (summary.scopes.length <= 1)
+        return paths.length === 0
+            ? undefined
+            : `${SCOPES_LABEL.padEnd(DETECTION_LABEL_WIDTH)} ${paths.join(' '.repeat(DETECTION_GAP_WIDTH))}`;
+    const names = [...paths, PROJECT_FILE_NOTE];
+    return names.length === 0
+        ? undefined
+        : `${SCOPES_LABEL.padEnd(DETECTION_LABEL_WIDTH)} ${names.join(' '.repeat(DETECTION_GAP_WIDTH))}`;
 }
 
 function formatDetectedTools(summary: DetectionSummary): Array<string | undefined> {
@@ -42,14 +42,23 @@ function formatDetectedTools(summary: DetectionSummary): Array<string | undefine
         return `${location} (${hook.kind === 'husky' ? 'husky' : OWN_HOOKS})`;
     });
     const lint = repositorySetup.lintFolders.map((folder) => `${folder}/`);
+    const hookNames = hooks.length === 0 ? [NOTHING_FOUND] : hooks;
+    const ciNames = repositorySetup.ci.length === 0 ? [NOTHING_FOUND] : repositorySetup.ci;
+    const agentNames = [...repositorySetup.agentFiles, ...repositorySetup.ruleFolders.map((folder) => `${folder}/`)];
+    const lintNames = lint.length === 0 ? [] : [...lint, LINT_SETUP_MESSAGE];
     return [
-        formatDetectionRow(HOOKS_LABEL, hooks.length === 0 ? [NOTHING_FOUND] : hooks),
-        formatDetectionRow(CI_LABEL, repositorySetup.ci.length === 0 ? [NOTHING_FOUND] : repositorySetup.ci),
-        formatDetectionRow(AGENT_FILES_LABEL, [
-            ...repositorySetup.agentFiles,
-            ...repositorySetup.ruleFolders.map((folder) => `${folder}/`),
-        ]),
-        formatDetectionRow(LINT_FOLDERS_LABEL, lint.length === 0 ? [] : [...lint, LINT_SETUP_MESSAGE]),
+        hookNames.length === 0
+            ? undefined
+            : `${HOOKS_LABEL.padEnd(DETECTION_LABEL_WIDTH)} ${hookNames.join(' '.repeat(DETECTION_GAP_WIDTH))}`,
+        ciNames.length === 0
+            ? undefined
+            : `${CI_LABEL.padEnd(DETECTION_LABEL_WIDTH)} ${ciNames.join(' '.repeat(DETECTION_GAP_WIDTH))}`,
+        agentNames.length === 0
+            ? undefined
+            : `${AGENT_FILES_LABEL.padEnd(DETECTION_LABEL_WIDTH)} ${agentNames.join(' '.repeat(DETECTION_GAP_WIDTH))}`,
+        lintNames.length === 0
+            ? undefined
+            : `${LINT_FOLDERS_LABEL.padEnd(DETECTION_LABEL_WIDTH)} ${lintNames.join(' '.repeat(DETECTION_GAP_WIDTH))}`,
     ];
 }
 
@@ -72,17 +81,19 @@ function formatUncheckedFiles(summary: DetectionSummary): string[] {
             .slice(0, UNCHECKED_FILES_SHOWN)
             .map(
                 (file) =>
-                    formatDetectionRow(NOT_CHECKED_LABEL, [
-                        `${file.path} (no configuration reads ${extension} files)`,
-                    ]) as string,
+                    `${NOT_CHECKED_LABEL.padEnd(DETECTION_LABEL_WIDTH)} ${file.path} (no configuration reads ${extension} files)`,
             ),
     );
 }
 
 function formatConflictingConfigs(summary: DetectionSummary): string[] {
     const lines = [
-        formatDetectionRow(REPLACES_LABEL, summary.ownedTools),
-        formatDetectionRow(LEAVES_LABEL, summary.unownedTools),
+        summary.ownedTools.length === 0
+            ? undefined
+            : `${REPLACES_LABEL.padEnd(DETECTION_LABEL_WIDTH)} ${summary.ownedTools.join(' '.repeat(DETECTION_GAP_WIDTH))}`,
+        summary.unownedTools.length === 0
+            ? undefined
+            : `${LEAVES_LABEL.padEnd(DETECTION_LABEL_WIDTH)} ${summary.unownedTools.join(' '.repeat(DETECTION_GAP_WIDTH))}`,
     ].filter((line) => line !== undefined);
     return lines.length === 0 ? [] : [...lines, ''];
 }
@@ -96,19 +107,23 @@ export function formatDetection(summary: DetectionSummary): string {
                 ? `${evidence.configuration.name} (${evidence.evidence})`
                 : `${evidence.configuration.name} ${String(evidence.count)}`,
         );
+    const languageLabel = GROUP_LABELS.language.toLowerCase();
     const rows = [
-        formatDetectionRow(GROUP_LABELS.language.toLowerCase(), languages),
+        languages.length === 0
+            ? undefined
+            : `${languageLabel.padEnd(DETECTION_LABEL_WIDTH)} ${languages.join(' '.repeat(DETECTION_GAP_WIDTH))}`,
         ...formatUncheckedFiles(summary),
         ...Object.entries(GROUP_LABELS)
             .filter(([group]) => group !== 'language' && group !== 'general')
-            .map(([group, label]) =>
-                formatDetectionRow(
-                    label.toLowerCase(),
-                    detected
-                        .filter((evidence) => evidence.configuration.group === group)
-                        .map((evidence) => `${evidence.configuration.name}  ${evidence.evidence}`),
-                ),
-            ),
+            .map(([group, label]) => {
+                const rowLabel = label.toLowerCase();
+                const names = detected
+                    .filter((evidence) => evidence.configuration.group === group)
+                    .map((evidence) => `${evidence.configuration.name}  ${evidence.evidence}`);
+                return names.length === 0
+                    ? undefined
+                    : `${rowLabel.padEnd(DETECTION_LABEL_WIDTH)} ${names.join(' '.repeat(DETECTION_GAP_WIDTH))}`;
+            }),
         formatDetectedScopes(summary),
         ...formatDetectedTools(summary),
     ].filter((line) => line !== undefined);

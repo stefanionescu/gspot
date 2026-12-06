@@ -1,8 +1,8 @@
 import { posix } from 'node:path';
 import { formatCheckSection } from '#docs/reference/checks.ts';
 import { formatSettingLink } from '#docs/reference/settings.ts';
+import { CLI_REFERENCE, type CliReference } from '@gspothq/cli/reference';
 import type { ReferencePage, ConfigurationGuide } from '#docs/types/pages.ts';
-import { CLI_REFERENCE, formatNameList, type CliReference } from '@gspothq/cli/reference';
 
 import {
     formatText,
@@ -63,9 +63,8 @@ function formatSelection(configuration: CliReference['configurations'][number]):
     const { conditions, exclusions, requiredBy } = configuration.selection;
     const unless = exclusions.length === 0 ? '' : `, ${exclusions.join(', ')}`;
     const selected = conditions.length === 0 ? '' : `A scope has ${conditions.join(CONDITION_SEPARATOR)}${unless}.`;
-    const owners = formatNameList(
+    const owners = new Intl.ListFormat('en', { type: 'disjunction' }).format(
         requiredBy.map((name) => formatConfigurationLink(name)),
-        'disjunction',
     );
     return (
         [selected, owners === '' ? '' : `Also when ${owners} requires it.`].filter(Boolean).join(' ') ||
@@ -99,8 +98,13 @@ function listInstalledSections(configuration: CliReference['configurations'][num
     const ignored = configuration.ignored_paths.map((path) => `\`${path}\``);
     return [
         [TOOLS_VERSIONS_HEADING, formatTable(['Tool', 'Version'], tools)],
-        [CONFIG_FILES_HEADING, formatNameList(written)],
-        [IGNORED_PATHS_HEADING, ignored.length === 0 ? '' : `${formatNameList(ignored)}. ${LOCAL_FILES_MESSAGE}`],
+        [CONFIG_FILES_HEADING, new Intl.ListFormat('en', { type: 'conjunction' }).format(written)],
+        [
+            IGNORED_PATHS_HEADING,
+            ignored.length === 0
+                ? ''
+                : `${new Intl.ListFormat('en', { type: 'conjunction' }).format(ignored)}. ${LOCAL_FILES_MESSAGE}`,
+        ],
     ];
 }
 
@@ -137,7 +141,9 @@ function buildConfigurationPage(
         [RULE_FILES_HEADING, formatRuleFiles(configuration)],
         ...listInstalledSections(configuration),
     ];
-    const required = formatNameList(configuration.requires.map((name) => formatConfigurationLink(name)));
+    const required = new Intl.ListFormat('en', { type: 'conjunction' }).format(
+        configuration.requires.map((name) => formatConfigurationLink(name)),
+    );
     const opening = [
         formatText(configuration.description),
         required === '' ? '' : `It requires ${required}.`,
@@ -162,7 +168,9 @@ export function buildConfigurationPages(guides: Map<string, ConfigurationGuide>)
     const index = buildReferencePage(
         'Configurations',
         undefined,
-        CONFIGURATIONS_OPENING + formatSection('Core checks', formatNameList(alwaysSelected)) + groupSections.join(''),
+        CONFIGURATIONS_OPENING +
+            formatSection('Core checks', new Intl.ListFormat('en', { type: 'conjunction' }).format(alwaysSelected)) +
+            groupSections.join(''),
     );
     const pages = new Map<string, ReferencePage>([[`${REFERENCE_FOLDERS.configurations}/index`, index]]);
     for (const configuration of CLI_REFERENCE.configurations)

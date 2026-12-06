@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noUiTestDebugging } from '#eslint-plugin/rules/testing/no-ui-test-debugging.ts';
 
-buildRuleTester().run('no-ui-test-debugging', noUiTestDebugging, {
+ruleTester.run('no-ui-test-debugging', noUiTestDebugging, {
     valid: [
         { code: 'cy.pause();', filename: 'page.ts' },
         { code: 'cy.get("button").click();', filename: 'page.cy.ts' },

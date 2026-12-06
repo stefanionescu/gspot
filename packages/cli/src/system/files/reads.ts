@@ -1,13 +1,18 @@
 import { isUtf8 } from 'node:buffer';
-import { join, relative } from 'node:path';
-import { remember } from '#cli/system/cache.ts';
+import { GspotError } from '#cli/system/errors.ts';
+import { splitSystemPath } from '#cli/system/paths.ts';
+import { sep, join, relative, isAbsolute } from 'node:path';
 import type { RunCache, PathBytes } from '#cli/types/system.ts';
-import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
-import { isInside, splitSystemPath } from '#cli/system/paths.ts';
 import { openSync, readSync, closeSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
-import { MISSING_PATH_CODES, FILE_ENCODING_MESSAGE, MISSING_TRACKED_FILE_MESSAGE } from '#cli/config/system.ts';
 
-const UTF8_FILES = Symbol('utf8 files');
+import {
+    MISSING_PATH_CODES,
+    FILE_ENCODING_MESSAGE,
+    UNREADABLE_FILE_CODES,
+    MISSING_TRACKED_FILE_MESSAGE,
+} from '#cli/config/system.ts';
+
+export const UTF8_FILES = Symbol('utf8 files');
 
 function readFilePrefix(path: string, limit: number): Buffer {
     const buffer = Buffer.alloc(limit);
@@ -25,7 +30,7 @@ function readFilePrefix(path: string, limit: number): Buffer {
     }
 }
 
-function decodeCachedText(source: string | RunCache, bytes: Buffer, label: string): string {
+export function decodeCachedText(source: string | RunCache, bytes: Buffer, label: string): string {
     if (typeof source === 'string') return decodeUtf8File(label, bytes);
     const held = source.texts.get(bytes);
     if (held !== undefined) return held;
@@ -34,12 +39,13 @@ function decodeCachedText(source: string | RunCache, bytes: Buffer, label: strin
     return text;
 }
 
-function findBytes(source: string | RunCache, path: string, label: string): Buffer | undefined {
+export function findBytes(source: string | RunCache, path: string, label: string): Buffer | undefined {
     try {
         return readBytes(source, path);
     } catch (error) {
-        if ([...MISSING_PATH_CODES].some((code) => hasErrorCode(error, code))) return undefined;
-        if (hasErrorCode(error, 'EACCES') || hasErrorCode(error, 'EPERM') || hasErrorCode(error, 'EISDIR'))
+        if ([...MISSING_PATH_CODES].some((code) => error instanceof Error && 'code' in error && error.code === code))
+            return undefined;
+        if (UNREADABLE_FILE_CODES.some((code) => error instanceof Error && 'code' in error && error.code === code))
             throw new GspotError('filesystem', `${label} could not be read. Check the file and its permissions.`, {
                 cause: error,
             });
@@ -74,25 +80,11 @@ export function readContents(sourceRoot: string, paths: string[]): PathBytes {
         try {
             contents.set(path, readBytes(sourceRoot, path));
         } catch (error) {
-            if (!hasErrorCode(error, 'ENOENT')) throw error;
+            if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
             contents.set(path, undefined);
         }
     }
     return contents;
-}
-
-export function readText(source: string | RunCache, path: string, label = path): string | undefined {
-    const bytes = findBytes(source, path, label);
-    return bytes === undefined ? undefined : decodeCachedText(source, bytes, label);
-}
-
-/**
-Find the text of a file that gspot reads and never writes back. Bytes that are not UTF-8 give no text, as a missing
-file does: the caller treats the file as unparsed, and `repository/encoding` reports it.
-*/
-export function findReadableText(source: string | RunCache, path: string, label = path): string | undefined {
-    const bytes = findBytes(source, path, label);
-    return bytes === undefined ? undefined : decodeUtf8(bytes);
 }
 
 /**
@@ -100,7 +92,8 @@ Read tracked UTF-8 text and refuse a missing file. A tracked link whose target i
 empty text, because Git tracks the link and not its target.
 */
 export function readTrackedText(source: string | RunCache, path: string): string {
-    const text = readText(source, path);
+    const bytes = findBytes(source, path, path);
+    const text = bytes === undefined ? undefined : decodeCachedText(source, bytes, path);
     if (text !== undefined) return text;
     const root = typeof source === 'string' ? source : source.root;
     if (lstatSync(join(root, path), { throwIfNoEntry: false })?.isSymbolicLink() === true) return '';
@@ -111,8 +104,11 @@ export function readTrackedText(source: string | RunCache, path: string): string
 }
 
 export function readContainedPath(root: string, path: string): string | undefined {
-    const target = realpathSync.native(join(root, path));
-    return isInside(relative(realpathSync.native(root), target)) ? target : undefined;
+    const canonicalPath = realpathSync.native(join(root, path));
+    const local = relative(realpathSync.native(root), canonicalPath);
+    return local === '..' || isAbsolute(local) || local.startsWith('../') || local.startsWith(`..${sep}`)
+        ? undefined
+        : canonicalPath;
 }
 
 export function readRequiredContainedPath(root: string, path: string): string {
@@ -125,23 +121,15 @@ export function readRequiredContainedPath(root: string, path: string): string {
     return target;
 }
 
-export function decodeUtf8(bytes: Buffer): string | undefined {
-    return isUtf8(bytes) ? bytes.toString('utf8') : undefined;
-}
-
 /**
 Decode the bytes of a file as UTF-8, and refuse other bytes with `message`, which names the file at `{path}`.
 */
 export function decodeUtf8File(path: string, bytes: Buffer, message = FILE_ENCODING_MESSAGE): string {
-    const text = decodeUtf8(bytes);
+    const text = isUtf8(bytes) ? bytes.toString('utf8') : undefined;
     if (text === undefined)
         throw new GspotError(
             'filesystem',
             message.replace('{path}', () => path),
         );
     return text;
-}
-
-export function isUtf8File(cache: RunCache, path: string): boolean {
-    return remember(cache, UTF8_FILES, path, () => isUtf8(readBytes(cache, path)));
 }

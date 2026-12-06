@@ -1,19 +1,32 @@
 import { join, basename } from 'node:path/posix';
 import type { Session } from '#cli/types/tools.ts';
+import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { LOCKFILES } from '#cli/config/parsers/projects.ts';
+import type { TrackedFile } from '#cli/types/repository.ts';
 import type { ConfigTargets } from '#cli/types/manifests.ts';
 import { CI_FILES } from '#cli/config/generation/builders.ts';
 import { GITLINK_MODE } from '#cli/config/repository/files.ts';
-import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { listWrittenPaths } from '#cli/generation/configs/paths.ts';
-import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
 import type { IgnoreSection } from '#cli/types/configurations/shared.ts';
 import { IGNORE_SECTION_TITLES } from '#cli/config/configurations/shared.ts';
 import { readAuthoredLinguistPatterns } from '#cli/repository/git/attributes.ts';
 import { convertToGlob, listGitignorePatterns } from '#cli/repository/files/gitignore.ts';
 import { BUILD_OUTPUT_FOLDERS, BUILD_OUTPUT_PATTERNS, GSPOT_FOLDER_PATTERNS } from '#cli/config/generation/files.ts';
+
+/**
+Build the section of build outputs: each pattern of build output that matches a file of the repository, and each build
+output folder that a configuration ignores.
+*/
+function buildOutputSection(files: readonly TrackedFile[], folders: readonly string[]): IgnoreSection {
+    const matched = BUILD_OUTPUT_PATTERNS.filter((pattern) => {
+        const isMatch = buildPathMatcher([convertToGlob(pattern, '')]);
+        return files.some((file) => isMatch(file.path));
+    });
+    const outputFolders = folders.filter((folder) => BUILD_OUTPUT_FOLDERS.has(folder)).map((folder) => `${folder}/`);
+    return { key: 'build', title: IGNORE_SECTION_TITLES.build, patterns: [...matched, ...outputFolders] };
+}
 
 export function buildGspotSection(session: Session, generated: Pick<ConfigTargets, 'targets'>): IgnoreSection {
     const { ci } = session.settings;
@@ -30,7 +43,7 @@ export function buildIgnoreSections(session: Session, generated: Pick<ConfigTarg
     const generatorOutputs = scopes.flatMap(({ path: scopePath, configurations }) =>
         configurations.flatMap((configuration) => configuration.generated.map((file) => join(scopePath, file))),
     );
-    const trackedPaths = listTrackedPaths(repository);
+    const trackedPaths = (repository.index.length === 0 ? repository.files : repository.index).map(({ path }) => path);
     const folders = [
         ...new Set(
             scopes.flatMap(({ configurations }) =>
@@ -39,17 +52,7 @@ export function buildIgnoreSections(session: Session, generated: Pick<ConfigTarg
         ),
     ];
     return [
-        {
-            key: 'build',
-            title: IGNORE_SECTION_TITLES.build,
-            patterns: [
-                ...BUILD_OUTPUT_PATTERNS.filter((pattern) => {
-                    const isMatch = buildPathMatcher([convertToGlob(pattern, '')]);
-                    return repository.files.some((file) => isMatch(file.path));
-                }),
-                ...folders.filter((folder) => BUILD_OUTPUT_FOLDERS.has(folder)).map((folder) => `${folder}/`),
-            ],
-        },
+        buildOutputSection(repository.files, folders),
         buildGspotSection(session, generated),
         {
             key: 'generators',
@@ -65,7 +68,12 @@ export function buildIgnoreSections(session: Session, generated: Pick<ConfigTarg
             key: 'lockfiles',
             title: IGNORE_SECTION_TITLES.lockfiles,
             patterns: LOCKFILES.filter((lockfile) =>
-                repository.files.some(({ path }) => !isGspotPath(path) && basename(path) === lockfile.file),
+                repository.files.some(
+                    ({ path }) =>
+                        path !== GSPOT_FOLDER &&
+                        !path.startsWith(`${GSPOT_FOLDER}/`) &&
+                        basename(path) === lockfile.file,
+                ),
             ).map(({ file }) => file),
         },
         {

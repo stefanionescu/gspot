@@ -3,19 +3,10 @@ import { GspotError } from '#cli/system/errors.ts';
 import type { ToolInstall } from '#cli/types/tools.ts';
 import { writeProgress } from '#cli/system/terminal.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
-import { formatExit } from '#cli/system/processes/run.ts';
-import { formatSeconds } from '#cli/system/text/messages.ts';
+import { MILLISECONDS_PER_SECOND } from '#cli/config/system.ts';
 import { NETWORK_ADVICE } from '#cli/config/tools/installers.ts';
 import { RAISE_TIMEOUT_MESSAGE } from '#cli/config/tools/programs.ts';
 import { redactInstallOutput } from '#cli/tools/installers/credentials.ts';
-
-/**
-Name the command that repeats the install in a message. Scan installs without a gspot.toml, and gspot install fails
-there.
-*/
-export function formatRerunMessage(message: string, rerun: string): string {
-    return message.replace('<command>', () => rerun);
-}
 
 /**
 Run one command of the install, and add the command to `install.steps`, which the JSON output reports as the commands
@@ -34,9 +25,10 @@ export async function runInstallStep(
     const result = await runTool(command, { ...spawn, cancelSignal: install.session.cancelSignal, timeoutSeconds });
     install.session.cancelSignal?.throwIfAborted();
     if (result.end === 'timed-out') {
+        const elapsed = `${((performance.now() - started) / MILLISECONDS_PER_SECOND).toFixed(1)}s`;
         throw new GspotError(
             'install',
-            `Install stopped ${step} after ${formatSeconds(performance.now() - started)}, past tool_timeout_seconds (${String(timeoutSeconds)}s). ${RAISE_TIMEOUT_MESSAGE}`,
+            `Install stopped ${step} after ${elapsed}, past tool_timeout_seconds (${String(timeoutSeconds)}s). ${RAISE_TIMEOUT_MESSAGE}`,
         );
     }
     return result;
@@ -55,10 +47,12 @@ export async function runRequiredInstallStep(
 ): Promise<SpawnResult> {
     const { name, selectAdvice = () => NETWORK_ADVICE, ...spawn } = options;
     const result = await runInstallStep(install, command, spawn);
-    if (result.code !== 0)
+    if (result.code !== 0) {
+        const exitStatus = result.signal === undefined ? `exit ${String(result.code)}` : `stopped by ${result.signal}`;
         throw new GspotError(
             'install',
-            `${name} failed (${formatExit(result)}):\n${redactInstallOutput(result, [])}\n${selectAdvice(result)}`,
+            `${name} failed (${exitStatus}):\n${redactInstallOutput(result, [])}\n${selectAdvice(result)}`,
         );
+    }
     return result;
 }

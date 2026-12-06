@@ -1,7 +1,5 @@
-import { join, posix, relative } from 'node:path';
 import type { Session } from '#cli/types/tools.ts';
-import { joinScope } from '#cli/repository/scopes.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
+import { sep, join, posix, relative } from 'node:path';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { CheckStop, GspotError } from '#cli/system/errors.ts';
@@ -35,23 +33,25 @@ function listTsconfigPaths(files: TrackedFile[], scopeTsconfig: string): string[
 }
 
 function listUnreadableTsconfigFindings(session: Session, scopePath: string, files: TrackedFile[]): CheckFinding[] {
-    return listTsconfigPaths(files, joinScope(scopePath, TSCONFIG_FILE)).flatMap((path) => {
-        try {
-            readTsconfig(session.root, join(session.root, path), session.cache);
-            return [];
-        } catch (error) {
-            if (!(error instanceof GspotError) || error.code !== 'configuration') throw error;
-            return [
-                {
-                    file: path,
-                    line: 1,
-                    rule: UNREADABLE_TSCONFIG_RULE,
-                    message: error.message,
-                    help: UNREADABLE_TSCONFIG_HELP,
-                },
-            ];
-        }
-    });
+    return listTsconfigPaths(files, scopePath === '' ? TSCONFIG_FILE : `${scopePath}/${TSCONFIG_FILE}`).flatMap(
+        (path) => {
+            try {
+                readTsconfig(session.root, join(session.root, path), session.cache);
+                return [];
+            } catch (error) {
+                if (!(error instanceof GspotError) || error.code !== 'configuration') throw error;
+                return [
+                    {
+                        file: path,
+                        line: 1,
+                        rule: UNREADABLE_TSCONFIG_RULE,
+                        message: error.message,
+                        help: UNREADABLE_TSCONFIG_HELP,
+                    },
+                ];
+            }
+        },
+    );
 }
 
 function claimOwnedProjects(
@@ -89,10 +89,13 @@ function checkTsconfig(session: Session, planned: PlannedCheck): CheckFinding[] 
         sources.map((file) => file.path),
         session.cache,
     );
-    const scopeTsconfig =
-        project === undefined
-            ? joinScope(planned.scope.path, TSCONFIG_FILE)
-            : convertToPosixPath(relative(session.root, project.path));
+    let scopeTsconfig: string;
+    if (project === undefined)
+        scopeTsconfig = planned.scope.path === '' ? TSCONFIG_FILE : `${planned.scope.path}/${TSCONFIG_FILE}`;
+    else {
+        const projectTsconfig = relative(session.root, project.path);
+        scopeTsconfig = sep === '/' ? projectTsconfig : projectTsconfig.split(sep).join('/');
+    }
     if (project === undefined && sources.length > 0)
         return [
             {

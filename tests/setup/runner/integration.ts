@@ -3,9 +3,8 @@ import { afterAll } from 'bun:test';
 import { LINE_BREAK } from '#cli/config/system.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, dirname, delimiter } from 'node:path';
-import { readEnvironmentVariable } from '#cli/system/environment.ts';
 import { startNpmRegistry } from '#tests/setup/runner/npm-registry.ts';
-import { overrideEnvironment } from '#tests/setup/system/environment.ts';
+import { environment, overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { TEST_RUN_FOLDER, prepareRunFolders } from '#tests/setup/runner/run-folder.ts';
 import { toolModules, workspaceModules } from '#tests/setup/sandboxes/node-modules.ts';
 
@@ -52,7 +51,7 @@ resources.use(
             ...toolFolders,
             join(toolModules, '.bin'),
             join(workspaceModules, '.bin'),
-            readEnvironmentVariable('PATH') ?? '',
+            environment['PATH'] ?? '',
         ].join(delimiter),
     }),
 );

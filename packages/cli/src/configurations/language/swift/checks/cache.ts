@@ -1,22 +1,21 @@
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { join, posix, relative } from 'node:path';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { joinScope } from '#cli/repository/scopes.ts';
 import { readBytes } from '#cli/system/files/reads.ts';
+import { sep, join, posix, relative } from 'node:path';
 import type { PlannedCheck } from '#cli/types/engine.ts';
 import { setTimeout as delay } from 'node:timers/promises';
+import { listEnclosingFolders } from '#cli/system/paths.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { readCacheFolder } from '#cli/system/environment.ts';
+import { CheckStop, GspotError } from '#cli/system/errors.ts';
 import { PACKAGE_SWIFT } from '#cli/config/parsers/projects.ts';
 import type { Files, FileContents } from '#cli/types/system.ts';
 import { openFiles, walkFiles } from '#cli/system/files/open.ts';
 import { isProcessRunning } from '#cli/system/processes/stop.ts';
-import { CheckStop, GspotError, hasErrorCode } from '#cli/system/errors.ts';
 import type { SwiftBuildPlan, SwiftBuildSetup } from '#cli/types/configurations/language.ts';
 import { rmSync, statSync, lstatSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
-import { getParentFolder, convertToPosixPath, listEnclosingFolders } from '#cli/system/paths.ts';
 import { MODE_BITS, PRIVATE_FILE, PRIVATE_FOLDER, MISSING_TRACKED_FILE_MESSAGE } from '#cli/config/system.ts';
 
 import {
@@ -56,7 +55,7 @@ function readBuildSources(root: string, paths: string[]): Map<string, FileConten
         try {
             mode = statSync(source.readCanonicalPath(file)).mode & MODE_BITS;
         } catch (error) {
-            if (!hasErrorCode(error, 'ENOENT')) throw error;
+            if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
             throw new GspotError(
                 'filesystem',
                 MISSING_TRACKED_FILE_MESSAGE.replace('{path}', () => file),
@@ -69,7 +68,12 @@ function readBuildSources(root: string, paths: string[]): Map<string, FileConten
 }
 
 function deleteStaleSources(folder: string, files: Files, wantedFiles: Map<string, FileContents>): void {
-    const wantedFolders = new Set(wantedFiles.keys().flatMap((path) => listEnclosingFolders(getParentFolder(path))));
+    const wantedFolders = new Set(
+        wantedFiles.keys().flatMap((path) => {
+            const slash = path.lastIndexOf('/');
+            return listEnclosingFolders(slash === -1 ? '' : path.slice(0, slash));
+        }),
+    );
     const empty: string[] = [];
     walkFiles(files, BUILD_SOURCE_FOLDER, (path) => {
         const stats = lstatSync(join(folder, path));
@@ -88,7 +92,8 @@ function deleteStaleSources(folder: string, files: Files, wantedFiles: Map<strin
 function openBuildCache(folder: string): Files {
     const home = readCacheFolder();
     mkdirSync(home, { recursive: true, mode: PRIVATE_FOLDER });
-    openFiles(home).createPrivateFolder(convertToPosixPath(relative(home, folder)));
+    const folderPath = relative(home, folder);
+    openFiles(home).createPrivateFolder(sep === '/' ? folderPath : folderPath.split(sep).join('/'));
     return openFiles(folder);
 }
 
@@ -101,7 +106,7 @@ function createBuildLock(path: string): Disposable | undefined {
             },
         };
     } catch (error) {
-        if (!hasErrorCode(error, 'EEXIST')) throw error;
+        if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) throw error;
         return undefined;
     }
 }
@@ -145,7 +150,12 @@ export function planSwiftBuild(session: Session, planned: PlannedCheck): SwiftBu
         xcode_destination: destination,
     } = getTable(planned.scope.settings, 'swift');
     if (project === undefined) {
-        if (session.repository.files.every(({ path }) => path !== joinScope(planned.scope.path, PACKAGE_SWIFT)))
+        if (
+            session.repository.files.every(
+                ({ path }) =>
+                    path !== (planned.scope.path === '' ? PACKAGE_SWIFT : `${planned.scope.path}/${PACKAGE_SWIFT}`),
+            )
+        )
             throw new CheckStop('skipped', NO_SWIFT_PROJECT_NOTE);
         const scratch = join(folder, PACKAGE_SCRATCH_FOLDER);
         return {

@@ -1,10 +1,6 @@
 import { compareText } from '#cli/system/text/order.ts';
 import type { Tool, Check, Configuration } from '#cli/types/manifests.ts';
 
-export function findToolName(check: Pick<Check, 'tool' | 'command'>): string | undefined {
-    return check.tool ?? check.command?.[0];
-}
-
 export function listToolNames(configurations: Configuration[]): Set<string> {
     return new Set(configurations.flatMap((configuration) => configuration.tools.map((tool) => tool.name)));
 }
@@ -30,6 +26,21 @@ export function findTool(configurations: Iterable<Configuration>, name: string):
 }
 
 /**
+Find the tool that runs the program of a check, such as a [[command_check]]: the tool that a configuration declares under
+that name, or else the program on the PATH.
+
+@returns `undefined` when the check names no program.
+*/
+export function findCheckTool(
+    configurations: Iterable<Configuration>,
+    check: Pick<Check, 'tool' | 'command'>,
+): Tool | undefined {
+    const name = check.tool ?? check.command?.[0];
+    if (name === undefined) return undefined;
+    return findTool(configurations, name) ?? { name, kind: 'program', system: true, installers: {} };
+}
+
+/**
 Get a tool that gspot ships by its name.
 
 @throws Error when no configuration declares it.
@@ -38,12 +49,4 @@ export function getTool(configurations: Iterable<Configuration>, name: string): 
     const tool = findTool(configurations, name);
     if (tool === undefined) throw new Error(`No configuration declares the tool ${name}.`);
     return tool;
-}
-
-/**
-Get the tool that runs the program of a written command, such as a [[command_check]] or its fix: the tool that a
-configuration declares under that name, or else the program on the PATH.
-*/
-export function getCommandTool(configurations: Iterable<Configuration>, name: string): Tool {
-    return findTool(configurations, name) ?? { name, kind: 'program', system: true, installers: {} };
 }

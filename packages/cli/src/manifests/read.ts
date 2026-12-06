@@ -1,12 +1,11 @@
-import { posix } from 'node:path';
-import { isTable } from '#cli/system/tables.ts';
+import { readFileSync } from 'node:fs';
+import { join, posix } from 'node:path';
 import { compareText } from '#cli/system/text/order.ts';
 import { formatZodIssue } from '#cli/parsers/validation.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { manifestSchema } from '#cli/schemas/manifests/manifest.ts';
-import { getTool, findTool, findToolName } from '#cli/manifests/tools.ts';
-import { listAssets, readAssetText } from '#cli/system/package/assets.ts';
-import type { Tool, Configuration, ManifestSource, ParsedManifest, ShippedRuleFile } from '#cli/types/manifests.ts';
+import { listAssets, packageFolder } from '#cli/system/package/assets.ts';
+import type { Configuration, ManifestSource, ParsedManifest, ShippedRuleFile } from '#cli/types/manifests.ts';
 import { RULES_FOLDER, MANIFEST_FILE, CONFIGURATIONS_FOLDER, DEFAULT_OUTPUT_FORMAT } from '#cli/config/manifests.ts';
 
 const shipped: { configurations?: Map<string, Configuration> } = {};
@@ -25,7 +24,10 @@ function buildConfigurations(manifests: ParsedManifest[]): Map<string, Configura
                 ...configuration,
                 checks: checks.map((check) => ({
                     ...check,
-                    output: check.output ?? toolsByName.get(findToolName(check) ?? '')?.output ?? DEFAULT_OUTPUT_FORMAT,
+                    output:
+                        check.output ??
+                        toolsByName.get(check.tool ?? check.command?.[0] ?? '')?.output ??
+                        DEFAULT_OUTPUT_FORMAT,
                 })),
                 tools: tools.map((tool) => {
                     if (typeof tool !== 'string') return tool;
@@ -47,7 +49,11 @@ function parseManifest(text: string, folder: string): ParsedManifest {
         ...parsed,
         folder,
         configuration: {
-            ...(isTable(parsed['configuration']) && parsed['configuration']),
+            ...(typeof parsed['configuration'] === 'object' &&
+                parsed['configuration'] !== null &&
+                !Array.isArray(parsed['configuration']) &&
+                !(parsed['configuration'] instanceof Date) &&
+                parsed['configuration']),
             name: posix.basename(folder),
             group: posix.basename(posix.dirname(folder)),
         },
@@ -77,7 +83,7 @@ export function readConfigurations(): ReadonlyMap<string, Configuration> {
             .filter((path) => path.endsWith(`/${MANIFEST_FILE}`))
             .map((path) => ({
                 folder: path.slice(0, -`/${MANIFEST_FILE}`.length),
-                text: readAssetText(path),
+                text: readFileSync(join(packageFolder, path), 'utf8'),
             })),
     );
     shipped.configurations = configurations;
@@ -98,21 +104,4 @@ export function readNamingDefaults(): NonNullable<Configuration['naming']> {
     const naming = readConfigurations().get('naming')?.naming;
     if (naming === undefined) throw new Error('The naming manifest has no naming table.');
     return naming;
-}
-
-/**
-@throws Error when no configuration declares it.
-*/
-export function getShippedTool(name: string): Tool {
-    return getTool(readConfigurations().values(), name);
-}
-
-/**
-Get a tool by its name from the tool configurations of a session, which hold the pins that the tool project installs,
-or else from the tools that gspot ships.
-
-@throws Error when no configuration declares it.
-*/
-export function getSessionTool(session: { toolConfigurations: readonly Configuration[] }, name: string): Tool {
-    return findTool(session.toolConfigurations, name) ?? getShippedTool(name);
 }

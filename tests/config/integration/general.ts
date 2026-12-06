@@ -149,6 +149,8 @@ version = "1.0.0"
 dependencies = []
 `,
 } as const;
+// A test that swaps these files keeps .gitignore, which keeps the installed node_modules folder out of Git.
+export const BASE_INSTALLED_PATHS = Object.keys(BASE_INSTALLED_FILES).filter((path) => path !== '.gitignore');
 
 // npm installer
 export const NPM_PROJECT_FILES = {

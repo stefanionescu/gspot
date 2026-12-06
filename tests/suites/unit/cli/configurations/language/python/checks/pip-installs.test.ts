@@ -1,11 +1,8 @@
 import { test, expect } from 'bun:test';
-import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
-import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { REQUIREMENTS_FILE_FINDINGS } from '#tests/config/configurations/language/python.ts';
 
 test('a requirements file is reported only in a scope with a lockfile', async () => {
@@ -26,10 +23,7 @@ test('a requirements file is reported only in a scope with a lockfile', async ()
         'other/main.py': 'value = 2\n',
     });
 
-    const { report } = await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({ only: ['python/pip-installs'] }),
-    );
+    const { report } = await runSandboxChecks(sandbox.path, { only: ['python/pip-installs'] });
     expect(report.checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual([
         { scope: 'locked', status: 'failed' },
     ]);

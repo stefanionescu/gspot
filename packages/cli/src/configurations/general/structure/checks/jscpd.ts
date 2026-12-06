@@ -3,7 +3,6 @@ import { CheckStop } from '#cli/system/errors.ts';
 import { LINE_BREAK } from '#cli/config/system.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import { openFiles } from '#cli/system/files/open.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
 import { CONFIG_FLAG } from '#cli/config/tools/programs.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
@@ -12,11 +11,12 @@ import { jscpdOutputSchema } from '#cli/schemas/configurations.ts';
 import { listSourceConfigurations } from '#cli/manifests/select.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
+import { MISSING_GENERATED_FILE_MESSAGE } from '#cli/config/engine.ts';
 import { listSelectedFiles } from '#cli/repository/files/selection.ts';
-import { readText, readTrackedText } from '#cli/system/files/reads.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
-import { join, relative, isAbsolute, toNamespacedPath } from 'node:path';
-import { formatToolOutput, buildMissingFileStop } from '#cli/engine/run/tool-runs/failures.ts';
+import { formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
+import { sep, join, relative, isAbsolute, toNamespacedPath } from 'node:path';
+import { findBytes, readTrackedText, decodeCachedText } from '#cli/system/files/reads.ts';
 import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 
 import {
@@ -69,23 +69,30 @@ async function checkJscpd(session: CheckSession, planned: PlannedCheck): Promise
     const files = openFiles(session.root);
     const generatedPath = getConfigPath(session, planned, JSCPD_TOOL);
     const generated = files.read(generatedPath);
-    if (generated === undefined) throw buildMissingFileStop(generatedPath);
+    if (generated === undefined)
+        throw new CheckStop(
+            'error',
+            MISSING_GENERATED_FILE_MESSAGE.replace('<path>', () => generatedPath),
+        );
     const shipped = parseJsonFile(generatedPath, generated.bytes.toString('utf8'));
     const config = join(workFolder.path, JSCPD_CONFIG_FILE);
     writeFileSync(config, JSON.stringify({ ...shipped, path: [...owned].map((path) => join(session.root, path)) }));
     const commandArguments = [JSCPD_TOOL, CONFIG_FLAG, config, ...JSCPD_ARGUMENTS, OUTPUT_FLAG, workFolder.path];
     const result = await runCheckTool(session, planned, commandArguments, { cwd: session.root, exitCodes: [] });
-    const output = readText(workFolder.path, JSCPD_REPORT_FILE);
+    const reportBytes = findBytes(workFolder.path, JSCPD_REPORT_FILE, JSCPD_REPORT_FILE);
+    const output =
+        reportBytes === undefined ? undefined : decodeCachedText(workFolder.path, reportBytes, JSCPD_REPORT_FILE);
     if (output === undefined)
         throw new CheckStop('error', `The jscpd command wrote no report: ${formatToolOutput(result)}`);
     const report = parseToolOutput(JSCPD_TOOL, output, jscpdOutputSchema);
     const minimum = getTable(planned.scope.settings, 'structure').min_duplicate_lines;
     return report.duplicates.flatMap((clone): CheckFinding[] => {
-        const [file, first] = [clone.secondFile.name, clone.firstFile.name].map((name) =>
-            convertToPosixPath(
-                isAbsolute(name) ? relative(toNamespacedPath(session.root), toNamespacedPath(name)) : name,
-            ),
-        ) as [string, string];
+        const [file, first] = [clone.secondFile.name, clone.firstFile.name].map((name) => {
+            const clonePath = isAbsolute(name)
+                ? relative(toNamespacedPath(session.root), toNamespacedPath(name))
+                : name;
+            return sep === '/' ? clonePath : clonePath.split(sep).join('/');
+        }) as [string, string];
         if (!owned.has(file)) return [];
         const other = `${first}:${String(clone.firstFile.start)}`;
         const source = readTrackedText(session.cache, file);

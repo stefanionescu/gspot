@@ -4,15 +4,19 @@ import type { SwiftModule } from '#cli/types/parsers.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import { SWIFT_EXTENSION } from '#cli/config/parsers/code.ts';
 import { listPackageModules } from '#cli/parsers/projects/swift-package.ts';
+import { parseProjectSources } from '#cli/parsers/projects/xcode/sources.ts';
 import { NON_WORD_CHARACTERS } from '#cli/config/configurations/structure.ts';
 import { PACKAGE_SWIFT, PBXPROJ_SUFFIX } from '#cli/config/parsers/projects.ts';
-import { isInTargetFolder, parseProjectSources } from '#cli/parsers/projects/xcode/sources.ts';
 
 function listXcodeModules(session: Session, path: string, swiftFiles: string[]): SwiftModule[] {
     const project = parseProjectSources(path, readTrackedText(session.cache, path), session.cache);
     return project.targets.map((target) => ({
         name: target.name.replaceAll(NON_WORD_CHARACTERS, '_'),
-        files: swiftFiles.filter((file) => target.sources.includes(file) || isInTargetFolder(file, target.folders)),
+        files: swiftFiles.filter(
+            (file) =>
+                target.sources.includes(file) ||
+                target.folders.some(({ path, excluded }) => file.startsWith(path) && !excluded.has(file)),
+        ),
     }));
 }
 

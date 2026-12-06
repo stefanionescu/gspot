@@ -1,12 +1,13 @@
 import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
-import { parseOutput } from '#cli/engine/outputs/formats.ts';
 import { getShippedCheck } from '#tests/setup/cli/manifests.ts';
 import { PYJWT_LOCKFILE } from '#tests/config/engine/outputs.ts';
+import { OUTPUT_FORMATS, formatFindings, buildToolOutput } from '#cli/engine/outputs/formats.ts';
 
-function buildAdvisory(id: string, fixed: string[]) {
-    return {
+async function readFindings(advisories: Array<[id: string, fixed: string[]]>, groups?: Array<{ ids: string[] }>) {
+    await using sandbox = await testdir({ 'uv.lock': PYJWT_LOCKFILE });
+    const vulnerabilities = advisories.map(([id, fixed]) => ({
         id,
         summary: 'PyJWKClient follows redirects',
         affected: [
@@ -16,33 +17,33 @@ function buildAdvisory(id: string, fixed: string[]) {
             },
             { package: { name: 'other', ecosystem: 'PyPI' }, ranges: [{ events: [{ fixed: '9.9.9' }] }] },
         ],
-    };
-}
-
-async function readFindings(packageReport: object) {
-    await using sandbox = await testdir({ 'uv.lock': PYJWT_LOCKFILE });
+    }));
     const report = {
         results: [
             {
                 source: { path: join(sandbox.path, 'uv.lock'), type: 'lockfile' },
-                packages: [{ package: { name: 'pyjwt', version: '2.10.1', ecosystem: 'PyPI' }, ...packageReport }],
+                packages: [
+                    { package: { name: 'pyjwt', version: '2.10.1', ecosystem: 'PyPI' }, vulnerabilities, groups },
+                ],
             },
         ],
     };
     const check = getShippedCheck('dependencies/osv-scanner');
-    const findings = parseOutput(check, JSON.stringify(report), '', { root: sandbox.path, cwd: sandbox.path });
+    const paths = { root: sandbox.path, cwd: sandbox.path };
+    const toolOutput = buildToolOutput(check, JSON.stringify(report), '', paths);
+    const findings = formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(toolOutput), paths);
     return findings.map(({ file, line, rule, message }) => ({ file, line, rule, message }));
 }
 
 test('one vulnerability with two advisory IDs is one finding that names both IDs and each fixed version', async () => {
-    const findings = await readFindings({
-        vulnerabilities: [
-            buildAdvisory('PYSEC-2026-4144', ['2.12.0']),
-            buildAdvisory('GHSA-2gx3-rcp4-g85q', ['2.12.0', '3.0.1']),
-            buildAdvisory('GHSA-aaaa-bbbb-cccc', []),
+    const findings = await readFindings(
+        [
+            ['PYSEC-2026-4144', ['2.12.0']],
+            ['GHSA-2gx3-rcp4-g85q', ['2.12.0', '3.0.1']],
+            ['GHSA-aaaa-bbbb-cccc', []],
         ],
-        groups: [{ ids: ['PYSEC-2026-4144', 'GHSA-2gx3-rcp4-g85q'] }, { ids: ['GHSA-aaaa-bbbb-cccc'] }],
-    });
+        [{ ids: ['PYSEC-2026-4144', 'GHSA-2gx3-rcp4-g85q'] }, { ids: ['GHSA-aaaa-bbbb-cccc'] }],
+    );
     expect(findings).toStrictEqual([
         {
             file: 'uv.lock',
@@ -61,8 +62,9 @@ test('one vulnerability with two advisory IDs is one finding that names both IDs
 });
 
 test('a report with no groups keeps one finding for each advisory', async () => {
-    const findings = await readFindings({
-        vulnerabilities: [buildAdvisory('GHSA-1', ['2.12.0']), buildAdvisory('GHSA-2', ['2.12.0'])],
-    });
+    const findings = await readFindings([
+        ['GHSA-1', ['2.12.0']],
+        ['GHSA-2', ['2.12.0']],
+    ]);
     expect(findings.map(({ rule }) => rule)).toStrictEqual(['GHSA-1', 'GHSA-2']);
 });

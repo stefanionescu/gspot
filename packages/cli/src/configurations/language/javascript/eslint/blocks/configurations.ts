@@ -3,10 +3,10 @@ import type { Scope } from '#cli/types/settings.ts';
 import { findParentScope } from '#cli/settings/scopes.ts';
 import { joinTables } from '#cli/configurations/tables.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
+import { findNearestPackageJson } from '#cli/repository/projects/dependencies.ts';
 import { VUE_BLOCK_BUILDERS } from '#cli/configurations/framework/vue/generate.ts';
 import { PLUGIN_RULE_BLOCKS } from '#cli/config/configurations/javascript/blocks.ts';
 import { listCodePatterns } from '#cli/configurations/language/javascript/sources.ts';
-import { listProjectDependencyNames } from '#cli/repository/projects/dependencies.ts';
 import { ASTRO_BLOCK_BUILDERS } from '#cli/configurations/framework/astro/generate.ts';
 import { NESTJS_BLOCK_BUILDERS } from '#cli/configurations/framework/nestjs/generate.ts';
 import { NEXTJS_BLOCK_BUILDERS } from '#cli/configurations/framework/nextjs/generate.ts';
@@ -60,6 +60,7 @@ function buildConfigurationBlocks(
     const testFiles = listCodePatterns(scope.settings.test_files).map((pattern) =>
         scopePath !== '' && pattern.startsWith(`${scopePath}/**/`) ? pattern.slice(scopePath.length + 1) : pattern,
     );
+    const packageJson = findNearestPackageJson(session.repository.dependencyFiles, scopePath);
     return builder({
         level: planned.blockWriter.level,
         settings: scope.settings,
@@ -67,7 +68,7 @@ function buildConfigurationBlocks(
         defaultProjectFiles: planned.defaultProjectFiles,
         path: scopePath,
         dependencyFiles: session.repository.dependencyFiles,
-        dependencies: listProjectDependencyNames(session.repository.dependencyFiles, scopePath),
+        dependencies: packageJson === undefined ? [] : Object.keys(packageJson.dependencies),
         eslintFiles: {
             ...planned.eslintFiles,
             tests: buildTestFiles(testFiles, planned.eslintFiles.code),
@@ -107,7 +108,7 @@ function buildScopeConfigurationBlocks(
         for (const { path, blocks } of scopeBlocks) {
             if (matching.has(path) || blocks.length === 0) continue;
             const excluded = listNestedScopeGlobs(
-                planned.session.scopes.map((each) => each.path).filter((child) => !matching.has(child)),
+                planned.session.scopes.filter((each) => !matching.has(each.path)),
                 path,
             );
             result.push({

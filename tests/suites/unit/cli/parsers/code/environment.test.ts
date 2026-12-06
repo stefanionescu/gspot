@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
-import { listEnvironmentReferences, listJavascriptEnvironmentReferences } from '#cli/parsers/code/environment.ts';
+import { ENVIRONMENT_REFERENCE_LISTERS, listJavascriptEnvironmentReferences } from '#cli/parsers/code/environment.ts';
 
 test('JSX text is not an environment read and destructuring records the original property', async () => {
     const reads = await listJavascriptEnvironmentReferences(
@@ -48,7 +48,7 @@ test('Python reads use the preceding import binding and decode literal escapes',
         'import os\nfirst = os.getenv("API\\x5fKEY")\nos = object()\nsecond = os.getenv("IGNORED")\n',
     );
     expect(
-        listEnvironmentReferences('python', tree.rootNode, {
+        ENVIRONMENT_REFERENCE_LISTERS.python(tree.rootNode, {
             environmentFunctions: [],
             readerVariables: new Set(),
         }).map(({ key }) => key),

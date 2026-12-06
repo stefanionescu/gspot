@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { redundantTypeAliases } from '#eslint-plugin/rules/types/redundant-type-aliases.ts';
 
-buildRuleTester().run('redundant-type-aliases', redundantTypeAliases, {
+ruleTester.run('redundant-type-aliases', redundantTypeAliases, {
     valid: [
         'type State = "ready" | "pending";',
         'type Result = Promise<User>;',

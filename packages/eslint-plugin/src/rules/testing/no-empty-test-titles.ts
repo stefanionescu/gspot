@@ -1,7 +1,7 @@
 import { createRule } from '../../rule.ts';
-import { TEST_CALL_FRAMEWORKS } from '../../config/testing.ts';
 import { ASTUtils, type TSESTree } from '@typescript-eslint/utils';
-import { getTestCall, selectFramework, isRunningTestCall } from '../../libraries/testing.ts';
+import { getTestCall, selectFramework } from '../../libraries/testing.ts';
+import { TEST_CALL_FRAMEWORKS, RUNNING_TEST_MODIFIERS } from '../../config/testing.ts';
 
 export const noEmptyTestTitles = createRule<[], 'empty'>({
     name: 'no-empty-test-titles',
@@ -25,7 +25,7 @@ export const noEmptyTestTitles = createRule<[], 'empty'>({
                 const call = getTestCall(node, context.sourceCode);
                 if (
                     call === undefined ||
-                    !isRunningTestCall(call) ||
+                    !call.modifiers.every((modifier) => RUNNING_TEST_MODIFIERS.has(modifier)) ||
                     call.kind === 'hook' ||
                     call.callback === undefined
                 )

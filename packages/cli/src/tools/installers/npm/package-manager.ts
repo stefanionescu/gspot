@@ -2,14 +2,12 @@ import semver from 'semver';
 import { runTool } from '#cli/tools/run.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
-import { formatExit } from '#cli/system/processes/run.ts';
 import { runInstallStep } from '#cli/tools/installers/steps.ts';
 import { packageManagerSchema } from '#cli/schemas/repository.ts';
 import { TRAILING_PERIOD } from '#cli/config/settings/validation.ts';
 import { redactInstallOutput } from '#cli/tools/installers/credentials.ts';
 import { VERSION_FLAG, MISE_INSTALL_URL } from '#cli/config/tools/programs.ts';
 import type { Session, ToolInstall, ToolPackageManager } from '#cli/types/tools.ts';
-import { buildPackageManagerCommand } from '#cli/repository/projects/package-manager.ts';
 import { CI_NODE, RELEASE_AGE_VERSIONS, PACKAGE_MANAGER_UPGRADES } from '#cli/config/tools/installers.ts';
 import type { PackageManagerPin, PackageManagerCommand, ToolPackageManagerName } from '#cli/types/repository.ts';
 
@@ -19,8 +17,10 @@ the repository gets the ways to provide one. A Yarn project gets no pin advice: 
 pin in its package.json replaces Yarn.
 */
 function formatVersionFailure(result: SpawnResult, name: ToolPackageManagerName, pin: PackageManagerPin): string {
-    if (result.end !== 'missing')
-        return `Cannot determine the ${name} version for the tool project: ${name} ${VERSION_FLAG} failed (${formatExit(result)}).\n${redactInstallOutput(result, [])}`;
+    if (result.end !== 'missing') {
+        const exitStatus = result.signal === undefined ? `exit ${String(result.code)}` : `stopped by ${result.signal}`;
+        return `Cannot determine the ${name} version for the tool project: ${name} ${VERSION_FLAG} failed (${exitStatus}).\n${redactInstallOutput(result, [])}`;
+    }
     const fix =
         name === pin.name
             ? `Install ${name} there, or pin an exact ${name} version in the packageManager field of package.json for gspot to start through mise`
@@ -33,7 +33,18 @@ Start a pinned package manager through mise, and read the version that it prints
 major, stops the install.
 */
 async function readVersionThroughMise(install: ToolInstall, packageManager: ToolPackageManager): Promise<string> {
-    const versionCommand = buildPackageManagerCommand(packageManager.command, [VERSION_FLAG], CI_NODE);
+    const directCommand = [packageManager.command.name, VERSION_FLAG];
+    const versionCommand =
+        packageManager.command.version === undefined
+            ? directCommand
+            : [
+                  'mise',
+                  'exec',
+                  CI_NODE,
+                  `${packageManager.command.name}@${packageManager.command.version}`,
+                  '--',
+                  ...directCommand,
+              ];
     const version = await runInstallStep(install, versionCommand, { cwd: install.session.root });
     const requirement = `${String(semver.major(packageManager.version))}.x`;
     const found = version.stdout.trim();

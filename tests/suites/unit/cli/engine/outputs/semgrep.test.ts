@@ -2,7 +2,6 @@ import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { getShippedCheck } from '#tests/setup/cli/manifests.ts';
 import { BROKEN_IF_SCRIPT } from '#tests/config/setup/languages.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { parseCommandFindings } from '#cli/engine/run/tool-runs/output.ts';
 import { SEMGREP_MATCH, SEMGREP_PARSE_ERROR, SEMGREP_REFUSED_REPORTS } from '#tests/config/engine/outputs.ts';
 
@@ -13,7 +12,7 @@ test('Semgrep rule findings and source parse errors keep positions and Unicode p
     expect(
         parseCommandFindings(
             { check },
-            buildProcessResult({ code: 3, stdout }),
+            { code: 3, stdout, stderr: '', end: 'exited', duration: 1 },
             {
                 cwd: sandbox.path,
                 root: sandbox.path,
@@ -53,7 +52,12 @@ test('a nosemgrep comment that names another rule than the one that matched keep
     };
     const stdout = JSON.stringify({ results: [SEMGREP_MATCH], errors: [warning] });
     const paths = { cwd: sandbox.path, root: sandbox.path };
-    const { findings } = parseCommandFindings({ check }, buildProcessResult({ code: 1, stdout }), paths, {});
+    const { findings } = parseCommandFindings(
+        { check },
+        { code: 1, stdout, stderr: '', end: 'exited', duration: 1 },
+        paths,
+        {},
+    );
     expect(findings?.map(({ rule }) => rule)).toStrictEqual([SEMGREP_MATCH.check_id]);
 });
 
@@ -61,6 +65,11 @@ test.each([...SEMGREP_REFUSED_REPORTS])('a Semgrep report with %s is an error', 
     await using sandbox = await testdir({ 'scripts/café build.sh': BROKEN_IF_SCRIPT });
     const check = getShippedCheck('security/semgrep');
     const paths = { cwd: sandbox.path, root: sandbox.path };
-    const { note } = parseCommandFindings({ check }, buildProcessResult({ code: 3, stdout }), paths, {});
+    const { note } = parseCommandFindings(
+        { check },
+        { code: 3, stdout, stderr: '', end: 'exited', duration: 1 },
+        paths,
+        {},
+    );
     expect(note).toContain(SEMGREP_PARSE_ERROR.message);
 });

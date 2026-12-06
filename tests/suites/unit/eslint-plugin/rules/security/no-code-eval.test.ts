@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noCodeEval } from '#eslint-plugin/rules/security/no-code-eval.ts';
 
-buildRuleTester().run('no-code-eval', noCodeEval, {
+ruleTester.run('no-code-eval', noCodeEval, {
     valid: ["eval('2 + 2');", "const url = 'javascript:void(0)';\nrun(`label: ${name}`);"],
     invalid: [
         {

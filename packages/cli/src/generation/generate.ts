@@ -1,10 +1,8 @@
-import { readText } from '#cli/system/files/reads.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { RuleFile } from '#cli/types/generation.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import type { ConfigTargets } from '#cli/types/manifests.ts';
-import { readMisePin } from '#cli/repository/projects/pin.ts';
 import { listHookNames } from '#cli/tools/installers/hooks.ts';
 import type { Session, Generation } from '#cli/types/tools.ts';
 import { buildConfigs } from '#cli/generation/configs/build.ts';
@@ -13,21 +11,21 @@ import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { GSPOT_FOLDER, NODE_PROGRAM } from '#cli/config/system.ts';
 import { buildHookFiles } from '#cli/generation/builders/hooks.ts';
 import { listWrittenPaths } from '#cli/generation/configs/paths.ts';
-import { stripBlock } from '#cli/parsers/formats/managed-blocks.ts';
+import { listTestChecks } from '#cli/generation/builders/ci/jobs.ts';
 import { SWIFT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { readRuleFiles } from '#cli/generation/builders/rule-files.ts';
+import { findBlockSpan } from '#cli/parsers/formats/managed-blocks.ts';
 import { CI_NODE, TOOL_PROJECTS } from '#cli/config/tools/installers.ts';
+import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
+import { buildGithubWorkflow } from '#cli/generation/builders/ci/github.ts';
+import { buildGitlabWorkflow } from '#cli/generation/builders/ci/gitlab.ts';
 import { buildPointerFieldEdits } from '#cli/generation/configs/pointers.ts';
 import { AGENTS_FILE, GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
+import { listProjectInstallLines } from '#cli/generation/builders/ci/installs.ts';
 import { hasTopHeading, buildAgentsBlock } from '#cli/generation/builders/agents.ts';
+import { findMiseFilePin, readRootMiseFiles } from '#cli/repository/projects/pin.ts';
 import { buildBunScannerEdits } from '#cli/configurations/general/dependencies/bunfig.ts';
 
-import {
-    listTestChecks,
-    buildGithubWorkflow,
-    buildGitlabWorkflow,
-    listProjectInstallLines,
-} from '#cli/generation/builders/ci.ts';
 import {
     LFS_FILTER,
     FILTER_ATTRIBUTE,
@@ -44,7 +42,7 @@ function addWorkflow(session: Session, generated: Generation): void {
     // CI runs gspot and the package managers with the Node.js that the root mise files pin, so that it runs what the
     // developers run. It leaves out the local mise files, which CI never has, so that every machine writes the same
     // workflow. When the other files pin none, CI runs them with the Node.js that gspot is tested with.
-    const version = readMisePin(session.root, NODE_PROGRAM, MISE_SHARED_FILES)?.version;
+    const version = findMiseFilePin(readRootMiseFiles(session.root, MISE_SHARED_FILES), [NODE_PROGRAM])?.version;
     const node = version === undefined ? CI_NODE : `${NODE_PROGRAM}@${version}`;
     generated.files.push(
         (settings.ci.provider === 'github' ? buildGithubWorkflow : buildGitlabWorkflow)({
@@ -74,8 +72,10 @@ function addManagedBlocks(session: Session, rules: RuleFile[], generated: Genera
     );
     generated.blocks.push({ path: GITATTRIBUTES_FILE, body: [GIT_ATTRIBUTES_BLOCK, ...generatedLines].join('\n') });
     if (!settings.rule_files.enabled) return;
-    const agents = readText(cache, AGENTS_FILE) ?? '';
-    const agentsText = stripBlock(AGENTS_FILE, agents);
+    const bytes = findBytes(cache, AGENTS_FILE, AGENTS_FILE);
+    const agents = (bytes === undefined ? undefined : decodeCachedText(cache, bytes, AGENTS_FILE)) ?? '';
+    const span = findBlockSpan(AGENTS_FILE, agents);
+    const agentsText = span === undefined ? agents : agents.slice(0, span.start) + agents.slice(span.end);
     const block = buildAgentsBlock({
         hasOwnTitle: hasTopHeading(agentsText),
         startCommand: session.startRunner.command,

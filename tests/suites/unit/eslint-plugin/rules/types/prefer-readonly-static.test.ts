@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { preferReadonlyStatic } from '#eslint-plugin/rules/types/prefer-readonly-static.ts';
 
-buildRuleTester().run('prefer-readonly-static', preferReadonlyStatic, {
+ruleTester.run('prefer-readonly-static', preferReadonlyStatic, {
     valid: [
         { filename: 'clock.js', code: 'class Clock { static interval = 1000; }' },
         { filename: 'clock.ts', code: 'class Clock { static readonly interval = 1000; }' },

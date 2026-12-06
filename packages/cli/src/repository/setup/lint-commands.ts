@@ -1,16 +1,16 @@
 import { posix } from 'node:path';
-import { isTable } from '#cli/system/tables.ts';
-import { isCiFile } from '#cli/repository/setup/read.ts';
+import { isUtf8 } from 'node:buffer';
+import { findValueAt } from '#cli/system/tables.ts';
+import { findBytes } from '#cli/system/files/reads.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { packageJsonSchema } from '#cli/schemas/parsers.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
-import { findReadableText } from '#cli/system/files/reads.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { YAML_EXTENSIONS } from '#cli/config/parsers/formats.ts';
 import { LINE_BREAK, MISE_PROGRAM } from '#cli/config/system.ts';
-import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { preCommitConfigSchema } from '#cli/schemas/repository.ts';
 import { hasToolSection } from '#cli/repository/setup/conflicts.ts';
+import { readCommandPlaces } from '#cli/repository/setup/places.ts';
 import { parseSharedFile } from '#cli/parsers/formats/shared-files.ts';
 import { listFileTaskNames } from '#cli/repository/setup/mise-tasks.ts';
 import { listCommandWords } from '#cli/repository/setup/command-words.ts';
@@ -27,7 +27,6 @@ import {
     RUN_WORD,
     COMMAND_KEYS,
     RUNNER_NAMES,
-    COMMAND_FILES,
     FORMAT_SCRIPT,
     MISE_TASKS_KEY,
     TASK_AFTER_RUN,
@@ -78,7 +77,7 @@ function buildRow(place: LintCommandPlace, command: string, search: CommandSearc
 
 function listDocumentCommands(value: unknown, keys: ReadonlySet<string>): string[] {
     if (Array.isArray(value)) return value.flatMap((each) => listDocumentCommands(each, keys));
-    if (!isTable(value)) return [];
+    if (typeof value !== 'object' || value === null || Array.isArray(value) || value instanceof Date) return [];
     return Object.entries(value).flatMap(([key, child]) =>
         keys.has(key)
             ? [child].flat().filter((each): each is string => typeof each === 'string')
@@ -123,20 +122,16 @@ function parseLineRows(place: LintCommandPlace, search: CommandSearch): LintComm
         .flatMap((line) => buildRow(place, line, search));
 }
 
-/**
-Tell whether a hook or CI file holds lines of commands instead of a document. A hook folder holds shell files, and a CI
-file without an extension, such as a Jenkinsfile, holds steps that gspot reads line by line.
-*/
-function isLineFile(file: string): boolean {
-    return HOOK_FOLDER_PATH.test(file) || posix.extname(file) === '';
-}
-
 function listMiseRunCommands(place: LintCommandPlace): Array<[name: string, commands: string[]]> {
     const [document] = parseCommandDocuments(place) ?? [];
-    const tasks = isTable(document) ? document[MISE_TASKS_KEY] : undefined;
-    return Object.entries(isTable(tasks) ? tasks : {}).map(([name, task]) => [
+    const tasks = findValueAt(document, [MISE_TASKS_KEY]);
+    const entries: Array<[string, unknown]> =
+        typeof tasks === 'object' && tasks !== null && !Array.isArray(tasks) && !(tasks instanceof Date)
+            ? Object.entries(tasks)
+            : [];
+    return entries.map(([name, task]) => [
         name,
-        [isTable(task) ? task[RUN_WORD] : undefined].flat().filter((each): each is string => typeof each === 'string'),
+        [findValueAt(task, [RUN_WORD])].flat().filter((each): each is string => typeof each === 'string'),
     ]);
 }
 
@@ -164,7 +159,8 @@ function parseMiseTaskRows(place: LintCommandPlace, search: CommandSearch): Lint
 }
 
 function readRootPackage(root: string): { text: string; manifest: LintCommandPackage['manifest'] } | undefined {
-    const text = findReadableText(root, PACKAGE_JSON);
+    const bytes = findBytes(root, PACKAGE_JSON, PACKAGE_JSON);
+    const text = bytes === undefined || !isUtf8(bytes) ? undefined : bytes.toString('utf8');
     if (text === undefined) return undefined;
     const manifest = tryParseFile(() => parseJsonFile(PACKAGE_JSON, text, packageJsonSchema));
     return manifest === undefined ? undefined : { text, manifest };
@@ -199,21 +195,13 @@ function readOverlappingToolRows({ root, files, tools }: LintCommandSearch): Lin
             .filter((file) => tracked.has(file))
             .map((file) => ({ ...settings, file, line: 1, command: file, tool: name })),
         ...sections.flatMap(([file, table]) => {
-            const text = tracked.has(file) ? findReadableText(root, file) : undefined;
+            const bytes = tracked.has(file) ? findBytes(root, file, file) : undefined;
+            const text = bytes === undefined || !isUtf8(bytes) ? undefined : bytes.toString('utf8');
             return text === undefined || !hasToolSection(text, file, { table })
                 ? []
                 : [{ ...settings, file, line: findLine(text, `[${table}`), command: `[${table}]`, tool: name }];
         }),
     ]);
-}
-
-function readPlaces({ root, files }: Pick<LintCommandSearch, 'root' | 'files'>): LintCommandPlace[] {
-    const paths = files.filter((file) => file.kind === 'source' && !isGspotPath(file.path));
-    return paths.flatMap(({ path: file }) => {
-        const source = isCiFile(file) ? ('ci' as const) : COMMAND_FILES.find(({ path }) => path.test(file))?.source;
-        const text = source === undefined ? undefined : findReadableText(root, file);
-        return source === undefined || text === undefined ? [] : [{ file, text, source }];
-    });
 }
 
 function listPackageRows({ place, manifest }: LintCommandPackage, search: CommandSearch): LintCommand[] {
@@ -245,7 +233,7 @@ export function listOtherFormatScripts(input: Pick<LintCommandSearch, 'root' | '
     const search = {
         tools,
         scripts: new Map(Object.entries(scripts)),
-        miseTasks: listMiseTasks(readPlaces(input)),
+        miseTasks: listMiseTasks(readCommandPlaces(input)),
     };
     return Object.entries(scripts)
         .filter(([name, command]) => FORMAT_SCRIPT.test(name) && findCalledTool(command, search) === undefined)
@@ -264,9 +252,14 @@ List the CI files that do not parse. listLintCommands gives them no row, because
 user, so the init plan names them instead.
 */
 export function listUnparsedCiFiles(input: Pick<LintCommandSearch, 'root' | 'files'>): string[] {
-    return readPlaces(input)
+    return readCommandPlaces(input)
         .filter(
-            (place) => place.source === 'ci' && !isLineFile(place.file) && parseCommandDocuments(place) === undefined,
+            (place) =>
+                place.source === 'ci' &&
+                // A hook folder holds shell files, and a CI file without an extension, such as a Jenkinsfile, holds
+                // steps that gspot reads line by line.
+                !(HOOK_FOLDER_PATH.test(place.file) || posix.extname(place.file) === '') &&
+                parseCommandDocuments(place) === undefined,
         )
         .map(({ file }) => file);
 }
@@ -278,7 +271,7 @@ The list also holds root devDependencies that gspot pins too, and the settings f
 tool covers.
 */
 export function listLintCommands(input: LintCommandSearch): LintCommand[] {
-    const places = readPlaces(input);
+    const places = readCommandPlaces(input);
     const packages = places
         .filter(({ source }) => source === 'script')
         .flatMap((place) => {
@@ -318,7 +311,13 @@ export function listLintCommands(input: LintCommandSearch): LintCommand[] {
         ...preCommit,
         ...places
             .filter(({ source }) => source === 'hook' || source === 'ci')
-            .flatMap((place) => (isLineFile(place.file) ? parseLineRows(place, wide) : parseDocumentRows(place, wide))),
+            .flatMap((place) =>
+                // A hook folder holds shell files, and a CI file without an extension, such as a Jenkinsfile, holds
+                // steps that gspot reads line by line.
+                HOOK_FOLDER_PATH.test(place.file) || posix.extname(place.file) === ''
+                    ? parseLineRows(place, wide)
+                    : parseDocumentRows(place, wide),
+            ),
         ...places.filter(({ source }) => source === 'mise-task').flatMap((place) => parseMiseTaskRows(place, wide)),
         ...readDependencyRows(input),
         ...readOverlappingToolRows(input),

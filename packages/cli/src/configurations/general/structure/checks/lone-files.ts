@@ -1,26 +1,31 @@
 import type { Session } from '#cli/types/tools.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
-import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
+import { listSourceConfigurations } from '#cli/manifests/select.ts';
 import { LONE_FILE_RULE } from '#cli/config/configurations/structure.ts';
-import { getParentFolder, isInInstalledFolder } from '#cli/system/paths.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
-
-import {
-    listCodeFiles,
-    buildFolderTree,
-    listSourceExtensions,
-} from '#cli/configurations/general/structure/checks/folder-tree.ts';
+import { DECLARATION_EXTENSIONS, INSTALLED_DEPENDENCY_FOLDERS } from '#cli/config/system.ts';
+import { buildFolderTree } from '#cli/configurations/general/structure/checks/folder-tree.ts';
 
 function checkLoneFiles(_session: Session, planned: PlannedCheck): CheckFinding[] {
-    const files = listCodeFiles(planned);
+    const files = planned.files.filter((file) => file.kind === 'source' && !file.tags.includes('markdown'));
     const tree = buildFolderTree(planned.files);
-    const extensions = listSourceExtensions(planned.scope);
+    const extensions = listSourceConfigurations(planned.scope.configurations).flatMap(
+        (configuration) => configuration.files.extensions,
+    );
     const isRouteFile = buildPathMatcher(
         planned.scope.configurations.flatMap((configuration) => configuration.route_files),
     );
-    const checked = new Set(files.map((file) => getParentFolder(file.path)));
+    const checked = new Set(
+        files.map((file) => {
+            const slash = file.path.lastIndexOf('/');
+            return slash === -1 ? '' : file.path.slice(0, slash);
+        }),
+    );
     return [...checked]
-        .filter((folder) => folder !== '' && !isInInstalledFolder(folder))
+        .filter(
+            (folder) =>
+                folder !== '' && !folder.split('/').some((segment) => INSTALLED_DEPENDENCY_FOLDERS.has(segment)),
+        )
         .flatMap((folder) => {
             const children = tree.get(folder) ?? [];
             if (children.some((child) => child.kind === 'folder')) return [];

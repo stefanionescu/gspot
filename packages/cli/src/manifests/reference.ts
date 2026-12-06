@@ -1,29 +1,27 @@
 import { posix } from 'node:path';
+import { GLOB_EXCLUSION } from '#cli/config/system.ts';
 import { listRuleFiles } from '#cli/manifests/read.ts';
-import { formatNameList } from '#cli/system/text/messages.ts';
-import { isGlobExclusion, stripGlobExclusion } from '#cli/system/patterns.ts';
 import type { Configuration, RuleFileReference } from '#cli/types/manifests.ts';
 import { GSPOT_PATHS, SHEBANG_TAG, DETECTION_LABELS } from '#cli/config/manifests.ts';
 import { SWIFT_TEST_TAG, SWIFT_IMPORT_TAG, SWIFT_TEST_TARGET_TAG } from '#cli/config/parsers/code.ts';
 
 function formatListCondition(kind: keyof typeof DETECTION_LABELS, patterns: readonly string[]): string | undefined {
     const names = patterns
-        .filter((name) => !isGlobExclusion(name))
+        .filter((name) => !GLOB_EXCLUSION.test(name))
         .map((name) => (name.startsWith(SHEBANG_TAG) ? name.slice(SHEBANG_TAG.length) : name));
     if (names.length === 0) return undefined;
-    const excepted = patterns.filter((name) => isGlobExclusion(name)).map((name) => stripGlobExclusion(name));
+    const excepted = patterns
+        .filter((name) => GLOB_EXCLUSION.test(name))
+        .map((name) => name.replace(GLOB_EXCLUSION, ''));
     const [one, many] = DETECTION_LABELS[kind];
-    const listed = formatNameList(
-        names.map((name) => `\`${name}\``),
-        'disjunction',
-    );
-    const except =
-        excepted.length === 0
-            ? ''
-            : `, except ${formatNameList(
-                  excepted.map((name) => `\`${name}\``),
-                  'disjunction',
-              )}`;
+    const listed = new Intl.ListFormat('en', { type: 'disjunction' }).format(names.map((name) => `\`${name}\``));
+    let except = '';
+    if (excepted.length > 0) {
+        const exceptions = new Intl.ListFormat('en', { type: 'disjunction' }).format(
+            excepted.map((name) => `\`${name}\``),
+        );
+        except = `, except ${exceptions}`;
+    }
     return `${names.length === 1 ? one : many} ${listed}${except}`;
 }
 
@@ -61,9 +59,8 @@ export function formatDetectionConditions(detect: Configuration['detect']): {
             ([path, pattern]) => `a file \`${path}\` whose text matches the regular expression \`${pattern}\``,
         );
     });
-    const dependencies = formatNameList(
+    const dependencies = new Intl.ListFormat('en', { type: 'disjunction' }).format(
         detect.absent_dependencies.map((name) => `\`${name}\``),
-        'disjunction',
     );
     const exclusions = detect.absent_dependencies.length === 0 ? [] : [`unless the scope depends on ${dependencies}`];
     return { conditions, exclusions };

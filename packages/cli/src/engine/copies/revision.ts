@@ -1,6 +1,5 @@
 import { getExtension } from '#cli/system/paths.ts';
 import { setImmediate } from 'node:timers/promises';
-import { NODE_MODULES } from '#cli/config/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { preparePath } from '#cli/system/files/bounded.ts';
@@ -11,8 +10,8 @@ import { readIgnoredPaths } from '#cli/repository/files/gitignore.ts';
 import { listRevisionFiles } from '#cli/repository/revisions/files.ts';
 import { statSync, lstatSync, symlinkSync, realpathSync } from 'node:fs';
 import { listPackageFiles } from '#cli/repository/projects/workspaces.ts';
-import { findProjectEnvironment } from '#cli/tools/python-environment.ts';
 import type { RevisionCopy, RevisionDependencies } from '#cli/types/engine.ts';
+import { NODE_MODULES, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { checkOutRevision, listUnchangedDependencies } from '#cli/repository/revisions/copy.ts';
 import { LOCKFILES, PACKAGE_JSON, PACKAGE_SWIFT, PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { DEPENDENCY_FILES, DEPENDENCY_REVISION_NOTE, DECLARATION_CONFIG_EXTENSIONS } from '#cli/config/engine.ts';
@@ -47,9 +46,11 @@ async function readRevisionDependencies(
         projects.filter((path) => basename(path) === PACKAGE_JSON).map((path) => posix.dirname(path)),
     );
     const environments = projects
-        .filter(
-            (path) => basename(path) === PYPROJECT_TOML && findProjectEnvironment(root, dirname(path)) !== undefined,
-        )
+        .filter((path) => {
+            if (basename(path) !== PYPROJECT_TOML) return false;
+            const environment = join(root, dirname(path), PYTHON_ENVIRONMENT_FOLDER);
+            return statSync(environment, { throwIfNoEntry: false })?.isDirectory() === true;
+        })
         .map((path) => dirname(path));
     const unchangedPaths = await listUnchangedDependencies(
         root,

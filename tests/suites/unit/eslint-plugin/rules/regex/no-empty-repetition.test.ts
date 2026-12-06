@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noEmptyRepetition } from '#eslint-plugin/rules/regex/no-empty-repetition.ts';
 
-buildRuleTester().run('no-empty-repetition', noEmptyRepetition, {
+ruleTester.run('no-empty-repetition', noEmptyRepetition, {
     valid: ['/(?:ab)+/u;', '/(?:a*b)+/u;', 'new RegExp(pattern);'],
     invalid: [
         { code: '/(a*)*/u;', errors: [{ messageId: 'empty', data: { part: '(a*)' } }] },

@@ -1,7 +1,7 @@
+import { environment } from '#cli/system/environment.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { styleText, stripVTControlCharacters } from 'node:util';
-import { readEnvironmentVariable } from '#cli/system/environment.ts';
-import type { CommandJson, OutputState, CommandResult, OutputOptions, CommandFailureJson } from '#cli/types/system.ts';
+import type { CommandJson, OutputState, CommandResult, CommandFailureJson } from '#cli/types/system.ts';
 
 import {
     JSON_FLAG,
@@ -13,7 +13,7 @@ import {
     TERMINAL_CONTROL_CHARACTERS,
 } from '#cli/config/system.ts';
 
-const options: OutputState = { isJson: false, isVerbose: false, notes: [] };
+export const options: OutputState = { isJson: false, isVerbose: false, notes: [] };
 
 /**
 Write text as a line, without terminal escape sequences, control characters except tabs and line feeds, and format
@@ -32,10 +32,6 @@ function writePrintableLine(stream: NodeJS.WriteStream, text: string): void {
     stream.write(printable.endsWith('\n') ? printable : `${printable}\n`);
 }
 
-export function setOutputOptions(next: OutputOptions): void {
-    Object.assign(options, next, { notes: [] });
-}
-
 /**
 Set the output options from the words before `--`, so that a message printed before the parse of the arguments follows
 them, and return those words.
@@ -43,7 +39,11 @@ them, and return those words.
 export function setOutputFromArguments(commandArguments: string[]): string[] {
     const separator = commandArguments.indexOf('--');
     const words = separator === -1 ? commandArguments : commandArguments.slice(0, separator);
-    setOutputOptions({ isJson: words.includes(JSON_FLAG), isVerbose: words.includes(VERBOSE_FLAG) });
+    Object.assign(
+        options,
+        { isJson: words.includes(JSON_FLAG), isVerbose: words.includes(VERBOSE_FLAG) },
+        { notes: [] },
+    );
     return words;
 }
 
@@ -98,8 +98,8 @@ Replace the progress line in place on a terminal that is not dumb, while NO_COLO
 reader that asks for no control sequences show the raw sequence, so they get nothing.
 */
 export function rewriteProgress(text: string): boolean {
-    const noColor = readEnvironmentVariable('NO_COLOR') ?? '';
-    if (noColor !== '' || !process.stderr.isTTY || readEnvironmentVariable('TERM') === 'dumb') return false;
+    const noColor = environment['NO_COLOR'] ?? '';
+    if (noColor !== '' || !process.stderr.isTTY || environment['TERM'] === 'dumb') return false;
     writeProgress(`${PROGRESS_CLEAR}${text}`);
     return true;
 }
@@ -107,13 +107,6 @@ export function rewriteProgress(text: string): boolean {
 export function print(text: string): void {
     if (options.isJson) return;
     writePrintableLine(process.stdout, text);
-}
-
-/**
-Dim text for a line that goes to stdout.
-*/
-export function dim(text: string): string {
-    return styleText('dim', text, { stream: process.stdout });
 }
 
 /**

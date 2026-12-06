@@ -1,216 +1,4 @@
-// naming allowed names
-const ALLOWED_NAME_FILES = {
-    'entry.sh': 'echo ready\n',
-    'web/source.js': 'export const remoteRecord = 1;\n',
-    'worker/source.py': 'remote_record = 1\n',
-} as const;
-const ALLOWED_NAME_LAYOUT = {
-    configurations: ['naming', 'bash'],
-    naming: {
-        exception: [
-            { allowed_names: ['remoteRecord'], reason: 'The external JavaScript interface fixes this name.' },
-            {
-                paths: ['web/**'],
-                allowed_names: ['remoteRecord'],
-                reason: 'The external JavaScript interface fixes this name.',
-            },
-            {
-                paths: ['worker/**'],
-                allowed_names: ['remote_record'],
-                reason: 'The external Python interface fixes this name.',
-            },
-        ],
-    },
-    scope: [
-        { path: 'web', configurations: ['javascript'] },
-        { path: 'worker', configurations: ['python'] },
-    ],
-} as const;
-export const UNUSED_NAME_CASES = [
-    {
-        name: 'a properties record whose name only a function uses is unused',
-        files: { 'source.js': 'export function requestName() {}\n' },
-        settings: {
-            configurations: ['javascript'],
-            naming: {
-                exception: [
-                    {
-                        categories: ['properties'],
-                        allowed_names: ['requestName'],
-                        reason: 'The external API fixes this property name.',
-                    },
-                ],
-            },
-        },
-        unused: [[1, 'requestName']],
-    },
-    {
-        name: 'an allowed stem of an unparsable file counts as used',
-        files: { 'brokenName.js': 'export const = ;\n' },
-        settings: {
-            configurations: ['javascript'],
-            naming: {
-                exception: [
-                    {
-                        categories: ['files'],
-                        allowed_names: ['brokenName'],
-                        reason: 'The external tool fixes this file name.',
-                    },
-                ],
-            },
-        },
-        unused: [],
-    },
-    {
-        name: 'a folders allowance matches a folder above the files it holds',
-        files: { 'src/legacyName/inner/source.js': 'export const one = 1;\n' },
-        settings: {
-            configurations: ['javascript'],
-            naming: {
-                exception: [
-                    {
-                        paths: ['src/*'],
-                        categories: ['folders'],
-                        allowed_names: ['legacyName', 'missingName'],
-                        reason: 'The external tool fixes this folder name.',
-                    },
-                ],
-            },
-        },
-        unused: [[1, 'missingName']],
-    },
-    {
-        name: 'allowances name code or files',
-        files: { 'phantomName.js': '// commentName\nexport const keptName = true;\n' },
-        settings: {
-            configurations: ['javascript'],
-            naming: {
-                exception: [
-                    {
-                        paths: ['*.js'],
-                        allowed_names: ['keptName', 'phantomName', 'commentName'],
-                        reason: 'The external API declares these exact names.',
-                    },
-                    {
-                        paths: ['*.js'],
-                        categories: ['files', 'variables'],
-                        allowed_names: ['phantomName', 'keptName'],
-                        reason: 'Exact API names.',
-                    },
-                    {
-                        paths: ['*.js'],
-                        categories: ['files'],
-                        allowed_names: ['missingFile'],
-                        reason: 'The external interface fixes this filename.',
-                    },
-                ],
-            },
-        },
-        unused: [
-            [1, 'commentName'],
-            [3, 'missingFile'],
-        ],
-    },
-    {
-        name: 'a sibling declaration cannot satisfy an authored source pattern',
-        files: {
-            'app/source.js': 'export const keptName = true;\n',
-            'worker/source.js': 'export const siblingName = true;\n',
-        },
-        settings: {
-            configurations: ['javascript'],
-            naming: {
-                exception: [
-                    {
-                        paths: ['app/**'],
-                        allowed_names: ['keptName', 'siblingName'],
-                        reason: 'The app interface fixes these exact names.',
-                    },
-                ],
-            },
-            scope: [{ path: 'app' }, { path: 'worker' }],
-        },
-        unused: [[1, 'siblingName']],
-    },
-    {
-        name: 'each scope keeps the allowance that its own source uses',
-        files: ALLOWED_NAME_FILES,
-        settings: ALLOWED_NAME_LAYOUT,
-        unused: [],
-    },
-    {
-        name: 'an allowance for the name of another language is unused',
-        files: ALLOWED_NAME_FILES,
-        settings: {
-            ...ALLOWED_NAME_LAYOUT,
-            naming: {
-                exception: [
-                    ALLOWED_NAME_LAYOUT.naming.exception[0],
-                    ALLOWED_NAME_LAYOUT.naming.exception[1],
-                    { ...ALLOWED_NAME_LAYOUT.naming.exception[2], allowed_names: ['remoteRecord'] },
-                ],
-            },
-        },
-        unused: [[3, 'remoteRecord']],
-    },
-    {
-        name: 'a renamed source leaves both of its allowances unused',
-        files: { ...ALLOWED_NAME_FILES, 'web/source.js': 'export const localRecord = 1;\n' },
-        settings: ALLOWED_NAME_LAYOUT,
-        unused: [
-            [1, 'remoteRecord'],
-            [2, 'remoteRecord'],
-        ],
-    },
-] as const;
-
-// naming paths
-const NEXT_PAGE_SOURCE = 'export default function Page() { return null; }\n';
-export const FILE_NAME_CASES = [
-    {
-        name: 'a SQL migration file name keeps its timestamp and must be snake case',
-        configurations: ['sql', 'naming'],
-        files: {
-            'migrations/20260101120000_CreateUsers.sql': 'CREATE TABLE users (id integer);\n',
-            'queries/select_users.sql': 'SELECT id FROM users;\n',
-        },
-        invalid: 'migrations/20260101120000_CreateUsers.sql',
-        renamed: 'migrations/20260101120000_create_users.sql',
-    },
-    {
-        name: 'Next.js special pages such as _app and 404 are allowed; a snake_case page is reported',
-        configurations: ['nextjs', 'naming'],
-        files: {
-            'pages/_app.tsx': NEXT_PAGE_SOURCE,
-            'pages/404.tsx': NEXT_PAGE_SOURCE,
-            'pages/about_page.ts': 'export const title = "About";\n',
-        },
-        invalid: 'pages/about_page.ts',
-        renamed: 'pages/about-page.ts',
-    },
-    {
-        name: 'files in dot folders still get file-name checks',
-        configurations: ['typescript', 'naming'],
-        files: {
-            '.archive/bad_name.ts': 'export const entry = 1;\n',
-        },
-        invalid: '.archive/bad_name.ts',
-        renamed: '.archive/bad-name.ts',
-    },
-] as const;
-export const NUMBERED_FILE_FINDINGS = [
-    { file: '.mise/tasks/01-build.sh', rule: 'case' },
-    { file: '.mise/tasks/01-build.sh', rule: 'digits' },
-] as const;
-export const NUMBERED_PREFIX_OVERRIDE = String.raw`[[naming.exception]]
-paths = [".mise/tasks/*.sh"]
-categories = ["files"]
-ignored_prefix = '^\d{2}-'
-reason = "The project orders its tasks by this prefix."
-`;
-
-// naming validation
-export const ALLOWED_NAME_TABLES = `[[naming.exception]]
+const ALLOWED_NAME_TABLES = `[[naming.exception]]
 paths = ["**"]
 allowed_names = ["requestAnimationFrame"]
 reason = "The browser API names it."
@@ -219,7 +7,7 @@ paths = ["api/route.ts"]
 allowed_names = ["Content-Type"]
 reason = "The HTTP header names it."
 `;
-export const HANDLE_PREFIX_TABLES = `[naming]
+const HANDLE_PREFIX_TABLES = `[naming]
 banned_words = ["handle"]
 [[naming.exception]]
 paths = ["src/**"]
@@ -228,7 +16,7 @@ categories = ["functions", "methods"]
 ignored_prefix = "^handle(?=[A-Z])"
 reason = "Event handlers start with handle."
 `;
-export const HANDLE_ROUTE_IDENTIFIER = {
+const HANDLE_ROUTE_IDENTIFIER = {
     file: 'src/routes/auth.tsx',
     line: 1,
     column: 1,
@@ -236,7 +24,7 @@ export const HANDLE_ROUTE_IDENTIFIER = {
     category: 'functions',
     name: 'handleLogin',
 } as const;
-export const HOOK_PREFIX_TABLES = `[naming]
+const HOOK_PREFIX_TABLES = `[naming]
 banned_words = ["handle", "use"]
 [[naming.exception]]
 paths = ["src/hooks/**"]
@@ -244,8 +32,180 @@ categories = ["functions"]
 ignored_prefix = "^use(?=[A-Z])"
 reason = "A hook starts with use."
 `;
+export const IDENTIFIER_DEFAULTS = {
+    file: 'src/a.ts',
+    line: 1,
+    column: 1,
+    language: 'typescript',
+    category: 'functions',
+} as const;
 export const NAME_WORDS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'] as const;
+export const NAMING_CONFIGURATIONS = ['typescript', 'python', 'bash', 'naming'] as const;
 export const NAMING_LIMIT_CASES = [
     { language: 'typescript', category: 'variables', characters: 21, words: 2 },
     { language: 'python', category: 'variables', characters: 23, words: 3 },
+] as const;
+export const NAMING_RULE_CASES = [
+    {
+        name: 'the JavaScript handle override and a repository use override strip their prefixes only in their own files and languages',
+        tables: HOOK_PREFIX_TABLES,
+        identifiers: [
+            HANDLE_ROUTE_IDENTIFIER,
+            { ...HANDLE_ROUTE_IDENTIFIER, file: 'src/hooks/login.ts', name: 'useLogin' },
+            { ...HANDLE_ROUTE_IDENTIFIER, file: 'src/routes/login.ts', name: 'useLogin' },
+            { ...HANDLE_ROUTE_IDENTIFIER, file: 'src/app.py', language: 'python', name: 'handle_login' },
+        ],
+        rules: [[], [], ['banned-word'], ['banned-word']],
+    },
+    {
+        name: 'userID, a variables, reports case',
+        tables: '',
+        identifiers: [{ name: 'userID', category: 'variables' }],
+        rules: [['case']],
+    },
+    {
+        name: 'HTTPServer, a classes, reports case',
+        tables: '',
+        identifiers: [{ name: 'HTTPServer', category: 'classes' }],
+        rules: [['case']],
+    },
+    {
+        name: 'processOrder, a functions, reports banned-word',
+        tables: '',
+        identifiers: [{ name: 'processOrder', category: 'functions' }],
+        rules: [['banned-word']],
+    },
+    {
+        name: 'isNotReady, a variables, reports banned-word',
+        tables: '',
+        identifiers: [{ name: 'isNotReady', category: 'variables' }],
+        rules: [['banned-word']],
+    },
+    {
+        name: 'runToolProcess, a functions, passes',
+        tables: '',
+        identifiers: [{ name: 'runToolProcess', category: 'functions' }],
+        rules: [[]],
+    },
+    {
+        name: 'processOrder, a variables, passes',
+        tables: '',
+        identifiers: [{ name: 'processOrder', category: 'variables' }],
+        rules: [[]],
+    },
+    {
+        name: 'isNotable, a variables, passes',
+        tables: '',
+        identifiers: [{ name: 'isNotable', category: 'variables' }],
+        rules: [[]],
+    },
+    {
+        name: 'userId, a variables, passes',
+        tables: '',
+        identifiers: [{ name: 'userId', category: 'variables' }],
+        rules: [[]],
+    },
+    {
+        name: 'pointA, a variables, passes',
+        tables: '',
+        identifiers: [{ name: 'pointA', category: 'variables' }],
+        rules: [[]],
+    },
+    {
+        name: 'awsS3BucketVersioning, a variables, passes',
+        tables: '',
+        identifiers: [{ name: 'awsS3BucketVersioning', category: 'variables' }],
+        rules: [[]],
+    },
+    {
+        name: 'S3Bucket, a classes, passes',
+        tables: '',
+        identifiers: [{ name: 'S3Bucket', category: 'classes' }],
+        rules: [[]],
+    },
+    {
+        name: 'a Swift name keeps its acronym',
+        tables: '',
+        identifiers: [{ name: 'avatarURL', category: 'functions', language: 'swift', file: 'a.swift' }],
+        rules: [[]],
+    },
+    {
+        name: 'case follows the category, and each dot-separated piece of a file name is checked alone',
+        tables: '',
+        identifiers: [
+            { name: 'my_type', category: 'types' },
+            { name: 'bash.test', category: 'files' },
+        ],
+        rules: [['case'], []],
+    },
+    {
+        name: 'an allow_digits exception accepts a digit only under its paths',
+        tables: `[[naming.exception]]
+paths = ["tests/acceptance/**"]
+allow_digits = true
+reason = "Acceptance tests number their steps."
+`,
+        identifiers: [
+            { name: 'user2', category: 'variables', file: 'tests/acceptance/a.ts' },
+            { name: 'user2', category: 'variables', file: 'src/a.ts' },
+        ],
+        rules: [[], ['digits']],
+    },
+    {
+        name: 'cors stays a domain word while core and its word forms remain banned: corsHeaders',
+        tables: '',
+        identifiers: [{ name: 'corsHeaders', category: 'variables' }],
+        rules: [[]],
+    },
+    {
+        name: 'cors stays a domain word while core and its word forms remain banned: coreCount',
+        tables: '',
+        identifiers: [{ name: 'coreCount', category: 'variables' }],
+        rules: [['banned-word']],
+    },
+    {
+        name: 'cors stays a domain word while core and its word forms remain banned: cores',
+        tables: '',
+        identifiers: [{ name: 'cores', category: 'variables' }],
+        rules: [['banned-word']],
+    },
+    {
+        name: 'cors stays a domain word while core and its word forms remain banned: cored',
+        tables: '',
+        identifiers: [{ name: 'cored', category: 'variables' }],
+        rules: [['banned-word']],
+    },
+    {
+        name: 'allowed names and path overrides skip the naming rules',
+        tables: ALLOWED_NAME_TABLES,
+        identifiers: [
+            { name: 'requestAnimationFrame' },
+            { name: 'Content-Type', category: 'properties', file: 'api/route.ts' },
+            { name: 'Content-Type', category: 'properties', file: 'api/internal.ts' },
+        ],
+        rules: [[], [], ['case']],
+    },
+    {
+        name: 'a banned word matches a word or a run of words, never the inside of a word',
+        tables: '[naming]\nbanned_words = ["widget", "paper trail", "cross-cutting"]\n',
+        identifiers: [
+            { name: 'widgetPrice' },
+            { name: 'subwidget' },
+            { name: 'aPaperTrail' },
+            { name: 'paperOfTrail' },
+            { name: 'crossCuttingRule' },
+        ],
+        rules: [['banned-word'], [], ['banned-word'], [], ['banned-word']],
+    },
+    {
+        name: 'an ignored_prefix override strips handle from function and method names in its files',
+        tables: HANDLE_PREFIX_TABLES,
+        identifiers: [
+            { name: 'handleSubmit', category: 'functions' },
+            { name: 'handleSubmit', category: 'methods' },
+            { name: 'handleSubmit', category: 'variables' },
+            { name: 'HandleSubmit' },
+        ],
+        rules: [[], [], ['banned-word'], ['case', 'banned-word']],
+    },
 ] as const;

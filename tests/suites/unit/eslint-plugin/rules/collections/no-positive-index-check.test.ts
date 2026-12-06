@@ -1,7 +1,7 @@
-import { buildTypedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { typedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noPositiveIndexCheck } from '#eslint-plugin/rules/collections/no-positive-index-check.ts';
 
-buildTypedRuleTester().run('no-positive-index-check', noPositiveIndexCheck, {
+typedRuleTester.run('no-positive-index-check', noPositiveIndexCheck, {
     valid: [
         'declare const roles: string[], role: string; if (roles.indexOf(role) >= 0) run();',
         'declare const title: string; if (title.indexOf("x") > 0) run();',

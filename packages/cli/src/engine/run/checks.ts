@@ -1,17 +1,16 @@
-import pLimit from 'p-limit';
-import { availableParallelism } from 'node:os';
 import type { Session } from '#cli/types/tools.ts';
 import { setImmediate } from 'node:timers/promises';
 import { runFixers } from '#cli/engine/run/fixes.ts';
 import { openSession } from '#cli/engine/session.ts';
+import { finishResult } from '#cli/engine/results.ts';
 import { buildRunReport } from '#cli/engine/run/report.ts';
+import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { CheckStop, GspotError } from '#cli/system/errors.ts';
 import { holdCopyFolder } from '#cli/engine/copies/folders.ts';
-import { finishResult, buildBaseResult } from '#cli/engine/results.ts';
+import { planChecks, buildCheckState } from '#cli/engine/plan/checks.ts';
 import { rewriteProgress, formatUnexpectedError } from '#cli/system/terminal.ts';
-import { CANCELED_CHECK_NOTE, PROGRESS_INTERVAL_MILLISECONDS } from '#cli/config/engine.ts';
-import { planChecks, buildCheckState, assertShippedCheck } from '#cli/engine/plan/checks.ts';
 import { runCommandCheck, prepareToolInspections } from '#cli/engine/run/tool-runs/check.ts';
+import { PASSED_RESULT, CANCELED_CHECK_NOTE, PROGRESS_INTERVAL_MILLISECONDS } from '#cli/config/engine.ts';
 import { findMissingDocker, findMissingEnvironment, findMissingDependencies } from '#cli/engine/run/prerequisites.ts';
 
 import type {
@@ -21,11 +20,9 @@ import type {
     RunOptions,
     CheckResult,
     PlannedCheck,
-    RunSelection,
     BuiltInCheck,
     CheckSession,
     PlanAfterFixes,
-    CheckGeneration,
     CheckRunOptions,
 } from '#cli/types/engine.ts';
 
@@ -63,7 +60,12 @@ function buildErrorResult(
 
 async function runPlannedCheck(run: Run, planned: PlannedCheck): Promise<CheckResult> {
     const { session } = run;
-    const base = buildBaseResult(planned);
+    const base: CheckResult = {
+        check: planned.check.id,
+        scope: planned.scope.path,
+        ...PASSED_RESULT,
+        fileCount: listCheckedFiles(planned).length,
+    };
     const started = performance.now();
     try {
         const unrunnable = await findUnrunnableResult(session, planned, base);
@@ -133,16 +135,16 @@ async function planAfterFixes(session: CheckSession, options: Run['options']): P
     const codes = new Map(plannedChecks.map(({ check }) => [check.id, options.selectCheckCode(check)]));
     if (!options.fix) return { session, plannedChecks, codes, fixes: undefined };
     const fixes = await runFixers(session, plannedChecks, codes);
-    const fixed = buildCheckSession(
-        await openSession(session.root, {
+    const fixed = {
+        ...(await openSession(session.root, {
             toolsRoot: session.toolsRoot,
             toolCache: session.toolCache,
             resources: session.resources,
             cancelSignal: session.cancelSignal,
-        }),
-        session.generation,
-        session.selection,
-    );
+        })),
+        generation: session.generation,
+        selection: session.selection,
+    };
     return { session: fixed, plannedChecks: planChecks(fixed, options), codes, fixes };
 }
 
@@ -161,31 +163,27 @@ async function runBuiltInCheck(
     }));
     const files = Array.isArray(result) ? undefined : [...new Set(result.files)];
     return {
-        ...buildBaseResult(planned),
-        findings,
-        ...(files !== undefined && { files, fileCount: files.length }),
-        ...(!Array.isArray(result) && result.notes !== undefined && { reportNotes: result.notes }),
+        check: planned.check.id,
+        scope: planned.scope.path,
         status: findings.length > 0 ? 'failed' : 'passed',
+        fileCount: files === undefined ? listCheckedFiles(planned).length : files.length,
         duration: Math.round(performance.now() - started),
+        findings,
+        ...(files !== undefined && { files }),
+        ...(!Array.isArray(result) && result.notes !== undefined && { reportNotes: result.notes }),
     };
 }
 
-async function runCheckPlan(session: Session, options: Run['options']): Promise<RunResult> {
-    const started = options.started ?? new Date();
+async function runPlannedChecks(plan: PlanAfterFixes, options: Run['options'], started: Date): Promise<RunResult> {
+    const { session, plannedChecks, codes, fixes } = plan;
     const { selection } = options;
     const comparison =
         selection?.reference === undefined || selection.content === 'message'
             ? null
             : { content: selection.content, reference: selection.reference };
-    const {
-        session: checked,
-        plannedChecks,
-        codes,
-        fixes,
-    } = await planAfterFixes(buildCheckSession(session, options.generation, selection), options);
     const active = plannedChecks.filter((check) => buildCheckState(check, selection).status === 'on');
     const run: Run = {
-        session: checked,
+        session,
         options,
         comparison,
         codes,
@@ -193,7 +191,7 @@ async function runCheckPlan(session: Session, options: Run['options']): Promise<
     };
     const results = await runEveryActiveCheck(run, active);
     const report = buildRunReport({
-        session: checked,
+        session,
         options,
         comparison,
         started,
@@ -210,23 +208,21 @@ async function runCheckPlan(session: Session, options: Run['options']): Promise<
 Run the checks of a session, after their fixes when the options ask for them. The run fills each option that the caller
 leaves out as `gspot check` does at the root of the working tree.
 */
-export async function runChecks(session: Session, options: RunOptions): Promise<RunResult> {
+export async function runCheckPlan(session: Session, options: RunOptions): Promise<RunResult> {
     using _copies = holdCopyFolder(session.root);
-    return await runCheckPlan(session, {
+    const started = options.started ?? new Date();
+    const filled: Run['options'] = {
         ...options,
         stage: options.stage ?? 'all',
         fix: options.fix ?? false,
         cwd: options.cwd ?? session.toolsRoot,
         pathArguments: options.pathArguments ?? [],
-    });
-}
-
-export function buildCheckSession(
-    session: Session,
-    generation: CheckGeneration,
-    selection?: RunSelection,
-): CheckSession {
-    return { ...session, generation, selection, limitProcess: pLimit(availableParallelism()) };
+    };
+    const plan = await planAfterFixes(
+        { ...session, generation: options.generation, selection: options.selection },
+        filled,
+    );
+    return await runPlannedChecks(plan, filled, started);
 }
 
 export async function runCheckCode(
@@ -237,6 +233,8 @@ export async function runCheckCode(
 ): Promise<CheckResult> {
     if (code?.check !== undefined) return runBuiltInCheck(code.check, session, planned, options);
     if (code?.run === undefined) return runCommandCheck(session, planned, options);
-    assertShippedCheck(planned);
-    return code.run(session, planned, options);
+    const { configuration } = planned;
+    // Only a [[command_check]] has no configuration.
+    if (configuration === undefined) throw new Error(`${planned.check.id} has check code but no configuration.`);
+    return code.run(session, { ...planned, configuration }, options);
 }

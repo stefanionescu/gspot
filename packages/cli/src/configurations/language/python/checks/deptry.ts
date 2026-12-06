@@ -4,17 +4,16 @@ import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import type { Scope } from '#cli/types/settings.ts';
-import { escapeRegExp } from '#cli/system/patterns.ts';
 import { UV_FLAGS } from '#cli/config/tools/installers.ts';
 import { deptrySchema } from '#cli/schemas/configurations.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
-import { UV_PROGRAM, GSPOT_FOLDER } from '#cli/config/system.ts';
+import { listNestedScopePaths } from '#cli/repository/scopes.ts';
 import { readPyproject } from '#cli/parsers/projects/pyproject.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
-import { joinScope, listNestedScopes } from '#cli/repository/scopes.ts';
 import { PYTHON_PACKAGE_FILE } from '#cli/config/configurations/shared.ts';
 import type { DeptryProject } from '#cli/types/configurations/language.ts';
 import { PATH_SEPARATOR_PATTERN } from '#cli/config/configurations/language.ts';
+import { UV_PROGRAM, GSPOT_FOLDER, REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
 import type { CheckCode, CheckResult, PlannedCheck, CheckSession } from '#cli/types/engine.ts';
 
 import {
@@ -28,7 +27,7 @@ import {
 } from '#cli/config/configurations/python.ts';
 
 function listFirstPartyPackages(session: Session, planned: PlannedCheck, project: DeptryProject): string[] {
-    const sources = joinScope(planned.scope.path, PYTHON_SOURCE_FOLDER);
+    const sources = planned.scope.path === '' ? PYTHON_SOURCE_FOLDER : `${planned.scope.path}/${PYTHON_SOURCE_FOLDER}`;
     const packages = session.repository.files
         .map(({ path }) => path)
         .filter((path) => posix.basename(path) === PYTHON_PACKAGE_FILE)
@@ -69,18 +68,20 @@ function buildUvRunCommand(scope: Scope, scopeRoot: string, command: [string, ..
 Runs deptry on the scope. Passes the project's extend_exclude list again with .gspot and child scopes added, because the command-line flag replaces it.
 */
 async function checkDeptry(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
-    const project = readPyproject(session.cache, joinScope(planned.scope.path, PYPROJECT_TOML), deptrySchema);
+    const project = readPyproject(
+        session.cache,
+        planned.scope.path === '' ? PYPROJECT_TOML : `${planned.scope.path}/${PYPROJECT_TOML}`,
+        deptrySchema,
+    );
     if (project === undefined) throw new CheckStop('skipped', NO_PYPROJECT_NOTE);
+    const gspotFolder = GSPOT_FOLDER.replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`);
     const excluded = [
-        String.raw`(^|.*[/\\])${escapeRegExp(GSPOT_FOLDER)}([/\\]|$)`,
-        ...listNestedScopes(
-            session.scopes.map((scope) => scope.path),
-            planned.scope.path,
-        ).map((path) => {
+        String.raw`(^|.*[/\\])${gspotFolder}([/\\]|$)`,
+        ...listNestedScopePaths(session.scopes, planned.scope.path).map((path) => {
             const child = posix
                 .relative(planned.scope.path, path)
                 .split('/')
-                .map((segment) => escapeRegExp(segment))
+                .map((segment) => segment.replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`))
                 .join(PATH_SEPARATOR_PATTERN);
             return String.raw`^${child}([/\\]|$)`;
         }),

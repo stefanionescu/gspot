@@ -1,15 +1,21 @@
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
+import type { SpawnResult } from '#cli/types/system.ts';
 import { BROKEN_TOOL_ADVICE } from '#cli/config/engine.ts';
 import { getShippedCheck } from '#tests/setup/cli/manifests.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { parseCommandFindings } from '#cli/engine/run/tool-runs/output.ts';
 import { BASE_CHECK, ASTRO_CHECK_OUTPUT, TYPE_ERROR_MESSAGE, ASTRO_CHECK_SUMMARY } from '#tests/config/engine/run.ts';
 
 test('a crash note leads with the error output of the tool, and only --verbose adds its report', async () => {
     await using sandbox = await testdir();
     const check = { ...BASE_CHECK, needs: ['network' as const], exit_codes: [0] };
-    const result = buildProcessResult({ code: 2, stdout: '{"Results":[]}', stderr: 'scan log\nrequest refused\n' });
+    const result: SpawnResult = {
+        code: 2,
+        stdout: '{"Results":[]}',
+        stderr: 'scan log\nrequest refused\n',
+        end: 'exited',
+        duration: 1,
+    };
     const paths = { cwd: sandbox.path, root: sandbox.path };
     expect(parseCommandFindings({ check }, result, paths, {}).note).toBe(
         `${check.id} failed (exit 2):\nscan log\nrequest refused`,
@@ -17,7 +23,13 @@ test('a crash note leads with the error output of the tool, and only --verbose a
     expect(parseCommandFindings({ check }, result, paths, { verbose: true }).note).toBe(
         `${check.id} failed (exit 2):\nscan log\nrequest refused\n{"Results":[]}`,
     );
-    const silent = buildProcessResult({ code: 2, stdout: 'Unexpected token in package.json', stderr: '' });
+    const silent: SpawnResult = {
+        code: 2,
+        stdout: 'Unexpected token in package.json',
+        stderr: '',
+        end: 'exited',
+        duration: 1,
+    };
     expect(parseCommandFindings({ check }, silent, paths, {}).note).toBe(
         `${check.id} failed (exit 2):\nUnexpected token in package.json`,
     );
@@ -29,7 +41,7 @@ test('astro check reads a TypeScript diagnostic from colored output, and its cra
     const paths = { cwd: sandbox.path, root: sandbox.path };
     const reported = parseCommandFindings(
         { check },
-        buildProcessResult({ code: 1, stdout: ASTRO_CHECK_OUTPUT }),
+        { code: 1, stdout: ASTRO_CHECK_OUTPUT, stderr: '', end: 'exited', duration: 1 },
         paths,
         {},
     );
@@ -44,7 +56,7 @@ test('astro check reads a TypeScript diagnostic from colored output, and its cra
     ]);
     const crashed = parseCommandFindings(
         { check },
-        buildProcessResult({ code: 1, stdout: ASTRO_CHECK_SUMMARY }),
+        { code: 1, stdout: ASTRO_CHECK_SUMMARY, stderr: '', end: 'exited', duration: 1 },
         paths,
         {},
     );
@@ -63,7 +75,7 @@ test.each([
         : `${module}\nTypeError: Cannot read properties of undefined\n    at run (${module}:4)\n`;
     const note = parseCommandFindings(
         { check },
-        buildProcessResult({ code: 1, stderr }),
+        { code: 1, stdout: '', stderr, end: 'exited', duration: 1 },
         { cwd: sandbox.path, root: sandbox.path },
         {},
     ).note;

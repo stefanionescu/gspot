@@ -1,14 +1,11 @@
 import { getRequired } from '#cli/system/maps.ts';
-import { isInFolder } from '#cli/system/paths.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import type { Generation } from '#cli/types/tools.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { Settings } from '#cli/types/settings.ts';
-import { formatScope } from '#cli/repository/scopes.ts';
-import { formatCount } from '#cli/system/text/messages.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
-import { isGspotPath } from '#cli/repository/files/ownership.ts';
+import { ROOT_SCOPE_MARK } from '#cli/config/repository/setup.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { listMisePins, listPackagePins } from '#cli/tools/pins.ts';
 import { listSubmodulePaths } from '#cli/repository/files/tracked.ts';
@@ -44,16 +41,23 @@ function buildToolProjectRows(configurations: Configuration[]): InitPlan['change
     const npm = Object.keys(pins.npm).length;
     const python = pins.python.length;
     return [
-        ...(mise === 0 ? [] : [{ path: GSPOT_PATHS.miseProject, note: formatCount(mise, TOOL_PIN_NOUN) }]),
+        ...(mise === 0
+            ? []
+            : [{ path: GSPOT_PATHS.miseProject, note: `${String(mise)} ${TOOL_PIN_NOUN}${mise === 1 ? '' : 's'}` }]),
         ...(npm === 0
             ? []
-            : [{ path: GSPOT_PATHS.npmProject, note: `${formatCount(npm, NPM_PIN_NOUN)}; ${INSTALL_LOCKFILE_NOTE}` }]),
+            : [
+                  {
+                      path: GSPOT_PATHS.npmProject,
+                      note: `${String(npm)} ${NPM_PIN_NOUN}${npm === 1 ? '' : 's'}; ${INSTALL_LOCKFILE_NOTE}`,
+                  },
+              ]),
         ...(python === 0
             ? []
             : [
                   {
                       path: GSPOT_PATHS.pythonProject,
-                      note: `${formatCount(python, PYTHON_PIN_NOUN)}; ${INSTALL_LOCKFILE_NOTE}`,
+                      note: `${String(python)} ${PYTHON_PIN_NOUN}${python === 1 ? '' : 's'}; ${INSTALL_LOCKFILE_NOTE}`,
                   },
               ]),
     ];
@@ -62,8 +66,8 @@ function buildToolProjectRows(configurations: Configuration[]): InitPlan['change
 function listOutermostScopes(name: string, scopes: InitScan['scopes']): string[] {
     const selecting = scopes.filter((scope) => isConfigurationSelected([scope], name)).map((scope) => scope.path);
     return selecting
-        .filter((path) => selecting.every((other) => other === path || !isInFolder(path, other)))
-        .map((path) => formatScope(path));
+        .filter((path) => selecting.every((other) => other === path || (other !== '' && !path.startsWith(`${other}/`))))
+        .map((path) => (path === '' ? ROOT_SCOPE_MARK : path));
 }
 
 function buildConfigurationRows(
@@ -103,7 +107,7 @@ function buildGeneratedRow(path: string, conflicts: ConflictingConfigs): InitFil
 
 function buildAttributesRow(crlfPaths: string[]): InitFileRow {
     if (crlfPaths.length === 0) return ATTRIBUTES_ROW;
-    const files = formatCount(crlfPaths.length, 'file');
+    const files = `${String(crlfPaths.length)} file${crlfPaths.length === 1 ? '' : 's'}`;
     return {
         ...ATTRIBUTES_ROW,
         note: `${ATTRIBUTES_ROW.note}; ${RENORMALIZE_NOTE.replace('{files}', () => files)}`,
@@ -112,7 +116,9 @@ function buildAttributesRow(crlfPaths: string[]): InitFileRow {
 
 function buildGeneratedRows(generated: Generation, conflicts: ConflictingConfigs, tracked: Set<string>): InitFileRow[] {
     return [...generated.files, ...generated.blocks.filter(({ path }) => !tracked.has(path))]
-        .filter(({ path }) => !isGspotPath(path) && path !== ATTRIBUTES_ROW.path)
+        .filter(
+            ({ path }) => path !== GSPOT_FOLDER && !path.startsWith(`${GSPOT_FOLDER}/`) && path !== ATTRIBUTES_ROW.path,
+        )
         .map(({ path }) => buildGeneratedRow(path, conflicts));
 }
 

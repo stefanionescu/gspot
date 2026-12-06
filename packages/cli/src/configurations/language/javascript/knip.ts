@@ -1,8 +1,8 @@
 import { posix } from 'node:path';
 import { getTable } from '#cli/settings/tables.ts';
-import { GLOB_EXCLUDE } from '#cli/config/system.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
+import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { listDistinctTools } from '#cli/manifests/tools.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
@@ -10,21 +10,16 @@ import { readTrackedText } from '#cli/system/files/reads.ts';
 import type { Scope, Settings } from '#cli/types/settings.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
-import { splitIdentity } from '#cli/parsers/projects/lockfiles.ts';
+import { GLOB_EXCLUDE, GLOB_EXCLUSION } from '#cli/config/system.ts';
 import { listApplicableTables } from '#cli/settings/values/written.ts';
 import { listCommandWords } from '#cli/repository/setup/command-words.ts';
 import { JAVASCRIPT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
+import { listCodePatterns } from '#cli/configurations/language/javascript/sources.ts';
 import { MISE_TASK_FOLDERS, COMMAND_SEPARATORS } from '#cli/config/repository/setup.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
-import { convertToGlobs, listPlannedIgnoreSections } from '#cli/configurations/ignores.ts';
-import { isGlobExclusion, buildPathMatcher, stripGlobExclusion } from '#cli/system/patterns.ts';
+import { convertToGlobs, listCheckIgnoreSections } from '#cli/configurations/ignores.ts';
 
-import {
-    listExternals,
-    listCodePatterns,
-    listJavascriptScopes,
-} from '#cli/configurations/language/javascript/sources.ts';
 import {
     KNIP_CHECK,
     PACKAGE_RUNNERS,
@@ -35,8 +30,8 @@ import {
 } from '#cli/config/configurations/javascript/projects.ts';
 
 function buildScopePattern(pattern: string, scopePath: string): string | undefined {
-    const sign = isGlobExclusion(pattern) ? GLOB_EXCLUDE : '';
-    const source = stripGlobExclusion(pattern);
+    const sign = GLOB_EXCLUSION.test(pattern) ? GLOB_EXCLUDE : '';
+    const source = pattern.replace(GLOB_EXCLUSION, '');
     if (scopePath === '' || source.startsWith('**/')) return pattern;
     return source.startsWith(`${scopePath}/`) ? `${sign}${source.slice(scopePath.length + 1)}` : undefined;
 }
@@ -60,7 +55,9 @@ function selectEntryFiles(settings: Settings, scopes: Scope[], scopePath: string
 }
 
 function buildWorkspaces(cache: RunCache, settings: Settings, scopes: Scope[]) {
-    const selected = listJavascriptScopes(scopes);
+    const selected = scopes.filter(({ settings: scopeSettings }) =>
+        scopeSettings.configurations.includes(JAVASCRIPT_CONFIGURATION),
+    );
     const paths = [...new Set(['', ...listWorkspaceMembers(cache)])];
     return Object.fromEntries(
         paths.map((path) => {
@@ -93,7 +90,9 @@ function listRunPackages(text: string): string[] {
     const words = listCommandWords(text);
     return words.flatMap((_word, index) => {
         const target = findRunPackage(words, index);
-        return target === undefined ? [] : (splitIdentity(target)?.[0] ?? target);
+        if (target === undefined) return [];
+        const separator = target.indexOf('@', 1);
+        return [separator === -1 ? target : target.slice(0, separator)];
     });
 }
 
@@ -114,7 +113,10 @@ function buildKnipFile(planned: PlannedConfig): string {
     const { settings, cache, startRunner } = planned.session;
     const options = getTable(scope.settings, 'javascript');
     const scanner = getTable(scope.settings, 'dependencies').bun_scanner;
-    const ignoredGlobs = convertToGlobs(listPlannedIgnoreSections(planned, KNIP_CHECK));
+    const ignoredGlobs = convertToGlobs([
+        ...planned.ignoreSections,
+        ...listCheckIgnoreSections(planned.scope.settings, KNIP_CHECK),
+    ]);
     const { dependencyFiles } = planned.session.repository;
     const dependencyNames = new Set(dependencyFiles.flatMap((file) => Object.keys(file.dependencies)));
     const scriptWords = new Set(
@@ -130,7 +132,9 @@ function buildKnipFile(planned: PlannedConfig): string {
         .flatMap((tool) => tool.installers['npm']?.name ?? [])
         .filter((name) => !dependencyNames.has(name));
     const workspaces = buildWorkspaces(cache, settings, scopes);
-    const externals = listExternals(scopes);
+    const externals = [
+        ...new Set(scopes.flatMap(({ settings: scopeSettings }) => scopeSettings.tables.javascript?.externals ?? [])),
+    ];
     return JSON.stringify(
         {
             ignore: listCodePatterns(ignoredGlobs).filter(

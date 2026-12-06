@@ -6,17 +6,19 @@ import { NODE_PROGRAM } from '#cli/config/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import cliPackage from '#cli-package' with { type: 'json' };
+import { MISE_FILES } from '#cli/config/repository/files.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { GSPOT_MISE_TOOL } from '#cli/config/repository/projects.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { TRACKED_LOCKFILE_PIN } from '#tests/config/repository/projects.ts';
 
 import {
-    readMisePin,
     readGspotPin,
     writeMisePin,
     assertGspotPin,
+    findMiseFilePin,
     writePackagePin,
+    readRootMiseFiles,
     findGspotPinMismatch,
 } from '#cli/repository/projects/pin.ts';
 
@@ -55,7 +57,7 @@ test('a mise pin written as a version list is its first version, the one that mi
     await using sandbox = await createGitSandbox({
         'mise.toml': '[tools]\nnode = ["22", "20"]\n"npm:@gspothq/cli" = ["0.0.1", "0.0.2"]\n',
     });
-    expect(readMisePin(sandbox.path, NODE_PROGRAM)?.version).toBe('22');
+    expect(findMiseFilePin(readRootMiseFiles(sandbox.path, MISE_FILES), [NODE_PROGRAM])?.version).toBe('22');
     expect(readGspotPin(sandbox.path)).toBe('0.0.1');
 });
 

@@ -1,20 +1,11 @@
 import { test, expect } from 'bun:test';
 import { join, posix } from 'node:path';
 import { writeFile } from 'node:fs/promises';
-import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
-import type { RunReport } from '#cli/types/engine.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
-import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { NESTJS_PREFIX_RESULTS } from '#tests/config/configurations/general/structure/files.ts';
-
-async function runSharedPrefixes(root: string): Promise<RunReport['checks']> {
-    const result = await runChecks(await openSession(root), buildRunOptions({ only: ['structure/shared-prefixes'] }));
-    return result.report.checks;
-}
 
 test("shared-prefixes and file-folder-clashes leave gspot's own file names out", async () => {
     await using sandbox = await createGitSandbox({
@@ -66,8 +57,8 @@ test('shared-prefixes groups files and folders once, and honors an ignore and a 
         'pnpm/pnpm-workspace.yaml': '',
     });
 
-    const options = buildRunOptions({ only: ['structure/shared-prefixes'] });
-    const initial = await runChecks(await openSession(sandbox.path), options);
+    const options = { only: ['structure/shared-prefixes'] };
+    const initial = await runSandboxChecks(sandbox.path, options);
     expect(initial.report.checks[0]?.findings).toMatchObject([
         { file: 'cards/asset-card.ts', rule: 'shared-prefix' },
         { file: 'mixed/turn.ts', rule: 'shared-prefix' },
@@ -76,13 +67,13 @@ test('shared-prefixes groups files and folders once, and honors an ignore and a 
         settings
     }[[ignore]]\ncheck = "structure/shared-prefixes"\npaths = ["cards/**"]\nreason = "Required public names."\n`;
     await writeFile(join(sandbox.path, 'gspot.toml'), allowed);
-    const kept = await runChecks(await openSession(sandbox.path), options);
+    const kept = await runSandboxChecks(sandbox.path, options);
     expect(kept.report.checks[0]?.findings).toMatchObject([{ file: 'mixed/turn.ts' }]);
     await writeFile(
         join(sandbox.path, 'gspot.toml'),
         `${allowed}[limits]\nmin_shared_prefix_files = { value = 3, reason = "Required grouping limit." }\n`,
     );
-    const raised = await runChecks(await openSession(sandbox.path), options);
+    const raised = await runSandboxChecks(sandbox.path, options);
     expect(raised.report.failed).toStrictEqual([]);
 });
 
@@ -108,9 +99,11 @@ test('hook scripts under .husky do not count; other files beside them still do',
         'src/action-one.ts': '',
         'src/action-two.ts': '',
     });
-    const checks = await runSharedPrefixes(sandbox.path);
+    const { report } = await runSandboxChecks(sandbox.path, { only: ['structure/shared-prefixes'] });
 
-    expect(checks.flatMap((check) => check.findings.map(({ file }) => file)).toSorted(compareText)).toStrictEqual(
+    expect(
+        report.checks.flatMap((check) => check.findings.map(({ file }) => file)).toSorted(compareText),
+    ).toStrictEqual(
         [
             `${folder}-other/hook-first.ts`,
             `app/${folder}-other/hook-first.ts`,
@@ -140,10 +133,10 @@ test('NestJS kind suffixes do not count in NestJS scopes; JSX files and unknown 
         'app/custom.two.ts': '',
         'app/custom.three.ts': '',
     });
-    const checks = await runSharedPrefixes(sandbox.path);
-    expect(checks.map(({ scope, findings }) => ({ scope, paths: findings.map(({ file }) => file) }))).toStrictEqual([
-        ...NESTJS_PREFIX_RESULTS,
-    ]);
+    const { report } = await runSandboxChecks(sandbox.path, { only: ['structure/shared-prefixes'] });
+    expect(
+        report.checks.map(({ scope, findings }) => ({ scope, paths: findings.map(({ file }) => file) })),
+    ).toStrictEqual([...NESTJS_PREFIX_RESULTS]);
 });
 
 test('a folder that carries the prefix as its name and Swift files named after their types report nothing', async () => {

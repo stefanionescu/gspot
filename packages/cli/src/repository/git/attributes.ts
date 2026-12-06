@@ -1,12 +1,11 @@
 import { posix } from 'node:path';
-import { getParentFolder } from '#cli/system/paths.ts';
 import type { Files, RunCache } from '#cli/types/system.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import type { AttributePattern } from '#cli/types/repository.ts';
 import { convertToGlob } from '#cli/repository/files/gitignore.ts';
 import { GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
 import { OCTAL_RADIX, WHITESPACE_RUN } from '#cli/config/system.ts';
-import { stripBlock, findBlockBody } from '#cli/parsers/formats/managed-blocks.ts';
+import { findBlockBody, findBlockSpan } from '#cli/parsers/formats/managed-blocks.ts';
 import { PATH_ESCAPES, OCTAL_PATH_BYTE, QUOTED_PATH_CHUNKS } from '#cli/config/repository/git.ts';
 
 import {
@@ -117,12 +116,14 @@ export function readAuthoredLinguistPatterns(cache: RunCache, paths: string[]): 
         ...new Set(
             paths
                 .filter((path) => posix.basename(path) === GITATTRIBUTES_FILE)
-                .flatMap((path) =>
-                    listSetPatterns(stripBlock(path, readTrackedText(cache, path)), getParentFolder(path), [
-                        GENERATED_ATTRIBUTE,
-                        VENDORED_ATTRIBUTE,
-                    ]),
-                ),
+                .flatMap((path) => {
+                    const text = readTrackedText(cache, path);
+                    const span = findBlockSpan(path, text);
+                    const authored = span === undefined ? text : text.slice(0, span.start) + text.slice(span.end);
+                    const slash = path.lastIndexOf('/');
+                    const folder = slash === -1 ? '' : path.slice(0, slash);
+                    return listSetPatterns(authored, folder, [GENERATED_ATTRIBUTE, VENDORED_ATTRIBUTE]);
+                }),
         ),
     ];
 }

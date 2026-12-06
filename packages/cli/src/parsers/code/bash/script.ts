@@ -1,9 +1,9 @@
-import type { Node } from 'web-tree-sitter';
+import { NOT_LINE_BREAK } from '#cli/config/system.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
+import { replaceRanges } from '#cli/system/text/positions.ts';
 import { listScriptForms } from '#cli/parsers/code/bash/forms.ts';
 import { parseGrammarComments } from '#cli/parsers/code/comments.ts';
 import { parseBashFunctions } from '#cli/parsers/code/bash/functions.ts';
-import { blankText, replaceRanges } from '#cli/system/text/positions.ts';
 import { listTemporaryPaths } from '#cli/parsers/code/bash/temporary-paths.ts';
 import type { ParseCache, NumberedLine, ScriptSyntax } from '#cli/types/parsers.ts';
 
@@ -14,17 +14,18 @@ import {
     listSwallowedLines,
 } from '#cli/parsers/code/bash/commands.ts';
 
-function listCommandNodes(root: Node): Node[] {
-    return root
-        .descendantsOfType(['command', 'declaration_command'])
-        .filter((node) => node.type === 'command' || node.child(0)?.text === 'export');
-}
-
 export async function parseBashScript(text: string, cache?: ParseCache): Promise<ScriptSyntax> {
     using tree = await parseSource('bash', text, cache);
     const comments = await parseGrammarComments('bash', text, { cache });
-    const codeText = replaceRanges(text, blankText(text), comments);
-    const commands = listCommandNodes(tree.rootNode);
+    // Blanked comments keep their line breaks, so offsets and lines stay where the text has them.
+    const codeText = replaceRanges(
+        text,
+        text.replaceAll(NOT_LINE_BREAK, (character) => ' '.repeat(character.length)),
+        comments,
+    );
+    const commands = tree.rootNode
+        .descendantsOfType(['command', 'declaration_command'])
+        .filter((node) => node.type === 'command' || node.child(0)?.text === 'export');
     const trapTrees: Disposable[] = [];
     try {
         const traps = await parseTrapScripts(commands, cache, trapTrees);
@@ -33,7 +34,14 @@ export async function parseBashScript(text: string, cache?: ParseCache): Promise
             const nodeCalls = buildCommandCalls([node]);
             const script = scripts.get(node.id);
             if (script !== undefined)
-                nodeCalls.push(...buildCommandCalls(listCommandNodes(script.syntaxRoot), script.sourceRows));
+                nodeCalls.push(
+                    ...buildCommandCalls(
+                        script.syntaxRoot
+                            .descendantsOfType(['command', 'declaration_command'])
+                            .filter((node) => node.type === 'command' || node.child(0)?.text === 'export'),
+                        script.sourceRows,
+                    ),
+                );
             return nodeCalls;
         });
         return {

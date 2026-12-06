@@ -1,7 +1,7 @@
-import { buildRuleTester, buildTypedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester, typedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { requireReduceInitialValue } from '#eslint-plugin/rules/collections/require-reduce-initial-value.ts';
 
-buildRuleTester().run('require-reduce-initial-value', requireReduceInitialValue, {
+ruleTester.run('require-reduce-initial-value', requireReduceInitialValue, {
     valid: [
         'const prices = [1, 2]; prices.reduce((sum, price) => sum + price, 0);',
         'prices.reduce((sum, price) => sum + price);',
@@ -16,7 +16,7 @@ buildRuleTester().run('require-reduce-initial-value', requireReduceInitialValue,
     ],
 });
 
-buildTypedRuleTester().run('require-reduce-initial-value with types', requireReduceInitialValue, {
+typedRuleTester.run('require-reduce-initial-value with types', requireReduceInitialValue, {
     valid: ['declare const totals: { reduce(callback: (a: number) => number): number }; totals.reduce((sum) => sum);'],
     invalid: [
         {

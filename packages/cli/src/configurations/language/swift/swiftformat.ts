@@ -1,8 +1,9 @@
+import { isUtf8 } from 'node:buffer';
 import { join } from 'node:path/posix';
 import type { RunCache } from '#cli/types/system.ts';
 import { getTable, selectFormat } from '#cli/settings/tables.ts';
-import { listDisabledRules } from '#cli/configurations/rule-options.ts';
-import { readText, findReadableText } from '#cli/system/files/reads.ts';
+import { splitDisabledRules } from '#cli/configurations/rule-options.ts';
+import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { parseBuildSettings } from '#cli/parsers/projects/xcode/targets.ts';
 import { PBXPROJ_FILE, PACKAGE_SWIFT } from '#cli/config/parsers/projects.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
@@ -17,9 +18,14 @@ import {
 } from '#cli/config/configurations/swift/linters.ts';
 
 function readSwiftVersion(cache: RunCache, scopePath: string, projectPath: string): string | undefined {
-    const packageText = findReadableText(cache, join(scopePath, PACKAGE_SWIFT));
+    const packagePath = join(scopePath, PACKAGE_SWIFT);
+    const packageBytes = findBytes(cache, packagePath, packagePath);
+    const packageText = packageBytes !== undefined && isUtf8(packageBytes) ? packageBytes.toString('utf8') : undefined;
     if (packageText !== undefined) return SWIFT_TOOLS_VERSION.exec(packageText)?.[1];
-    const projectText = projectPath === '' ? undefined : readText(cache, join(projectPath, PBXPROJ_FILE));
+    if (projectPath === '') return undefined;
+    const projectFile = join(projectPath, PBXPROJ_FILE);
+    const projectBytes = findBytes(cache, projectFile, projectFile);
+    const projectText = projectBytes === undefined ? undefined : decodeCachedText(cache, projectBytes, projectFile);
     return projectText === undefined
         ? undefined
         : parseBuildSettings(join(projectPath, PBXPROJ_FILE), projectText, cache).swiftVersion;
@@ -31,7 +37,8 @@ function buildSwiftformatFile(planned: PlannedConfig): string {
     const format = selectFormat(scope.settings.tables.format, SWIFT_FILES);
     const isAll = planned.level === 'all';
     const version = readSwiftVersion(cache, scope.path, getTable(scope.settings, 'swift').xcode_project ?? '');
-    const disabled = listDisabledRules(planned);
+    const { ignored, always, levelOff } = splitDisabledRules(planned);
+    const disabled = [...new Set([...ignored, ...always, ...levelOff])];
     const options = {
         ...SWIFTFORMAT_OPTIONS,
         indent: format.indent_style === 'tab' ? 'tab' : format.indent_width,

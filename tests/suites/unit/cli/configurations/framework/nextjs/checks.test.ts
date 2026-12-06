@@ -1,17 +1,17 @@
-import { join } from 'node:path';
 import { existsSync } from 'node:fs';
+import { sep, join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
+import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 import type { SpawnResult, CancelableSpawnOptions } from '#cli/types/system.ts';
@@ -40,7 +40,8 @@ async function prepareNextjsBuild(root: string, scopePath: string): Promise<void
         [join(scopePath, '.next/types/routes.d.ts')]: ROUTE_TYPES_COMMENT,
         [join(scopePath, 'src/app/page.ts')]: 'bad input\n',
     });
-    await applyGeneratedFiles(root);
+    using generationSession = await openSession(root);
+    await writeEveryGeneratedFile(generationSession, openFiles(root));
     commitAll(root);
 }
 
@@ -68,10 +69,13 @@ async function fakeNextjsBuild(
         await writeFile(join(cwd, '.next/types/routes.d.ts'), GENERATED_ROUTES);
     } else routesSeen.push(await readFile(join(cwd, '.next/types/routes.d.ts'), 'utf8'));
     const isFailed = isBad && command[1] !== 'typegen';
-    return buildProcessResult({
+    return {
         code: isFailed ? 1 : 0,
         stdout: isFailed ? 'src/app/page.ts(1,1): error TS2322: Type mismatch\n' : '',
-    });
+        stderr: '',
+        end: 'exited',
+        duration: 1,
+    };
 }
 
 test('nextjs/tsc in a child scope reports its finding, passes after the fix, and leaves tsconfig.json and the generated types unchanged', async () => {
@@ -81,10 +85,11 @@ test('nextjs/tsc in a child scope reports its finding, passes after the fix, and
     const routesSeen: string[] = [];
     using fakes = fakeNextjsCommands((command, options) => fakeNextjsBuild(command, options, routesSeen));
     const found = await runSandboxCheck(sandbox.path, 'nextjs/tsc', { scope });
+    const pagePath = join(scope, 'src/app/page.ts');
     expect(found.map(({ check, file, line, rule, message }) => ({ check, file, line, rule, message }))).toStrictEqual([
         {
             check: 'nextjs/tsc',
-            file: convertToPosixPath(join(scope, 'src/app/page.ts')),
+            file: sep === '/' ? pagePath : pagePath.split(sep).join('/'),
             line: 1,
             rule: 'TS2322',
             message: 'Type mismatch',
@@ -118,7 +123,7 @@ test('nextjs/tsc removes its copy after a failed type generation and keeps a con
         scratch = options.cwd;
         await writeFile(join(scratch, 'tsconfig.json'), 'partial generator output\n');
         await writeFile(join(sandbox.path, 'tsconfig.json'), 'Concurrent developer edit\n');
-        return buildProcessResult({ code: 1, stderr: `Error: ${message}` });
+        return { code: 1, stdout: '', stderr: `Error: ${message}`, end: 'exited', duration: 1 };
     });
     const error = await captureRejection(runSandboxCheck(sandbox.path, 'nextjs/tsc'));
     expect(error).toMatchObject({ name: 'CheckStop', status: 'error' });

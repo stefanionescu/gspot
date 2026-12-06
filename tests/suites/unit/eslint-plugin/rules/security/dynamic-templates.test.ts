@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { dynamicTemplates } from '#eslint-plugin/rules/security/dynamic-templates.ts';
 
-buildRuleTester().run('dynamic-templates', dynamicTemplates, {
+ruleTester.run('dynamic-templates', dynamicTemplates, {
     valid: ["import ejs from 'ejs';\nconst render = ejs.compile('<p><%= name %></p>');\nrender({ name });"],
     invalid: [
         {

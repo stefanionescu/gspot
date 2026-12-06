@@ -2,14 +2,11 @@ import { GspotError } from '#cli/system/errors.ts';
 import { GIT_PROGRAM } from '#cli/config/system.ts';
 import { decodeGitPaths } from '#cli/repository/git/output.ts';
 import { buildGitEnvironment } from '#cli/repository/git/environment.ts';
+import { spawnProcess, streamProcess, formatOutputTail } from '#cli/system/processes/run.ts';
 import type { SpawnResult, StdoutReader, CancelableSpawnOptions } from '#cli/types/system.ts';
-import { formatExit, spawnProcess, streamProcess, formatOutputTail } from '#cli/system/processes/run.ts';
 
 import {
-    TRAILING_NEWLINE,
     GIT_FLAG_ARGUMENTS,
-    GIT_PATH_ARGUMENTS,
-    HOOKS_PATH_SETTING,
     GIT_SETTING_ARGUMENTS,
     SET_HOOKS_PATH_ARGUMENTS,
     HOOKS_PATH_FAILURE_MESSAGE,
@@ -52,10 +49,6 @@ export async function readGitSetting(cwd: string, key: string): Promise<string |
     throw buildGitError(GIT_SETTING_ARGUMENTS, result);
 }
 
-export async function readHooksPath(root: string): Promise<string | undefined> {
-    return await readGitSetting(root, HOOKS_PATH_SETTING);
-}
-
 /**
 Set core.hooksPath of the repository at `root`, or unset it when `path` is undefined.
 
@@ -90,14 +83,6 @@ export async function readGitText(
     const result = await runGit(cwd, commandArguments, options);
     if (result.code !== 0) throw buildGitError(commandArguments, result);
     return result.stdout;
-}
-
-/**
-Read the absolute path of a file or folder of the Git folder, such as hooks or index.
-*/
-export async function readGitPath(cwd: string, name: string, cancelSignal?: AbortSignal): Promise<string> {
-    const path = await readGitText(cwd, [...GIT_PATH_ARGUMENTS, name], { cancelSignal });
-    return path.replace(TRAILING_NEWLINE, '');
 }
 
 export async function readGitLines(
@@ -136,6 +121,7 @@ export function buildGitError(
     advice?: string,
 ): GspotError {
     const detail = formatOutputTail({ stdout: '', stderr: result.stderr }, '');
-    const reason = `Git ${commandArguments[0] ?? ''} failed (${formatExit(result)}): ${detail}`;
+    const exitStatus = result.signal === undefined ? `exit ${String(result.code)}` : `stopped by ${result.signal}`;
+    const reason = `Git ${commandArguments[0] ?? ''} failed (${exitStatus}): ${detail}`;
     return new GspotError('git', advice === undefined ? reason : `${advice}\n${reason}`);
 }

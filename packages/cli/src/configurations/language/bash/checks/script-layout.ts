@@ -1,7 +1,6 @@
 import type { Session } from '#cli/types/tools.ts';
 import type { NumberedLine } from '#cli/types/parsers.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
-import { formatNameList } from '#cli/system/text/messages.ts';
 import { listCodeLines } from '#cli/parsers/code/bash/script.ts';
 import { BASH_SOURCE_COMMANDS } from '#cli/config/configurations/shared.ts';
 import { readScripts } from '#cli/configurations/language/bash/checks/scripts.ts';
@@ -82,12 +81,14 @@ function validateLibraryScript(file: ScriptFile, codeLines: NumberedLine[]): Lay
 
 function validateScriptFile(file: ScriptFile): CheckFinding[] {
     const issues: LayoutFinding[] = [];
-    if (!BASH_SHEBANGS.has(file.lines[0] ?? ''))
+    if (!BASH_SHEBANGS.has(file.lines[0] ?? '')) {
+        const shebangs = new Intl.ListFormat('en', { type: 'disjunction' }).format([...BASH_SHEBANGS]);
         issues.push({
             line: 1,
             rule: SCRIPT_LAYOUT_RULES.shebang,
-            message: `The first line is not one of ${formatNameList([...BASH_SHEBANGS], 'disjunction')}.`,
+            message: `The first line is not one of ${shebangs}.`,
         });
+    }
     const code = listCodeLines(file.code);
     if (file.executable) issues.push(...validateStrictMode(code), ...validateMainFunction(file, code));
     else issues.push(...validateLibraryScript(file, code));

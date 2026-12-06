@@ -3,8 +3,8 @@ import { CACHE_FOLDER_NAME } from '#cli/config/system.ts';
 import { GRAMMARS_FOLDER } from '#cli/config/parsers/code.ts';
 import { rm, mkdir, mkdtemp, symlink } from 'node:fs/promises';
 import { GIT_VARIABLE_PREFIX } from '#cli/config/repository/git.ts';
-import { overrideEnvironment } from '#tests/setup/system/environment.ts';
-import { readCacheFolder, buildSpawnEnvironment, readEnvironmentVariable } from '#cli/system/environment.ts';
+import { readCacheFolder, buildSpawnEnvironment } from '#cli/system/environment.ts';
+import { environment, overrideEnvironment } from '#tests/setup/system/environment.ts';
 
 import {
     CACHE_FOLDER,
@@ -19,7 +19,7 @@ export const REPOSITORY_ROOT = join(import.meta.dir, '../../..');
 export const SHARED_GRAMMARS = join(readCacheFolder(), GRAMMARS_FOLDER);
 
 export const TEST_RUN_FOLDER = (() => {
-    const folder = readEnvironmentVariable('TEST_RUN_FOLDER');
+    const folder = environment['TEST_RUN_FOLDER'];
     if (folder === undefined || folder === '') throw new Error(MISSING_TEST_RUN_FOLDER);
     return folder;
 })();

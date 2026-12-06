@@ -1,14 +1,16 @@
 import { posix } from 'node:path';
+import { isUtf8 } from 'node:buffer';
+import { getExtension } from '#cli/system/paths.ts';
+import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import { findBytes } from '#cli/system/files/reads.ts';
 import { tagFile } from '#cli/repository/files/tags.ts';
+import { getPointerPath } from '#cli/manifests/configs.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
-import { findReadableText } from '#cli/system/files/reads.ts';
-import { listPointerPatterns } from '#cli/manifests/configs.ts';
-import { isInFolder, getExtension } from '#cli/system/paths.ts';
-import { stripBlock } from '#cli/parsers/formats/managed-blocks.ts';
+import { findBlockSpan } from '#cli/parsers/formats/managed-blocks.ts';
+import { hasGeneratedHeader } from '#cli/repository/files/ownership.ts';
 import { MARKERS, GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
-import { isGspotPath, hasGeneratedHeader } from '#cli/repository/files/ownership.ts';
 
 import type {
     TrackedFile,
@@ -43,7 +45,11 @@ import {
 function findConfiguredKind(path: string, rules: FileKindRules): FileClassification | undefined {
     const attribute = findAttributeKind(rules.attributes.get(path));
     if (attribute !== undefined) return attribute;
-    const generated = rules.generatedPaths.find((rule) => isInFolder(path, rule.scopePath) && rule.isMatch(path));
+    const generated = rules.generatedPaths.find(
+        (rule) =>
+            (rule.scopePath === '' || path === rule.scopePath || path.startsWith(`${rule.scopePath}/`)) &&
+            rule.isMatch(path),
+    );
     return generated === undefined ? undefined : { kind: 'generated', origin: generated.configuration };
 }
 
@@ -64,8 +70,10 @@ function isLicenseFile(path: string): boolean {
 }
 
 function findGeneratedKind(path: string, prefix: Buffer): FileClassification | undefined {
-    if (isInFolder(path, GSPOT_PATHS.valePackages)) return { kind: 'vendored', origin: KIND_ORIGINS.gspot };
-    if (isGspotPath(path)) return { kind: 'generated', origin: KIND_ORIGINS.gspot };
+    if (path === GSPOT_PATHS.valePackages || path.startsWith(`${GSPOT_PATHS.valePackages}/`))
+        return { kind: 'vendored', origin: KIND_ORIGINS.gspot };
+    if (path === GSPOT_FOLDER || path.startsWith(`${GSPOT_FOLDER}/`))
+        return { kind: 'generated', origin: KIND_ORIGINS.gspot };
     if (BUILD_LAUNCHERS.has(posix.basename(path))) return { kind: 'generated', origin: KIND_ORIGINS.buildLauncher };
     const start = prefix.subarray(0, BANNER_BYTES).toString('utf8');
     return hasGeneratedHeader(start) || GENERATOR_OUTPUT_BANNERS.some(({ pattern }) => pattern.test(start))
@@ -73,15 +81,22 @@ function findGeneratedKind(path: string, prefix: Buffer): FileClassification | u
         : undefined;
 }
 
+function holdsOnlyManagedBlock(path: string, text: string): boolean {
+    const span = findBlockSpan(path, text);
+    const authored = span === undefined ? text : text.slice(0, span.start) + text.slice(span.end);
+    return authored !== text && authored.trim() === '';
+}
+
 function detectManagedDocument(root: string, file: RepositoryListing['files'][number]): FileClassification {
     if (file.isSymlink || !file.path.endsWith(MARKDOWN_EXTENSION) || !file.prefix.includes(MARKERS.markdown.start))
         return SOURCE_KIND;
-    const text = findReadableText(root, file.path);
-    if (text === undefined) return SOURCE_KIND;
-    const authored = stripBlock(file.path, text);
-    return authored === text || authored.trim() !== ''
-        ? SOURCE_KIND
-        : { kind: 'generated', origin: KIND_ORIGINS.gspot };
+    // Bytes that are not UTF-8 give no text, as a missing file does: the file stays source, and `repository/encoding`
+    // reports it.
+    const bytes = findBytes(root, file.path, file.path);
+    if (bytes === undefined || !isUtf8(bytes)) return SOURCE_KIND;
+    return holdsOnlyManagedBlock(file.path, bytes.toString('utf8'))
+        ? { kind: 'generated', origin: KIND_ORIGINS.gspot }
+        : SOURCE_KIND;
 }
 
 function detectFileKind(
@@ -107,6 +122,26 @@ function detectFileKind(
     return detectManagedDocument(root, listed);
 }
 
+function buildGeneratedPathRule(scopePath: string, configuration: Configuration): GeneratedPathRule | undefined {
+    const { generated, name, configs } = configuration;
+    const paths = [
+        ...generated.map((file) => posix.join(scopePath, file)),
+        // A pointer with folders gives one pattern for each folder pattern, because files get their kind before gspot
+        // can list the folders that hold them.
+        ...configs.flatMap((config) =>
+            (config.pointer?.folders ?? ['']).flatMap((folder) => getPointerPath(config, scopePath, folder) ?? []),
+        ),
+    ];
+    if (paths.length === 0) return undefined;
+    return {
+        configuration: name,
+        scopePath: paths.every((path) => scopePath === '' || path === scopePath || path.startsWith(`${scopePath}/`))
+            ? scopePath
+            : '',
+        isMatch: buildPathMatcher(paths),
+    };
+}
+
 export function buildTrackedFile(
     root: string,
     file: RepositoryListing['files'][number],
@@ -128,19 +163,7 @@ export function listConfigurationGeneratedPaths(selected: Map<string, Configurat
     return selected
         .entries()
         .flatMap(([scopePath, configurations]) =>
-            configurations.flatMap(({ generated, name, configs }) => {
-                const paths = [
-                    ...generated.map((file) => posix.join(scopePath, file)),
-                    ...configs.flatMap((config) => listPointerPatterns(config, scopePath)),
-                ];
-                return paths.length === 0
-                    ? []
-                    : {
-                          configuration: name,
-                          scopePath: paths.every((path) => isInFolder(path, scopePath)) ? scopePath : '',
-                          isMatch: buildPathMatcher(paths),
-                      };
-            }),
+            configurations.flatMap((configuration) => buildGeneratedPathRule(scopePath, configuration) ?? []),
         )
         .toArray();
 }

@@ -1,12 +1,9 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
-import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
-import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { POLICY_HISTORY_CASES } from '#tests/config/configurations/database/postgres/policies.ts';
 
 test('row security reports a table without row level security and passes after the fix', async () => {
@@ -41,10 +38,7 @@ test('row security skips when no client schemas are selected', async () => {
         'gspot.toml': buildSandboxSettings(['postgres']),
         'migrations/1_orders.sql': 'CREATE TABLE public.orders (id bigint PRIMARY KEY);\n',
     });
-    const result = await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({ only: ['postgres/row-level-security'] }),
-    );
+    const result = await runSandboxChecks(sandbox.path, { only: ['postgres/row-level-security'] });
     expect(result.report.checks).toMatchObject([
         { status: 'skipped', findings: [], note: expect.stringContaining('postgres.client_schemas') as string },
     ]);

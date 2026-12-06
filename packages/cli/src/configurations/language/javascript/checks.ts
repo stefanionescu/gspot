@@ -1,28 +1,28 @@
+import { CheckStop } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { chmodSync, writeFileSync } from 'node:fs';
-import { RAN_STATUSES } from '#cli/config/engine.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { readBytes } from '#cli/system/files/reads.ts';
-import { listOwnFiles } from '#cli/repository/scopes.ts';
 import { getConfigName } from '#cli/manifests/configs.ts';
+import { selectScopePath } from '#cli/repository/scopes.ts';
 import type { ParsedTsconfig } from '#cli/types/parsers.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
-import { join, dirname, extname, relative } from 'node:path';
 import { JSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { readTsconfig } from '#cli/parsers/projects/tsconfig.ts';
+import { sep, join, dirname, extname, relative } from 'node:path';
+import { getExtension, findLocalPath } from '#cli/system/paths.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 import { addTsbuildinfoFlag } from '#cli/configurations/tsc/compiler.ts';
 import { listCompilerFiles } from '#cli/configurations/tsc/references.ts';
 import { createCopy, createCheckCopy } from '#cli/engine/copies/files.ts';
 import { PRIVATE_FILE, DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
-import { buildMissingFileStop } from '#cli/engine/run/tool-runs/failures.ts';
+import { mergeCheckResults, keepListedFindings } from '#cli/engine/results.ts';
 import { JSCONFIG_TSBUILDINFO } from '#cli/config/configurations/javascript/projects.ts';
 import { listTypeRoots, readAuthoredTypes } from '#cli/configurations/tsc/scope-tsconfig.ts';
 import type { CheckCode, CheckResult, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
-import { buildBaseResult, mergeCheckResults, keepListedFindings } from '#cli/engine/results.ts';
 import { TSC_PROJECT_COMMAND, TSC_UNFORMATTED_OUTPUT } from '#cli/config/configurations/shared.ts';
-import { isInside, getExtension, buildRelativePath, convertToPosixPath } from '#cli/system/paths.ts';
+import { RAN_STATUSES, PASSED_RESULT, MISSING_GENERATED_FILE_MESSAGE } from '#cli/config/engine.ts';
 
 function buildScopeCompilerProject(
     session: Session,
@@ -32,7 +32,12 @@ function buildScopeCompilerProject(
     const { root, toolsRoot, repository, scopes } = session;
     const sources = repository.files.filter((file) => file.kind === 'source');
     const files = new Set(
-        listOwnFiles(sources, scopes, scopePath).map((file) => convertToPosixPath(join(root, file.path))),
+        sources
+            .filter((file) => selectScopePath(file.path, scopes) === scopePath)
+            .map((file) => {
+                const absolutePath = join(root, file.path);
+                return sep === '/' ? absolutePath : absolutePath.split(sep).join('/');
+            }),
     );
     return {
         fileNames: config.fileNames.filter(
@@ -41,7 +46,9 @@ function buildScopeCompilerProject(
         options: {
             ...config.options,
             ...(config.options.typeRoots === undefined && {
-                typeRoots: listTypeRoots(session, scopePath).filter((path) => isInside(relative(toolsRoot, path))),
+                typeRoots: listTypeRoots(session, scopePath).filter(
+                    (path) => findLocalPath(toolsRoot, path) !== undefined,
+                ),
             }),
         },
     };
@@ -49,15 +56,20 @@ function buildScopeCompilerProject(
 
 async function checkJavascriptTsc(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
     const scopePath = planned.scope.path;
-    if (listCheckedFiles(planned).length === 0) return { ...buildBaseResult(planned), fileCount: 0 };
+    const empty: CheckResult = { check: planned.check.id, scope: scopePath, ...PASSED_RESULT };
+    if (listCheckedFiles(planned).length === 0) return empty;
     const target = getConfigPath(session, planned, getConfigName(JSCONFIG_FILE));
     const generated = readTsconfig(session.root, join(session.root, target), session.cache);
-    if (generated === undefined) throw buildMissingFileStop(target);
+    if (generated === undefined)
+        throw new CheckStop(
+            'error',
+            MISSING_GENERATED_FILE_MESSAGE.replace('<path>', () => target),
+        );
     const project = {
         ...generated,
         ...buildScopeCompilerProject(session, scopePath, generated),
     };
-    if (project.fileNames.length === 0) return { ...buildBaseResult(planned), fileCount: 0 };
+    if (project.fileNames.length === 0) return empty;
     const prerequisites = listCompilerFiles(session, [[scopePath, project]]);
     using folder = await createCheckCopy(session, planned, [target, ...prerequisites]);
     const generatedPath = join(folder.path, target);
@@ -80,7 +92,8 @@ async function checkJavascriptTsc(session: CheckSession, planned: PlannedCheck):
             files: [
                 ...project.fileNames.map((path) => {
                     const copied = join(folder.path, relative(session.root, path));
-                    return buildRelativePath(dirname(generatedPath), copied);
+                    const relativePath = relative(dirname(generatedPath), copied);
+                    return sep === '/' ? relativePath : relativePath.split(sep).join('/');
                 }),
                 ...files,
             ],
@@ -98,7 +111,12 @@ async function checkJavascriptBiome(session: CheckSession, planned: PlannedCheck
     const biomeExtensions = new Set(planned.check.files?.extensions);
     const groups = Map.groupBy(files, (file) => biomeExtensions.has(extname(file.path).toLowerCase()));
     const regular = groups.get(true) ?? [];
-    let result = buildBaseResult(planned);
+    let result: CheckResult = {
+        check: planned.check.id,
+        scope: planned.scope.path,
+        ...PASSED_RESULT,
+        fileCount: listCheckedFiles(planned).length,
+    };
     if (regular.length > 0)
         result = mergeCheckResults(result, await runCommandCheck(session, planned, { files: regular }));
     const scripts = groups.get(false) ?? [];

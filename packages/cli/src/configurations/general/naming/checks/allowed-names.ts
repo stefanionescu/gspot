@@ -6,15 +6,11 @@ import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { findSettingLine } from '#cli/settings/toml/text.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
+import type { FileNames } from '#cli/types/configurations/naming.ts';
 import { UNUSED_RECORD_RULE } from '#cli/config/configurations/naming.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
-import type { FileNames, NamedCategory, NamingException } from '#cli/types/configurations/naming.ts';
 import { listNamedFiles, parseIdentifiers } from '#cli/configurations/general/naming/checks/source-names.ts';
 import { buildFileIdentifier, buildFolderIdentifiers } from '#cli/configurations/general/naming/checks/paths.ts';
-
-function isCategoryCovered(exception: Pick<NamingException, 'categories'>, category: NamedCategory): boolean {
-    return exception.categories === undefined || exception.categories.includes(category);
-}
 
 async function readSourceNames(session: Session, planned: PlannedCheck): Promise<FileNames[]> {
     const files: FileNames[] = [];
@@ -53,12 +49,17 @@ function listExceptionNames(
             .filter((file) => isMatched(file.path))
             .flatMap((file) => {
                 const declarations = file.declarations
-                    .filter((identifier) => isCategoryCovered(exception, identifier.category))
+                    .filter(
+                        (identifier) =>
+                            exception.categories === undefined || exception.categories.includes(identifier.category),
+                    )
                     .map((identifier) => identifier.name);
-                return isCategoryCovered(exception, 'files') ? [file.stem, ...declarations] : declarations;
+                return exception.categories === undefined || exception.categories.includes('files')
+                    ? [file.stem, ...declarations]
+                    : declarations;
             }),
     );
-    if (isCategoryCovered(exception, 'folders'))
+    if (exception.categories === undefined || exception.categories.includes('folders'))
         for (const identifier of folders)
             if (isMatched(identifier.folder ?? identifier.file)) sourceNames.add(identifier.name);
     return sourceNames;

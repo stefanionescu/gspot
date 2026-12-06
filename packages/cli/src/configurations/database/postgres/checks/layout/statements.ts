@@ -1,11 +1,13 @@
 import type { Node } from '@pgsql/types';
-import { escapeRegExp } from '#cli/system/patterns.ts';
 import type { CheckFinding } from '#cli/types/engine.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
+import { getPosition } from '#cli/system/text/positions.ts';
+import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { walkSqlNodes, listNodeFields } from '#cli/parsers/code/sql.ts';
-import { buildStatementFinding } from '#cli/configurations/database/postgres/checks/migrations.ts';
+import { KEYWORD_ROLES } from '#cli/config/configurations/postgres/schema.ts';
 import { buildMigrationLayout } from '#cli/configurations/database/postgres/checks/layout/banners.ts';
+import { qualifyNameList, qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
 import {
     listRuns,
@@ -19,12 +21,6 @@ import type {
     CheckFunction,
     MigrationLayout,
 } from '#cli/types/configurations/postgres.ts';
-import {
-    splitName,
-    getRoleName,
-    qualifyNameList,
-    qualifyRelation,
-} from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import {
     SECTION_RULES,
     TABLE_ORDER_MESSAGE,
@@ -48,7 +44,7 @@ function listTableCalls(migration: Migration): TableCalls {
             const funcname = fields['funcname'] as Node[] | undefined;
             const qualified = qualifyNameList(funcname);
             if (listNodeFields(funcname, 'String').length > 1) calls.qualified.add(qualified);
-            else calls.bare.add(splitName(qualified)[1]);
+            else calls.bare.add(qualified.slice(qualified.indexOf('.') + 1));
         }
     }
     return calls;
@@ -61,13 +57,16 @@ function listCheckFunctions(layout: MigrationLayout): CheckFunction[] {
         .flatMap((statement) => {
             if (statement.kind !== 'CreateFunctionStmt') return [];
             const qualified = qualifyNameList(statement.fields.funcname);
-            return [{ statement, name: splitName(qualified)[1], qualified }];
+            return [{ statement, name: qualified.slice(qualified.indexOf('.') + 1), qualified }];
         });
 }
 
 function isFunctionCalled(text: string, caller: CheckFunction, callee: CheckFunction): boolean {
-    const schema = escapeRegExp(splitName(callee.qualified)[0]);
-    const call = new RegExp(String.raw`(?<![\w$.])(?:${schema}\.)?${escapeRegExp(callee.name)}\s*\(`, 'iu');
+    const schema = callee.qualified
+        .slice(0, callee.qualified.indexOf('.'))
+        .replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`);
+    const name = callee.name.replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`);
+    const call = new RegExp(String.raw`(?<![\w$.])(?:${schema}\.)?${name}\s*\(`, 'iu');
     return call.test(text.slice(caller.statement.start, caller.statement.end));
 }
 
@@ -100,7 +99,12 @@ function listCheckFunctionFindings(migration: Migration, layout: MigrationLayout
         .filter((checkFunction) => !required.has(checkFunction))
         .map(({ statement, qualified }) => {
             const message = `No table in this migration needs ${qualified}. Move it to Internal functions.`;
-            return buildStatementFinding(migration, statement, SECTION_RULES.checkFunction, message);
+            return {
+                file: migration.path,
+                ...getPosition(migration.text, statement.start),
+                rule: SECTION_RULES.checkFunction,
+                message,
+            };
         });
 }
 
@@ -111,7 +115,14 @@ function listAlterationFindings(migration: Migration, created: ReadonlySet<strin
         const commands = listNodeFields(statement.fields.cmds, 'AlterTableCmd');
         if (!created.has(table) || commands.every(({ subtype }) => ROW_SECURITY_SUBTYPES.has(subtype ?? ''))) return [];
         const message = `This migration creates ${table}, so put this change in its CREATE TABLE statement.`;
-        return [buildStatementFinding(migration, statement, SECTION_RULES.alteration, message)];
+        return [
+            {
+                file: migration.path,
+                ...getPosition(migration.text, statement.start),
+                rule: SECTION_RULES.alteration,
+                message,
+            },
+        ];
     });
 }
 
@@ -123,7 +134,7 @@ function listSecurityMessages(statement: SqlStatement, state: SecurityOrder): st
     if (statement.kind === 'AlterTableStmt') return state.isAfterPolicy ? [ROW_SECURITY_FIRST_MESSAGE] : [];
     if (statement.kind !== 'CreatePolicyStmt' && statement.kind !== 'AlterPolicyStmt') return [];
     const roles = listNodeFields(statement.fields.roles, 'RoleSpec')
-        .map((role) => getRoleName(role))
+        .map((role) => role.rolename ?? KEYWORD_ROLES[role.roletype ?? ''] ?? '')
         .join(',');
     const rank = state.order.indexOf(qualifyRelation(statement.fields.table));
     const reached = state.reached.get(roles) ?? -1;
@@ -143,9 +154,12 @@ function listRowSecurityFindings(
 ): CheckFinding[] {
     const state: SecurityOrder = { order, reached: new Map(), isAfterPolicy: false };
     return statements.flatMap((statement) =>
-        listSecurityMessages(statement, state).map((message) =>
-            buildStatementFinding(migration, statement, SECTION_RULES.rowSecurity, message),
-        ),
+        listSecurityMessages(statement, state).map((message) => ({
+            file: migration.path,
+            ...getPosition(migration.text, statement.start),
+            rule: SECTION_RULES.rowSecurity,
+            message,
+        })),
     );
 }
 
@@ -168,7 +182,10 @@ function listRowSecurityStatements(layout: MigrationLayout): SqlStatement[] {
 function listLengthFindings(migration: Migration, statements: readonly SqlStatement[]): CheckFinding[] {
     const runs = listRuns(migration.text, statements, selectRowSecuritySubtype);
     return listShorterStatements(migration.text, runs).map((statement) => ({
-        ...buildStatementFinding(migration, statement, SECTION_RULES.rowSecurityLength, ROW_SECURITY_RUN_MESSAGE),
+        file: migration.path,
+        ...getPosition(migration.text, statement.start),
+        rule: SECTION_RULES.rowSecurityLength,
+        message: ROW_SECURITY_RUN_MESSAGE,
         fixable: true,
     }));
 }

@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { tableHeader } from '#eslint-plugin/rules/accessibility/table-header.ts';
 
-buildRuleTester().run('table-header', tableHeader, {
+ruleTester.run('table-header', tableHeader, {
     valid: [
         'const b = <table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>;',
         'const d = <table role="presentation"><tr><td>A</td></tr></table>;',

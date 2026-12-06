@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noUnknownRegexGroup } from '#eslint-plugin/rules/regex/no-unknown-regex-group.ts';
 
-buildRuleTester().run('no-unknown-regex-group', noUnknownRegexGroup, {
+ruleTester.run('no-unknown-regex-group', noUnknownRegexGroup, {
     valid: [
         'const date = pattern.exec(text); date.groups.day;',
         String.raw`const date = /(?<year>\d+)/u.exec(text); date?.groups?.year;`,

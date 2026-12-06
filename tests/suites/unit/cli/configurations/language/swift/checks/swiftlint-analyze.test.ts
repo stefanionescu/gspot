@@ -6,7 +6,6 @@ import { getBuiltInCheck } from '#tests/setup/cli/checks.ts';
 import { prepareSwiftCheck } from '#tests/setup/cli/swift.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { planSwiftBuild } from '#cli/configurations/language/swift/checks/cache.ts';
 import { ANALYZER_EXIT_CASES } from '#tests/config/configurations/language/swift.ts';
@@ -19,8 +18,8 @@ test.each([...ANALYZER_EXIT_CASES])(
         await using prepared = await prepareSwiftCheck(sandbox, 'swift/swiftlint-analyze');
         resources.use(
             fakeCommands()
-                .mockResolvedValueOnce(buildProcessResult({ code: buildCode }))
-                .mockResolvedValue(buildProcessResult({ code: analyzerCode })),
+                .mockResolvedValueOnce({ code: buildCode, stdout: '', stderr: '', end: 'exited', duration: 1 })
+                .mockResolvedValue({ code: analyzerCode, stdout: '', stderr: '', end: 'exited', duration: 1 }),
         );
         const rejection = await captureRejection(
             getBuiltInCheck('swift/swiftlint-analyze')(prepared.session, prepared.planned),
@@ -45,8 +44,8 @@ test('analyzer: swift/swiftlint-analyze removes the old compiler files, so its c
     await writeFile(compilerState, 'incremental');
     resources.use(
         fakeCommands()
-            .mockResolvedValueOnce(buildProcessResult({ stdout: 'complete compiler log' }))
-            .mockResolvedValue(buildProcessResult()),
+            .mockResolvedValueOnce({ code: 0, stdout: 'complete compiler log', stderr: '', end: 'exited', duration: 1 })
+            .mockResolvedValue({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 }),
     );
 
     expect(await getBuiltInCheck('swift/swiftlint-analyze')(prepared.session, input)).toStrictEqual([]);

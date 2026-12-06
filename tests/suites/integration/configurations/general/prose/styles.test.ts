@@ -2,12 +2,13 @@ import { join, posix } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import type { FindingRow } from '#tests/types/setup.ts';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { TYPO } from '#tests/config/setup/configurations.ts';
+import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { test, expect, afterAll, describe, beforeAll } from 'bun:test';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
-import { spawnCheck, spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 import {
     STYLE_CASES,
@@ -23,7 +24,7 @@ import {
 const installedSandbox = createSharedSandbox(PROSE_SANDBOX);
 
 test('at level all, Vale skips ESLint and Stylelint directives and checks ordinary comment punctuation', async () => {
-    const { root } = installedSandbox();
+    const { root, run } = installedSandbox();
     await using _change = await writeSandboxChanges(installedSandbox(), {
         files: {
             'gspot.toml': buildSandboxSettings(['prose'], { level: 'all' }),
@@ -31,17 +32,19 @@ test('at level all, Vale skips ESLint and Stylelint directives and checks ordina
             'style.css': '/* stylelint-disable color-no-invalid-hex -- The vendor sheet keeps its names. */\n',
         },
     });
-    const failed = await spawnCheck(root, ['prose/vale']);
+    const failed = await run(root, ['check', '--only', 'prose/vale', '--json']);
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
-    expect(listFindingRows(failed.report)).toStrictEqual([{ file: 'source.ts', line: 5, rule: 'gspot.em-dashes' }]);
+    const failedRows = listFindingRows(runReportSchema.parse(JSON.parse(failed.stdout)));
+    expect(failedRows).toStrictEqual([{ file: 'source.ts', line: 5, rule: 'gspot.em-dashes' }]);
     await writeFile(join(root, 'source.ts'), '// Punctuation stays checked.\n');
-    const corrected = await spawnCheck(root, ['prose/vale']);
+    const corrected = await run(root, ['check', '--only', 'prose/vale', '--json']);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
-    expect(corrected.report.checks).toMatchObject([{ scope: '', status: 'passed', findings: [] }]);
+    const correctedChecks = runReportSchema.parse(JSON.parse(corrected.stdout)).checks;
+    expect(correctedChecks).toMatchObject([{ scope: '', status: 'passed', findings: [] }]);
 });
 
 test("Vale's version-range rule accepts a minimum version and reports vague ranges", async () => {
-    const { root } = installedSandbox();
+    const { root, run } = installedSandbox();
     await using _change = await writeSandboxChanges(installedSandbox(), {
         files: {
             'gspot.toml': buildSandboxSettings(['prose', 'markdown'], { level: 'all' }),
@@ -49,15 +52,16 @@ test("Vale's version-range rule accepts a minimum version and reports vague rang
         },
     });
 
-    const result = await spawnCheck(root, ['prose/vale']);
-    expect(result.code, result.stdout + result.stderr).toBe(1);
-    expect(listFindingRows(result.report).filter(({ rule }) => rule === 'gspot.version-range')).toStrictEqual(
+    const ranges = await run(root, ['check', '--only', 'prose/vale', '--json']);
+    expect(ranges.code, ranges.stdout + ranges.stderr).toBe(1);
+    const rangeRows = listFindingRows(runReportSchema.parse(JSON.parse(ranges.stdout)));
+    expect(rangeRows.filter(({ rule }) => rule === 'gspot.version-range')).toStrictEqual(
         [4, 5, 6].map((line) => ({ file: 'versions.md', line, rule: 'gspot.version-range' })),
     );
 });
 
 test("Vale's heading-case rule accepts a reviewed product name and reports title case in titles and headings", async () => {
-    const { root } = installedSandbox();
+    const { root, run } = installedSandbox();
     await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
         files: {
             'gspot.toml': buildSandboxSettings(['prose'], {
@@ -67,9 +71,10 @@ test("Vale's heading-case rule accepts a reviewed product name and reports title
             'guide.md': HEADING_CASE_GUIDE,
         },
     });
-    const result = await spawnCheck(root, ['prose/vale']);
-    expect(result.code, result.stdout + result.stderr).toBe(1);
-    expect(listFindingRows(result.report)).toStrictEqual(
+    const headings = await run(root, ['check', '--only', 'prose/vale', '--json']);
+    expect(headings.code, headings.stdout + headings.stderr).toBe(1);
+    const headingRows = listFindingRows(runReportSchema.parse(JSON.parse(headings.stdout)));
+    expect(headingRows).toStrictEqual(
         [2, 5, 11].map((line) => ({ file: 'guide.md', line, rule: 'gspot.heading-case' })),
     );
 });
@@ -85,8 +90,8 @@ describe('with every style sample in one Vale run', () => {
             ...Object.fromEntries(STYLE_CASES.map(({ path, source }) => [path, source])),
         };
         resources.use(await writeSandboxChanges(sandbox, { files }));
-        const { report } = await spawnCheck(sandbox.root, ['prose/vale']);
-        findings = listFindingRows(report);
+        const output = await sandbox.run(sandbox.root, ['check', '--only', 'prose/vale', '--json']);
+        findings = listFindingRows(runReportSchema.parse(JSON.parse(output.stdout)));
     });
 
     afterAll(() => resources.disposeAsync());
@@ -102,7 +107,7 @@ describe('with every style sample in one Vale run', () => {
 });
 
 test('prose/vale at level all runs the gspot package rules without the Microsoft and Red Hat packages', async () => {
-    const { root } = installedSandbox();
+    const { root, run } = installedSandbox();
     const sample = `${PACKAGE_STYLE_CASES.map(({ sample }) => sample).join('\n\n')}\n`;
     const path = 'sample.md';
     const settings = buildSandboxSettings(['prose'], { level: 'all' });
@@ -110,21 +115,23 @@ test('prose/vale at level all runs the gspot package rules without the Microsoft
         files: { 'gspot.toml': settings, [path]: sample },
     });
 
-    const checked = parseCheckReport(await spawnGspot(root, ['check', path, '--only', 'prose/vale', '--json']));
+    const checked = await run(root, ['check', path, '--only', 'prose/vale', '--json']);
     expect(checked.code, checked.stdout + checked.stderr).toBe(1);
     const expected = PACKAGE_STYLE_CASES.flatMap(({ findings }) =>
         findings.map(([line, rule]) => ({ file: path, line, rule })),
     );
-    expect(listFindingRows(checked.report)).toStrictEqual(expected);
+    const checkedRows = listFindingRows(runReportSchema.parse(JSON.parse(checked.stdout)));
+    expect(checkedRows).toStrictEqual(expected);
     await writeFile(join(root, path), '# Guide\n\nRead the guide.\n');
-    const corrected = parseCheckReport(await spawnGspot(root, ['check', path, '--only', 'prose/vale', '--json']));
+    const corrected = await run(root, ['check', path, '--only', 'prose/vale', '--json']);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
-    expect(corrected.report.checks).toMatchObject([{ scope: '', status: 'passed', findings: [] }]);
+    const { checks } = runReportSchema.parse(JSON.parse(corrected.stdout));
+    expect(checks).toMatchObject([{ scope: '', status: 'passed', findings: [] }]);
 });
 
 test('Vale accepts the words listed in gspot.toml, and typos reports the misspelling, in a child scope', async () => {
     const scope = 'app';
-    const { root } = installedSandbox();
+    const { root, run } = installedSandbox();
     const settings = buildSandboxSettings(['prose', 'spelling'], {
         level: 'all',
         scopes: [{ path: scope, configurations: ['sql'] }],
@@ -133,26 +140,26 @@ test('Vale accepts the words listed in gspot.toml, and typos reports the misspel
     await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
         files: { 'gspot.toml': settings, [join(scope, 'guide.md')]: VOCABULARY_SOURCE },
     });
-    const result = parseCheckReport(
-        await spawnGspot(root, ['check', '--only', 'prose/vale', '--only', 'spelling/typos', '--json']),
-    );
+    const command = ['check', '--only', 'prose/vale', '--only', 'spelling/typos', '--json'];
+    const result = await run(root, command);
     expect(
-        result.report.checks.flatMap(({ check, findings }) =>
-            findings.map(({ file, line, rule }) => ({ check, file, line, rule })),
-        ),
+        runReportSchema
+            .parse(JSON.parse(result.stdout))
+            .checks.flatMap(({ check, findings }) =>
+                findings.map(({ file, line, rule }) => ({ check, file, line, rule })),
+            ),
     ).toStrictEqual([{ check: 'spelling/typos', file: posix.join(scope, 'guide.md'), line: 5, rule: undefined }]);
     await writeFile(
         join(root, scope, 'guide.md'),
         VOCABULARY_SOURCE.replace(TYPO.receive, 'receive').replace("Avoid vale's and ajv's.", 'Use Vale and ajv.'),
     );
-    const corrected = parseCheckReport(
-        await spawnGspot(root, ['check', '--only', 'prose/vale', '--only', 'spelling/typos', '--json']),
-    );
-    expect(corrected.report.checks.flatMap(({ findings }) => findings)).toStrictEqual([]);
+    const corrected = await run(root, command);
+    const correctedChecks = runReportSchema.parse(JSON.parse(corrected.stdout)).checks;
+    expect(correctedChecks.flatMap(({ findings }) => findings)).toStrictEqual([]);
 });
 
 test('Vale accepts passive code comments and reports passive prose in Markdown', async () => {
-    const { root } = installedSandbox();
+    const { root, run } = installedSandbox();
     await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
         files: {
             'gspot.toml': buildSandboxSettings(['prose'], { level: 'all' }),
@@ -160,22 +167,22 @@ test('Vale accepts passive code comments and reports passive prose in Markdown',
             'guide.md': "# Guide\n\nThe file is generated by ESLint's parser.\n",
         },
     });
-    const result = await spawnCheck(root, ['prose/vale']);
-    expect(result.code, result.stdout + result.stderr).toBe(1);
-    expect(listFindingRows(result.report).filter(({ file }) => file === 'source.ts')).toStrictEqual([]);
-    expect(listFindingRows(result.report).filter(({ rule }) => rule === 'Google.Passive')).toStrictEqual([
+    const passive = await run(root, ['check', '--only', 'prose/vale', '--json']);
+    expect(passive.code, passive.stdout + passive.stderr).toBe(1);
+    const passiveRows = listFindingRows(runReportSchema.parse(JSON.parse(passive.stdout)));
+    expect(passiveRows.filter(({ file }) => file === 'source.ts')).toStrictEqual([]);
+    expect(passiveRows.filter(({ rule }) => rule === 'Google.Passive')).toStrictEqual([
         { file: 'guide.md', line: 3, rule: 'Google.Passive' },
     ]);
 });
 
 test('prose/commit-message reports the word rules in a new commit message, and skips the comment lines of Git', async () => {
-    const { root } = installedSandbox();
+    const { root, run } = installedSandbox();
     const message = join(root, 'message.txt');
     await writeFile(message, 'fix(cli): keep the file\n\nWe should simply retry.\n# You should not read this.\n');
     runGitStep(root, ['add', 'gspot.toml']);
-    const { report } = parseCheckReport(
-        await spawnGspot(root, ['check', '--hook', 'commit-msg', '--json', '--', message]),
-    );
+    const output = await run(root, ['check', '--hook', 'commit-msg', '--json', '--', message]);
+    const report = runReportSchema.parse(JSON.parse(output.stdout));
     const findings = report.checks.find(({ check }) => check === 'prose/commit-message')?.findings ?? [];
     expect(findings.map(({ rule }) => rule)).toStrictEqual(['gspot.modals', 'gspot.marketing']);
     expect(findings.every(({ message: text }) => text.startsWith('Line 3:'))).toBe(true);

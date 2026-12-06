@@ -6,7 +6,6 @@ import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { fakeToolExecutables, buildPythonToolFiles } from '#tests/setup/cli/tools.ts';
 import { VULTURE_OUTPUT, VULTURE_SPACED_PATH } from '#tests/config/configurations/language/python.ts';
@@ -22,7 +21,7 @@ test('vulture reads every Python file of the scope and reports unused definition
     });
     using _pins = fakeToolExecutables(['vulture']);
     const output = [...VULTURE_OUTPUT].join('\n').replaceAll('app/', () => `app${sep}`);
-    using spawn = fakeCommands().mockResolvedValue(buildProcessResult({ stdout: output, code: 3 }));
+    using spawn = fakeCommands().mockResolvedValue({ code: 3, stdout: output, stderr: '', end: 'exited', duration: 1 });
     const findings = await runSandboxCheck(sandbox.path, 'python/vulture');
     expect(findings.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual([
         { file: 'app/nodes.py', line: 1, rule: 'unused-function' },
@@ -43,7 +42,13 @@ test('vulture quotes a file name with a space in the gspot ignore command of its
     });
     using _pins = fakeToolExecutables(['vulture']);
     const output = VULTURE_SPACED_PATH.output.replaceAll('app/', () => `app${sep}`);
-    using _spawn = fakeCommands().mockResolvedValue(buildProcessResult({ stdout: output, code: 3 }));
+    using _spawn = fakeCommands().mockResolvedValue({
+        code: 3,
+        stdout: output,
+        stderr: '',
+        end: 'exited',
+        duration: 1,
+    });
     const [finding] = await runSandboxCheck(sandbox.path, 'python/vulture');
     expect(finding?.message).toContain(VULTURE_SPACED_PATH.command);
 });

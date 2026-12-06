@@ -2,8 +2,14 @@ import { createRule } from '../../rule.ts';
 import { getExpressionValue } from '../../language/expressions.ts';
 import type { CdkTarget, PublicGrant, CdkLiteralTarget } from '../../types/aws.ts';
 import { type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
-import { getCdkName, getCdkResult, listCdkLiterals, getCdkPropertyTarget } from '../../libraries/aws.ts';
 
+import {
+    getCdkName,
+    getCdkResult,
+    isUnresolved,
+    listLiteralTargets,
+    getCdkPropertyTarget,
+} from '../../libraries/aws.ts';
 import {
     S3_BUCKET,
     S3_DEPLOYMENT,
@@ -69,7 +75,10 @@ export const awsPublicBucketGrants = createRule<[], 'accessLevel' | 'unrestricte
             NewExpression(node) {
                 const name = getCdkName(source, node);
                 const argument = node.arguments[CDK_PROPS_POSITION];
-                const literals = argument ? listCdkLiterals(source, { value: argument, report: argument }) : [];
+                const literals =
+                    argument && !isUnresolved(source, argument)
+                        ? listLiteralTargets(source, { value: argument, report: argument })
+                        : [];
                 const findings = literals.flatMap((props) => [
                     ...listAccessGrants(source, props, name),
                     ...listReadGrants(source, props, name),

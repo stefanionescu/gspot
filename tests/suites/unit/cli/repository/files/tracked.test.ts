@@ -1,15 +1,15 @@
 import { join } from 'node:path';
 import { testdir } from 'testdirs';
+import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { unlink, symlink } from 'node:fs/promises';
-import { buildRunCache } from '#cli/system/cache.ts';
+import type { RunCache } from '#cli/types/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
-import { listRepositoryFiles } from '#cli/repository/read.ts';
-import { readTestRepository } from '#tests/setup/cli/repository.ts';
 import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { readRepository, listRepositoryFiles } from '#cli/repository/read.ts';
 
 test('the repository file list leaves out a link to a file outside the repository', async () => {
     await using sandbox = await testdir({
@@ -21,8 +21,9 @@ test('the repository file list leaves out a link to a file outside the repositor
     runGitStep(root, ['init', '-q']);
     await symlink('../outside/secret.ts', join(root, 'linked.ts'));
     runGitStep(root, ['add', '--', 'linked.ts']);
-    const repository = await readTestRepository(root);
-    expect(repository.files.map((file) => file.path)).toStrictEqual(['local.ts']);
+    const cache: RunCache = { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const { files } = await readRepository(cache, await listRepositoryFiles(cache), { generatedPaths: [], scopes: [] });
+    expect(files.map((file) => file.path)).toStrictEqual(['local.ts']);
 });
 
 test('a dangling link is listed only when Git tracks it, without reading the file it points to', async () => {
@@ -30,8 +31,10 @@ test('a dangling link is listed only when Git tracks it, without reading the fil
     await symlink('missing.ts', join(sandbox.path, 'tracked.ts'), 'file');
     await symlink('missing.ts', join(sandbox.path, 'untracked.ts'), 'file');
     runGitStep(sandbox.path, ['add', 'tracked.ts']);
-    const repository = await readTestRepository(sandbox.path);
-    expect(repository.files.map(({ path, kind, tags }) => ({ path, kind, tags }))).toStrictEqual([
+    const root = realpathSync(sandbox.path);
+    const cache: RunCache = { root, sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const { files } = await readRepository(cache, await listRepositoryFiles(cache), { generatedPaths: [], scopes: [] });
+    expect(files.map(({ path, kind, tags }) => ({ path, kind, tags }))).toStrictEqual([
         { path: 'tracked.ts', kind: 'source', tags: ['typescript', 'text', 'symlink'] },
     ]);
 });
@@ -50,7 +53,12 @@ test.each(
     });
     await symlink('source.ts', join(sandbox.path, 'linked.ts'));
     await symlink(folder, join(sandbox.path, 'linked-directory'), 'dir');
-    const { files } = await listRepositoryFiles(buildRunCache(sandbox.path));
+    const { files } = await listRepositoryFiles({
+        root: realpathSync(sandbox.path),
+        sources: new Map(),
+        texts: new WeakMap(),
+        values: new Map(),
+    });
     expect(files.map((file) => file.path)).toStrictEqual(
         ['.gitignore', `${folder}/local.ts`, 'linked.ts', 'source.ts'].toSorted(compareText),
     );
@@ -69,6 +77,8 @@ test.skipIf(isWindows)('tracked pipes and links to pipes are left out before rea
     expect(spawnBlockingCommand(['mkfifo', 'stream.ts'], { cwd: sandbox.path }).code).toBe(0);
     await symlink('stream.ts', join(sandbox.path, 'linked.ts'));
     runGitStep(sandbox.path, ['add', 'linked.ts']);
-    const repository = await readTestRepository(sandbox.path);
-    expect(repository.files).toStrictEqual([]);
+    const root = realpathSync(sandbox.path);
+    const cache: RunCache = { root, sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const { files } = await readRepository(cache, await listRepositoryFiles(cache), { generatedPaths: [], scopes: [] });
+    expect(files).toStrictEqual([]);
 });

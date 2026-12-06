@@ -6,7 +6,7 @@ import type { TextPosition } from '#cli/types/system.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { parseFileFields } from '#cli/parsers/validation.ts';
 import type { KeyPath, EditableFile } from '#cli/types/parsers.ts';
-import { isTable, findValueAt, normalizeTables } from '#cli/system/tables.ts';
+import { findValueAt, normalizeTables } from '#cli/system/tables.ts';
 import { JSONC_OPTIONS, DEFAULT_JSON_INDENT, JSON_INDENT_PATTERN } from '#cli/config/parsers/formats.ts';
 
 import {
@@ -43,7 +43,8 @@ export function parseJsonFile(path: string, text: string, schema?: z.ZodType): u
             position,
         );
     }
-    if (!isTable(value)) throw new GspotError('parse', `${path} must contain a JSON object. Fix the file.`);
+    if (typeof value !== 'object' || value === null || Array.isArray(value) || value instanceof Date)
+        throw new GspotError('parse', `${path} must contain a JSON object. Fix the file.`);
     return schema === undefined ? value : parseFileFields(path, value, schema);
 }
 
@@ -77,7 +78,8 @@ export function openJsonFile(path: string, text: string): EditableFile {
             const offset = editedText.startsWith('\u{FEFF}') ? 1 : 0;
             const source = editedText.slice(offset);
             const name = keys.at(-1);
-            const hasParent = isTable(findValueAt(document, keys.slice(0, -1)));
+            const parent = findValueAt(document, keys.slice(0, -1));
+            const hasParent = typeof parent === 'object' && parent !== null && !Array.isArray(parent);
             const edits = modify(source, [...keys], value, {
                 ...(value !== undefined && { formattingOptions }),
                 ...(hasParent &&

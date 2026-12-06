@@ -10,7 +10,6 @@ import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { XCTEST_SOURCE } from '#tests/config/setup/languages.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { buildPointerFiles } from '#cli/generation/configs/pointers.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import type { SourcedConfig } from '#cli/types/configurations/shared.ts';
@@ -78,9 +77,19 @@ test('JavaScript pointer files import modules from folders with URI characters a
         });
         paths.push(pathToFileURL(join(sandbox.path, output!.path)).href);
     }
-    const toolResult = await spawnCommand(['node', ...buildProgramCommand('processes/modules', ...paths).slice(1)], {
-        cwd: sandbox.path,
-    });
+    const toolResult = await spawnCommand(
+        [
+            'node',
+            ...[
+                process.execPath,
+                join(import.meta.dir, '../../../../../setup/programs/processes/modules.ts'),
+                ...paths,
+            ].slice(1),
+        ],
+        {
+            cwd: sandbox.path,
+        },
+    );
     expect(toolResult.code, toolResult.stderr).toBe(0);
     expect(JSON.parse(toolResult.stdout)).toStrictEqual(components.map(() => DEFAULT_EXPORT));
 });

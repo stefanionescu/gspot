@@ -1,7 +1,7 @@
+import { isUtf8 } from 'node:buffer';
 import { isDeepStrictEqual } from 'node:util';
 import { GspotError } from '#cli/system/errors.ts';
 import { openFiles } from '#cli/system/files/open.ts';
-import { decodeUtf8 } from '#cli/system/files/reads.ts';
 import type { SettingsFile } from '#cli/types/settings.ts';
 import { OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
@@ -17,7 +17,7 @@ export function readSettingsText(root: string): Pick<SettingsFile, 'text' | 'pre
     const files = openFiles(root);
     const previous = files.read(SETTINGS_FILE);
     if (previous === undefined) throw new GspotError('settings', NO_SETTINGS_MESSAGE);
-    const text = decodeUtf8(previous.bytes);
+    const text = isUtf8(previous.bytes) ? previous.bytes.toString('utf8') : undefined;
     if (text === undefined) throw new GspotError('settings', SETTINGS_ENCODING_MESSAGE);
     return { text, previous };
 }

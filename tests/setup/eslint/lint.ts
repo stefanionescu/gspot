@@ -1,20 +1,14 @@
-import { join, relative } from 'node:path';
-import { ESLint, type Linter } from 'eslint';
+import { ESLint } from 'eslint';
+import { sep, join, relative } from 'node:path';
 import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { getConfigName } from '#cli/manifests/configs.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
 import type { LintFinding, EslintConfiguration } from '#tests/types/setup.ts';
-
-// A fatal message and a message with no rule, such as a parse failure, count too, so a file that fails to parse fails a
-// test that expects no message.
-function isReportedMessage({ ruleId, fatal }: Linter.LintMessage, rules: readonly string[]): boolean {
-    return fatal === true || ruleId === null || rules.includes(ruleId);
-}
 
 export async function listLintFindings(
     eslint: ESLint,
@@ -26,12 +20,11 @@ export async function listLintFindings(
     return results
         .flatMap(({ filePath, messages }) =>
             messages
-                .filter((message) => isReportedMessage(message, rules))
-                .map(({ ruleId, line }) => ({
-                    file: convertToPosixPath(relative(root, filePath)),
-                    rule: ruleId,
-                    line,
-                })),
+                .filter(({ ruleId, fatal }) => fatal === true || ruleId === null || rules.includes(ruleId))
+                .map(({ ruleId, line }) => {
+                    const relativePath = relative(root, filePath);
+                    return { file: sep === '/' ? relativePath : relativePath.split(sep).join('/'), rule: ruleId, line };
+                }),
         )
         .toSorted(
             (left, right) =>
@@ -43,13 +36,16 @@ export async function listLintFindings(
 
 export async function listLintMessages(eslint: ESLint, file: string, rule: string): Promise<string[]> {
     const [result] = await eslint.lintFiles([file]);
-    return result!.messages.filter((message) => isReportedMessage(message, [rule])).map(({ message }) => message);
+    return result!.messages
+        .filter(({ ruleId, fatal }) => fatal === true || ruleId === null || [rule].includes(ruleId))
+        .map(({ message }) => message);
 }
 
 export async function prepareEslint(root: string, options?: Pick<ESLint.Options, 'fix'>): Promise<ESLint> {
     runGitStep(root, ['init', '--quiet']);
     await linkInstalledModules(join(root, 'node_modules'));
-    await applyGeneratedFiles(root);
+    using generationSession = await openSession(root);
+    await writeEveryGeneratedFile(generationSession, openFiles(root));
     using session = await openSession(root);
     const scope = session.scopes.find((each) =>
         each.configurations.some((configuration) =>

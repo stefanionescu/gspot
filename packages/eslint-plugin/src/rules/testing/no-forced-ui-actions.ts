@@ -2,9 +2,9 @@ import { createRule } from '../../rule.ts';
 import type { MemberCall } from '../../types/plugin.ts';
 import { listBodyNodes } from '../../language/syntax.ts';
 import type { UiFrameworks } from '../../types/testing.ts';
-import { CYPRESS_ACTIONS, PLAYWRIGHT_ACTIONS } from '../../config/testing.ts';
-import { ASTUtils, type TSESLint, type TSESTree } from '@typescript-eslint/utils';
-import { isCypressChain, isLocatorQuery, selectFramework } from '../../libraries/testing.ts';
+import { isCypressChain, selectFramework } from '../../libraries/testing.ts';
+import { CYPRESS_ACTIONS, PLAYWRIGHT_ACTIONS, PLAYWRIGHT_LOCATOR } from '../../config/testing.ts';
+import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 import { getLiteralValue, getExpressionValue, getOptionProperties } from '../../language/expressions.ts';
 
 /**
@@ -13,7 +13,15 @@ entry of `all()` take the `force` option alike, so the receiver does not have to
 */
 function hasLocatorQuery(node: TSESTree.Node, source: TSESLint.SourceCode): boolean {
     const value = getExpressionValue(node, source);
-    return value !== undefined && listBodyNodes(value, source).some((each) => isLocatorQuery(each));
+    return (
+        value !== undefined &&
+        listBodyNodes(value, source).some(
+            (each) =>
+                each.type === AST_NODE_TYPES.CallExpression &&
+                each.callee.type === AST_NODE_TYPES.MemberExpression &&
+                PLAYWRIGHT_LOCATOR.test(ASTUtils.getPropertyName(each.callee) ?? ''),
+        )
+    );
 }
 
 function getActionPosition(

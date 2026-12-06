@@ -1,7 +1,8 @@
 import type { Node } from 'web-tree-sitter';
 import { getExtension } from '#cli/system/paths.ts';
+import { NOT_LINE_BREAK } from '#cli/config/system.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
-import { blankText, replaceRanges } from '#cli/system/text/positions.ts';
+import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { ParseCache, GrammarName, ComponentBlock } from '#cli/types/parsers.ts';
 
 import {
@@ -28,7 +29,7 @@ export async function parseComponentSources(
     text: string,
     cache?: ParseCache,
 ): Promise<{ markup: ComponentBlock; scripts: ComponentBlock[]; styles: ComponentBlock[] }> {
-    const masked = blankText(text);
+    const masked = text.replaceAll(NOT_LINE_BREAK, (character) => ' '.repeat(character.length));
     const front = getExtension(path) === ASTRO_EXTENSION ? ASTRO_FRONT_MATTER.exec(text) : null;
     const markup = front === null ? text : masked.slice(0, front[0].length) + text.slice(front[0].length);
     using tree = await parseSource(COMPONENT_GRAMMARS.markup, markup, cache);

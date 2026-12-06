@@ -15,22 +15,37 @@ import {
     BOUNDARY_IMPORT_RULES,
 } from '#tests/config/settings/validation/schema.ts';
 
-function buildVendorPrefixSettings(ignoreProperties: string[]): string {
-    return stringify({
-        configurations: ['css'],
-        tools: { stylelint: { rules: { 'property-no-vendor-prefix': [true, { ignoreProperties }] } } },
-    });
-}
-
 test('property-no-vendor-prefix refuses an ignored property with no prefix, and accepts a prefixed name and a pattern', () => {
-    expect(
-        validateSettingsText(buildVendorPrefixSettings(['-webkit-backdrop-filter', 'text-size-adjust'])),
-    ).toStrictEqual([
+    const unprefixedSettings = stringify({
+        configurations: ['css'],
+        tools: {
+            stylelint: {
+                rules: {
+                    'property-no-vendor-prefix': [
+                        true,
+                        { ignoreProperties: ['-webkit-backdrop-filter', 'text-size-adjust'] },
+                    ],
+                },
+            },
+        },
+    });
+    expect(validateSettingsText(unprefixedSettings)).toStrictEqual([
         'gspot.toml:4: tools.stylelint.rules.property-no-vendor-prefix.1.ignoreProperties.1: Stylelint matches text-size-adjust against the property as written, so it ignores nothing. Write the prefixed name, such as -webkit-text-size-adjust.',
     ]);
-    expect(
-        validateSettingsText(buildVendorPrefixSettings(['-webkit-backdrop-filter', '/text-size-adjust$/'])),
-    ).toStrictEqual([]);
+    const patternSettings = stringify({
+        configurations: ['css'],
+        tools: {
+            stylelint: {
+                rules: {
+                    'property-no-vendor-prefix': [
+                        true,
+                        { ignoreProperties: ['-webkit-backdrop-filter', '/text-size-adjust$/'] },
+                    ],
+                },
+            },
+        },
+    });
+    expect(validateSettingsText(patternSettings)).toStrictEqual([]);
 });
 
 test.each(INVALID_LICENSES)('licenses.allowed refuses %s before running a check', (license) => {

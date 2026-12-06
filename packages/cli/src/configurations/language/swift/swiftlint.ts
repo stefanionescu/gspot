@@ -13,27 +13,30 @@ import {
     SWIFTLINT_FUNCTION_NESTING,
 } from '#cli/config/configurations/swift/linters.ts';
 
-function buildSeverityLimit(planned: PlannedConfig, name: string): { warning: number; error: number } {
-    const limit = getLimit(planned.scope.settings, name, 'swift');
-    return { warning: limit, error: limit };
-}
-
 function buildSwiftlintOptions(planned: PlannedConfig, offSet: Set<string>) {
     const format = selectFormat(planned.scope.settings.tables.format, SWIFT_FILES);
+    const fileLineLimit = getLimit(planned.scope.settings, 'max_file_lines', 'swift');
+    const typeLineLimit = getLimit(planned.scope.settings, 'max_type_lines', 'swift');
+    const parameterLimit = getLimit(planned.scope.settings, 'max_function_parameters', 'swift');
+    const functionLineLimit = getLimit(planned.scope.settings, 'max_function_lines', 'swift');
+    const complexityLimit =
+        planned.level === 'all' ? getLimit(planned.scope.settings, 'max_cyclomatic_complexity', 'swift') : undefined;
+    const closureLineLimit = getLimit(planned.scope.settings, 'max_closure_lines', 'swift');
     const options = {
         line_length: { warning: format.print_width, error: format.print_width, ignores_urls: true },
-        file_length: { ...buildSeverityLimit(planned, 'max_file_lines'), ignore_comment_only_lines: true },
-        type_body_length: buildSeverityLimit(planned, 'max_type_lines'),
+        file_length: { warning: fileLineLimit, error: fileLineLimit, ignore_comment_only_lines: true },
+        type_body_length: { warning: typeLineLimit, error: typeLineLimit },
         function_parameter_count: {
-            ...buildSeverityLimit(planned, 'max_function_parameters'),
+            warning: parameterLimit,
+            error: parameterLimit,
             ignores_default_parameters: false,
         },
-        function_body_length: buildSeverityLimit(planned, 'max_function_lines'),
+        function_body_length: { warning: functionLineLimit, error: functionLineLimit },
         // No limit setting applies at level basic, so the rule keeps SwiftLint's default there.
         ...(planned.level === 'all' && {
-            cyclomatic_complexity: buildSeverityLimit(planned, 'max_cyclomatic_complexity'),
+            cyclomatic_complexity: { warning: complexityLimit, error: complexityLimit },
         }),
-        closure_body_length: buildSeverityLimit(planned, 'max_closure_lines'),
+        closure_body_length: { warning: closureLineLimit, error: closureLineLimit },
         identifier_name: {
             min_length: 1,
             max_length: getTable(planned.scope.settings, 'naming').swift?.max_characters,

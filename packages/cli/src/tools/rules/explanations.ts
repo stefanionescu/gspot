@@ -1,20 +1,19 @@
 import { join } from 'node:path';
-import { writeFileSync } from 'node:fs';
 import { runTool } from '#cli/tools/run.ts';
 import { findTool } from '#cli/manifests/tools.ts';
 import { GspotError } from '#cli/system/errors.ts';
-import { buildRunCache } from '#cli/system/cache.ts';
-import { readText } from '#cli/system/files/reads.ts';
+import { realpathSync, writeFileSync } from 'node:fs';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { parseYamlFile } from '#cli/parsers/formats/yaml.ts';
+import { formatOutputTail } from '#cli/system/processes/run.ts';
 import { hasValePackages } from '#cli/tools/installers/vale.ts';
 import { rootSettingSchemas } from '#cli/schemas/settings/file.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
+import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { findRulePage, isUnlistedRule } from '#cli/tools/rules/pages.ts';
-import { formatExit, formatOutputTail } from '#cli/system/processes/run.ts';
 import { readPackageRule, readMarkdownlintRule } from '#cli/tools/rules/packages.ts';
 import { ruffRuleSchema, valeRuleSchema, ruffRuleListSchema } from '#cli/schemas/tools.ts';
 import { listExecutablePaths, listRepositoryExecutablePaths } from '#cli/tools/programs/locate.ts';
@@ -43,7 +42,7 @@ async function readSwiftlintRule(
     const { paths } = await listExecutablePaths(root, 'swiftlint', {
         folders: [],
         timeoutSeconds,
-        toolCache: buildRunCache(root),
+        toolCache: { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() },
         miseBinPaths: await options.readMiseBinPaths?.(),
     });
     const [path] = paths;
@@ -86,7 +85,8 @@ function readValeRule(root: string, identifier: string): RuleExplanation | undef
     if (!hasValePackages(root)) throw new GspotError('tool', VALE_PACKAGES_MESSAGE);
     for (const folder of [VALE_STYLES_PATH, GSPOT_PATHS.valePackages]) {
         const path = `${folder}/${identifier.replace('.', '/')}.yml`;
-        const text = readText(root, path);
+        const bytes = findBytes(root, path, path);
+        const text = bytes === undefined ? undefined : decodeCachedText(root, bytes, path);
         if (text !== undefined) {
             const { message, link } = parseYamlFile(path, text, valeRuleSchema);
             return { description: message.replaceAll('%s', '<text>'), ...(link !== undefined && { url: link }) };
@@ -130,7 +130,8 @@ starts with it.
 export async function readRuffRuleCodes(root: string, timeoutSeconds: number): Promise<string[]> {
     const result = await runRuffRule(root, '--all', timeoutSeconds);
     if (result.end !== 'exited' || result.code !== 0) {
-        const failure = `ruff rule --all failed (${formatExit(result)})`;
+        const exitStatus = result.signal === undefined ? `exit ${String(result.code)}` : `stopped by ${result.signal}`;
+        const failure = `ruff rule --all failed (${exitStatus})`;
         const detail = formatOutputTail({ stdout: '', stderr: result.stderr }, '');
         throw new GspotError('tool', detail === '' ? `${failure}.` : `${failure}: ${detail}`);
     }

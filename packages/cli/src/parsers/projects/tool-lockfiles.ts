@@ -1,41 +1,59 @@
 import { posix } from 'node:path';
+import { findValueAt } from '#cli/system/tables.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
-import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { tryParseFile, parseFileFields } from '#cli/parsers/validation.ts';
-import { splitIdentity, parsePnpmProjectLock } from '#cli/parsers/projects/lockfiles.ts';
-import type { UvLockfile, Dependencies, MiseLockfile, LockedTarball } from '#cli/types/parsers.ts';
+import type { UvLockfile, Dependencies, LockedTarball } from '#cli/types/parsers.ts';
+import { readBunIdentity, parsePnpmProjectLock } from '#cli/parsers/projects/lockfiles.ts';
 
-import {
-    PNPM_PEER_START,
-    NPM_PACKAGE_FOLDER,
-    PNPM_ROOT_IMPORTER,
-    LOCKFILE_WORKSPACE_KEYS,
-} from '#cli/config/parsers/projects.ts';
 import {
     uvLockfileSchema,
     bunPackageSchema,
-    miseLockfileSchema,
     npmToolLockSchemas,
     npmToolPackageSchema,
     pnpmToolPackageSchema,
 } from '#cli/schemas/parsers.ts';
+import {
+    PNPM_PEER_START,
+    NPM_PACKAGE_FOLDER,
+    PNPM_ROOT_IMPORTER,
+    LOCKFILE_ROOT_IMPORTERS,
+    LOCKFILE_WORKSPACE_KEYS,
+} from '#cli/config/parsers/projects.ts';
 
-function parseDevelopmentDependencies(
+/**
+Read the specifier of each dependency in a table, or nothing when the value is not a table or a specifier is not a
+string. pnpm writes each specifier in a table of its own.
+*/
+function readSpecifiers(
     packageManager: keyof typeof LOCKFILE_WORKSPACE_KEYS,
-    workspace: unknown,
+    dependencies: unknown,
 ): Dependencies | undefined {
-    if (!isTable(workspace)) return undefined;
-    const dependencies = workspace['devDependencies'];
-    if (dependencies === undefined) return {};
-    if (!isTable(dependencies)) return undefined;
+    if (
+        typeof dependencies !== 'object' ||
+        dependencies === null ||
+        Array.isArray(dependencies) ||
+        dependencies instanceof Date
+    )
+        return undefined;
     const pins: Dependencies = {};
-    for (const [dependency, value] of Object.entries(dependencies)) {
+    const entries: Array<[string, unknown]> = Object.entries(dependencies);
+    for (const [dependency, value] of entries) {
         const specifier = packageManager === 'pnpm' ? findValueAt(value, ['specifier']) : value;
         if (typeof specifier !== 'string') return undefined;
         pins[dependency] = specifier;
     }
     return pins;
+}
+
+function parseDevelopmentDependencies(
+    packageManager: keyof typeof LOCKFILE_WORKSPACE_KEYS,
+    workspace: unknown,
+): Dependencies | undefined {
+    if (typeof workspace !== 'object' || workspace === null || Array.isArray(workspace) || workspace instanceof Date)
+        return undefined;
+    const dependencies = findValueAt(workspace, ['devDependencies']);
+    return dependencies === undefined ? {} : readSpecifiers(packageManager, dependencies);
 }
 
 function parseBunPackageName(key: string): string {
@@ -64,7 +82,11 @@ function listNpmTarballs(packages: Record<string, unknown>): Array<LockedTarball
 
 function listPnpmTarballs(packages: Record<string, unknown>): Array<LockedTarball | undefined> {
     return Object.entries(packages).map(([key, lockedPackage]) => {
-        const identity = splitIdentity((key.startsWith('/') ? key.slice(1) : key).split(PNPM_PEER_START, 1).join(''));
+        const locator = (key.startsWith('/') ? key.slice(1) : key).split(PNPM_PEER_START, 1).join('');
+        // The version follows the name, and a scoped name starts with @.
+        const separator = locator.indexOf('@', 1);
+        const identity: [string, string] | undefined =
+            separator === -1 ? undefined : [locator.slice(0, separator), locator.slice(separator + 1)];
         const parsed = pnpmToolPackageSchema.safeParse(lockedPackage);
         if (identity === undefined || !parsed.success) return undefined;
         const [name, version] = identity;
@@ -74,10 +96,6 @@ function listPnpmTarballs(packages: Record<string, unknown>): Array<LockedTarbal
         } = parsed.data;
         return installed === name ? { name, version, address: tarball, integrity } : undefined;
     });
-}
-
-export function parseMiseLockfile(path: string, text: string): MiseLockfile | undefined {
-    return tryParseFile(() => parseTomlFile(path, text, miseLockfileSchema));
 }
 
 export function parseUvLockfile(path: string, text: string): UvLockfile | undefined {
@@ -120,13 +138,19 @@ export function parseRootDependencies(
     document: Record<string, unknown>,
 ): Dependencies | undefined {
     const workspaces = document[LOCKFILE_WORKSPACE_KEYS[packageManager]];
-    if (!isTable(workspaces)) return undefined;
-    const rootKey = packageManager === 'pnpm' ? PNPM_ROOT_IMPORTER : '';
+    if (
+        typeof workspaces !== 'object' ||
+        workspaces === null ||
+        Array.isArray(workspaces) ||
+        workspaces instanceof Date
+    )
+        return undefined;
     let root: Dependencies = {};
-    for (const [key, workspace] of Object.entries(workspaces)) {
+    const entries: Array<[string, unknown]> = Object.entries(workspaces);
+    for (const [key, workspace] of entries) {
         const dependencies = parseDevelopmentDependencies(packageManager, workspace);
         if (dependencies === undefined) return undefined;
-        if (key === rootKey) root = dependencies;
+        if (key === LOCKFILE_ROOT_IMPORTERS[packageManager]) root = dependencies;
     }
     return root;
 }
@@ -152,7 +176,7 @@ Parse a Bun package entry, or return nothing when the entry does not parse or it
 */
 export function parseBunPackage(value: unknown): LockedTarball | undefined {
     const parsed = bunPackageSchema.safeParse(value);
-    const identity = parsed.success ? splitIdentity(parsed.data[0]) : undefined;
+    const identity = parsed.success ? readBunIdentity(parsed.data) : undefined;
     if (!parsed.success || identity === undefined) return undefined;
     const [, address, , integrity] = parsed.data;
     return { name: identity[0], version: identity[1], address, integrity };

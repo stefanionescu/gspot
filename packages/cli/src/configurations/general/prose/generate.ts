@@ -1,10 +1,10 @@
 import { stringify } from 'yaml';
+import { sep, relative } from 'node:path';
 import { dirname } from 'node:path/posix';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { buildRelativePath } from '#cli/system/paths.ts';
 import { VALE_PACKAGES, VALE_STYLES_PATH } from '#cli/config/tools/vale.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 
@@ -75,9 +75,10 @@ function buildValeIniFile(planned: PlannedConfig): string {
     );
     const lines = [
         STYLES_PATH_COMMENT,
-        ...[VALE_STYLES_PATH, GSPOT_PATHS.valePackages].map(
-            (path) => `StylesPath = ${buildRelativePath(dirname(planned.targetPath), path)}`,
-        ),
+        ...[VALE_STYLES_PATH, GSPOT_PATHS.valePackages].map((path) => {
+            const stylesPath = relative(dirname(planned.targetPath), path);
+            return `StylesPath = ${sep === '/' ? stylesPath : stylesPath.split(sep).join('/')}`;
+        }),
         MIN_ALERT_LINE,
         `SkippedScopes = ${VALE_SKIPPED_SCOPES}`,
         `Packages = ${VALE_PACKAGES.map(({ url }) => url).join(', ')}`,
@@ -147,16 +148,18 @@ export const PROSE_CONFIG_BUILDERS: Readonly<Record<string, ConfigBuilder>> = {
     'prose/styles/gspot/acronyms.yml': buildAcronymsStyle,
     'prose/styles/config/vocabularies/words/accept.txt': buildAcceptedWordsFile,
     'prose/vale.ini': buildValeIniFile,
-    'prose/commit-message.ini': (planned) =>
-        [
-            `StylesPath = ${buildRelativePath(dirname(planned.targetPath), VALE_STYLES_PATH)}`,
+    'prose/commit-message.ini': (planned) => {
+        const stylesPath = relative(dirname(planned.targetPath), VALE_STYLES_PATH);
+        return [
+            `StylesPath = ${sep === '/' ? stylesPath : stylesPath.split(sep).join('/')}`,
             MIN_ALERT_LINE,
             VOCAB_LINE,
             '',
             ALL_FILES_SECTION,
             'BasedOnStyles = gspot',
             `TokenIgnores = ${TOKEN_IGNORES.join(', ')}`,
-        ].join('\n'),
+        ].join('\n');
+    },
     'prose/styles/gspot/heading-case.yml': (planned) => {
         return stringify({
             ...HEADING_CASE_STYLE,

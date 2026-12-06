@@ -1,3 +1,6 @@
+import type { ToolSearch } from '#cli/types/tools.ts';
+import { TOOL_TIMEOUT_SECONDS_DEFAULT } from '#cli/config/settings/file.ts';
+
 // malformed packages
 export const MALFORMED_PACKAGES = {
     files: { 'app/package.json': '{"name":"app"', 'node_modules/teller/package.json': '{"name":"teller"' },
@@ -86,6 +89,12 @@ export const PROJECT_TOOL_HELP = {
         lib: 'Install the project dependencies first: node_modules is missing in lib.',
     },
 } as const;
+
+// tool search
+export const TOOL_SEARCH_DEFAULTS = {
+    repository: { index: [], files: [] },
+    settings: { tool_timeout_seconds: TOOL_TIMEOUT_SECONDS_DEFAULT },
+} satisfies Pick<ToolSearch, 'repository' | 'settings'>;
 
 // tool versions
 export const VERSION_OUTPUTS = [

@@ -5,7 +5,6 @@ import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_CHECK } from '#cli/config/manifests.ts';
 import type { GspotError } from '#cli/system/errors.ts';
-import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { parse as parseToml } from '@decimalturn/toml-patch';
 import { stat, chmod, unlink, readFile, writeFile } from 'node:fs/promises';
@@ -20,11 +19,11 @@ import {
     planReplacements,
 } from '#cli/repository/files/writes.ts';
 
-const AUTHORED_REFUSAL = matchFields<GspotError>({
+const AUTHORED_REFUSAL = expect.objectContaining({
     name: 'GspotError',
     code: 'writing',
     message: expect.stringContaining('authored.txt') as string,
-});
+}) as GspotError;
 
 test('managed JSON keys survive reopening and updates and keep other bytes and the mode', async () => {
     await using sandbox = await testdir();
@@ -102,11 +101,11 @@ test('managed TOML keys refuse a malformed file, create missing tables, and writ
     const writer = openFiles(sandbox.path);
     const changes = [{ key: ['tasks', 'gspot:check', 'run'], value: GSPOT_CHECK }];
     expect(() => planManagedKeys(writer, 'broken.toml', changes)).toThrow(
-        matchFields<GspotError>({
+        expect.objectContaining({
             name: 'GspotError',
             code: 'parse',
             message: expect.stringContaining('broken.toml') as string,
-        }),
+        }) as GspotError,
     );
     expect(await readFile(join(sandbox.path, 'broken.toml'), 'utf8')).toBe(UNCLOSED_TABLE);
     writePlans(writer, [planManagedKeys(writer, 'mise.toml', changes)]);

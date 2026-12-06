@@ -1,13 +1,12 @@
 import { z } from 'zod';
 import semver from 'semver';
-import { isTable } from '#cli/system/tables.ts';
 import { getRequired } from '#cli/system/maps.ts';
+import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { quoteArgument } from '#cli/system/text/quoting.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { nonemptyStringSchema } from '#cli/schemas/manifests/fields.ts';
 import { listRuleSettings, formatRuleSettingRefusal } from '#cli/settings/rules.ts';
-import { filePathSchema, allowReasonedValue, nonemptyStringsSchema } from '#cli/schemas/settings/fields.ts';
+import { filePathSchema, buildReasonedFields, nonemptyStringsSchema } from '#cli/schemas/settings/fields.ts';
 
 import {
     RULE_TABLES,
@@ -16,6 +15,7 @@ import {
     ESLINT_SEVERITIES,
     ESLINT_PLUGIN_NAME,
     VENDOR_PREFIX_RULE,
+    COMMITS_DEFINITIONS,
     ESLINT_PLUGIN_MODULE,
     PLUGIN_SOURCE_REFUSAL,
     MATCHING_PROPERTY_NAME,
@@ -42,9 +42,10 @@ const commitlintValuesSchema = z.record(
 function formatRuleHelp(issue: z.core.$ZodIssue, checkId: string): string {
     if (issue.code === 'invalid_key') return issue.issues.map(({ message }) => message).join(' ');
     const path = issue.path;
-    const rule = path[path.indexOf('rules') + 1];
-    const command = formatIgnoreCommand('ignore', { check: checkId, rule: String(rule) });
-    return `This table holds options only, without a severity; the level decides which rules run. To ignore ${quoteArgument(String(rule))}, run ${command}.`;
+    const ruleName = String(path[path.indexOf('rules') + 1]);
+    const command = formatIgnoreCommand('ignore', { check: checkId, rule: ruleName });
+    const quotedRule = UNQUOTED_ARGUMENT.test(ruleName) ? ruleName : `'${ruleName.replaceAll("'", "'\"'\"'")}'`;
+    return `This table holds options only, without a severity; the level decides which rules run. To ignore ${quotedRule}, run ${command}.`;
 }
 
 export function buildRuleTableSchema<Schema extends z.ZodType>(
@@ -52,8 +53,9 @@ export function buildRuleTableSchema<Schema extends z.ZodType>(
     checkId: string,
 ): z.ZodType<z.output<Schema>, z.input<Schema>> {
     return z.preprocess((table: z.input<Schema>, context) => {
-        if (!isTable(table)) return table;
-        for (const [rule, value] of Object.entries(table)) {
+        if (typeof table !== 'object' || table === null || Array.isArray(table) || table instanceof Date) return table;
+        const entries: Array<[string, unknown]> = Object.entries(table);
+        for (const [rule, value] of entries) {
             const issue = schema.safeParse({ [rule]: value }).error?.issues[0];
             if (issue === undefined) continue;
             context.addIssue({
@@ -70,12 +72,7 @@ const commitlintRulesSchema = buildRuleTableSchema(commitlintValuesSchema, RULE_
 
 export const commitsSchema = z
     .strictObject({
-        types: allowReasonedValue(nonemptyStringsSchema, {
-            reason_for: 'adding',
-            configurations: ['commits'],
-            description: 'The commit types the type-enum rule allows.',
-            default: ['feat', 'fix', 'refactor', 'perf', 'docs', 'test', 'build', 'ci', 'chore', 'style', 'revert'],
-        }),
+        ...buildReasonedFields({ types: nonemptyStringsSchema }, COMMITS_DEFINITIONS),
         scopes: nonemptyStringsSchema.default([]).meta({
             leftOut: 'repository',
             configurations: ['commits'],
@@ -183,7 +180,7 @@ export const stylelintRulesSchema = buildRuleTableSchema(
 ).superRefine((rules, context) => {
     const value = rules[VENDOR_PREFIX_RULE];
     const options = Array.isArray(value) ? value[1] : undefined;
-    const ignored = isTable(options) ? options['ignoreProperties'] : undefined;
+    const ignored = options?.['ignoreProperties'];
     for (const [index, name] of [ignored ?? []].flat().entries()) {
         if (typeof name !== 'string' || MATCHING_PROPERTY_NAME.test(name)) continue;
         context.addIssue({

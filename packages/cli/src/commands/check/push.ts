@@ -1,9 +1,9 @@
-import { buildRunCache } from '#cli/system/cache.ts';
-import type { CommandResult } from '#cli/types/system.ts';
+import { realpathSync } from 'node:fs';
 import { runTreeCheck } from '#cli/commands/check/tree.ts';
 import { copyRevision } from '#cli/engine/copies/revision.ts';
 import { readHead } from '#cli/repository/revisions/files.ts';
 import type { PushedRevisions } from '#cli/types/repository.ts';
+import type { RunCache, CommandResult } from '#cli/types/system.ts';
 import { readTreeStatus } from '#cli/repository/revisions/changes.ts';
 import { NO_PENDING_REFS, EMPTY_PUSH_MESSAGE } from '#cli/config/commands/check.ts';
 import { findPushSkipCause, readPushedRevisions } from '#cli/repository/revisions/push.ts';
@@ -91,7 +91,9 @@ export async function runPushCheck(
     const revisions: PushReport['revisions'] = [];
     const text: string[] = selected.revisions.length === 0 && selected.skipped.length === 0 ? [EMPTY_PUSH_MESSAGE] : [];
     let revisionCount = 0;
-    const session = { toolCache: buildRunCache(root) };
+    const session: { toolCache: RunCache } = {
+        toolCache: { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() },
+    };
     const cleanHead = await readCleanHead(root, selected, cancelSignal);
     for (const revision of selected.revisions) {
         const result = await runRevisionCheck(root, { ...options, session }, cancelSignal, { revision, cleanHead });

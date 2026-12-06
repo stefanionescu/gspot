@@ -1,32 +1,23 @@
 import type { Node } from '@pgsql/types';
+import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
-import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
 import { moveEntry } from '#cli/configurations/database/postgres/checks/schema/state.ts';
 import { dropSchema } from '#cli/configurations/database/postgres/checks/schema/schemas.ts';
-import { FUNCTION_KINDS, RELATION_KINDS } from '#cli/config/configurations/postgres/schema.ts';
+import { PUBLIC_SCHEMA, FUNCTION_KINDS, RELATION_KINDS } from '#cli/config/configurations/postgres/schema.ts';
+import { qualifyNameList, qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import { applyAlterPolicy, applyCreatePolicy } from '#cli/configurations/database/postgres/checks/schema/policies.ts';
 
 import {
-    qualifyName,
-    qualifyNameList,
-    qualifyRelation,
-} from '#cli/configurations/database/postgres/checks/schema/names.ts';
-import {
-    dropPolicy,
-    applyAlterPolicy,
-    applyCreatePolicy,
-} from '#cli/configurations/database/postgres/checks/schema/policies.ts';
+    adoptIndex,
+    renameIndex,
+    applyCreateIndex,
+} from '#cli/configurations/database/postgres/checks/schema/indexes.ts';
 import {
     addConstraint,
     dropConstraint,
     renameConstraint,
 } from '#cli/configurations/database/postgres/checks/schema/constraints.ts';
-import {
-    adoptIndex,
-    dropIndexes,
-    renameIndex,
-    applyCreateIndex,
-} from '#cli/configurations/database/postgres/checks/schema/indexes.ts';
 import type {
     Schema,
     Location,
@@ -37,6 +28,15 @@ import type {
     SchemaAlterations,
 } from '#cli/types/configurations/postgres.ts';
 import {
+    addColumn,
+    dropColumn,
+    dropTables,
+    renameColumn,
+    renameRelation,
+    applyViewOptions,
+    applyCreateTable,
+} from '#cli/configurations/database/postgres/checks/schema/relations.ts';
+import {
     moveFunctions,
     applyDropFunction,
     applyAlterFunction,
@@ -44,17 +44,6 @@ import {
     applyCreateFunction,
     applyDefaultFunctionPrivileges,
 } from '#cli/configurations/database/postgres/checks/schema/functions.ts';
-import {
-    dropView,
-    addColumn,
-    dropColumn,
-    dropTables,
-    renameColumn,
-    renameRelation,
-    applyCreateView,
-    applyViewOptions,
-    applyCreateTable,
-} from '#cli/configurations/database/postgres/checks/schema/relations.ts';
 
 const ALTERATIONS: SchemaAlterations = {
     AT_EnableRowSecurity: (state, at) => state.secured.add(at.table),
@@ -63,12 +52,16 @@ const ALTERATIONS: SchemaAlterations = {
     AT_AddColumn: addColumn,
     AT_DropColumn: dropColumn,
     AT_AddConstraint: (state, at, command) => {
-        const node = findNodeFields(command.def, 'Constraint');
+        const node = command.def !== undefined && 'Constraint' in command.def ? command.def.Constraint : undefined;
         if (node?.indexname !== undefined) adoptIndex(state, at.table, node);
         else if (node !== undefined) addConstraint(state, at, node);
     },
     AT_SetRelOptions: (state, at, command) => {
-        applyViewOptions(state, at.table, findNodeFields(command.def, 'List')?.items);
+        applyViewOptions(
+            state,
+            at.table,
+            command.def !== undefined && 'List' in command.def ? command.def.List.items : undefined,
+        );
     },
 };
 
@@ -83,13 +76,21 @@ const applyAlterTable: StatementApplier<'AlterTableStmt'> = (statement, state, m
 };
 
 const DROP_APPLIERS: Partial<Record<string, (state: SchemaState, name: string, names: Node[] | undefined) => void>> = {
-    OBJECT_POLICY: dropPolicy,
+    // A DROP POLICY names the table, then the policy.
+    OBJECT_POLICY: (state, _name, names) => {
+        const [policy] = listNodeFields(names?.slice(-1), 'String');
+        state.policies.get(qualifyNameList(names?.slice(0, -1)))?.delete(policy?.sval ?? '');
+    },
     OBJECT_TABLE: (state, name) => {
         dropTables(state, (table) => table === name);
     },
-    OBJECT_VIEW: dropView,
+    OBJECT_VIEW: (state, view) => {
+        state.unprotectedViews.delete(view);
+    },
     OBJECT_INDEX: (state, name) => {
-        dropIndexes(state, (index) => qualifyName(index.schema, index.name) === name);
+        state.indexes = state.indexes.filter(
+            (index) => `${index.schema === '' ? PUBLIC_SCHEMA : index.schema}.${index.name}` !== name,
+        );
     },
 };
 
@@ -106,7 +107,7 @@ const applyRename: StatementApplier<'RenameStmt'> = (statement, state) => {
     const relationName = qualifyRelation(relation);
     if (FUNCTION_KINDS.has(renameType)) moveFunctions(state, statement.fields);
     if (RELATION_KINDS.has(renameType)) {
-        renameRelation(state, relationName, qualifyName(relation.schemaname, name));
+        renameRelation(state, relationName, qualifyRelation({ ...relation, relname: name }));
         return;
     }
     switch (renameType) {
@@ -139,14 +140,23 @@ const applySetSchema: StatementApplier<'AlterObjectSchemaStmt'> = ({ fields }, s
     const { objectType = '', relation } = fields;
     if (FUNCTION_KINDS.has(objectType)) moveFunctions(state, fields);
     if (!RELATION_KINDS.has(objectType)) return;
-    renameRelation(state, qualifyRelation(relation), qualifyName(fields.newschema, relation?.relname));
+    renameRelation(
+        state,
+        qualifyRelation(relation),
+        qualifyRelation({ ...relation, schemaname: fields.newschema ?? '' }),
+    );
 };
 
 const STATEMENT_APPLIERS: SqlStatementVisitors<void, [SchemaState, Migration]> = {
     DropStmt: applyDrop,
     CreateStmt: applyCreateTable,
     AlterTableStmt: applyAlterTable,
-    ViewStmt: applyCreateView,
+    ViewStmt: (statement, state, migration) => {
+        applyViewOptions(state, qualifyRelation(statement.fields.view), statement.fields.options, {
+            migration,
+            statement,
+        });
+    },
     CreateFunctionStmt: applyCreateFunction,
     AlterFunctionStmt: applyAlterFunction,
     GrantStmt: applyFunctionGrant,

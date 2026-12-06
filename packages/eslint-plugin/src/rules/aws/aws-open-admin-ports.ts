@@ -35,25 +35,12 @@ import {
     SECURITY_GROUP_INGRESS,
 } from '../../config/aws.ts';
 
-function findArgument(
-    source: Readonly<TSESLint.SourceCode>,
-    node: TSESTree.Node | undefined,
-    position: number,
-): TSESTree.Node | undefined {
-    const argument = node && getCdkArgument(source, getCdkResult(source, node), position);
-    return argument?.status === 'found' ? argument.node : undefined;
-}
-
-function isAdminRange(start: number, end: number): boolean {
-    return ADMIN_PORTS.some((port) => port >= start && port <= end);
-}
-
 function isAdminPortOptions(source: Readonly<TSESLint.SourceCode>, node: TSESTree.Node | undefined): boolean {
     const protocol = getOptionProperties(node, source).get('protocol');
     const isTcp = protocol !== undefined && TCP_PROTOCOL_NAMES.has(getCdkName(source, protocol.value));
     const start = Number.parseInt(String(getOptionValue(node, 'fromPort', source)?.value), DECIMAL_RADIX);
     const end = Number.parseInt(String(getOptionValue(node, 'toPort', source)?.value), DECIMAL_RADIX);
-    return isTcp && isAdminRange(start, end);
+    return isTcp && ADMIN_PORTS.some((port) => port >= start && port <= end);
 }
 
 function isAdminPortCall(
@@ -61,25 +48,32 @@ function isAdminPortCall(
     node: TSESTree.Node | undefined,
     name: string,
 ): boolean {
-    const [start, end] = [0, 1].map((position) => getLiteralValue(findArgument(source, node, position), source));
+    const [start, end] = [0, 1].map((position) => {
+        const argument = node && getCdkArgument(source, getCdkResult(source, node), position);
+        return getLiteralValue(argument?.status === 'found' ? argument.node : undefined, source);
+    });
     if (typeof start !== 'number') return false;
     const high = name === PORT_RANGE && typeof end === 'number' ? end : start;
-    return isAdminRange(start, high);
+    return ADMIN_PORTS.some((port) => port >= start && port <= high);
 }
 
 function isAdminPort(source: Readonly<TSESLint.SourceCode>, node: TSESTree.Node | undefined): boolean {
     const name = getCdkName(source, node);
     if (ALL_PORTS.has(name)) return true;
-    return name === PORT_CONSTRUCT
-        ? isAdminPortOptions(source, findArgument(source, node, 0))
-        : (name === SINGLE_PORT || name === PORT_RANGE) && isAdminPortCall(source, node, name);
+    if (name === PORT_CONSTRUCT) {
+        const argument = node && getCdkArgument(source, getCdkResult(source, node), 0);
+        return isAdminPortOptions(source, argument?.status === 'found' ? argument.node : undefined);
+    }
+    return (name === SINGLE_PORT || name === PORT_RANGE) && isAdminPortCall(source, node, name);
 }
 
 function isOpenPeer(source: Readonly<TSESLint.SourceCode>, node: TSESTree.Node | undefined): boolean {
     const name = getCdkName(source, node);
     if (ANY_PEERS.has(name)) return true;
     const address = ADDRESS_PEERS.get(name);
-    return address !== undefined && getLiteralValue(findArgument(source, node, 0), source) === address;
+    if (address === undefined) return false;
+    const argument = node && getCdkArgument(source, getCdkResult(source, node), 0);
+    return getLiteralValue(argument?.status === 'found' ? argument.node : undefined, source) === address;
 }
 
 function listOpenRanges(source: Readonly<TSESLint.SourceCode>, node: TSESTree.CallExpression): AdminAccess[] {
@@ -118,7 +112,9 @@ function listOpenIngress(source: Readonly<TSESLint.SourceCode>, node: TSESTree.N
     const protocol = getOptionValue(node, 'ipProtocol', source)?.value;
     const start = Number.parseInt(String(getOptionValue(node, 'fromPort', source)?.value), DECIMAL_RADIX);
     const end = Number.parseInt(String(getOptionValue(node, 'toPort', source)?.value), DECIMAL_RADIX);
-    const isAdmin = protocol === ALL_PROTOCOLS || (TCP_PROTOCOLS.has(protocol) && isAdminRange(start, end));
+    const isAdmin =
+        protocol === ALL_PROTOCOLS ||
+        (TCP_PROTOCOLS.has(protocol) && ADMIN_PORTS.some((port) => port >= start && port <= end));
     return Object.entries(OPEN_ADDRESSES).flatMap(([key, address]) => {
         const property = getOptionProperties(node, source).get(key);
         const value = property ? getExpressionValue(property.value, source) : undefined;

@@ -2,23 +2,38 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { pathToFileURL } from 'node:url';
 import { writeFile } from 'node:fs/promises';
-import { testdir, createFileTree } from 'testdirs';
 import { stringify } from '@decimalturn/toml-patch';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { buildReportingCheck } from '#tests/setup/cli/settings.ts';
+import { runGspot } from '#tests/setup/cli/commands.ts';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
+import { testdir, createFileTree, type DirectoryJSON } from 'testdirs';
 import { SHALLOW_CLONE_HELP } from '#cli/config/repository/revisions.ts';
-import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { WEAKENING_UNCHANGED_NOTE } from '#cli/config/configurations/gspot.ts';
 
-async function prepareChangedRepository(root: string, files: Record<string, string>): Promise<void> {
-    const gspotToml = stringify({
-        configurations: [],
-        command_check: [buildReportingCheck({ id: 'sandbox/paths', paths: ['api/**', 'web/**'], stage: 'commit' })],
-    });
+const FAKE_TOOL = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
+const SETTINGS = stringify({
+    configurations: [],
+    command_check: [
+        {
+            id: 'sandbox/paths',
+            command: [...FAKE_TOOL, '--line', '{file}', '--exit', '1'],
+            paths: ['api/**', 'web/**'],
+            stage: 'commit',
+            output: { format: 'regex', pattern: '(?<message>.+)' },
+        },
+    ],
+});
 
-    await createFileTree(root, { 'gspot.toml': gspotToml, ...files });
+/**
+Write a repository whose check reports each file it gets, and commit it on `branch`. Return the commit.
+*/
+async function createCommittedRepository(root: string, branch: string, files: DirectoryJSON): Promise<string> {
+    await createFileTree(root, { 'gspot.toml': SETTINGS, ...files });
+    runGitStep(root, ['init', '-b', branch]);
+    return commitAll(root);
 }
 
 test.each([
@@ -26,30 +41,25 @@ test.each([
     { reference: '0'.repeat(40), note: 'Checked every file: the base is a new branch.' },
 ])('--base $reference, as CI gives for a new branch, checks every file and says why', async ({ reference, note }) => {
     await using sandbox = await testdir();
-    await prepareChangedRepository(sandbox.path, {
+    await createCommittedRepository(sandbox.path, 'topic', {
         '.gitignore': `${GSPOT_FOLDER}/\n`,
         'api/source.txt': 'before',
         'web/source.txt': 'before',
     });
-    runGitStep(sandbox.path, ['init', '-b', 'topic']);
-    commitAll(sandbox.path);
-    const result = parseCheckReport(
-        await runGspot(sandbox.path, ['check', '--only', 'sandbox/paths', '--base', reference, '--json']),
-    );
+    const result = await runGspot(sandbox.path, ['check', '--only', 'sandbox/paths', '--base', reference, '--json']);
+    const report = runReportSchema.parse(JSON.parse(result.stdout));
     expect(result.code, result.stdout + result.stderr).toBe(1);
-    expect(result.report.comparison).toBeNull();
+    expect(report.comparison).toBeNull();
     expect(
-        result.report.checks.flatMap((check) => check.findings.map((finding) => finding.message)).toSorted(compareText),
+        report.checks.flatMap((check) => check.findings.map((finding) => finding.message)).toSorted(compareText),
     ).toStrictEqual(['api/source.txt', 'web/source.txt']);
-    expect(result.report.notes).toContain(note);
+    expect(report.notes).toContain(note);
 });
 
 test('an absent full base hash in a shallow clone checks every file, names the base and the fix, and skips gspot/weakenings', async () => {
     await using sandbox = await testdir();
     const source = join(sandbox.path, 'source');
-    await prepareChangedRepository(source, { 'api/source.txt': 'before' });
-    runGitStep(source, ['init', '-b', 'main']);
-    const base = commitAll(source);
+    const base = await createCommittedRepository(source, 'main', { 'api/source.txt': 'before' });
     await writeFile(join(source, 'api/source.txt'), 'after');
     commitAll(source);
     runGitStep(sandbox.path, ['clone', '--depth=1', pathToFileURL(source).href, 'checkout']);
@@ -61,11 +71,11 @@ test('an absent full base hash in a shallow clone checks every file, names the b
         base,
         '--json',
     ]);
-    const checked = parseCheckReport(result);
+    const report = runReportSchema.parse(JSON.parse(result.stdout));
     expect(result.code, result.stdout + result.stderr).toBe(1);
-    const note = checked.report.notes.find((text) => text.includes(base));
+    const note = report.notes.find((text) => text.includes(base));
     expect(note).toContain(SHALLOW_CLONE_HELP);
-    expect(checked.report.checks.find(({ check }) => check === 'gspot/weakenings')).toMatchObject({
+    expect(report.checks.find(({ check }) => check === 'gspot/weakenings')).toMatchObject({
         status: 'skipped',
         note: WEAKENING_UNCHANGED_NOTE,
     });
@@ -73,9 +83,7 @@ test('an absent full base hash in a shallow clone checks every file, names the b
 
 test('--base origin/HEAD in a repository that never set it names the fix', async () => {
     await using sandbox = await testdir();
-    await prepareChangedRepository(sandbox.path, { 'api/source.txt': 'before' });
-    runGitStep(sandbox.path, ['init', '-b', 'main']);
-    commitAll(sandbox.path);
+    await createCommittedRepository(sandbox.path, 'main', { 'api/source.txt': 'before' });
     const result = await runGspot(sandbox.path, ['check', '--base', 'origin/HEAD']);
     expect(result.code).toBe(2);
     expect(result.stderr).toContain('git remote set-head origin --auto');

@@ -3,8 +3,8 @@ import plugin from '#eslint-plugin/plugin.ts';
 import type { ReferencePage } from '#docs/types/pages.ts';
 import { TOPICS } from '#eslint-plugin/registry/topics.ts';
 import { PLUGIN_PREFIX } from '#eslint-plugin/config/plugin.ts';
+import { DOCS_ROUTES, compareText } from '@gspothq/cli/reference';
 import pluginPackage from '#eslint-plugin-package' with { type: 'json' };
-import { DOCS_ROUTES, compareText, formatNameList } from '@gspothq/cli/reference';
 import { noMagicNumbers } from '#eslint-plugin/rules/variables/no-magic-numbers.ts';
 import { formatText, formatTable, formatSection, buildReferencePage } from '#docs/reference/markdown.ts';
 
@@ -31,7 +31,7 @@ function formatPluginPresets(): string {
             .filter((rule) => !enabled.includes(rule));
         if (excluded.length === 0) return `The \`${name}\` config turns on every lint rule.`;
         if (name !== 'all') return `The \`${name}\` config turns on ${String(enabled.length)} rules.`;
-        const names = formatNameList(excluded.map((rule) => `\`${rule}\``));
+        const names = new Intl.ListFormat('en', { type: 'conjunction' }).format(excluded.map((rule) => `\`${rule}\``));
         return `The \`${name}\` config turns on every lint rule except ${names}.`;
     });
     return presets.join(' ');
@@ -81,7 +81,7 @@ function formatRuleConfigs(name: string): string {
         .filter(([, configuration]) => configuration.rules[`${PLUGIN_PREFIX}/${name}`] !== undefined)
         .map(([config]) => config);
     if (configs.length === 0) return NO_CONFIG_MESSAGE;
-    const names = formatNameList(configs.map((config) => `\`${config}\``));
+    const names = new Intl.ListFormat('en', { type: 'conjunction' }).format(configs.map((config) => `\`${config}\``));
     return configs.length === 1 ? `On in the ${names} config.` : `On in the ${names} configs.`;
 }
 

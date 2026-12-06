@@ -1,7 +1,6 @@
 import { parseArgs } from 'node:util';
 import { dirname, resolve } from 'node:path';
-import { splitAssignment } from '#tests/setup/system/programs.ts';
-import { readEnvironmentVariable } from '#cli/system/environment.ts';
+import { environment } from '#tests/setup/system/environment.ts';
 import { rmSync, existsSync, renameSync, appendFileSync } from 'node:fs';
 
 import {
@@ -33,22 +32,28 @@ function findStopCode(): string | undefined {
 }
 
 const steps: Partial<Record<keyof typeof FAKE_TOOL_OPTIONS, (value: string) => unknown>> = {
-    write: (pair) => Bun.write(...splitAssignment(pair)),
+    write: (pair) => {
+        const separator = pair.indexOf('=');
+        return Bun.write(pair.slice(0, separator), pair.slice(separator + 1));
+    },
     'write-hex': (pair) => {
-        const [path, hex] = splitAssignment(pair);
+        const separator = pair.indexOf('=');
+        const path = pair.slice(0, separator);
+        const hex = pair.slice(separator + 1);
         return Bun.write(path, Buffer.from(hex, 'hex'));
     },
     delete: (path) => {
         rmSync(path);
     },
     append: (pair) => {
-        appendFileSync(...splitAssignment(pair));
+        const separator = pair.indexOf('=');
+        appendFileSync(pair.slice(0, separator), pair.slice(separator + 1));
     },
     record: async (path) => {
-        const environment = option.environment.map((name) => [name, readEnvironmentVariable(name) ?? null] as const);
+        const variables = option.environment.map((name) => [name, environment[name] ?? null] as const);
         const call = {
             arguments: positionals,
-            environment: Object.fromEntries(environment),
+            environment: Object.fromEntries(variables),
             cwd: process.cwd(),
             ...(values.stdin === true && { stdin: await Bun.stdin.text() }),
         };

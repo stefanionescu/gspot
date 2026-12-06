@@ -1,26 +1,26 @@
 import { join, dirname } from 'node:path';
 import { patch } from '@decimalturn/toml-patch';
-import { isTable } from '#cli/system/tables.ts';
+import { remember } from '#cli/system/cache.ts';
 import { getRequired } from '#cli/system/maps.ts';
 import { GspotError } from '#cli/system/errors.ts';
-import { readHost } from '#cli/system/environment.ts';
+import { findValueAt } from '#cli/system/tables.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { SpawnResult } from '#cli/types/system.ts';
-import { formatExit } from '#cli/system/processes/run.ts';
-import { formatCount } from '#cli/system/text/messages.ts';
+import { tryParseFile } from '#cli/parsers/validation.ts';
+import { miseLockfileSchema } from '#cli/schemas/parsers.ts';
 import { findMissingBuild } from '#cli/tools/host-builds.ts';
-import { findProgram } from '#cli/system/processes/programs.ts';
 import { NETWORK_ADVICE } from '#cli/config/tools/installers.ts';
+import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
+import { listProgramPaths } from '#cli/system/processes/programs.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { redactInstallOutput } from '#cli/tools/installers/credentials.ts';
-import { parseMiseLockfile } from '#cli/parsers/projects/tool-lockfiles.ts';
 import { writePlans, planReplacements } from '#cli/repository/files/writes.ts';
 import { findMisePin, listMisePins, listPackagePins } from '#cli/tools/pins.ts';
-import { UV_PROGRAM, GSPOT_FOLDER, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 import { GSPOT_PATHS, MISE_LOCKFILE, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
+import { runInstallStep, runRequiredInstallStep } from '#cli/tools/installers/steps.ts';
 import type { MiseInstall, MiseToolPin, ToolInstall, GeneratedFile } from '#cli/types/tools.ts';
-import { runInstallStep, formatRerunMessage, runRequiredInstallStep } from '#cli/tools/installers/steps.ts';
-import { isMiseOnPath, buildMiseTrust, readMiseBinList, readToolBinList } from '#cli/tools/programs/mise.ts';
+import { MISE_PRESENCE, buildMiseTrust, readMiseBinList, readToolBinList } from '#cli/tools/programs/mise.ts';
+import { UV_PROGRAM, GSPOT_FOLDER, MISE_PROGRAM, OPERATING_SYSTEMS, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 
 import {
     MISE_TOOL_NOUN,
@@ -45,7 +45,11 @@ import {
 function selectMiseTools(install: ToolInstall) {
     const { session, tools, checkTools } = install;
     const configurations = session.toolConfigurations;
-    const host = readHost();
+    const host = {
+        platform:
+            OPERATING_SYSTEMS.find((platform) => platform.nodeName === process.platform)?.name ?? process.platform,
+        arch: process.arch,
+    };
     const hookTools = tools.filter(
         (tool) =>
             checkTools.has(tool.name) && findMissingBuild(tool, host) === undefined && findMisePin(tool) !== undefined,
@@ -59,21 +63,18 @@ function selectMiseTools(install: ToolInstall) {
     return { pins, hookTools, toolNamesByPin };
 }
 
-function isGithubLimit(result: Pick<SpawnResult, 'stdout' | 'stderr'>): boolean {
-    return GITHUB_RATE_LIMIT.test(`${result.stdout}\n${result.stderr}`);
-}
-
 /**
 Pick the advice that follows the output of a failed mise install. The shown output keeps only its end, which can leave
 out the lines of a mismatch, so the advice repeats the lines that name the address and both checksums. Those lines pass
 through the same redaction as the shown output, so the advice prints no credentials that the address carries.
 */
 function selectInstallAdvice(result: Pick<SpawnResult, 'stdout' | 'stderr'>, rerun: string): string {
-    if (isGithubLimit(result)) return formatRerunMessage(GITHUB_TOKEN_MESSAGE, rerun);
+    if (GITHUB_RATE_LIMIT.test(`${result.stdout}\n${result.stderr}`))
+        return GITHUB_TOKEN_MESSAGE.replace('<command>', () => rerun);
     const mismatch = MISE_CHECKSUM_MISMATCH.exec(`${result.stdout}\n${result.stderr}`)?.[0];
     if (mismatch === undefined) return NETWORK_ADVICE;
     const lines = redactInstallOutput({ stdout: mismatch, stderr: '' }, []);
-    return `${lines}\n${formatRerunMessage(CHECKSUM_MISMATCH_MESSAGE, rerun)}`;
+    return `${lines}\n${CHECKSUM_MISMATCH_MESSAGE.replace('<command>', () => rerun)}`;
 }
 
 function getMiseProject(install: ToolInstall): GeneratedFile {
@@ -102,22 +103,23 @@ function isReleaseAddress(address: unknown): boolean {
 }
 
 function isLockedRelease(pin: MiseToolPin, locked: object): boolean {
-    const platforms = Object.entries(locked).filter(([name]) => name.startsWith(MISE_PLATFORM_PREFIX));
+    const entries: Array<[string, unknown]> = Object.entries(locked);
+    const platforms = entries.filter(([name]) => name.startsWith(MISE_PLATFORM_PREFIX));
     if (platforms.length === 0) return false;
     return platforms.every(([name, value]) => {
         const audited = pin.checksums[name.slice(MISE_PLATFORM_PREFIX.length)];
+        const urlApi = findValueAt(value, ['url_api']);
         return (
-            isTable(value) &&
             audited !== undefined &&
-            audited === value['checksum'] &&
-            isReleaseAddress(value['url']) &&
-            (value['url_api'] === undefined || isReleaseAddress(value['url_api']))
+            audited === findValueAt(value, ['checksum']) &&
+            isReleaseAddress(findValueAt(value, ['url'])) &&
+            (urlApi === undefined || isReleaseAddress(urlApi))
         );
     });
 }
 
 function buildChecksummedLockfile(lockfile: string, pins: MiseToolPin[], rerun: string): string {
-    const document = parseMiseLockfile(GSPOT_PATHS.miseLockfile, lockfile);
+    const document = tryParseFile(() => parseTomlFile(GSPOT_PATHS.miseLockfile, lockfile, miseLockfileSchema));
     if (document === undefined)
         throw new GspotError('install', `mise lock produced no tool records. Run ${rerun} again.`);
     for (const pin of pins) {
@@ -127,6 +129,35 @@ function buildChecksummedLockfile(lockfile: string, pins: MiseToolPin[], rerun: 
     return patch(lockfile, document);
 }
 
+/**
+Run mise lock in a scratch folder, and fail with its output when it fails.
+
+@returns the redacted output, and the advice for a GitHub rate limit, for a later failure to name.
+*/
+async function runMiseLock(install: ToolInstall, folder: string): Promise<{ output: string; tokenAdvice: string }> {
+    const result = await runInstallStep(install, MISE_LOCK_ARGUMENTS, {
+        step: `locking the mise tools in ${GSPOT_PATHS.miseLockfile}`,
+        cwd: folder,
+        env: {
+            ...MISE_LOCK_ENVIRONMENT,
+            [MISE_TRUSTED_PATHS_VARIABLE]: folder,
+            [MISE_CEILING_PATHS_VARIABLE]: dirname(folder),
+        },
+    });
+    const output = redactInstallOutput(result, []);
+    const tokenAdvice = GITHUB_RATE_LIMIT.test(`${result.stdout}\n${result.stderr}`)
+        ? `\n${GITHUB_TOKEN_MESSAGE.replace('<command>', () => install.rerun)}`
+        : '';
+    if (result.code !== 0) {
+        const exitStatus = result.signal === undefined ? `exit ${String(result.code)}` : `stopped by ${result.signal}`;
+        throw new GspotError(
+            'install',
+            `The command ${MISE_LOCK_ARGUMENTS.join(' ')} failed (${exitStatus}):\n${output}${tokenAdvice}`,
+        );
+    }
+    return { output, tokenAdvice };
+}
+
 async function writeMiseLockfile(install: ToolInstall, project: GeneratedFile): Promise<void> {
     const pins = listMisePins(install.session.toolConfigurations);
     const saved = install.writer.read(GSPOT_PATHS.miseLockfile);
@@ -134,24 +165,12 @@ async function writeMiseLockfile(install: ToolInstall, project: GeneratedFile): 
     if (isMiseLockfileFresh(pins, savedText)) return;
     using scratch = createTemporaryFolder();
     writeFileSync(join(scratch.path, MISE_CONFIG_FILE), project.content);
-    if (savedText !== undefined && parseMiseLockfile(GSPOT_PATHS.miseLockfile, savedText) !== undefined)
+    if (
+        savedText !== undefined &&
+        tryParseFile(() => parseTomlFile(GSPOT_PATHS.miseLockfile, savedText, miseLockfileSchema)) !== undefined
+    )
         writeFileSync(join(scratch.path, MISE_LOCKFILE), savedText);
-    const result = await runInstallStep(install, MISE_LOCK_ARGUMENTS, {
-        step: `locking the mise tools in ${GSPOT_PATHS.miseLockfile}`,
-        cwd: scratch.path,
-        env: {
-            ...MISE_LOCK_ENVIRONMENT,
-            [MISE_TRUSTED_PATHS_VARIABLE]: scratch.path,
-            [MISE_CEILING_PATHS_VARIABLE]: dirname(scratch.path),
-        },
-    });
-    const output = redactInstallOutput(result, []);
-    const tokenAdvice = isGithubLimit(result) ? `\n${formatRerunMessage(GITHUB_TOKEN_MESSAGE, install.rerun)}` : '';
-    if (result.code !== 0)
-        throw new GspotError(
-            'install',
-            `The command ${MISE_LOCK_ARGUMENTS.join(' ')} failed (${formatExit(result)}):\n${output}${tokenAdvice}`,
-        );
+    const { output, tokenAdvice } = await runMiseLock(install, scratch.path);
     const content = buildChecksummedLockfile(
         readFileSync(join(scratch.path, MISE_LOCKFILE), 'utf8'),
         pins,
@@ -173,20 +192,25 @@ async function writeMiseLockfile(install: ToolInstall, project: GeneratedFile): 
     );
 }
 
+function fillPlatformChecksum(platform: object, system: string, pin: MiseToolPin): void {
+    const written = findValueAt(platform, ['checksum']);
+    if (typeof written === 'string' && MISE_CHECKSUM_PATTERN.test(written)) return;
+    const checksum = pin.checksums[system];
+    if (checksum === undefined)
+        throw new Error(`The pin of ${pin.name} has no audited checksum for ${system}, which mise lock locked.`);
+    Reflect.set(platform, 'checksum', checksum);
+}
+
 function fillVersionChecksums(version: Record<string, unknown>, pin: MiseToolPin): void {
-    for (const [name, platform] of Object.entries(version)) {
+    for (const [name, platform] of Object.entries(version))
         if (
-            !name.startsWith(MISE_PLATFORM_PREFIX) ||
-            !isTable(platform) ||
-            (typeof platform['checksum'] === 'string' && MISE_CHECKSUM_PATTERN.test(platform['checksum']))
+            name.startsWith(MISE_PLATFORM_PREFIX) &&
+            typeof platform === 'object' &&
+            platform !== null &&
+            !Array.isArray(platform) &&
+            !(platform instanceof Date)
         )
-            continue;
-        const system = name.slice(MISE_PLATFORM_PREFIX.length);
-        const checksum = pin.checksums[system];
-        if (checksum === undefined)
-            throw new Error(`The pin of ${pin.name} has no audited checksum for ${system}, which mise lock locked.`);
-        platform['checksum'] = checksum;
-    }
+            fillPlatformChecksum(platform, name.slice(MISE_PLATFORM_PREFIX.length), pin);
 }
 
 /**
@@ -195,7 +219,10 @@ host over HTTPS, and each locked checksum must equal the audited checksum of the
 */
 export function isMiseLockfileFresh(pins: MiseToolPin[], lockfile: string | undefined): boolean {
     if (pins.length === 0) return true;
-    const parsed = lockfile === undefined ? undefined : parseMiseLockfile(GSPOT_PATHS.miseLockfile, lockfile);
+    const parsed =
+        lockfile === undefined
+            ? undefined
+            : tryParseFile(() => parseTomlFile(GSPOT_PATHS.miseLockfile, lockfile, miseLockfileSchema));
     if (parsed === undefined) return false;
     return pins.every(
         (pin) =>
@@ -207,10 +234,12 @@ export function isMiseLockfileFresh(pins: MiseToolPin[], lockfile: string | unde
 export async function installMiseTools(install: ToolInstall): Promise<MiseInstall> {
     const { session, steps } = install;
     const { pins, hookTools, toolNamesByPin } = selectMiseTools(install);
-    if (!isMiseOnPath(session.toolCache)) {
+    if (
+        !remember(session.toolCache, MISE_PRESENCE, MISE_PROGRAM, () => listProgramPaths(MISE_PROGRAM)[0] !== undefined)
+    ) {
         const missing = pins.flatMap((pin) => {
             const name = pin.name === UV_PROGRAM ? UV_PROGRAM : getRequired(toolNamesByPin, pin.name, MISE_TOOL_NOUN);
-            return findProgram(name) === undefined ? [`${name} ${pin.version}`] : [];
+            return listProgramPaths(name)[0] === undefined ? [`${name} ${pin.version}`] : [];
         });
         const note = missing.length === 0 ? '' : `Install mise, or install these tools yourself: ${missing.join(', ')}`;
         return { installed: '', note, binPaths: [], tools: [] };
@@ -228,8 +257,9 @@ export async function installMiseTools(install: ToolInstall): Promise<MiseInstal
         timeoutSeconds: session.settings.tool_timeout_seconds,
         project: project.content,
     });
+    const toolCount = `${String(names.length)} ${MISE_TOOL_NOUN}${names.length === 1 ? '' : 's'}`;
     return {
-        installed: `installed ${formatCount(names.length, MISE_TOOL_NOUN)} with mise`,
+        installed: `installed ${toolCount} with mise`,
         note: failure,
         binPaths: folders,
         tools: hookTools,

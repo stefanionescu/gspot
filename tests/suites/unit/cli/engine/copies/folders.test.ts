@@ -5,11 +5,11 @@ import { symlink } from 'node:fs/promises';
 import { test, spyOn, expect } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
+import { runCheckPlan } from '#cli/engine/run/checks.ts';
 import { COPY_FOLDER_TRIES } from '#cli/config/engine.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
+import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { createCopyFolder } from '#cli/engine/copies/folders.ts';
 import { AUTHORED_TEXT } from '#tests/config/setup/sandboxes.ts';
@@ -23,19 +23,17 @@ test('the ignore file of the copies stays until every check of a run ends', asyn
     });
     const ignoreFile = join(sandbox.path, '.gspot-copies/.gitignore');
     let isHeld = false;
-    await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({
-            only: ['bash/safety'],
-            selectCheckCode: () => ({
-                check: () => {
-                    createCopyFolder(sandbox.path)[Symbol.dispose]();
-                    isHeld = existsSync(ignoreFile);
-                    return [];
-                },
-            }),
+    await runCheckPlan(await openSession(sandbox.path), {
+        generation: CHECK_GENERATION,
+        only: ['bash/safety'],
+        selectCheckCode: () => ({
+            check: () => {
+                createCopyFolder(sandbox.path)[Symbol.dispose]();
+                isHeld = existsSync(ignoreFile);
+                return [];
+            },
         }),
-    );
+    });
     expect(isHeld).toBe(true);
     expect(existsSync(ignoreFile)).toBe(false);
 });
@@ -49,10 +47,11 @@ test('a run with no check copy writes nothing to the repository', async () => {
     using _refused = spyOn(fs, 'mkdirSync').mockImplementation(() => {
         throw Object.assign(new Error('Read-only file system'), { code: 'EROFS' });
     });
-    const { report } = await runChecks(
-        session,
-        buildRunOptions({ only: ['bash/safety'], selectCheckCode: () => ({ check: () => [] }) }),
-    );
+    const { report } = await runCheckPlan(session, {
+        generation: CHECK_GENERATION,
+        only: ['bash/safety'],
+        selectCheckCode: () => ({ check: () => [] }),
+    });
     expect(report.exitCode).toBe(0);
 });
 

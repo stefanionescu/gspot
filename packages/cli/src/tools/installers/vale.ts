@@ -1,11 +1,10 @@
-import { join, posix, dirname } from 'node:path';
 import { getTool } from '#cli/manifests/tools.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
+import { sep, join, posix, dirname } from 'node:path';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { ToolInstall } from '#cli/types/tools.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
 import { runRequiredInstallStep } from '#cli/tools/installers/steps.ts';
 import { CONFIG_FLAG, JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { deleteStaleTemporaryPaths } from '#cli/system/files/temporary.ts';
@@ -38,7 +37,7 @@ async function downloadValePackages(install: ToolInstall, folder: string): Promi
         });
         const path = join(folder, `${name}.zip`);
         writeFileSync(path, bytes);
-        packages.push(convertToPosixPath(path));
+        packages.push(sep === '/' ? path : path.split(sep).join('/'));
     }
     return packages;
 }

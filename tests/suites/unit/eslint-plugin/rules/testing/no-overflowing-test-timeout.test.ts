@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noOverflowingTestTimeout } from '#eslint-plugin/rules/testing/no-overflowing-test-timeout.ts';
 
-buildRuleTester().run('no-overflowing-test-timeout', noOverflowingTestTimeout, {
+ruleTester.run('no-overflowing-test-timeout', noOverflowingTestTimeout, {
     valid: [
         'describe("cart", function () { this.timeout(3000000000); });',
         'import { expect } from "chai";\ndescribe("cart", function () { this.timeout(0); });',

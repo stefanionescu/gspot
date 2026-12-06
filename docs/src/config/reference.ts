@@ -1,7 +1,7 @@
 import { SITE_TITLE } from '#docs/config/site.ts';
 import type { CheckNeed } from '#docs/types/reference.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
-import { DOCS_PATHS, DOCS_ROUTES, CLI_REFERENCE, formatNameList } from '@gspothq/cli/reference';
+import { DOCS_PATHS, DOCS_ROUTES, CLI_REFERENCE } from '@gspothq/cli/reference';
 
 // check pages
 export const CHECKS_OPENING = `The [stage](${DOCS_ROUTES.stage}) says when a check runs, and the [level](${
@@ -246,7 +246,9 @@ copy of the user's repository and changes no file in it.
    Then recommend ${LEVEL_SUGGESTION}.`;
 export const EVALUATION_PROMPT = `Show me what gspot would find in my repository. Run \`${LLMS_COMMAND}\`, follow "${EVALUATION_HEADING}", and change nothing until I answer.`;
 const LANGUAGE_CONFIGURATIONS = CLI_REFERENCE.configurations.filter(({ group }) => group === 'language');
-export const LANGUAGE_LIST = formatNameList(LANGUAGE_CONFIGURATIONS.map(({ title }) => title));
+export const LANGUAGE_LIST = new Intl.ListFormat('en', { type: 'conjunction' }).format(
+    LANGUAGE_CONFIGURATIONS.map(({ title }) => title),
+);
 const LANGUAGE_PROGRAMS = LANGUAGE_CONFIGURATIONS.map(({ title, tools }) => ({
     title,
     programs: tools.filter(({ kind }) => kind === 'program').map(({ name }) => name),
@@ -277,16 +279,17 @@ mise, because gspot runs that version through it.
 
 Some package managers refuse a version until it is a set age, as pnpm 11 does for one day by default. In that case,
 let gspot's two packages, @gspothq/cli and @gspothq/eslint-plugin, install right away by adding them to
-${formatNameList(RELEASE_AGE_EXCLUSIONS.map(({ label, key, file }) => `${key} in ${file} for ${label}`))}.
+${new Intl.ListFormat('en', { type: 'conjunction' }).format(
+    RELEASE_AGE_EXCLUSIONS.map(({ label, key, file }) => `${key} in ${file} for ${label}`),
+)}.
 
 1. Add gspot to the repository, pinned to one exact version. Use the package manager of the repository, or mise when
    the repository has no \`package.json\`:
 ${CLI_REFERENCE.setup.map(({ label, add }) => `   - ${label}: \`${add}\``).join('\n')}
 
 ${CLI_REFERENCE.setup.flatMap(({ label, prerequisites }) => prerequisites.map((command) => `   With ${label}, run \`${command}\` first, so that gspot runs on a supported Node.js version.`)).join('\n')}
-   Start every gspot command after this one with ${formatNameList(
+   Start every gspot command after this one with ${new Intl.ListFormat('en', { type: 'disjunction' }).format(
        CLI_REFERENCE.setup.map(({ start }) => `\`${start}\``),
-       'disjunction',
    )}.
 2. Skip this step when you followed "${EVALUATION_HEADING}". Otherwise run \`gspot scan\`. It changes nothing in the
    repository. Show the user what it found, and what \`gspot init\` will do at the default level.
@@ -322,7 +325,7 @@ const SUPPORT = `## Supported languages and frameworks
 - Languages: ${LANGUAGE_LIST}. Files in other
   languages, such as Go, Rust, or Java, get only the checks that run on every repository, such as the secret scan and
   the spell check.
-- Frameworks and tools: ${formatNameList(
+- Frameworks and tools: ${new Intl.ListFormat('en', { type: 'conjunction' }).format(
     CLI_REFERENCE.configurations
         .filter(({ group }) => group !== 'language' && group !== 'general')
         .map(({ title }) => title),

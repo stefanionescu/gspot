@@ -2,18 +2,16 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { rm, writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readBytes } from '#cli/system/files/reads.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
+import type { SpawnResult } from '#cli/types/system.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { EMPTY_VALE_INI, VALE_INSTALLED_FILES } from '#tests/config/setup/configurations.ts';
-import { getBuiltInCheck, runSandboxCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
+import { getBuiltInCheck, runSandboxCheck, planSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
 import {
     VALE_ALERT,
@@ -48,7 +46,13 @@ test('prose/vale sends Vale each stdin file as gspot read it at the start of the
     resources.use(
         fakeCommands().mockImplementation((_command, options) => {
             scanned.push(options.stdin!);
-            return Promise.resolve(buildProcessResult({ stdout: JSON.stringify({ 'source.mts.ts': [VALE_ALERT] }) }));
+            return Promise.resolve({
+                code: 0,
+                stdout: JSON.stringify({ 'source.mts.ts': [VALE_ALERT] }),
+                stderr: '',
+                end: 'exited',
+                duration: 1,
+            });
         }),
     );
     const findings = await getBuiltInCheck('prose/vale')(session, planSandboxCheck(session, 'prose/vale', { paths }));
@@ -62,9 +66,13 @@ test('the Vale check fails with the error line Vale prints when Vale exits non-z
     await using resources = new AsyncDisposableStack();
     const session = await openValeSandbox(resources);
     resources.use(
-        fakeCommands().mockResolvedValue(
-            buildProcessResult({ code: 2, stderr: 'Loading styles\nE100 [loadStyles] Runtime error\n' }),
-        ),
+        fakeCommands().mockResolvedValue({
+            code: 2,
+            stdout: '',
+            stderr: 'Loading styles\nE100 [loadStyles] Runtime error\n',
+            end: 'exited',
+            duration: 1,
+        }),
     );
     const runtimeError = await captureRejection(runSandboxCheck(session.root, 'prose/vale'));
     expect(runtimeError).toMatchObject({ name: 'CheckStop', status: 'error' });
@@ -90,7 +98,13 @@ test('prose/commit-message runs Vale with the config of the gspot style alone, w
     using resources = new DisposableStack();
     const session = resources.use(await openSession(sandbox.path));
     resources.use(fakeToolExecutables(['vale']));
-    const valeResult = buildProcessResult({ stdout: JSON.stringify({ 'stdin.md': [VALE_ALERT] }) });
+    const valeResult: SpawnResult = {
+        code: 0,
+        stdout: JSON.stringify({ 'stdin.md': [VALE_ALERT] }),
+        stderr: '',
+        end: 'exited',
+        duration: 1,
+    };
     const run = resources.use(fakeCommands().mockResolvedValue(valeResult));
     const planned = planSandboxCheck(session, 'prose/commit-message');
     const findings = await getBuiltInCheck('prose/commit-message', { content: 'message', messageFile })(
@@ -125,11 +139,11 @@ test('prose/dates checks a child file once at the root', async () => {
         'gspot.toml': buildSandboxSettings([], { scopes: [{ path: 'child', configurations: ['prose', 'docs'] }] }),
         [path]: SCHEDULE_RELEASE_MARKDOWN,
     });
-    const session = await openSession(sandbox.path);
-    const { report } = await runChecks(
-        session,
-        buildRunOptions({ cwd: sandbox.path, only: ['prose/dates'], pathArguments: [path] }),
-    );
+    const { report } = await runSandboxChecks(sandbox.path, {
+        cwd: sandbox.path,
+        only: ['prose/dates'],
+        pathArguments: [path],
+    });
     expect(report.checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual([
         { scope: '', status: 'failed' },
     ]);

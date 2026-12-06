@@ -1,4 +1,5 @@
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import { LFS_ATTRIBUTES } from '#tests/config/setup/sandboxes.ts';
 import { BASE_INSTALLED_FILES } from '#tests/config/integration/general.ts';
 
 // bash
@@ -156,6 +157,7 @@ configurations = []
 
 // git hooks
 export const HOOKS_OFF_SETTINGS = '[hooks]\nenabled = false\n';
+export const LFS_TRACKED_FILES = { '.gitattributes': LFS_ATTRIBUTES, 'asset.bin': 'binary' };
 export const UNQUOTED_FINDING_PREFIX = '  scripts/b.sh:2:6  SC2086  ';
 export const UNQUOTED_SCRIPT = '#!/usr/bin/env bash\necho $1\n';
 export const UNSTAGED_CORRECTION = 'corrected working tree\n';

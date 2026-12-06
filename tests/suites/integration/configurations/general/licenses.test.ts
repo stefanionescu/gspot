@@ -1,9 +1,14 @@
 import { test, expect } from 'bun:test';
+import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
+import { CLI_BIN } from '#tests/setup/cli/commands.ts';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
+import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 test('licenses/allowed reads the license of a locked package from osv-scanner', async () => {
     const lockfile = JSON.stringify({
@@ -27,9 +32,14 @@ test('licenses/allowed reads the license of a locked package from osv-scanner', 
         'package-lock.json': lockfile,
     });
     const root = sandbox.path;
-    await applyGeneratedFiles(root);
+    using generationSession = await openSession(root);
+    await writeEveryGeneratedFile(generationSession, openFiles(root));
     const command = ['check', '--only', 'licenses/allowed', '--json'];
-    const failed = parseCheckReport(await spawnGspot(root, command));
+    const failedOutput = await spawnCommand([process.execPath, CLI_BIN, ...command], {
+        cwd: root,
+        env: { ...GSPOT_ENVIRONMENT },
+    });
+    const failed = { ...failedOutput, report: runReportSchema.parse(JSON.parse(failedOutput.stdout)) };
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
     expect(failed.report.checks.flatMap(({ findings }) => findings)).toStrictEqual([
         matchFields({

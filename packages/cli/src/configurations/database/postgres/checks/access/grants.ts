@@ -1,12 +1,12 @@
 import type { GrantStmt } from '@pgsql/types';
 import type { Level } from '#cli/types/settings.ts';
+import { getPosition } from '#cli/system/text/positions.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import type { Migration, DatabaseFunction } from '#cli/types/configurations/postgres.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 
 import {
     readParsedMigrations,
-    buildStatementFinding,
     listUnfrozenMigrations,
 } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import {
@@ -26,9 +26,12 @@ function listGrantAllFindings(migrations: Migration[], planned: PlannedCheck): C
             else if (statement.kind === 'AlterDefaultPrivilegesStmt') grant = statement.fields.action;
             return grant?.is_grant === true && grant.privileges === undefined;
         })
-        .map(({ migration, statement }) =>
-            buildStatementFinding(migration, statement, GRANT_ALL_RULE, GRANT_ALL_MESSAGE),
-        );
+        .map(({ migration, statement }) => ({
+            file: migration.path,
+            ...getPosition(migration.text, statement.start),
+            rule: GRANT_ALL_RULE,
+            message: GRANT_ALL_MESSAGE,
+        }));
 }
 
 /**
@@ -40,7 +43,14 @@ function listPublicFindings(target: DatabaseFunction, level: Level): CheckFindin
     if (!callableByPublic || definition === undefined || (!definer && level !== 'all')) return [];
     const kind = definer ? `${name}, a SECURITY DEFINER function` : name;
     const message = `PUBLIC can run ${kind}. Revoke EXECUTE from PUBLIC, then grant it to the roles that call it.`;
-    return [buildStatementFinding(definition.migration, definition.statement, PUBLIC_CALL_RULE, message)];
+    return [
+        {
+            file: definition.migration.path,
+            ...getPosition(definition.migration.text, definition.statement.start),
+            rule: PUBLIC_CALL_RULE,
+            message,
+        },
+    ];
 }
 
 /**
@@ -54,14 +64,12 @@ function listCallerFindings(migrations: Migration[], level: Level): CheckFinding
         .flatMap((target) => [
             ...listPublicFindings(target, level),
             ...(target.trigger
-                ? target.grants.map(({ role, migration, statement }) =>
-                      buildStatementFinding(
-                          migration,
-                          statement,
-                          TRIGGER_GRANT_RULE,
-                          `${target.name} is a trigger function, which needs no EXECUTE grant: its trigger runs it. Revoke the grant to ${role}.`,
-                      ),
-                  )
+                ? target.grants.map(({ role, migration, statement }) => ({
+                      file: migration.path,
+                      ...getPosition(migration.text, statement.start),
+                      rule: TRIGGER_GRANT_RULE,
+                      message: `${target.name} is a trigger function, which needs no EXECUTE grant: its trigger runs it. Revoke the grant to ${role}.`,
+                  }))
                 : []),
         ])
         .toArray();

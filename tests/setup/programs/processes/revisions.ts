@@ -2,7 +2,7 @@ import { join, resolve } from 'node:path';
 import { runTool } from '#cli/tools/run.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { copyRevision } from '#cli/engine/copies/revision.ts';
-import { readEnvironmentVariable } from '#cli/system/environment.ts';
+import { environment } from '#tests/setup/system/environment.ts';
 import { runGit, readGitText, runGitBytes } from '#cli/repository/git/run.ts';
 
 const [timeoutSeconds = '', reportPath = ''] = process.argv.slice(2);
@@ -15,7 +15,7 @@ const gitFolderOutput = await readGitText(root, ['rev-parse', '--absolute-git-di
 
 const gitFolder = gitFolderOutput.trim();
 
-const index = resolve(root, readEnvironmentVariable('GIT_INDEX_FILE') ?? '');
+const index = resolve(root, environment['GIT_INDEX_FILE'] ?? '');
 
 const head = readFileSync(join(gitFolder, 'HEAD'));
 

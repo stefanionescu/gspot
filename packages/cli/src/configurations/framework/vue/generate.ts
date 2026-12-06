@@ -1,11 +1,11 @@
+import { TYPESCRIPT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import type { EslintBlockBuilder } from '#cli/types/configurations/javascript.ts';
-import { isTypedScope } from '#cli/configurations/language/javascript/eslint/scopes.ts';
 import { VUE_ESLINT_PARSER, TYPESCRIPT_ESLINT_PARSER } from '#cli/config/configurations/shared.ts';
 import { VUE_FILES, VUE_RULES, VUE_SCOPE_RULES, VUE_TYPED_RULES } from '#cli/config/configurations/framework.ts';
 
 export const VUE_BLOCK_BUILDERS: Readonly<Record<string, EslintBlockBuilder>> = {
     vue: (scope) => {
-        const isTyped = isTypedScope(scope);
+        const isTyped = scope.settings.configurations.includes(TYPESCRIPT_CONFIGURATION);
         return [
             {
                 fields: {},

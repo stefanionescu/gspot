@@ -3,7 +3,6 @@ import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { BATS_FLAG, SHELLCHECK_DIALECT_FLAG } from '#cli/config/configurations/bash/scripts.ts';
 
@@ -14,7 +13,13 @@ async function runShellcheck(files: Record<string, string>): Promise<string[][]>
         ...files,
     });
     using _pins = fakeToolExecutables(['shellcheck']);
-    using run = fakeCommands('shellcheck').mockResolvedValue(buildProcessResult());
+    using run = fakeCommands('shellcheck').mockResolvedValue({
+        code: 0,
+        stdout: '',
+        stderr: '',
+        end: 'exited',
+        duration: 1,
+    });
     await runSandboxCheck(sandbox.path, 'bash/shellcheck');
     return run.mock.calls.map(([command]) => [...command]);
 }

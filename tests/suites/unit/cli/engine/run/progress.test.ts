@@ -1,5 +1,5 @@
 import { test, spyOn, expect } from 'bun:test';
-import { setOutputOptions } from '#cli/system/terminal.ts';
+import { options } from '#cli/system/terminal.ts';
 import { printProgress } from '#cli/engine/run/progress.ts';
 import { fakeTerminals } from '#tests/setup/system/terminal.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
@@ -7,7 +7,7 @@ import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 test('terminal progress rewrites one status line, and a log prints only what runs past the interval', () => {
     const terminal: string[] = [];
     const log: string[] = [];
-    setOutputOptions({ isJson: false, isVerbose: false });
+    Object.assign(options, { isJson: false, isVerbose: false }, { notes: [] });
     using _environment = overrideEnvironment({ NO_COLOR: undefined, TERM: 'xterm-256color' });
     for (const [isTerminal, lines] of [
         [true, terminal],
@@ -54,7 +54,7 @@ test.each([{ TERM: 'dumb' }, { NO_COLOR: '1' }])(
     'a terminal with %p gets the plain progress lines, without control sequences',
     (environment) => {
         const lines: string[] = [];
-        setOutputOptions({ isJson: false, isVerbose: false });
+        Object.assign(options, { isJson: false, isVerbose: false }, { notes: [] });
         using _environment = overrideEnvironment({ NO_COLOR: undefined, TERM: 'xterm-256color', ...environment });
         using _terminals = fakeTerminals([
             [process.stdout, true],

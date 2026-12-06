@@ -9,17 +9,6 @@ import {
     EXCLUSION_IGNORE_KINDS_TABLES,
 } from '#tests/config/configurations/language/python.ts';
 
-async function buildRuffIgnore(tables: string): Promise<string[]> {
-    const ruff = parse(
-        await readGeneratedFile(
-            buildSandboxSettings(['python'], { tables }),
-            getManifestTarget('python', 'ruff.toml'),
-            { 'example.py': 'value = 1\n' },
-        ),
-    ) as { lint: { ignore: string[] } };
-    return ruff.lint.ignore;
-}
-
 test('python.import_folders reach the basedpyright search paths', async () => {
     const config = JSON.parse(
         await readGeneratedFile(
@@ -103,13 +92,25 @@ test('Ruff excludes the path of an ignore that names no check once', async () =>
 });
 
 test('tools.ruff.rules turns on a rule that gspot leaves off, and an ignore of it still wins', async () => {
-    expect(await buildRuffIgnore('[tools.ruff]\nrules = ["D100"]\n')).not.toContain('D100');
-    expect(await buildRuffIgnore('')).toContain('D100');
-    expect(
-        await buildRuffIgnore(
-            '[tools.ruff]\nrules = ["D100"]\n[[ignore]]\ncheck = "python/ruff"\nrule = "D100"\nreason = "Modules need no docstring here."\n',
-        ),
-    ).toContain('D100');
+    const ignores: string[][] = [];
+    for (const tables of [
+        '[tools.ruff]\nrules = ["D100"]\n',
+        '',
+        '[tools.ruff]\nrules = ["D100"]\n[[ignore]]\ncheck = "python/ruff"\nrule = "D100"\nreason = "Modules need no docstring here."\n',
+    ]) {
+        const ruff = parse(
+            await readGeneratedFile(
+                buildSandboxSettings(['python'], { tables }),
+                getManifestTarget('python', 'ruff.toml'),
+                { 'example.py': 'value = 1\n' },
+            ),
+        ) as { lint: { ignore: string[] } };
+        ignores.push(ruff.lint.ignore);
+    }
+    const [turnedOn, byDefault, ignored] = ignores;
+    expect(turnedOn).not.toContain('D100');
+    expect(byDefault).toContain('D100');
+    expect(ignored).toContain('D100');
 });
 
 test('Ruff accepts print in a module that pyproject.toml names as a console script', async () => {

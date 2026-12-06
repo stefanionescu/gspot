@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noUnsafeSanitizerBypass } from '#eslint-plugin/rules/web/no-unsafe-sanitizer-bypass.ts';
 
-buildRuleTester().run('no-unsafe-sanitizer-bypass', noUnsafeSanitizerBypass, {
+ruleTester.run('no-unsafe-sanitizer-bypass', noUnsafeSanitizerBypass, {
     valid: [
         'sanitizer.bypassSecurityTrustStyle(`color: blue`);',
         'const text = "Trusted"; const value = text; sanitizer.bypassSecurityTrustHtml(value);',

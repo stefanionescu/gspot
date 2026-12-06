@@ -24,12 +24,3 @@ export function getRootFolder(context: Pick<RuleContext, 'settings'>): string | 
     const root = setting !== null && typeof setting === 'object' && 'root' in setting ? setting.root : undefined;
     return typeof root === 'string' ? root : undefined;
 }
-
-/**
-Find where the linted file sits inside the root that the `gspot` setting names, or inside the working folder.
-*/
-export function findPathInRoot(
-    context: Pick<RuleContext, 'cwd' | 'physicalFilename' | 'settings'>,
-): string | undefined {
-    return findPathInFolder(getRootFolder(context) ?? context.cwd, context.physicalFilename);
-}

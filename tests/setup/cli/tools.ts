@@ -1,31 +1,28 @@
 import { spyOn } from 'bun:test';
 import { tmpdir } from 'node:os';
 import { join, basename } from 'node:path';
+import { getTool } from '#cli/manifests/tools.ts';
 import { stringify } from '@decimalturn/toml-patch';
 import * as mise from '#cli/tools/programs/mise.ts';
-import { GSPOT_FOLDER } from '#cli/config/system.ts';
-import { buildRunCache } from '#cli/system/cache.ts';
-import { readHost } from '#cli/system/environment.ts';
-import { getShippedTool } from '#cli/manifests/read.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
 import { findMissingBuild } from '#cli/tools/host-builds.ts';
 import type { ToolProjectFiles } from '#tests/types/setup.ts';
 import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { rootSettingSchemas } from '#cli/schemas/settings/file.ts';
 import { listMisePins, listPackagePins } from '#cli/tools/pins.ts';
 import type { Tool, Configuration } from '#cli/types/manifests.ts';
 import { buildToolInstall } from '#cli/tools/installers/install.ts';
 import { SHARED_GRAMMARS } from '#tests/setup/runner/run-folder.ts';
 import { open, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
-import { buildPythonProjectTable } from '#cli/tools/project-files.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
+import { PYTHON_TOOL_PROJECT } from '#cli/config/tools/installers.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { UNPINNED_NPM_MESSAGE } from '#tests/config/setup/programs.ts';
+import { GSPOT_FOLDER, OPERATING_SYSTEMS } from '#cli/config/system.ts';
+import { listExecutableNames } from '#cli/system/processes/programs.ts';
 import { selectLockfileName } from '#cli/tools/installers/npm/lockfiles.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
-import { executableLayout, listExecutableNames } from '#cli/system/processes/programs.ts';
-import type { Session, ToolSearch, ToolInstall, NpmToolInstall, ToolPackageManager } from '#cli/types/tools.ts';
+import type { Session, NpmToolInstall, ToolPackageManager } from '#cli/types/tools.ts';
 
 export async function readToolProjectFiles(
     root: string,
@@ -43,39 +40,16 @@ export async function readToolProjectFiles(
     };
 }
 
-export async function buildSandboxToolInstall(session: Session): Promise<ToolInstall> {
-    return await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
-}
-
 export async function buildNpmToolInstall(session: Session): Promise<NpmToolInstall> {
-    const install = await buildSandboxToolInstall(session);
+    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     const { toolPackageManager } = install;
     if (toolPackageManager === undefined) throw new Error('The sandbox package.json names no package packageManager.');
     return { ...install, toolPackageManager };
 }
 
-export function buildProgramPin(name: string, version: string, npmPackage?: string): Tool {
-    return {
-        name,
-        kind: 'program',
-        version,
-        installers: npmPackage === undefined ? {} : { npm: { name: npmPackage, version } },
-    };
-}
-
-export function buildToolSearch(root: string, fields: Partial<ToolSearch> = {}): ToolSearch {
-    return {
-        root,
-        repository: { index: [], files: [] },
-        settings: { tool_timeout_seconds: rootSettingSchemas.tool_timeout_seconds.parse(undefined) },
-        toolCache: buildRunCache(root),
-        ...fields,
-    };
-}
-
 export function buildToolLockfiles(configurations: Configuration[]): Record<string, string> {
     const dependencies = listPackagePins(configurations).npm;
-    const python = buildPythonProjectTable(configurations);
+    const python = { ...PYTHON_TOOL_PROJECT, dependencies: listPackagePins(configurations).python };
     return {
         [GSPOT_PATHS.miseLockfile]: stringify({
             tools: Object.fromEntries(
@@ -134,7 +108,7 @@ with the version or minimum version of the tool. A program with an npm package g
 package version, gspot follows the program through links, which fails on a missing file.
 */
 export function fakeToolExecutables(names: readonly string[]): DisposableStack {
-    const tools = names.map((name) => getShippedTool(name));
+    const tools = names.map((name) => getTool(readConfigurations().values(), name));
     const resources = new DisposableStack();
     const folder = join(tmpdir(), 'test-tools');
     mkdirSync(folder, { recursive: true });
@@ -161,7 +135,7 @@ export function fakeToolExecutables(names: readonly string[]): DisposableStack {
                 const version = pin?.version ?? pin?.min_version;
                 return version === undefined
                     ? Promise.reject(new Error(`The test has no declared version for ${String(command[0])}.`))
-                    : Promise.resolve(buildProcessResult({ stdout: version }));
+                    : Promise.resolve({ code: 0, stdout: version, stderr: '', end: 'exited', duration: 1 });
             },
         ),
     );
@@ -169,7 +143,7 @@ export function fakeToolExecutables(names: readonly string[]): DisposableStack {
 }
 
 export async function fakeNpmTool(root: string, tool: string): Promise<Tool> {
-    const declaration = getShippedTool(tool);
+    const declaration = getTool(readConfigurations().values(), tool);
     const installer = declaration.installers['npm'];
     if (installer === undefined) throw new Error(`The tool ${tool} has no npm installer.`);
     if (declaration.version === undefined) throw new Error(UNPINNED_NPM_MESSAGE);
@@ -183,7 +157,7 @@ export async function fakeNpmTool(root: string, tool: string): Promise<Tool> {
 }
 
 export function buildPythonToolFiles(tool: string): Record<string, string> {
-    const declaration = getShippedTool(tool);
+    const declaration = getTool(readConfigurations().values(), tool);
     const name = declaration.installers.pypi?.name;
     if (name === undefined) throw new Error(`The tool ${tool} has no PyPI installer.`);
     const folder = `${name}-${String(declaration.version)}.dist-info`;
@@ -202,13 +176,10 @@ export async function fakeNpmPackage(
 }
 
 export function hasToolBuild(name: string): boolean {
-    const operatingSystem = readHost().platform;
-    const pin = getShippedTool(name);
+    const operatingSystem =
+        OPERATING_SYSTEMS.find((platform) => platform.nodeName === process.platform)?.name ?? process.platform;
+    const pin = getTool(readConfigurations().values(), name);
     return findMissingBuild(pin, { platform: operatingSystem, arch: process.arch }) === undefined;
-}
-
-export function buildVenvExecutablePath(folder: string, name: string): string {
-    return join(folder, executableLayout.environmentFolder, name + executableLayout.environmentSuffix);
 }
 
 /**

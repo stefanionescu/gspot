@@ -1,8 +1,6 @@
 import { expect } from 'bun:test';
-import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
+import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import type { Finding, CheckResult } from '#cli/types/engine.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
@@ -17,8 +15,7 @@ async function listReportedChecks(
     const change = sample.apply === true ? writeSandboxChanges : changeSandbox;
     resources.use(await change(sandbox, sample));
     using _environment = overrideEnvironment(GSPOT_ENVIRONMENT);
-    using session = await openSession(sandbox.root);
-    const { report } = await runChecks(session, buildRunOptions({ cwd: sandbox.root, only: [sample.check] }));
+    const { report } = await runSandboxChecks(sandbox.root, { cwd: sandbox.root, only: [sample.check] });
     return report.checks.filter(({ status, findings }) => status !== 'passed' || findings.length > 0);
 }
 
@@ -48,14 +45,13 @@ export async function assertCheckSample(sandbox: Sandbox, sample: CheckSample, c
         executable: sample.executable,
         removed: sampleFix.removed,
     });
+    const findings = (sample.findings ?? [sample.expected]).map((finding) => ({ check: sample.check, ...finding }));
     expect({ failed, passed }).toStrictEqual({
         failed: [
             matchFields<CheckResult>({
                 check: sample.check,
                 status: 'failed',
-                findings: (sample.findings ?? [sample.expected]).map((finding) =>
-                    matchFields<Finding>({ check: sample.check, ...finding }),
-                ),
+                findings: matchFields<Finding[]>(findings),
             }),
         ],
         passed: [],

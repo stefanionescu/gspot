@@ -1,7 +1,7 @@
-import { posix } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { test, expect } from 'bun:test';
+import { join, posix } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { isTable } from '#cli/system/tables.ts';
 import type { GspotError } from '#cli/system/errors.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { MISE_PLATFORMS } from '#cli/config/tools/mise.ts';
@@ -13,9 +13,9 @@ import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { buildConfiguration } from '#tests/setup/cli/manifests.ts';
 import { manifestSchema } from '#cli/schemas/manifests/manifest.ts';
 import type { Tool, ManifestSource } from '#cli/types/manifests.ts';
-import { listAssets, readAssetText } from '#cli/system/package/assets.ts';
+import { parseTomlDocument } from '#cli/parsers/formats/toml/syntax.ts';
+import { listAssets, packageFolder } from '#cli/system/package/assets.ts';
 import { readConfigurations, parseConfigurations } from '#cli/manifests/read.ts';
-import { isTomlKind, parseTomlDocument } from '#cli/parsers/formats/toml/syntax.ts';
 import { DOCS_ROUTES, MANIFEST_FILE, CONFIGURATIONS_FOLDER } from '#cli/config/manifests.ts';
 
 import {
@@ -28,7 +28,7 @@ import {
 function listShippedManifests(): ManifestSource[] {
     return listAssets(`${CONFIGURATIONS_FOLDER}/`)
         .filter((path) => posix.basename(path) === MANIFEST_FILE)
-        .map((path) => ({ folder: posix.dirname(path), text: readAssetText(path) }));
+        .map((path) => ({ folder: posix.dirname(path), text: readFileSync(join(packageFolder, path), 'utf8') }));
 }
 
 function listUnsortedRecords(text: string): string[] {
@@ -36,14 +36,12 @@ function listUnsortedRecords(text: string): string[] {
     const records: Array<{ name: string; blocks: readonly TomlBlock[] }> = [
         { name: '', blocks: cst },
         ...cst.flatMap((block) =>
-            isTomlKind(block, 'Table') || isTomlKind(block, 'TableArray')
-                ? [{ name: block.key.item.value.join('.'), blocks: block.items }]
-                : [],
+            'items' in block ? [{ name: block.key.item.value.join('.'), blocks: block.items }] : [],
         ),
     ];
     return records
         .filter(({ blocks }) => {
-            const keys = blocks.flatMap((block) => (isTomlKind(block, 'KeyValue') ? [block.key.value.join('.')] : []));
+            const keys = blocks.flatMap((block) => ('value' in block ? [block.key.value.join('.')] : []));
             return !isDeepStrictEqual(keys, keys.toSorted(compareText));
         })
         .map(({ name }) => `[${name}]`);
@@ -55,7 +53,14 @@ of its folder.
 */
 function readManifestFields({ folder, text }: ManifestSource): Record<string, unknown> {
     const fields = parseTomlFile(posix.join(folder, MANIFEST_FILE), text);
-    const configuration = isTable(fields['configuration']) ? fields['configuration'] : {};
+    const configurationField = fields['configuration'];
+    const configuration =
+        typeof configurationField === 'object' &&
+        configurationField !== null &&
+        !Array.isArray(configurationField) &&
+        !(configurationField instanceof Date)
+            ? configurationField
+            : {};
     return {
         ...fields,
         folder,
@@ -76,7 +81,7 @@ function listOmissions(value: unknown, path: KeyPath = []): Array<{ path: KeyPat
             })),
         );
     }
-    if (!isTable(value)) return [];
+    if (typeof value !== 'object' || value === null || value instanceof Date) return [];
     return Object.entries(value).flatMap(([key, child]) => [
         { path: [...path, key], value: Object.fromEntries(Object.entries(value).filter(([name]) => name !== key)) },
         ...listOmissions(child, [...path, key]).map((omission) => ({

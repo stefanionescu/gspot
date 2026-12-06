@@ -53,14 +53,15 @@ export const doctorReportSchema = z.strictObject({
 
 const [onCheckSchema, skippedCheckSchema] = checkStateSchema.options;
 
-function buildCheckStateSchema<Shape extends z.ZodRawShape>(shape: Shape) {
-    return z.discriminatedUnion('status', [onCheckSchema.extend(shape), skippedCheckSchema.extend(shape)]);
-}
-
-const listedCheckSchema = buildCheckStateSchema({
+const listedCheckShape = {
     check: z.string().meta({ description: 'The check ID.' }),
     scope: z.string().meta({ description: 'The path of the scope that runs the check, or empty for the root.' }),
-});
+};
+
+const listedCheckSchema = z.discriminatedUnion('status', [
+    onCheckSchema.extend(listedCheckShape),
+    skippedCheckSchema.extend(listedCheckShape),
+]);
 
 export const configurationsListSchema = z.strictObject({
     selected: z
@@ -227,6 +228,14 @@ export const configurationExplanationSchema = z.strictObject({
         .meta({ description: 'Each scope that removes it.' }),
 });
 
+const pathCheckShape = {
+    check: z.string().meta({ description: 'The check ID.' }),
+    stage: z.string().meta({ description: 'The stage that runs the check.' }),
+    configuration: z.string().optional().meta({
+        description: 'The configuration that ships the check. A `[[command_check]]` has none.',
+    }),
+};
+
 export const pathExplanationSchema = z.strictObject({
     path: z.string().meta({ description: 'The path from the root of the repository.' }),
     scope: z.string().meta({ description: 'The path of the scope that holds the path, or empty for the root.' }),
@@ -236,13 +245,8 @@ export const pathExplanationSchema = z.strictObject({
         description: 'The file types that gspot reads the file as, such as `typescript` or `shell`.',
     }),
     configurations: z.string().array().meta({ description: 'The selected configurations that check it.' }),
-    checks: buildCheckStateSchema({
-        check: z.string().meta({ description: 'The check ID.' }),
-        stage: z.string().meta({ description: 'The stage that runs the check.' }),
-        configuration: z.string().optional().meta({
-            description: 'The configuration that ships the check. A `[[command_check]]` has none.',
-        }),
-    })
+    checks: z
+        .discriminatedUnion('status', [onCheckSchema.extend(pathCheckShape), skippedCheckSchema.extend(pathCheckShape)])
         .array()
         .meta({ description: 'The checks that read it.' }),
     ignores: ignoreFieldsSchema

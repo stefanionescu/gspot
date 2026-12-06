@@ -2,13 +2,13 @@ import { join } from 'node:path';
 import { test, spyOn, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
 import { listPackagePins } from '#cli/tools/pins.ts';
-import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { rm, readFile, writeFile } from 'node:fs/promises';
+import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
+import { buildToolInstall } from '#cli/tools/installers/install.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildSandboxToolInstall } from '#tests/setup/cli/tools.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
+import { GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { UV_LOCKFILE_CREDENTIAL_MESSAGE } from '#cli/config/tools/installers.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
@@ -24,16 +24,17 @@ test('a failed uv sync hides index passwords', async () => {
     await using sandbox = await createGitSandbox(PYTHON_INSTALL_FILES);
 
     using _boundary = fakeCommands('unavailable-uv', () => {
-        return Promise.resolve(
-            buildProcessResult({
-                code: 7,
-                stdout: 'index password test%2Bpassword test+password',
-                stderr: 'interpreter unavailable',
-            }),
-        );
+        return Promise.resolve({
+            code: 7,
+            stdout: 'index password test%2Bpassword test+password',
+            stderr: 'interpreter unavailable',
+            end: 'exited',
+            duration: 1,
+        });
     });
+    const session = await openSession(sandbox.path);
     const install = installPythonTools(
-        await buildSandboxToolInstall(await openSession(sandbox.path)),
+        await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL }),
         'unavailable-uv',
     );
     const installationError = await captureRejection(install);
@@ -48,9 +49,10 @@ test('a successful uv run refuses a password in its new lockfile and the saved o
 
     using _boundary = fakeCommands('synthetic-uv', async (_command, options) => {
         await writeFile(join(options.cwd, 'uv.lock'), `${PYTHON_TOOL_LOCKFILE}\n# test+password\n`);
-        return buildProcessResult();
+        return { code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 };
     });
-    const install = await buildSandboxToolInstall(await openSession(sandbox.path));
+    const session = await openSession(sandbox.path);
+    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     const lockfileError = await captureRejection(
         planPythonLockfile(
             install,
@@ -71,8 +73,11 @@ test('install syncs each project that has a uv lockfile, and only those', async 
         'api/pyproject.toml': '[project]\nname = "api"\nversion = "1.0.0"\n',
     });
     using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? null : undefined));
-    using _boundary = fakeCommands('project-uv', () => Promise.resolve(buildProcessResult()));
-    const install = await buildSandboxToolInstall(await openSession(sandbox.path));
+    using _boundary = fakeCommands('project-uv', () =>
+        Promise.resolve({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 }),
+    );
+    const session = await openSession(sandbox.path);
+    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     const lines = await installPythonProjects(install, 'project-uv');
     expect(install.steps.filter(([program]) => program === 'project-uv')).toStrictEqual([
         ['project-uv', 'sync', '--locked', '--inexact'],
@@ -92,8 +97,11 @@ test.each([
     runGitStep(sandbox.path, ['add', ...staged]);
     await Promise.all(deleted.map((path) => rm(join(sandbox.path, path))));
     using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? null : undefined));
-    using _boundary = fakeCommands('project-uv', () => Promise.resolve(buildProcessResult()));
-    const install = await buildSandboxToolInstall(await openSession(sandbox.path));
+    using _boundary = fakeCommands('project-uv', () =>
+        Promise.resolve({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 }),
+    );
+    const session = await openSession(sandbox.path);
+    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     expect(await installPythonProjects(install, 'project-uv')).toStrictEqual([]);
     expect(install.steps.filter(([program]) => program === 'project-uv')).toStrictEqual([]);
 });
@@ -116,8 +124,11 @@ test.each([
         'uv.lock': 'version = 1\n',
     });
     using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? null : undefined));
-    using _boundary = fakeCommands('project-uv', () => Promise.resolve(buildProcessResult({ code: 1, stderr })));
-    const install = await buildSandboxToolInstall(await openSession(sandbox.path));
+    using _boundary = fakeCommands('project-uv', () =>
+        Promise.resolve({ code: 1, stdout: '', stderr, end: 'exited', duration: 1 }),
+    );
+    const session = await openSession(sandbox.path);
+    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     const installationError = await captureRejection(installPythonProjects(install, 'project-uv'));
     expect(installationError).toMatchObject({ name: 'GspotError', code: 'install' });
     expect(installationError.message.split('\n').at(-1)).toBe(advice);
@@ -140,11 +151,18 @@ test.each([
     using _boundary = fakeCommands(
         ([program]) => program === 'project-uv' || program === 'mise',
         ([program, action]) => {
-            if (program !== 'mise') return Promise.resolve(buildProcessResult());
-            return Promise.resolve(buildProcessResult({ stdout: action === 'ls' ? listed : '/pins/python\n' }));
+            if (program !== 'mise')
+                return Promise.resolve({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 });
+            return Promise.resolve({
+                code: 0,
+                stdout: action === 'ls' ? listed : '/pins/python\n',
+                stderr: '',
+                end: 'exited',
+                duration: 1,
+            });
         },
     );
-    const install = await buildSandboxToolInstall(session);
+    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     await installPythonProjects(install, 'project-uv');
     expect(install.steps.filter(([program]) => program === 'project-uv')).toStrictEqual([
         ['project-uv', 'sync', '--locked', '--inexact', ...flags],
@@ -154,11 +172,11 @@ test.each([
 test('a uv sync held by the release age names the PyPI release and its age', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['python']) });
     const session = await openSession(sandbox.path);
-    const install = await buildSandboxToolInstall(session);
+    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     const [pin] = listPackagePins(session.toolConfigurations).python as [string];
     const [name, version] = pin.split('==') as [string, string];
     using _boundary = fakeCommands('age-uv', () =>
-        Promise.resolve(buildProcessResult({ code: 1, stderr: `No solution found for ${pin}` })),
+        Promise.resolve({ code: 1, stdout: '', stderr: `No solution found for ${pin}`, end: 'exited', duration: 1 }),
     );
     using registry = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.resolve(Response.json({ urls: [{ upload_time_iso_8601: new Date() }] })), {

@@ -2,7 +2,6 @@ import type { TextRange } from '#cli/types/system.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { SQL_WORD } from '#cli/config/configurations/shared.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
-import { getLineIndent } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import type { SplitGrant, LayoutFormat, StatementClauses } from '#cli/types/configurations/postgres.ts';
 
 import {
@@ -41,12 +40,15 @@ words, and the lines inside its brackets move by the change in the indent of the
 */
 function buildClauseLines(text: string, statement: SqlStatement, starts: readonly number[]): string {
     const source = text.slice(statement.start, statement.end);
-    const indent = getLineIndent(text, statement.start);
+    const lineBeforeStatement = text.slice(text.lastIndexOf('\n', statement.start - 1) + 1, statement.start);
+    const indent = lineBeforeStatement.slice(0, lineBeforeStatement.length - lineBeforeStatement.trimStart().length);
     const bounds = [0, ...starts, source.length];
     return bounds
         .slice(0, -1)
         .map((start, index) => {
-            const from = getLineIndent(text, statement.start + start);
+            const clauseStart = statement.start + start;
+            const lineBeforeClause = text.slice(text.lastIndexOf('\n', clauseStart - 1) + 1, clauseStart);
+            const from = lineBeforeClause.slice(0, lineBeforeClause.length - lineBeforeClause.trimStart().length);
             return collapseOutsideBrackets(source.slice(start, bounds[index + 1]).trim())
                 .split('\n')
                 .map((line, lineIndex) =>
@@ -148,7 +150,8 @@ objects, such as TABLE or FUNCTION, goes into each grant.
 export function splitGrantTargets(text: string, statement: SqlStatement): LayoutEdit[] {
     const grant = parseSplitGrant(text.slice(statement.start, statement.end), statement);
     if (grant === undefined) return [];
-    const indent = getLineIndent(text, statement.start);
+    const lineBeforeStatement = text.slice(text.lastIndexOf('\n', statement.start - 1) + 1, statement.start);
+    const indent = lineBeforeStatement.slice(0, lineBeforeStatement.length - lineBeforeStatement.trimStart().length);
     const form = grant.targets.map((target) => `${grant.head}${target} ${grant.tail}`).join(`;\n${indent}`);
     return [
         {

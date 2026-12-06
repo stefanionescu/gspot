@@ -32,11 +32,10 @@ function decodeTrapBody(body: Node): { text: string; sourceRows: TrapScript['sou
     return { text: text + quoted.slice(end), sourceRows };
 }
 
-function isLiteralString(node: Node): boolean {
-    return (
-        node.type === 'raw_string' ||
-        (node.type === 'string' && node.descendantsOfType(STRING_EXPANSION_NODES).length === 0)
-    );
+function getLiteralPiece(piece: Node): string | undefined {
+    if (piece.type === 'word' || piece.type === 'number') return piece.text;
+    if (piece.type === 'string' && piece.descendantsOfType(STRING_EXPANSION_NODES).length > 0) return undefined;
+    return piece.type === 'string' || piece.type === 'raw_string' ? piece.text.slice(1, -1) : undefined;
 }
 
 /**
@@ -48,8 +47,7 @@ such as `--index-url=` for `--index-url=$URL`. Any other flag reads as its dashe
 that the shell may not pass.
 */
 function getLiteralArgument(argument: Node): string | undefined {
-    if (argument.type === 'word' || argument.type === 'number') return argument.text;
-    if (argument.type !== 'concatenation') return isLiteralString(argument) ? argument.text.slice(1, -1) : undefined;
+    if (argument.type !== 'concatenation') return getLiteralPiece(argument);
     const literals = argument.children.map((piece) => getLiteralArgument(piece));
     if (literals.every((literal) => literal !== undefined)) return literals.join('');
     return FLAG_PREFIX.exec(literals[0] ?? '')?.[0];
@@ -79,7 +77,10 @@ export async function parseTrapScripts(
                 .childrenForFieldName('argument')
                 .filter((argument) => argument.text !== END_OF_OPTIONS);
             if (body === undefined || signals.length === 0) return [];
-            return isLiteralString(body) ? [{ trap, body }] : [];
+            return body.type === 'raw_string' ||
+                (body.type === 'string' && body.descendantsOfType(STRING_EXPANSION_NODES).length === 0)
+                ? [{ trap, body }]
+                : [];
         });
     const scripts: TrapScript[] = [];
     for (const { trap, body } of bodies) {

@@ -1,8 +1,6 @@
 import { CheckStop } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { joinScope } from '#cli/repository/scopes.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
-import { listMatchingLines } from '#cli/system/text/positions.ts';
 import { REQUIREMENTS_FILE } from '#cli/config/repository/projects.ts';
 import type { CheckCode, CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
 
@@ -20,7 +18,9 @@ import {
 function checkPipInstalls(session: Session, planned: PlannedCheck): CheckFinding[] {
     if (
         (planned.check.files?.filenames ?? []).every((file) =>
-            planned.files.every(({ path }) => path !== joinScope(planned.scope.path, file)),
+            planned.files.every(
+                ({ path }) => path !== (planned.scope.path === '' ? file : `${planned.scope.path}/${file}`),
+            ),
         )
     )
         throw new CheckStop('skipped', NO_LOCKFILE_NOTE);
@@ -36,15 +36,17 @@ function checkPipInstalls(session: Session, planned: PlannedCheck): CheckFinding
     const installs = files
         .filter((file) => INSTALL_FILE_TAGS.some((tag) => file.tags.includes(tag)))
         .flatMap((file) =>
-            listMatchingLines(
-                readTrackedText(session.cache, file.path),
-                (text) => PIP_INSTALL.test(text) && !text.trimStart().startsWith('#'),
-            ).map((line) => ({
-                file: file.path,
-                line,
-                rule: PYTHON_RULES.pipInstall,
-                message: PIP_INSTALL_MESSAGE,
-            })),
+            readTrackedText(session.cache, file.path)
+                .split('\n')
+                .flatMap((text, index) =>
+                    PIP_INSTALL.test(text) && !text.trimStart().startsWith('#') ? [index + 1] : [],
+                )
+                .map((line) => ({
+                    file: file.path,
+                    line,
+                    rule: PYTHON_RULES.pipInstall,
+                    message: PIP_INSTALL_MESSAGE,
+                })),
         );
     return [...requirements, ...installs];
 }

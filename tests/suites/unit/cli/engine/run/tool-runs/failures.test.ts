@@ -1,6 +1,5 @@
 import { test, expect } from 'bun:test';
 import { OUT_OF_MEMORY_MESSAGE } from '#cli/config/engine.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { isReportedCrash, formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
 import { BASE_CHECK, ESLINT_TOOL, ESLINT_CRASH, CRASH_TAIL_CASES } from '#tests/config/engine/run.ts';
 
@@ -19,11 +18,21 @@ test('a shortened failure output keeps the last line of stdout and of stderr', (
 });
 
 test(`a tool's crash pattern marks a crash for a check without its own pattern`, () => {
-    expect(isReportedCrash(BASE_CHECK, ESLINT_TOOL, buildProcessResult(ESLINT_CRASH))).toBe(true);
+    expect(isReportedCrash(BASE_CHECK, ESLINT_TOOL, { stdout: '', end: 'exited', duration: 1, ...ESLINT_CRASH })).toBe(
+        true,
+    );
     expect(
-        isReportedCrash(BASE_CHECK, ESLINT_TOOL, buildProcessResult({ ...ESLINT_CRASH, stderr: '1 problem\n' })),
+        isReportedCrash(BASE_CHECK, ESLINT_TOOL, {
+            stdout: '',
+            end: 'exited',
+            duration: 1,
+            ...ESLINT_CRASH,
+            stderr: '1 problem\n',
+        }),
     ).toBe(false);
-    expect(isReportedCrash(BASE_CHECK, undefined, buildProcessResult(ESLINT_CRASH))).toBe(false);
+    expect(isReportedCrash(BASE_CHECK, undefined, { stdout: '', end: 'exited', duration: 1, ...ESLINT_CRASH })).toBe(
+        false,
+    );
 });
 
 test('a tool that runs out of memory gets a cause instead of the garbage collector dump', () => {

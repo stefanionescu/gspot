@@ -5,10 +5,10 @@ import { decodeUtf8File } from '#cli/system/files/reads.ts';
 import type { GitFile, Revision } from '#cli/types/repository.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { gitFileSchema, gitIndexFileSchema } from '#cli/schemas/repository.ts';
-import { TREE_LINE, INDEX_LINE, TRAILING_NEWLINE } from '#cli/config/repository/git.ts';
 import { GITLINK_MODE, SYMLINK_MODE, GIT_INDEX_FILES_ARGUMENTS } from '#cli/config/repository/files.ts';
+import { runGit, readGitText, runGitBytes, readGitPaths, buildGitError } from '#cli/repository/git/run.ts';
+import { TREE_LINE, INDEX_LINE, TRAILING_NEWLINE, GIT_PATH_ARGUMENTS } from '#cli/config/repository/git.ts';
 import { parseGitBlobs, decodeGitPaths, parseListingLine, stripIndexStages } from '#cli/repository/git/output.ts';
-import { runGit, readGitPath, readGitText, runGitBytes, readGitPaths, buildGitError } from '#cli/repository/git/run.ts';
 
 import {
     SETUP_PATHS,
@@ -17,7 +17,6 @@ import {
     PRIVATE_INDEX_FILE,
     GIT_BLOBS_ARGUMENTS,
     GIT_LS_TREE_ARGUMENTS,
-    GIT_SHALLOW_ARGUMENTS,
     GIT_WRITE_TREE_ARGUMENTS,
     UNREADABLE_BLOBS_MESSAGE,
     GIT_SETUP_FILES_ARGUMENTS,
@@ -93,7 +92,8 @@ Write the tree of the index through a private copy of the index file. `git write
 so a copy keeps `.git/index.lock` free for the user's `git add` or `git commit` beside the check.
 */
 export async function writeIndexTree(root: string, cancelSignal?: AbortSignal): Promise<string> {
-    const indexPath = await readGitPath(root, 'index', cancelSignal);
+    const indexPathLine = await readGitText(root, [...GIT_PATH_ARGUMENTS, 'index'], { cancelSignal });
+    const indexPath = indexPathLine.replace(TRAILING_NEWLINE, '');
     using folder = createTemporaryFolder();
     const privateIndex = join(folder.path, PRIVATE_INDEX_FILE);
     copyFileSync(indexPath, privateIndex);
@@ -131,11 +131,6 @@ export async function listCommittedPaths(
     if (changed.code !== 0) throw buildGitError(GIT_CHANGED_PATHS_ARGUMENTS, changed, UNREADABLE_HISTORY_MESSAGE);
     const modified = new Set(decodeGitPaths(changed.stdout));
     return new Set(decodeGitPaths(tracked.stdout).filter((path) => !modified.has(path)));
-}
-
-export async function isShallowClone(root: string, cancelSignal?: AbortSignal): Promise<boolean> {
-    const answer = await readGitText(root, GIT_SHALLOW_ARGUMENTS, { cancelSignal });
-    return answer.trim() === 'true';
 }
 
 /**

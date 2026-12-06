@@ -1,15 +1,12 @@
 import type { CheckCode } from '#cli/types/engine.ts';
+import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
+import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
-import { listSqlTokens, maskSqlTokens } from '#cli/parsers/code/sql.ts';
 import type { SqlList, Migration, LayoutFormat, WrittenLists } from '#cli/types/configurations/postgres.ts';
+import { fixLayoutEdits, reportLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import { splitEntries, listTopParentheses } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 
-import {
-    fixLayoutEdits,
-    getLayoutFormat,
-    reportLayoutEdits,
-} from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import {
     COMMENT_TOKENS,
     LIST_LAYOUT_RULE,
@@ -27,7 +24,7 @@ function listStatementLists(text: string, statement: SqlStatement): SqlList[] {
     const choice = LIST_PARENTHESES[statement.kind];
     if (choice === undefined || (statement.kind === 'InsertStmt' && statement.fields.cols === undefined)) return [];
     const source = text.slice(statement.start, statement.end);
-    const masked = maskSqlTokens(source, ' ');
+    const masked = replaceRanges(source, ' '.repeat(source.length), listSqlTokens(source).toArray());
     const comments = listSqlTokens(source)
         .filter(({ kind }) => COMMENT_TOKENS.has(kind))
         .toArray();
@@ -127,15 +124,8 @@ function listEntryEdits(migration: Migration, format: LayoutFormat): LayoutEdit[
 
 export const POSTGRES_LIST_LAYOUT_CHECKS: Readonly<Record<string, CheckCode>> = {
     'postgres/list-layout': {
-        check: (session, planned) =>
-            reportLayoutEdits(session, planned, (migration) => listEntryEdits(migration, getLayoutFormat(planned))),
-        fix: (session, planned) =>
-            fixLayoutEdits(
-                session,
-                planned,
-                [(migration) => listEntryEdits(migration, getLayoutFormat(planned))],
-                'same',
-            ),
+        check: (session, planned) => reportLayoutEdits(session, planned, listEntryEdits),
+        fix: (session, planned) => fixLayoutEdits(session, planned, [listEntryEdits], 'same'),
         explanations: LIST_LAYOUT_EXPLANATIONS,
     },
 };

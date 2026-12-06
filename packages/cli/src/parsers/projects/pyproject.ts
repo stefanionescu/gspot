@@ -1,6 +1,7 @@
 import type { z } from 'zod';
+import { isUtf8 } from 'node:buffer';
 import type { RunCache } from '#cli/types/system.ts';
-import { findReadableText } from '#cli/system/files/reads.ts';
+import { findBytes } from '#cli/system/files/reads.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 
 /**
@@ -15,7 +16,8 @@ export function readPyproject<Value>(
 ): Value | undefined;
 
 export function readPyproject(source: string | RunCache, path: string, schema?: z.ZodType): unknown {
-    const text = findReadableText(source, path);
+    const bytes = findBytes(source, path, path);
+    const text = bytes === undefined || !isUtf8(bytes) ? undefined : bytes.toString('utf8');
     if (text === undefined) return undefined;
     return schema === undefined ? parseTomlFile(path, text) : parseTomlFile(path, text, schema);
 }

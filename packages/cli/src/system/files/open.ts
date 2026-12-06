@@ -1,9 +1,9 @@
 import type { Files } from '#cli/types/system.ts';
+import { GspotError } from '#cli/system/errors.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
+import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { LINK_REFUSAL, PRIVATE_FOLDER } from '#cli/config/system.ts';
 import { readRequiredContainedPath } from '#cli/system/files/reads.ts';
-import { getParentFolder, listEnclosingFolders } from '#cli/system/paths.ts';
 import { rmSync, chmodSync, lstatSync, mkdirSync, rmdirSync, unlinkSync, readdirSync, realpathSync } from 'node:fs';
 
 import {
@@ -21,7 +21,7 @@ function createBoundedFolder(root: string, path: string): void {
         try {
             mkdirSync(target, { mode: PRIVATE_FOLDER });
         } catch (error) {
-            if (!hasErrorCode(error, 'EEXIST')) throw error;
+            if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) throw error;
         }
         if (!lstatSync(target).isDirectory())
             throw new GspotError('filesystem', `${path} is not a folder. Choose a folder.`);
@@ -46,7 +46,7 @@ function listBoundedFolder(root: string, path: string): string[] {
             throw new GspotError('filesystem', `${path || '.'} is not a folder. Choose a folder.`);
         return readdirSync(target).toSorted((left, right) => compareText(left, right));
     } catch (error) {
-        if (hasErrorCode(error, 'ENOENT')) return [];
+        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return [];
         throw error;
     }
 }
@@ -78,7 +78,7 @@ export function openFiles(root: string): Files {
             try {
                 return lstatSync(buildBoundedPath(canonical, path));
             } catch (error) {
-                if (hasErrorCode(error, 'ENOENT')) return undefined;
+                if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
                 throw error;
             }
         },
@@ -92,7 +92,8 @@ export function openFiles(root: string): Files {
 }
 
 export function deleteEmptyFolders(files: Files, path: string): void {
-    const parents = listEnclosingFolders(getParentFolder(path)).slice(0, -1);
+    const slash = path.lastIndexOf('/');
+    const parents = listEnclosingFolders(slash === -1 ? '' : path.slice(0, slash)).slice(0, -1);
     for (const folder of parents) {
         if (files.list(folder).length > 0) return;
         files.deleteFolder(folder);

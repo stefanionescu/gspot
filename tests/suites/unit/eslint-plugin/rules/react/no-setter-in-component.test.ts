@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noSetterInComponent } from '#eslint-plugin/rules/react/no-setter-in-component.ts';
 
-buildRuleTester().run('no-setter-in-component', noSetterInComponent, {
+ruleTester.run('no-setter-in-component', noSetterInComponent, {
     valid: [
         'import { useState } from "react";\nfunction Cart() { const [count, setCount] = useState(0); return <button onClick={() => setCount(1)} />; }',
         'import { useState } from "react";\nfunction Cart() { const [count, setCount] = useState(0); if (count > 1) setCount(1); }',

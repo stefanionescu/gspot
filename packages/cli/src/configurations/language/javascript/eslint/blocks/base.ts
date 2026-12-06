@@ -1,12 +1,13 @@
 import { basename } from 'node:path/posix';
-import { getParentFolder } from '#cli/system/paths.ts';
 import { DENO_CONFIG_FILES } from '#cli/config/configurations/shared.ts';
+import { JAVASCRIPT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { readScopeAliases } from '#cli/configurations/language/javascript/aliases.ts';
 import { buildScopeFiles } from '#cli/configurations/language/javascript/eslint/files.ts';
 import { listNestedScopeGlobs } from '#cli/configurations/language/javascript/eslint/scopes.ts';
 import { buildRuntimeBlocks } from '#cli/configurations/language/javascript/eslint/blocks/runtimes.ts';
 import { splitSettingsBlocks } from '#cli/configurations/language/javascript/eslint/blocks/settings.ts';
 import { buildSelectorBlocks } from '#cli/configurations/language/javascript/eslint/blocks/selectors.ts';
+import { listCodePatterns, listScriptPatterns } from '#cli/configurations/language/javascript/sources.ts';
 import { buildPackageJsonBlocks } from '#cli/configurations/language/javascript/eslint/blocks/package-json.ts';
 import { buildLocalPluginBlocks } from '#cli/configurations/language/javascript/eslint/blocks/local-plugins.ts';
 
@@ -15,11 +16,6 @@ import {
     GSPOT_PRESET_LEVELS,
     ESLINT_RULE_DUPLICATES,
 } from '#cli/config/configurations/javascript/eslint.ts';
-import {
-    listCodePatterns,
-    listScriptPatterns,
-    listJavascriptScopes,
-} from '#cli/configurations/language/javascript/sources.ts';
 import {
     TEST_RULES,
     SCRIPT_RULES,
@@ -60,7 +56,10 @@ function buildProjectBlocks(planned: PlannedEslintFile, boundaryBlocks: EslintBl
             new Set(
                 session.repository.files
                     .filter((file) => (DENO_CONFIG_FILES as readonly string[]).includes(basename(file.path)))
-                    .map((file) => getParentFolder(file.path)),
+                    .map((file) => {
+                        const slash = file.path.lastIndexOf('/');
+                        return slash === -1 ? '' : file.path.slice(0, slash);
+                    }),
             ),
         ),
         ...buildScopeImportBlocks(planned),
@@ -149,14 +148,13 @@ function buildRootBlock(
 }
 
 function buildConsoleBlocks(planned: Pick<PlannedEslintFile, 'session' | 'eslintFiles'>): EslintBlockFields[] {
-    const scopes = listJavascriptScopes(planned.session.scopes);
+    const scopes = planned.session.scopes.filter(({ settings }) =>
+        settings.configurations.includes(JAVASCRIPT_CONFIGURATION),
+    );
     return scopes.map((scope) => ({
         files: buildScopeFiles(planned.eslintFiles.code, scope.path, ['**/*']),
         ignores: [
-            ...listNestedScopeGlobs(
-                scopes.map(({ path }) => path),
-                scope.path,
-            ),
+            ...listNestedScopeGlobs(scopes, scope.path),
             ...listCodePatterns(scope.settings.test_files),
             ...listScriptPatterns(scope),
         ],

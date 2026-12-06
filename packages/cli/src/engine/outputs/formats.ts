@@ -1,7 +1,7 @@
+import { sep } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import type { ToolFolders } from '#cli/types/tools.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
 import type { CheckOutput } from '#cli/types/manifests.ts';
 import { parseJsonFindings } from '#cli/engine/outputs/json.ts';
 import { parseKnipFindings } from '#cli/engine/outputs/knip.ts';
@@ -43,15 +43,15 @@ export const OUTPUT_FORMATS = {
     },
 } satisfies Record<CheckOutput['format'], OutputParser>;
 
-function buildToolOutput(check: ParsingCheck, stdout: string, stderr: string, paths: ToolFolders): ToolOutput {
+export function buildToolOutput(check: ParsingCheck, stdout: string, stderr: string, paths: ToolFolders): ToolOutput {
     const { root, cwd } = paths;
     const text = stripVTControlCharacters(`${stdout}\n${stderr}`);
     return { check: check.id, output: check.output, stdout, text, root, cwd };
 }
 
-function formatFindings(check: ParsingCheck, findings: Finding[], paths: ToolFolders): Finding[] {
+export function formatFindings(check: ParsingCheck, findings: Finding[], paths: ToolFolders): Finding[] {
     const { root, cwd } = paths;
-    const posixRoot = convertToPosixPath(root);
+    const posixRoot = sep === '/' ? root : root.split(sep).join('/');
     const prefixes = listRootPrefixes(posixRoot);
     return findings.map((finding) => {
         const message = stripRootPrefixes(finding.message, prefixes);
@@ -65,11 +65,6 @@ function formatFindings(check: ParsingCheck, findings: Finding[], paths: ToolFol
         formatted.file = buildRootRelativePath(finding.file, cwd, posixRoot);
         return formatted;
     });
-}
-
-export function parseOutput(check: ParsingCheck, stdout: string, stderr: string, paths: ToolFolders): Finding[] {
-    const output = buildToolOutput(check, stdout, stderr, paths);
-    return formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(output), paths);
 }
 
 /**

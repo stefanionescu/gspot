@@ -1,5 +1,6 @@
+import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
-import { buildRunCache } from '#cli/system/cache.ts';
+import type { RunCache } from '#cli/types/system.ts';
 import { parseSqlFile } from '#cli/parsers/code/sql.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { listPlacedQueries } from '#cli/parsers/code/placed-queries.ts';
@@ -12,7 +13,12 @@ import {
 } from '#tests/config/parsers/code/plpgsql.ts';
 
 async function placeQueries(text: string): ReturnType<typeof listPlacedQueries> {
-    const cache = buildRunCache(process.cwd());
+    const cache: RunCache = {
+        root: realpathSync(process.cwd()),
+        sources: new Map(),
+        texts: new WeakMap(),
+        values: new Map(),
+    };
     const parsed = await parseSqlFile(text, cache);
     const [statement] = parsed.statements;
     if (statement?.kind !== 'CreateFunctionStmt' && statement?.kind !== 'DoStmt')

@@ -1,13 +1,148 @@
+import type { ReasonedFieldDefinitions } from '#cli/types/settings.ts';
+
 // configuration tables
+export const COMMITS_DEFINITIONS = {
+    types: {
+        reason_for: 'adding',
+        configurations: ['commits'],
+        description: 'The commit types the type-enum rule allows.',
+        default: ['feat', 'fix', 'refactor', 'perf', 'docs', 'test', 'build', 'ci', 'chore', 'style', 'revert'],
+    },
+} as const satisfies ReasonedFieldDefinitions;
 export const DOCSTRING_CONVENTIONS = ['google', 'numpy', 'pep257'] as const;
 export const FROZEN_ALL = 'all';
 export const FROZEN_NONE = 'none';
 export const FROZEN_VERSION = /^V?\d+$/u;
+export const PYTHON_DEFINITIONS = {
+    externals: {
+        reason_for: 'adding',
+        leftOut: 'repository',
+        configurations: ['python'],
+        description:
+            'Modules that the host application provides at run time, such as folder_paths. A name covers its submodules.',
+        default: [],
+    },
+} as const satisfies ReasonedFieldDefinitions;
+export const SITE_DEFINITIONS = {
+    allowed_classes: {
+        leftOut: 'repository',
+        configurations: ['site'],
+        description: 'Class names that a script adds at run time, which the unused CSS check keeps.',
+        reason_for: 'adding',
+        default: [],
+    },
+    allowed_unlisted_pages: {
+        configurations: ['site'],
+        description: 'Built pages the sitemap leaves out on purpose.',
+        reason_for: 'adding',
+        default: ['404.html'],
+    },
+} as const satisfies ReasonedFieldDefinitions;
+export const ZUSTAND_DEFINITIONS = {
+    store_files: {
+        reason_for: 'adding',
+        configurations: ['zustand'],
+        description: 'The files that may create a store.',
+        default: ['**/store.*', '**/stores/*', '**/store/*', '**/*.store.*'],
+    },
+} as const satisfies ReasonedFieldDefinitions;
 
 // general tables
 export const ALLOWED_WORD = /^[\p{L}\p{N}][\p{L}\p{M}\p{N}_]*(?:[-'\u{2019}][\p{L}\p{M}\p{N}_]+)*$/u;
+export const COVERAGE_DEFINITIONS = {
+    min_line_percent: {
+        configurations: ['jest', 'pytest', 'vitest', 'swift'],
+        description: 'The minimum percentage of source lines covered by tests.',
+        default_all: 80,
+        default: 0,
+    },
+    min_branch_percent: {
+        configurations: ['jest', 'vitest'],
+        description: 'The minimum percentage of source branches covered by tests.',
+        default_all: 80,
+        default: 0,
+    },
+    min_function_percent: {
+        configurations: ['jest', 'vitest'],
+        description: 'The minimum percentage of source functions covered by tests.',
+        default_all: 80,
+        default: 0,
+    },
+    min_statement_percent: {
+        configurations: ['jest', 'vitest'],
+        description: 'The minimum percentage of source statements covered by tests.',
+        default_all: 80,
+        default: 0,
+    },
+} as const satisfies ReasonedFieldDefinitions;
+export const DEPENDENCIES_DEFINITIONS = {
+    min_release_age_days: {
+        configurations: ['dependencies'],
+        description: 'How many days a package waits after its release before gspot installs it.',
+        default: 7,
+    },
+    allowed_registries: {
+        configurations: ['dependencies'],
+        description: 'The hosts a lockfile may resolve packages from.',
+        reason_for: 'adding',
+        default: ['registry.npmjs.org', 'registry.yarnpkg.com'],
+    },
+} as const satisfies ReasonedFieldDefinitions;
+export const DOCS_DEFINITIONS = {
+    allowed_urls: {
+        configurations: ['docs'],
+        description: 'URL patterns that the link check skips; additions need a reason for the whole list.',
+        reason_for: 'adding',
+        default: [],
+    },
+} as const satisfies ReasonedFieldDefinitions;
+export const PROSE_DEFINITIONS = {
+    max_sentence_words: {
+        configurations: ['prose'],
+        description: 'The most words one sentence of documentation may have.',
+        default: 30,
+    },
+    max_list_item_words: {
+        configurations: ['prose'],
+        description: 'The most words one list item may have.',
+        default: 45,
+    },
+    max_paragraph_sentences: {
+        configurations: ['prose'],
+        description: 'The most sentences one paragraph may have.',
+        default: 6,
+    },
+} as const satisfies ReasonedFieldDefinitions;
 export const REEXPORT_MODES = ['none', 'index-only'] as const;
+export const REPOSITORY_DEFINITIONS = {
+    max_file_kilobytes: {
+        configurations: ['repository'],
+        description:
+            'The largest file, in kilobytes, that Git may track without Git LFS or a linguist-generated or linguist-vendored mark in .gitattributes.',
+        default: 1024,
+    },
+} as const satisfies ReasonedFieldDefinitions;
 export const SPELLING_LOCALES = ['en', 'en-us', 'en-gb', 'en-au', 'en-ca'] as const;
+export const STRUCTURE_DEFINITIONS = {
+    reexports: {
+        configurations: ['structure'],
+        reason_for: 'adding',
+        description: 'Where re-exports may go: none, or an index file that re-exports other files.',
+        default: 'none',
+    },
+    min_duplicate_lines: {
+        configurations: ['structure'],
+        description: 'The fewest lines a copied block has before it counts.',
+        reason_for: 'raising',
+        default: 8,
+    },
+    min_duplicate_tokens: {
+        configurations: ['structure'],
+        description: 'The fewest tokens a copied block has before it counts.',
+        reason_for: 'raising',
+        default: 40,
+    },
+} as const satisfies ReasonedFieldDefinitions;
 
 // lint rule records
 export const ESLINT_PLUGIN_MODULE = /\.m?js$/u;
@@ -47,6 +182,30 @@ export const NAMING_LANGUAGE_CATEGORIES = {
 export const NAMING_LANGUAGES = Object.keys(NAMING_LANGUAGE_CATEGORIES) as Array<
     keyof typeof NAMING_LANGUAGE_CATEGORIES
 >;
+export const NAMING_CATEGORY_DEFINITIONS = {
+    max_characters: {
+        configurations: ['naming'],
+        description: 'The most characters one identifier may have.',
+        languages: NAMING_LANGUAGES,
+        language_defaults: { swift: 40, sql: 55 },
+        default: 35,
+    },
+    max_words: {
+        configurations: ['naming'],
+        description: 'The most words one identifier may have.',
+        languages: NAMING_LANGUAGES,
+        language_defaults: { swift: 5, sql: 7 },
+        default: 4,
+    },
+    cases: {
+        configurations: ['naming'],
+        description:
+            'The case patterns that one identifier category accepts: camel, pascal, kebab, snake, upper-snake, pascal-extension (String+Format.swift), or timestamp-snake (20260103120000_create_users.sql). Ruff checks the case of Python classes, functions, and parameters, and SwiftLint checks Swift types, variables, parameters, and enum cases; this setting covers the rest.',
+        reason_for: 'adding',
+        languages: NAMING_LANGUAGES,
+        default: [],
+    },
+} as const satisfies ReasonedFieldDefinitions;
 export const NAMING_TERM = /^[\p{L}\p{N}]+(?:[ -][\p{L}\p{N}]+)*$/u;
 
 // ruff rule codes
@@ -57,6 +216,30 @@ export const RUFF_SELECTOR = /^[A-Z]+\d*$/u;
 // tool tables
 export const BIOME_COMPLEXITY_MAX = 255;
 export const IMPORT_EXTENSION_STYLES = ['js', 'ts', 'extensionless'] as const;
+export const JAVASCRIPT_DEFINITIONS = {
+    script_files: {
+        reason_for: 'adding',
+        configurations: ['javascript'],
+        description: 'The files that may print to the console and call `process.exit`.',
+        default: ['scripts/**', '**/*.config.{js,mjs,cjs,ts}'],
+    },
+    externals: {
+        reason_for: 'adding',
+        leftOut: 'repository',
+        configurations: ['javascript'],
+        description:
+            'Import specifiers that the runtime provides, such as ../../scripts/app.js in a host application. Globs match several.',
+        default: [],
+    },
+    allowed_unused_dependencies: {
+        leftOut: 'repository',
+        configurations: ['javascript'],
+        description:
+            'Exact package names that knip does not report as unused; new names need a reason, and a scope list applies to that project only.',
+        reason_for: 'adding',
+        default: [],
+    },
+} as const satisfies ReasonedFieldDefinitions;
 export const KNIP_PACKAGE_NAME = /^[^*+\\(|{^$\s]+$/u;
 export const MARKDOWNLINT_RULE_ID = /^MD\d{3}$/u;
 export const MARKDOWNLINT_RULE_ID_REFUSAL =

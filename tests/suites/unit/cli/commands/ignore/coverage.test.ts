@@ -5,20 +5,35 @@ import { createFileTree } from 'testdirs';
 import { findValueAt } from '#cli/system/tables.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
+import { runGspot } from '#tests/setup/cli/commands.ts';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { parse, stringify } from '@decimalturn/toml-patch';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { rm, unlink, readFile, writeFile } from 'node:fs/promises';
-import { buildProgramCommand } from '#tests/setup/system/programs.ts';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
-import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { TERMS_SOURCE, BROKEN_IF_SCRIPT } from '#tests/config/setup/languages.ts';
 import { BASH_SYNTAX_CHECK, buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 
 test('an ignore without paths stops a command check and its fixer until unignore', async () => {
     await using sandbox = await createGitSandbox({});
-    const command = buildProgramCommand('fakes/tool', '--text', 'executed', '--exit', '1', 'read.txt');
-    const fix = buildProgramCommand('fakes/tool', '--text', 'corrected', 'corrected.txt');
+    const command = [
+        process.execPath,
+        join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
+        '--text',
+        'executed',
+        '--exit',
+        '1',
+        'read.txt',
+    ];
+    const fix = [
+        process.execPath,
+        join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
+        '--text',
+        'corrected',
+        'corrected.txt',
+    ];
     const settings = buildSandboxSettings([], {
         tables: stringify({
             command_check: [
@@ -42,7 +57,8 @@ test('an ignore without paths stops a command check and its fixer until unignore
     const reason = 'The sandbox preserves the command failure.';
     const ignored = await runGspot(sandbox.path, ['ignore', 'project/quality', '--reason', reason]);
     expect(ignored.code, ignored.stdout + ignored.stderr).toBe(0);
-    const skipped = parseCheckReport(await runGspot(sandbox.path, [...commandArguments, '--fix']));
+    const output = await runGspot(sandbox.path, [...commandArguments, '--fix']);
+    const skipped = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
     expect(skipped.code, skipped.stdout + skipped.stderr).toBe(0);
     expect(skipped.report.checks).toMatchObject([
         { check: 'project/quality', status: 'skipped', cause: 'ignore', findings: [] },
@@ -77,7 +93,8 @@ test('an ignored folder covers its subfolders, and a negated file in it is still
     ]);
     expect(ignored.code, ignored.stdout + ignored.stderr).toBe(0);
     const command = ['check', '--only', 'project/bash-syntax', '--json'];
-    const checked = parseCheckReport(await runGspot(sandbox.path, command));
+    const checkedOutput = await runGspot(sandbox.path, command);
+    const checked = { ...checkedOutput, report: runReportSchema.parse(JSON.parse(checkedOutput.stdout)) };
     expect(checked.code, checked.stdout + checked.stderr).toBe(1);
     expect(new Set(checked.report.checks[0]?.findings.map(({ file }) => file))).toStrictEqual(
         new Set(['legacy scripts/required.sh']),
@@ -94,7 +111,8 @@ test('an ignored folder covers its subfolders, and a negated file in it is still
         '!legacy scripts/required.sh',
     ]);
     expect(removed.code, removed.stdout + removed.stderr).toBe(0);
-    const restored = parseCheckReport(await runGspot(sandbox.path, command));
+    const restoredOutput = await runGspot(sandbox.path, command);
+    const restored = { ...restoredOutput, report: runReportSchema.parse(JSON.parse(restoredOutput.stdout)) };
     expect(restored.code, restored.stdout + restored.stderr).toBe(1);
     expect(new Set(restored.report.checks[0]?.findings.map(({ file }) => file))).toStrictEqual(
         new Set(['legacy scripts/nested/example.sh']),

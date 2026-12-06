@@ -1,5 +1,4 @@
 import type { z } from 'zod';
-import type { LimitFunction } from 'p-limit';
 import type { Scope, Settings } from '#cli/types/settings.ts';
 import type { Tool, Check, CheckOutput, Configuration, ConfigTargets } from '#cli/types/manifests.ts';
 import type { SKIP_CAUSES, STAGE_FILTERS, CHECK_STATUSES, COMPARED_CONTENTS } from '#cli/config/engine.ts';
@@ -257,7 +256,6 @@ export type CheckGeneration = {
 
 export type CheckSession = Session & {
     generation: CheckGeneration;
-    limitProcess: LimitFunction;
     selection?: RunSelection | undefined;
 };
 

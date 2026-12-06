@@ -5,16 +5,17 @@ import { createFileTree } from 'testdirs';
 import { readFile } from 'node:fs/promises';
 import { parse } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { buildToolLockfiles } from '#tests/setup/cli/tools.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { MANAGED_KEYS_NOTE } from '#cli/config/commands/edits.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { settingsEditOutputSchema } from '#tests/schemas/setup.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { TOOLS_CHANGED_NOTE } from '#cli/config/generation/files.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { DELETION_CASES, KEPT_IGNORE_SAMPLE } from '#tests/config/commands/edits.ts';
 
@@ -128,7 +129,8 @@ test('remove after add says nothing about tools once the tool lockfiles match ag
         'gspot.toml': buildSandboxSettings([]),
         'package.json': '{"private":true,"packageManager":"bun@1.4.2"}',
     });
-    await applyGeneratedFiles(sandbox.path);
+    using generationSession = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
     const session = await openSession(sandbox.path);
     await createFileTree(sandbox.path, buildToolLockfiles(session.toolConfigurations));
     const added = await runGspot(sandbox.path, ['add', 'bash', '--json']);

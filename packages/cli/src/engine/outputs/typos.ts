@@ -1,8 +1,7 @@
-import { resolve, relative } from 'node:path';
 import { CheckStop } from '#cli/system/errors.ts';
+import { sep, resolve, relative } from 'node:path';
 import { readBytes } from '#cli/system/files/reads.ts';
 import { LINE_FEED } from '#cli/config/repository/git.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
 import { reportedTypoSchema } from '#cli/schemas/engine.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import type { Finding, ToolOutput, ReportedTypo } from '#cli/types/engine.ts';
@@ -78,7 +77,8 @@ export function parseTyposFindings(output: ToolOutput): Finding[] {
     const linesByPath = new Map<string, Buffer[]>();
     return typos.map((typo) => {
         const path = resolve(cwd, typo.path);
-        const local = convertToPosixPath(relative(root, path));
+        const relativePath = relative(root, path);
+        const local = sep === '/' ? relativePath : relativePath.split(sep).join('/');
         return buildTypoFinding(output, typo, path, findTypoPosition(root, local, typo, linesByPath));
     });
 }

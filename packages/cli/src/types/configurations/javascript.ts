@@ -165,11 +165,6 @@ export type EslintPlugins = Record<string, readonly [string, string]>;
 
 export type ConfigurationBlocks = Array<Omit<PlannedEslintBlock, 'scope'>>;
 
-export type EslintImportBoundaryRule = [
-    'error',
-    { folders: string[]; aliases: Record<string, string>; externals?: string[] },
-];
-
 export type PlannedEslintBlock = {
     fields: EslintBlockFields;
     calls?: readonly EslintCall[];

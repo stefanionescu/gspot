@@ -7,12 +7,12 @@ import { readContainedPath } from '#cli/system/files/reads.ts';
 import { YAML_EXTENSIONS } from '#cli/config/parsers/formats.ts';
 import { LINE_BREAK, EXECUTABLE_BITS } from '#cli/config/system.ts';
 import { MARKDOWN_EXTENSION } from '#cli/config/repository/files.ts';
-import { isInFolder, convertToPosixPath } from '#cli/system/paths.ts';
-import { join, dirname, resolve, basename, relative } from 'node:path';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
+import { readGitText, readGitSetting } from '#cli/repository/git/run.ts';
 import { statSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { listConflictingConfigs } from '#cli/repository/setup/conflicts.ts';
-import { readGitPath, readHooksPath, readGitSetting } from '#cli/repository/git/run.ts';
+import { sep, join, dirname, resolve, basename, relative } from 'node:path';
+import { TRAILING_NEWLINE, GIT_PATH_ARGUMENTS, HOOKS_PATH_SETTING } from '#cli/config/repository/git.ts';
 import type { CiProvider, Repository, RepositoryHooks, RepositorySetup } from '#cli/types/repository.ts';
 
 import {
@@ -51,30 +51,30 @@ function listFolder(root: string, folder: string): string[] {
         .filter((name) => !name.startsWith('.') || name === KEPT_DOT_FILE);
 }
 
-function listFolderFiles(root: string, folder: string): string[] {
-    return listFolder(root, folder).filter(
-        (name) => statSync(join(root, folder, name), { throwIfNoEntry: false })?.isFile() === true,
-    );
-}
-
 function detectHookFolder(
     root: string,
     folder: string,
     hooksPath: string,
 ): RepositorySetup['hooks'][number] | undefined {
     if (hooksPath === folder) return undefined;
-    const files = listFolderFiles(root, folder);
+    const files = listFolder(root, folder).filter(
+        (name) => statSync(join(root, folder, name), { throwIfNoEntry: false })?.isFile() === true,
+    );
     if (files.length === 0) return undefined;
     return { kind: folder === HUSKY_PATH ? 'husky' : 'githooks', path: folder, files };
 }
 
 function readHooksPathSetup(hooksPath: string, folder: string): RepositorySetup['hooks'] {
     if (hooksPath === '') return [];
+    const hooksParent = dirname(folder);
+    const hooksName = basename(folder);
     return [
         {
             kind: 'hooksPath',
             path: hooksPath,
-            files: listFolderFiles(dirname(folder), basename(folder)),
+            files: listFolder(hooksParent, hooksName).filter(
+                (name) => statSync(join(hooksParent, hooksName, name), { throwIfNoEntry: false })?.isFile() === true,
+            ),
         },
     ];
 }
@@ -129,7 +129,9 @@ function listGitFolderHooks(root: string, folder: string): RepositorySetup['hook
             !isLfsHookScript(folder, name)
         );
     });
-    return files.length === 0 ? [] : [{ kind: 'hooksPath', path: convertToPosixPath(relative(root, folder)), files }];
+    const nativePath = relative(root, folder);
+    const path = sep === '/' ? nativePath : nativePath.split(sep).join('/');
+    return files.length === 0 ? [] : [{ kind: 'hooksPath', path, files }];
 }
 
 /**
@@ -139,32 +141,37 @@ only after its own install wrote a hook for Git, so a clone that never installed
 */
 export async function readHooks(repository: Pick<Repository, 'root'>): Promise<RepositoryHooks> {
     const { root } = repository;
-    const written = await readHooksPath(root);
-    const hooksPath = convertToPosixPath(relative(root, resolve(root, written ?? '')));
-    const isHusky = isInFolder(hooksPath, HUSKY_PATH);
+    const written = await readGitSetting(root, HOOKS_PATH_SETTING);
+    const nativeHooksPath = relative(root, resolve(root, written ?? ''));
+    const hooksPath = sep === '/' ? nativeHooksPath : nativeHooksPath.split(sep).join('/');
+    const isHusky = hooksPath === HUSKY_PATH || hooksPath.startsWith(`${HUSKY_PATH}/`);
     const isOwn = hooksPath === GSPOT_PATHS.hooks || isHusky;
-    const folder = await readGitPath(root, 'hooks');
+    const folderLine = await readGitText(root, [...GIT_PATH_ARGUMENTS, 'hooks'], { cancelSignal: undefined });
+    const folder = folderLine.replace(TRAILING_NEWLINE, '');
     const folders = listHookFolders(root, isOwn ? '' : hooksPath, folder);
     const gitHooks = listGitFolderHooks(root, folder);
     const hooks = [
-        ...folders.filter((hook) => hook.kind === 'hooksPath' || isInFolder(hooksPath, hook.path)),
+        ...folders.filter(
+            (hook) =>
+                hook.kind === 'hooksPath' ||
+                hook.path === '' ||
+                hooksPath === hook.path ||
+                hooksPath.startsWith(`${hook.path}/`),
+        ),
         ...(gitHooks.length === 0 ? [] : listHookTools(root)),
         ...(written === undefined ? gitHooks : []),
     ];
     return { hooksPath, hooks };
 }
 
-export function isCiFile(path: string): boolean {
-    return (
-        FOREIGN_CI_FILES.has(path) ||
-        path === GITLAB_CI_FILE ||
-        ((path.startsWith(GITHUB_WORKFLOWS_FOLDER) || path.startsWith(GITLAB_CI_FOLDER)) &&
-            YAML_EXTENSIONS.some((extension) => path.endsWith(extension)))
-    );
-}
-
 export async function detectCiProvider(root: string, paths: string[]): Promise<CiProvider | null> {
-    const ciFiles = paths.filter((path) => isCiFile(path));
+    const ciFiles = paths.filter(
+        (path) =>
+            FOREIGN_CI_FILES.has(path) ||
+            path === GITLAB_CI_FILE ||
+            ((path.startsWith(GITHUB_WORKFLOWS_FOLDER) || path.startsWith(GITLAB_CI_FOLDER)) &&
+                YAML_EXTENSIONS.some((extension) => path.endsWith(extension))),
+    );
     if (ciFiles.includes(GITLAB_CI_FILE)) return 'gitlab';
     if (ciFiles.some((path) => path.startsWith(GITHUB_WORKFLOWS_FOLDER))) return 'github';
     const remote = (await readGitSetting(root, ORIGIN_URL_SETTING)) ?? '';
@@ -199,7 +206,15 @@ export async function readRepositorySetup(
             .values()
             .toArray(),
         hooks,
-        ci: [...paths].filter((path) => isCiFile(path)).toSorted((a, b) => compareText(a, b)),
+        ci: [...paths]
+            .filter(
+                (path) =>
+                    FOREIGN_CI_FILES.has(path) ||
+                    path === GITLAB_CI_FILE ||
+                    ((path.startsWith(GITHUB_WORKFLOWS_FOLDER) || path.startsWith(GITLAB_CI_FOLDER)) &&
+                        YAML_EXTENSIONS.some((extension) => path.endsWith(extension))),
+            )
+            .toSorted((a, b) => compareText(a, b)),
         agentFiles: AGENT_FILES.filter((name) => paths.has(name)),
         ruleFolders: RULE_FOLDERS.filter(
             (name) =>

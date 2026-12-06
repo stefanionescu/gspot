@@ -1,24 +1,27 @@
 import { isDeepStrictEqual } from 'node:util';
+import { sep, posix, relative } from 'node:path';
 import { getTable } from '#cli/settings/tables.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import type { Scope } from '#cli/types/settings.ts';
-import { joinScopeGlob } from '#cli/repository/scopes.ts';
-import { buildModuleSpecifier } from '#cli/system/paths.ts';
+import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
+import { JAVASCRIPT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { ESLINT_SETTINGS_TABLE } from '#cli/config/configurations/shared.ts';
-import { listJavascriptScopes } from '#cli/configurations/language/javascript/sources.ts';
 import type { EslintPlugins, EslintBlockFields } from '#cli/types/configurations/javascript.ts';
 import { buildScopeOverrideBlocks } from '#cli/configurations/language/javascript/eslint/scopes.ts';
 
 function listPluginRecords(scopes: Scope[]) {
-    return buildScopeOverrideBlocks(listJavascriptScopes(scopes), {
-        get: ({ settings }) => getTable(settings, ESLINT_SETTINGS_TABLE).plugins,
-        build: ({ scope, parent, value }) => {
-            const inherited = parent?.settings.tables[ESLINT_SETTINGS_TABLE]?.plugins ?? [];
-            return value
-                .filter((plugin) => inherited.every((record) => !isDeepStrictEqual(record, plugin)))
-                .map((plugin) => ({ ...plugin, scopePath: scope.path }));
+    return buildScopeOverrideBlocks(
+        scopes.filter(({ settings }) => settings.configurations.includes(JAVASCRIPT_CONFIGURATION)),
+        {
+            get: ({ settings }) => getTable(settings, ESLINT_SETTINGS_TABLE).plugins,
+            build: ({ scope, parent, value }) => {
+                const inherited = parent?.settings.tables[ESLINT_SETTINGS_TABLE]?.plugins ?? [];
+                return value
+                    .filter((plugin) => inherited.every((record) => !isDeepStrictEqual(record, plugin)))
+                    .map((plugin) => ({ ...plugin, scopePath: scope.path }));
+            },
         },
-    });
+    );
 }
 
 export function listLocalPlugins(
@@ -46,17 +49,25 @@ export function listLocalPlugins(
                     'settings',
                     `tools.eslint.plugins: ${name} is the rule prefix of a plugin that gspot loads. Choose another name.`,
                 );
-            const module = packages.has(source) ? source : buildModuleSpecifier(targetPath, source);
+            let module = source;
+            if (!packages.has(source)) {
+                const nativePath = relative(posix.dirname(targetPath), source);
+                const relativePath = sep === '/' ? nativePath : nativePath.split(sep).join('/');
+                module = relativePath.startsWith('../') ? relativePath : `./${relativePath}`;
+            }
             return [name, [`localPlugin${String(index)}`, module] as const];
         }),
     );
 }
 
 export function buildLocalPluginBlocks(scopes: Scope[], codeFiles: string[]): EslintBlockFields[] {
-    return listPluginRecords(scopes).map(({ name, rules, scopePath }) => ({
-        files: scopePath === '' ? codeFiles : codeFiles.map((pattern) => [pattern, joinScopeGlob(scopePath, '**/*')]),
-        rules: Object.fromEntries(
-            Object.entries(rules).map(([rule, options]) => [`${name}/${rule}`, ['error', ...options]]),
-        ),
-    }));
+    return listPluginRecords(scopes).map(({ name, rules, scopePath }) => {
+        const folder = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+        return {
+            files: scopePath === '' ? codeFiles : codeFiles.map((pattern) => [pattern, `${folder}/**/*`]),
+            rules: Object.fromEntries(
+                Object.entries(rules).map(([rule, options]) => [`${name}/${rule}`, ['error', ...options]]),
+            ),
+        };
+    });
 }

@@ -1,19 +1,19 @@
+import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
-import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
+import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { FILE_LINE_PATTERN } from '#tests/config/engine/run.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProgramCommand } from '#tests/setup/system/programs.ts';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test.each(['{file}', '{files}'])(
     '%s keeps filenames beginning with a dash out of tool options',
     async (placeholder) => {
-        const command = buildProgramCommand(
-            'checks/search',
+        const command = [
+            process.execPath,
+            join(REPOSITORY_ROOT, 'tests/setup/programs/checks/search.ts'),
             '--text',
             'invalid',
             '--report',
@@ -22,7 +22,7 @@ test.each(['{file}', '{files}'])(
             'Check this file.',
             '--',
             placeholder,
-        );
+        ];
         await using sandbox = await createGitSandbox({
             'gspot.toml': buildSandboxSettings([], {
                 tables: stringify({
@@ -43,10 +43,7 @@ test.each(['{file}', '{files}'])(
             '-f.sh': 'invalid',
             '--config=x.mjs': 'invalid',
         });
-        const result = await runChecks(
-            await openSession(sandbox.path),
-            buildRunOptions({ only: ['project/dashed-files'] }),
-        );
+        const result = await runSandboxChecks(sandbox.path, { only: ['project/dashed-files'] });
         expect(result.report.exitCode).toBe(1);
         expect(result.report.checks).toMatchObject([{ status: 'failed', fileCount: 2 }]);
         expect(

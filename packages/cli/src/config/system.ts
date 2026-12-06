@@ -58,12 +58,15 @@ export const MISSING_TRACKED_FILE_MESSAGE = '{path} is tracked but missing. Rest
 export const PATH_SEPARATORS = /[\\/]/u;
 export const RESERVED_SEGMENTS: ReadonlySet<string> = new Set(['', '.', '..']);
 export const TRAILING_SLASH = /\/$/u;
+export const UNREADABLE_FILE_CODES = ['EACCES', 'EPERM', 'EISDIR'] as const;
 export const UNSAFE_PATH_MESSAGE =
     '{path} is not a safe repository-relative path. Choose a path inside the repository.';
 
 // patterns
 export const FOLDER_CONTENTS = '/**';
 export const GLOB_EXCLUDE = '!';
+// A leading ! marks a pattern that leaves out the paths it matches, except where it opens an extglob such as
+// !(generated)/**, which selects every path outside that folder.
 export const GLOB_EXCLUSION = /^!(?!\()/u;
 export const GLOB_SPECIAL_CHARACTERS = /[\\*?{}[\]()!+@,]/gu;
 export const PARENT_SEGMENT = /(?:^|[/{,])\.\.(?=[/},]|$)/u;

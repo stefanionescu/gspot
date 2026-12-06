@@ -1,10 +1,9 @@
 import { posix } from 'node:path';
 import type { Session } from '#cli/types/tools.ts';
-import { readTrackedText } from '#cli/system/files/reads.ts';
 import { INTERPRETER_COMMANDS } from '#cli/config/parsers/code.ts';
 import { parseBashScript } from '#cli/parsers/code/bash/script.ts';
 import { NPM_PROGRAM, WHITESPACE_RUN } from '#cli/config/system.ts';
-import { listDockerInstructions } from '#cli/parsers/formats/dockerfile.ts';
+import { readDockerInstructions } from '#cli/parsers/formats/dockerfile.ts';
 import type { ScriptSyntax, DockerInstruction } from '#cli/types/parsers.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 
@@ -71,7 +70,7 @@ function listStaticMatches({ name, text }: DockerInstruction): Array<keyof typeo
 
 async function checkInstructions(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const instructions = planned.files.flatMap(({ path }) =>
-        listDockerInstructions(readTrackedText(session.cache, path)).map((instruction) => ({ ...instruction, path })),
+        readDockerInstructions(session.cache, path).map((instruction) => ({ ...instruction, path })),
     );
     const findings = await Promise.all(
         instructions.map(async (instruction) => {

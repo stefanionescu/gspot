@@ -1,14 +1,15 @@
 import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
+import { getTool } from '#cli/manifests/tools.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { findPackagePin } from '#cli/tools/pins.ts';
+import type { Tool } from '#cli/types/manifests.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { getShippedTool } from '#cli/manifests/read.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
 import { packageJsonSchema } from '#cli/schemas/parsers.ts';
-import { buildProgramPin } from '#tests/setup/cli/tools.ts';
 import { buildToolProjects } from '#cli/tools/project-files.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { TOOL_PROJECT_PACKAGES } from '#tests/config/tools/installers.ts';
@@ -20,7 +21,13 @@ function readToolDependencies(session: Session): Record<string, string> | undefi
 }
 
 test.each([...TOOL_PROJECT_PACKAGES])('$name: the installers give the expected tool project package', (row) => {
-    const tool = { ...buildProgramPin(row.tool, row.version), system: row.system, installers: row.installers };
+    const tool: Tool = {
+        name: row.tool,
+        kind: 'program',
+        version: row.version,
+        installers: row.installers,
+        system: row.system,
+    };
     const placement = findPackagePin(tool);
     expect(placement).toStrictEqual(row.expected);
 });
@@ -59,6 +66,6 @@ test('Next ESLint plugin keeps its shipped pin when two folders declare differen
     runGitStep(join(sandbox.path, 'project'), ['init', '--quiet']);
     const session = await openSession(join(sandbox.path, 'project'));
     expect(readToolDependencies(session)?.['@next/eslint-plugin-next']).toBe(
-        getShippedTool('@next/eslint-plugin-next').version,
+        getTool(readConfigurations().values(), '@next/eslint-plugin-next').version,
     );
 });

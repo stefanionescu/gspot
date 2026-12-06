@@ -3,15 +3,15 @@ import { readFileSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { parse } from '@decimalturn/toml-patch';
 import type { TomlTable } from '#cli/types/settings.ts';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { TWO_BUCKETS } from '#tests/config/configurations/platform/supabase.ts';
+import { runGspot, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
 import { ORDER_KEYS } from '#tests/config/configurations/database/postgres/migrations.ts';
-import { runGspot, parseCheckReport, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
 
 test('gspot ignore takes a Ruff rule prefix that a rule of the installed Ruff starts with', async () => {
     await using sandbox = await createGitSandbox({
@@ -19,9 +19,13 @@ test('gspot ignore takes a Ruff rule prefix that a rule of the installed Ruff st
         'main.py': 'VALUE = 1\n',
         [`.gspot/.venv/${executableLayout.environmentFolder}/ruff${isWindows ? '.exe' : ''}`]: '',
     });
-    using _ruff = fakeCommands('ruff').mockResolvedValue(
-        buildProcessResult({ stdout: JSON.stringify([{ code: 'D100' }, { code: 'F401' }]) }),
-    );
+    using _ruff = fakeCommands('ruff').mockResolvedValue({
+        code: 0,
+        stdout: JSON.stringify([{ code: 'D100' }, { code: 'F401' }]),
+        stderr: '',
+        end: 'exited',
+        duration: 1,
+    });
     const ignored = await runGspot(sandbox.path, ['ignore', 'python/ruff', '--rule', 'D', '--reason', 'Legacy docs.']);
     expect(ignored.code, ignored.stdout + ignored.stderr).toBe(0);
     expect(readFileSync(join(sandbox.path, 'gspot.toml'), 'utf8')).toContain('rule = "D"');
@@ -33,9 +37,13 @@ test('gspot ignore refuses a Ruff rule prefix that no rule of the installed Ruff
         'main.py': 'VALUE = 1\n',
         [`.gspot/.venv/${executableLayout.environmentFolder}/ruff${isWindows ? '.exe' : ''}`]: '',
     });
-    using ruff = fakeCommands('ruff').mockResolvedValue(
-        buildProcessResult({ stdout: JSON.stringify([{ code: 'D100' }, { code: 'F401' }]) }),
-    );
+    using ruff = fakeCommands('ruff').mockResolvedValue({
+        code: 0,
+        stdout: JSON.stringify([{ code: 'D100' }, { code: 'F401' }]),
+        stderr: '',
+        end: 'exited',
+        duration: 1,
+    });
     await assertRefusalWithoutWrites(
         sandbox.path,
         ['ignore', 'python/ruff', '--rule', 'TYPO', '--reason', 'Legacy docs.'],
@@ -84,7 +92,8 @@ test('a documented YAML exception suppresses only its rule and path', async () =
         'The consumer requires a stream.',
     ]);
     expect(ignored.code, ignored.stdout + ignored.stderr).toBe(0);
-    const checked = parseCheckReport(await runGspot(sandbox.path, ['check', '--only', 'yaml/syntax', '--json']));
+    const output = await runGspot(sandbox.path, ['check', '--only', 'yaml/syntax', '--json']);
+    const checked = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
     expect(checked.code, checked.stderr).toBe(1);
     const findings = checked.report.checks.flatMap(({ findings }) =>
         findings.map(({ file, rule }) => ({ file, rule })),
@@ -129,7 +138,8 @@ test.each([
             'The owner accepts it.',
         ]);
         expect(ignored.code, ignored.stdout + ignored.stderr).toBe(0);
-        const checked = parseCheckReport(await runGspot(sandbox.path, ['check', '--only', check, '--json']));
+        const output = await runGspot(sandbox.path, ['check', '--only', check, '--json']);
+        const checked = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
         const fingerprints = checked.report.checks.flatMap(({ findings }) =>
             findings.map(({ fingerprint }) => fingerprint),
         );

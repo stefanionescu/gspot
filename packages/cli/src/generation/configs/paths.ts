@@ -1,7 +1,7 @@
 import type { Session } from '#cli/types/tools.ts';
+import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { listOwnedConfigs } from '#cli/generation/configs/owned.ts';
 import type { Config, ConfigTargets } from '#cli/types/manifests.ts';
 import { GITHUB_WORKFLOW, GITLAB_WORKFLOW } from '#cli/config/generation/builders.ts';
@@ -11,7 +11,8 @@ import { listPointerPaths, isPointerInherited } from '#cli/generation/configs/po
 List the place where gspot writes a config from a source, when that place is outside the gspot folder.
 */
 function listOutsideTargets(config: Config): string[] {
-    if (config.source === undefined || isGspotPath(config.path)) return [];
+    if (config.source === undefined || config.path === GSPOT_FOLDER || config.path.startsWith(`${GSPOT_FOLDER}/`))
+        return [];
     return [config.path];
 }
 

@@ -1,9 +1,10 @@
 import { join, posix } from 'node:path';
-import { isTable } from '#cli/system/tables.ts';
 import { statSync, readdirSync } from 'node:fs';
 import type { Session } from '#cli/types/tools.ts';
+import type { Scope } from '#cli/types/settings.ts';
 import type { ProseLine } from '#cli/types/parsers.ts';
 import { LEADING_DOT_SLASH } from '#cli/config/engine.ts';
+import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
@@ -12,10 +13,7 @@ import { miseTasksSchema } from '#cli/schemas/configurations.ts';
 import { listProseLines } from '#cli/parsers/formats/markdown.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { MISE_TASK_FOLDERS } from '#cli/config/repository/setup.ts';
-import { TRAILING_SLASH, WHITESPACE_RUN } from '#cli/config/system.ts';
 import { listGeneratedPaths } from '#cli/repository/files/classify.ts';
-import { readText, readTrackedText } from '#cli/system/files/reads.ts';
-import { escapeGlob, buildPathMatcher } from '#cli/system/patterns.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { listFileTaskNames } from '#cli/repository/setup/mise-tasks.ts';
 import { listExecutableNames } from '#cli/system/processes/programs.ts';
@@ -25,6 +23,8 @@ import { MISE_FILES, MISE_CONFIG_GLOB } from '#cli/config/repository/files.ts';
 import { listGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
 import type { PathIndex, TaskNames } from '#cli/types/configurations/general.ts';
 import { includeParentFolders, listEnclosingFolders } from '#cli/system/paths.ts';
+import { findBytes, readTrackedText, decodeCachedText } from '#cli/system/files/reads.ts';
+import { TRAILING_SLASH, WHITESPACE_RUN, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 
 import {
@@ -129,18 +129,24 @@ function listPackageBinaries(session: Session, folders: string[]): string[] {
             const name = manifest?.name?.split('/').at(-1);
             return name === undefined ? [] : [name];
         }
-        return isTable(bin) ? Object.keys(bin).filter((name) => typeof bin[name] === 'string') : [];
+        return typeof bin === 'object' ? Object.keys(bin).filter((name) => typeof bin[name] === 'string') : [];
     });
 }
 
-function readTaskNames(session: Session, scopePath: string): TaskNames {
-    const ancestors = listEnclosingFolders(scopePath).flatMap((folder) =>
-        session.scopes.filter((scope) => scope.path === folder),
-    );
+/**
+List the mise tasks that a scope can run: the tasks of the mise files of the scope and of the scopes above it, with
+their aliases, and the file tasks of their task folders.
+*/
+function listMiseTaskNames(session: Session, ancestors: Scope[]): string[] {
     const files = [
         ...new Set(
             ancestors.flatMap(({ path }) => {
-                const isMiseConfig = buildPathMatcher([posix.join(escapeGlob(path), MISE_CONFIG_GLOB)]);
+                const isMiseConfig = buildPathMatcher([
+                    posix.join(
+                        path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`),
+                        MISE_CONFIG_GLOB,
+                    ),
+                ]);
                 return [
                     ...MISE_FILES.map((file) => posix.join(path, file)),
                     ...session.repository.files.map(({ path }) => path).filter((path) => isMiseConfig(path)),
@@ -148,6 +154,34 @@ function readTaskNames(session: Session, scopePath: string): TaskNames {
             }),
         ),
     ];
+    return [
+        ...files.flatMap((file) => {
+            const bytes = findBytes(session.cache, file, file);
+            const text = bytes === undefined ? undefined : decodeCachedText(session.cache, bytes, file);
+            if (text === undefined) return [];
+            const { tasks } = parseTomlFile(file, text, miseTasksSchema);
+            return Object.entries(tasks).flatMap(([name, task]) => {
+                const alias = typeof task === 'object' && !Array.isArray(task) ? task.alias : undefined;
+                return [name, ...[alias ?? []].flat()];
+            });
+        }),
+        ...ancestors.flatMap(({ path }) =>
+            MISE_TASK_FOLDERS.flatMap((taskFolder) => {
+                const folder = posix.join(path, taskFolder);
+                const escaped = folder.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+                return session.repository.files
+                    .map(({ path }) => path)
+                    .filter(buildPathMatcher([`${escaped}/**`]))
+                    .flatMap((file) => listFileTaskNames(posix.relative(folder, file)));
+            }),
+        ),
+    ];
+}
+
+function readTaskNames(session: Session, scopePath: string): TaskNames {
+    const ancestors = listEnclosingFolders(scopePath).flatMap((folder) =>
+        session.scopes.filter((scope) => scope.path === folder),
+    );
     let scripts: string[] = [];
     let packages: string[] = [];
     for (const { path } of ancestors) {
@@ -158,26 +192,7 @@ function readTaskNames(session: Session, scopePath: string): TaskNames {
         break;
     }
     return {
-        mise: new Set([
-            ...files.flatMap((file) => {
-                const text = readText(session.cache, file);
-                if (text === undefined) return [];
-                const { tasks } = parseTomlFile(file, text, miseTasksSchema);
-                return Object.entries(tasks).flatMap(([name, task]) => {
-                    const alias = isTable(task) ? task.alias : undefined;
-                    return [name, ...[alias ?? []].flat()];
-                });
-            }),
-            ...ancestors.flatMap(({ path }) =>
-                MISE_TASK_FOLDERS.flatMap((taskFolder) => {
-                    const folder = posix.join(path, taskFolder);
-                    return session.repository.files
-                        .map(({ path }) => path)
-                        .filter(buildPathMatcher([`${escapeGlob(folder)}/**`]))
-                        .flatMap((file) => listFileTaskNames(posix.relative(folder, file)));
-                }),
-            ),
-        ]),
+        mise: new Set(listMiseTaskNames(session, ancestors)),
         scripts: new Set(scripts),
         binaries: new Set([
             ...listPackageBinaries(session, packages),

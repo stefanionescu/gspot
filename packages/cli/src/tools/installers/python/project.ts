@@ -1,37 +1,43 @@
 import { join } from 'node:path';
+import { remember } from '#cli/system/cache.ts';
 import { GspotError } from '#cli/system/errors.ts';
+import { stringify } from '@decimalturn/toml-patch';
 import { listPackagePins } from '#cli/tools/pins.ts';
-import { joinScope } from '#cli/repository/scopes.ts';
-import { readFileSync, writeFileSync } from 'node:fs';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { getSessionTool } from '#cli/manifests/read.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
-import { formatExit } from '#cli/system/processes/run.ts';
-import { formatCount } from '#cli/system/text/messages.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
+import { getTool, findTool } from '#cli/manifests/tools.ts';
+import { statSync, readFileSync, writeFileSync } from 'node:fs';
 import { ROOT_FOLDER_NAME } from '#cli/config/tools/programs.ts';
 import type { ReplacementRequest } from '#cli/types/repository.ts';
-import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
-import { buildPythonProjectTable } from '#cli/tools/project-files.ts';
+import { listProgramPaths } from '#cli/system/processes/programs.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { formatUnavailableNote } from '#cli/tools/programs/inspect.ts';
+import { TOOL_PROJECT_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
 import { parseUvLockfile } from '#cli/parsers/projects/tool-lockfiles.ts';
-import { writeUvSettings } from '#cli/tools/installers/python/indexes.ts';
-import { findProjectEnvironment } from '#cli/tools/python-environment.ts';
 import { UV_LOCKFILE, PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
-import { isMiseOnPath, findRepositoryPython } from '#cli/tools/programs/mise.ts';
 import type { UvCommand, ToolInstall, GeneratedFile } from '#cli/types/tools.ts';
+import { MISE_PRESENCE, findRepositoryPython } from '#cli/tools/programs/mise.ts';
 import { runInstallStep, runRequiredInstallStep } from '#cli/tools/installers/steps.ts';
 import { listPythonReleases, readReleaseAgeHold } from '#cli/tools/installers/network/releases.ts';
 import { redactInstallOutput, assertCredentialFreeLockfile } from '#cli/tools/installers/credentials.ts';
 import { hasLockedPythonPins, hasAllowedPythonOrigins } from '#cli/tools/installers/python/lockfiles.ts';
-import { UV_PROGRAM, GSPOT_FOLDER, OWNER_WRITABLE_FILE, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 
+import {
+    UV_PROGRAM,
+    GSPOT_FOLDER,
+    MISE_PROGRAM,
+    PRIVATE_FILE,
+    OWNER_WRITABLE_FILE,
+    PYTHON_ENVIRONMENT_FOLDER,
+} from '#cli/config/system.ts';
 import {
     UV_FLAGS,
     NETWORK_ADVICE,
     PYTHON_TOOL_NOUN,
     UV_SETTINGS_FILE,
     UV_STALE_LOCKFILE,
+    PYTHON_TOOL_PROJECT,
     UV_INSTALL_ARGUMENTS,
     UV_LOCKFILE_ARGUMENTS,
     UV_PROJECT_ENVIRONMENT,
@@ -59,7 +65,9 @@ async function runUv(
         step: `running uv ${commandArguments.join(' ')} for ${GSPOT_PATHS.pythonProject}`,
     });
     if (result.end === 'missing') {
-        const uv = getSessionTool(install.session, UV_PROGRAM);
+        const uv =
+            findTool(install.session.toolConfigurations, UV_PROGRAM) ??
+            getTool(readConfigurations().values(), UV_PROGRAM);
         throw new GspotError(
             'install',
             formatUnavailableNote(uv, { name: UV_PROGRAM, state: 'missing' }, install.session.toolCache),
@@ -69,9 +77,10 @@ async function runUv(
         const output = redactInstallOutput(result, install.pythonIndexSettings.credentials);
         const pins = listPackagePins(install.session.toolConfigurations).python;
         const explanation = await readReleaseAgeHold(install, output, listPythonReleases(pins));
+        const exitStatus = result.signal === undefined ? `exit ${String(result.code)}` : `stopped by ${result.signal}`;
         throw new GspotError(
             'install',
-            `${explanation}uv ${String(commandArguments[0])} failed (${formatExit(result)}).\n${output}`,
+            `${explanation}uv ${String(commandArguments[0])} failed (${exitStatus}).\n${output}`,
         );
     }
     return result;
@@ -85,8 +94,18 @@ project added to it.
 */
 async function listInterpreterArguments(install: ToolInstall, cwd: string): Promise<string[]> {
     const { session } = install;
-    const hasEnvironment = findProjectEnvironment(cwd, '') !== undefined;
-    if (!isMiseOnPath(session.toolCache) || hasEnvironment) return [];
+    const hasEnvironment =
+        statSync(join(cwd, PYTHON_ENVIRONMENT_FOLDER), { throwIfNoEntry: false })?.isDirectory() === true;
+    if (
+        !remember(
+            session.toolCache,
+            MISE_PRESENCE,
+            MISE_PROGRAM,
+            () => listProgramPaths(MISE_PROGRAM)[0] !== undefined,
+        ) ||
+        hasEnvironment
+    )
+        return [];
     const python = await findRepositoryPython(session.root, cwd, {
         cancelSignal: session.cancelSignal,
         timeoutSeconds: session.settings.tool_timeout_seconds,
@@ -99,7 +118,10 @@ export async function planPythonLockfile(
     toolProjectFile: GeneratedFile,
     executable: string,
 ): Promise<ReplacementRequest> {
-    const project = buildPythonProjectTable(install.session.toolConfigurations);
+    const project = {
+        ...PYTHON_TOOL_PROJECT,
+        dependencies: listPackagePins(install.session.toolConfigurations).python,
+    };
     const previous = install.writer.read(GSPOT_PATHS.uvLockfile);
     const saved = previous?.bytes.toString('utf8');
     const { settings: indexes, credentials } = install.pythonIndexSettings;
@@ -120,7 +142,11 @@ export async function planPythonLockfile(
     using scratch = createTemporaryFolder();
     const runFolder = scratch.path;
     writeFileSync(join(runFolder, PYPROJECT_TOML), toolProjectFile.content);
-    writeUvSettings(runFolder, indexes, install.releaseAgeDays);
+    const uvSettings = stringify(
+        { ...indexes, 'exclude-newer': `${String(install.releaseAgeDays)} days` },
+        TOOL_PROJECT_TOML_FORMAT,
+    );
+    writeFileSync(join(runFolder, UV_SETTINGS_FILE), uvSettings, { mode: PRIVATE_FILE });
     await runUv(install, { runFolder, commandArguments: UV_LOCKFILE_ARGUMENTS, executable });
     const lockfile = readFileSync(join(runFolder, UV_LOCKFILE), 'utf8');
     assertCredentialFreeLockfile(lockfile, credentials, UV_LOCKFILE_CREDENTIAL_MESSAGE);
@@ -140,7 +166,11 @@ export async function installPythonTools(
     const runFolder = join(root, GSPOT_FOLDER);
 
     using settings = createTemporaryFolder();
-    writeUvSettings(settings.path, install.pythonIndexSettings.settings, install.releaseAgeDays);
+    const uvSettings = stringify(
+        { ...install.pythonIndexSettings.settings, 'exclude-newer': `${String(install.releaseAgeDays)} days` },
+        TOOL_PROJECT_TOML_FORMAT,
+    );
+    writeFileSync(join(settings.path, UV_SETTINGS_FILE), uvSettings, { mode: PRIVATE_FILE });
     await runUv(install, {
         runFolder,
         commandArguments: [...UV_INSTALL_ARGUMENTS, ...flags],
@@ -148,7 +178,8 @@ export async function installPythonTools(
         config: join(settings.path, UV_SETTINGS_FILE),
     });
     const count = listPackagePins(toolConfigurations).python.length;
-    return `installed ${formatCount(count, PYTHON_TOOL_NOUN)} in ${GSPOT_PATHS.pythonEnvironment}`;
+    const toolCount = `${String(count)} ${PYTHON_TOOL_NOUN}${count === 1 ? '' : 's'}`;
+    return `installed ${toolCount} in ${GSPOT_PATHS.pythonEnvironment}`;
 }
 
 /**
@@ -157,11 +188,17 @@ same projects. When the index is empty, each file on disk that Git does not igno
 */
 export function listLockedPythonProjects(session: Pick<ToolInstall['session'], 'repository' | 'scopes'>): string[] {
     const { repository } = session;
-    const tracked = new Set(listTrackedPaths(repository).filter((path) => repository.paths.has(path)));
+    const tracked = new Set(
+        (repository.index.length === 0 ? repository.files : repository.index)
+            .map(({ path }) => path)
+            .filter((path) => repository.paths.has(path)),
+    );
     return session.scopes
         .map((scope) => scope.path)
         .filter(
-            (folder) => tracked.has(joinScope(folder, UV_LOCKFILE)) && tracked.has(joinScope(folder, PYPROJECT_TOML)),
+            (folder) =>
+                tracked.has(folder === '' ? UV_LOCKFILE : `${folder}/${UV_LOCKFILE}`) &&
+                tracked.has(folder === '' ? PYPROJECT_TOML : `${folder}/${PYPROJECT_TOML}`),
         );
 }
 

@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noKeywordDeclarations } from '#eslint-plugin/rules/variables/no-keyword-declarations.ts';
 
-buildRuleTester().run('no-keyword-declarations', noKeywordDeclarations, {
+ruleTester.run('no-keyword-declarations', noKeywordDeclarations, {
     valid: ['const packageName = "example";'],
     invalid: [
         {

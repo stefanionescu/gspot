@@ -3,7 +3,7 @@ import { createRule } from '../../rule.ts';
 import { isAlias } from '../../language/variables.ts';
 import { isTypeAlias } from '../../language/syntax.ts';
 import { dirname, resolve, basename } from 'node:path';
-import { findPathInRoot } from '../../language/paths.ts';
+import { getRootFolder, findPathInFolder } from '../../language/paths.ts';
 import { readManifest, listManifestPaths } from '../../language/packages.ts';
 import { type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 import type { TrivialFilesContext, TrivialFilesOptions } from '../../types/structure.ts';
@@ -113,7 +113,7 @@ function checkForwardingFile(
             (statement.type === AST_NODE_TYPES.ExportNamedDeclaration && statement.source !== null),
     );
     for (const statement of reexports) context.report({ node: statement, messageId: 'reexport' });
-    const path = findPathInRoot(context);
+    const path = findPathInFolder(getRootFolder(context) ?? context.cwd, context.physicalFilename);
     const isForwardingFile = path !== undefined && picomatch([...forwardingFiles], { dot: true })(path);
     if (
         !isForwardingFile &&

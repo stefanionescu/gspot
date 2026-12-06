@@ -1,9 +1,10 @@
 import { posix } from 'node:path';
+import { isUtf8 } from 'node:buffer';
 import { LINE_BREAK } from '#cli/config/system.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import type { RunCache } from '#cli/types/system.ts';
+import { findBytes } from '#cli/system/files/reads.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
-import { findReadableText } from '#cli/system/files/reads.ts';
 import { listSwiftMemberCalls } from '#cli/parsers/code/swift.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { pipfileSchema, pyprojectSchema, packageJsonSchema } from '#cli/schemas/parsers.ts';
@@ -39,7 +40,7 @@ function parseRequirementName(requirement: string): string | undefined {
     const trimmed = requirement.trim();
     const end = trimmed.search(REQUIREMENT_NAME_END);
     const name = end === -1 ? trimmed : trimmed.slice(0, end);
-    return REQUIREMENT_NAME.test(name) ? normalizePythonName(name) : undefined;
+    return REQUIREMENT_NAME.test(name) ? name.toLowerCase().replaceAll(PYTHON_NAME_SEPARATORS, '-') : undefined;
 }
 
 function convertPythonDependencies(maps: Array<Record<string, PythonDependency>>): Dependencies {
@@ -48,7 +49,10 @@ function convertPythonDependencies(maps: Array<Record<string, PythonDependency>>
             .flatMap((map) => Object.entries(map))
             .map(
                 ([name, value]) =>
-                    [normalizePythonName(name), typeof value === 'string' ? value : JSON.stringify(value)] as const,
+                    [
+                        name.toLowerCase().replaceAll(PYTHON_NAME_SEPARATORS, '-'),
+                        typeof value === 'string' ? value : JSON.stringify(value),
+                    ] as const,
             )
             .filter(([name]) => name !== 'python'),
     );
@@ -138,10 +142,6 @@ async function parseSwiftPackage(path: string, text: string, cache: RunCache): P
     };
 }
 
-export function normalizePythonName(name: string): string {
-    return name.toLowerCase().replaceAll(PYTHON_NAME_SEPARATORS, '-');
-}
-
 export function parseRequirements(path: string, text: string): DependencyFile {
     const dependencies: Dependencies = {};
     for (const line of text.replaceAll(LINE_CONTINUATION, '').split(LINE_BREAK)) {
@@ -172,18 +172,11 @@ export function listInstalledDependencies<Value>(manifest: DependencySections<Va
 }
 
 /**
-Merge by name every dependency of a package.json or of a lockfile importer: the installed ones, then the peer
-dependencies.
-*/
-export function listAllDependencies<Value>(manifest: DependencySections<Value>): Record<string, Value> {
-    return { ...listInstalledDependencies(manifest), ...manifest.peerDependencies };
-}
-
-/**
 A package.json that is not UTF-8 reads as absent, as a missing file does, and `repository/encoding` reports it.
 */
 export function readPackageJson(source: string | RunCache, path: string, label = path): PackageJson | undefined {
-    const text = findReadableText(source, path, label);
+    const bytes = findBytes(source, path, label);
+    const text = bytes !== undefined && isUtf8(bytes) ? bytes.toString('utf8') : undefined;
     return text === undefined ? undefined : parseJsonFile(label, text, packageJsonSchema);
 }
 
@@ -196,7 +189,7 @@ export const DEPENDENCY_FILE_PARSERS: ReadonlyMap<string, DependencyFileParser> 
                 return {
                     path,
                     kind: PACKAGE_JSON,
-                    dependencies: listAllDependencies(parsed),
+                    dependencies: { ...listInstalledDependencies(parsed), ...parsed.peerDependencies },
                     installed: listInstalledDependencies(parsed),
                     runtimes: detectPackageRuntimes(path, parsed),
                     ...(parsed.scripts !== undefined && { scripts: Object.values(parsed.scripts) }),

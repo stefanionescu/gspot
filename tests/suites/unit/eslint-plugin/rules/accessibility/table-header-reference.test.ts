@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { tableHeaderReference } from '#eslint-plugin/rules/accessibility/table-header-reference.ts';
 
-buildRuleTester().run('table-header-reference', tableHeaderReference, {
+ruleTester.run('table-header-reference', tableHeaderReference, {
     valid: [
         '<table><tr><th id="a">A</th><th id="b">B</th></tr><tr><td colSpan="2" headers="a b">1</td></tr></table>;',
         '<table><tr><th id="year">2025</th><td headers="year">12</td></tr></table>;',

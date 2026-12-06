@@ -1,3 +1,4 @@
+import type { ObjectType } from '@pgsql/types';
 import type { RuleExplanations } from '#cli/types/tools.ts';
 
 export const BANNER_LINE_MESSAGE = 'Write each banner line as `--`, a space, and 76 `=`.';
@@ -36,27 +37,28 @@ export const FUNCTION_SECTIONS = [
     'RPC functions',
 ] as const satisfies ReadonlyArray<(typeof MIGRATION_SECTIONS)[number]>;
 // The sections that hold a statement on an object of each kind: a drop, a rename, or a move to another schema.
-export const KIND_SECTIONS = {
-    OBJECT_EXTENSION: ['Extensions'],
-    OBJECT_SCHEMA: ['Schema'],
-    OBJECT_ROLE: ['Roles'],
-    OBJECT_TYPE: ['Types'],
-    OBJECT_DOMAIN: ['Types'],
-    OBJECT_TABLE: ['Tables'],
-    OBJECT_COLUMN: ['Tables'],
-    OBJECT_TABCONSTRAINT: ['Tables'],
-    OBJECT_SEQUENCE: ['Tables'],
-    OBJECT_FUNCTION: [...FUNCTION_SECTIONS, 'Trigger functions'],
-    OBJECT_PROCEDURE: FUNCTION_SECTIONS,
-    OBJECT_ROUTINE: [...FUNCTION_SECTIONS, 'Trigger functions'],
-    OBJECT_VIEW: ['Views'],
-    OBJECT_MATVIEW: ['Views'],
-    OBJECT_INDEX: ['Indexes'],
-    OBJECT_TRIGGER: ['Triggers'],
-    OBJECT_EVENT_TRIGGER: ['Triggers'],
-    OBJECT_POLICY: ['Row Level Security'],
-    OBJECT_PUBLICATION: ['Realtime'],
-} as const satisfies Readonly<Record<string, ReadonlyArray<(typeof MIGRATION_SECTIONS)[number]>>>;
+export const KIND_SECTIONS: Readonly<Partial<Record<ObjectType, ReadonlyArray<(typeof MIGRATION_SECTIONS)[number]>>>> =
+    {
+        OBJECT_EXTENSION: ['Extensions'],
+        OBJECT_SCHEMA: ['Schema'],
+        OBJECT_ROLE: ['Roles'],
+        OBJECT_TYPE: ['Types'],
+        OBJECT_DOMAIN: ['Types'],
+        OBJECT_TABLE: ['Tables'],
+        OBJECT_COLUMN: ['Tables'],
+        OBJECT_TABCONSTRAINT: ['Tables'],
+        OBJECT_SEQUENCE: ['Tables'],
+        OBJECT_FUNCTION: [...FUNCTION_SECTIONS, 'Trigger functions'],
+        OBJECT_PROCEDURE: FUNCTION_SECTIONS,
+        OBJECT_ROUTINE: [...FUNCTION_SECTIONS, 'Trigger functions'],
+        OBJECT_VIEW: ['Views'],
+        OBJECT_MATVIEW: ['Views'],
+        OBJECT_INDEX: ['Indexes'],
+        OBJECT_TRIGGER: ['Triggers'],
+        OBJECT_EVENT_TRIGGER: ['Triggers'],
+        OBJECT_POLICY: ['Row Level Security'],
+        OBJECT_PUBLICATION: ['Realtime'],
+    };
 export const NO_SECTIONS_MESSAGE = 'Put the statements of this migration under section banners.';
 // The sections of the statements that their fields place, such as an INSERT into storage.buckets.
 export const PLACED_SECTIONS = {

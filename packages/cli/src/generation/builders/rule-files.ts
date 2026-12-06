@@ -1,14 +1,17 @@
+import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import type { Session } from '#cli/types/tools.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { listRuleFiles } from '#cli/manifests/read.ts';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import type { Level, Scope } from '#cli/types/settings.ts';
-import { readAssetText } from '#cli/system/package/assets.ts';
-import { isRuleFileExcluded } from '#cli/settings/values/paths.ts';
+import { selectScopePath } from '#cli/repository/scopes.ts';
+import { stripTrailingSlashes } from '#cli/system/paths.ts';
+import { packageFolder } from '#cli/system/package/assets.ts';
+import { ROOT_SCOPE_MARK } from '#cli/config/repository/setup.ts';
 import { getMarkdownRange } from '#cli/parsers/formats/markdown.ts';
 import { listSelectedConfigurations } from '#cli/settings/scopes.ts';
 import { SETTING_PLACEHOLDER } from '#cli/config/repository/files.ts';
-import { formatScope, listOwnFiles } from '#cli/repository/scopes.ts';
 import type { RuleFile, RuleFileSection } from '#cli/types/generation.ts';
 import { detectConditions } from '#cli/repository/detection/configurations.ts';
 import { BLANK_LINE, ALL_LEVEL_MARKER } from '#cli/config/generation/builders.ts';
@@ -71,8 +74,8 @@ function listScopeRuleFiles(scope: Scope, session: Pick<Session, 'scopes' | 'rep
     const conditions = scope.configurations.flatMap((configuration) => Object.values(configuration.rules));
     const matched = detectConditions(
         conditions,
-        listOwnFiles(repository.files, scopes, scope.path),
-        listOwnFiles(repository.dependencyFiles, scopes, scope.path),
+        repository.files.filter((file) => selectScopePath(file.path, scopes) === scope.path),
+        repository.dependencyFiles.filter((file) => selectScopePath(file.path, scopes) === scope.path),
     );
     return new Set(
         scope.configurations.flatMap((configuration) =>
@@ -93,10 +96,12 @@ string or number value is a defect of the shipped rule, so it throws.
 function fillRuleSettings(text: string, path: string, scope: Scope): string {
     return text.replaceAll(SETTING_PLACEHOLDER, (_token, name: string) => {
         const value = scope.settings.valuesByKey[name];
-        if (typeof value !== 'string' && typeof value !== 'number')
+        if (typeof value !== 'string' && typeof value !== 'number') {
+            const scopeName = scope.path === '' ? ROOT_SCOPE_MARK : scope.path;
             throw new TypeError(
-                `In scope ${formatScope(scope.path)}, the rule file ${path} names {setting:${name}}, which has no value.`,
+                `In scope ${scopeName}, the rule file ${path} names {setting:${name}}, which has no value.`,
             );
+        }
         return String(value);
     });
 }
@@ -108,12 +113,18 @@ export function readRuleFiles(session: Pick<Session, 'settings' | 'scopes' | 're
     const selected: RuleFile[] = [];
     const shipped = listSelectedConfigurations(session.scopes)
         .flatMap((configuration) => listRuleFiles(configuration))
-        .filter(({ path }) => ruleFiles.exclude.every((excluded) => !isRuleFileExcluded(path, excluded)));
+        .filter(({ path }) =>
+            ruleFiles.exclude.every((excluded) => {
+                const folder = stripTrailingSlashes(excluded);
+                const rulePath = `${GSPOT_PATHS.rules}/${path}`;
+                return folder !== '' && rulePath !== folder && !rulePath.startsWith(`${folder}/`);
+            }),
+        );
     for (const { source, path } of shipped) {
         const scopes = scopeRules.filter(({ rules }) => rules.has(path)).map(({ scope }) => scope);
         const [owner] = scopes;
         if (owner === undefined) continue;
-        const content = buildLevelRuleText(readAssetText(source), level);
+        const content = buildLevelRuleText(readFileSync(join(packageFolder, source), 'utf8'), level);
         if (content === undefined) continue;
         selected.push({
             path,

@@ -1,19 +1,29 @@
+import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
-import { buildRunCache } from '#cli/system/cache.ts';
-import { getPosition } from '#cli/system/text/positions.ts';
 import { TYPO } from '#tests/config/setup/configurations.ts';
+import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import { MASKED_SQL, MASKED_SQL_RESULT } from '#tests/config/parsers/code/plpgsql.ts';
-import { parseSqlFile, maskSqlTokens, findClosingBracket } from '#cli/parsers/code/sql.ts';
+import { parseSqlFile, listSqlTokens, findClosingBracket } from '#cli/parsers/code/sql.ts';
 import { NESTED_COMMENT_SQL, QUOTED_PSQL_SOURCES } from '#tests/config/parsers/comments.ts';
 
 test('empty SQL has no statements', async () => {
-    const result = await parseSqlFile('', buildRunCache(process.cwd()));
+    const result = await parseSqlFile('', {
+        root: realpathSync(process.cwd()),
+        sources: new Map(),
+        texts: new WeakMap(),
+        values: new Map(),
+    });
     expect(result.error).toBeUndefined();
     expect(result.statements).toStrictEqual([]);
 });
 
 test('SQL statement positions skip nested comments and count each Unicode character as one column', async () => {
-    const parsed = await parseSqlFile(NESTED_COMMENT_SQL, buildRunCache(process.cwd()));
+    const parsed = await parseSqlFile(NESTED_COMMENT_SQL, {
+        root: realpathSync(process.cwd()),
+        sources: new Map(),
+        texts: new WeakMap(),
+        values: new Map(),
+    });
     expect(parsed.error).toBeUndefined();
     expect(parsed.statements.map((statement) => statement.kind)).toStrictEqual(['DropStmt', 'SelectStmt']);
     expect(parsed.statements.map((statement) => getPosition(NESTED_COMMENT_SQL, statement.start))).toStrictEqual([
@@ -24,7 +34,12 @@ test('SQL statement positions skip nested comments and count each Unicode charac
 
 test('each SQL statement ends before its semicolon, and the last one at the end of the text', async () => {
     const text = 'SELECT 1;\nSELECT 2';
-    const parsed = await parseSqlFile(text, buildRunCache(process.cwd()));
+    const parsed = await parseSqlFile(text, {
+        root: realpathSync(process.cwd()),
+        sources: new Map(),
+        texts: new WeakMap(),
+        values: new Map(),
+    });
     expect(parsed.statements.map(({ start, end }) => text.slice(start, end))).toStrictEqual(['SELECT 1', 'SELECT 2']);
 });
 
@@ -35,11 +50,16 @@ test('psql commands and variables keep error positions and PostgreSQL casts', as
         'SELECT 1+:value, account$tag$ FROM user_accounts;',
         `${TYPO.select} 2;`,
     ].join('\n');
-    const broken = await parseSqlFile(text, buildRunCache(process.cwd()));
+    const broken = await parseSqlFile(text, {
+        root: realpathSync(process.cwd()),
+        sources: new Map(),
+        texts: new WeakMap(),
+        values: new Map(),
+    });
     expect(broken.error).toStrictEqual({ text: `syntax error at or near "${TYPO.select}"`, line: 4, column: 1 });
     const corrected = await parseSqlFile(
         text.replace(`${TYPO.select} 2`, () => 'SELECT 2'),
-        buildRunCache(process.cwd()),
+        { root: realpathSync(process.cwd()), sources: new Map(), texts: new WeakMap(), values: new Map() },
     );
     expect(corrected.error).toBeUndefined();
     expect(corrected.statements.map((statement) => getPosition(text, statement.start))).toStrictEqual([
@@ -51,11 +71,21 @@ test('psql commands and variables keep error positions and PostgreSQL casts', as
 
 test('psql tokens inside quoted SQL and nested comments stay literal', async () => {
     const text = [...QUOTED_PSQL_SOURCES].join('\n');
-    const parsed = await parseSqlFile(text, buildRunCache(process.cwd()));
+    const parsed = await parseSqlFile(text, {
+        root: realpathSync(process.cwd()),
+        sources: new Map(),
+        texts: new WeakMap(),
+        values: new Map(),
+    });
     expect(parsed.error).toBeUndefined();
     expect(parsed.source).toBe(text);
     expect(parsed.variables).toStrictEqual([]);
-    const unclosedComment = await parseSqlFile('SELECT 1; /* :unclosed', buildRunCache(process.cwd()));
+    const unclosedComment = await parseSqlFile('SELECT 1; /* :unclosed', {
+        root: realpathSync(process.cwd()),
+        sources: new Map(),
+        texts: new WeakMap(),
+        values: new Map(),
+    });
     expect(unclosedComment.error).toStrictEqual({
         text: 'unterminated /* comment at or near "/* :unclosed"',
         line: 1,
@@ -65,7 +95,12 @@ test('psql tokens inside quoted SQL and nested comments stay literal', async () 
 
 test('an SQL error after Unicode points at the right token', async () => {
     const text = `SELECT '前言😀', :value; ${TYPO.select} 2;`;
-    const parsed = await parseSqlFile(text, buildRunCache(process.cwd()));
+    const parsed = await parseSqlFile(text, {
+        root: realpathSync(process.cwd()),
+        sources: new Map(),
+        texts: new WeakMap(),
+        values: new Map(),
+    });
     expect(parsed.error).toStrictEqual({
         text: `syntax error at or near "${TYPO.select}"`,
         line: 1,
@@ -75,7 +110,12 @@ test('an SQL error after Unicode points at the right token', async () => {
 
 test.each(["'", "E'", '"'])('an unterminated SQL %s value gives the parser error at its start', async (opener) => {
     const text = `SELECT ${opener}:value\n\\set literal\n-- :sample`;
-    const parsed = await parseSqlFile(text, buildRunCache(process.cwd()));
+    const parsed = await parseSqlFile(text, {
+        root: realpathSync(process.cwd()),
+        sources: new Map(),
+        texts: new WeakMap(),
+        values: new Map(),
+    });
     expect(parsed.source).toBe(text);
     expect(parsed.variables).toStrictEqual([]);
     const kind = opener === '"' ? 'quoted identifier' : 'quoted string';
@@ -87,7 +127,8 @@ test.each(["'", "E'", '"'])('an unterminated SQL %s value gives the parser error
 });
 
 test('masked SQL blanks strings, comments, and dollar bodies and keeps every offset', () => {
-    expect(maskSqlTokens(MASKED_SQL, ' ')).toBe(MASKED_SQL_RESULT);
+    const tokens = listSqlTokens(MASKED_SQL).toArray();
+    expect(replaceRanges(MASKED_SQL, ' '.repeat(MASKED_SQL.length), tokens)).toBe(MASKED_SQL_RESULT);
 });
 
 test('the closing bracket skips nested brackets, and an unclosed bracket has none', () => {

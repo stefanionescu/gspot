@@ -1,9 +1,8 @@
 import picomatch from 'picomatch';
 import { isDeepStrictEqual } from 'node:util';
 import { remember } from '#cli/system/cache.ts';
-import type { RunCache } from '#cli/types/system.ts';
-import { joinScopeGlob } from '#cli/repository/scopes.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
+import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 
 import {
     VUE_ESLINT_PARSER,
@@ -35,18 +34,45 @@ import {
 
 const COMPILED_GLOBS = Symbol('compiled globs');
 
-function serializeCall(writer: EslintFileWriter, name: string, args: string[]): string {
-    writer.functions.add(name);
-    return `${name}(${args.join(', ')})`;
-}
+/**
+The calls that print as the object they build, given the name of the constant that holds the block and the printed
+arguments. A missing argument prints as `undefined`, the value that a call passes for it.
+*/
+const CALL_BODIES: Readonly<Record<string, (block: string, args: string[], writer: EslintFileWriter) => string>> = {
+    addPlugins: (block, [plugins = 'undefined']) => `{ ...${block}, plugins: { ...${block}.plugins, ...${plugins} } }`,
+    setBoundaryLookup: (block, [projects = 'undefined'], writer) => {
+        writer.functions.add('root');
+        // The modules map prints its key as the import clause.
+        writer.modules.set('{ join }', 'node:path');
+        const projectPaths = `${projects}.map((project) => join(root, project))`;
+        const resolver = `{ typescript: { project: ${projectPaths}, noWarnOnMultipleProjects: true } }`;
+        return `{ ...${block}, settings: { ...${block}.settings, "import/resolver": ${resolver} } }`;
+    },
+    setComponentParser: (block, [parser = 'undefined', typescriptParser]) => {
+        let typescriptOption = '';
+        if (typescriptParser !== undefined) {
+            const scriptParsers = `{ ts: ${typescriptParser}, typescript: ${typescriptParser} }`;
+            typescriptOption = `, ...(${typescriptParser} !== undefined && { parser: ${scriptParsers} })`;
+        }
+        const parserOptions = `{ ...${block}.languageOptions?.parserOptions${typescriptOption} }`;
+        const languageOptions = `{ ...${block}.languageOptions, parser: ${parser}, parserOptions: ${parserOptions} }`;
+        return `{ ...${block}, languageOptions: ${languageOptions} }`;
+    },
+    setScriptParser: (block, [parser = 'undefined']) => {
+        const parserOptions = `{ ...${block}.languageOptions?.parserOptions, parser: ${parser} }`;
+        return `{ ...${block}, languageOptions: { ...${block}.languageOptions, parserOptions: ${parserOptions} } }`;
+    },
+    setJestGlobals: (block, [plugin = 'undefined']) => {
+        const globals = `${plugin}.environments.globals.globals`;
+        return `{ ...${block}, languageOptions: { ...${block}.languageOptions, globals: ${globals} } }`;
+    },
+};
 
 function serializeReference(writer: EslintFileWriter, { package: name, path }: EslintReference): string {
     const importer = ESLINT_PACKAGE_IMPORTERS[name];
     if (importer === undefined) writer.packages.add(name);
-    const value =
-        importer === undefined
-            ? (ESLINT_NAMED_IMPORTS[name] ?? buildImportName(name))
-            : serializeCall(writer, importer, []);
+    else writer.functions.add(importer);
+    const value = importer === undefined ? (ESLINT_NAMED_IMPORTS[name] ?? buildImportName(name)) : `${importer}()`;
     const keys = path?.split('.') ?? [];
     return value + keys.map((key) => `[${JSON.stringify(key)}]`).join('');
 }
@@ -84,17 +110,17 @@ function serializeArgument(writer: EslintFileWriter, argument: EslintCallArgumen
     return `{ ${[...shipped, ...local].join(', ')} }`;
 }
 
-function compileGlob(cache: RunCache, glob: string): string {
-    return remember(cache, COMPILED_GLOBS, glob, () => picomatch.makeRe(glob, { dot: true }).source);
-}
-
 // The config file of every scope lists the runtimes of every scope, so each glob compiles once per run.
 function serializeRuntimes({ runtimes, constants, cache }: EslintFileWriter): string {
     if (constants.has(ESLINT_RUNTIMES_CONSTANT)) return ESLINT_RUNTIMES_CONSTANT;
     const compiled = runtimes.map((runtime) => ({
         ...runtime,
-        includes: runtime.includes.map((glob) => compileGlob(cache, glob)),
-        excludes: runtime.excludes.map((glob) => compileGlob(cache, glob)),
+        includes: runtime.includes.map((glob) =>
+            remember(cache, COMPILED_GLOBS, glob, () => picomatch.makeRe(glob, { dot: true }).source),
+        ),
+        excludes: runtime.excludes.map((glob) =>
+            remember(cache, COMPILED_GLOBS, glob, () => picomatch.makeRe(glob, { dot: true }).source),
+        ),
     }));
     constants.set(ESLINT_RUNTIMES_CONSTANT, JSON.stringify(compiled, null, JSON_INDENT));
     return ESLINT_RUNTIMES_CONSTANT;
@@ -107,10 +133,13 @@ function buildScopeFields(writer: EslintFileWriter, block: PlannedEslintBlock): 
     return {
         ...blockFields,
         ...(scope !== undefined && {
-            files: (fields.files ?? writer.codeFiles).map((pattern) => [
-                ...(Array.isArray(pattern) ? pattern : [pattern]),
-                joinScopeGlob(scope.path, '**/*'),
-            ]),
+            files: (fields.files ?? writer.codeFiles).map((pattern) => {
+                const folder = scope.path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+                return [
+                    ...(Array.isArray(pattern) ? pattern : [pattern]),
+                    scope.path === '' ? '**/*' : `${folder}/**/*`,
+                ];
+            }),
         }),
         ...(ignores.length > 0 && { ignores }),
     };
@@ -121,12 +150,10 @@ function serializeExtends(writer: EslintFileWriter, block: PlannedEslintBlock): 
         .filter(({ merge }) => merge === 'fields')
         .map((preset) => {
             const value = serializeReference(writer, preset);
-            return block.scope === undefined
-                ? value
-                : serializeCall(writer, 'stripRuntimeGlobals', [
-                      value,
-                      serializeReference(writer, { package: 'globals' }),
-                  ]);
+            if (block.scope === undefined) return value;
+            const globals = serializeReference(writer, { package: 'globals' });
+            writer.functions.add('stripRuntimeGlobals');
+            return `stripRuntimeGlobals(${value}, ${globals})`;
         });
     return `"extends": [${presets.join(', ')}]`;
 }
@@ -137,15 +164,17 @@ function serializeFilePattern(
 ): string {
     if (Array.isArray(value)) return `[${value.map((pattern) => serializeFilePattern(writer, pattern)).join(', ')}]`;
     if (typeof value === 'string') return JSON.stringify(value);
-    if ('runtime' in value)
-        return serializeCall(writer, 'buildRuntimeMatcher', [String(value.runtime), serializeRuntimes(writer)]);
-    return serializeCall(
-        writer,
-        'buildComponentMatcher',
+    if ('runtime' in value) {
+        const runtimes = serializeRuntimes(writer);
+        writer.functions.add('buildRuntimeMatcher');
+        return `buildRuntimeMatcher(${String(value.runtime)}, ${runtimes})`;
+    }
+    const parsers =
         value.component === 'vue'
             ? [serializeReference(writer, VUE_ESLINT_PARSER)]
-            : [serializeReference(writer, SVELTE_ESLINT_PARSER), serializeReference(writer, TYPESCRIPT_ESLINT_PARSER)],
-    );
+            : [serializeReference(writer, SVELTE_ESLINT_PARSER), serializeReference(writer, TYPESCRIPT_ESLINT_PARSER)];
+    writer.functions.add('buildComponentMatcher');
+    return `buildComponentMatcher(${parsers.join(', ')})`;
 }
 
 function serializeFields(writer: EslintFileWriter, block: PlannedEslintBlock): string {
@@ -159,23 +188,42 @@ function serializeFields(writer: EslintFileWriter, block: PlannedEslintBlock): s
     return `{${members.join(',\n')}}`;
 }
 
+/**
+Print a call that finishes a block. The object that a call of `CALL_BODIES` builds reads the block more than once, so
+the block prints first as a constant.
+*/
+function serializeBlockCall(
+    writer: EslintFileWriter,
+    { name, args }: NonNullable<PlannedEslintBlock['calls']>[number],
+    value: string,
+): string {
+    const serialized = args.map((argument) => serializeArgument(writer, argument));
+    const serializeBody = CALL_BODIES[name];
+    if (serializeBody === undefined) {
+        writer.functions.add(name);
+        return `${name}(${[value, ...serialized].join(', ')})`;
+    }
+    let block = 'block';
+    for (let index = 2; writer.constants.has(block); index += 1) block = `block${String(index)}`;
+    writer.constants.set(block, value);
+    return serializeBody(block, serialized, writer);
+}
+
 function buildBlockCalls(writer: EslintFileWriter, block: PlannedEslintBlock): string {
     const { presets = [], calls = [] } = block;
     let value = serializeFields(writer, block);
     for (const preset of presets.toReversed())
-        if (preset.merge === 'rules')
-            value = serializeCall(writer, 'mergePresetRules', [value, serializeReference(writer, preset)]);
-    if (block.scope === undefined)
-        value = serializeCall(writer, 'setLevelRules', [
-            value,
-            serializeReference(writer, { package: '@gspothq/eslint-plugin' }),
-            JSON.stringify(GSPOT_PRESET_LEVELS[writer.level]),
-        ]);
-    for (const call of calls)
-        value = serializeCall(writer, call.name, [
-            value,
-            ...call.args.map((argument) => serializeArgument(writer, argument)),
-        ]);
+        if (preset.merge === 'rules') {
+            const reference = serializeReference(writer, preset);
+            writer.functions.add('mergePresetRules');
+            value = `mergePresetRules(${value}, ${reference})`;
+        }
+    if (block.scope === undefined) {
+        const plugin = serializeReference(writer, { package: '@gspothq/eslint-plugin' });
+        writer.functions.add('setLevelRules');
+        value = `setLevelRules(${value}, ${plugin}, ${JSON.stringify(GSPOT_PRESET_LEVELS[writer.level])})`;
+    }
+    for (const call of calls) value = serializeBlockCall(writer, call, value);
     return value
         .split('\n')
         .map((line) => ESLINT_INDENT + line)

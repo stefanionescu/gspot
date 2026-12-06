@@ -1,8 +1,9 @@
 import type { Finding } from '#cli/types/engine.ts';
 import type { TextRange } from '#cli/types/system.ts';
-import { escapeRegExp } from '#cli/system/patterns.ts';
 import type { PlacedQuery } from '#cli/types/parsers.ts';
-import { maskSqlTokens, findClosingBracket } from '#cli/parsers/code/sql.ts';
+import { replaceRanges } from '#cli/system/text/positions.ts';
+import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
+import { listSqlTokens, findClosingBracket } from '#cli/parsers/code/sql.ts';
 
 import type {
     CopiedBodies,
@@ -51,7 +52,10 @@ function isCorrelatedLateral({ masked }: SqlfluffSource, offset: number): boolea
     return masked
         .slice(open, close + 1)
         .matchAll(QUALIFIER)
-        .some(([, name = '']) => new RegExp(String.raw`(?<!\w)${escapeRegExp(name)}(?![\w.(])`, 'iu').test(before));
+        .some(([, name = '']) => {
+            const escapedName = name.replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`);
+            return new RegExp(String.raw`(?<!\w)${escapedName}(?![\w.(])`, 'iu').test(before);
+        });
 }
 
 function listRowsFromClauses({ masked }: SqlfluffSource): RowsFromClause[] {
@@ -178,7 +182,7 @@ export function buildSqlfluffSource(text: string): SqlfluffSource {
         starts.push(offset);
         offset += line.length + 1;
     }
-    return { lines, starts, masked: maskSqlTokens(text, ' ') };
+    return { lines, starts, masked: replaceRanges(text, ' '.repeat(text.length), listSqlTokens(text).toArray()) };
 }
 
 /**
@@ -197,7 +201,7 @@ List the parts of the top select list of a query that fills variables, outside i
 The list runs from SELECT to the first FROM outside brackets, or to the end of the query.
 */
 export function listSelectRanges(query: PlacedQuery): TextRange[] {
-    const masked = maskSqlTokens(query.text, ' ');
+    const masked = replaceRanges(query.text, ' '.repeat(query.text.length), listSqlTokens(query.text).toArray());
     const select = findTopWord(masked, SELECT_LIST_START, 0);
     if (!query.fills || select === undefined) return [];
     const start = select + 'select'.length;

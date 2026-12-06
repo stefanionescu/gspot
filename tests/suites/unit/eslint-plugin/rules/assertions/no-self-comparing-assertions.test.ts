@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noSelfComparingAssertions } from '#eslint-plugin/rules/assertions/no-self-comparing-assertions.ts';
 
-buildRuleTester().run('no-self-comparing-assertions', noSelfComparingAssertions, {
+ruleTester.run('no-self-comparing-assertions', noSelfComparingAssertions, {
     valid: [
         'expect(total).to.equal(total);',
         'import { expect } from "chai";\nexpect(total).to.equal(3);',

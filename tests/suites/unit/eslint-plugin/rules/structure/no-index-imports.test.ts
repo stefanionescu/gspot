@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noIndexImports } from '#eslint-plugin/rules/structure/no-index-imports.ts';
 
-buildRuleTester().run('no-index-imports', noIndexImports, {
+ruleTester.run('no-index-imports', noIndexImports, {
     valid: [
         "vi.requireActual('@/turn/index.js');",
         "import { a } from '@scope/package/index';",

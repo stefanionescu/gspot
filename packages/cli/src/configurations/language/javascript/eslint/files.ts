@@ -1,6 +1,6 @@
-import { isInFolder } from '#cli/system/paths.ts';
-import { joinScopeGlob } from '#cli/repository/scopes.ts';
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
+import { GLOB_EXCLUSION, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
+import { buildPathMatcher, includeFolderContents } from '#cli/system/patterns.ts';
 import { JAVASCRIPT_TAG, TYPESCRIPT_TAG } from '#cli/config/configurations/shared.ts';
 import { listCodePatterns } from '#cli/configurations/language/javascript/sources.ts';
 import { LEADING_NEGATED_EXTGLOB } from '#cli/config/configurations/javascript/eslint.ts';
@@ -12,13 +12,6 @@ import type {
     EslintFileGroups,
     EslintBlockFields,
 } from '#cli/types/configurations/javascript.ts';
-import {
-    escapeGlob,
-    isGlobExclusion,
-    buildPathMatcher,
-    stripGlobExclusion,
-    includeFolderContents,
-} from '#cli/system/patterns.ts';
 
 /**
 Build the glob of the files of these languages.
@@ -42,7 +35,9 @@ export function buildFilePatterns(groups: EslintFileGroups): EslintFiles {
     );
     const components = selected.map(({ pattern }) => pattern);
     const isCovered = buildPathMatcher([source, ...components]);
-    const node = nodeFiles.filter((path) => !isCovered(path)).map((path) => escapeGlob(path));
+    const node = nodeFiles
+        .filter((path) => !isCovered(path))
+        .map((path) => path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`));
     const code = [source, ...components, ...node];
     const typescript = buildExtensionGlob(TYPESCRIPT_TAG);
     const javascript = buildExtensionGlob(JAVASCRIPT_TAG);
@@ -58,37 +53,33 @@ export function buildFilePatterns(groups: EslintFileGroups): EslintFiles {
             ),
         ],
         javascript: [javascript, ...node],
-        tests: scopes.flatMap(({ scopePath, tests }) =>
-            buildTestFiles(listCodePatterns(tests), code).map(([test, pattern]) => [
-                test,
-                joinScopeGlob(scopePath, '**/*'),
-                pattern,
-            ]),
-        ),
-        scripts: scopes.flatMap(({ scopePath, scripts }) =>
-            scripts.flatMap((script) => code.map((pattern) => [script, joinScopeGlob(scopePath, '**/*'), pattern])),
-        ),
+        tests: scopes.flatMap(({ scopePath, tests }) => {
+            const folder = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+            const scopeFiles = scopePath === '' ? '**/*' : `${folder}/**/*`;
+            return buildTestFiles(listCodePatterns(tests), code).map(([test, pattern]) => [test, scopeFiles, pattern]);
+        }),
+        scripts: scopes.flatMap(({ scopePath, scripts }) => {
+            const folder = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+            const scopeFiles = scopePath === '' ? '**/*' : `${folder}/**/*`;
+            return scripts.flatMap((script) => code.map((pattern) => [script, scopeFiles, pattern]));
+        }),
     };
 }
 
 export function buildNodePatterns(paths: string[], scopePath: string): string[] {
-    return paths.filter((path) => isInFolder(path, scopePath)).map((path) => escapeGlob(path));
+    return paths
+        .filter((path) => scopePath === '' || path === scopePath || path.startsWith(`${scopePath}/`))
+        .map((path) => path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`));
 }
 
 export function splitGlobs(patterns: string[]): PathExpressions {
     const included = includeFolderContents(patterns);
     return {
-        includes: included.filter((pattern) => !isGlobExclusion(pattern)),
-        excludes: included.filter((pattern) => isGlobExclusion(pattern)).map((pattern) => stripGlobExclusion(pattern)),
+        includes: included.filter((pattern) => !GLOB_EXCLUSION.test(pattern)),
+        excludes: included
+            .filter((pattern) => GLOB_EXCLUSION.test(pattern))
+            .map((pattern) => pattern.replace(GLOB_EXCLUSION, '')),
     };
-}
-
-/**
-ESLint reads every leading `!` of a files entry as a negation, also the `!` that opens an extglob such as
-`!(scripts)/**`. The first segment of such a glob goes inside `@(` and `)`, which ESLint reads as that extglob.
-*/
-export function convertToEslintGlob(glob: string): string {
-    return glob.replace(LEADING_NEGATED_EXTGLOB, '@($&)');
 }
 
 export function buildScopeFiles(
@@ -96,11 +87,16 @@ export function buildScopeFiles(
     scopePath: string,
     paths: Array<string | string[]>,
 ): NonNullable<EslintBlockFields['files']> {
+    const folder = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+    const scopeFiles = scopePath === '' ? '**/*' : `${folder}/**/*`;
     return files.flatMap((file) =>
         paths.map((path) => [
             ...(Array.isArray(file) ? file : [file]),
-            joinScopeGlob(scopePath, '**/*'),
-            ...(Array.isArray(path) ? path : [path]).map((glob) => convertToEslintGlob(glob)),
+            scopeFiles,
+            // ESLint reads every leading `!` of a files entry as a negation, also the `!` that opens an extglob such as
+            // `!(scripts)/**`. The first segment of such a glob goes inside `@(` and `)`, which ESLint reads as that
+            // extglob.
+            ...(Array.isArray(path) ? path : [path]).map((glob) => glob.replace(LEADING_NEGATED_EXTGLOB, '@($&)')),
         ]),
     );
 }

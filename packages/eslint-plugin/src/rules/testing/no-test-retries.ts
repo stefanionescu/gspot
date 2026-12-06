@@ -1,5 +1,5 @@
 import { createRule } from '../../rule.ts';
-import { selectFramework, listEnclosingTestCalls } from '../../libraries/testing.ts';
+import { selectFramework, getMarkedTestCall } from '../../libraries/testing.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 function getJestOrigin(node: TSESTree.Node, source: TSESLint.SourceCode): string | undefined {
@@ -40,9 +40,10 @@ export const noTestRetries = createRule<[], 'retry'>({
             'CallExpression[callee.object.type="ThisExpression"][callee.property.name="retries"]': function (
                 node: TSESTree.CallExpression,
             ) {
-                const isInSuite = listEnclosingTestCalls(node, source).some(
-                    ({ name }) => name === 'describe' || name === 'context',
-                );
+                const isInSuite = source
+                    .getAncestors(node)
+                    .flatMap((ancestor) => getMarkedTestCall(ancestor, source) ?? [])
+                    .some(({ name }) => name === 'describe' || name === 'context');
                 if (isInSuite) context.report({ node, messageId: 'retry' });
             },
         };

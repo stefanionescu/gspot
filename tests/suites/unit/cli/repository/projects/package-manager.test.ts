@@ -1,11 +1,12 @@
 import { testdir } from 'testdirs';
+import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
+import type { RunCache } from '#cli/types/system.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { TRACKED_SOURCE } from '#tests/config/repository/files.ts';
-import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
-import { readTestRepository } from '#tests/setup/cli/repository.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { detectPackageManager, buildFrozenInstallCommand } from '#cli/repository/projects/package-manager.ts';
+import { readRepository, listRepositoryFiles } from '#cli/repository/read.ts';
+import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
 
 import {
     IGNORED_LOCKFILE,
@@ -48,10 +49,12 @@ test('a tracked lockfile beside a nested package selects its manager when the ro
 
 test('a tracked lockfile selects its manager, and an ignored lockfile beside it does not', async () => {
     await using sandbox = await createGitSandbox(IGNORED_LOCKFILE.files, { commit: true });
-    const repository = await readTestRepository(sandbox.path);
-    expect(detectPackageManager(sandbox.path, listTrackedPaths(repository), repository.files)).toStrictEqual(
-        IGNORED_LOCKFILE.packageManager,
-    );
+    const root = realpathSync(sandbox.path);
+    const cache: RunCache = { root, sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const listing = await listRepositoryFiles(cache);
+    const { index, files } = await readRepository(cache, listing, { generatedPaths: [], scopes: [] });
+    const trackedPaths = (index.length === 0 ? files : index).map(({ path }) => path);
+    expect(detectPackageManager(sandbox.path, trackedPaths, files)).toStrictEqual(IGNORED_LOCKFILE.packageManager);
 });
 
 test('with no pin and no lockfile, the package manager is npm', async () => {
@@ -66,15 +69,4 @@ test('the nested package nearest the root selects the package manager, in any or
     });
     const files = ['apps/web/package.json', 'other/package.json'].map((path) => ({ path, ...TRACKED_SOURCE }));
     expect(detectPackageManager(sandbox.path, [], files)).toMatchObject({ name: 'npm', version: '11.19.0' });
-});
-
-test('a yarn.lock installs with --immutable from Yarn 2 on, and another lockfile ignores the version', () => {
-    expect(buildFrozenInstallCommand('yarn.lock', undefined)).toStrictEqual(['yarn', 'install', '--frozen-lockfile']);
-    expect(buildFrozenInstallCommand('yarn.lock', '1.22.0')).toStrictEqual(['yarn', 'install', '--frozen-lockfile']);
-    expect(buildFrozenInstallCommand('yarn.lock', '2.0.0')).toStrictEqual(['yarn', 'install', '--immutable']);
-    expect(buildFrozenInstallCommand('pnpm-lock.yaml', '9.0.0')).toStrictEqual([
-        'pnpm',
-        'install',
-        '--frozen-lockfile',
-    ]);
 });

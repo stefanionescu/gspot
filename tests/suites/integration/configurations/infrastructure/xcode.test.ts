@@ -1,10 +1,9 @@
 import { test, expect, describe } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { isMacos } from '#tests/setup/system/platform.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
-import { buildCheckSession } from '#cli/engine/run/checks.ts';
-import { parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -22,10 +21,12 @@ describe.skipIf(!isMacos)('Xcode samples', () => {
     });
     test('xcode/plutil reports app/Info.plist and passes after the fix', async () => {
         const { check, expected, corrected } = PLUTIL_SAMPLE;
-        const failed = parseCheckReport(await runCheckOnChanges(installedSandbox(), PLUTIL_SAMPLE));
+        const failedOutput = await runCheckOnChanges(installedSandbox(), PLUTIL_SAMPLE);
+        const failed = { ...failedOutput, report: runReportSchema.parse(JSON.parse(failedOutput.stdout)) };
         expect(failed.code, failed.stdout + failed.stderr).toBe(1);
         expect(failed.report.checks.flatMap(({ findings }) => findings)).toMatchObject([expected]);
-        const passed = parseCheckReport(await runCheckOnChanges(installedSandbox(), { ...corrected, check }));
+        const passedOutput = await runCheckOnChanges(installedSandbox(), { ...corrected, check });
+        const passed = { ...passedOutput, report: runReportSchema.parse(JSON.parse(passedOutput.stdout)) };
         expect(passed.code, passed.stdout + passed.stderr).toBe(0);
         expect(passed.report.checks).toMatchObject([{ check, status: 'passed', findings: [] }]);
     });
@@ -36,7 +37,8 @@ describe.skipIf(!isMacos)('Xcode samples', () => {
             'bad.plist': '<plist><dict>',
         });
 
-        const session = buildCheckSession(await openSession(sandbox.path), CHECK_GENERATION);
+        using opened = await openSession(sandbox.path);
+        const session = { ...opened, generation: CHECK_GENERATION };
         const planned = planChecks(session, { stage: 'commit', only: ['xcode/plutil'] })[0]!;
         const paths = { cwd: sandbox.path, root: sandbox.path };
         const command = expandCommand(session, planned, planned.check.command!, {

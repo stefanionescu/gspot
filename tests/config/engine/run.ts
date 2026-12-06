@@ -80,6 +80,9 @@ export const ESLINT_TOOL = {
     crash_pattern: '^Oops! Something went wrong',
 } as const;
 
+// fixer check
+export const FIXER_CHECK = { id: 'sandbox/fixer', paths: ['source.txt'], stage: 'commit' };
+
 // fixer results
 export const FIXER_RESULTS = [
     {

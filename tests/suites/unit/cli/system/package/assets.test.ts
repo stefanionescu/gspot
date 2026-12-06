@@ -4,7 +4,6 @@ import { testdir, createFileTree } from 'testdirs';
 import { BASH_MANIFEST } from '#tests/config/system.ts';
 import { cp, symlink, readFile } from 'node:fs/promises';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
-import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 
 const PACKAGE_FOLDER = 'workspace % café';
@@ -32,7 +31,7 @@ async function writePackageFolder(folder: string): Promise<string> {
         ),
     });
     const cwd = join(folder, PACKAGE_FOLDER);
-    const [, program = ''] = buildProgramCommand('processes/assets');
+    const program = join(REPOSITORY_ROOT, 'tests/setup/programs/processes/assets.ts');
     await cp(program, join(cwd, 'assets.ts'));
     await cp(join(REPOSITORY_ROOT, 'packages/cli/src'), join(cwd, 'packages/cli/src'), {
         recursive: true,

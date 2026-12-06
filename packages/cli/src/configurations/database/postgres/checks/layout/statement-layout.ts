@@ -1,20 +1,15 @@
 import type { CheckCode } from '#cli/types/engine.ts';
 import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
-import { canLayOut } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 import { listValuesEdits } from '#cli/configurations/database/postgres/checks/layout/value-rows.ts';
 import { listCheckEdits } from '#cli/configurations/database/postgres/checks/layout/check-constraints.ts';
 import type { Migration, LayoutFormat, PostgresLayoutFinding } from '#cli/types/configurations/postgres.ts';
+import { fixLayoutEdits, reportLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 
 import {
     listClauseEdits,
     splitGrantTargets,
 } from '#cli/configurations/database/postgres/checks/layout/clause-lines.ts';
-import {
-    fixLayoutEdits,
-    getLayoutFormat,
-    reportLayoutEdits,
-} from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import {
     COMMENT_TOKENS,
     STATEMENT_CLAUSES,
@@ -24,11 +19,17 @@ import {
 } from '#cli/config/configurations/postgres/layout.ts';
 
 /**
-List the edits that split a grant on several objects. They run before the other edits, which lay out each grant.
+List the edits that split a grant on several objects. They run before the other edits, which lay out each grant. A
+grant that holds a comment, or a string that spans lines, stays whole.
 */
 function listSplitEdits(migration: Migration): LayoutEdit[] {
     return migration.statements
-        .filter(({ start, end }) => canLayOut(migration.text.slice(start, end)))
+        .filter((statement) => {
+            const source = migration.text.slice(statement.start, statement.end);
+            return !listSqlTokens(source).some(
+                ({ kind, start, end }) => COMMENT_TOKENS.has(kind) || source.slice(start, end).includes('\n'),
+            );
+        })
         .flatMap((statement) => splitGrantTargets(migration.text, statement));
 }
 
@@ -38,11 +39,17 @@ lines, keeps the layout of its clauses, and a CHECK keeps its own layout on the 
 */
 function listLayoutEdits(migration: Migration, format: LayoutFormat): LayoutEdit[] {
     const { text } = migration;
-    return migration.statements.flatMap((statement) => [
-        ...(canLayOut(text.slice(statement.start, statement.end)) ? listClauseEdits(text, statement, format) : []),
-        ...listCheckEdits(text, statement, format),
-        ...listValuesEdits(text, statement, format),
-    ]);
+    return migration.statements.flatMap((statement) => {
+        const source = text.slice(statement.start, statement.end);
+        const isRewritable = !listSqlTokens(source).some(
+            ({ kind, start, end }) => COMMENT_TOKENS.has(kind) || source.slice(start, end).includes('\n'),
+        );
+        return [
+            ...(isRewritable ? listClauseEdits(text, statement, format) : []),
+            ...listCheckEdits(text, statement, format),
+            ...listValuesEdits(text, statement, format),
+        ];
+    });
 }
 
 /**
@@ -71,19 +78,13 @@ function listCommentFindings(migration: Migration): PostgresLayoutFinding[] {
 export const POSTGRES_STATEMENT_LAYOUT_CHECKS: Readonly<Record<string, CheckCode>> = {
     'postgres/statement-layout': {
         check: (session, planned) =>
-            reportLayoutEdits(session, planned, (migration) => [
+            reportLayoutEdits(session, planned, (migration, format) => [
                 ...listSplitEdits(migration),
-                ...listLayoutEdits(migration, getLayoutFormat(planned)),
+                ...listLayoutEdits(migration, format),
                 ...listCommentFindings(migration),
             ]),
         // The split runs first, and the second pass lays out each grant that it writes.
-        fix: (session, planned) =>
-            fixLayoutEdits(
-                session,
-                planned,
-                [listSplitEdits, (migration) => listLayoutEdits(migration, getLayoutFormat(planned))],
-                'same',
-            ),
+        fix: (session, planned) => fixLayoutEdits(session, planned, [listSplitEdits, listLayoutEdits], 'same'),
         explanations: STATEMENT_LAYOUT_EXPLANATIONS,
     },
 };

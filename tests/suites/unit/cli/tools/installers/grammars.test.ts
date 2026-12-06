@@ -4,14 +4,16 @@ import { test, spyOn, expect } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
+import { serveGrammar } from '#tests/setup/cli/tools.ts';
 import { planInit } from '#cli/generation/setup/planner.ts';
+import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { installGrammars } from '#cli/tools/installers/grammars.ts';
+import { buildToolInstall } from '#cli/tools/installers/install.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { SHARED_GRAMMARS } from '#tests/setup/runner/run-folder.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { serveGrammar, buildSandboxToolInstall } from '#tests/setup/cli/tools.ts';
 
 test.each([
     { command: 'gspot check', read: (path: string) => openSession(path) },
@@ -48,7 +50,8 @@ test('install downloads the grammars of the repository once, and refuses other b
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]), 'entry.sh': 'echo a\n' });
     await using cache = await testdir();
     using _environment = overrideEnvironment({ XDG_CACHE_HOME: cache.path });
-    const install = await buildSandboxToolInstall(await openSession(sandbox.path));
+    const session = await openSession(sandbox.path);
+    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     using request = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.resolve(new Response('other bytes')), { preconnect: fetch.preconnect }),
     );
@@ -69,7 +72,8 @@ test('install downloads the css grammar for any component file, also one without
     });
     await using cache = await testdir();
     using _environment = overrideEnvironment({ XDG_CACHE_HOME: cache.path });
-    const install = await buildSandboxToolInstall(await openSession(sandbox.path));
+    const session = await openSession(sandbox.path);
+    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     using _request = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(serveGrammar, { preconnect: fetch.preconnect }),
     );

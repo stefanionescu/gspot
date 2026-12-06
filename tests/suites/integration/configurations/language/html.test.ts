@@ -1,31 +1,37 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
-import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
-import { buildSandboxChanges, writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
+import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { HTML_SANDBOX, AUTOPLAY_PAGE, CONTROLLED_PLAYBACK_PAGE } from '#tests/config/integration/languages.ts';
-import { OUTLOOK_EMAIL_FILES, OUTLOOK_EMAIL_RULES, OUTLOOK_EMAIL_IGNORES } from '#tests/config/integration/general.ts';
+
+import {
+    OUTLOOK_EMAIL_FILES,
+    OUTLOOK_EMAIL_RULES,
+    BASE_INSTALLED_PATHS,
+    OUTLOOK_EMAIL_IGNORES,
+} from '#tests/config/integration/general.ts';
 
 const installedSandbox = createSharedSandbox(HTML_SANDBOX);
 
 test('html/html-validate reports audio and video autoplay and accepts user-controlled playback', async () => {
-    const { root } = installedSandbox();
+    const { root, run } = installedSandbox();
     const sourceFiles = {
         'gspot.toml': buildSandboxSettings(['html'], { level: 'all' }),
         'index.html': AUTOPLAY_PAGE,
     };
-    await using _sourceChange = await writeSandboxChanges(
-        installedSandbox(),
-        buildSandboxChanges(HTML_SANDBOX.files, sourceFiles),
-    );
+    await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
+        files: sourceFiles,
+        removed: BASE_INSTALLED_PATHS.filter((path) => !Object.hasOwn(sourceFiles, path)),
+    });
 
     const command = ['check', 'index.html', '--json', '--only', 'html/html-validate'];
-    const checked = parseCheckReport(await spawnGspot(root, command));
+    const checked = await run(root, command);
     expect(checked.code, checked.stdout + checked.stderr).toBe(1);
-    expect(checked.report.checks).toMatchObject([
+    expect(runReportSchema.parse(JSON.parse(checked.stdout)).checks).toMatchObject([
         {
             check: 'html/html-validate',
             scope: '',
@@ -37,33 +43,33 @@ test('html/html-validate reports audio and video autoplay and accepts user-contr
         },
     ]);
     await writeFile(join(root, 'index.html'), CONTROLLED_PLAYBACK_PAGE);
-    const corrected = parseCheckReport(await spawnGspot(root, command));
+    const corrected = await run(root, command);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
-    expect(corrected.report.checks).toMatchObject([
+    expect(runReportSchema.parse(JSON.parse(corrected.stdout)).checks).toMatchObject([
         { check: 'html/html-validate', scope: '', status: 'passed', findings: [] },
     ]);
 });
 
 test('html/html-validate reports the Outlook markup of an email at level all, and path ignores of its rules pass it', async () => {
-    const { root } = installedSandbox();
+    const { root, run } = installedSandbox();
     const sourceFiles = { 'gspot.toml': buildSandboxSettings(['html'], { level: 'all' }), ...OUTLOOK_EMAIL_FILES };
-    await using _sourceChange = await writeSandboxChanges(
-        installedSandbox(),
-        buildSandboxChanges(HTML_SANDBOX.files, sourceFiles),
-    );
-
+    await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
+        files: sourceFiles,
+        removed: BASE_INSTALLED_PATHS.filter((path) => !Object.hasOwn(sourceFiles, path)),
+    });
     const command = ['check', '--json', '--only', 'html/html-validate'];
-    const checked = parseCheckReport(await spawnGspot(root, command));
-    expect(checked.code, checked.stdout + checked.stderr).toBe(1);
-    const rules = checked.report.checks.flatMap(({ findings }) => findings.map(({ rule }) => rule));
+    const email = await run(root, command);
+    expect(email.code, email.stdout + email.stderr).toBe(1);
+    const { checks } = runReportSchema.parse(JSON.parse(email.stdout));
+    const rules = checks.flatMap(({ findings }) => findings.map(({ rule }) => rule));
     expect(new Set(rules)).toStrictEqual(new Set(OUTLOOK_EMAIL_RULES));
     await using _ignoreChange = await writeSandboxChanges(installedSandbox(), {
         files: {},
         settings: OUTLOOK_EMAIL_IGNORES,
     });
-    const ignored = parseCheckReport(await spawnGspot(root, command));
+    const ignored = await run(root, command);
     expect(ignored.code, ignored.stdout + ignored.stderr).toBe(0);
-    expect(ignored.report.checks).toMatchObject([
+    expect(runReportSchema.parse(JSON.parse(ignored.stdout)).checks).toMatchObject([
         { check: 'html/html-validate', scope: '', status: 'passed', findings: [] },
     ]);
 });

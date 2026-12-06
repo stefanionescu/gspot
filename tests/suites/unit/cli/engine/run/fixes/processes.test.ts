@@ -1,19 +1,26 @@
 import { tmpdir } from 'node:os';
-import { test, expect } from 'bun:test';
 import { join, delimiter } from 'node:path';
+import { test, expect, afterEach } from 'bun:test';
 import { setImmediate } from 'node:timers/promises';
 import { runFixers } from '#cli/engine/run/fixes.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
-import { buildCheckSession } from '#cli/engine/run/checks.ts';
 import { planSandboxCheck } from '#tests/setup/cli/checks.ts';
+import { limitProcess } from '#cli/engine/run/tool-runs/pool.ts';
+import { readCallRecords } from '#tests/setup/system/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { fakeNpmTool, fakeToolExecutables } from '#tests/setup/cli/tools.ts';
-import { readCallRecords, buildProgramCommand } from '#tests/setup/system/programs.ts';
+
+// The test files share the process pool in one Bun process, so the pool gets its first size back after each test.
+const PROCESS_LIMIT = limitProcess.concurrency;
+
+afterEach(() => {
+    limitProcess.concurrency = PROCESS_LIMIT;
+});
 
 test('a fixer finds the secondary tool of its check on PATH', async () => {
     await using sandbox = await createGitSandbox({
@@ -25,11 +32,18 @@ test('a fixer finds the secondary tool of its check on PATH', async () => {
     const planned = planSandboxCheck(session, 'javascript/eslint');
     planned.check = {
         ...planned.check,
-        fix: buildProgramCommand('fakes/tool', '--environment', 'PATH', '--record', trace),
+        fix: [
+            process.execPath,
+            join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
+            '--environment',
+            'PATH',
+            '--record',
+            trace,
+        ],
     };
     for (const tool of planned.secondaryTools) if (tool !== 'node') await fakeNpmTool(sandbox.path, tool);
     using _tools = fakeToolExecutables(['node']);
-    const fixed = await runFixers(buildCheckSession(session, CHECK_GENERATION), [planned], new Map());
+    const fixed = await runFixers({ ...session, generation: CHECK_GENERATION }, [planned], new Map());
     expect(fixed.results).toMatchObject([{ check: 'javascript/eslint', status: 'unchanged' }]);
     const [call] = await readCallRecords(trace);
     expect(call?.environment['PATH']?.split(delimiter)).toContain(join(tmpdir(), 'test-tools'));
@@ -41,9 +55,9 @@ test('one fixer in 40 scopes runs no more processes at once than the process poo
         'gspot.toml': buildSandboxSettings(['bash'], { scopes: scopes.map((path) => ({ path })) }),
         ...Object.fromEntries(scopes.map((scope) => [`${scope}/run.sh`, 'echo ready\n'])),
     });
-    const session = buildCheckSession(await openSession(sandbox.path), CHECK_GENERATION);
-    session.limitProcess.concurrency = 2;
-    const fix = buildProgramCommand('fakes/tool');
+    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    limitProcess.concurrency = 2;
+    const fix = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
     const plannedChecks = planChecks(session, { stage: 'all', only: ['bash/shfmt'] }).map((check) => ({
         ...check,
         check: { ...check.check, fix },
@@ -54,7 +68,7 @@ test('one fixer in 40 scopes runs no more processes at once than the process poo
         running.most = Math.max(running.most, running.processes);
         await setImmediate();
         running.processes -= 1;
-        return buildProcessResult();
+        return { code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 };
     });
     const fixed = await runFixers(session, plannedChecks, new Map());
     expect(fixed.results.filter(({ status }) => status === 'unchanged')).toHaveLength(scopes.length);

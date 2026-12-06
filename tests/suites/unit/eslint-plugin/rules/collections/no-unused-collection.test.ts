@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noUnusedCollection } from '#eslint-plugin/rules/collections/no-unused-collection.ts';
 
-buildRuleTester().run('no-unused-collection', noUnusedCollection, {
+ruleTester.run('no-unused-collection', noUnusedCollection, {
     valid: [
         'function list() { const names = []; names.push("a"); return names; }',
         'function list(make) { const names = make(); names.push("a"); }',

@@ -45,10 +45,12 @@ function listScopeConfigs(
     scope: Scope,
     { usedNames, ownFiles }: { usedNames: UsedNames; ownFiles: TrackedFile[] },
 ): OwnedConfig[] {
-    const checks = selectScopeChecks(session, scope.path).map((planned) => ({
-        planned,
-        tools: listCheckTools(planned),
-    }));
+    const checks = session.configuredChecks
+        .filter((planned) => planned.scope.path === scope.path || planned.check.runs === 'once')
+        .map((planned) => ({
+            planned,
+            tools: listCheckTools(planned),
+        }));
     const used = {
         tools: new Set(checks.flatMap(({ tools }) => tools)),
         checks: new Set(checks.map(({ planned }) => planned.check.id)),
@@ -66,15 +68,6 @@ function listScopeConfigs(
                 config,
                 owner: { session, scope, configuration },
             })),
-    );
-}
-
-/**
-List the checks that run for a scope: its own, and the ones that run once for the whole repository.
-*/
-export function selectScopeChecks(session: Pick<Session, 'configuredChecks'>, scopePath: string): ScopeCheck[] {
-    return session.configuredChecks.filter(
-        (planned) => planned.scope.path === scopePath || planned.check.runs === 'once',
     );
 }
 

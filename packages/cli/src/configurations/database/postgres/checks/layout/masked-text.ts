@@ -1,10 +1,10 @@
 import type { TextRange } from '#cli/types/system.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
-import { listSqlTokens, maskSqlTokens } from '#cli/parsers/code/sql.ts';
+import { listSqlTokens } from '#cli/parsers/code/sql.ts';
+import { replaceRanges } from '#cli/system/text/positions.ts';
 
 import {
     MASK_FILLER,
-    COMMENT_TOKENS,
     BRACKET_SPACING,
     CLOSING_BRACKETS,
     OPENING_BRACKETS,
@@ -53,10 +53,11 @@ Write each run of white space outside parentheses, square brackets, and tokens a
 keeps its lines.
 */
 export function collapseOutsideBrackets(source: string): string {
+    const masked = replaceRanges(source, MASK_FILLER.repeat(source.length), listSqlTokens(source).toArray());
     let depth = 0;
     let collapsed = '';
     let at = 0;
-    for (const { index, 0: matched } of maskSqlTokens(source, MASK_FILLER).matchAll(BRACKET_SPACING)) {
+    for (const { index, 0: matched } of masked.matchAll(BRACKET_SPACING)) {
         collapsed += source.slice(at, index);
         at = index + matched.length;
         if (OPENING_BRACKETS.has(matched)) depth += 1;
@@ -72,7 +73,7 @@ stands at the top of the statement. The outer brackets stay.
 */
 export function maskNestedText(source: string): string {
     let depth = 0;
-    return maskSqlTokens(source, MASK_FILLER)
+    return replaceRanges(source, MASK_FILLER.repeat(source.length), listSqlTokens(source).toArray())
         .split('')
         .map((character) => {
             if (CLOSING_BRACKETS.has(character)) depth -= 1;
@@ -84,20 +85,11 @@ export function maskNestedText(source: string): string {
 }
 
 /**
-Tell whether a layout fix may rewrite SQL text: it holds no comment and no string that spans lines.
-*/
-export function canLayOut(source: string): boolean {
-    return !listSqlTokens(source).some(
-        ({ kind, start, end }) => COMMENT_TOKENS.has(kind) || source.slice(start, end).includes('\n'),
-    );
-}
-
-/**
 Write SQL text on one line: each run of white space outside tokens as one space, and none at the ends or inside the edge
 of a bracket.
 */
 export function joinSqlText(source: string): string {
-    const masked = maskSqlTokens(source, MASK_FILLER);
+    const masked = replaceRanges(source, MASK_FILLER.repeat(source.length), listSqlTokens(source).toArray());
     let joined = '';
     let at = 0;
     for (const { index, 0: run } of masked.matchAll(WHITESPACE_RUN)) {

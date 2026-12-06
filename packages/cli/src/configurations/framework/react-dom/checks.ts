@@ -3,7 +3,7 @@ import { intersects, validRange } from 'semver';
 import type { Session } from '#cli/types/tools.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
-import { listSpecifiers, readLockedVersions } from '#cli/parsers/projects/lockfiles.ts';
+import { parseSpecifier, readLockedVersions } from '#cli/parsers/projects/lockfiles.ts';
 import { readPackageJson, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 import { REACT_PACKAGE, REACT_DOM_PACKAGE, REACT_VERSIONS_RULE } from '#cli/config/configurations/framework.ts';
 
@@ -18,7 +18,9 @@ function checkReactVersions(session: Session, planned: PlannedCheck): CheckFindi
     const packageJsonPath = posix.join(folder, PACKAGE_JSON);
     const manifest = readPackageJson(session.cache, packageJsonPath);
     if (manifest === undefined) return [];
-    const specifiers = listSpecifiers(listInstalledDependencies(manifest));
+    const specifiers = new Map(
+        Object.entries(listInstalledDependencies(manifest)).flatMap((dependency) => parseSpecifier(dependency)),
+    );
     if ([REACT_PACKAGE, REACT_DOM_PACKAGE].some((name) => !specifiers.has(name))) return [];
     const locked = readLockedVersions(session.cache, folder);
     const versions = locked ?? specifiers;

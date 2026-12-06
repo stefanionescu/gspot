@@ -1,10 +1,10 @@
 import type { Session } from '#cli/types/tools.ts';
 import { chmodSync, writeFileSync } from 'node:fs';
+import { findLocalPath } from '#cli/system/paths.ts';
 import type { ParsedTsconfig } from '#cli/types/parsers.ts';
 import { join, resolve, relative, isAbsolute } from 'node:path';
+import { requireModule } from '#cli/system/package/typescript.ts';
 import { GSPOT_FOLDER, PRIVATE_FILE } from '#cli/config/system.ts';
-import { isInside, convertToPosixPath } from '#cli/system/paths.ts';
-import { requireTypescript } from '#cli/system/package/typescript.ts';
 import type { TypeScriptReferenceCopy } from '#cli/types/configurations/shared.ts';
 import { readTsconfig, getPathsBase, listSourceFiles } from '#cli/parsers/projects/tsconfig.ts';
 
@@ -18,9 +18,9 @@ import {
 
 function convertToCopyPath(value: unknown, copy: TypeScriptReferenceCopy): unknown {
     if (Array.isArray(value)) return value.map((path: unknown) => convertToCopyPath(path, copy));
-    return typeof value === 'string' && isAbsolute(value) && isInside(relative(copy.root, value))
-        ? join(copy.copyRoot, relative(copy.root, value))
-        : value;
+    if (typeof value !== 'string' || !isAbsolute(value)) return value;
+    const local = findLocalPath(copy.root, value);
+    return local === undefined ? value : join(copy.copyRoot, local);
 }
 
 function buildCopyPaths(
@@ -40,7 +40,7 @@ function buildCopyPaths(
 function buildReferenceTsconfig(
     copy: TypeScriptReferenceCopy & { path: string; config: ParsedTsconfig },
 ): Record<string, unknown> {
-    const ts = requireTypescript();
+    const ts = requireModule('typescript');
     const { root, copyRoot, path, config } = copy;
     const output = join(copyRoot, GSPOT_FOLDER, TSC_REFERENCE_OUTPUT_FOLDER, relative(root, path));
     const paths = buildCopyPaths(config.options, copy);
@@ -92,6 +92,6 @@ export function listCompilerFiles(session: Session, projects: Iterable<readonly 
             ...config.tsconfigFiles,
             ...listSourceFiles(session.root, scopePath, session.cache, config).map((source) => source.fileName),
         ])
-        .map((path) => convertToPosixPath(relative(session.root, path)))
-        .filter(isInside);
+        .map((path) => findLocalPath(session.root, path))
+        .filter((path) => path !== undefined);
 }

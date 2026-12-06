@@ -2,6 +2,7 @@ import executables from 'which';
 import { parse, basename } from 'node:path';
 import { mock, spyOn, type Mock } from 'bun:test';
 import { GIT_PROGRAM } from '#cli/config/system.ts';
+import * as assets from '#cli/system/package/assets.ts';
 import * as processes from '#cli/system/processes/run.ts';
 import type { spawnProcess } from '#cli/system/processes/run.ts';
 
@@ -47,4 +48,19 @@ export function fakeExecutableLookup(
         return options?.all === true ? [found].filter((each) => each !== null) : found;
     };
     return spyOn(executables, 'sync').mockImplementation(lookUp as typeof executables.sync);
+}
+
+/**
+Point the package assets at a folder of the test, so the code under test lists and reads its files as the files that
+gspot ships, and point them back on dispose. Bun replaces the bindings of the loaded module, so the module itself and
+each module that imports it read the new folder.
+*/
+export async function fakePackageFolder(folder: string): Promise<AsyncDisposable> {
+    const shipped = { ...assets };
+    await mock.module('#cli/system/package/assets.ts', () => ({ ...shipped, packageFolder: folder }));
+    return {
+        [Symbol.asyncDispose]: async () => {
+            await mock.module('#cli/system/package/assets.ts', () => shipped);
+        },
+    };
 }

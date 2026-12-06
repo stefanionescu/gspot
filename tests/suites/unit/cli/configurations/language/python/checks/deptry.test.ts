@@ -1,13 +1,11 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
+import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { DEPTRY_SCOPE_PATHS } from '#tests/config/configurations/language/python.ts';
 import { fakeToolExecutables, buildPythonToolFiles } from '#tests/setup/cli/tools.ts';
@@ -16,8 +14,10 @@ async function runFakeDeptry(root: string) {
     using resources = new DisposableStack();
     const session = resources.use(await openSession(root));
     resources.use(fakeToolExecutables(['uv', 'deptry']));
-    const spawn = resources.use(fakeCommands().mockResolvedValue(buildProcessResult({ stdout: '[]' })));
-    const checked = await runChecks(session, buildRunOptions({ only: ['python/deptry'] }));
+    const spawn = resources.use(
+        fakeCommands().mockResolvedValue({ code: 0, stdout: '[]', stderr: '', end: 'exited', duration: 1 }),
+    );
+    const checked = await runSandboxChecks(session, { only: ['python/deptry'] });
     expect(checked.report.failed).toStrictEqual([]);
     return { checked, commands: spawn.mock.calls.map(([command]) => command) };
 }
@@ -42,7 +42,7 @@ test('deptry skips a scope without pyproject.toml', async () => {
         'main.py': 'value = 1\n',
     });
 
-    const absent = await runChecks(await openSession(sandbox.path), buildRunOptions({ only: ['python/deptry'] }));
+    const absent = await runSandboxChecks(sandbox.path, { only: ['python/deptry'] });
 
     expect(absent.report.checks).toMatchObject([
         { check: 'python/deptry', status: 'skipped', note: expect.stringContaining('pyproject.toml') as string },

@@ -1,15 +1,22 @@
-import { test, expect } from 'bun:test';
+import { test, expect, afterEach } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
 import type { CheckStop } from '#cli/system/errors.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
-import { buildCheckSession } from '#cli/engine/run/checks.ts';
+import { limitProcess } from '#cli/engine/run/tool-runs/pool.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { buildCommandLines, splitFileArguments } from '#cli/engine/run/tool-runs/batches.ts';
 import { UNIX_COMMAND_LIMIT, WINDOWS_COMMAND_LIMIT, WINDOWS_PROCESS_LIMIT } from '#cli/config/engine.ts';
+
+// The test files share the process pool in one Bun process, so the pool gets its first size back after each test.
+const PROCESS_LIMIT = limitProcess.concurrency;
+
+afterEach(() => {
+    limitProcess.concurrency = PROCESS_LIMIT;
+});
 
 test('Windows batches leave room for quoted paths and the absolute executable path', () => {
     const files = Array.from({ length: 5000 }, (_, index) => `docs/café folder (draft)/page-${String(index)}.md`);
@@ -62,8 +69,8 @@ test.skipIf(process.platform === 'win32')(
             }),
             'a.txt': '',
         });
-        const session = buildCheckSession(await openSession(sandbox.path), CHECK_GENERATION);
-        session.limitProcess.concurrency = 12;
+        const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+        limitProcess.concurrency = 12;
         const planned = planChecks(session, { stage: 'all', only: ['sandbox/processes'] })[0]!;
         // Each argument takes its bytes and one separator. With one character after --processes, these twelve files
         // fill the command line to its limit, so the two characters of 12 need a second batch.

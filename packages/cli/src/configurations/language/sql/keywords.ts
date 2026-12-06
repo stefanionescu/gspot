@@ -1,14 +1,15 @@
+import { isUtf8 } from 'node:buffer';
 import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
-import { getPosition } from '#cli/system/text/positions.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { applyLayoutEdits } from '#cli/configurations/text-edits.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
-import { parseSqlFile, maskSqlTokens } from '#cli/parsers/code/sql.ts';
+import { parseSqlFile, listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { listPlacedQueries } from '#cli/parsers/code/placed-queries.ts';
 import type { PlacedQuery, BodyStatement } from '#cli/types/parsers.ts';
-import { decodeUtf8, readTrackedText } from '#cli/system/files/reads.ts';
+import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import { SQL_WORD, POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
 import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 import { parsePlpgsql, findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
@@ -57,7 +58,7 @@ stand in upper case. A word beside a dot is part of a name, and a word that name
 variable.
 */
 function listBodyEdits(body: BodyStatement, placed: readonly PlacedQuery[], names: ReadonlySet<string>): LayoutEdit[] {
-    const masked = maskSqlTokens(body.text, ' ');
+    const masked = replaceRanges(body.text, ' '.repeat(body.text.length), listSqlTokens(body.text).toArray());
     return masked
         .matchAll(SQL_WORD)
         .flatMap(({ index, 0: word }) => {
@@ -81,12 +82,13 @@ edits of one place, as for a NOT that is a PL/pgSQL keyword and stands before a 
 */
 async function listFileEdits(text: string, cache: RunCache): Promise<LayoutEdit[]> {
     const { statements } = await parseSqlFile(text, cache);
-    const edits = listCodeEdits(maskSqlTokens(text, ' '), 0);
+    const edits = listCodeEdits(replaceRanges(text, ' '.repeat(text.length), listSqlTokens(text).toArray()), 0);
     for (const statement of statements) {
         if (statement.kind !== 'CreateFunctionStmt' && statement.kind !== 'DoStmt') continue;
         const body = findFunctionBody(text, statement);
         if (body === undefined) continue;
-        edits.push(...listCodeEdits(maskSqlTokens(body.text, ' '), body.start));
+        const maskedBody = replaceRanges(body.text, ' '.repeat(body.text.length), listSqlTokens(body.text).toArray());
+        edits.push(...listCodeEdits(maskedBody, body.start));
         if (getFunctionLanguage(statement) !== 'plpgsql') continue;
         const parsed = await parsePlpgsql(text.slice(statement.start, statement.end), cache);
         if (parsed === undefined) continue;
@@ -128,7 +130,7 @@ async function fixKeywords(session: CheckSession, planned: PlannedCheck): Promis
     const changed = await Promise.all(
         planned.files.map(async ({ path }) => {
             const contents = files.read(path);
-            const text = contents === undefined ? undefined : decodeUtf8(contents.bytes);
+            const text = contents !== undefined && isUtf8(contents.bytes) ? contents.bytes.toString('utf8') : undefined;
             if (contents === undefined || text === undefined) return [];
             const written = applyLayoutEdits(text, await listFileEdits(text, session.cache));
             if (written === text) return [];

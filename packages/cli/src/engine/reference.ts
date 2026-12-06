@@ -1,8 +1,8 @@
-import { canIgnoreRule } from '#cli/engine/rules.ts';
+import { findRuleNaming } from '#cli/engine/rules.ts';
 import { OPERATING_SYSTEMS } from '#cli/config/system.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { WEAKENINGS_CHECK } from '#cli/config/settings/file.ts';
-import { findToolName, getCommandTool } from '#cli/manifests/tools.ts';
+import { findTool, findCheckTool } from '#cli/manifests/tools.ts';
 import type { CheckCode, CheckDescription } from '#cli/types/engine.ts';
 import type { Tool, Check, Configuration } from '#cli/types/manifests.ts';
 import { PATH_PLACEHOLDER, COMMENT_BLIND_ARGUMENTS, SETTING_ONLY_PLACEHOLDER } from '#cli/config/engine.ts';
@@ -22,7 +22,8 @@ function findCheckSuppression(check: Check, tool: Tool | undefined): Tool['suppr
 }
 
 function formatRuleIgnore(check: Check, explanations: CheckCode['explanations']): string | undefined {
-    if (!canIgnoreRule(check, explanations === undefined ? undefined : { explanations })) return undefined;
+    if (findRuleNaming(check, explanations === undefined ? undefined : { explanations }) === undefined)
+        return undefined;
     const rule = explanations === undefined ? undefined : Object.keys(explanations).at(0);
     return formatIgnoreCommand('ignore', { check: check.id, rule: rule ?? '<rule>' });
 }
@@ -32,8 +33,8 @@ export function buildCheckDescription(
     configurations: Configuration[],
     explanations: CheckCode['explanations'],
 ): CheckDescription {
-    const toolName = findToolName(check);
-    const tool = toolName === undefined ? undefined : getCommandTool(configurations, toolName);
+    const tool = findCheckTool(configurations, check);
+    const toolName = tool?.name;
     const tools = [toolName, ...(check.secondary_tools ?? [])].filter((name): name is string => name !== undefined);
     return {
         toolName,
@@ -45,9 +46,10 @@ export function buildCheckDescription(
         systems: listCheckSystems(check, tool),
         needs: check.needs ?? [],
         minVersions: Object.fromEntries(
-            tools
-                .map((name) => getCommandTool(configurations, name))
-                .flatMap((pin) => (pin.min_version === undefined ? [] : [[pin.name, pin.min_version]])),
+            tools.flatMap((name) => {
+                const minVersion = findTool(configurations, name)?.min_version;
+                return minVersion === undefined ? [] : [[name, minVersion]];
+            }),
         ),
         turnOff: {
             paths:

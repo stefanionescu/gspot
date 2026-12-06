@@ -10,7 +10,7 @@ import { copyRevision } from '#cli/engine/copies/revision.ts';
 import { planSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProgramCommand } from '#tests/setup/system/programs.ts';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { cp, lstat, mkdir, symlink, readFile, realpath, writeFile } from 'node:fs/promises';
@@ -25,7 +25,7 @@ test('a copy isolates workspace sources and links external dependencies and exec
         'node_modules/tool/lib/value.txt': 'tool works',
     });
     await using external = await testdir();
-    const [, program = ''] = buildProgramCommand('fakes/package-bin');
+    const program = join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/package-bin.ts');
     await cp(program, join(sandbox.path, 'node_modules/tool/bin/tool.js'));
     await createFileTree(external.path, { 'value.js': 'external original' });
     await mkdir(join(sandbox.path, 'node_modules/.bin'));

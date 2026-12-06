@@ -1,30 +1,34 @@
 import { GspotError } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
 import { printWarning } from '#cli/system/terminal.ts';
+import { runCheckPlan } from '#cli/engine/run/checks.ts';
+import { buildArgumentPath } from '#cli/system/paths.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { printProgress } from '#cli/engine/run/progress.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
+import { CHECK_CODE } from '#cli/configurations/registry.ts';
 import { findSettingsSkip } from '#cli/engine/plan/skips.ts';
 import { assertCheckSelected } from '#cli/settings/scopes.ts';
 import { formatRunReport } from '#cli/commands/check/report.ts';
-import { findProgram } from '#cli/system/processes/programs.ts';
 import { readHookStatus } from '#cli/tools/installers/hooks.ts';
-import { selectCheckCode } from '#cli/configurations/registry.ts';
-import { isInFolder, buildArgumentPath } from '#cli/system/paths.ts';
+import { listProgramPaths } from '#cli/system/processes/programs.ts';
 import { readChangedPaths } from '#cli/repository/revisions/changes.ts';
-import { listCheckIds, assertCheckExists } from '#cli/manifests/checks.ts';
 import { formatFixes, printFailedFixers } from '#cli/commands/check/fixes.ts';
+import { checkGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
+import { GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
+import { shipped, listChecksById, assertCheckExists } from '#cli/manifests/checks.ts';
 import { CHECK_LIST_SYNTAX, MISSING_HOOKS_MESSAGE } from '#cli/config/commands/check.ts';
 import type { CheckOptions, ReportOptions, RevisionSource } from '#cli/types/commands.ts';
 import type { RunReport, RunResult, RunOptions, RunSelection } from '#cli/types/engine.ts';
 
 function listMatchingFiles(session: Session, cwd: string, path: string, files: string[]): string[] {
     const selector = buildArgumentPath(session.toolsRoot, cwd, path);
-    const matches = files.filter((file) => isInFolder(file, selector));
+    const matches = files.filter((file) => selector === '' || file === selector || file.startsWith(`${selector}/`));
     if (matches.length > 0) return matches;
-    const isCheck = listCheckIds(session.settings.commandChecks).includes(path);
+    shipped.checks ??= listChecksById(readConfigurations().values());
+    const isCheck = [...shipped.checks.keys(), ...Object.keys(session.settings.commandChecks)].includes(path);
     const listSyntax = isCheck ? CHECK_LIST_SYNTAX : '';
     throw new GspotError('arguments', `Path ${path} matches no repository files.${listSyntax}`);
 }
@@ -46,7 +50,11 @@ function readRunOptions(
     const { selection, started } = run;
     const paths = selectArgumentPaths(session, options, selection.paths ?? []);
     return {
-        selectCheckCode,
+        selectCheckCode: (check) =>
+            CHECK_CODE[check.id] ??
+            (check.generator_outputs === undefined
+                ? undefined
+                : { check: checkGeneratorOutputs, explanations: GENERATOR_OUTPUT_EXPLANATIONS }),
         generation: CHECK_GENERATION,
         cwd: options.cwd,
         pathArguments: options.paths,
@@ -104,7 +112,7 @@ function formatTreeReport(
 ): string {
     const { name, command } = session.startRunner;
     // mise exec puts gspot on the PATH of this run only, so finding it there says nothing about the terminal of the user.
-    const isOnPath = name !== 'mise' && findProgram('gspot') !== undefined;
+    const isOnPath = name !== 'mise' && listProgramPaths('gspot')[0] !== undefined;
     const reportText = formatRunReport(report, { verbose, canceled, startCommand: isOnPath ? undefined : command });
     return fixes ? `${formatFixes(fixes).join('\n')}\n${reportText}` : reportText;
 }
@@ -156,7 +164,7 @@ export async function runTreeCheck(
             ? await readSelection(session, options, cancelSignal)
             : { selection: revision.selection, note: revision.dependencyNote };
     await warnMissingHooks(session, revision);
-    const result = await runChecks(session, readRunOptions(session, options, { selection, started }));
+    const result = await runCheckPlan(session, readRunOptions(session, options, { selection, started }));
     if (result.fixes !== undefined) printFailedFixers(result.fixes, { verbose: options.verbose });
     if (note !== undefined) result.report.notes.push(note);
     addMissingToolsNote(result.report, revision);

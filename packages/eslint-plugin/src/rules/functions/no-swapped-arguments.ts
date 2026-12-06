@@ -1,9 +1,9 @@
 import { createRule } from '../../rule.ts';
 import { getTypes } from '../../language/checker.ts';
 import { COMPARISON_OPERATORS } from '../../config/logic.ts';
+import { getLocalFunction } from '../../language/functions.ts';
 import type { CallNode, TypeReader } from '../../types/plugin.ts';
 import type { SwappedPair, ParameterNames } from '../../types/functions.ts';
-import { getLocalFunction, findEnclosingFunction } from '../../language/functions.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 import {
@@ -99,7 +99,7 @@ function isCompared(call: CallNode, [first, second]: SwappedPair, source: TSESLi
 }
 
 function isComparatorReversal(call: CallNode, pair: SwappedPair, source: TSESLint.SourceCode): boolean {
-    const enclosing = findEnclosingFunction(call, source);
+    const enclosing = source.getAncestors(call).findLast((ancestor) => ASTUtils.isFunction(ancestor));
     const names = (enclosing?.params ?? []).map((parameter) =>
         ASTUtils.isIdentifier(parameter) && parameter.name.length <= 1 ? parameter.name : '',
     );

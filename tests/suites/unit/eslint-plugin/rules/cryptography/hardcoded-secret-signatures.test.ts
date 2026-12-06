@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { hardcodedSecretSignatures } from '#eslint-plugin/rules/cryptography/hardcoded-secret-signatures.ts';
 
-buildRuleTester().run('hardcoded-secret-signatures', hardcodedSecretSignatures, {
+ruleTester.run('hardcoded-secret-signatures', hardcodedSecretSignatures, {
     valid: [
         "import jwt from 'jsonwebtoken';\njwt.sign(claims, process.env.JWT_SECRET);",
         "import crypto from 'crypto';\ncrypto.createHmac('sha256', 'changeme-in-production');",

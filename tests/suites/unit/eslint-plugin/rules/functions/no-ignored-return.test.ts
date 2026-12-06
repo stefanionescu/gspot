@@ -1,7 +1,7 @@
-import { buildTypedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { typedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noIgnoredReturn } from '#eslint-plugin/rules/functions/no-ignored-return.ts';
 
-buildTypedRuleTester().run('no-ignored-return', noIgnoredReturn, {
+typedRuleTester.run('no-ignored-return', noIgnoredReturn, {
     valid: [
         'declare const names: string[]; names.push("a");',
         'declare const title: string; title.replace("a", () => { count(); return ""; });',

@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noWeakKeys } from '#eslint-plugin/rules/cryptography/no-weak-keys.ts';
 
-buildRuleTester().run('no-weak-keys', noWeakKeys, {
+ruleTester.run('no-weak-keys', noWeakKeys, {
     valid: [
         "crypto.generateKeyPairSync('ec', { namedCurve: 'secp384r1' });",
         "crypto.generateKeyPairSync('rsa', options);",

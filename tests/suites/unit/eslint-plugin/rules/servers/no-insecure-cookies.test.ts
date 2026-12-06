@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noInsecureCookies } from '#eslint-plugin/rules/servers/no-insecure-cookies.ts';
 
-buildRuleTester().run('no-insecure-cookies', noInsecureCookies, {
+ruleTester.run('no-insecure-cookies', noInsecureCookies, {
     valid: [
         'import session from "cookie-session"; session({ secure: true, httpOnly: true });',
         'import session from "express-session"; session({ secure: false, httpOnly: false });',

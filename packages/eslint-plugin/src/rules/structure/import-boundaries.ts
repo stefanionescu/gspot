@@ -2,7 +2,7 @@ import { posix } from 'node:path';
 import picomatch from 'picomatch';
 import { createRule } from '../../rule.ts';
 import { buildSourceVisitors } from '../../language/modules.ts';
-import { findPathInRoot, findPathInFolder } from '../../language/paths.ts';
+import { getRootFolder, findPathInFolder } from '../../language/paths.ts';
 import type { RelativeImport, ImportBoundariesOptions } from '../../types/structure.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
@@ -83,7 +83,7 @@ export const importBoundaries = createRule<ImportBoundariesOptions, 'alias' | 'e
         },
     },
     create(context, [options]) {
-        const relative = findPathInRoot(context);
+        const relative = findPathInFolder(getRootFolder(context) ?? context.cwd, context.physicalFilename);
         if (relative === undefined) return {};
         const { folders, aliases, externals } = options;
         const isExternal = picomatch([...externals], { dot: true });

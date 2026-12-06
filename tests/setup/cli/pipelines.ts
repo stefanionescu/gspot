@@ -6,11 +6,12 @@ import type { Pipeline } from '#cli/types/generation.ts';
 import type { CiProvider } from '#cli/types/repository.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { CI_JOB_NAME } from '#cli/config/generation/builders.ts';
-import { readEnvironmentVariable } from '#cli/system/environment.ts';
+import { environment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { buildGithubWorkflow } from '#cli/generation/builders/ci/github.ts';
+import { buildGitlabWorkflow } from '#cli/generation/builders/ci/gitlab.ts';
 import { SETUP_ARGUMENTS, MISE_EXEC_VARIABLE } from '#tests/config/setup/programs.ts';
 import { readCallRecords, writeProgramCommand } from '#tests/setup/system/programs.ts';
-import { buildGithubWorkflow, buildGitlabWorkflow } from '#cli/generation/builders/ci.ts';
 import type { GithubWorkflow, GitlabPipeline, PipelineScriptRun, PipelineScriptOptions } from '#tests/types/setup.ts';
 
 /**
@@ -46,7 +47,7 @@ export async function runPipelineScript(
     const result = await spawnCommand(['bash', '-e', '-c', script.join('\n')], {
         cwd: sandbox.path,
         env: {
-            PATH: `${bin}${delimiter}${readEnvironmentVariable('PATH') ?? ''}`,
+            PATH: `${bin}${delimiter}${environment['PATH'] ?? ''}`,
             GITHUB_PATH: join(programs.path, 'github-path'),
             ...options.env,
         },

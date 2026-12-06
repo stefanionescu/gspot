@@ -1,18 +1,18 @@
+import { isUtf8 } from 'node:buffer';
 import type { Node } from '@pgsql/types';
 import type { Session } from '#cli/types/tools.ts';
+import type { RunCache } from '#cli/types/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
-import { decodeUtf8 } from '#cli/system/files/reads.ts';
-import { isIgnoredFinding } from '#cli/engine/plan/files.ts';
 import { SQL_FILES } from '#cli/config/configurations/sql.ts';
-import { listIgnores, selectFormat } from '#cli/settings/tables.ts';
 import { applyLayoutEdits } from '#cli/configurations/text-edits.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
+import { selectFormat, buildPathIgnores } from '#cli/settings/tables.ts';
 import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import type { SqlFile, SqlStatement, SqlNodeFields } from '#cli/types/parsers.ts';
 import type { PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
+import { parseSqlFile, listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
 import { POSITION_KEYS, LONE_LINE_FEED } from '#cli/config/configurations/postgres/layout.ts';
-import { parseSqlFile, listSqlTokens, findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 
 import type {
     Migration,
@@ -34,7 +34,9 @@ function findBodyNode(statement: SqlStatement): SqlNodeFields['String'] | undefi
     if (statement.kind === 'DoStmt') options = statement.fields.args;
     else if (statement.kind === 'CreateFunctionStmt') options = statement.fields.options;
     const body = listNodeFields(options, 'DefElem').find(({ defname }) => defname === 'as')?.arg;
-    return findNodeFields(body, 'String') ?? listNodeFields(findNodeFields(body, 'List')?.items, 'String')[0];
+    if (body === undefined) return undefined;
+    if ('String' in body) return body.String;
+    return 'List' in body ? listNodeFields(body.List.items, 'String')[0] : undefined;
 }
 
 /**
@@ -83,12 +85,34 @@ function hasSameStatements(before: SqlFile, after: SqlFile, compare: RewriteComp
 }
 
 /**
-Convert a text to LF line ends, and tell the line end that its file writes. The layout rules read a file that ends
-every line with CRLF as LF text, so that a carriage return counts in no line width and stands in no rewritten line.
+Convert a text to LF line ends and parse it, and tell the line end that its file writes. The layout rules read a file
+that ends every line with CRLF as LF text, so that a carriage return counts in no line width and stands in no rewritten
+line. The statements come from the LF text, so that their offsets match it.
 */
-function convertLineEnds(text: string): { text: string; lineEnd: string } {
+async function parseLayoutText(
+    text: string,
+    cache: RunCache,
+): Promise<{ text: string; lineEnd: string; parsed: SqlFile }> {
     const isCrlf = text.includes('\r\n') && !LONE_LINE_FEED.test(text);
-    return isCrlf ? { text: text.replaceAll('\r\n', '\n'), lineEnd: '\r\n' } : { text, lineEnd: '\n' };
+    const lfText = isCrlf ? text.replaceAll('\r\n', '\n') : text;
+    return { text: lfText, lineEnd: isCrlf ? '\r\n' : '\n', parsed: await parseSqlFile(lfText, cache) };
+}
+
+/**
+Read what a layout check works on: the migrations after the frozen ones, and the format of SQL files, whose print width
+and indent the layout rules follow.
+*/
+async function readLayoutInput(
+    session: Session,
+    planned: PlannedCheck,
+): Promise<{ migrations: Migration[]; format: LayoutFormat }> {
+    const migrations = listUnfrozenMigrations(await readParsedMigrations(session, planned), planned);
+    const {
+        print_width: width,
+        indent_style: style,
+        indent_width: size,
+    } = selectFormat(planned.scope.settings.tables.format, SQL_FILES);
+    return { migrations, format: { width, unit: style === 'tab' ? '\t' : ' '.repeat(size) } };
 }
 
 /**
@@ -104,11 +128,10 @@ async function rewriteMigration(
 ): Promise<boolean> {
     const files = openFiles(session.root);
     const contents = files.read(migration.path);
-    const source = contents === undefined ? undefined : decodeUtf8(contents.bytes);
-    if (contents === undefined || source === undefined) return false;
+    if (contents === undefined || !isUtf8(contents.bytes)) return false;
+    const source = contents.bytes.toString('utf8');
     const forward = getForwardText(source);
-    const { text, lineEnd } = convertLineEnds(forward);
-    const before = await parseSqlFile(text, session.cache);
+    const { text, lineEnd, parsed: before } = await parseLayoutText(forward, session.cache);
     if (before.error !== undefined) return false;
     const rewritten = edit({ ...migration, text, statements: before.statements });
     if (rewritten === text || !hasSameStatements(before, await parseSqlFile(rewritten, session.cache), compare))
@@ -118,20 +141,6 @@ async function rewriteMigration(
     return true;
 }
 
-export function getLayoutFormat(planned: PlannedCheck): LayoutFormat {
-    const {
-        print_width: width,
-        indent_style: style,
-        indent_width: size,
-    } = selectFormat(planned.scope.settings.tables.format, SQL_FILES);
-    return { width, unit: style === 'tab' ? '\t' : ' '.repeat(size) };
-}
-
-export function getLineIndent(text: string, offset: number): string {
-    const line = text.slice(text.lastIndexOf('\n', offset - 1) + 1, offset);
-    return line.slice(0, line.length - line.trimStart().length);
-}
-
 /**
 Report the findings of a layout check in the migrations after the frozen ones, each where it starts. An edit is a
 fixable finding, and a finding without a form has no fix.
@@ -139,21 +148,21 @@ fixable finding, and a finding without a form has no fix.
 export async function reportLayoutEdits(
     session: Session,
     planned: PlannedCheck,
-    listFindings: (migration: Migration) => PostgresLayoutFinding[],
+    listFindings: (migration: Migration, format: LayoutFormat) => PostgresLayoutFinding[],
 ): Promise<CheckFinding[]> {
-    const migrations = listUnfrozenMigrations(await readParsedMigrations(session, planned), planned);
+    const { migrations, format } = await readLayoutInput(session, planned);
     const findings = await Promise.all(
         migrations.map(async (migration) => {
-            const { text } = convertLineEnds(migration.text);
-            // The statements of a CRLF file are read again at their offsets in the text with LF line ends.
-            const { statements } = text === migration.text ? migration : await parseSqlFile(text, session.cache);
-            return listFindings({ ...migration, text, statements }).map(({ range, rule, message, form }) => ({
-                file: migration.path,
-                ...getPosition(text, range.start),
-                rule,
-                message,
-                ...(form !== undefined && { fixable: true }),
-            }));
+            const { text, parsed } = await parseLayoutText(migration.text, session.cache);
+            return listFindings({ ...migration, text, statements: parsed.statements }, format).map(
+                ({ range, rule, message, form }) => ({
+                    file: migration.path,
+                    ...getPosition(text, range.start),
+                    rule,
+                    message,
+                    ...(form !== undefined && { fixable: true }),
+                }),
+            );
         }),
     );
     return findings.flat();
@@ -167,13 +176,15 @@ where an ignore record accepts its rule.
 export async function fixLayoutEdits(
     session: CheckSession,
     planned: PlannedCheck,
-    passes: ReadonlyArray<(migration: Migration) => LayoutEdit[]>,
+    passes: ReadonlyArray<(migration: Migration, format: LayoutFormat) => LayoutEdit[]>,
     compare: RewriteCompare,
 ): Promise<string[]> {
-    const migrations = listUnfrozenMigrations(await readParsedMigrations(session, planned), planned);
-    const ignores = listIgnores(planned.scope.settings, planned.check);
+    const { migrations, format } = await readLayoutInput(session, planned);
+    const listIgnores = buildPathIgnores(planned.scope.settings, planned.check);
     const written = await Promise.all(
         migrations.map(async (migration) => {
+            // A record that names no rule accepts every rule.
+            const ignoredRules = new Set(listIgnores(migration.path).map(({ rule }) => rule));
             let isChanged = false;
             for (const listEdits of passes) {
                 const isWritten = await rewriteMigration(
@@ -182,7 +193,9 @@ export async function fixLayoutEdits(
                     (read) =>
                         applyLayoutEdits(
                             read.text,
-                            listEdits(read).filter(({ rule }) => !isIgnoredFinding(ignores, { file: read.path, rule })),
+                            listEdits(read, format).filter(
+                                ({ rule }) => !ignoredRules.has(undefined) && !ignoredRules.has(rule),
+                            ),
                         ),
                     compare,
                 );

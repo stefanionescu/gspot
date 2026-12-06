@@ -5,12 +5,11 @@ import type { Session } from '#cli/types/tools.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
 import type { Check } from '#cli/types/manifests.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { BASE_CHECK } from '#tests/config/engine/run.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { mkdir, unlink, appendFile } from 'node:fs/promises';
+import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { isActive, planChecks } from '#cli/engine/plan/checks.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -83,7 +82,7 @@ test.each(LAST_FILE_CHANGES)(
         expect(fileChecks.flatMap((check) => check.files.map((file) => file.path))).toStrictEqual(
             operation === 'delete' ? [] : ['web/source.ts'],
         );
-        const result = await runChecks(session, buildRunOptions({ ...TSC_PUSH_OPTIONS, ...revision }));
+        const result = await runSandboxChecks(session, { ...TSC_PUSH_OPTIONS, ...revision });
         expect(result.report.exitCode).toBe(1);
         const active = result.report.checks.filter((check) => check.status !== 'skipped');
         expect(active.map((check) => check.scope)).toStrictEqual(operation === 'delete' ? ['api'] : ['api', 'web']);
@@ -251,14 +250,16 @@ test.each([
         commitAll(sandbox.path);
         runGitStep(sandbox.path, ['rm', '--quiet', 'app/fixtures/reminder.json']);
         const session = await openSession(sandbox.path);
-        const planApp = (path: string) =>
+        const changes = ['app/templates/reminder.html', 'app/fixtures/reminder.json', 'site/index.html'];
+        const [templatePlan, dataPlan, sitePlan] = changes.map((path) =>
             planChecks(session, {
                 stage: 'push',
                 only: [`${configuration}/tests`],
                 selection: { content: 'working-tree', paths: [path] },
-            }).find((planned) => planned.scope.path === 'app')!;
-        expect(isActive(planApp('app/templates/reminder.html'))).toBe(true);
-        expect(planApp('app/fixtures/reminder.json').triggerPaths).toStrictEqual(['app/fixtures/reminder.json']);
-        expect(isActive(planApp('site/index.html'))).toBe(false);
+            }).find((planned) => planned.scope.path === 'app')!,
+        );
+        expect(isActive(templatePlan!)).toBe(true);
+        expect(dataPlan!.triggerPaths).toStrictEqual(['app/fixtures/reminder.json']);
+        expect(isActive(sitePlan!)).toBe(false);
     },
 );

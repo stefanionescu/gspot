@@ -4,11 +4,11 @@ import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { chmod, realpath, writeFile } from 'node:fs/promises';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
+import { environment } from '#tests/setup/system/environment.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { HOOKS_SETTINGS } from '#tests/config/setup/sandboxes.ts';
 import { buildHookFiles } from '#cli/generation/builders/hooks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { readEnvironmentVariable } from '#cli/system/environment.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { selectStartRunner } from '#cli/repository/projects/runner.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -71,7 +71,7 @@ test.each(START_COMMANDS)(
                 {
                     cwd: sandbox.path,
                     env: {
-                        PATH: `${join(sandbox.path, 'bin')}${delimiter}${readEnvironmentVariable('PATH') ?? ''}`,
+                        PATH: `${join(sandbox.path, 'bin')}${delimiter}${environment['PATH'] ?? ''}`,
                     },
                 },
             );

@@ -1,7 +1,7 @@
-import { buildTypedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { typedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { preferReadonlyProps } from '#eslint-plugin/rules/react/prefer-readonly-props.ts';
 
-buildTypedRuleTester().run('prefer-readonly-props', preferReadonlyProps, {
+typedRuleTester.run('prefer-readonly-props', preferReadonlyProps, {
     valid: [
         'function Badge(props: Readonly<{ label: string }>) { return <b>{props.label}</b>; }',
         'function Badge({ label }: { readonly label: string }) { return <b>{label}</b>; }',

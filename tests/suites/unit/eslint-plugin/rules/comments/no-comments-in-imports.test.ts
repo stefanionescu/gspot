@@ -1,7 +1,7 @@
 import { Linter } from 'eslint';
 import { test, expect } from 'bun:test';
 import plugin from '#eslint-plugin/plugin.ts';
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester, commonjsRuleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noCommentsInImports } from '#eslint-plugin/rules/comments/no-comments-in-imports.ts';
 
 test('the default JavaScript parser keeps a comment that leads a class', () => {
@@ -11,7 +11,7 @@ test('the default JavaScript parser keeps a comment that leads a class', () => {
     expect(messages).toStrictEqual([]);
 });
 
-buildRuleTester().run('no-comments-in-imports', noCommentsInImports, {
+ruleTester.run('no-comments-in-imports', noCommentsInImports, {
     valid: [
         "import { a } from './a';\n// @ts-expect-error The declaration is incomplete.\nimport { b } from './b';",
         "import { a } from './a';\n/* global process */\nimport { b } from '../b';",
@@ -98,25 +98,21 @@ buildRuleTester().run('no-comments-in-imports', noCommentsInImports, {
     ],
 });
 
-buildRuleTester({ languageOptions: { sourceType: 'commonjs' } }).run(
-    'no-comments-in-imports CommonJS',
-    noCommentsInImports,
-    {
-        valid: [],
-        invalid: [
-            {
-                code: "const a = require('./a');\n// the b helper\nconst b = require('./b');",
-                output: "// the b helper\nconst a = require('./a');\nconst b = require('./b');",
-                errors: [{ messageId: 'comment', line: 2 }],
-            },
-            {
-                code: "require('./setup');\n// the b helper\nconst b = require('./b');",
-                output: "// the b helper\nrequire('./setup');\nconst b = require('./b');",
-                errors: [{ messageId: 'comment', line: 2 }],
-            },
-        ],
-    },
-);
+commonjsRuleTester.run('no-comments-in-imports CommonJS', noCommentsInImports, {
+    valid: [],
+    invalid: [
+        {
+            code: "const a = require('./a');\n// the b helper\nconst b = require('./b');",
+            output: "// the b helper\nconst a = require('./a');\nconst b = require('./b');",
+            errors: [{ messageId: 'comment', line: 2 }],
+        },
+        {
+            code: "require('./setup');\n// the b helper\nconst b = require('./b');",
+            output: "// the b helper\nrequire('./setup');\nconst b = require('./b');",
+            errors: [{ messageId: 'comment', line: 2 }],
+        },
+    ],
+});
 
 test.each(['/* eslint-env node */', '// eslint-disable-next-line no-console'])(
     'the comment rule permits the directive %s',

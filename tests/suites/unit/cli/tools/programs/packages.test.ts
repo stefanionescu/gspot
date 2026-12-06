@@ -1,11 +1,10 @@
 import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
+import type { Tool } from '#cli/types/manifests.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { GspotError } from '#cli/system/errors.ts';
-import { matchFields } from '#tests/setup/cli/matchers.ts';
-import { buildProgramPin } from '#tests/setup/cli/tools.ts';
-import { findProgram } from '#cli/system/processes/programs.ts';
+import { listProgramPaths } from '#cli/system/processes/programs.ts';
 import { MALFORMED_PACKAGES, UNREADABLE_PACKAGE } from '#tests/config/tools/programs.ts';
 import { readToolCommandPrefix, findInstalledDependency } from '#cli/tools/programs/packages.ts';
 
@@ -25,7 +24,7 @@ test('an installed dependency version is found when exports hide its package man
 test('a malformed package.json of an installed dependency is named by its path from the repository root', async () => {
     await using sandbox = await testdir(MALFORMED_PACKAGES.files);
     expect(() => findInstalledDependency(sandbox.path, 'package.json', 'teller')).toThrow(
-        matchFields<GspotError>({ name: 'GspotError', message: MALFORMED_PACKAGES.errors.installed }),
+        expect.objectContaining({ name: 'GspotError', message: MALFORMED_PACKAGES.errors.installed }) as GspotError,
     );
 });
 
@@ -33,14 +32,14 @@ test('a malformed package.json of a dependency installed outside the repository 
     await using sandbox = await testdir(MALFORMED_PACKAGES.files);
     const message = join(sandbox.path, MALFORMED_PACKAGES.errors.installed);
     expect(() => findInstalledDependency(join(sandbox.path, 'app'), 'package.json', 'teller')).toThrow(
-        matchFields<GspotError>({ name: 'GspotError', message }),
+        expect.objectContaining({ name: 'GspotError', message }) as GspotError,
     );
 });
 
 test('an installed package.json that is a folder is named by its path from the repository root', async () => {
     await using sandbox = await testdir(UNREADABLE_PACKAGE.files);
     expect(() => findInstalledDependency(sandbox.path, 'package.json', 'teller')).toThrow(
-        matchFields<GspotError>({ name: 'GspotError', message: UNREADABLE_PACKAGE.error }),
+        expect.objectContaining({ name: 'GspotError', message: UNREADABLE_PACKAGE.error }) as GspotError,
     );
 });
 
@@ -51,10 +50,15 @@ test.each([
     await using sandbox = await testdir({
         [`${GSPOT_PATHS.nodeModules}/teller/package.json`]: JSON.stringify({ name: 'teller', version: '1.0.0', bin }),
     });
-    const tool = buildProgramPin('teller', '1.0.0', 'teller');
+    const tool: Tool = {
+        name: 'teller',
+        kind: 'program',
+        version: '1.0.0',
+        installers: { npm: { name: 'teller', version: '1.0.0' } },
+    };
     const path = join(sandbox.path, GSPOT_PATHS.nodeModules, '.bin', 'teller');
     expect(readToolCommandPrefix(sandbox.path, tool, path)).toStrictEqual([
-        findProgram('node')!,
+        listProgramPaths('node')[0]!,
         join(sandbox.path, GSPOT_PATHS.nodeModules, 'teller', script),
     ]);
 });

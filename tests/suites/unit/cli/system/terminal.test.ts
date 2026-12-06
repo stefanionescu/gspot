@@ -2,18 +2,18 @@ import { test, expect } from 'bun:test';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { fakeTerminals, captureTerminal } from '#tests/setup/system/terminal.ts';
-import { printError, printResult, printWarning, setOutputOptions, printUnexpectedError } from '#cli/system/terminal.ts';
+import { options, printError, printResult, printWarning, printUnexpectedError } from '#cli/system/terminal.ts';
 
 test('a printed result removes escape sequences and format characters but keeps the gspot colors', () => {
     using output = captureTerminal();
     const { stdout } = output;
     try {
-        setOutputOptions({ isJson: false, isVerbose: false });
+        Object.assign(options, { isJson: false, isVerbose: false }, { notes: [] });
         const name = 'title\u{1B}]0;renamed\u{7}\u{1B}[2Jcheck‮gnp.exe\u{200B}⁦x⁩';
         printResult({ text: `\u{1B}[31mfailed\u{1B}[39m ${name}\n`, json: {}, exitCode: 1 });
         expect(stdout).toStrictEqual(['\u{1B}[31mfailed\u{1B}[39m titlecheckgnp.exex\n']);
     } finally {
-        setOutputOptions({ isJson: false, isVerbose: false });
+        Object.assign(options, { isJson: false, isVerbose: false }, { notes: [] });
     }
 });
 
@@ -22,10 +22,10 @@ test('a human error removes terminal controls while JSON preserves the message a
     using output = captureTerminal();
     const { stdout, stderr } = output;
     try {
-        setOutputOptions({ isJson: false, isVerbose: false });
+        Object.assign(options, { isJson: false, isVerbose: false }, { notes: [] });
         printError({ error: 'filesystem', message });
         expect(stderr).toStrictEqual(['Beforeafter\n']);
-        setOutputOptions({ isJson: true, isVerbose: false });
+        Object.assign(options, { isJson: true, isVerbose: false }, { notes: [] });
         printError({ error: 'filesystem', message });
         expect(JSON.parse(stdout.join(''))).toStrictEqual({
             version: cliPackage.version,
@@ -35,7 +35,7 @@ test('a human error removes terminal controls while JSON preserves the message a
             message,
         });
     } finally {
-        setOutputOptions({ isJson: false, isVerbose: false });
+        Object.assign(options, { isJson: false, isVerbose: false }, { notes: [] });
     }
 });
 
@@ -43,17 +43,17 @@ test('warnings use stderr in text mode and join existing JSON notes without writ
     using output = captureTerminal();
     const { stdout, stderr } = output;
     try {
-        setOutputOptions({ isJson: false, isVerbose: false });
+        Object.assign(options, { isJson: false, isVerbose: false }, { notes: [] });
         printWarning('Check\u{1B}[2K again.');
         expect(stderr).toStrictEqual(['[warn] Check again.\n']);
         stderr.length = 0;
-        setOutputOptions({ isJson: true, isVerbose: false });
+        Object.assign(options, { isJson: true, isVerbose: false }, { notes: [] });
         printWarning('Check again.');
         printResult({ text: '', json: { notes: ['Existing note.'] }, exitCode: 0 });
         expect(stderr).toStrictEqual([]);
         expect(JSON.parse(stdout.join(''))).toMatchObject({ notes: ['Check again.', 'Existing note.'] });
     } finally {
-        setOutputOptions({ isJson: false, isVerbose: false });
+        Object.assign(options, { isJson: false, isVerbose: false }, { notes: [] });
     }
 });
 
@@ -62,9 +62,9 @@ test('unexpected command errors use the shared envelope and include their stack 
     const { stdout } = output;
     try {
         const failure = new TypeError('Private implementation detail');
-        setOutputOptions({ isJson: true, isVerbose: false });
+        Object.assign(options, { isJson: true, isVerbose: false }, { notes: [] });
         printUnexpectedError(failure);
-        setOutputOptions({ isJson: true, isVerbose: true });
+        Object.assign(options, { isJson: true, isVerbose: true }, { notes: [] });
         printUnexpectedError(failure);
         const brief: unknown = JSON.parse(stdout[0]!);
         const detailed: unknown = JSON.parse(stdout[1]!);
@@ -78,7 +78,7 @@ test('unexpected command errors use the shared envelope and include their stack 
         expect(brief).not.toHaveProperty('stack');
         expect(detailed).toMatchObject({ stack: failure.stack });
     } finally {
-        setOutputOptions({ isJson: false, isVerbose: false });
+        Object.assign(options, { isJson: false, isVerbose: false }, { notes: [] });
     }
 });
 
@@ -89,7 +89,7 @@ test.each([true, false])('warning colors follow stderr when its terminal state i
         [process.stderr, stderrIsTerminal],
     ]);
     using output = captureTerminal();
-    setOutputOptions({ isJson: false, isVerbose: false });
+    Object.assign(options, { isJson: false, isVerbose: false }, { notes: [] });
     printWarning('Read the note.');
     expect(output.stdout).toStrictEqual([]);
     expect(output.stderr).toStrictEqual([

@@ -1,3 +1,5 @@
+import type { TomlKind } from '#cli/types/parsers.ts';
+
 // cloudflare
 export const BLOCK_PATH_MESSAGE = 'Start this block with a path beginning with / or an https:// address.';
 export const DETACH_PREFIX = '! ';
@@ -65,6 +67,13 @@ export const EDITED_TOML_FORMAT = { inlineTableStart: 2, bracketSpacing: false, 
 export const MISSING_RANGE_MESSAGE = 'The TOML parser omitted a source range.';
 export const SETTINGS_TOML_FORMAT = { inlineTableStart: 1, bracketSpacing: false, trailingComma: false } as const;
 export const TABLE_PROPERTY_FLAGS = { enumerable: true, writable: true, configurable: true } as const;
+// toml-patch types the kind of a node with an enum that it does not export, so gspot tells nodes apart by their fields.
+// This map names the kinds that the fields cannot tell apart: an array of tables from a table, and an inline array from
+// an inline table.
+export const TOML_KINDS: ReadonlyMap<string, TomlKind> = new Map<string, TomlKind>([
+    ['InlineArray', 'inline-array'],
+    ['TableArray', 'table-array'],
+]);
 export const TOOL_PROJECT_TOML_FORMAT = { inlineTableStart: 1, bracketSpacing: false } as const;
 
 // yaml

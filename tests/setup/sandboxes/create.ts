@@ -3,16 +3,19 @@ import { format } from 'prettier';
 import { createFileTree } from 'testdirs';
 import { afterAll, beforeAll } from 'bun:test';
 import type { Level } from '#cli/types/settings.ts';
+import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { formatSchema } from '#cli/schemas/settings/fields.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
+import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { linkPackages } from '#tests/setup/sandboxes/node-modules.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { runGspot, spawnGspot, runGspotStep } from '#tests/setup/cli/commands.ts';
+import { CLI_BIN, runGspot, runGspotStep } from '#tests/setup/cli/commands.ts';
 import { commitAll, runGitStep, markExecutable } from '#tests/setup/system/git.ts';
 import type { Sandbox, SandboxPlan, ProcessOutput, InstalledSandboxPlan } from '#tests/types/setup.ts';
 import { SANDBOX_GITIGNORE, SANDBOX_PACKAGE_JSON, SANDBOX_REMOVAL_REASON } from '#tests/config/setup/sandboxes.ts';
@@ -58,7 +61,8 @@ async function writeUninstalledSandbox(root: string, plan: InstalledSandboxPlan)
         buildSandboxSettings([...plan.configurations], { level: plan.level ?? 'all', rules: true, tables }),
     );
     commitAll(root);
-    await applyGeneratedFiles(root);
+    using generationSession = await openSession(root);
+    await writeEveryGeneratedFile(generationSession, openFiles(root));
 }
 
 async function prepareInstalledSandbox(root: string, plan: InstalledSandboxPlan): Promise<void> {
@@ -86,7 +90,14 @@ async function prepareInstalledSandbox(root: string, plan: InstalledSandboxPlan)
     );
     commitAll(root);
     await runGspotInit(
-        { root, run: spawnGspot },
+        {
+            root,
+            run: async (cwd, commandArguments) =>
+                await spawnCommand([process.execPath, CLI_BIN, ...commandArguments], {
+                    cwd,
+                    env: { ...GSPOT_ENVIRONMENT },
+                }),
+        },
         {
             configurations: plan.configurations,
             without: [...(plan.without ?? [])],
@@ -121,7 +132,14 @@ export function createSharedSandbox(plan: InstalledSandboxPlan): () => Sandbox {
     beforeAll(async () => {
         const { path: root } = resources.use(await createGitSandbox({}));
         await prepareInstalledSandbox(root, plan);
-        sandbox = { root, run: spawnGspot };
+        sandbox = {
+            root,
+            run: async (cwd, commandArguments) =>
+                await spawnCommand([process.execPath, CLI_BIN, ...commandArguments], {
+                    cwd,
+                    env: { ...GSPOT_ENVIRONMENT },
+                }),
+        };
     });
     afterAll(() => resources.disposeAsync());
     return () => sandbox;

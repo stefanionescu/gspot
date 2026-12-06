@@ -1,5 +1,4 @@
 import { join } from 'node:path';
-import { hasErrorCode } from '#cli/system/errors.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { printWarning } from '#cli/system/terminal.ts';
 import { COPIES_FOLDER } from '#cli/config/repository/git.ts';
@@ -12,13 +11,6 @@ import { COPY_FOLDER_NAME, COPY_IGNORE_TEXT, COPY_FOLDER_TRIES } from '#cli/conf
 
 const heldRoots = new Set<string>();
 
-function writeIgnoreFile(files: Files): void {
-    files.write(`${COPIES_FOLDER}/${GITIGNORE_FILE}`, {
-        bytes: Buffer.from(COPY_IGNORE_TEXT),
-        mode: OWNER_WRITABLE_FILE,
-    });
-}
-
 function deleteCopiesFolder(root: string): void {
     const parent = join(root, COPIES_FOLDER);
     try {
@@ -26,9 +18,13 @@ function deleteCopiesFolder(root: string): void {
         rmSync(join(parent, GITIGNORE_FILE), { force: true });
         rmdirSync(parent);
     } catch (error) {
-        if (hasErrorCode(error, 'ENOENT')) return;
-        if (hasErrorCode(error, 'ENOTEMPTY')) {
-            writeIgnoreFile(openFiles(root));
+        const code = error instanceof Error && 'code' in error ? error.code : undefined;
+        if (code === 'ENOENT') return;
+        if (code === 'ENOTEMPTY') {
+            openFiles(root).write(`${COPIES_FOLDER}/${GITIGNORE_FILE}`, {
+                bytes: Buffer.from(COPY_IGNORE_TEXT),
+                mode: OWNER_WRITABLE_FILE,
+            });
             return;
         }
         printWarning(`gspot did not remove the check copy folder ${parent}: ${String(error)}`);
@@ -54,7 +50,8 @@ function createOwnedCopy(files: Files): string {
             const created = mkdtempSync(join(files.readCanonicalPath(COPIES_FOLDER), `${String(process.pid)}-`));
             return realpathSync.native(created);
         } catch (error) {
-            if (!hasErrorCode(error, 'ENOENT') || tries === COPY_FOLDER_TRIES) throw error;
+            if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT') || tries === COPY_FOLDER_TRIES)
+                throw error;
         }
     }
 }
@@ -86,7 +83,10 @@ export function createCopyFolder(root: string): TemporaryFolder {
         },
     };
     try {
-        writeIgnoreFile(files);
+        files.write(`${COPIES_FOLDER}/${GITIGNORE_FILE}`, {
+            bytes: Buffer.from(COPY_IGNORE_TEXT),
+            mode: OWNER_WRITABLE_FILE,
+        });
         deleteStaleTemporaryPaths(files, COPIES_FOLDER, COPY_FOLDER_NAME);
         return copy;
     } catch (error) {

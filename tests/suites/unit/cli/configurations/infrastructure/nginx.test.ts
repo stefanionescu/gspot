@@ -2,15 +2,12 @@ import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
-import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
 import {
     NGINX_MOUNT_CASES,
@@ -41,7 +38,7 @@ test.each([...NGINX_MOUNT_CASES])(
                         /^type=bind,"source=(?<source>.+)","target=(?<target>.+)",readonly$/u.exec(mount)?.groups,
                 );
             const configuration = mounts.find((mount) => mount?.['target'] === '/etc/nginx/nginx.conf');
-            if (configuration === undefined) return buildProcessResult();
+            if (configuration === undefined) return { code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 };
             containers.push({
                 hosts: command.filter((_, index) => command[index - 1] === '--add-host'),
                 targets: mounts.map((mount) => mount?.['target'] ?? ''),
@@ -49,7 +46,13 @@ test.each([...NGINX_MOUNT_CASES])(
                 tail: command.slice(-2),
                 image: command.at(-3),
             });
-            return buildProcessResult({ stdout: '# configuration file /etc/nginx/nginx.conf:\n' });
+            return {
+                code: 0,
+                stdout: '# configuration file /etc/nginx/nginx.conf:\n',
+                stderr: '',
+                end: 'exited',
+                duration: 1,
+            };
         });
         expect(await runSandboxCheck(sandbox.path, 'nginx/syntax')).toStrictEqual([]);
         expect(containers).toStrictEqual([
@@ -77,7 +80,7 @@ test('a failed certificate step reports its error text, removes the scratch file
     const message = 'The temporary key could not be written.';
     using _spawn = fakeCommands().mockImplementation((_command, options) => {
         folders.push(options.cwd);
-        return Promise.resolve(buildProcessResult({ code: 1, stderr: message }));
+        return Promise.resolve({ code: 1, stdout: '', stderr: message, end: 'exited', duration: 1 });
     });
 
     const error = await captureRejection(runSandboxCheck(session.root, 'nginx/syntax'));
@@ -99,9 +102,16 @@ test.each(NGINX_FAILURE_CASES)('nginx/syntax reports $name', async ({ stderr, st
     const session = resources.use(await openSession(sandbox.path));
     resources.use(fakeToolExecutables(['openssl', 'docker']));
     using _spawn = fakeCommands().mockImplementation((command) =>
-        Promise.resolve(buildProcessResult(command.includes('--rm') ? { code: 1, stderr } : {})),
+        Promise.resolve({
+            code: 0,
+            stdout: '',
+            stderr: '',
+            end: 'exited',
+            duration: 1,
+            ...(command.includes('--rm') && { code: 1, stderr }),
+        }),
     );
-    const { report } = await runChecks(session, buildRunOptions({ only: ['nginx/syntax'] }));
+    const { report } = await runSandboxChecks(session, { only: ['nginx/syntax'] });
     expect(
         report.checks.map((check) => ({
             status: check.status,
@@ -118,8 +128,8 @@ test('nginx that reads no nginx.conf stops with an error that names nginx.image'
     using resources = new DisposableStack();
     const session = resources.use(await openSession(sandbox.path));
     resources.use(fakeToolExecutables(['openssl', 'docker']));
-    using _spawn = fakeCommands().mockResolvedValue(buildProcessResult());
-    const { report } = await runChecks(session, buildRunOptions({ only: ['nginx/syntax'] }));
+    using _spawn = fakeCommands().mockResolvedValue({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 });
+    const { report } = await runSandboxChecks(session, { only: ['nginx/syntax'] });
     expect(report.checks).toMatchObject([
         { status: 'error', note: expect.stringContaining('nginx.image') as string, findings: [] },
     ]);

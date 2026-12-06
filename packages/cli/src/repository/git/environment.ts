@@ -1,11 +1,11 @@
+import { resolve } from 'node:path';
 import { realpathSync } from 'node:fs';
-import { resolve, relative } from 'node:path';
-import { isInside } from '#cli/system/paths.ts';
 import { GIT_PROGRAM } from '#cli/config/system.ts';
+import { findLocalPath } from '#cli/system/paths.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { spawnProcess } from '#cli/system/processes/run.ts';
 import type { GitLookup, GitEnvironment } from '#cli/types/repository.ts';
-import { foldVariableName, buildSpawnEnvironment, readEnvironmentVariable } from '#cli/system/environment.ts';
+import { environment, buildSpawnEnvironment } from '#cli/system/environment.ts';
 
 import {
     COPIES_FOLDER,
@@ -28,17 +28,14 @@ const inheritedRepositories = new Map<string, Promise<GitLookup>>();
 async function readInheritedGitEnvironment(origin: string): Promise<GitLookup> {
     const env = Object.fromEntries(
         GIT_PATH_VARIABLES.flatMap((name) => {
-            const value = readEnvironmentVariable(name);
+            const value = environment[name];
             return value === undefined ? [] : [[name, resolve(origin, value)]];
         }),
     );
     const worktree = await spawnProcess([GIT_PROGRAM, ...GIT_TOP_LEVEL_ARGUMENTS], { cwd: origin, env });
     if (worktree.code !== 0) return { failure: worktree };
     const root = worktree.stdout.replace(TRAILING_NEWLINE, '');
-    if (
-        readEnvironmentVariable(GIT_FOLDER_VARIABLE) !== undefined &&
-        readEnvironmentVariable(GIT_WORK_TREE_VARIABLE) === undefined
-    )
+    if (environment[GIT_FOLDER_VARIABLE] !== undefined && environment[GIT_WORK_TREE_VARIABLE] === undefined)
         env[GIT_WORK_TREE_VARIABLE] = root;
     return { root: realpathSync(root), environment: env };
 }
@@ -52,8 +49,8 @@ async function readWorkTreeVariables(
     inheritedRepositories.set(origin, repositoryRead);
     const repository = await repositoryRead;
     if ('failure' in repository) return repository;
-    const local = relative(repository.root, realpathSync(cwd));
-    const isWorkTree = isInside(local) && !isInside(relative(COPIES_FOLDER, local));
+    const local = findLocalPath(repository.root, realpathSync(cwd));
+    const isWorkTree = local !== undefined && findLocalPath(COPIES_FOLDER, local) === undefined;
     return { variables: isWorkTree ? repository.environment : isolated };
 }
 
@@ -70,7 +67,7 @@ export async function buildGitEnvironment(
 ): Promise<GitEnvironment> {
     if (
         !Object.keys(buildSpawnEnvironment()).some((key) => {
-            const name = foldVariableName(key);
+            const name = process.platform === 'win32' ? key.toUpperCase() : key;
             return name.startsWith(GIT_VARIABLE_PREFIX) && !GIT_NONLOCAL_ENVIRONMENT_NAME.test(name);
         })
     )
@@ -86,10 +83,10 @@ export async function buildGitEnvironment(
         .replace(TRAILING_NEWLINE, '')
         .split('\n')
         .filter((name) => !GIT_COMMAND_CONFIGURATION.has(name));
-    if (localVariables.every((name) => readEnvironmentVariable(name) === undefined)) return { variables: explicit };
+    if (localVariables.every((name) => environment[name] === undefined)) return { variables: explicit };
     const isolated = Object.fromEntries(localVariables.map((name) => [name, undefined]));
     if (GIT_CREATION_COMMANDS.some((words) => words.every((word, index) => command[index] === word)))
         return { variables: { ...isolated, ...explicit } };
-    const environment = await readWorkTreeVariables(cwd, origin, isolated);
-    return 'failure' in environment ? environment : { variables: { ...environment.variables, ...explicit } };
+    const inherited = await readWorkTreeVariables(cwd, origin, isolated);
+    return 'failure' in inherited ? inherited : { variables: { ...inherited.variables, ...explicit } };
 }

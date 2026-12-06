@@ -1,11 +1,11 @@
+import type NpmConfig from '@npmcli/config';
+import { GspotError } from '#cli/system/errors.ts';
 import { join, dirname, resolve } from 'node:path';
 import { realpathSync, writeFileSync } from 'node:fs';
-import { findProgram } from '#cli/system/processes/programs.ts';
-import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
-import { selectNodePath } from '#cli/tools/programs/packages.ts';
 import { buildSpawnEnvironment } from '#cli/system/environment.ts';
+import { listProgramPaths } from '#cli/system/processes/programs.ts';
 import { listUrlPasswords } from '#cli/tools/installers/credentials.ts';
-import { NPM_PROGRAM, NODE_MODULES, PRIVATE_FILE } from '#cli/config/system.ts';
+import { NPM_PROGRAM, NODE_MODULES, PRIVATE_FILE, NODE_PROGRAM } from '#cli/config/system.ts';
 
 import {
     NPMRC_FILE,
@@ -23,6 +23,21 @@ import {
     NPM_SETTING_VARIABLE_PREFIX,
 } from '#cli/config/tools/installers.ts';
 
+function validateRegistrySettings(config: NpmConfig): void {
+    let isValid: boolean;
+    try {
+        isValid = config.validate();
+    } catch (error) {
+        if (
+            error instanceof URIError ||
+            (error instanceof Error && 'code' in error && error.code === 'ERR_INVALID_URL')
+        )
+            throw new GspotError('install', REGISTRY_URL_MESSAGE, { cause: error });
+        throw error;
+    }
+    if (!isValid) throw new GspotError('install', NPMRC_SETTINGS_MESSAGE);
+}
+
 async function readRegistrySettings(root: string): Promise<Record<string, unknown>> {
     const [npmConfig, { default: npmDefinitions }] = await Promise.all([
         import('@npmcli/config'),
@@ -32,7 +47,12 @@ async function readRegistrySettings(root: string): Promise<Record<string, unknow
     const npmPath = readNpmPath();
     const config = new npmConfig.default({
         npmPath,
-        execPath: realpathSync(selectNodePath()),
+        // npm reads the settings for the Node.js that runs gspot, or under Bun for the first Node.js on PATH.
+        execPath: realpathSync(
+            process.versions['bun'] === undefined
+                ? process.execPath
+                : (listProgramPaths(NODE_PROGRAM)[0] ?? process.execPath),
+        ),
         definitions: npmDefinitions.definitions,
         flatten: npmDefinitions.flatten,
         shorthands: npmDefinitions.shorthands,
@@ -47,22 +67,14 @@ async function readRegistrySettings(root: string): Promise<Record<string, unknow
             cause: error,
         });
     }
-    let isValid: boolean;
-    try {
-        isValid = config.validate();
-    } catch (error) {
-        if (error instanceof URIError || hasErrorCode(error, 'ERR_INVALID_URL'))
-            throw new GspotError('install', REGISTRY_URL_MESSAGE, { cause: error });
-        throw error;
-    }
-    if (!isValid) throw new GspotError('install', NPMRC_SETTINGS_MESSAGE);
+    validateRegistrySettings(config);
     const merged: Record<string, unknown> = {};
     for (const layer of config.list.toReversed()) Object.assign(merged, layer);
     return merged;
 }
 
 function readNpmPath(): string {
-    const npm = findProgram(NPM_PROGRAM);
+    const npm = listProgramPaths(NPM_PROGRAM)[0];
     if (npm === undefined) return dirname(process.execPath);
     return process.platform === 'win32'
         ? join(dirname(npm), NODE_MODULES, NPM_PROGRAM)

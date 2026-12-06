@@ -1,10 +1,10 @@
 import { join } from 'node:path';
+import { createPackageRoot } from '#tests/setup/eslint/rule-tester.ts';
 import { noForcedUiActions } from '#eslint-plugin/rules/testing/no-forced-ui-actions.ts';
-import { buildRuleTester, writePackageFolders } from '#tests/setup/eslint/rule-tester.ts';
 
-const root = writePackageFolders({ cypress: { devDependencies: { cypress: '15.0.0' } }, plain: {} });
+const { root, ruleTester } = createPackageRoot({ cypress: { devDependencies: { cypress: '15.0.0' } }, plain: {} });
 
-buildRuleTester({ root }).run('no-forced-ui-actions', noForcedUiActions, {
+ruleTester.run('no-forced-ui-actions', noForcedUiActions, {
     valid: [
         { code: 'cy.get("button").click({ force: true });', filename: join(root, 'plain/a.cy.ts') },
         { code: 'cy.get("input").type({ force: true });', filename: join(root, 'cypress/b.cy.ts'), name: 'no text' },

@@ -1,27 +1,34 @@
-import { join, relative } from 'node:path';
+import { existsSync } from 'node:fs';
 import { remember } from '#cli/system/cache.ts';
-import { isInside } from '#cli/system/paths.ts';
 import type { Tool } from '#cli/types/manifests.ts';
-import { GSPOT_FOLDER } from '#cli/config/system.ts';
+import { join, dirname, relative } from 'node:path';
+import { findLocalPath } from '#cli/system/paths.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { findMisePin, findPackagePin } from '#cli/tools/pins.ts';
-import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
-import { isMiseOnPath, readToolBinList } from '#cli/tools/programs/mise.ts';
-import { listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
+import { GSPOT_FOLDER, MISE_PROGRAM } from '#cli/config/system.ts';
+import { listProgramPaths } from '#cli/system/processes/programs.ts';
+import { buildInstallCommand } from '#cli/repository/projects/runner.ts';
+import { MISE_PRESENCE, readToolBinList } from '#cli/tools/programs/mise.ts';
 import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
 import { readToolVersion, detectVersionState } from '#cli/tools/programs/versions.ts';
-import { buildInstallCommand, selectInstallCommand } from '#cli/repository/projects/runner.ts';
+import { readToolProjectPackage, findInstalledDependency } from '#cli/tools/programs/packages.ts';
+import { readPackageJson, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 import { listExecutablePaths, listRepositoryExecutablePaths } from '#cli/tools/programs/locate.ts';
-import { INSTALL_HELP, MISE_INSTALL_URL, AVAILABLE_TOOL_STATES } from '#cli/config/tools/programs.ts';
 
 import {
-    readPackageJsonAt,
-    readToolProjectPackage,
-    findInstalledDependency,
-    formatMissingDependencies,
-} from '#cli/tools/programs/packages.ts';
+    PNPM_WORKSPACE_FILE,
+    PNPM_WORKSPACE_INSTALL,
+    PACKAGE_MANAGER_RUNNERS,
+} from '#cli/config/repository/projects.ts';
+import {
+    INSTALL_HELP,
+    MISE_INSTALL_URL,
+    ROOT_FOLDER_NAME,
+    AVAILABLE_TOOL_STATES,
+    PROJECT_DEPENDENCIES_MESSAGE,
+} from '#cli/config/tools/programs.ts';
 import type {
     ToolSearch,
     ToolFolders,
@@ -34,16 +41,39 @@ import type {
 
 const TOOL_LOOKUPS = Symbol('tool lookups');
 
-function hasProjectDependency(folders: ToolFolders, name: string): boolean {
-    const project = readPackageJsonAt(folders.root, join(folders.cwd, PACKAGE_JSON));
+/**
+Tell whether the package.json of the working folder lists a package. The working folder can sit outside the
+repository, so the read stays in that folder. An error names the file by its path from the repository root, or by its
+absolute path outside the repository.
+*/
+function isProjectDependency(folders: ToolFolders, name: string): boolean {
+    const packagePath = join(folders.cwd, PACKAGE_JSON);
+    const project = readPackageJson(
+        dirname(packagePath),
+        PACKAGE_JSON,
+        findLocalPath(folders.root, packagePath) ?? packagePath,
+    );
     return project !== undefined && listInstalledDependencies(project)[name] !== undefined;
 }
 
 function buildProjectInstallHelp(folders: ToolFolders & Pick<ToolSearch, 'repository'>, name: string): string {
     const { root, cwd, repository } = folders;
-    if (hasProjectDependency(folders, name)) return formatMissingDependencies(relative(root, cwd));
-    const packageManager = detectPackageManager(root, listTrackedPaths(repository), repository.files);
-    const installCommand = selectInstallCommand(packageManager.name, cwd);
+    if (isProjectDependency(folders, name)) {
+        const scopePath = relative(root, cwd);
+        return PROJECT_DEPENDENCIES_MESSAGE.replace('{folder}', () =>
+            scopePath === '' ? ROOT_FOLDER_NAME : scopePath,
+        );
+    }
+    const packageManager = detectPackageManager(
+        root,
+        (repository.index.length === 0 ? repository.files : repository.index).map(({ path }) => path),
+        repository.files,
+    );
+    // pnpm refuses a plain add in the folder that holds its workspace file.
+    const installCommand =
+        packageManager.name === 'pnpm' && existsSync(join(cwd, PNPM_WORKSPACE_FILE))
+            ? PNPM_WORKSPACE_INSTALL
+            : PACKAGE_MANAGER_RUNNERS[packageManager.name].installCommand;
     return `Run ${buildInstallCommand(installCommand, name)}.`;
 }
 
@@ -54,9 +84,9 @@ install command or the node_modules folder, and names package.json when the proj
 function buildOutdatedInstallHelp(tool: Tool, inspection: ToolInspection, folders: ToolFolders | undefined): string {
     const name = tool.installers['npm']?.name ?? tool.name;
     const minimum = inspection.minimumVersion ?? '?';
-    return folders !== undefined && hasProjectDependency(folders, name)
-        ? `Raise ${name} to ${minimum} or later in package.json, then install the project dependencies.`
-        : `Install ${tool.name} ${minimum} or later.`;
+    if (folders !== undefined && isProjectDependency(folders, name))
+        return `Raise ${name} to ${minimum} or later in package.json, then install the project dependencies.`;
+    return `Install ${tool.name} ${minimum} or later.`;
 }
 
 function buildSystemInstallHelp(
@@ -81,9 +111,14 @@ function buildInstallHelp(
     const toolProjectPackage = findPackagePin(tool);
     if (toolProjectPackage === undefined && tool.system === true)
         return buildSystemInstallHelp(tool, inspection, folders);
-    return toolProjectPackage === undefined && !isMiseOnPath(toolCache)
-        ? `Install mise (${MISE_INSTALL_URL}), or install ${formatToolName(tool)} yourself.`
-        : INSTALL_HELP;
+    if (
+        toolProjectPackage === undefined &&
+        !remember(toolCache, MISE_PRESENCE, MISE_PROGRAM, () => listProgramPaths(MISE_PROGRAM)[0] !== undefined)
+    ) {
+        const toolName = tool.version === undefined ? tool.name : `${tool.name} ${tool.version}`;
+        return `Install mise (${MISE_INSTALL_URL}), or install ${toolName} yourself.`;
+    }
+    return INSTALL_HELP;
 }
 
 function buildPackageInspection(inspected: InspectedTool, path: string, found: string): ToolInspection {
@@ -195,19 +230,32 @@ async function readExecutableInspection(inspected: InspectedTool): Promise<ToolI
 
 function formatMissingProgram(tool: Tool, inspection: ToolInspection, toolCache: RunCache): string {
     const isMiseTool = findMisePin(tool) !== undefined;
-    const isMiseMissing = isMiseTool && inspection.state === 'missing' && !isMiseOnPath(toolCache);
-    return isMiseMissing ? 'mise is not on PATH.' : `${formatToolName(tool)} is not installed.`;
+    const isMiseMissing =
+        isMiseTool &&
+        inspection.state === 'missing' &&
+        !remember(toolCache, MISE_PRESENCE, MISE_PROGRAM, () => listProgramPaths(MISE_PROGRAM)[0] !== undefined);
+    if (isMiseMissing) return 'mise is not on PATH.';
+    const toolName = tool.version === undefined ? tool.name : `${tool.name} ${tool.version}`;
+    return `${toolName} is not installed.`;
 }
 
-function buildInspectedTool(search: ToolSearch, tool: Tool): InspectedTool {
+/**
+Find the folders of a tool in the tools root. A working folder inside the repository maps to the same folder under the
+tools root, and one outside the repository stays as it is.
+*/
+function findToolFolders(search: ToolSearch): Pick<InspectedTool, 'root' | 'cwd'> {
     const { root } = search;
     const cwd = search.cwd ?? root;
     const toolsRoot = search.toolsRoot ?? root;
+    const localCwd = findLocalPath(root, cwd);
+    return { root: toolsRoot, cwd: localCwd === undefined ? cwd : join(toolsRoot, localCwd) };
+}
+
+function buildInspectedTool(search: ToolSearch, tool: Tool): InspectedTool {
     const want = tool.system === true ? undefined : tool.version;
     const missing: ToolInspection = { name: tool.name, state: 'missing', want };
     return {
-        root: toolsRoot,
-        cwd: isInside(relative(root, cwd)) ? join(toolsRoot, relative(root, cwd)) : cwd,
+        ...findToolFolders(search),
         tool,
         missing:
             search.miseFailure === undefined || findMisePin(tool) === undefined
@@ -219,10 +267,6 @@ function buildInspectedTool(search: ToolSearch, tool: Tool): InspectedTool {
         miseBinPaths: search.miseBinPaths,
         runsVersionCommand: search.runsVersionCommand,
     };
-}
-
-export function formatToolName(tool: Tool): string {
-    return tool.version === undefined ? tool.name : `${tool.name} ${tool.version}`;
 }
 
 export function formatUnavailableNote(tool: Tool, inspection: ToolInspection, toolCache: RunCache): string {
@@ -255,14 +299,6 @@ export function readToolInspection(session: ToolLookupSession, tool: Tool, cwd: 
         const { folders, failure } = isMiseTool ? await readToolBinList(session) : { folders: [], failure: undefined };
         return readUncachedToolInspection({ ...session, cwd, miseBinPaths: folders, miseFailure: failure }, tool);
     });
-}
-
-export async function readToolAvailability(
-    session: ToolLookupSession,
-    tool: Tool,
-    cwd: string,
-): Promise<ToolAvailability> {
-    return buildToolAvailability(tool, await readToolInspection(session, tool, cwd), session.toolCache);
 }
 
 export function buildToolAvailability(tool: Tool, inspection: ToolInspection, toolCache: RunCache): ToolAvailability {

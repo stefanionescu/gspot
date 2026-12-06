@@ -5,7 +5,6 @@ import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { rm, writeFile } from 'node:fs/promises';
 import { readMiseBinList } from '#cli/tools/programs/mise.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { MISE_PROJECT_MESSAGE, MISE_STALE_PROJECT_MESSAGE } from '#cli/config/tools/mise.ts';
 
@@ -15,7 +14,7 @@ test('mise reads the tool project for one call only while it is the generated on
     const root = realpathSync(sandbox.path);
     using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? join(root, 'bin/mise') : undefined));
     using spawn = fakeCommands('mise', () =>
-        Promise.resolve(buildProcessResult({ stdout: '/mise/installs/shfmt/3.12.0\n' })),
+        Promise.resolve({ code: 0, stdout: '/mise/installs/shfmt/3.12.0\n', stderr: '', end: 'exited', duration: 1 }),
     );
     const query = { timeoutSeconds: 1, project };
     expect(await readMiseBinList(sandbox.path, ['shfmt'], query)).toStrictEqual({
@@ -43,7 +42,7 @@ test('a failed mise call gives its exit code and its error', async () => {
     await using sandbox = await testdir({ '.gspot/mise.toml': project });
     using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? join(tmpdir(), 'mise') : null));
     using _spawn = fakeCommands('mise', () =>
-        Promise.resolve(buildProcessResult({ code: 3, stderr: 'mise ERROR the disk is full\n' })),
+        Promise.resolve({ code: 3, stdout: '', stderr: 'mise ERROR the disk is full\n', end: 'exited', duration: 1 }),
     );
     const paths = await readMiseBinList(sandbox.path, ['shfmt'], { timeoutSeconds: 1, project });
     expect(paths).toStrictEqual({

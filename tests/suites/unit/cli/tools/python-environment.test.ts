@@ -11,7 +11,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { findMissingEnvironment } from '#cli/engine/run/prerequisites.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { findProjectEnvironment, buildCopyPythonEnvironment } from '#cli/tools/python-environment.ts';
+import { buildCopyPythonEnvironment } from '#cli/tools/python-environment.ts';
 
 test.each([
     { name: 'unset', active: undefined, isFound: false },
@@ -53,19 +53,20 @@ test.skipIf(isWindows)(
         const session = await openSession(sandbox.path);
         const planned = planSandboxCheck(session, 'python/basedpyright');
         using _variable = overrideEnvironment({ VIRTUAL_ENV: undefined });
+        const copyRoots = { root: join(sandbox.path, 'copy'), toolsRoot: sandbox.path };
         const linked = {
-            environment: findProjectEnvironment(sandbox.path, ''),
+            environment: buildCopyPythonEnvironment(copyRoots, ''),
             missing: findMissingEnvironment(session, planned)?.status,
         };
         await rm(link);
         await symlink(join(sandbox.path, 'removed'), link, 'dir');
         const dangling = {
-            environment: findProjectEnvironment(sandbox.path, ''),
+            environment: buildCopyPythonEnvironment(copyRoots, ''),
             missing: findMissingEnvironment(session, planned)?.status,
         };
         expect({ linked, dangling }).toStrictEqual({
-            linked: { environment: link, missing: undefined },
-            dangling: { environment: undefined, missing: 'missing' },
+            linked: { environment: { UV_PROJECT_ENVIRONMENT: link }, missing: undefined },
+            dangling: { environment: {}, missing: 'missing' },
         });
     },
 );

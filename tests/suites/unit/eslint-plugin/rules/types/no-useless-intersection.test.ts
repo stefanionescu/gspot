@@ -1,7 +1,7 @@
-import { buildTypedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { typedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noUselessIntersection } from '#eslint-plugin/rules/types/no-useless-intersection.ts';
 
-buildTypedRuleTester().run('no-useless-intersection', noUselessIntersection, {
+typedRuleTester.run('no-useless-intersection', noUselessIntersection, {
     valid: [
         'type Size = "small" | "large" | (string & {});',
         'type Plain<T> = { [K in keyof T]: T[K] } & {};',

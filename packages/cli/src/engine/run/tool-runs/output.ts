@@ -1,17 +1,15 @@
 import { statSync } from 'node:fs';
 import { measureSpan } from '#cli/engine/results.ts';
 import type { ToolFolders } from '#cli/types/tools.ts';
-import { join, relative, isAbsolute } from 'node:path';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { FILE_PLACEHOLDER } from '#cli/config/engine.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
 import type { Tool, Check } from '#cli/types/manifests.ts';
+import { sep, join, relative, isAbsolute } from 'node:path';
 import { CheckStop, GspotError } from '#cli/system/errors.ts';
-import { parseOutput, OUTPUT_FORMATS } from '#cli/engine/outputs/formats.ts';
+import { OUTPUT_FORMATS, formatFindings, buildToolOutput } from '#cli/engine/outputs/formats.ts';
 
 import {
     formatCrash,
-    formatToolExit,
     isReportedCrash,
     formatToolOutput,
     buildUnexplainedFailure,
@@ -57,8 +55,11 @@ function formatReportRefusal(
     const tail = formatToolOutput({ stdout: '', stderr: result.stderr }, '', options);
     if (tail === '') return refusal;
     const name = planned.tool?.name ?? planned.check.id;
-    const opening =
-        planned.check.output.format === 'json' ? `${formatToolExit(name, result)} without a JSON report:` : refusal;
+    let opening = refusal;
+    if (planned.check.output.format === 'json') {
+        const exitText = result.signal === undefined ? `exit ${String(result.code)}` : `stopped by ${result.signal}`;
+        opening = `${name} failed (${exitText}) without a JSON report:`;
+    }
     return `${opening}\n${tail}`;
 }
 
@@ -97,7 +98,11 @@ export function parseCommandFindings(
     const { check } = planned;
     if (isReportedCrash(check, planned.tool, result)) return { note: formatCrash(planned, result, options) };
     try {
-        const parsed = options.findings ?? parseOutput(check, result.stdout, result.stderr, paths);
+        let parsed = options.findings;
+        if (parsed === undefined) {
+            const output = buildToolOutput(check, result.stdout, result.stderr, paths);
+            parsed = formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(output), paths);
+        }
         return isSilentCrash(check, result, parsed, paths)
             ? { note: formatCrash(planned, result, options) }
             : { findings: parsed };
@@ -116,10 +121,11 @@ export function addCommandLine(
 ): void {
     const { commandLine, result, findings } = output;
     const { check } = planned;
-    const file =
-        commandLine.file === undefined
-            ? undefined
-            : convertToPosixPath(relative(commandRun.root, join(commandRun.cwd, commandLine.file)));
+    let file: string | undefined;
+    if (commandLine.file !== undefined) {
+        const relativePath = relative(commandRun.root, join(commandRun.cwd, commandLine.file));
+        file = sep === '/' ? relativePath : relativePath.split(sep).join('/');
+    }
     setFindingFiles(findings, file);
     if (result.code !== 0) {
         commandRun.failed = true;

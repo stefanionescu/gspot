@@ -1,31 +1,32 @@
 import { relative } from 'node:path';
+import { realpathSync } from 'node:fs';
 import { GspotError } from '#cli/system/errors.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { buildRunCache } from '#cli/system/cache.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
 import { selectScope } from '#cli/repository/scopes.ts';
 import { buildArgumentPath } from '#cli/system/paths.ts';
-import { quoteArgument } from '#cli/system/text/quoting.ts';
+import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
+import { scopeSchema } from '#cli/schemas/settings/file.ts';
 import { findEmptySetting } from '#cli/engine/plan/skips.ts';
 import { listRepositoryFiles } from '#cli/repository/read.ts';
 import { findSetting } from '#cli/settings/values/inherit.ts';
 import { writeGeneratedFiles } from '#cli/generation/write.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
-import type { Files, CommandResult } from '#cli/types/system.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
+import { CHANGE_LABEL_WIDTH } from '#cli/config/generation/files.ts';
 import type { GeneratedFilesReport } from '#cli/types/generation.ts';
 import { SETTINGS_PAGE_SENTENCE } from '#cli/config/settings/file.ts';
+import { findSchemaAt, RECORD_FIELDS } from '#cli/settings/lookup.ts';
 import { formatUnknownSetting } from '#cli/settings/validation/keys.ts';
+import type { Files, RunCache, CommandResult } from '#cli/types/system.ts';
 import { REMOVED_CONFIGURATIONS } from '#cli/config/settings/validation.ts';
 import type { Session, Generation, ToolFolders } from '#cli/types/tools.ts';
 import { writeSettings, readSettingsFile } from '#cli/settings/toml/file.ts';
-import { formatNameList, formatNameState } from '#cli/system/text/messages.ts';
+import { listInstallNotes, formatApplyReport } from '#cli/generation/report.ts';
 import { addScopeTable, buildEditedSettings } from '#cli/settings/toml/edit.ts';
 import { hasReleasedScanner } from '#cli/configurations/general/dependencies/bunfig.ts';
-import { RECORD_FIELDS, findSettingSchema, isRootOnlySetting } from '#cli/settings/lookup.ts';
 import type { Scope, Settings, SettingMatch, AvailableSettings } from '#cli/types/settings.ts';
-import { formatNoteLine, listInstallNotes, formatApplyReport } from '#cli/generation/report.ts';
 import { assertConfigurationsExist, assertConfigurationsEditable } from '#cli/manifests/select.ts';
 
 import type {
@@ -55,7 +56,11 @@ function assertSettingEditable(key: string, scopePath: string): void {
                 : `Write [[${key}]] by hand in gspot.toml. Record lists have their own fields.`,
         );
     if (['configurations', REMOVED_CONFIGURATIONS].includes(key)) throw new GspotError('arguments', ADD_REMOVE_MESSAGE);
-    if (scopePath !== '' && findSettingSchema(key) !== undefined && isRootOnlySetting(key))
+    if (
+        scopePath !== '' &&
+        findSchemaAt(key.split('.')) !== undefined &&
+        findSchemaAt(key.split('.'), scopeSchema) === undefined
+    )
         throw new GspotError('arguments', `${key} applies to the whole repository. Leave out --scope.`);
 }
 
@@ -126,7 +131,7 @@ async function writeEditedFiles(
 
 export async function readEditContext(root: string, selecting?: readonly string[]): Promise<EditContext> {
     const file = readSettingsFile(root);
-    const cache = buildRunCache(root);
+    const cache: RunCache = { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() };
     cache.sources.set(SETTINGS_FILE, Buffer.from(file.text));
     const settings = parseSettings(file.text, root, selecting);
     const listing = await listRepositoryFiles(cache);
@@ -175,9 +180,10 @@ export async function readConfigurationEditContext(
 }
 
 export function formatConfigurationChange({ action, changed, where, unchanged, state }: ConfigurationChange): string {
-    const summary = `${action} ${formatNameList(changed)}${where}.`;
+    const summary = `${action} ${new Intl.ListFormat('en', { type: 'conjunction' }).format(changed)}${where}.`;
     if (unchanged.length === 0) return summary;
-    return `${summary} ${formatNameState(unchanged, state)}.`;
+    const unchangedNames = new Intl.ListFormat('en', { type: 'conjunction' }).format(unchanged);
+    return `${summary} ${unchangedNames} ${unchanged.length === 1 ? 'is' : 'are'} ${state}.`;
 }
 
 export function selectSettingToEdit(
@@ -193,11 +199,15 @@ export function selectSettingToEdit(
         const selectedScope = session.scopes.find(
             (each) => settings.scopes.has(each.path) && findSetting(each.availableSettings, key) !== undefined,
         )?.path;
-        if (selectedScope !== undefined)
+        if (selectedScope !== undefined) {
+            const quotedScope = UNQUOTED_ARGUMENT.test(selectedScope)
+                ? selectedScope
+                : `'${selectedScope.replaceAll("'", "'\"'\"'")}'`;
             throw new GspotError(
                 'arguments',
-                `A configuration has the setting ${key} in the scope ${selectedScope}; add --scope ${quoteArgument(selectedScope)}.`,
+                `A configuration has the setting ${key} in the scope ${selectedScope}; add --scope ${quotedScope}.`,
             );
+        }
         const offered = new Set(session.scopes.flatMap((each) => each.availableSettings.settings.keys().toArray()));
         const unknown = formatUnknownSetting(key, { available: availableSettings.settings.keys().toArray(), offered });
         throw new GspotError('arguments', `${unknown} ${SETTINGS_PAGE_SENTENCE}`);
@@ -206,7 +216,7 @@ export function selectSettingToEdit(
 }
 
 export function buildUnchangedResult(summary: string, notes: string[] = []): CommandResult<SettingsEditReport> {
-    const noteLines = notes.map((note) => `${formatNoteLine(note)}\n`);
+    const noteLines = notes.map((note) => `${'note'.padEnd(CHANGE_LABEL_WIDTH)}${note}\n`);
     return {
         text: `${summary}\n${noteLines.join('')}`,
         json: { written: [], unchanged: [], deleted: [], updated: [], changed: false, summary, notes },
@@ -245,8 +255,4 @@ export async function writeSettingsEdit(
         json: { ...report, summary: shown, changed: result.changed },
         exitCode: 0,
     };
-}
-
-export function formatIgnoreSubject(check: string, rule: string | undefined): string {
-    return rule === undefined ? check : `rule ${rule} of ${check}`;
 }

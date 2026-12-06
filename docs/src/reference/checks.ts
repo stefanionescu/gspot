@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
 import type { ReferencePage } from '#docs/types/pages.ts';
 import type { Suppression } from '#docs/types/reference.ts';
-import { DOCS_ROUTES, CLI_REFERENCE, formatNameList, type CliReference } from '@gspothq/cli/reference';
+import { DOCS_ROUTES, CLI_REFERENCE, type CliReference } from '@gspothq/cli/reference';
 
 import {
     formatText,
@@ -30,9 +30,11 @@ import {
 
 function formatCheckRequirements(needs: CliReference['checks'][number]['needs']): string {
     const resources = needs.flatMap((need) => (need === 'project-code' ? [] : [CHECK_NEEDS_LABELS[need]]));
-    return formatNameList([
+    return new Intl.ListFormat('en', { type: 'conjunction' }).format([
         ...(needs.includes('project-code') ? [CHECK_NEEDS_LABELS['project-code']] : []),
-        ...(resources.length === 0 ? [] : [`needs ${formatNameList(resources)}`]),
+        ...(resources.length === 0
+            ? []
+            : [`needs ${new Intl.ListFormat('en', { type: 'conjunction' }).format(resources)}`]),
     ]);
 }
 
@@ -46,7 +48,7 @@ function formatCheckRun(reference: CliReference['checks'][number]): string {
         check.level === 'basic' ? '' : `only at the \`${check.level}\` [level](${DOCS_ROUTES.levels})`,
         CHECK_RUN_LABELS[check.runs],
         program === undefined || check.id.includes(program) ? '' : `with ${program}`,
-        systems === undefined ? '' : `on ${formatNameList(systems)}`,
+        systems === undefined ? '' : `on ${new Intl.ListFormat('en', { type: 'conjunction' }).format(systems)}`,
     ]
         .filter(Boolean)
         .join(', ');

@@ -1,7 +1,7 @@
 import { COPY_ROOT } from '#cli/config/engine.ts';
 import { sep, posix, isAbsolute } from 'node:path';
 import { DRIVE_LETTER } from '#cli/config/system.ts';
-import { findCanonicalPath, convertToPosixPath } from '#cli/system/paths.ts';
+import { findCanonicalPath } from '#cli/system/paths.ts';
 
 /**
 List the forms of a folder path. A copy lists the folder of the repository too, because a tool that follows a link to an
@@ -23,8 +23,11 @@ function stripRoot(root: string, file: string): string {
 }
 
 export function buildRootRelativePath(path: string, cwd: string, posixRoot: string): string {
-    const file = convertToPosixPath(path);
-    const absolute = isAbsolute(file) || DRIVE_LETTER.test(file) ? file : posix.join(convertToPosixPath(cwd), file);
+    const file = sep === '/' ? path : path.split(sep).join('/');
+    const absolute =
+        isAbsolute(file) || DRIVE_LETTER.test(file)
+            ? file
+            : posix.join(sep === '/' ? cwd : cwd.split(sep).join('/'), file);
     return stripRoot(posixRoot, absolute);
 }
 

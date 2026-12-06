@@ -1,70 +1,103 @@
-import { isInFolder } from '#cli/system/paths.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
 import type { Check } from '#cli/types/manifests.ts';
-import { findToolName } from '#cli/manifests/tools.ts';
+import type { CheckCode } from '#cli/types/engine.ts';
 import { mergeIgnore } from '#cli/settings/ignores.ts';
 import type { CommandResult } from '#cli/types/system.ts';
-import { quoteArgument } from '#cli/system/text/quoting.ts';
+import { buildPathMatcher } from '#cli/system/patterns.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
+import { CHECK_CODE } from '#cli/configurations/registry.ts';
 import { ignoreSchema } from '#cli/schemas/settings/file.ts';
-import { formatNameList } from '#cli/system/text/messages.ts';
 import { EVERY_CHECK } from '#cli/config/configurations/gspot.ts';
 import { RUFF_RULE_PREFIX } from '#cli/config/settings/tables.ts';
-import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildArgumentPaths } from '#cli/settings/values/paths.ts';
 import { validateReason } from '#cli/settings/validation/reasons.ts';
 import { readRuffRuleCodes } from '#cli/tools/rules/explanations.ts';
-import { buildPathMatcher, stripGlobExclusion } from '#cli/system/patterns.ts';
-import { assertCheckSelected, listWrittenSelections } from '#cli/settings/scopes.ts';
-import { findCheck, listCheckIds, assertCheckExists } from '#cli/manifests/checks.ts';
-import { readEditContext, writeSettingsEdit, formatIgnoreSubject } from '#cli/commands/edits.ts';
+import { GLOB_EXCLUSION, UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
+import { readEditContext, writeSettingsEdit } from '#cli/commands/edits.ts';
+import { checkGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
+import { findRuleNaming, readListedRuleExplanation } from '#cli/engine/rules.ts';
+import { GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
+import { assertCheckSelected, selectConfigurationsForScope } from '#cli/settings/scopes.ts';
+import { shipped, findCheck, listChecksById, assertCheckExists } from '#cli/manifests/checks.ts';
 import { RULE_OPTION, PATHS_OPTION, REASON_OPTION, CHECK_ARGUMENT } from '#cli/config/commands/help.ts';
 import type { EditContext, IgnoreFlags, IgnoreOptions, CommandDefinition } from '#cli/types/commands.ts';
-import { canIgnoreRule, hasFingerprints, buildUnknownRuleError, readListedRuleExplanation } from '#cli/engine/rules.ts';
 
 function formatIgnoreSummary(options: IgnoreOptions, paths: string[] | undefined): string {
-    const target = formatIgnoreSubject(options.check ?? EVERY_CHECK, options.rule);
-    const suffix = paths === undefined ? '' : ` for ${formatNameList(paths)}`;
+    const target =
+        options.rule === undefined
+            ? (options.check ?? EVERY_CHECK)
+            : `rule ${options.rule} of ${options.check ?? EVERY_CHECK}`;
+    const suffix =
+        paths === undefined ? '' : ` for ${new Intl.ListFormat('en', { type: 'conjunction' }).format(paths)}`;
     return `Ignored ${target}${suffix}.`;
 }
 
-async function assertDocumentedRule(session: Session, { check, rule }: { check: Check; rule: string }): Promise<void> {
-    const code = selectCheckCode(check);
-    if (!canIgnoreRule(check, code))
+function selectIgnoredRuleCode(check: Check): {
+    code: CheckCode | undefined;
+    naming: NonNullable<ReturnType<typeof findRuleNaming>>;
+} {
+    const code: CheckCode | undefined =
+        CHECK_CODE[check.id] ??
+        (check.generator_outputs === undefined
+            ? undefined
+            : { check: checkGeneratorOutputs, explanations: GENERATOR_OUTPUT_EXPLANATIONS });
+    const naming = findRuleNaming(check, code);
+    if (naming === undefined)
         throw new GspotError(
             'arguments',
             `gspot cannot ignore one lint rule of ${check.id}. Leave out --rule, and give --paths to ignore the check for those files.`,
         );
-    if (findToolName(check) === 'ruff' && RUFF_RULE_PREFIX.test(rule)) {
+    return { code, naming };
+}
+
+async function assertDocumentedRule(session: Session, { check, rule }: { check: Check; rule: string }): Promise<void> {
+    const { code, naming } = selectIgnoredRuleCode(check);
+    if ((check.tool ?? check.command?.[0]) === 'ruff' && RUFF_RULE_PREFIX.test(rule)) {
         const codes = await readRuffRuleCodes(session.root, session.settings.tool_timeout_seconds);
         if (codes.some((each) => each.startsWith(rule))) return;
-        throw buildUnknownRuleError(rule, check.id, `Leave out --rule to ignore every rule of ${check.id}.`);
+        throw new GspotError(
+            'arguments',
+            `gspot does not know rule ${rule} of ${check.id}. Leave out --rule to ignore every rule of ${check.id}.`,
+        );
     }
     // A value that names no rule of a check with fingerprints is the fingerprint of one finding.
-    if (hasFingerprints(check, code)) return;
+    if (naming === 'fingerprint') return;
     await readListedRuleExplanation(session.root, { check, code }, rule, session);
 }
 
 function assertNoCheckPaths(context: EditContext, paths: string[]): void {
-    const checks = new Set(listCheckIds(context.settings.commandChecks));
+    shipped.checks ??= listChecksById(readConfigurations().values());
+    const checks = new Set([...shipped.checks.keys(), ...Object.keys(context.settings.commandChecks)]);
     for (const path of paths)
-        if (checks.has(path))
+        if (checks.has(path)) {
+            const quotedPath = UNQUOTED_ARGUMENT.test(path) ? path : `'${path.replaceAll("'", "'\"'\"'")}'`;
             throw new GspotError(
                 'arguments',
-                `--paths ${quoteArgument(path)} names a check. Give the check as a positional argument.`,
+                `--paths ${quotedPath} names a check. Give the check as a positional argument.`,
             );
+        }
 }
 
 function assertSelectorsMatch(context: EditContext, selectors: string[]): void {
     for (const selector of selectors) {
-        const path = stripGlobExclusion(selector);
+        const path = selector.replace(GLOB_EXCLUSION, '');
         const isMatched = buildPathMatcher([path]);
-        if (context.listing.files.every((file) => !isInFolder(file.path, path) && !isMatched(file.path)))
+        if (
+            context.listing.files.every(
+                (file) =>
+                    path !== '' && file.path !== path && !file.path.startsWith(`${path}/`) && !isMatched(file.path),
+            )
+        ) {
+            const quotedSelector = UNQUOTED_ARGUMENT.test(selector)
+                ? selector
+                : `'${selector.replaceAll("'", "'\"'\"'")}'`;
             throw new GspotError(
                 'arguments',
-                `--paths ${quoteArgument(selector)} matches no repository file. Name an existing file, folder, or matching glob.`,
+                `--paths ${quotedSelector} matches no repository file. Name an existing file, folder, or matching glob.`,
             );
+        }
     }
 }
 
@@ -91,7 +124,13 @@ async function runIgnoreCommand(options: IgnoreOptions): Promise<CommandResult> 
     assertNoCheckPaths(context, options.paths ?? []);
     if (options.check !== undefined) {
         assertCheckExists(options.check, settings.commandChecks);
-        assertCheckSelected(listWrittenSelections(settings), options.check);
+        assertCheckSelected(
+            ['', ...settings.scopes.keys()].map((scopePath) => ({
+                scopePath,
+                configurations: selectConfigurationsForScope(settings, scopePath),
+            })),
+            options.check,
+        );
         const found = findCheck(options.check, settings.commandChecks);
         if (options.rule !== undefined && found !== undefined) {
             const session = await openSession(root, { settings, cache, listing });

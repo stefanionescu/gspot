@@ -5,10 +5,9 @@ import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { stripTrailingSlashes } from '#cli/system/paths.ts';
 import { FIRST_READ } from '#cli/config/settings/validation.ts';
-import { listSettingsTables } from '#cli/settings/values/written.ts';
 import { listRuleFiles, readConfigurations } from '#cli/manifests/read.ts';
-import { formatCodeList, formatSimilarNames } from '#cli/system/text/messages.ts';
-import { joinScopeSelector, visitWrittenPaths, isRuleFileExcluded } from '#cli/settings/values/paths.ts';
+import { formatCodeList, selectSimilarNames } from '#cli/system/text/messages.ts';
+import { joinScopeSelector, visitWrittenPaths } from '#cli/settings/values/paths.ts';
 
 import type {
     Settings,
@@ -70,7 +69,12 @@ export function validateScopePaths(root: string, settings: Settings): SettingsEr
 
 export function validateRuleFilePaths(root: string, settings: Settings): SettingsError[] {
     const files = openFiles(root);
-    return listSettingsTables(settings).flatMap((settingsTable) =>
+    return [
+        { table: settings, scopePath: '', path: [] },
+        ...[...settings.scopes].map(
+            ([scopePath, table], index) => ({ table, scopePath, path: ['scope', index] }) satisfies WrittenScopeTable,
+        ),
+    ].flatMap((settingsTable) =>
         listFilePaths(settingsTable).flatMap(({ value, location: { keys, names } }) => {
             const path = [...settingsTable.path, ...keys];
             const key = String(names.at(-1));
@@ -98,7 +102,12 @@ Return an error for each plugin record that names a package at another version t
 The tool project installs one version of each package.
 */
 export function validatePluginVersions(settings: Settings): SettingsError[] {
-    const records = listSettingsTables(settings).flatMap(({ table, path }) =>
+    const records = [
+        { table: settings, scopePath: '', path: [] },
+        ...[...settings.scopes].map(
+            ([scopePath, table], index) => ({ table, scopePath, path: ['scope', index] }) satisfies WrittenScopeTable,
+        ),
+    ].flatMap(({ table, path }) =>
         listPluginRecords(table, path).flatMap(({ plugin: { package: name, version }, location }) =>
             name === undefined ? [] : [{ name, version, path: [...location, 'version'] }],
         ),
@@ -120,7 +129,11 @@ export function validateRuleExcludes(exclude: string[]): SettingsError[] {
         .toArray();
     return exclude.flatMap((excluded, index) => {
         const location: KeyPath = ['rule_files', 'exclude', index];
-        const hasFirstRead = FIRST_READ.some((file) => isRuleFileExcluded(file, excluded));
+        const hasFirstRead = FIRST_READ.some((file) => {
+            const rulePath = `${GSPOT_PATHS.rules}/${file}`;
+            const folder = stripTrailingSlashes(excluded);
+            return folder === '' || rulePath === folder || rulePath.startsWith(`${folder}/`);
+        });
         if (hasFirstRead)
             return [
                 {
@@ -128,12 +141,17 @@ export function validateRuleExcludes(exclude: string[]): SettingsError[] {
                     message: `[rule_files] exclude names ${formatCodeList([excluded])}, which holds a file every agent opens first (${formatCodeList(FIRST_READ)}). Remove the entry.`,
                 },
             ];
-        const isRuleMatch = paths.some((path) => isRuleFileExcluded(path, excluded));
+        const isRuleMatch = paths.some((path) => {
+            const rulePath = `${GSPOT_PATHS.rules}/${path}`;
+            const folder = stripTrailingSlashes(excluded);
+            return folder === '' || rulePath === folder || rulePath.startsWith(`${folder}/`);
+        });
         if (isRuleMatch) return [];
-        const suggestion = formatSimilarNames(
+        const near = selectSimilarNames(
             excluded,
             paths.map((path) => `${GSPOT_PATHS.rules}/${path}`),
         );
+        const suggestion = near.length === 0 ? '' : ` Did you mean ${formatCodeList(near)}?`;
         return [
             {
                 path: location,

@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { requireMemoizeKey } from '#eslint-plugin/rules/utilities/require-memoize-key.ts';
 
-buildRuleTester().run('require-memoize-key', requireMemoizeKey, {
+ruleTester.run('require-memoize-key', requireMemoizeKey, {
     valid: [
         'import { memoize } from "lodash";\nexport const price = memoize((id) => load(id));',
         'import { memoize } from "lodash";\nexport const price = memoize((id, rate) => id * rate, (id, rate) => `${id}:${rate}`);',

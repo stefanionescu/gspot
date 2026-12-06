@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { staticBeforeSession } from '#eslint-plugin/rules/servers/static-before-session.ts';
 
-buildRuleTester().run('static-before-session', staticBeforeSession, {
+ruleTester.run('static-before-session', staticBeforeSession, {
     valid: [
         "import express from 'express';\nimport session from 'express-session';\nconst app = express();\napp.use(express.static('public'));\napp.use(session({ secret }));",
         "import express from 'express';\nimport session from 'express-session';\nconst app = express();\nconst router = express.Router();\napp.use(session({ secret }));\nrouter.use(express.static('public'));",

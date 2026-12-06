@@ -4,11 +4,12 @@ import { createFileTree } from 'testdirs';
 import { writeFile } from 'node:fs/promises';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
+import { runReportSchema } from '#cli/schemas/engine.ts';
+import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
-import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 import {
     STYLESHEETS,
@@ -26,7 +27,7 @@ const installedSandbox = createSharedSandbox({
 });
 
 test("Stylelint at level all applies each scope's lint rule options and no other lint rules", async () => {
-    const root = installedSandbox().root;
+    const { root, run } = installedSandbox();
     await using _change = await writeSandboxChanges(installedSandbox(), {
         files: {
             'gspot.toml': buildSandboxSettings(['css'], {
@@ -37,9 +38,10 @@ test("Stylelint at level all applies each scope's lint rule options and no other
             ...STYLESHEETS,
         },
     });
-    const failed = parseCheckReport(await spawnGspot(root, [...STYLELINT_COMMAND]));
+    const failed = await run(root, STYLELINT_COMMAND);
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
-    expect(failed.report.checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual([
+    const failedReport = runReportSchema.parse(JSON.parse(failed.stdout));
+    expect(failedReport.checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual([
         { scope: '', status: 'failed' },
         { scope: 'app', status: 'failed' },
     ]);
@@ -48,13 +50,13 @@ test("Stylelint at level all applies each scope's lint rule options and no other
         { line: 3, rule: 'number-max-precision' },
         { line: 4, rule: 'property-no-vendor-prefix' },
     ];
-    expect(listFindingRows(failed.report)).toStrictEqual(
+    expect(listFindingRows(failedReport)).toStrictEqual(
         ['build/site.css', 'app/site.css'].flatMap((file) => rows.map((row) => ({ file, ...row }))),
     );
     await createFileTree(root, CORRECTED_STYLESHEETS);
-    const corrected = parseCheckReport(await spawnGspot(root, [...STYLELINT_COMMAND]));
+    const corrected = await run(root, STYLELINT_COMMAND);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
-    expect(corrected.report.checks).toMatchObject([
+    expect(runReportSchema.parse(JSON.parse(corrected.stdout)).checks).toMatchObject([
         { check: 'css/stylelint', scope: '', status: 'passed', findings: [] },
         { check: 'css/stylelint', scope: 'app', status: 'passed', findings: [] },
     ]);
@@ -91,7 +93,7 @@ test("Stylelint run by an editor finds the scope's config file and checks the bu
 });
 
 test('Stylelint loads a plugin module in a full run and in a staged run', async () => {
-    const root = installedSandbox().root;
+    const { root, run } = installedSandbox();
     await using _change = await writeSandboxChanges(installedSandbox(), {
         files: {
             'gspot.toml': buildSandboxSettings(['css'], {
@@ -112,17 +114,19 @@ export default { ruleName, rule };
         removed: Object.keys(STYLESHEETS),
     });
     const rows = [{ file: 'a.css', line: 2, rule: 'acme/no-red' }];
-    const failed = parseCheckReport(await spawnGspot(root, [...STYLELINT_COMMAND]));
-    expect(failed.code, failed.stdout + failed.stderr).toBe(1);
-    expect(listFindingRows(failed.report)).toStrictEqual(rows);
+    const workingTree = await run(root, STYLELINT_COMMAND);
+    expect(workingTree.code, workingTree.stdout + workingTree.stderr).toBe(1);
+    const workingTreeRows = listFindingRows(runReportSchema.parse(JSON.parse(workingTree.stdout)));
+    expect(workingTreeRows).toStrictEqual(rows);
     runGitStep(root, ['add', '-A']);
-    const staged = parseCheckReport(await spawnGspot(root, [...STYLELINT_COMMAND, '--staged']));
+    const staged = await run(root, [...STYLELINT_COMMAND, '--staged']);
     expect(staged.code, staged.stdout + staged.stderr).toBe(1);
-    expect(listFindingRows(staged.report)).toStrictEqual(rows);
+    const stagedRows = listFindingRows(runReportSchema.parse(JSON.parse(staged.stdout)));
+    expect(stagedRows).toStrictEqual(rows);
 });
 
 test('Stylelint accepts Tailwind syntax only in the scope that declares Tailwind', async () => {
-    const root = installedSandbox().root;
+    const { root, run } = installedSandbox();
     await using _change = await writeSandboxChanges(installedSandbox(), {
         files: {
             'gspot.toml': buildSandboxSettings(['css', 'nextjs'], {
@@ -135,14 +139,15 @@ test('Stylelint accepts Tailwind syntax only in the scope that declares Tailwind
             ...TAILWIND_FILES,
         },
     });
-    const failed = parseCheckReport(await spawnGspot(root, [...STYLELINT_COMMAND]));
-    expect(failed.code, failed.stdout + failed.stderr).toBe(1);
-    expect(failed.report.checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual([
+    const mixed = await run(root, STYLELINT_COMMAND);
+    expect(mixed.code, mixed.stdout + mixed.stderr).toBe(1);
+    const mixedReport = runReportSchema.parse(JSON.parse(mixed.stdout));
+    expect(mixedReport.checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual([
         { scope: '', status: 'failed' },
         { scope: 'app', status: 'passed' },
         { scope: 'other', status: 'failed' },
     ]);
-    expect(listFindingRows(failed.report)).toStrictEqual(
+    expect(listFindingRows(mixedReport)).toStrictEqual(
         ['build/site.css', 'other/site.css'].flatMap((file) => [
             { file, line: 1, rule: 'at-rule-no-unknown' },
             { file, line: 4, rule: 'declaration-property-value-no-unknown' },
@@ -150,19 +155,18 @@ test('Stylelint accepts Tailwind syntax only in the scope that declares Tailwind
         ]),
     );
     await writeFile(join(root, 'app/site.css'), 'a { color: #ggg; }\n');
-    const invalidValue = parseCheckReport(
-        await spawnGspot(root, ['check', 'app', '--only', 'css/stylelint', '--json']),
-    );
+    const invalidValue = await run(root, ['check', 'app', '--only', 'css/stylelint', '--json']);
     expect(invalidValue.code, invalidValue.stdout + invalidValue.stderr).toBe(1);
-    expect(listFindingRows(invalidValue.report)).toStrictEqual([
+    const invalidValueRows = listFindingRows(runReportSchema.parse(JSON.parse(invalidValue.stdout)));
+    expect(invalidValueRows).toStrictEqual([
         { file: 'app/site.css', line: 1, rule: 'declaration-property-value-no-unknown' },
     ]);
     await writeFile(join(root, 'app/site.css'), TAILWIND_FILES['app/site.css']);
     await writeFile(join(root, 'build/site.css'), 'a { color: red; }\n');
     await writeFile(join(root, 'other/site.css'), 'a { color: red; }\n');
-    const corrected = parseCheckReport(await spawnGspot(root, [...STYLELINT_COMMAND]));
+    const corrected = await run(root, STYLELINT_COMMAND);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
-    expect(corrected.report.checks).toMatchObject([
+    expect(runReportSchema.parse(JSON.parse(corrected.stdout)).checks).toMatchObject([
         { scope: '', status: 'passed', findings: [] },
         { scope: 'app', status: 'passed', findings: [] },
         { scope: 'other', status: 'passed', findings: [] },

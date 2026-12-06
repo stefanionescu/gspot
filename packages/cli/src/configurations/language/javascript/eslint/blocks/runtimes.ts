@@ -1,8 +1,7 @@
-import { isInFolder } from '#cli/system/paths.ts';
 import type { Scope } from '#cli/types/settings.ts';
-import { escapeGlob } from '#cli/system/patterns.ts';
 import type { DependencyFile } from '#cli/types/parsers.ts';
-import { joinScope, compareScopeDepth } from '#cli/repository/scopes.ts';
+import { compareScopeDepth } from '#cli/repository/scopes.ts';
+import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { ESLINT_SETTINGS_TABLE } from '#cli/config/configurations/shared.ts';
 import { findNearestPackageJson } from '#cli/repository/projects/dependencies.ts';
 import { splitGlobs } from '#cli/configurations/language/javascript/eslint/files.ts';
@@ -32,7 +31,7 @@ function isRuntimeRoot(scopePath: string, scopes: Scope[]): boolean {
         scopes.some(
             (ancestor) =>
                 ancestor.path !== scopePath &&
-                isInFolder(scopePath, ancestor.path) &&
+                (ancestor.path === '' || scopePath === ancestor.path || scopePath.startsWith(`${ancestor.path}/`)) &&
                 (selectFrameworkRuntime(ancestor.settings.configurations) !== undefined ||
                     (ancestor.settings.tables[ESLINT_SETTINGS_TABLE]?.override ?? []).some(
                         (override) => override.runtime !== undefined,
@@ -44,15 +43,31 @@ function isRuntimeRoot(scopePath: string, scopes: Scope[]): boolean {
 function buildFrameworkRuntime(scope: Scope, escaped: string): EslintRuntime | undefined {
     const runtime = selectFrameworkRuntime(scope.settings.configurations);
     if (runtime === undefined) return undefined;
+    const commonjsFiles = escaped === '' ? COMMONJS_FILES : `${escaped}/${COMMONJS_FILES}`;
     return {
         scopePath: scope.path,
         runtime,
         ...splitGlobs([
-            joinScope(escaped, '**/*'),
-            `!${joinScope(escaped, COMMONJS_FILES)}`,
+            escaped === '' ? '**/*' : `${escaped}/**/*`,
+            `!${commonjsFiles}`,
             ...listScriptPatterns(scope).map((path) => `!${path}`),
         ]),
     };
+}
+
+/**
+List the Node.js runtime of a runtime root and the CommonJS runtime of its CommonJS files.
+*/
+function listRootRuntimes(scope: Scope, scopes: Scope[], escaped: string): EslintRuntime[] {
+    if (!isRuntimeRoot(scope.path, scopes)) return [];
+    return [
+        { scopePath: scope.path, runtime: 'node', ...splitGlobs([escaped === '' ? '**/*' : `${escaped}/**/*`]) },
+        {
+            scopePath: scope.path,
+            runtime: 'commonjs',
+            ...splitGlobs([escaped === '' ? COMMONJS_FILES : `${escaped}/${COMMONJS_FILES}`]),
+        },
+    ];
 }
 
 function buildPackageRuntime(scope: Scope, escaped: string, packageType: string | undefined): EslintRuntime[] {
@@ -63,7 +78,9 @@ function buildPackageRuntime(scope: Scope, escaped: string, packageType: string 
               {
                   scopePath: scope.path,
                   runtime: isCommonjs ? COMMONJS_PACKAGE_TYPE : 'node',
-                  ...splitGlobs([joinScope(escaped, TYPELESS_JAVASCRIPT_FILES)]),
+                  ...splitGlobs([
+                      escaped === '' ? TYPELESS_JAVASCRIPT_FILES : `${escaped}/${TYPELESS_JAVASCRIPT_FILES}`,
+                  ]),
               },
           ]
         : [];
@@ -78,12 +95,8 @@ export function buildRuntimes(scopes: Scope[], dependencyFiles: DependencyFile[]
     const orderedScopes = scopes.toSorted((left, right) => compareScopeDepth(left.path, right.path));
     for (const scope of orderedScopes) {
         const scopePath = scope.path;
-        const escaped = escapeGlob(scopePath);
-        if (isRuntimeRoot(scopePath, scopes))
-            blocks.push(
-                { scopePath, runtime: 'node', ...splitGlobs([joinScope(escaped, '**/*')]) },
-                { scopePath, runtime: 'commonjs', ...splitGlobs([joinScope(escaped, COMMONJS_FILES)]) },
-            );
+        const escaped = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+        blocks.push(...listRootRuntimes(scope, scopes, escaped));
         const found = findNearestPackageJson(dependencyFiles, scopePath);
         const packageType = found === undefined ? undefined : (found.moduleType ?? COMMONJS_PACKAGE_TYPE);
         blocks.push(...buildPackageRuntime(scope, escaped, packageType));

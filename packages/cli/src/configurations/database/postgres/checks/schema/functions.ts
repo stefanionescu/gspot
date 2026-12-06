@@ -1,23 +1,21 @@
+import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
-import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
 import { moveEntry } from '#cli/configurations/database/postgres/checks/schema/state.ts';
+import { qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import type { Node, DefElem, RoleSpec, TypeName, GrantStmt, ObjectWithArgs, VariableSetStmt } from '@pgsql/types';
 
-import {
-    splitName,
-    getRoleName,
-    qualifyName,
-    qualifyNameList,
-} from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import type {
     Migration,
     SchemaState,
     FunctionMove,
     DatabaseFunction,
     StatementApplier,
+    MigrationStatement,
 } from '#cli/types/configurations/postgres.ts';
 import {
     PUBLIC_ROLE,
+    KEYWORD_ROLES,
+    PUBLIC_SCHEMA,
     CALL_PRIVILEGE,
     FUNCTION_KINDS,
     BUILT_IN_SCHEMA,
@@ -37,53 +35,52 @@ function listArgumentTypes(parameters: Array<TypeName | undefined>): string[] {
     });
 }
 
-// Overloads share a name, so the key of a function adds its argument types to the name.
-function buildFunctionKey({ name, argumentTypes }: Pick<DatabaseFunction, 'name' | 'argumentTypes'>): string {
-    return `${name}(${argumentTypes.join(',')})`;
-}
-
-function getSignature(routine: ObjectWithArgs | undefined): Pick<DatabaseFunction, 'name' | 'argumentTypes'> {
-    return {
-        name: qualifyNameList(routine?.objname),
-        argumentTypes: listArgumentTypes(listNodeFields(routine?.objargs, 'TypeName')),
-    };
-}
-
 /**
 List the keys of the functions that a statement names. A name without an argument list names the one function of that
 name, so it reaches each overload that the replay knows. A function that the replay does not know keys as one without
 arguments.
 */
 function listFunctionKeys(state: SchemaState, routine: ObjectWithArgs): string[] {
-    const signature = getSignature(routine);
-    if (routine.args_unspecified !== true) return [buildFunctionKey(signature)];
+    const name = qualifyNameList(routine.objname);
+    const argumentTypes = listArgumentTypes(listNodeFields(routine.objargs, 'TypeName'));
+    const key = `${name}(${argumentTypes.join(',')})`;
+    if (routine.args_unspecified !== true) return [key];
     const overloads = state.functions
         .entries()
-        .filter(([, defined]) => defined.name === signature.name)
-        .map(([key]) => key)
+        .filter(([, defined]) => defined.name === name)
+        .map(([overload]) => overload)
         .toArray();
-    return overloads.length === 0 ? [buildFunctionKey(signature)] : overloads;
+    return overloads.length === 0 ? [key] : overloads;
 }
 
-function buildDatabaseFunction(
-    signature: Pick<DatabaseFunction, 'name' | 'argumentTypes'>,
-    migration: Migration,
-    statement: SqlStatement,
-): DatabaseFunction {
-    return {
-        migration,
-        statement,
-        schema: splitName(signature.name)[0],
-        ...signature,
-        definer: false,
-        settings: new Map(),
-        volatility: undefined,
-        strict: false,
-        trigger: false,
-        definition: undefined,
-        callableByPublic: false,
-        grants: [],
-    };
+/**
+Build the key of a function and the base that the replay starts it from. Overloads share a name, so the key adds the
+argument types to the name.
+*/
+function buildFunctionEntry(
+    names: Node[] | undefined,
+    types: Array<TypeName | undefined>,
+    source: MigrationStatement,
+): [string, DatabaseFunction] {
+    const name = qualifyNameList(names);
+    const argumentTypes = listArgumentTypes(types);
+    return [
+        `${name}(${argumentTypes.join(',')})`,
+        {
+            ...source,
+            schema: name.slice(0, name.indexOf('.')),
+            name,
+            argumentTypes,
+            definer: false,
+            settings: new Map(),
+            volatility: undefined,
+            strict: false,
+            trigger: false,
+            definition: undefined,
+            callableByPublic: false,
+            grants: [],
+        },
+    ];
 }
 
 function listInputTypes(statement: SqlStatement<'CreateFunctionStmt'>): Array<TypeName | undefined> {
@@ -143,18 +140,20 @@ changed the security or the search path.
 */
 function setFunctionContext(target: DatabaseFunction, action: DefElem): boolean {
     if (action.defname === 'security') {
-        target.definer = findNodeFields(action.arg, 'Boolean')?.boolval === true;
+        target.definer = action.arg !== undefined && 'Boolean' in action.arg && action.arg.Boolean.boolval === true;
         return true;
     }
-    const setting = findNodeFields(action.arg, 'VariableSetStmt');
-    if (setting === undefined || action.defname !== 'set') return false;
+    if (action.defname !== 'set' || action.arg === undefined || !('VariableSetStmt' in action.arg)) return false;
+    const setting = action.arg.VariableSetStmt;
     setFunctionSetting(target.settings, setting);
     return setting.kind === 'VAR_RESET_ALL' || setting.name === SEARCH_PATH_SETTING;
 }
 
 function setFunctionCalls(target: DatabaseFunction, action: DefElem): void {
-    if (action.defname === 'volatility') target.volatility = findNodeFields(action.arg, 'String')?.sval;
-    else if (action.defname === 'strict') target.strict = findNodeFields(action.arg, 'Boolean')?.boolval === true;
+    if (action.defname === 'volatility')
+        target.volatility = action.arg !== undefined && 'String' in action.arg ? action.arg.String.sval : undefined;
+    else if (action.defname === 'strict')
+        target.strict = action.arg !== undefined && 'Boolean' in action.arg && action.arg.Boolean.boolval === true;
 }
 
 function listGrantedFunctions(grant: GrantStmt, state: SchemaState): DatabaseFunction[] {
@@ -173,7 +172,7 @@ function applyGrantee(
     grantee: RoleSpec,
     { isGrant, ...location }: { isGrant: boolean; migration: Migration; statement: SqlStatement },
 ): void {
-    const role = getRoleName(grantee);
+    const role = grantee.rolename ?? KEYWORD_ROLES[grantee.roletype ?? ''] ?? '';
     if (role === PUBLIC_ROLE) {
         target.callableByPublic = isGrant;
         return;
@@ -184,7 +183,8 @@ function applyGrantee(
 
 function listDefaultSchemas(options: Node[] | undefined): string[] {
     const option = listNodeFields(options, 'DefElem').find(({ defname }) => defname === 'schemas');
-    return listNodeFields(findNodeFields(option?.arg, 'List')?.items, 'String').map(({ sval = '' }) => sval);
+    const schemaList = option?.arg !== undefined && 'List' in option.arg ? option.arg.List : undefined;
+    return listNodeFields(schemaList?.items, 'String').map(({ sval = '' }) => sval);
 }
 
 /**
@@ -201,28 +201,31 @@ function isCallGrant(grant: GrantStmt): boolean {
 Move a function that ALTER FUNCTION renames or moves to another schema.
 */
 export function moveFunctions(state: SchemaState, { object, newname, newschema }: FunctionMove): void {
-    const routine = findNodeFields(object, 'ObjectWithArgs');
-    if (routine === undefined) return;
-    const [schema, bareName] = splitName(qualifyNameList(routine.objname));
+    if (object === undefined || !('ObjectWithArgs' in object)) return;
+    const routine = object.ObjectWithArgs;
+    const routineName = qualifyNameList(routine.objname);
+    // The replay keeps no name with a dot in it, so the first dot of a key ends its schema.
+    const dot = routineName.indexOf('.');
+    const schema = routineName.slice(0, dot);
+    const bareName = routineName.slice(dot + 1);
     const movedSchema = newschema ?? schema;
-    const moved = qualifyName(movedSchema, newname ?? bareName);
+    const moved = `${movedSchema === '' ? PUBLIC_SCHEMA : movedSchema}.${newname ?? bareName}`;
     for (const key of listFunctionKeys(state, routine)) {
         const defined = state.functions.get(key);
         if (defined === undefined) continue;
         defined.schema = movedSchema;
         defined.name = moved;
-        moveEntry(state.functions, key, buildFunctionKey(defined));
+        moveEntry(state.functions, key, `${defined.name}(${defined.argumentTypes.join(',')})`);
     }
 }
 
 export const applyCreateFunction: StatementApplier<'CreateFunctionStmt'> = (statement, state, migration) => {
-    const signature = {
-        name: qualifyNameList(statement.fields.funcname),
-        argumentTypes: listArgumentTypes(listInputTypes(statement)),
-    };
-    const key = buildFunctionKey(signature);
-    const base = buildDatabaseFunction(signature, migration, statement);
-    const returned = splitName(qualifyNameList(statement.fields.returnType?.names))[1];
+    const [key, base] = buildFunctionEntry(statement.fields.funcname, listInputTypes(statement), {
+        migration,
+        statement,
+    });
+    const returnType = qualifyNameList(statement.fields.returnType?.names);
+    const returned = returnType.slice(returnType.indexOf('.') + 1);
     const created: DatabaseFunction = {
         ...base,
         ...getCreatedAccess(state, key, base.schema),
@@ -240,9 +243,12 @@ export const applyCreateFunction: StatementApplier<'CreateFunctionStmt'> = (stat
 Apply an ALTER FUNCTION. A function that no migration creates has unknown privileges, so the replay grants it nothing.
 */
 export const applyAlterFunction: StatementApplier<'AlterFunctionStmt'> = (statement, state, migration) => {
-    const signature = getSignature(statement.fields.func);
-    const key = buildFunctionKey(signature);
-    const altered = state.functions.get(key) ?? buildDatabaseFunction(signature, migration, statement);
+    const [key, base] = buildFunctionEntry(
+        statement.fields.func?.objname,
+        listNodeFields(statement.fields.func?.objargs, 'TypeName'),
+        { migration, statement },
+    );
+    const altered = state.functions.get(key) ?? base;
     for (const action of listNodeFields(statement.fields.actions, 'DefElem')) {
         setFunctionCalls(altered, action);
         if (!setFunctionContext(altered, action)) continue;
@@ -268,7 +274,12 @@ export const applyFunctionGrant: StatementApplier<'GrantStmt'> = (statement, sta
 export const applyDefaultFunctionPrivileges: StatementApplier<'AlterDefaultPrivilegesStmt'> = (statement, state) => {
     const { options, action } = statement.fields;
     if (action === undefined || !isCallGrant(action)) return;
-    if (!listNodeFields(action.grantees, 'RoleSpec').some((grantee) => getRoleName(grantee) === PUBLIC_ROLE)) return;
+    if (
+        !listNodeFields(action.grantees, 'RoleSpec').some(
+            (grantee) => (grantee.rolename ?? KEYWORD_ROLES[grantee.roletype ?? ''] ?? '') === PUBLIC_ROLE,
+        )
+    )
+        return;
     const schemas = listDefaultSchemas(options);
     const isGrant = action.is_grant === true;
     if (schemas.length === 0) state.publicCallDefaults.global = isGrant;
@@ -284,7 +295,7 @@ Apply a DROP FUNCTION, DROP PROCEDURE, or DROP ROUTINE.
 export function applyDropFunction(statement: SqlStatement<'DropStmt'>, state: SchemaState): void {
     for (const routine of listNodeFields(statement.fields.objects, 'ObjectWithArgs')) {
         const keys = new Set(listFunctionKeys(state, routine));
-        dropFunctions(state, (target) => keys.has(buildFunctionKey(target)));
+        dropFunctions(state, (target) => keys.has(`${target.name}(${target.argumentTypes.join(',')})`));
     }
 }
 

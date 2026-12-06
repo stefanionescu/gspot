@@ -1,13 +1,13 @@
-import { isInside } from '#cli/system/paths.ts';
 import type { Files } from '#cli/types/system.ts';
 import { GspotError } from '#cli/system/errors.ts';
+import { findLocalPath } from '#cli/system/paths.ts';
 import { join, dirname, resolve, relative } from 'node:path';
 import { readHead } from '#cli/repository/revisions/files.ts';
-import { TRAILING_NEWLINE } from '#cli/config/repository/git.ts';
 import type { GitFile, Revision } from '#cli/types/repository.ts';
 import { SAMPLE_HOOK_SUFFIX } from '#cli/config/repository/setup.ts';
+import { runGit, readGitText, readGitSetting, writeHooksPath } from '#cli/repository/git/run.ts';
+import { TRAILING_NEWLINE, GIT_PATH_ARGUMENTS, HOOKS_PATH_SETTING } from '#cli/config/repository/git.ts';
 import { rmSync, statSync, chmodSync, mkdirSync, readdirSync, copyFileSync, writeFileSync } from 'node:fs';
-import { runGit, readGitPath, readGitText, readHooksPath, writeHooksPath } from '#cli/repository/git/run.ts';
 
 import {
     GIT_SHALLOW_PATH,
@@ -31,12 +31,14 @@ async function createCopyRepository(
     source: Revision,
     cancelSignal: AbortSignal | undefined,
 ): Promise<void> {
-    const [formatLine, gitStore, shallow, head] = await Promise.all([
+    const [formatLine, gitStoreLine, shallowLine, head] = await Promise.all([
         readGitText(root, GIT_HASH_FORMAT_ARGUMENTS, { cancelSignal }),
-        readGitPath(root, 'objects', cancelSignal),
-        readGitPath(root, 'shallow', cancelSignal),
+        readGitText(root, [...GIT_PATH_ARGUMENTS, 'objects'], { cancelSignal }),
+        readGitText(root, [...GIT_PATH_ARGUMENTS, 'shallow'], { cancelSignal }),
         readHead(root, cancelSignal),
     ]);
+    const gitStore = gitStoreLine.replace(TRAILING_NEWLINE, '');
+    const shallow = shallowLine.replace(TRAILING_NEWLINE, '');
     await readGitText(copyRoot, [...GIT_INIT_ARGUMENTS, `--object-format=${formatLine.trim()}`, copyRoot], {
         cancelSignal,
     });
@@ -71,8 +73,13 @@ async function checkOutRawFiles(copyRoot: string, cancelSignal: AbortSignal | un
 }
 
 async function copyGitFolderHooks(root: string, copyRoot: string): Promise<void> {
-    const [source, target] = await Promise.all([readGitPath(root, 'hooks'), readGitPath(copyRoot, 'hooks')]);
+    const [sourceLine, targetLine] = await Promise.all([
+        readGitText(root, [...GIT_PATH_ARGUMENTS, 'hooks'], { cancelSignal: undefined }),
+        readGitText(copyRoot, [...GIT_PATH_ARGUMENTS, 'hooks'], { cancelSignal: undefined }),
+    ]);
+    const source = sourceLine.replace(TRAILING_NEWLINE, '');
     if (statSync(source, { throwIfNoEntry: false })?.isDirectory() !== true) return;
+    const target = targetLine.replace(TRAILING_NEWLINE, '');
     mkdirSync(target, { recursive: true });
     for (const name of readdirSync(source)) {
         const stat = statSync(join(source, name), { throwIfNoEntry: false });
@@ -135,11 +142,15 @@ stays absolute.
 export async function prepareScanCopy(root: string, copyRoot: string, cancelSignal: AbortSignal): Promise<void> {
     // With no commit behind the index, Git counts every tracked file as staged, so the secret scan reads every file.
     await readGitText(copyRoot, GIT_UNBORN_HEAD_ARGUMENTS, { cancelSignal });
-    const hooksPath = await readHooksPath(root);
+    const hooksPath = await readGitSetting(root, HOOKS_PATH_SETTING);
     if (hooksPath === undefined) {
         await copyGitFolderHooks(root, copyRoot);
         return;
     }
-    const local = relative(root, resolve(root, hooksPath));
-    await writeHooksPath(copyRoot, isInside(local) ? local : resolve(root, hooksPath), cancelSignal);
+    const hooksFolder = resolve(root, hooksPath);
+    await writeHooksPath(
+        copyRoot,
+        findLocalPath(root, hooksFolder) === undefined ? hooksFolder : relative(root, hooksFolder),
+        cancelSignal,
+    );
 }

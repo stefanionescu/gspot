@@ -1,28 +1,29 @@
+import { join } from 'node:path';
 import { GspotError } from '#cli/system/errors.ts';
 import { stringify } from '@decimalturn/toml-patch';
-import type { Check } from '#cli/types/manifests.ts';
+import type { Level } from '#cli/types/settings.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
-import type { Level, WrittenSettings } from '#cli/types/settings.ts';
-import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 
-/**
-Build the check that stands in for `bash -n`: it reports each line of a shell script that holds `if then`, the text of
-the broken script samples, so a unit test checks shell syntax without starting Bash.
-*/
-function buildBashSyntaxCheck(stage: Check['stage']): string {
-    const check = {
-        id: 'project/bash-syntax',
-        command: buildProgramCommand('checks/search', '--text', 'if then', '--report', 'line', '{file}'),
-        paths: ['**/*.sh'],
-        stage,
-        output: { format: 'regex', pattern: String.raw`^.*:(?<line>\d+):(?<message>.*)$` },
-    };
-    return stringify({ command_check: [check] });
-}
-
-export const BASH_SYNTAX_CHECK = buildBashSyntaxCheck('commit');
-export const BASH_SYNTAX_PUSH_CHECK = buildBashSyntaxCheck('push');
+// The check that stands in for `bash -n`: it reports each line of a shell script that holds `if then`, the text of the
+// broken script samples, so a unit test checks shell syntax without starting Bash.
+const BASH_SYNTAX_RECORD = {
+    id: 'project/bash-syntax',
+    command: [
+        process.execPath,
+        join(import.meta.dir, '../programs/checks/search.ts'),
+        '--text',
+        'if then',
+        '--report',
+        'line',
+        '{file}',
+    ],
+    paths: ['**/*.sh'],
+    stage: 'commit',
+    output: { format: 'regex', pattern: String.raw`^.*:(?<line>\d+):(?<message>.*)$` },
+};
+export const BASH_SYNTAX_CHECK = stringify({ command_check: [BASH_SYNTAX_RECORD] });
+export const BASH_SYNTAX_PUSH_CHECK = stringify({ command_check: [{ ...BASH_SYNTAX_RECORD, stage: 'push' }] });
 
 export function buildSandboxSettings(
     configurations: readonly string[],
@@ -59,16 +60,4 @@ export function validateSettingsText(text: string, root?: string): string[] {
         if (error instanceof GspotError && error.code === 'settings') return error.message.split('\n').slice(0, -1);
         throw error;
     }
-}
-
-export function buildReportingCheck(
-    options: Pick<NonNullable<WrittenSettings['command_check']>[number], 'id' | 'paths' | 'stage'>,
-): NonNullable<WrittenSettings['command_check']>[number] {
-    return {
-        id: options.id,
-        command: buildProgramCommand('fakes/tool', '--line', '{file}', '--exit', '1'),
-        paths: options.paths,
-        stage: options.stage,
-        output: { format: 'regex', pattern: '(?<message>.+)' },
-    };
 }

@@ -12,14 +12,17 @@ import { VALE_STYLES_PATH } from '#cli/config/tools/vale.ts';
 import { getShippedCheck } from '#tests/setup/cli/manifests.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { EMPTY_VALE_INI, VALE_INSTALLED_FILES } from '#tests/config/setup/configurations.ts';
 
 function fakeSwiftlint(answer: (command: readonly string[]) => Partial<SpawnResult>): DisposableStack {
     using resources = new DisposableStack();
     resources.use(fakeToolExecutables(['swiftlint']));
-    resources.use(fakeCommands('swiftlint', (command) => Promise.resolve(buildProcessResult(answer(command)))));
+    resources.use(
+        fakeCommands('swiftlint', (command) =>
+            Promise.resolve({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1, ...answer(command) }),
+        ),
+    );
     return resources.move();
 }
 

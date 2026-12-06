@@ -1,8 +1,8 @@
 import { posix } from 'node:path';
 import type { RunCache } from '#cli/types/system.ts';
-import { readText } from '#cli/system/files/reads.ts';
-import { listOwnFiles } from '#cli/repository/scopes.ts';
+import { selectScopePath } from '#cli/repository/scopes.ts';
 import { PBXPROJ_SUFFIX } from '#cli/config/parsers/projects.ts';
+import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { parseBuildSettings } from '#cli/parsers/projects/xcode/targets.ts';
 import type { DetectedTableBuilder } from '#cli/types/configurations/shared.ts';
 import { XCODE_DESTINATIONS, SWIFT_CONFIGURATION } from '#cli/config/settings/detected.ts';
@@ -13,11 +13,12 @@ function buildSwiftTable(
     { repository, scopes }: DetectedScopes,
     cache: RunCache,
 ): TomlTable {
-    const file = listOwnFiles(repository.files, scopes, selection.scopePath).find(({ path }) =>
-        path.endsWith(PBXPROJ_SUFFIX),
-    )?.path;
+    const file = repository.files
+        .filter(({ path }) => selectScopePath(path, scopes) === selection.scopePath)
+        .find(({ path }) => path.endsWith(PBXPROJ_SUFFIX))?.path;
     if (file === undefined) return {};
-    const text = readText(repository.root, file);
+    const bytes = findBytes(repository.root, file, file);
+    const text = bytes === undefined ? undefined : decodeCachedText(repository.root, bytes, file);
     const sdkRoot = text === undefined ? undefined : parseBuildSettings(file, text, cache).sdkRoot;
     const destination = XCODE_DESTINATIONS.get(sdkRoot);
     return {

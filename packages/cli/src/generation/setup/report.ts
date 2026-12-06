@@ -1,5 +1,4 @@
-import { dim } from '#cli/system/terminal.ts';
-import { formatCount } from '#cli/system/text/messages.ts';
+import { styleText } from 'node:util';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import type { InitPlan, InitFileRow, CarryoverRow } from '#cli/types/generation.ts';
 
@@ -26,7 +25,7 @@ function formatFileSection(title: string, rows: InitFileRow[]): string[] {
 function formatCheckCounts(rows: InitPlan['configurations'], level: InitPlan['level']): string {
     const checks = rows.reduce((total, row) => total + row.checks, 0);
     const checksOff = rows.reduce((total, row) => total + row.checksOff, 0);
-    return `${formatCount(checks, 'check')} (${String(checksOff)} off at ${level})`;
+    return `${String(checks)} check${checks === 1 ? '' : 's'} (${String(checksOff)} off at ${level})`;
 }
 
 function formatConfigurationSection(rows: InitPlan['configurations'], level: InitPlan['level']): string[] {
@@ -41,7 +40,8 @@ function formatConfigurationSection(rows: InitPlan['configurations'], level: Ini
             formatCheckCounts([row], level),
         ].join(' '),
     );
-    const alwaysLine = `${formatCount(always.length, ALWAYS_SELECTED_NOUN)}: ${formatCheckCounts(always, level)}`;
+    const alwaysCount = `${String(always.length)} ${ALWAYS_SELECTED_NOUN}${always.length === 1 ? '' : 's'}`;
+    const alwaysLine = `${alwaysCount}: ${formatCheckCounts(always, level)}`;
     return ['configurations', ...[...lines, alwaysLine].map((line) => `  ${line}`), ''];
 }
 
@@ -68,7 +68,10 @@ export function formatInitPlan(plan: InitPlan, settingsText: string): string {
                   plan.from.leftOutSettings.map(({ key, note }) => ({ path: key, note })),
               )),
         ...formatFileSection('write', plan.write),
-        ...formatFileSection(`delete ${dim(DELETED_RULES_NOTE)}`, plan.deleted),
+        ...formatFileSection(
+            `delete ${styleText('dim', DELETED_RULES_NOTE, { stream: process.stdout })}`,
+            plan.deleted,
+        ),
         ...formatFileSection('keep', plan.keep),
         ...formatFileSection('change', plan.change),
         ...formatFileSection(LINT_FOLDERS_HEADING, plan.lintFolders),

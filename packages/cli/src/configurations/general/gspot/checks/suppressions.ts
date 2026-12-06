@@ -1,17 +1,16 @@
 import type { Session } from '#cli/types/tools.ts';
 import type { Scope } from '#cli/types/settings.ts';
-import { findToolName } from '#cli/manifests/tools.ts';
 import type { SourceComment } from '#cli/types/parsers.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { listSelectedFiles } from '#cli/repository/files/selection.ts';
 import { isReasonAccepted } from '#cli/settings/validation/reasons.ts';
-import { readText, readTrackedText } from '#cli/system/files/reads.ts';
 import { TEXT_TAG, SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { MESSAGE_REFERENCES } from '#cli/config/configurations/general.ts';
 import { parseComments, stripCommentEnd } from '#cli/parsers/code/comments.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
+import { findBytes, readTrackedText, decodeCachedText } from '#cli/system/files/reads.ts';
 import type { FindingPlace, SuppressionSyntax } from '#cli/types/configurations/general.ts';
 
 import {
@@ -45,7 +44,7 @@ function listSuppressionSyntaxes(scope: Scope, scopeFiles: TrackedFile[]): Suppr
         ),
     );
     return [...definitions].map(([tool, definition]) => {
-        const readers = checks.filter(({ check }) => findToolName(check) === tool);
+        const readers = checks.filter(({ check }) => (check.tool ?? check.command?.[0]) === tool);
         const reason = new RegExp(definition.reason, 'u');
         return {
             tool,
@@ -140,7 +139,8 @@ async function checkSuppressions(session: Session, planned: PlannedCheck): Promi
             );
         }
     }
-    const settings = readText(session.cache, SETTINGS_FILE) ?? '';
+    const settingsBytes = findBytes(session.cache, SETTINGS_FILE, SETTINGS_FILE);
+    const settings = settingsBytes === undefined ? '' : decodeCachedText(session.cache, settingsBytes, SETTINGS_FILE);
     const settingsReasons = settings
         .matchAll(SETTINGS_REASON)
         .flatMap((match) =>

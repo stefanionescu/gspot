@@ -1,20 +1,26 @@
+import { join } from 'node:path';
+import { statSync } from 'node:fs';
 import { runTool } from '#cli/tools/run.ts';
 import { remember } from '#cli/system/cache.ts';
-import { NODE_MODULES } from '#cli/config/system.ts';
-import { joinScope } from '#cli/repository/scopes.ts';
 import { openFiles } from '#cli/system/files/open.ts';
-import { getSessionTool } from '#cli/manifests/read.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
+import { getTool, findTool } from '#cli/manifests/tools.ts';
 import { listEnclosingFolders } from '#cli/system/paths.ts';
 import type { PrerequisiteFailure } from '#cli/types/engine.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { GSPOT_PACKAGES } from '#cli/config/repository/projects.ts';
-import { readToolAvailability } from '#cli/tools/programs/inspect.ts';
-import { PROJECT_ENVIRONMENT_MESSAGE } from '#cli/config/tools/programs.ts';
-import { formatMissingDependencies } from '#cli/tools/programs/packages.ts';
+import { findActiveEnvironment } from '#cli/tools/python-environment.ts';
+import { NODE_MODULES, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
+import { findNearestPackageJson } from '#cli/repository/projects/dependencies.ts';
 import type { Session, ScopeCheck, ToolLookupSession } from '#cli/types/tools.ts';
-import { listProjectDependencyNames } from '#cli/repository/projects/dependencies.ts';
-import { findActiveEnvironment, findProjectEnvironment } from '#cli/tools/python-environment.ts';
+import { readToolInspection, buildToolAvailability } from '#cli/tools/programs/inspect.ts';
 import { DOCKER_TOOL, DOCKER_DAEMON_NOTE, CANCELED_CHECK_NOTE, DOCKER_MISSING_MESSAGE } from '#cli/config/engine.ts';
+
+import {
+    ROOT_FOLDER_NAME,
+    PROJECT_ENVIRONMENT_MESSAGE,
+    PROJECT_DEPENDENCIES_MESSAGE,
+} from '#cli/config/tools/programs.ts';
 
 const DOCKER_AVAILABILITY = Symbol('docker availability');
 
@@ -24,11 +30,13 @@ export function findMissingEnvironment(
 ): PrerequisiteFailure | undefined {
     if (planned.check.needs?.includes('python-environment') !== true) return undefined;
     const scopePath = planned.scope.path;
-    const project = joinScope(scopePath, PYPROJECT_TOML);
+    const project = scopePath === '' ? PYPROJECT_TOML : `${scopePath}/${PYPROJECT_TOML}`;
     if (session.repository.files.every((file) => file.path !== project)) return undefined;
-    return (findActiveEnvironment() ?? findProjectEnvironment(session.toolsRoot, scopePath)) === undefined
-        ? { status: 'missing', note: PROJECT_ENVIRONMENT_MESSAGE }
-        : undefined;
+    if (findActiveEnvironment() !== undefined) return undefined;
+    const environment = join(session.toolsRoot, scopePath, PYTHON_ENVIRONMENT_FOLDER);
+    return statSync(environment, { throwIfNoEntry: false })?.isDirectory() === true
+        ? undefined
+        : { status: 'missing', note: PROJECT_ENVIRONMENT_MESSAGE };
 }
 
 /**
@@ -42,14 +50,22 @@ export function findMissingDependencies(
 ): PrerequisiteFailure | undefined {
     if (planned.check.needs?.includes('dependencies') !== true) return undefined;
     const scopePath = planned.scope.path;
-    const names = listProjectDependencyNames(session.repository.dependencyFiles, scopePath);
+    const owner = findNearestPackageJson(session.repository.dependencyFiles, scopePath);
+    const names = owner === undefined ? [] : Object.keys(owner.dependencies);
     if (names.every((name) => GSPOT_PACKAGES.includes(name))) return undefined;
     const files = openFiles(session.toolsRoot);
     const isInstalled = listEnclosingFolders(scopePath).some((folder) => {
-        const modules = files.readStats(joinScope(folder, NODE_MODULES));
+        const modules = files.readStats(folder === '' ? NODE_MODULES : `${folder}/${NODE_MODULES}`);
         return modules?.isDirectory() === true || modules?.isSymbolicLink() === true;
     });
-    return isInstalled ? undefined : { status: 'missing', note: formatMissingDependencies(scopePath) };
+    return isInstalled
+        ? undefined
+        : {
+              status: 'missing',
+              note: PROJECT_DEPENDENCIES_MESSAGE.replace('{folder}', () =>
+                  scopePath === '' ? ROOT_FOLDER_NAME : scopePath,
+              ),
+          };
 }
 
 export async function findMissingDocker(
@@ -57,7 +73,14 @@ export async function findMissingDocker(
     planned: Pick<ScopeCheck, 'check'>,
 ): Promise<PrerequisiteFailure | undefined> {
     if (planned.check.needs?.includes('docker') !== true) return undefined;
-    const docker = await readToolAvailability(session, getSessionTool(session, DOCKER_TOOL), session.root);
+    // The tool configurations of the session hold the pins that the tool project installs.
+    const dockerTool =
+        findTool(session.toolConfigurations, DOCKER_TOOL) ?? getTool(readConfigurations().values(), DOCKER_TOOL);
+    const docker = buildToolAvailability(
+        dockerTool,
+        await readToolInspection(session, dockerTool, session.root),
+        session.toolCache,
+    );
     if ('status' in docker) return { status: 'missing', note: DOCKER_MISSING_MESSAGE };
     const result = await remember(session.cache, DOCKER_AVAILABILITY, session.root, () =>
         runTool([docker.path, 'info'], {

@@ -3,9 +3,9 @@ import { nonemptyStringSchema } from '#cli/schemas/manifests/fields.ts';
 
 import {
     filePathSchema,
-    allowReasonedValue,
     relativePathSchema,
     nonemptyPathsSchema,
+    buildReasonedFields,
 } from '#cli/schemas/settings/fields.ts';
 import {
     commitlintSchema,
@@ -22,18 +22,27 @@ import {
     KNIP_PACKAGE_NAME,
     SQLFLUFF_DIALECTS,
     MARKDOWNLINT_RULE_ID,
+    JAVASCRIPT_DEFINITIONS,
     IMPORT_EXTENSION_STYLES,
     MARKDOWNLINT_RULE_ID_REFUSAL,
 } from '#cli/config/settings/tables.ts';
 
+const javascriptFields = buildReasonedFields(
+    {
+        script_files: relativePathSchema.array(),
+        externals: z.string().min(1).array(),
+        allowed_unused_dependencies: z
+            .string()
+            .min(1)
+            .regex(KNIP_PACKAGE_NAME, 'Use an exact package name, without a regular expression.')
+            .array(),
+    },
+    JAVASCRIPT_DEFINITIONS,
+);
+
 export const javascriptSchema = z
     .strictObject({
-        script_files: allowReasonedValue(relativePathSchema.array(), {
-            reason_for: 'adding',
-            configurations: ['javascript'],
-            description: 'The files that may print to the console and call `process.exit`.',
-            default: ['scripts/**', '**/*.config.{js,mjs,cjs,ts}'],
-        }),
+        script_files: javascriptFields.script_files,
         import_boundaries: relativePathSchema
             .array()
             .default([])
@@ -42,14 +51,7 @@ export const javascriptSchema = z
                 description:
                     'Folders that a relative import may not leave, such as src/features/*. An import of a file outside them takes the alias, and eslint --fix writes it.',
             }),
-        externals: allowReasonedValue(z.string().min(1).array(), {
-            reason_for: 'adding',
-            leftOut: 'repository',
-            configurations: ['javascript'],
-            description:
-                'Import specifiers that the runtime provides, such as ../../scripts/app.js in a host application. Globs match several.',
-            default: [],
-        }),
+        externals: javascriptFields.externals,
         import_extension: z
             .enum(IMPORT_EXTENSION_STYLES)
             .default('js')
@@ -81,21 +83,7 @@ export const javascriptSchema = z
                 configurations: ['javascript'],
                 description: 'Entry points knip starts from beyond the ones the framework configuration declares.',
             }),
-        allowed_unused_dependencies: allowReasonedValue(
-            z
-                .string()
-                .min(1)
-                .regex(KNIP_PACKAGE_NAME, 'Use an exact package name, without a regular expression.')
-                .array(),
-            {
-                leftOut: 'repository',
-                configurations: ['javascript'],
-                description:
-                    'Exact package names that knip does not report as unused; new names need a reason, and a scope list applies to that project only.',
-                reason_for: 'adding',
-                default: [],
-            },
-        ),
+        allowed_unused_dependencies: javascriptFields.allowed_unused_dependencies,
     })
     .optional();
 

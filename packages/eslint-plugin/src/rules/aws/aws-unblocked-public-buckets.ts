@@ -1,8 +1,14 @@
 import { createRule } from '../../rule.ts';
 import type { CdkTarget } from '../../types/aws.ts';
 import { type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
-import { getCdkName, getCdkResult, listCdkLiterals, getCdkPropertyTarget } from '../../libraries/aws.ts';
 
+import {
+    getCdkName,
+    getCdkResult,
+    isUnresolved,
+    listLiteralTargets,
+    getCdkPropertyTarget,
+} from '../../libraries/aws.ts';
 import {
     S3_BUCKET,
     BLOCK_ACLS_ONLY,
@@ -22,7 +28,8 @@ function listUnblockedSettings(source: Readonly<TSESLint.SourceCode>, block: Cdk
     const [settings] = node.arguments;
     if (settings === undefined) return [];
     const report = node === block.report ? settings : block.report;
-    const unblocked = listCdkLiterals(source, { value: settings, report }).flatMap((literal) =>
+    const literals = isUnresolved(source, settings) ? [] : listLiteralTargets(source, { value: settings, report });
+    const unblocked = literals.flatMap((literal) =>
         [...BLOCK_PUBLIC_ACCESS_KEYS].flatMap((key) => {
             const setting = getCdkPropertyTarget(source, literal, key);
             const value = setting ? getCdkResult(source, setting.value).node : undefined;
@@ -39,20 +46,21 @@ function listBucketIssues(
 ): Array<TSESLint.ReportDescriptor<'aclsOnly' | 'public'>> {
     const argument = node.arguments[CDK_PROPS_POSITION];
     if (getCdkName(source, node) !== S3_BUCKET || argument === undefined) return [];
-    return listCdkLiterals(source, { value: argument, report: argument }).flatMap(
-        (props): Array<TSESLint.ReportDescriptor<'aclsOnly' | 'public'>> => {
-            const block = getCdkPropertyTarget(source, props, 'blockPublicAccess');
-            if (block === undefined) return [];
-            const { node: value } = getCdkResult(source, block.value);
-            const isAclsOnly =
-                value.type === AST_NODE_TYPES.MemberExpression && getCdkName(source, value) === BLOCK_ACLS_ONLY;
-            const unblocked = listUnblockedSettings(source, block).map((setting) => ({
-                node: setting,
-                messageId: 'public' as const,
-            }));
-            return isAclsOnly ? [{ node: block.report, messageId: 'aclsOnly' }, ...unblocked] : unblocked;
-        },
-    );
+    const literals = isUnresolved(source, argument)
+        ? []
+        : listLiteralTargets(source, { value: argument, report: argument });
+    return literals.flatMap((props): Array<TSESLint.ReportDescriptor<'aclsOnly' | 'public'>> => {
+        const block = getCdkPropertyTarget(source, props, 'blockPublicAccess');
+        if (block === undefined) return [];
+        const { node: value } = getCdkResult(source, block.value);
+        const isAclsOnly =
+            value.type === AST_NODE_TYPES.MemberExpression && getCdkName(source, value) === BLOCK_ACLS_ONLY;
+        const unblocked = listUnblockedSettings(source, block).map((setting) => ({
+            node: setting,
+            messageId: 'public' as const,
+        }));
+        return isAclsOnly ? [{ node: block.report, messageId: 'aclsOnly' }, ...unblocked] : unblocked;
+    });
 }
 
 export const awsUnblockedPublicBuckets = createRule<[], 'aclsOnly' | 'public'>({

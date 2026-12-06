@@ -1,18 +1,18 @@
 import { getRequired } from '#cli/system/maps.ts';
+import { findTool } from '#cli/manifests/tools.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { isActive } from '#cli/engine/plan/checks.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { getCommandTool } from '#cli/manifests/tools.ts';
 import { readContents } from '#cli/system/files/reads.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
+import { isReportedCrash } from '#cli/engine/run/tool-runs/failures.ts';
 import { FIX_ROUNDS, FIX_CANCELED_MESSAGE } from '#cli/config/engine.ts';
 import { listConflictedPaths } from '#cli/repository/files/conflicts.ts';
 import { parseSource, detectGrammar } from '#cli/parsers/code/grammars.ts';
 import type { PathBytes, SpawnResult, FileContents } from '#cli/types/system.ts';
-import { formatToolExit, isReportedCrash } from '#cli/engine/run/tool-runs/failures.ts';
 import { prepareCommandLaunch, runPooledToolProcess } from '#cli/engine/run/tool-runs/launch.ts';
 
 import type {
@@ -33,15 +33,13 @@ function findFixFailure(planned: PlannedCheck, result: SpawnResult): string | un
     if (!isReportedCrash(check, planned.tool, result) && (result.code === 0 || check.exit_codes !== undefined))
         return undefined;
     const detail = [result.stderr.trim(), result.stdout.trim()].filter((text) => text !== '').join('\n');
-    return detail === '' ? formatToolExit(planned.tool?.name ?? planned.check.id, result) : detail;
-}
-
-function listPlannedPaths(planned: PlannedCheck): string[] {
-    return [...new Set([...planned.files.map((file) => file.path), ...planned.triggerPaths])];
+    if (detail !== '') return detail;
+    const exitText = result.signal === undefined ? `exit ${String(result.code)}` : `stopped by ${result.signal}`;
+    return `${planned.tool?.name ?? planned.check.id} failed (${exitText})`;
 }
 
 async function runFixCommands(session: CheckSession, planned: PlannedCheck, setup: CommandLaunch): Promise<FixRun> {
-    const paths = listPlannedPaths(planned);
+    const paths = [...new Set([...planned.files.map((file) => file.path), ...planned.triggerPaths])];
     const before = readContents(setup.root, paths);
     let note: string | undefined;
     for (const command of setup.commandLines) {
@@ -102,7 +100,15 @@ async function runFixer(session: CheckSession, planned: FixerPlannedCheck): Prom
     if (idle !== undefined) return { result: idle };
     const command = planned.check.fix;
     const [name] = command;
-    const tool = planned.tool?.name === name ? planned.tool : getCommandTool(readConfigurations().values(), name);
+    const tool: Tool =
+        planned.tool?.name === name
+            ? planned.tool
+            : (findTool(readConfigurations().values(), name) ?? {
+                  name,
+                  kind: 'program',
+                  system: true,
+                  installers: {},
+              });
     return runFixTool(session, planned, { command, tool });
 }
 
@@ -232,16 +238,20 @@ export async function runFixers(
     const written = await runBuiltInFixes(session, plannedChecks, codes);
     const fixable = plannedChecks.filter((check): check is FixerPlannedCheck => check.check.fix !== undefined);
     const conflicted = listConflictedPaths(session.root, [
-        ...new Set(fixable.flatMap((check) => listPlannedPaths(check))),
+        ...new Set(
+            fixable.flatMap((check) => [...new Set([...check.files.map((file) => file.path), ...check.triggerPaths])]),
+        ),
     ]);
     const checks = fixable.map((check) => ({
         ...check,
         files: check.files.filter((file) => !conflicted.includes(file.path)),
         triggerPaths: check.triggerPaths.filter((path) => !conflicted.includes(path)),
     }));
-    const paths = [...new Set(checks.flatMap((check) => listPlannedPaths(check)))].toSorted((a, b) =>
-        compareText(a, b),
-    );
+    const paths = [
+        ...new Set(
+            checks.flatMap((check) => [...new Set([...check.files.map((file) => file.path), ...check.triggerPaths])]),
+        ),
+    ].toSorted((a, b) => compareText(a, b));
     const rounds = await runFixerRounds(session, checks, paths);
     const { before, after, results } = rounds;
     const changed = listChangedPaths(before, after);

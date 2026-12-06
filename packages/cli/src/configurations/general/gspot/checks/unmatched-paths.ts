@@ -1,20 +1,17 @@
 import type { Session } from '#cli/types/tools.ts';
+import { findValueAt } from '#cli/system/tables.ts';
+import { GLOB_EXCLUSION } from '#cli/config/system.ts';
+import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { includeParentFolders } from '#cli/system/paths.ts';
 import { findSettingLine } from '#cli/settings/toml/text.ts';
-import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { readSettingsText } from '#cli/settings/toml/file.ts';
-import { formatNameList } from '#cli/system/text/messages.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
-import { listSettingsTables } from '#cli/settings/values/written.ts';
-import { formatUnselectedConfiguration } from '#cli/manifests/select.ts';
-import type { PathVisitor, SettingLocation } from '#cli/types/settings.ts';
-import { buildPathMatcher, stripGlobExclusion } from '#cli/system/patterns.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { joinScopeSelector, visitWrittenPaths } from '#cli/settings/values/paths.ts';
-import { listWrittenSelections, listUnselectedIgnores } from '#cli/settings/scopes.ts';
 import { buildRuleLookup } from '#cli/configurations/general/structure/checks/rule-lookup.ts';
-import { quoteRuleNames } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
+import { listUnselectedIgnores, selectConfigurationsForScope } from '#cli/settings/scopes.ts';
+import type { PathVisitor, SettingLocation, UnselectedIgnore, WrittenScopeTable } from '#cli/types/settings.ts';
 
 import {
     GSPOT_RULES,
@@ -28,7 +25,7 @@ Name the scope-relative form of a pattern that starts at the repository root. Th
 matches a tracked path from the root, so a pattern with a plain typo keeps the short message.
 */
 function formatScopeHelp(pattern: string, scopePath: string, repositoryPaths: readonly string[]): string {
-    const fromRoot = stripGlobExclusion(pattern);
+    const fromRoot = pattern.replace(GLOB_EXCLUSION, '');
     if (scopePath === '' || !fromRoot.startsWith(`${scopePath}/`)) return '';
     const isMatched = buildPathMatcher([fromRoot]);
     if (!repositoryPaths.some((repositoryPath) => isMatched(repositoryPath))) return '';
@@ -53,48 +50,87 @@ function listEmptyRuleFindings(session: Session, text: string, trackedPaths: rea
         if (names.length === 0) return [];
         const kept = new Set(owners.filter(([path]) => !isMatched(path)).map(([, owner]) => owner));
         const advice = above.isSubsetOf(kept) ? `Move it above "${String(names[0])}", or delete it.` : 'Delete it.';
+        const nameList = new Intl.ListFormat('en', { type: 'conjunction' }).format(names.map((name) => `"${name}"`));
         return [
             {
                 file: SETTINGS_FILE,
                 line: findSettingLine(text, session.settings.written, ['import_rule', index]),
                 rule: GSPOT_RULES.emptyImportRule,
-                message: `The import rule "${rule.name}" owns no file: ${formatNameList(quoteRuleNames(names))} above it ${names.length === 1 ? 'owns' : 'own'} every file that its paths match. ${advice}`,
+                message: `The import rule "${rule.name}" owns no file: ${nameList} above it ${names.length === 1 ? 'owns' : 'own'} every file that its paths match. ${advice}`,
             },
         ];
     });
+}
+
+/**
+List the source and file paths that a settings table writes, each with its selector from the repository root. An ignore
+of a check that no scope selects gets only its unselected-check finding, because gspot unignore removes the whole
+record.
+*/
+function listPathSources(
+    entry: Pick<WrittenScopeTable, 'table' | 'scopePath'>,
+    unselected: readonly UnselectedIgnore[],
+): Array<{ pattern: string; selector: string; location: SettingLocation; isRule: boolean }> {
+    const sources: Array<{ pattern: string; selector: string; location: SettingLocation; isRule: boolean }> = [];
+    const visit: PathVisitor = (pattern, location, role) => {
+        const selector = location.keys[0] === 'path' ? pattern : joinScopeSelector(pattern, entry.scopePath);
+        const isUnselected =
+            location.keys[0] === 'ignore' && unselected.some(({ index }) => index === location.keys[1]);
+        if ((role === 'source' || role === 'file') && !isUnselected)
+            sources.push({ pattern, selector, location, isRule: location.keys[0] === 'import_rule' });
+        return pattern;
+    };
+    visitWrittenPaths(entry, visit);
+    return sources;
+}
+
+/**
+Name the setting that holds a path as the settings file writes it, in double brackets when it is an array of tables.
+*/
+function formatSettingKey({ table, path }: Pick<WrittenScopeTable, 'table' | 'path'>, names: string[]): string {
+    const key = [...path, ...names].join('.');
+    const written = findValueAt(table.written, names);
+    return Array.isArray(written) &&
+        written.some(
+            (element) =>
+                typeof element === 'object' &&
+                element !== null &&
+                !Array.isArray(element) &&
+                !(element instanceof Date),
+        )
+        ? `[[${key}]]`
+        : key;
 }
 
 function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFinding[] {
     const trackedPaths = session.repository.files.map((file) => file.path);
     const repositoryPaths = [...includeParentFolders(trackedPaths)];
     const { text } = readSettingsText(session.root);
-    const unselected = listUnselectedIgnores(listWrittenSelections(session.settings), session.settings.ignore);
-    const unmatchedPathFindings = listSettingsTables(session.settings).flatMap(({ table, scopePath, path }) => {
-        const sources: Array<{ pattern: string; selector: string; location: SettingLocation; isRule: boolean }> = [];
-        const visit: PathVisitor = (pattern, location, role) => {
-            const selector = location.keys[0] === 'path' ? pattern : joinScopeSelector(pattern, scopePath);
-            // An ignore of a check that no scope selects gets only its unselected-check finding, because gspot unignore
-            // removes the whole record.
-            const isUnselected =
-                location.keys[0] === 'ignore' && unselected.some(({ index }) => index === location.keys[1]);
-            if ((role === 'source' || role === 'file') && !isUnselected)
-                sources.push({ pattern, selector, location, isRule: location.keys[0] === 'import_rule' });
-            return pattern;
-        };
-        visitWrittenPaths({ table, scopePath }, visit);
+    const unselected = listUnselectedIgnores(
+        ['', ...session.settings.scopes.keys()].map((scopePath) => ({
+            scopePath,
+            configurations: selectConfigurationsForScope(session.settings, scopePath),
+        })),
+        session.settings.ignore,
+    );
+    const unmatchedPathFindings = [
+        { table: session.settings, scopePath: '', path: [] },
+        ...[...session.settings.scopes].map(
+            ([scopePath, table], index) => ({ table, scopePath, path: ['scope', index] }) satisfies WrittenScopeTable,
+        ),
+    ].flatMap((entry) => {
+        const { scopePath, path } = entry;
+        const sources = listPathSources(entry, unselected);
         // An import rule owns files, not folders, and its paths skip names that start with a dot, as in its lookup.
         const isUnmatched = ({ selector, isRule }: (typeof sources)[number]): boolean => {
-            const isMatched = buildPathMatcher([stripGlobExclusion(selector)], { dot: !isRule });
+            const isMatched = buildPathMatcher([selector.replace(GLOB_EXCLUSION, '')], { dot: !isRule });
             const paths = isRule ? trackedPaths : repositoryPaths;
             return paths.every((path) => !isMatched(path));
         };
         return sources
             .filter((source) => isUnmatched(source))
             .map(({ pattern, selector, isRule, location: { keys, names } }) => {
-                const key = [...path, ...names].join('.');
-                const written = findValueAt(table.written, names);
-                const where =
-                    Array.isArray(written) && written.some((element) => isTable(element)) ? `[[${key}]]` : key;
+                const where = formatSettingKey(entry, names);
                 return {
                     file: SETTINGS_FILE,
                     line: findSettingLine(text, session.settings.written, [...path, ...keys]),
@@ -105,16 +141,16 @@ function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFin
                 };
             });
     });
-    const unselectedCheckFindings = unselected.map(({ index, check, configuration }) => ({
-        file: SETTINGS_FILE,
-        line: findSettingLine(text, session.settings.written, ['ignore', index]),
-        rule: GSPOT_RULES.unselectedCheck,
-        message: formatUnselectedConfiguration(
-            `${check} under [[ignore]]`,
-            configuration,
-            `Run ${formatIgnoreCommand('unignore', { check })}, or gspot add ${configuration}.`,
-        ),
-    }));
+    const unselectedCheckFindings = unselected.map(({ index, check, configuration }) => {
+        const line = findSettingLine(text, session.settings.written, ['ignore', index]);
+        const advice = `Run ${formatIgnoreCommand('unignore', { check })}, or gspot add ${configuration}.`;
+        return {
+            file: SETTINGS_FILE,
+            line,
+            rule: GSPOT_RULES.unselectedCheck,
+            message: `${check} under [[ignore]] belongs to ${configuration}, which no scope selects. ${advice}`,
+        };
+    });
     return [
         ...unmatchedPathFindings,
         ...unselectedCheckFindings,

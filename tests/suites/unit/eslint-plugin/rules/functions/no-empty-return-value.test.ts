@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noEmptyReturnValue } from '#eslint-plugin/rules/functions/no-empty-return-value.ts';
 
-buildRuleTester().run('no-empty-return-value', noEmptyReturnValue, {
+ruleTester.run('no-empty-return-value', noEmptyReturnValue, {
     valid: [
         'function write() { save(); } write();',
         'function write() { save(); } ready && write();',

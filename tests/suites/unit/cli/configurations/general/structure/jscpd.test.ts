@@ -4,15 +4,13 @@ import { createFileTree } from 'testdirs';
 import { writeFile } from 'node:fs/promises';
 import { join, toNamespacedPath } from 'node:path';
 import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { fakeNpmTool } from '#tests/setup/cli/tools.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
-import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { JSCPD_SCOPE_FINDINGS } from '#tests/config/configurations/general/structure/code.ts';
 
 async function prepareDuplicationSandbox(resources: AsyncDisposableStack): Promise<string> {
@@ -22,18 +20,31 @@ async function prepareDuplicationSandbox(resources: AsyncDisposableStack): Promi
         'gspot.toml': buildSandboxSettings(['bash', 'python'], { level: 'all' }),
         'sample.sh': 'echo example\n',
     });
-    await applyGeneratedFiles(folder.path);
+    using generationSession = await openSession(folder.path);
+    await writeEveryGeneratedFile(generationSession, openFiles(folder.path));
     return folder.path;
 }
 
 async function listImportCloneFindings(body: string, lines: number): Promise<Array<{ file: string; message: string }>> {
     await using resources = new AsyncDisposableStack();
     const root = await prepareDuplicationSandbox(resources);
-    const imports = (name: string) =>
-        Array.from({ length: 6 }, (_, index) => `import ${name}_${String(index)}\n\nfrom ${name} import (\n    b,\n)`);
     await createFileTree(root, {
-        'first.py': ['"""Read one order."""', ...imports('first'), body].join('\n'),
-        'second.py': ['"""Read one order."""', ...imports('second'), body].join('\n'),
+        'first.py': [
+            '"""Read one order."""',
+            ...Array.from(
+                { length: 6 },
+                (_, index) => `import first_${String(index)}\n\nfrom first import (\n    b,\n)`,
+            ),
+            body,
+        ].join('\n'),
+        'second.py': [
+            '"""Read one order."""',
+            ...Array.from(
+                { length: 6 },
+                (_, index) => `import second_${String(index)}\n\nfrom second import (\n    b,\n)`,
+            ),
+            body,
+        ].join('\n'),
     });
     using _spawn = fakeCommands('jscpd', async (command) => {
         const report = {
@@ -46,7 +57,7 @@ async function listImportCloneFindings(body: string, lines: number): Promise<Arr
             ],
         };
         await writeFile(join(command[command.indexOf('--output') + 1]!, 'jscpd-report.json'), JSON.stringify(report));
-        return buildProcessResult();
+        return { code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 };
     });
     const findings = await runSandboxCheck(root, 'structure/jscpd');
     return findings.map(({ file, message }) => ({ file, message }));
@@ -57,13 +68,18 @@ test.each([1, 0])(
     async (code) => {
         await using resources = new AsyncDisposableStack();
         const root = await prepareDuplicationSandbox(resources);
-        const session = await openSession(root);
         const folders: string[] = [];
         using _spawn = fakeCommands('jscpd', (command) => {
             folders.push(command[command.indexOf('--output') + 1]!);
-            return Promise.resolve(buildProcessResult({ code, stdout: 'The scanner could not write its report.\n' }));
+            return Promise.resolve({
+                code,
+                stdout: 'The scanner could not write its report.\n',
+                stderr: '',
+                end: 'exited',
+                duration: 1,
+            });
         });
-        const failed = await runChecks(session, buildRunOptions({ only: ['structure/jscpd'] }));
+        const failed = await runSandboxChecks(root, { only: ['structure/jscpd'] });
         expect(folders, JSON.stringify(failed.report)).toHaveLength(1);
         expect(failed.report.checks).toMatchObject([{ check: 'structure/jscpd', status: 'error', findings: [] }]);
         expect(failed.report.checks[0]!.note).toContain('The scanner could not write its report.');
@@ -97,7 +113,7 @@ test.each(['relative', 'absolute', 'namespaced'])(
         using _spawn = fakeCommands('jscpd', async (command) => {
             const work = command[command.indexOf('--output') + 1]!;
             await writeFile(join(work, 'jscpd-report.json'), JSON.stringify(report));
-            return buildProcessResult();
+            return { code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 };
         });
         const findings = await runSandboxCheck(root, 'structure/jscpd');
         expect(findings.map(({ file, line, rule, message }) => ({ file, line, rule, message }))).toStrictEqual([

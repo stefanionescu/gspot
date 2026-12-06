@@ -2,17 +2,19 @@ import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { join, delimiter } from 'node:path';
 import { testdir, createFileTree } from 'testdirs';
+import { runGspot } from '#tests/setup/cli/commands.ts';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { MILLISECONDS_PER_SECOND } from '#cli/config/system.ts';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { buildSpawnEnvironment } from '#cli/system/environment.ts';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
+import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import type { PausedGit, ProcessOutput } from '#tests/types/setup.ts';
-import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { SIGNAL_EXITS, AUTHORED_SCRIPT } from '#tests/config/commands/check.ts';
 import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
-import { buildProgramCommand, writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { SIGNAL_MARKER_OPTION, CHILD_TIMEOUT_SECONDS } from '#tests/config/setup/programs.ts';
 import { waitForExit, waitForFile, captureChild, limitCommand } from '#tests/setup/system/processes.ts';
 import { BASH_SYNTAX_CHECK, buildSandboxSettings, BASH_SYNTAX_PUSH_CHECK } from '#tests/setup/cli/settings.ts';
@@ -93,9 +95,8 @@ test.skipIf(isWindows).each([...SIGNAL_EXITS])(
         expect(await readdir(scratch)).toStrictEqual([]);
         expect(runGitStep(root, ['ls-files', '--stage', '-z'])).toBe(indexed);
         expect(await readFile(join(root, 'source.sh'), 'utf8')).toBe(AUTHORED_SCRIPT);
-        const retry = parseCheckReport(
-            await runGspot(root, ['check', '--staged', '--only', 'project/bash-syntax', '--json']),
-        );
+        const output = await runGspot(root, ['check', '--staged', '--only', 'project/bash-syntax', '--json']);
+        const retry = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
         expect(retry.code, retry.stdout + retry.stderr).toBe(0);
         expect(retry.report.checks[0]!.status).toBe('passed');
     },
@@ -145,15 +146,16 @@ test.skipIf(isWindows)('canceling a pre-push check while its stdin is open exits
     });
     commitAll(root);
     const started = join(root, 'listening');
-    const command = buildProgramCommand(
-        'processes/cli',
+    const command = [
+        process.execPath,
+        join(REPOSITORY_ROOT, 'tests/setup/programs/processes/cli.ts'),
         SIGNAL_MARKER_OPTION,
         started,
         'check',
         '--hook',
         'pre-push',
         '--json',
-    );
+    ];
     const limited = limitCommand(command, {
         cwd: root,
         timeoutSeconds: CHILD_TIMEOUT_SECONDS,

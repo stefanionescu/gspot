@@ -2,25 +2,26 @@ import semver from 'semver';
 import { posix } from 'node:path';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
+import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { miseToolsSchema } from '#cli/schemas/repository.ts';
+import type { DependencySections } from '#cli/types/parsers.ts';
 import { parseCheckedFile } from '#cli/configurations/syntax.ts';
-import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { importerSectionsSchema } from '#cli/schemas/parsers.ts';
 import { findMiseFilePin } from '#cli/repository/projects/pin.ts';
 import type { MisePin, MiseFile } from '#cli/types/repository.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
-import { readText, readTrackedText } from '#cli/system/files/reads.ts';
-import { escapeGlob, buildPathMatcher } from '#cli/system/patterns.ts';
-import { isWorkspaceMember } from '#cli/repository/projects/workspaces.ts';
+import { GSPOT_FOLDER, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
+import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
 import { MISE_FILES, MISE_CONFIG_GLOB } from '#cli/config/repository/files.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { findWrittenPackageManager } from '#cli/repository/projects/package-manager.ts';
-import { readPackageJson, listAllDependencies, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
+import { findBytes, readTrackedText, decodeCachedText } from '#cli/system/files/reads.ts';
+import { readPackageJson, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 
 import {
-    listSpecifiers,
+    parseSpecifier,
     listLockfileUrls,
     SPECIFIER_PARSERS,
     findNearestLockfile,
@@ -115,14 +116,20 @@ function readScopeMisePin(
     const findings: CheckFinding[] = [];
     const files: MiseFile[] = [];
     const folder = planned.scope.path;
-    const isConfigFile = buildPathMatcher([posix.join(escapeGlob(folder), MISE_CONFIG_GLOB)]);
+    const isConfigFile = buildPathMatcher([
+        posix.join(
+            folder.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`),
+            MISE_CONFIG_GLOB,
+        ),
+    ]);
     const configFiles = planned.files.map(({ path }) => path).filter((path) => isConfigFile(path));
     const paths = listEnclosingFolders(folder).flatMap((base) => [
         ...MISE_FILES.map((file) => posix.join(base, file)),
         ...(base === folder ? configFiles : []),
     ]);
     for (const path of paths) {
-        const text = readText(session.cache, path);
+        const bytes = findBytes(session.cache, path, path);
+        const text = bytes === undefined ? undefined : decodeCachedText(session.cache, bytes, path);
         if (text === undefined) continue;
         const parsed = parseCheckedFile(path, () => parseTomlFile(path, text, miseToolsSchema));
         if ('error' in parsed) findings.push(parsed.error);
@@ -156,12 +163,20 @@ function compareSpecifiers(
 function listMissingPinFindings(session: Session, planned: PlannedCheck): CheckFinding[] {
     const folder = planned.scope.path;
     const packageJsonPath = posix.join(folder, PACKAGE_JSON);
-    return LOCKFILES.filter(
-        ({ file, packageManager }) =>
-            UNBUNDLED_PACKAGE_MANAGERS.includes(packageManager) &&
-            readText(session.cache, posix.join(folder, file)) !== undefined &&
-            readText(session.cache, packageJsonPath) !== undefined,
-    ).map(({ packageManager }) => {
+    return LOCKFILES.filter(({ file, packageManager }) => {
+        if (!UNBUNDLED_PACKAGE_MANAGERS.includes(packageManager)) return false;
+        const lockfilePath = posix.join(folder, file);
+        const lockfileBytes = findBytes(session.cache, lockfilePath, lockfilePath);
+        const lockfileText =
+            lockfileBytes === undefined ? undefined : decodeCachedText(session.cache, lockfileBytes, lockfilePath);
+        if (lockfileText === undefined) return false;
+        const packageJsonBytes = findBytes(session.cache, packageJsonPath, packageJsonPath);
+        const packageJsonText =
+            packageJsonBytes === undefined
+                ? undefined
+                : decodeCachedText(session.cache, packageJsonBytes, packageJsonPath);
+        return packageJsonText !== undefined;
+    }).map(({ packageManager }) => {
         const { pin } = readScopeMisePin(session, planned, packageManager);
         const version = semver.valid(pin?.version) ?? '<version>';
         return {
@@ -175,7 +190,7 @@ function listMissingPinFindings(session: Session, planned: PlannedCheck): CheckF
 
 function checkLockfiles(session: Session, planned: PlannedCheck): CheckFinding[] {
     const hosts = new Set(getTable(planned.scope.settings, 'dependencies').allowed_registries);
-    const files = planned.files.filter(({ path }) => !isGspotPath(path));
+    const files = planned.files.filter(({ path }) => !(path === GSPOT_FOLDER || path.startsWith(`${GSPOT_FOLDER}/`)));
     return [
         ...listForeignLockfileFindings(files),
         ...files.flatMap(({ path }) => {
@@ -193,7 +208,8 @@ name or a version counts as no pin.
 */
 function readComparedPin(session: Session, packageJsonPath: string): { name: string; version: string } | undefined {
     const packageJson = readPackageJson(session.cache, packageJsonPath);
-    const written = packageJson === undefined ? undefined : findWrittenPackageManager(packageJson);
+    if (packageJson === undefined) return undefined;
+    const written = findWrittenPackageManager(packageJson);
     const name = written?.name;
     const version = written?.version ?? '';
     return name === undefined || version === '' ? undefined : { name, version };
@@ -217,29 +233,50 @@ function checkPackageManagerPin(session: Session, planned: PlannedCheck): CheckF
     ];
 }
 
+/**
+List the dependency specifiers of package.json or of a lockfile importer. They hold the peer dependencies too, unless
+the lockfile leaves those out.
+*/
+function listSpecifiers(sections: DependencySections<unknown>, lockfile: string): Map<string, string> {
+    const installed = listInstalledDependencies(sections);
+    const dependencies =
+        lockfile === LOCKFILE_WITHOUT_PEERS ? installed : { ...installed, ...sections.peerDependencies };
+    return new Map(Object.entries(dependencies).flatMap((dependency) => parseSpecifier(dependency)));
+}
+
+/**
+Read the dependency specifiers that the lockfile records for a folder. A folder that the lockfile does not record locks
+nothing when it is the lockfile folder or a workspace member, and gets no comparison otherwise.
+*/
+function readLockedSpecifiers(
+    session: Session,
+    found: { lockfile: (typeof IMPORTER_LOCKFILES)[number]; base: string; text: string },
+    folder: string,
+): Map<string, string> | undefined {
+    const relative = posix.relative(found.base, folder);
+    const locked = new Map(
+        SPECIFIER_PARSERS[found.lockfile](posix.join(found.base, found.lockfile), found.text).map(
+            ([key, workspace]): [string, Map<string, string>] => [
+                key === PNPM_ROOT_IMPORTER ? '' : key,
+                listSpecifiers(importerSectionsSchema.parse(workspace), found.lockfile),
+            ],
+        ),
+    ).get(relative);
+    if (locked !== undefined) return locked;
+    if (relative !== '' && !listWorkspaceMembers(session.cache, found.base).includes(folder)) return undefined;
+    return new Map();
+}
+
 function checkStaleLockfile(session: Session, planned: PlannedCheck): CheckFinding[] {
     const folder = planned.scope.path;
     const packageJsonPath = posix.join(folder, PACKAGE_JSON);
     const found = findNearestLockfile(session.cache, folder, IMPORTER_LOCKFILES);
     if (found === undefined) return [];
-    const listDependencies =
-        found.lockfile === LOCKFILE_WITHOUT_PEERS ? listInstalledDependencies : listAllDependencies;
     const manifest = readPackageJson(session.cache, packageJsonPath);
     if (manifest === undefined) return [];
-    const specifiers = listSpecifiers(listDependencies(manifest));
-    const relative = posix.relative(found.base, folder);
-    let locked = new Map(
-        SPECIFIER_PARSERS[found.lockfile](posix.join(found.base, found.lockfile), found.text).map(
-            ([key, workspace]): [string, Map<string, string>] => {
-                const sections = importerSectionsSchema.parse(workspace);
-                return [key === PNPM_ROOT_IMPORTER ? '' : key, listSpecifiers(listDependencies(sections))];
-            },
-        ),
-    ).get(relative);
-    if (locked === undefined) {
-        if (relative !== '' && !isWorkspaceMember(session.cache, found.base, folder)) return [];
-        locked = new Map();
-    }
+    const specifiers = listSpecifiers(manifest, found.lockfile);
+    const locked = readLockedSpecifiers(session, found, folder);
+    if (locked === undefined) return [];
     const command = LOCKFILE_UPDATE_COMMANDS[found.lockfile];
     return compareSpecifiers(specifiers, locked, found.path).map((message) => ({
         file: packageJsonPath,

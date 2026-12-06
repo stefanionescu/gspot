@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { compareText } from '#cli/system/text/order.ts';
 import type { UvLockfile } from '#cli/types/parsers.ts';
-import { normalizePythonName } from '#cli/parsers/projects/dependencies.ts';
+import { PYTHON_NAME_SEPARATORS } from '#cli/config/parsers/projects.ts';
 import type { PythonToolProject, PythonIndexSettings } from '#cli/types/tools.ts';
 import { listPythonPackageAddresses } from '#cli/parsers/projects/tool-lockfiles.ts';
 
@@ -16,7 +16,7 @@ function parseExactRequirements(lockedPackage: UvLockfile['package'][number]): s
     const pins: string[] = [];
     for (const { name, specifier } of requirements) {
         if (specifier === undefined) return undefined;
-        pins.push(`${normalizePythonName(name)}${specifier}`);
+        pins.push(`${name.toLowerCase().replaceAll(PYTHON_NAME_SEPARATORS, '-')}${specifier}`);
     }
     return pins;
 }
@@ -52,7 +52,11 @@ export function hasLockedPythonPins(project: PythonToolProject, lockfile: UvLock
     const pins = parseExactRequirements(projectPackage);
     if (pins === undefined) return false;
     const expected = project.dependencies
-        .map((value) => value.replace(REQUIREMENT_PACKAGE_NAME, (name) => normalizePythonName(name)))
+        .map((value) =>
+            value.replace(REQUIREMENT_PACKAGE_NAME, (name) =>
+                name.toLowerCase().replaceAll(PYTHON_NAME_SEPARATORS, '-'),
+            ),
+        )
         .toSorted((left, right) => compareText(left, right));
     return isDeepStrictEqual(
         pins.toSorted((left, right) => compareText(left, right)),

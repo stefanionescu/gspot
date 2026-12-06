@@ -1,7 +1,7 @@
-import { buildTypedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { typedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noTryPromise } from '#eslint-plugin/rules/promises/no-try-promise.ts';
 
-buildTypedRuleTester().run('no-try-promise', noTryPromise, {
+typedRuleTester.run('no-try-promise', noTryPromise, {
     valid: [
         'declare function save(): Promise<void>; async function run() { try { await save(); } catch (error) { report(error); } }',
         'declare function save(): Promise<void>; declare function log(): void; try { save(); log(); } catch (error) { report(error); }',

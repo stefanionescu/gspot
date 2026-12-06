@@ -1,8 +1,7 @@
 import { testdir } from 'testdirs';
 import type { ESLint } from 'eslint';
 import { test, expect } from 'bun:test';
-import { join, relative } from 'node:path';
-import { convertToPosixPath } from '#cli/system/paths.ts';
+import { sep, join, relative } from 'node:path';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { toolModules } from '#tests/setup/sandboxes/node-modules.ts';
@@ -42,7 +41,10 @@ test('a config file outside every tsconfig gets the typed rules, and one that a 
         results.flatMap(({ filePath, messages }) =>
             messages
                 .filter(({ ruleId }) => ruleId === typed)
-                .map(({ line }) => ({ file: convertToPosixPath(relative(sandbox.path, filePath)), line })),
+                .map(({ line }) => {
+                    const relativePath = relative(sandbox.path, filePath);
+                    return { file: sep === '/' ? relativePath : relativePath.split(sep).join('/'), line };
+                }),
         ),
     ).toStrictEqual([
         { file: 'scripts/deploy.ts', line: 1 },

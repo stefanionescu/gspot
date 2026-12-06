@@ -4,14 +4,14 @@ import { GspotError } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import type { Scope } from '#cli/types/settings.ts';
 import type { RunCache } from '#cli/types/system.ts';
-import { formatScope } from '#cli/repository/scopes.ts';
 import { findSetting } from '#cli/settings/values/inherit.ts';
-import { formatNameList } from '#cli/system/text/messages.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
+import { limitProcess } from '#cli/engine/run/tool-runs/pool.ts';
+import { ROOT_SCOPE_MARK } from '#cli/config/repository/setup.ts';
 import { listConfigurationsOffering } from '#cli/settings/available.ts';
 import { formatUnknownSetting } from '#cli/settings/validation/keys.ts';
 import { addPluginExtensions } from '#cli/repository/files/selection.ts';
-import { isWorkspaceMember } from '#cli/repository/projects/workspaces.ts';
+import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
 import { getConfigPath, selectPointerPath } from '#cli/engine/run/tool-runs/configs.ts';
 import type { CommandLine, CheckSession, PlannedCheck, Substitutions, CommandArgument } from '#cli/types/engine.ts';
 
@@ -40,7 +40,7 @@ formatUnknownSetting, which names a misspelled setting, the settings of a table,
 function getScopeSetting(session: Pick<Session, 'scopes'>, scope: Scope, name: string): unknown {
     const { valuesByKey } = scope.settings;
     if (Object.hasOwn(valuesByKey, name)) return valuesByKey[name];
-    const place = formatScope(scope.path);
+    const place = scope.path === '' ? ROOT_SCOPE_MARK : scope.path;
     const owner = session.scopes.find((each) => Object.hasOwn(each.settings.valuesByKey, name));
     if (owner === undefined) {
         const offered = new Set(session.scopes.flatMap((each) => each.availableSettings.settings.keys().toArray()));
@@ -51,14 +51,14 @@ function getScopeSetting(session: Pick<Session, 'scopes'>, scope: Scope, name: s
         );
     }
     const offering = listConfigurationsOffering(findSetting(owner.availableSettings, name)?.setting.name ?? name);
-    const missing = formatNameList(
+    const missing = new Intl.ListFormat('en', { type: 'conjunction' }).format(
         owner.settings.configurations.filter(
             (each) => !scope.settings.configurations.includes(each) && offering.includes(each),
         ),
     );
     throw new GspotError(
         'settings',
-        `A placeholder in scope ${place} names ${name}. Scope ${formatScope(owner.path)} has it, because it selects ${missing}. Select ${missing} in scope ${place} too, or write the value into the command.`,
+        `A placeholder in scope ${place} names ${name}. Scope ${owner.path === '' ? ROOT_SCOPE_MARK : owner.path} has it, because it selects ${missing}. Select ${missing} in scope ${place} too, or write the value into the command.`,
     );
 }
 
@@ -84,7 +84,8 @@ function expandArgument(
     if (argument === FILE_PLACEHOLDER) return [{ file: true }];
     const workspace = WORKSPACE_PLACEHOLDER.exec(argument)?.[1];
     if (workspace !== undefined)
-        return substitutions.scopePath !== '' && isWorkspaceMember(session.cache, '', substitutions.scopePath)
+        return substitutions.scopePath !== '' &&
+            listWorkspaceMembers(session.cache, '').includes(substitutions.scopePath)
             ? [workspace, substitutions.scopePath]
             : [];
     return [replacePlaceholders(session, planned, argument, substitutions)];
@@ -112,7 +113,7 @@ function buildPlaceholderValues(
                 .join(sep),
         pointer: (name) => selectPointerPath(session, substitutions.scopePath, name).split('/').join(sep),
         formatted_extensions: () => buildFormattedExtensions(planned),
-        scope: () => formatScope(substitutions.scopePath),
+        scope: () => (substitutions.scopePath === '' ? ROOT_SCOPE_MARK : substitutions.scopePath),
         root: () => substitutions.root,
         message_file: () => substitutions.messageFile ?? '',
         // A tool that starts its own workers takes one slot of the pool. It gets one worker per slot of the pool, but no
@@ -120,7 +121,7 @@ function buildPlaceholderValues(
         // memory of a whole tool. The batches measure a command without its files, and a command without files gets
         // its widest value.
         processes: () => {
-            const { concurrency } = session.limitProcess;
+            const { concurrency } = limitProcess;
             const files = substitutions.files.length;
             return String(Math.min(concurrency, PROCESS_PLACEHOLDER_LIMIT, files === 0 ? concurrency : files));
         },
@@ -138,7 +139,7 @@ export function isPackageFolderRun(cache: RunCache, planned: PlannedCheck): bool
         return false;
     return (
         statSync(join(cache.root, scopePath, PACKAGE_JSON), { throwIfNoEntry: false }) !== undefined &&
-        !isWorkspaceMember(cache, '', scopePath)
+        !listWorkspaceMembers(cache, '').includes(scopePath)
     );
 }
 

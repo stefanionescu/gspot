@@ -1,3 +1,4 @@
+import { isUtf8 } from 'node:buffer';
 import { getExtension } from '#cli/system/paths.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
@@ -6,8 +7,7 @@ import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { readPyproject } from '#cli/parsers/projects/pyproject.ts';
-import { findRootConfig } from '#cli/repository/setup/conflicts.ts';
-import { readText, findReadableText } from '#cli/system/files/reads.ts';
+import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import type { Repository, ConflictingConfig } from '#cli/types/repository.ts';
 import { ruffOptionsSchema, ruffProjectSchema } from '#cli/schemas/generation.ts';
 import type { RuffOptions, FormatSources, SettingsDraft } from '#cli/types/generation.ts';
@@ -61,7 +61,10 @@ makes a new script change a generated file.
 function detectScriptIndent(repository: Repository): TomlTable {
     const steps = repository.files
         .filter((file) => file.kind === 'source' && SCRIPT_EXTENSIONS.includes(getExtension(file.path)))
-        .flatMap((file) => listIndentSteps(readText(repository.root, file.path) ?? ''));
+        .flatMap((file) => {
+            const bytes = findBytes(repository.root, file.path, file.path);
+            return listIndentSteps(bytes === undefined ? '' : decodeCachedText(repository.root, bytes, file.path));
+        });
     const [step] =
         [...Map.groupBy(steps, (each) => each)].toSorted(
             ([firstStep, firstLines], [secondStep, secondLines]) =>
@@ -79,7 +82,8 @@ undefined for a file that does not parse.
 */
 function readRuffFile(root: string, path: string): RuffOptions | null {
     if (path === PYPROJECT_TOML) return readPyproject(root, path, ruffProjectSchema)?.tool?.ruff ?? null;
-    const text = findReadableText(root, path);
+    const bytes = findBytes(root, path, path);
+    const text = bytes !== undefined && isUtf8(bytes) ? bytes.toString('utf8') : undefined;
     return text === undefined ? null : parseTomlFile(path, text, ruffOptionsSchema);
 }
 
@@ -88,7 +92,7 @@ Read the Ruff config in the root folder that Ruff reads first: `.ruff.toml`, `ru
 pyproject.toml. A config that does not parse drops the whole file.
 */
 export function readRuffSource(root: string, conflictingConfigs: readonly ConflictingConfig[]): FormatSources['ruff'] {
-    const config = findRootConfig(conflictingConfigs, 'ruff');
+    const config = conflictingConfigs.find((config) => config.tool === 'ruff' && !config.path.includes('/'));
     if (config === undefined) return undefined;
     const options = tryParseFile(() => readRuffFile(root, config.path));
     return options === null

@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noNestedFunctions } from '#eslint-plugin/rules/functions/no-nested-functions.ts';
 
-buildRuleTester().run('no-nested-functions', noNestedFunctions, {
+ruleTester.run('no-nested-functions', noNestedFunctions, {
     valid: [
         'function a() { function b() { function c() { function d() { function e() {} } } } }',
         'describe.skip("a", () => { it("b", () => { function c() { function d() { function e() { function f() { function g() {} } } } } }); });',

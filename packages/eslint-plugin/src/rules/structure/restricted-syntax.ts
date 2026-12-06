@@ -1,8 +1,8 @@
 import picomatch from 'picomatch';
 import { createRule } from '../../rule.ts';
-import { findPathInRoot } from '../../language/paths.ts';
 import type { TSESTree } from '@typescript-eslint/utils';
 import type { RestrictedSyntaxOptions } from '../../types/structure.ts';
+import { getRootFolder, findPathInFolder } from '../../language/paths.ts';
 import { RESTRICTED_SYNTAX_OPTIONS_SCHEMA } from '../../config/structure.ts';
 
 function isSelected(path: string | undefined, { files, ignores }: RestrictedSyntaxOptions[number]): boolean {
@@ -29,7 +29,7 @@ export const restrictedSyntax = createRule<RestrictedSyntaxOptions, 'restricted'
         messages: { restricted: '{{message}}' },
     },
     create(context) {
-        const path = findPathInRoot(context);
+        const path = findPathInFolder(getRootFolder(context) ?? context.cwd, context.physicalFilename);
         const messages = new Map<string, string[]>();
         for (const option of context.options)
             if (isSelected(path, option))

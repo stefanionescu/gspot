@@ -1,19 +1,20 @@
 import { test, expect } from 'bun:test';
 import { join, dirname } from 'node:path';
 import { parse } from '@decimalturn/toml-patch';
+import { getTool } from '#cli/manifests/tools.ts';
 import { UV_PROGRAM } from '#cli/config/system.ts';
 import { testdir, createFileTree } from 'testdirs';
-import { getShippedTool } from '#cli/manifests/read.ts';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { hasToolBuild } from '#tests/setup/cli/tools.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
 import { runtimePinsSchema } from '#tests/schemas/setup.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { SWIFT_TUTORIAL, PYTHON_TUTORIAL } from '#tests/config/e2e.ts';
-import { buildMiseFolderEnvironment } from '#tests/setup/system/environment.ts';
-import { listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { spawnCommand, spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 
 async function runQuickstart(tutorial: typeof PYTHON_TUTORIAL | typeof SWIFT_TUTORIAL): Promise<void> {
@@ -21,14 +22,17 @@ async function runQuickstart(tutorial: typeof PYTHON_TUTORIAL | typeof SWIFT_TUT
     const root = join(sandbox.path, tutorial.folder);
     await mkdir(root);
     const environment = {
-        ...buildMiseFolderEnvironment(sandbox.path),
+        MISE_CONFIG_DIR: join(sandbox.path, 'config'),
+        MISE_DATA_DIR: join(sandbox.path, 'data'),
+        MISE_STATE_DIR: join(sandbox.path, 'state'),
+        MISE_CACHE_DIR: join(sandbox.path, 'cache'),
         MISE_CEILING_PATHS: dirname(root),
         // The quickstart page pins Node.js, so the version that the CI job on the minimum Node.js sets does not apply.
         MISE_NODE_VERSION: undefined,
     };
     const pins = await readFile(join(REPOSITORY_ROOT, MISE_CONFIG_FILE), 'utf8');
     const runtimePins = runtimePinsSchema.parse(parse(pins)).tools;
-    const uvPin = String(getShippedTool(UV_PROGRAM).version);
+    const uvPin = String(getTool(readConfigurations().values(), UV_PROGRAM).version);
     for (const command of [
         ['mise', 'use', `node@${runtimePins.node}`, `uv@${uvPin}`, `npm:@gspothq/cli@${cliPackage.version}`],
         ...tutorial.projectCommands,
@@ -50,20 +54,18 @@ async function runQuickstart(tutorial: typeof PYTHON_TUTORIAL | typeof SWIFT_TUT
         const result = await spawnCommand(command, { cwd: root, env: environment });
         expect(result.code, `${command.join(' ')}\n${result.stdout}${result.stderr}`).toBe(code);
     }
-    const source = join(root, tutorial.sourcePath);
     runGitStep(root, ['add', '-A']);
     const committed = spawnBlockingCommand(['git', 'commit', '-qm', 'chore: Set up gspot'], {
         cwd: root,
         env: environment,
     });
     expect(committed.code, committed.stdout + committed.stderr).toBe(0);
-    await writeFile(source, tutorial.invalidSource);
+    await writeFile(join(root, tutorial.sourcePath), tutorial.invalidSource);
     const command = [...gspotCommand, 'check', '--only', tutorial.check, '--json'];
     const rejected = await spawnCommand(command, { cwd: root, env: environment });
     expect(rejected.code, rejected.stdout + rejected.stderr).toBe(1);
-    expect(listFindingRows(parseCheckReport(rejected).report)).toStrictEqual([
-        { file: tutorial.sourcePath, line: tutorial.line, rule: tutorial.rule },
-    ]);
+    const rejectedRows = listFindingRows(runReportSchema.parse(JSON.parse(rejected.stdout)));
+    expect(rejectedRows).toStrictEqual([{ file: tutorial.sourcePath, line: tutorial.line, rule: tutorial.rule }]);
     assertCommitRejected(root, tutorial.rule, environment);
     runGitStep(root, ['restore', '--source=HEAD', '--staged', '--worktree', '--', tutorial.sourcePath]);
     const corrected = await spawnCommand(command, { cwd: root, env: environment });

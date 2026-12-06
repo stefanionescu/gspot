@@ -1,11 +1,10 @@
 import { createRule } from '../../rule.ts';
 import type { FileContext } from '../../types/plugin.ts';
 import type { PlacementState } from '../../types/assertions.ts';
-import { findEnclosingFunction } from '../../language/functions.ts';
-import { STATEMENT_LINKS } from '../../config/assertions/evidence.ts';
-import { getTestCall, getEnclosingTestCall } from '../../libraries/testing.ts';
-import { readAssertionKind, hasAssertionEvidence } from '../../libraries/assertions.ts';
-import { type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
+import { getTestCall, isFrameworkImported } from '../../libraries/testing.ts';
+import { readAssertionKind, readAssertionStyles } from '../../libraries/assertions.ts';
+import { STATEMENT_LINKS, EVIDENCE_FRAMEWORKS } from '../../config/assertions/evidence.ts';
+import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 function isStatementLink(parent: TSESTree.Node, child: TSESTree.Node): boolean {
     const isReceiver = parent.type === AST_NODE_TYPES.MemberExpression && parent.object === child;
@@ -24,8 +23,11 @@ function getStatement(node: TSESTree.CallExpression): TSESTree.ExpressionStateme
 }
 
 function getPlacement(node: TSESTree.Node, source: TSESLint.SourceCode): 'top' | 'suite' | 'function' {
-    if (findEnclosingFunction(node, source) === undefined) return 'top';
-    return getEnclosingTestCall(node, source)?.kind === 'suite' ? 'suite' : 'function';
+    const enclosing = source.getAncestors(node).findLast((ancestor) => ASTUtils.isFunction(ancestor));
+    if (enclosing === undefined) return 'top';
+    const { parent } = enclosing;
+    const test = parent.type === AST_NODE_TYPES.CallExpression ? getTestCall(parent, source) : undefined;
+    return test?.kind === 'suite' ? 'suite' : 'function';
 }
 
 function trackAssertion(node: TSESTree.CallExpression, context: FileContext, state: PlacementState): void {
@@ -57,7 +59,10 @@ export const noMisplacedAssertions = createRule<[], 'misplaced'>({
     },
     create(context) {
         const source = context.sourceCode;
-        if (!hasAssertionEvidence(context)) return {};
+        // A file can assert when it imports a module that asserts, or when the `expect` of its framework is a global
+        // that counts as an assertion. A package.json file that lists only a library, such as Vitest with its globals
+        // or chai, does not count, because its global `expect` is not known to assert.
+        if (!isFrameworkImported(context, EVIDENCE_FRAMEWORKS) && !readAssertionStyles(context).globalExpect) return {};
         const state: PlacementState = { reported: new Set(), topLevel: new Map(), hasTests: false };
         return {
             CallExpression(node) {

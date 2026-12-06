@@ -5,7 +5,6 @@ import { CONSTRAINT_SUFFIXES } from '#cli/config/configurations/postgres/schema.
 import { moveEntry } from '#cli/configurations/database/postgres/checks/schema/state.ts';
 import { buildConstraintName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { addForeignKey } from '#cli/configurations/database/postgres/checks/schema/foreign-keys.ts';
-import { addIndex, dropIndexes } from '#cli/configurations/database/postgres/checks/schema/indexes.ts';
 
 export function addConstraint(state: SchemaState, location: Location, node: Constraint, column?: string): void {
     const kind = node.contype ?? '';
@@ -20,14 +19,21 @@ export function addConstraint(state: SchemaState, location: Location, node: Cons
     if (kind === 'CONSTR_FOREIGN') addForeignKey(state, location, node, columns);
     else if (keys.length > 0) {
         const name = buildConstraintName(location.table, node, keys);
-        addIndex(state, { table: location.table, name, columns: keys, unique: true, constraint: name });
+        state.indexes.push({
+            table: location.table,
+            name,
+            columns: keys,
+            unique: true,
+            constraint: name,
+            schema: location.table.slice(0, location.table.indexOf('.')),
+        });
     }
 }
 
 export function dropConstraint(state: SchemaState, at: Location, command: AlterTableCmd): void {
     const name = command.name ?? '';
     state.foreignKeys.get(at.table)?.delete(name);
-    dropIndexes(state, (index) => index.table === at.table && index.constraint === name);
+    state.indexes = state.indexes.filter((index) => !(index.table === at.table && index.constraint === name));
 }
 
 export function renameConstraint(state: SchemaState, table: string, previous: string, name: string): void {

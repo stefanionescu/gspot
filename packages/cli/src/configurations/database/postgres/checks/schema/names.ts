@@ -1,8 +1,7 @@
-import type { Node, RangeVar, RoleSpec, Constraint } from '@pgsql/types';
-import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
+import { listNodeFields } from '#cli/parsers/code/sql.ts';
+import type { Node, RangeVar, Constraint } from '@pgsql/types';
 
 import {
-    KEYWORD_ROLES,
     PUBLIC_SCHEMA,
     MAX_NAME_BYTES,
     SCHEMA_NAME_INDEX,
@@ -37,33 +36,21 @@ export function buildDefaultName(table: string, columns: string[], label: string
     return [clipName(table, tableBytes), ...clippedColumns, label].join('_');
 }
 
-export function qualifyName(schema: string | undefined, name: string | undefined = ''): string {
-    return `${schema === undefined || schema === '' ? PUBLIC_SCHEMA : schema}.${name}`;
+/**
+Build the key of a relation, such as a table or a view: its schema, the public schema when the statement names none, a
+dot, and its name. The replay keeps no name with a dot in it, so the first dot of a key ends its schema.
+*/
+export function qualifyRelation(relation: RangeVar | undefined): string {
+    const schema = relation?.schemaname;
+    const tableSchema = schema === undefined || schema === '' ? PUBLIC_SCHEMA : schema;
+    return `${tableSchema}.${relation?.relname ?? ''}`;
 }
 
 // A name list ends with the name, after the schema and the database when it names them.
 export function qualifyNameList(names: Node[] | undefined): string {
     const path = listNodeFields(names, 'String').map(({ sval = '' }) => sval);
-    return qualifyName(path.at(SCHEMA_NAME_INDEX), path.at(-1));
-}
-
-export function qualifyRelation(relation: RangeVar | undefined): string {
-    return qualifyName(relation?.schemaname, relation?.relname);
-}
-
-// A column reference ends with the column, after any table, schema, and database that it names.
-export function getColumnName(expression: Node | undefined): string | undefined {
-    return listNodeFields(findNodeFields(expression, 'ColumnRef')?.fields, 'String').at(-1)?.sval;
-}
-
-export function getRoleName({ roletype, rolename }: RoleSpec): string {
-    return rolename ?? KEYWORD_ROLES[roletype ?? ''] ?? '';
-}
-
-// The replay keeps no name with a dot in it, so the first dot of a key ends its schema.
-export function splitName(key: string): [string, string] {
-    const dot = key.indexOf('.');
-    return [key.slice(0, dot), key.slice(dot + 1)];
+    const schema = path.at(SCHEMA_NAME_INDEX);
+    return `${schema === undefined || schema === '' ? PUBLIC_SCHEMA : schema}.${path.at(-1) ?? ''}`;
 }
 
 export function buildConstraintName(table: string, node: Constraint, keys: string[]): string {
@@ -73,5 +60,9 @@ export function buildConstraintName(table: string, node: Constraint, keys: strin
     // `rep_p_id_p_id1_key` where the replay gives `rep_p_id_p_id_key`.
     const included = listNodeFields(node.including, 'String').map(({ sval = '' }) => sval);
     const columns = node.contype === 'CONSTR_PRIMARY' ? [] : [...keys, ...included];
-    return buildDefaultName(splitName(table)[1], columns, CONSTRAINT_SUFFIXES[node.contype ?? ''] ?? '');
+    return buildDefaultName(
+        table.slice(table.indexOf('.') + 1),
+        columns,
+        CONSTRAINT_SUFFIXES[node.contype ?? ''] ?? '',
+    );
 }

@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noClearTextProtocols } from '#eslint-plugin/rules/networks/no-clear-text-protocols.ts';
 
-buildRuleTester().run('no-clear-text-protocols', noClearTextProtocols, {
+ruleTester.run('no-clear-text-protocols', noClearTextProtocols, {
     valid: [
         "const api = 'https://api.acme.io';\nconst local = 'http://localhost:8080';\nconst svg = 'http://www.w3.org/2000/svg';",
         "const nodemailer = require('nodemailer');\nnodemailer.createTransport({ secure: useTls });",

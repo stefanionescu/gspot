@@ -1,25 +1,24 @@
 import { YAMLError } from 'yaml';
+import { isUtf8 } from 'node:buffer';
 import { existsSync } from 'node:fs';
 import { globSync } from 'tinyglobby';
 import { remember } from '#cli/system/cache.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import type { RunCache } from '#cli/types/system.ts';
-import { joinScope } from '#cli/repository/scopes.ts';
 import { compareText } from '#cli/system/text/order.ts';
+import { listEnclosingFolders } from '#cli/system/paths.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { parseYamlFile } from '#cli/parsers/formats/yaml.ts';
-import { stripGlobExclusion } from '#cli/system/patterns.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { workspaceGlobsSchema } from '#cli/schemas/repository.ts';
-import { join, posix, dirname, resolve, relative } from 'node:path';
-import { DRIVE_LETTER, FOLDER_CONTENTS } from '#cli/config/system.ts';
-import { findReadableText, readContainedPath } from '#cli/system/files/reads.ts';
+import { sep, join, posix, dirname, resolve, relative } from 'node:path';
+import { findBytes, readContainedPath } from '#cli/system/files/reads.ts';
 import { PnpmTool, RushTool, LernaTool, InvalidMonorepoError } from '@manypkg/tools';
 import { listMatchingPaths, assertInsideFolder } from '#cli/system/files/folders.ts';
+import { DRIVE_LETTER, GLOB_EXCLUSION, FOLDER_CONTENTS } from '#cli/config/system.ts';
 import { listSourceFiles, readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
-import { readPackageJson, listAllDependencies } from '#cli/parsers/projects/dependencies.ts';
-import { isInFolder, getParentFolder, convertToPosixPath, listEnclosingFolders } from '#cli/system/paths.ts';
+import { readPackageJson, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 
 import {
     RUSH_FILE,
@@ -38,7 +37,7 @@ package.json itself later, so a byte order mark, which Node accepts, does not st
 */
 function expandWorkspaceGlobs(root: string, workspaceFolder: string, globs: readonly string[]): string[] {
     for (const glob of globs) {
-        const bare = stripGlobExclusion(glob);
+        const bare = glob.replace(GLOB_EXCLUSION, '');
         assertInsideFolder(
             posix.isAbsolute(bare) || DRIVE_LETTER.test(bare) ? bare : posix.join(workspaceFolder, bare),
         );
@@ -87,7 +86,8 @@ function listWorkspacePackages(
             file: PNPM_WORKSPACE_FILE,
             isRoot: () => PnpmTool.isMonorepoRootSync(root),
             list: () => {
-                const text = findReadableText(root, PNPM_WORKSPACE_FILE);
+                const bytes = findBytes(root, PNPM_WORKSPACE_FILE, PNPM_WORKSPACE_FILE);
+                const text = bytes === undefined || !isUtf8(bytes) ? undefined : bytes.toString('utf8');
                 if (text === undefined) return [];
                 const globs = parseYamlFile(PNPM_WORKSPACE_FILE, text, workspaceGlobsSchema).packages ?? [];
                 return expandWorkspaceGlobs(root, workspaceFolder, globs);
@@ -97,7 +97,8 @@ function listWorkspacePackages(
             file: LERNA_FILE,
             isRoot: () => LernaTool.isMonorepoRootSync(root),
             list: () => {
-                const text = findReadableText(root, LERNA_FILE);
+                const bytes = findBytes(root, LERNA_FILE, LERNA_FILE);
+                const text = bytes === undefined || !isUtf8(bytes) ? undefined : bytes.toString('utf8');
                 if (text === undefined) return [];
                 const globs = parseJsonFile(LERNA_FILE, text, workspaceGlobsSchema).packages ?? LERNA_DEFAULT_PACKAGES;
                 return expandWorkspaceGlobs(root, workspaceFolder, globs);
@@ -138,12 +139,18 @@ function listWorkspaceImportFolders(cache: RunCache, folder: string, ordered: st
         ? []
         : listSourceFiles(root, folder, cache, {
               ...typescriptProject.config,
-              fileNames: typescriptProject.config.fileNames.filter((file) =>
-                  isInFolder(convertToPosixPath(relative(root, file)), folder),
-              ),
+              fileNames: typescriptProject.config.fileNames.filter((file) => {
+                  const nativePath = relative(root, file);
+                  const filePath = sep === '/' ? nativePath : nativePath.split(sep).join('/');
+                  return folder === '' || filePath === folder || filePath.startsWith(`${folder}/`);
+              }),
           }).flatMap(
               (file) =>
-                  ordered.find((path) => isInFolder(convertToPosixPath(relative(root, file.fileName)), path)) ?? [],
+                  ordered.find((path) => {
+                      const nativePath = relative(root, file.fileName);
+                      const filePath = sep === '/' ? nativePath : nativePath.split(sep).join('/');
+                      return path === '' || filePath === path || filePath.startsWith(`${path}/`);
+                  }) ?? [],
           );
 }
 
@@ -151,11 +158,12 @@ export function listWorkspaceSources(cache: RunCache, scopePath: string, files: 
     const root = cache.root;
     const tracked = new Set(files.map((file) => file.path));
     const packageJsonPath = listEnclosingFolders(scopePath)
-        .map((folder) => joinScope(folder, PACKAGE_JSON))
+        .map((folder) => (folder === '' ? PACKAGE_JSON : `${folder}/${PACKAGE_JSON}`))
         .find((path) => tracked.has(path));
     if (packageJsonPath === undefined) return [];
     return remember(cache, WORKSPACE_SOURCES, JSON.stringify([root, packageJsonPath]), () => {
-        const projectRoot = getParentFolder(packageJsonPath);
+        const slash = packageJsonPath.lastIndexOf('/');
+        const projectRoot = slash === -1 ? '' : packageJsonPath.slice(0, slash);
         const ordered = [...new Set([projectRoot, ...listWorkspaceMembers(cache)])].toSorted(
             (left, right) => right.length - left.length,
         );
@@ -171,7 +179,7 @@ export function listWorkspaceSources(cache: RunCache, scopePath: string, files: 
                     'filesystem',
                     `The workspace package.json is missing: ${posix.join(folder, PACKAGE_JSON)}`,
                 );
-            const names = Object.keys(listAllDependencies(packageJson));
+            const names = Object.keys({ ...listInstalledDependencies(packageJson), ...packageJson.peerDependencies });
             const sources = listWorkspaceImportFolders(cache, folder, ordered);
             const dependencies = [...packages]
                 .filter(([, dependency]) => dependency?.name !== undefined && names.includes(dependency.name))
@@ -182,7 +190,9 @@ export function listWorkspaceSources(cache: RunCache, scopePath: string, files: 
         visited.delete(projectRoot);
         const selected = files
             .filter((file) => {
-                const owner = ordered.find((workspace) => isInFolder(file.path, workspace));
+                const owner = ordered.find(
+                    (workspace) => workspace === '' || file.path === workspace || file.path.startsWith(`${workspace}/`),
+                );
                 return owner !== undefined && visited.has(owner);
             })
             .map((file) => file.path);
@@ -205,31 +215,30 @@ export function listWorkspaceMembers(cache: RunCache, workspaceFolder = ''): str
         const workspace = listWorkspacePackages(join(cache.root, workspaceFolder), workspaceFolder);
         if (workspace === undefined) return [];
         const entries = workspace.packages.filter((found) => found !== '' && found !== '.');
-        for (const found of entries)
-            if (readContainedPath(cache.root, join(workspaceFolder, found)) === undefined)
+        for (const found of entries) {
+            if (readContainedPath(cache.root, join(workspaceFolder, found)) === undefined) {
+                const workspaceFile = workspaceFolder === '' ? workspace.file : `${workspaceFolder}/${workspace.file}`;
                 throw new GspotError(
                     'filesystem',
-                    `Workspace package ${found} in ${joinScope(workspaceFolder, workspace.file)} leaves the repository. Remove it from the workspace list, or replace the link with a folder in the repository.`,
+                    `Workspace package ${found} in ${workspaceFile} leaves the repository. Remove it from the workspace list, or replace the link with a folder in the repository.`,
                 );
-        return entries.map((found) => convertToPosixPath(join(workspaceFolder, found)));
+            }
+        }
+        return entries.map((found) => {
+            const nativePath = join(workspaceFolder, found);
+            return sep === '/' ? nativePath : nativePath.split(sep).join('/');
+        });
     });
-}
-
-/**
-Tell whether the workspace of the package in `workspaceFolder` lists `folder`. Both folders are paths from the root of
-the repository.
-*/
-export function isWorkspaceMember(cache: RunCache, workspaceFolder: string, folder: string): boolean {
-    return listWorkspaceMembers(cache, workspaceFolder).includes(folder);
 }
 
 export function listPackageFiles(root: string, packageJsonPaths: string[]): string[] {
     return packageJsonPaths.flatMap((path) => {
         const folder = dirname(path);
-        const patterns = (readPackageJson(root, path)?.files ?? []).flatMap((pattern) => [
-            pattern,
-            pattern + FOLDER_CONTENTS,
-        ]);
-        return listMatchingPaths(join(root, folder), patterns).map((file) => convertToPosixPath(join(folder, file)));
+        const packageJson = readPackageJson(root, path);
+        const patterns = (packageJson?.files ?? []).flatMap((pattern) => [pattern, pattern + FOLDER_CONTENTS]);
+        return listMatchingPaths(join(root, folder), patterns).map((file) => {
+            const nativePath = join(folder, file);
+            return sep === '/' ? nativePath : nativePath.split(sep).join('/');
+        });
     });
 }

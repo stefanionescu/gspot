@@ -9,8 +9,8 @@ import { BOUND_PREFIXES } from '#cli/config/settings/fields.ts';
 import { rootSettingSchemas } from '#cli/schemas/settings/file.ts';
 import { importRulesSchema } from '#cli/schemas/settings/tables.ts';
 import { TABLE_KEY_SEGMENTS } from '#cli/config/settings/validation.ts';
+import { unwrapSetting, getSettingType } from '#cli/settings/lookup.ts';
 import type { Level, Setting, AvailableSettings } from '#cli/types/settings.ts';
-import { getKeyName, unwrapSetting, getSettingType } from '#cli/settings/lookup.ts';
 import { tableSettingSchemas, configurationTableSchemas } from '#cli/schemas/settings/configurations.ts';
 import { OVERRIDING_GROUPS, LANGUAGE_GROUP_TABLES, SHIPPED_DEFAULT_ORIGIN } from '#cli/config/settings/values.ts';
 
@@ -75,12 +75,15 @@ function addConfigurationSettings(
 
 function getBoundReason(name: string, definition: z.GlobalMeta | undefined): Pick<Setting, 'reason_for'> | undefined {
     if (definition?.reasoned !== true) return undefined;
-    const field = getKeyName(name);
+    const field = name.slice(name.lastIndexOf('.') + 1);
     const direction = Object.entries(BOUND_PREFIXES).find(([prefix]) => field.startsWith(prefix))?.[1];
     return direction === undefined ? undefined : { reason_for: direction };
 }
 
-function buildSetting(name: string, schema: z.ZodType): Setting {
+export const ROOT_SETTINGS: Setting[] = Object.entries<z.ZodType>({
+    ...rootSettingSchemas,
+    ...tableSettingSchemas,
+}).map(([name, schema]): Setting => {
     const definition = schema.meta();
     return {
         name,
@@ -90,17 +93,20 @@ function buildSetting(name: string, schema: z.ZodType): Setting {
         ...definition,
         description: schema.description ?? '',
     };
-}
-
-export const ROOT_SETTINGS: Setting[] = Object.entries<z.ZodType>({
-    ...rootSettingSchemas,
-    ...tableSettingSchemas,
-}).map(([name, schema]) => buildSetting(name, schema));
+});
 
 function addSchemaSettings(settingsByConfiguration: Map<string, Setting[]>, schema: z.ZodType, name: string): void {
     const owners = schema.meta()?.configurations;
     if (owners === undefined) return;
-    const setting = buildSetting(name, schema);
+    const definition = schema.meta();
+    const setting: Setting = {
+        name,
+        ...getSettingType(schema),
+        default: schema.parse(undefined),
+        ...getBoundReason(name, definition),
+        ...definition,
+        description: schema.description ?? '',
+    };
     for (const owner of owners) {
         const held = settingsByConfiguration.get(owner) ?? [];
         held.push(setting);

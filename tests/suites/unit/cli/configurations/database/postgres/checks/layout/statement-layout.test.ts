@@ -1,12 +1,9 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
-import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
-import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { VALUE_ROW_CASES, VALUE_ROW_PASSES } from '#tests/config/configurations/database/postgres/value-rows.ts';
 
 import {
@@ -30,8 +27,7 @@ test.each([...CLAUSE_LINE_CASES, ...CHECK_CONSTRAINT_CASES, ...VALUE_ROW_CASES])
         expect(findings.map(({ rule, fixable }) => ({ rule, fixable }))).toStrictEqual(
             rules.map((rule) => ({ rule, fixable: true })),
         );
-        const options = buildRunOptions({ only: ['postgres/statement-layout'] });
-        const run = await runChecks(await openSession(sandbox.path), { ...options, fix: true });
+        const run = await runSandboxChecks(sandbox.path, { only: ['postgres/statement-layout'], fix: true });
         expect(run.fixes?.results).toMatchObject([{ status: 'changed', changed: [MIGRATION] }]);
         expect(await readFile(join(sandbox.path, MIGRATION), 'utf8')).toBe(fixed);
         expect(await runSandboxCheck(sandbox.path, 'postgres/statement-layout')).toStrictEqual([]);

@@ -5,15 +5,16 @@ import type { TestdirResult } from 'testdirs';
 import { stringify } from '@decimalturn/toml-patch';
 import { stripVTControlCharacters } from 'node:util';
 import type { RunReport } from '#cli/types/engine.ts';
+import { runGspot } from '#tests/setup/cli/commands.ts';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { FINDINGS_SHOWN } from '#cli/config/commands/check.ts';
 import { formatRunReport } from '#cli/commands/check/report.ts';
 import { fakeTerminals } from '#tests/setup/system/terminal.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { FAILED_CHECK_REPORT } from '#tests/config/commands/check.ts';
-import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
-import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 const VERBOSITY_ARGUMENTS = ['check', '--only', 'example/findings,example/passing', '--base', 'HEAD'] as const;
@@ -51,7 +52,8 @@ async function createVerbositySandbox(findingsCommand: string[], passingCommand:
 }
 
 async function assertJsonFindings(root: string, commandArguments: readonly string[]): Promise<void> {
-    const json = parseCheckReport(await runGspot(root, [...commandArguments, '--json']));
+    const output = await runGspot(root, [...commandArguments, '--json']);
+    const json = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
     expect(json.code, json.stdout + json.stderr).toBe(1);
     expect(
         json.report.checks.map(({ check, status, findings }) => ({ check, status, count: findings.length })),
@@ -67,8 +69,8 @@ async function assertJsonFindings(root: string, commandArguments: readonly strin
 
 test('check prints the first findings and the count of the rest, and --json keeps every finding', async () => {
     await using sandbox = await createVerbositySandbox(
-        buildProgramCommand('fakes/tool', ...FINDINGS_TOOL_ARGUMENTS),
-        buildProgramCommand('fakes/tool'),
+        [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'), ...FINDINGS_TOOL_ARGUMENTS],
+        [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')],
     );
     const result = await runGspot(sandbox.path, [...VERBOSITY_ARGUMENTS]);
     expect(result.code, result.stdout + result.stderr).toBe(1);
@@ -78,8 +80,12 @@ test('check prints the first findings and the count of the rest, and --json keep
 });
 
 test('check --verbose prints every finding and the command', async () => {
-    const findingsCommand = buildProgramCommand('fakes/tool', ...FINDINGS_TOOL_ARGUMENTS);
-    const passingCommand = buildProgramCommand('fakes/tool');
+    const findingsCommand = [
+        process.execPath,
+        join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
+        ...FINDINGS_TOOL_ARGUMENTS,
+    ];
+    const passingCommand = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
     await using sandbox = await createVerbositySandbox(findingsCommand, passingCommand);
     const result = await runGspot(sandbox.path, [...VERBOSITY_ARGUMENTS, '--verbose']);
     expect(result.code, result.stdout + result.stderr).toBe(1);

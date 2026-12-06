@@ -1,16 +1,19 @@
 import http from 'node:http';
 import { test, spyOn, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
+import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
+import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
+import { buildToolInstall } from '#cli/tools/installers/install.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildSandboxToolInstall } from '#tests/setup/cli/tools.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { downloadArchive } from '#cli/tools/installers/network/downloads.ts';
 
 async function captureDownloadRejection(response: Response): Promise<Error> {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
-    const install = await buildSandboxToolInstall(await openSession(sandbox.path));
+    const session = await openSession(sandbox.path);
+    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     using _request = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.resolve(response), { preconnect: fetch.preconnect }),
     );
@@ -43,7 +46,8 @@ test('an oversized archive cancels its response stream before reporting the size
 
 test('a failed download behind a proxy says how to turn the proxy on', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
-    const install = await buildSandboxToolInstall(await openSession(sandbox.path));
+    const session = await openSession(sandbox.path);
+    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     using _environment = overrideEnvironment({ HTTPS_PROXY: 'https://proxy.example.com:8080' });
     const refuse = Object.assign(() => Promise.reject(new Error('The proxy refused the connection.')), {
         preconnect: fetch.preconnect,

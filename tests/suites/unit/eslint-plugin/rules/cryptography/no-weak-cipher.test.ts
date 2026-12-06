@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noWeakCipher } from '#eslint-plugin/rules/cryptography/no-weak-cipher.ts';
 
-buildRuleTester().run('no-weak-cipher', noWeakCipher, {
+ruleTester.run('no-weak-cipher', noWeakCipher, {
     valid: [
         "import crypto from 'crypto';\ncrypto.createCipheriv('aes-256-gcm', key, iv);",
         "cipher.createCipheriv('des', key, iv);",

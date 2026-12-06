@@ -8,7 +8,6 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { readGitSetting } from '#cli/repository/git/run.ts';
 import { listInstallNotes } from '#cli/generation/report.ts';
-import { writeGeneratedFiles } from '#cli/generation/write.ts';
 import { formatHeader } from '#cli/generation/builders/header.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { HOOKS_SETTINGS } from '#tests/config/setup/sandboxes.ts';
@@ -16,9 +15,9 @@ import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { HOOKS_CHANGED_NOTE } from '#cli/config/generation/files.ts';
 import { listStaleLockfiles } from '#cli/tools/installers/projects.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { STYLELINT_PACKAGE_JSON } from '#tests/config/setup/configurations.ts';
+import { writeGeneratedFiles, writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { PRESERVED_MISE_LOCKFILE, EDITED_STYLELINT_PACKAGE } from '#tests/config/generation/configs.ts';
 
 test('removing css drops its managed stylelint field and keeps authored fields byte for byte', async () => {
@@ -141,10 +140,12 @@ test('writing the generated files preserves a copied header example and removes 
 test('turning hooks off removes .gspot/hooks and unsets core.hooksPath at once', async () => {
     const settings = buildSandboxSettings([], { tables: HOOKS_SETTINGS });
     await using sandbox = await createGitSandbox({ 'gspot.toml': settings });
-    await applyGeneratedFiles(sandbox.path);
+    using generationSession = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
     runGitStep(sandbox.path, ['config', 'core.hooksPath', GSPOT_PATHS.hooks]);
     await writeFile(join(sandbox.path, 'gspot.toml'), settings.replace('enabled = true', 'enabled = false'));
-    await applyGeneratedFiles(sandbox.path);
+    using hooksOffSession = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(hooksOffSession, openFiles(sandbox.path));
     expect(existsSync(join(sandbox.path, GSPOT_PATHS.hooks, 'pre-commit'))).toBe(false);
     expect(await readGitSetting(sandbox.path, 'core.hooksPath')).toBeUndefined();
 });

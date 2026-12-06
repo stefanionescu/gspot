@@ -1,8 +1,7 @@
 import type { Session } from '#cli/types/tools.ts';
 import { GSPOT_ADD } from '#cli/config/manifests.ts';
 import { CODE_MARK } from '#cli/config/commands/help.ts';
-import { quoteArgument } from '#cli/system/text/quoting.ts';
-import { formatToolName } from '#cli/tools/programs/inspect.ts';
+import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
 import { checkStageSchema } from '#cli/schemas/manifests/checks.ts';
 import { listRemovedConfigurations } from '#cli/settings/scopes.ts';
 import { readRuleFiles } from '#cli/generation/builders/rule-files.ts';
@@ -32,7 +31,13 @@ function listConfigurationRemovals(session: Session | undefined, name: string): 
         .map(({ scope, reason }) => ({
             scope,
             reason,
-            command: [GSPOT_ADD, name, ...(scope === '' ? [] : ['--scope', quoteArgument(scope)])].join(' '),
+            command: [
+                GSPOT_ADD,
+                name,
+                ...(scope === ''
+                    ? []
+                    : ['--scope', UNQUOTED_ARGUMENT.test(scope) ? scope : `'${scope.replaceAll("'", "'\"'\"'")}'`]),
+            ].join(' '),
         }));
 }
 
@@ -52,7 +57,9 @@ export function buildConfigurationExplanation(session: Session | undefined, name
         title: configuration.title,
         description: configuration.description,
         requires: configuration.requires,
-        tools: configuration.tools.map((tool) => formatToolName(tool)),
+        tools: configuration.tools.map((tool) =>
+            tool.version === undefined ? tool.name : `${tool.name} ${tool.version}`,
+        ),
         checks: configuration.checks.map((check) => ({ check: check.id, stage: check.stage })),
         settingNames: (SETTINGS_BY_CONFIGURATION.get(configuration.name) ?? []).map((setting) => setting.name),
         ruleFiles: (session === undefined ? [] : readRuleFiles(session))

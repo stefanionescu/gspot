@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noBooleanParameters } from '#eslint-plugin/rules/functions/no-boolean-parameters.ts';
 
-buildRuleTester().run('no-boolean-parameters', noBooleanParameters, {
+ruleTester.run('no-boolean-parameters', noBooleanParameters, {
     valid: [
         'function save({ draft }: { draft: boolean }) {}',
         'items.filter((isReady: boolean) => isReady);',

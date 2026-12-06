@@ -1,27 +1,29 @@
 import { LIST_COMMA } from '#cli/config/parsers/code.ts';
+import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
+import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
-import { maskSqlTokens, findNodeFields } from '#cli/parsers/code/sql.ts';
 import type { LayoutFormat, InsertedRows } from '#cli/types/configurations/postgres.ts';
-import { getLineIndent } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 
 import {
-    MASK_FILLER,
-    VALUES_WORD,
-    VALUES_LAYOUT_MESSAGE,
-    STATEMENT_LAYOUT_RULES,
-} from '#cli/config/configurations/postgres/layout.ts';
-import {
-    canLayOut,
     splitEntries,
     maskNestedText,
     listTopParentheses,
 } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
+import {
+    MASK_FILLER,
+    VALUES_WORD,
+    COMMENT_TOKENS,
+    VALUES_LAYOUT_MESSAGE,
+    STATEMENT_LAYOUT_RULES,
+} from '#cli/config/configurations/postgres/layout.ts';
 
 /**
-List the brackets of the rows after VALUES: those with only a comma and white space between neighbors.
+List the brackets of the rows after the VALUES at `at`: those with only a comma and white space between neighbors. An
+INSERT without VALUES, where `at` is -1, finds no rows.
 */
 function listRowBrackets(masked: string, at: number): Array<[number, number]> {
+    if (at === -1) return [];
     const pairs = listTopParentheses(masked).filter(([open]) => open > at);
     return pairs.filter(([open], index) => {
         const previous = pairs[index - 1];
@@ -33,13 +35,13 @@ function listRowBrackets(masked: string, at: number): Array<[number, number]> {
 Parse the rows of VALUES in an INSERT. An INSERT whose rows do not match the rows of its parse tree has none.
 */
 function parseInsertedRows(source: string, statement: SqlStatement): InsertedRows | undefined {
-    const select =
-        statement.kind === 'InsertStmt' ? findNodeFields(statement.fields.selectStmt, 'SelectStmt') : undefined;
-    const count = select?.valuesLists?.length ?? 0;
+    const select = statement.kind === 'InsertStmt' ? statement.fields.selectStmt : undefined;
+    if (select === undefined || !('SelectStmt' in select)) return undefined;
+    const count = select.SelectStmt.valuesLists?.length ?? 0;
     const at = maskNestedText(source).search(VALUES_WORD);
-    const masked = maskSqlTokens(source, MASK_FILLER);
-    // An INSERT without VALUES finds no rows, and rows that the parse tree counts otherwise leave the INSERT alone.
-    const rows = at === -1 ? [] : listRowBrackets(masked, at);
+    const masked = replaceRanges(source, MASK_FILLER.repeat(source.length), listSqlTokens(source).toArray());
+    // Rows that the parse tree counts otherwise leave the INSERT alone.
+    const rows = listRowBrackets(masked, at);
     const last = rows.at(-1);
     if (rows.length !== count || last === undefined) return undefined;
     return { at, end: last[1] + 1, rows: rows.map(([open, close]) => splitEntries(source, masked, open, close)) };
@@ -51,7 +53,8 @@ left. A row that does not fit the print width puts each value on its own line, o
 */
 function buildValueRows(text: string, statement: SqlStatement, inserted: InsertedRows, format: LayoutFormat): string {
     const source = text.slice(statement.start, statement.end);
-    const indent = getLineIndent(text, statement.start);
+    const lineBeforeStatement = text.slice(text.lastIndexOf('\n', statement.start - 1) + 1, statement.start);
+    const indent = lineBeforeStatement.slice(0, lineBeforeStatement.length - lineBeforeStatement.trimStart().length);
     const lineEnd = text.indexOf('\n', statement.start + inserted.end);
     const rest = text.slice(statement.start + inserted.end, lineEnd === -1 ? text.length : lineEnd);
     const isSingle = inserted.rows.length === 1;
@@ -75,7 +78,14 @@ keeps its layout.
 export function listValuesEdits(text: string, statement: SqlStatement, format: LayoutFormat): LayoutEdit[] {
     const source = text.slice(statement.start, statement.end);
     const inserted = parseInsertedRows(source, statement);
-    if (inserted === undefined || !canLayOut(source.slice(inserted.at, inserted.end))) return [];
+    if (inserted === undefined) return [];
+    const valuesText = source.slice(inserted.at, inserted.end);
+    if (
+        listSqlTokens(valuesText).some(
+            ({ kind, start, end }) => COMMENT_TOKENS.has(kind) || valuesText.slice(start, end).includes('\n'),
+        )
+    )
+        return [];
     const isSpread = inserted.rows.some((values) =>
         values.some(({ start, end }) => source.slice(start, end).includes('\n')),
     );

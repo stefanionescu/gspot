@@ -9,9 +9,9 @@ import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { PYPROJECT } from '#tests/config/setup/languages.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
+import { executableLayout } from '#cli/system/processes/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { fakeToolExecutables, buildPythonToolFiles, buildVenvExecutablePath } from '#tests/setup/cli/tools.ts';
+import { fakeToolExecutables, buildPythonToolFiles } from '#tests/setup/cli/tools.ts';
 
 import {
     GOOGLE_RETURNS_SOURCE,
@@ -25,7 +25,11 @@ async function writePydoclintProject(
     files: Record<string, string>,
     settings: { tables?: string; level?: Level } = {},
 ): Promise<void> {
-    const executable = buildVenvExecutablePath(GSPOT_PATHS.pythonEnvironment, 'pydoclint');
+    const executable = join(
+        GSPOT_PATHS.pythonEnvironment,
+        executableLayout.environmentFolder,
+        `pydoclint${executableLayout.environmentSuffix}`,
+    );
     await createFileTree(root, {
         ...files,
         'gspot.toml': buildSandboxSettings(['python'], settings),
@@ -37,7 +41,7 @@ async function writePydoclintProject(
 
 async function readPydoclintCommands(root: string): Promise<string[][]> {
     using _pins = fakeToolExecutables(['pydoclint']);
-    using run = fakeCommands().mockResolvedValue(buildProcessResult());
+    using run = fakeCommands().mockResolvedValue({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 });
     await runSandboxCheck(root, 'python/pydoclint');
     return run.mock.calls.map(([command]) => [...command]);
 }
@@ -101,12 +105,13 @@ test('pydoclint says what to write under Raises for DOC503 and leaves other rule
     await using sandbox = await createGitSandbox({});
     await writePydoclintProject(sandbox.path, { 'pyproject.toml': PYPROJECT, 'source.py': 'value = 1\n' });
     using _pins = fakeToolExecutables(['pydoclint']);
-    using _command = fakeCommands().mockResolvedValue(
-        buildProcessResult({
-            code: 1,
-            stdout: "source.py\n    1: DOC103: The documented argument is wrong.\n    4: DOC503: Raised exceptions in the docstring: ['OrderError']. Raised exceptions in the body: ['build_error'].\n",
-        }),
-    );
+    using _command = fakeCommands().mockResolvedValue({
+        code: 1,
+        stdout: "source.py\n    1: DOC103: The documented argument is wrong.\n    4: DOC503: Raised exceptions in the docstring: ['OrderError']. Raised exceptions in the body: ['build_error'].\n",
+        stderr: '',
+        end: 'exited',
+        duration: 1,
+    });
     const findings = await runSandboxCheck(sandbox.path, 'python/pydoclint');
     expect(findings.map(({ rule, help }) => [rule, help])).toStrictEqual([
         ['DOC103', undefined],

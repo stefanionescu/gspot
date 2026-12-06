@@ -1,8 +1,7 @@
 import { testdir } from 'testdirs';
-import { relative } from 'node:path';
 import { test, expect } from 'bun:test';
+import { sep, relative } from 'node:path';
 import { stringify } from '@decimalturn/toml-patch';
-import { convertToPosixPath } from '#cli/system/paths.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { prepareEslint, readEslintRules, listLintMessages } from '#tests/setup/eslint/lint.ts';
 
@@ -73,12 +72,15 @@ test('framework runtimes and your runtime settings stay inside their scopes', as
     const eslint = await prepareEslint(sandbox.path);
     const results = await eslint.lintFiles(RUNTIME_GLOBAL_FINDINGS.map(({ file }) => file));
     expect(
-        results.map(({ filePath, messages }) => ({
-            file: convertToPosixPath(relative(sandbox.path, filePath)),
-            messages: messages
-                .filter(({ ruleId }) => ruleId === 'no-undef' || ruleId === null)
-                .map(({ ruleId, line, message }) => ({ ruleId, line, message })),
-        })),
+        results.map(({ filePath, messages }) => {
+            const relativePath = relative(sandbox.path, filePath);
+            return {
+                file: sep === '/' ? relativePath : relativePath.split(sep).join('/'),
+                messages: messages
+                    .filter(({ ruleId }) => ruleId === 'no-undef' || ruleId === null)
+                    .map(({ ruleId, line, message }) => ({ ruleId, line, message })),
+            };
+        }),
     ).toStrictEqual([...RUNTIME_GLOBAL_FINDINGS]);
 });
 

@@ -1,6 +1,6 @@
 import { pathToFileURL } from 'node:url';
 import { getTable } from '#cli/settings/tables.ts';
-import { escapeRegExp } from '#cli/system/patterns.ts';
+import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
 import { parseGroupedRun } from '#cli/engine/outputs/formats.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { EXCLUDE_FLAG } from '#cli/config/configurations/shared.ts';
@@ -26,19 +26,16 @@ async function checkLychee(session: CheckSession, planned: PlannedCheck): Promis
     const buildUrl = `${pathToFileURL(build.folder).href}/`;
     const paths = [...pages].filter((path) => path.endsWith(HTML_EXTENSION));
     if (paths.length === 0) return [];
+    const siteUrls = location === undefined ? [] : [location.origin + base, buildUrl + base.slice(1)];
     const command = [
         LYCHEE_TOOL,
         ...LYCHEE_ARGUMENTS,
         ROOT_FOLDER_FLAG,
         build.folder,
-        ...(location === undefined
-            ? []
-            : [
-                  REMAP_FLAG,
-                  `^${escapeRegExp(location.origin + base)} ${buildUrl}`,
-                  REMAP_FLAG,
-                  `^${escapeRegExp(buildUrl + base.slice(1))} ${buildUrl}`,
-              ]),
+        ...siteUrls.flatMap((url) => {
+            const pattern = url.replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`);
+            return [REMAP_FLAG, `^${pattern} ${buildUrl}`];
+        }),
         ...getTable(planned.scope.settings, 'docs').allowed_urls.flatMap((value) => [EXCLUDE_FLAG, value]),
     ];
     const findings: CheckFinding[] = [];

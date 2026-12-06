@@ -1,5 +1,5 @@
 import { posix } from 'node:path';
-import { buildSyntaxFinding } from '#cli/configurations/syntax.ts';
+import { SYNTAX_RULE } from '#cli/config/configurations/shared.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { denoLintOutputSchema } from '#cli/schemas/configurations.ts';
 import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
@@ -15,9 +15,12 @@ import {
 
 function parseDenoLintFindings(root: string, stdout: string): CheckFinding[] {
     const report = parseToolOutput(DENO_LINT_NAME, stdout, denoLintOutputSchema);
-    const broken = report.errors.map((error) =>
-        buildSyntaxFinding(normalizeDenoPath(root, error.file_path), { line: 1, text: error.message }),
-    );
+    const broken = report.errors.map((error) => ({
+        file: normalizeDenoPath(root, error.file_path),
+        line: 1,
+        rule: SYNTAX_RULE,
+        message: error.message,
+    }));
     const found = report.diagnostics.map((reported) => ({
         file: normalizeDenoPath(root, reported.filename),
         line: reported.range.start.line,

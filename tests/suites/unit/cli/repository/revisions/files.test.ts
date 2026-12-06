@@ -6,7 +6,7 @@ import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { symlink, readFile, writeFile } from 'node:fs/promises';
 import { UNREADABLE_HISTORY_MESSAGE } from '#cli/config/repository/revisions.ts';
 import { createGitSandbox, prepareNestedRepository } from '#tests/setup/sandboxes/repositories.ts';
-import { commitAll, runGitStep, readHeadCommit, stageUnmergedFile } from '#tests/setup/system/git.ts';
+import { commitAll, runGitStep, readHeadCommit, writeIndexEntries } from '#tests/setup/system/git.ts';
 
 import {
     INDEX_PATH,
@@ -89,7 +89,7 @@ test("committed paths refuse a commit that Git cannot read, and give Git's reaso
 
 test('an unmerged index refuses the index revision and names the path', async () => {
     await using sandbox = await createGitSandbox({ 'source.txt': 'working content\n' });
-    stageUnmergedFile(sandbox.path, 'source.txt');
+    writeIndexEntries(sandbox.path, 'source.txt', 'source.txt', [1, 2, 3]);
     const error = await captureRejection(listRevisionFiles(sandbox.path, { kind: 'index' }));
     expect(error).toMatchObject({ name: 'GspotError', code: 'git' });
     expect(error.message).toContain('source.txt');

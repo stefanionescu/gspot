@@ -49,12 +49,6 @@ function findScriptScheme(attribute: MarkupAttribute, scriptType: string): strin
     return url.protocol === 'data:' && isActiveResource(attribute, url, scriptType) ? url.protocol : undefined;
 }
 
-function getScriptType(attributes: MarkupAttribute[]): string {
-    return decodeHTMLAttribute(attributes.find((attribute) => attribute.name === 'type')?.value ?? '')
-        .trim()
-        .toLowerCase();
-}
-
 function validateInlineScripts(source: SourceTree): CheckFinding[] {
     return source.rootNode
         .descendantsOfType('script_element')
@@ -63,11 +57,12 @@ function validateInlineScripts(source: SourceTree): CheckFinding[] {
         )
         .flatMap((element) => {
             const attributes = listElementAttributes(element);
-            if (
-                !EXECUTABLE_SCRIPT_TYPES.has(getScriptType(attributes)) ||
-                attributes.some((each) => each.name === 'src')
+            const scriptType = decodeHTMLAttribute(
+                attributes.find((attribute) => attribute.name === 'type')?.value ?? '',
             )
-                return [];
+                .trim()
+                .toLowerCase();
+            if (!EXECUTABLE_SCRIPT_TYPES.has(scriptType) || attributes.some((each) => each.name === 'src')) return [];
             return [
                 {
                     file: source.path,
@@ -83,7 +78,9 @@ function validateInlineScripts(source: SourceTree): CheckFinding[] {
 function validateScriptAttributes(source: SourceTree): CheckFinding[] {
     return source.rootNode.descendantsOfType(['element', 'script_element']).flatMap((element) => {
         const attributes = listElementAttributes(element);
-        const scriptType = getScriptType(attributes);
+        const scriptType = decodeHTMLAttribute(attributes.find((attribute) => attribute.name === 'type')?.value ?? '')
+            .trim()
+            .toLowerCase();
         return attributes.flatMap((attribute): CheckFinding[] => {
             const position = {
                 file: source.path,

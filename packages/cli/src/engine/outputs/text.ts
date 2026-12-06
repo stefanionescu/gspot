@@ -1,9 +1,8 @@
-import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LINE_BREAK } from '#cli/config/system.ts';
 import type { Finding, ToolOutput } from '#cli/types/engine.ts';
-import { isInside, findCanonicalPath } from '#cli/system/paths.ts';
 import { FILE_LINK, LEADING_DOT_SLASH } from '#cli/config/engine.ts';
+import { findLocalPath, findCanonicalPath } from '#cli/system/paths.ts';
 
 function setMatchedFields(finding: Finding, groups: Record<string, string | undefined>): Finding {
     const line = groups['line'];
@@ -19,7 +18,10 @@ function isLinkInRoot(message: string, root: string): boolean {
     const link = FILE_LINK.exec(message)?.[0];
     if (link === undefined) return true;
     const target = fileURLToPath(link);
-    return isInside(relative(root, target)) || isInside(relative(findCanonicalPath(root) ?? root, target));
+    // The canonical path of the root is read from the file system only when the root as given does not hold the target.
+    return [() => root, () => findCanonicalPath(root) ?? root].some(
+        (readRoot) => findLocalPath(readRoot(), target) !== undefined,
+    );
 }
 
 function splitOutsideLinks(findings: Finding[], root: string): { kept: Finding[]; dropped: Finding[] } {

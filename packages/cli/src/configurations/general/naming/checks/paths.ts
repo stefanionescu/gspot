@@ -9,7 +9,7 @@ import type { Identifier, PathContainer } from '#cli/types/configurations/naming
 import { NAMING_EXPLANATIONS } from '#cli/configurations/general/naming/explanations.ts';
 import { readNamingSettings } from '#cli/configurations/general/naming/checks/settings.ts';
 import { listNamedFiles } from '#cli/configurations/general/naming/checks/source-names.ts';
-import { validateIdentifiers } from '#cli/configurations/general/naming/checks/validation.ts';
+import { validateIdentifier } from '#cli/configurations/general/naming/checks/validation.ts';
 
 function parseSegmentName(
     segment: string,
@@ -42,7 +42,12 @@ function checkPaths(session: Session, planned: PlannedCheck): CheckFinding[] {
             identifiers.set(key, identifier);
         }
     }
-    return validateIdentifiers(settings, identifiers.values().toArray());
+    return identifiers
+        .values()
+        .flatMap((identifier) =>
+            validateIdentifier(identifier, { settings, isTestFile: settings.isTestFile(identifier.file) }),
+        )
+        .toArray();
 }
 
 export function buildFileIdentifier(path: string, language: string, containers: PathContainer[]): Identifier {

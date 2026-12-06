@@ -1,12 +1,12 @@
+import { createPackageRoot } from '#tests/setup/eslint/rule-tester.ts';
 import { noRenamedImports } from '#eslint-plugin/rules/structure/no-renamed-imports.ts';
-import { buildRuleTester, writePackageFolders } from '#tests/setup/eslint/rule-tester.ts';
 
-const root = writePackageFolders({
+const { root, ruleTester } = createPackageRoot({
     '.': { dependencies: { '@acme/shared': 'workspace:*', '@acme/published': '^1.0.0' } },
 });
 const filename = `${root}/source.ts`;
 
-buildRuleTester({ root }).run('no-renamed-imports', noRenamedImports, {
+ruleTester.run('no-renamed-imports', noRenamedImports, {
     valid: [
         "import { stringify as stringifyToml } from '@decimalturn/toml-patch';",
         {

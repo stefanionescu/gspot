@@ -1,7 +1,7 @@
 import { basename } from 'node:path/posix';
-import { escapeGlob } from '#cli/system/patterns.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
+import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import type { PlannedEslintFile, ConfigurationBlocks } from '#cli/types/configurations/javascript.ts';
 import { PRIVATE_PIN_OPTIONS, PACKAGE_JSON_PATTERN } from '#cli/config/configurations/javascript/blocks.ts';
@@ -21,7 +21,7 @@ export function buildPackageJsonBlocks(planned: Pick<PlannedEslintFile, 'session
                 basename(file.path) === PACKAGE_JSON &&
                 tryParseFile(() => readPackageJson(session.cache, file.path))?.['private'] === true,
         )
-        .map((file) => escapeGlob(file.path));
+        .map((file) => file.path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`));
     return [
         {
             fields: {

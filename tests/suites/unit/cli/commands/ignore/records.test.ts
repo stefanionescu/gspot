@@ -2,12 +2,15 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import type { TomlTable } from '#cli/types/settings.ts';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { parse, stringify } from '@decimalturn/toml-patch';
 import { REFUSAL_FILES } from '#tests/config/commands/edits.ts';
-import { buildProgramCommand } from '#tests/setup/system/programs.ts';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runGspot, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
 import { BASH_SYNTAX_CHECK, buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { runGspot, parseCheckReport, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
+
+const FAKE_TOOL = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
 
 test('ignore of an unknown check exits 2, names the close check, and leaves gspot.toml byte for byte', async () => {
     await using sandbox = await createGitSandbox({
@@ -131,28 +134,24 @@ test('ignore takes the fingerprint of one finding of a command check whose findi
         { file: 'source.txt', message: 'A token.', id: 'kept' },
         { file: 'source.txt', message: 'A token.', id: 'accepted' },
     ]);
-    const tables = stringify({
-        command_check: [
-            {
-                id: 'project/tokens',
-                stage: 'commit',
-                paths: ['source.txt'],
-                output: { format: 'json', fields: { file: 'file', message: 'message', fingerprint: 'id' } },
-                command: buildProgramCommand('fakes/tool', '--stdout', report, '--exit', '1'),
-            },
-        ],
-    });
+    const check = {
+        id: 'project/tokens',
+        stage: 'commit',
+        paths: ['source.txt'],
+        output: { format: 'json', fields: { file: 'file', message: 'message', fingerprint: 'id' } },
+        command: [...FAKE_TOOL, '--stdout', report, '--exit', '1'],
+    };
     await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings([], { tables }),
+        'gspot.toml': buildSandboxSettings([], { tables: stringify({ command_check: [check] }) }),
         'source.txt': 'Input.\n',
     });
     const reason = ['--reason', 'The token is a test value.'];
     const ignored = await runGspot(sandbox.path, ['ignore', 'project/tokens', '--rule', 'accepted', ...reason]);
     expect(ignored.code, ignored.stdout + ignored.stderr).toBe(0);
-    const checked = parseCheckReport(await runGspot(sandbox.path, ['check', '--only', 'project/tokens', '--json']));
-    const fingerprints = checked.report.checks.flatMap(({ findings }) =>
-        findings.map(({ fingerprint }) => fingerprint),
-    );
+    const output = await runGspot(sandbox.path, ['check', '--only', 'project/tokens', '--json']);
+    const fingerprints = runReportSchema
+        .parse(JSON.parse(output.stdout))
+        .checks.flatMap(({ findings }) => findings.map(({ fingerprint }) => fingerprint));
     expect(fingerprints).toStrictEqual(['kept']);
 });
 

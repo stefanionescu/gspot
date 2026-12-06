@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { insecureJwtToken } from '#eslint-plugin/rules/cryptography/insecure-jwt-token.ts';
 
-buildRuleTester().run('insecure-jwt-token', insecureJwtToken, {
+ruleTester.run('insecure-jwt-token', insecureJwtToken, {
     valid: [
         "import jwt from 'jsonwebtoken';\njwt.sign(claims, key, { algorithm: 'RS256' });",
         "import jwt from 'jsonwebtoken';\njwt.verify(token, key);",

@@ -1,16 +1,16 @@
 import type { Session } from '#cli/types/tools.ts';
 import type { Setting } from '#cli/types/settings.ts';
-import { formatScope } from '#cli/repository/scopes.ts';
+import { buildSettings } from '#cli/settings/parse.ts';
 import { CODE_MARK } from '#cli/config/commands/help.ts';
+import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { quoteArgument } from '#cli/system/text/quoting.ts';
-import { formatNameList } from '#cli/system/text/messages.ts';
-import { buildSettingsFromTable } from '#cli/settings/parse.ts';
+import { ROOT_SCOPE_MARK } from '#cli/config/repository/setup.ts';
 import { isWeakening } from '#cli/settings/validation/reasons.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
+import { scopeSchema, settingsSchema } from '#cli/schemas/settings/file.ts';
+import { formatUnreadNote, listSettingReaders } from '#cli/engine/plan/skips.ts';
+import { findSchemaAt, RECORD_FIELDS, findNamingParent } from '#cli/settings/lookup.ts';
 import type { Explanation, SettingScope, ExplainedSetting } from '#cli/types/commands.ts';
-import { formatUnreadNote, listSettingReaders, formatSettingReader } from '#cli/engine/plan/skips.ts';
-import { RECORD_FIELDS, findNamingParent, findSettingSchema, isRootOnlySetting } from '#cli/settings/lookup.ts';
 import { findSetting, getSettingValue, findSettingDefault, formatSettingSource } from '#cli/settings/values/inherit.ts';
 
 import {
@@ -29,7 +29,7 @@ function formatSettingScope(key: string, setting: Setting, scopeSetting: Setting
             : `${JSON.stringify(inherited.value)} (from ${formatSettingSource(inherited.origin, inherited.writtenAs)})`;
     return [
         '',
-        `Scope: ${formatScope(scopePath)}`,
+        `Scope: ${scopePath === '' ? ROOT_SCOPE_MARK : scopePath}`,
         `Shipped default: ${shipped === undefined ? NOT_SET : JSON.stringify(shipped)}`,
         `Current value: ${shown}`,
         ...(scopeSetting.readBy.length === 0 ? [] : [`Read by: ${scopeSetting.readBy.join(', ')}`]),
@@ -57,23 +57,31 @@ function formatChangeLines(key: string, setting: Setting, scopeSetting: SettingS
     const parent = findNamingParent(key);
     if (parent !== undefined) return [`Change it: gspot set ${parent}`];
     const { scopePath } = scopeSetting;
-    const target = scopePath === '' ? '' : ` --scope ${quoteArgument(scopePath)}`;
+    let target = '';
+    if (scopePath !== '') {
+        const quotedScope = UNQUOTED_ARGUMENT.test(scopePath) ? scopePath : `'${scopePath.replaceAll("'", "'\"'\"'")}'`;
+        target = ` --scope ${quotedScope}`;
+    }
+    const quotedKey = UNQUOTED_ARGUMENT.test(key) ? key : `'${key.replaceAll("'", "'\"'\"'")}'`;
     return [
         ...formatReasonLines(setting, scopeSetting),
-        `Change it: gspot set ${quoteArgument(key)} <value>${target}${formatReasonOption(setting)}`,
-        `Back to the default: gspot unset ${quoteArgument(key)}${target}`,
+        `Change it: gspot set ${quotedKey} <value>${target}${formatReasonOption(setting)}`,
+        `Back to the default: gspot unset ${quotedKey}${target}`,
     ];
 }
 
 function readShippedSetting(key: string): ExplainedSetting | undefined {
-    const settings = buildSettingsFromTable({});
+    const settings = buildSettings(settingsSchema.parse({}), {});
     const available = buildAvailableSettings(readConfigurations().values().toArray(), settings.level);
     const match = findSetting(available, key);
     if (match === undefined) return undefined;
     const shipped = findSettingDefault(available, settings, match, '')?.value;
     const scopeSetting = { scopePath: '', shipped, inherited: undefined, readBy: [] };
-    const owners = findSettingSchema(key)?.meta()?.configurations;
-    const ownership = owners === undefined ? [] : [`Configurations: ${formatNameList(owners)}`];
+    const owners = findSchemaAt(key.split('.'))?.meta()?.configurations;
+    const ownership =
+        owners === undefined
+            ? []
+            : [`Configurations: ${new Intl.ListFormat('en', { type: 'conjunction' }).format(owners)}`];
     return {
         setting: match.setting,
         scopes: [{ scope: '', default: shipped }],
@@ -91,7 +99,7 @@ function readShippedSetting(key: string): ExplainedSetting | undefined {
 
 function findSessionSetting(session: Session, key: string): ExplainedSetting | undefined {
     const { settings } = session;
-    const isRootOnly = isRootOnlySetting(key);
+    const isRootOnly = findSchemaAt(key.split('.'), scopeSchema) === undefined;
     const scopes = session.scopes.flatMap((scope) => {
         const match = findSetting(scope.availableSettings, key);
         if (match === undefined || (isRootOnly && scope.path !== '')) return [];
@@ -99,7 +107,9 @@ function findSessionSetting(session: Session, key: string): ExplainedSetting | u
             {
                 scopePath: scope.path,
                 setting: match.setting,
-                readBy: listSettingReaders(settings, scope, key).map((reader) => formatSettingReader(reader)),
+                readBy: listSettingReaders(settings, scope, key).map((reader) =>
+                    reader.note === undefined ? reader.check : `${reader.check} (${reader.note})`,
+                ),
                 inherited: getSettingValue(scope.availableSettings, settings, key, scope.path),
                 shipped: findSettingDefault(scope.availableSettings, settings, match, scope.path)?.value,
             },

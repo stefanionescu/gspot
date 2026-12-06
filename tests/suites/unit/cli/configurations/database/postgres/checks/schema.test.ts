@@ -2,11 +2,11 @@ import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
 import type { Schema } from '#cli/types/configurations/postgres.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runSandboxCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { DATABASE_SCHEMA_CASES } from '#tests/config/configurations/database/postgres/schema.ts';
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
-import { createGitSandbox, buildNumberedMigrations } from '#tests/setup/sandboxes/repositories.ts';
 
 import {
     TABLE_COLUMN_CASES,
@@ -18,7 +18,7 @@ import {
 async function buildMigratedSchema(texts: readonly string[]): Promise<Schema> {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres']),
-        ...buildNumberedMigrations(texts),
+        ...Object.fromEntries(texts.map((text, index) => [`migrations/${String(index + 1)}_change.sql`, text])),
     });
     const session = await openSession(sandbox.path);
     return buildDatabaseSchema(

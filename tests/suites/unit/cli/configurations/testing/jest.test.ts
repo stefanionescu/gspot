@@ -3,16 +3,13 @@ import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
-import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { COPIES_FOLDER } from '#cli/config/repository/git.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
 test('the jest pattern of a nested scope escapes its regex characters', async () => {
     await using sandbox = await createGitSandbox({
@@ -22,7 +19,7 @@ test('the jest pattern of a nested scope escapes its regex characters', async ()
         'packages/a.b/jest.config.js': '',
     });
     using _pins = fakeToolExecutables(['jest']);
-    using run = fakeCommands().mockResolvedValue(buildProcessResult());
+    using run = fakeCommands().mockResolvedValue({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 });
     await runSandboxCheck(sandbox.path, 'jest/tests', { scope: '' });
     const pattern = new RegExp(run.mock.calls.at(-1)?.[0].at(-1) ?? '', 'u');
     expect(pattern.test('packages/aXb/x.test.ts')).toBe(true);
@@ -38,7 +35,7 @@ test('the jest pattern of the root scope leaves out the check copies, and a copy
     await createFileTree(copy, { 'gspot.toml': buildSandboxSettings(['jest']), 'jest.config.js': '' });
     runGitStep(copy, ['init', '--quiet']);
     using _pins = fakeToolExecutables(['jest']);
-    using run = fakeCommands().mockResolvedValue(buildProcessResult());
+    using run = fakeCommands().mockResolvedValue({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 });
     await runSandboxCheck(sandbox.path, 'jest/tests', { scope: '' });
     const rootPattern = new RegExp(run.mock.calls.at(-1)?.[0].at(-1) ?? '', 'u');
     await runSandboxCheck(copy, 'jest/tests', { scope: '' });
@@ -58,9 +55,9 @@ test('a nested scope with a jest config that does not select Jest leaves its tes
         'packages/a/a.test.js': '',
     });
     using _pins = fakeToolExecutables(['jest']);
-    using run = fakeCommands().mockResolvedValue(buildProcessResult());
+    using run = fakeCommands().mockResolvedValue({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 });
     using session = await openSession(sandbox.path);
-    const { report } = await runChecks(session, buildRunOptions({ only: ['jest/tests'] }));
+    const { report } = await runSandboxChecks(session, { only: ['jest/tests'] });
     expect(report.checks).toMatchObject([{ scope: '', fileCount: session.repository.files.length }]);
     const pattern = new RegExp(run.mock.calls.at(-1)?.[0].at(-1) ?? '', 'u');
     expect(pattern.test('packages/a/a.test.js')).toBe(true);

@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noRenamedExports } from '#eslint-plugin/rules/structure/no-renamed-exports.ts';
 
-buildRuleTester().run('no-renamed-exports', noRenamedExports, {
+ruleTester.run('no-renamed-exports', noRenamedExports, {
     valid: [
         'export const API_URL = process.env.API_URL;',
         'export const a = globalThis.settings.name;',

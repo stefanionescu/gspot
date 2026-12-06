@@ -1,6 +1,5 @@
 import { getRequired } from '#cli/system/maps.ts';
 import type { CommandResult } from '#cli/types/system.ts';
-import { formatNameState } from '#cli/system/text/messages.ts';
 import { selectConfigurations } from '#cli/manifests/select.ts';
 import { buildDetectedTables } from '#cli/configurations/detected.ts';
 import { overlayTable, removeTableKeys } from '#cli/settings/toml/edit.ts';
@@ -20,7 +19,10 @@ async function runAddCommand(options: ConfigurationsOptions): Promise<CommandRes
     const context = await readConfigurationEditContext(options, options.configurations);
     const { scopePath, scopeTable, scopeSettings, selected } = context;
     if (options.configurations.every((name) => selected.includes(name))) {
-        return buildUnchangedResult(`No change: ${formatNameState(options.configurations, SELECTED_STATE)}.`);
+        const names = new Intl.ListFormat('en', { type: 'conjunction' }).format(options.configurations);
+        return buildUnchangedResult(
+            `No change: ${names} ${options.configurations.length === 1 ? 'is' : 'are'} ${SELECTED_STATE}.`,
+        );
     }
     const scopeConfigurations = scopeSettings.configurations;
     const list = [...scopeConfigurations];

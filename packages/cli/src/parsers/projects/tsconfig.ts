@@ -1,15 +1,15 @@
 import type ts from 'typescript';
 import { remember } from '#cli/system/cache.ts';
+import { GspotError } from '#cli/system/errors.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { readFileSync, realpathSync } from 'node:fs';
 import { tsconfigSchema } from '#cli/schemas/parsers.ts';
-import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
+import { requireModule } from '#cli/system/package/typescript.ts';
 import { GSPOT_FOLDER, NODE_MODULES } from '#cli/config/system.ts';
-import { requireTypescript } from '#cli/system/package/typescript.ts';
-import { join, dirname, resolve, relative, isAbsolute } from 'node:path';
+import { findLocalPath, listEnclosingFolders } from '#cli/system/paths.ts';
+import { sep, join, dirname, resolve, relative, isAbsolute } from 'node:path';
 import type { ParsedTsconfig, TypeScriptProject } from '#cli/types/parsers.ts';
-import { readText, readRequiredContainedPath } from '#cli/system/files/reads.ts';
-import { isInside, convertToPosixPath, listEnclosingFolders } from '#cli/system/paths.ts';
+import { findBytes, decodeCachedText, readRequiredContainedPath } from '#cli/system/files/reads.ts';
 
 import {
     TSCONFIG_FILE,
@@ -23,7 +23,7 @@ import {
 const PARSED_TSCONFIGS = Symbol('parsed tsconfigs');
 
 function readReferencedProjects(root: string, path: string, cache: RunCache): Map<string, ParsedTsconfig> {
-    const ts = requireTypescript();
+    const ts = requireModule('typescript');
     const projects = new Map<string, ParsedTsconfig>();
     const pending = [resolve(path)];
     const owners = new Map<string, string>();
@@ -32,9 +32,13 @@ function readReferencedProjects(root: string, path: string, cache: RunCache): Ma
         const parsed = readTsconfig(root, projectPath, cache);
         if (parsed === undefined) {
             const owner = owners.get(projectPath) ?? path;
+            const nativeOwnerPath = relative(root, owner);
+            const ownerPath = sep === '/' ? nativeOwnerPath : nativeOwnerPath.split(sep).join('/');
+            const nativeReferencePath = relative(root, projectPath);
+            const referencePath = sep === '/' ? nativeReferencePath : nativeReferencePath.split(sep).join('/');
             throw new GspotError(
                 'configuration',
-                `${convertToPosixPath(relative(root, owner))} references ${convertToPosixPath(relative(root, projectPath))}, which has no tsconfig.json. Fix the reference.`,
+                `${ownerPath} references ${referencePath}, which has no tsconfig.json. Fix the reference.`,
             );
         }
         projects.set(projectPath, parsed);
@@ -50,8 +54,8 @@ function readReferencedProjects(root: string, path: string, cache: RunCache): Ma
 }
 
 function parseTsconfig(path: string, text: string, host: ts.ParseConfigHost): ParsedTsconfig {
-    const ts = requireTypescript();
-    const fileName = convertToPosixPath(path);
+    const ts = requireModule('typescript');
+    const fileName = sep === '/' ? path : path.split(sep).join('/');
     const source = ts.parseConfigFileTextToJson(fileName, text);
     if (source.error !== undefined) throw new Error(ts.flattenDiagnosticMessageText(source.error.messageText, '\n'));
     const json: unknown = source.config;
@@ -94,7 +98,7 @@ function buildCompilerHost(
     cache: RunCache,
     options: ts.CompilerOptions,
 ): ts.CompilerHost {
-    const ts = requireTypescript();
+    const ts = requireModule('typescript');
     const host = ts.createCompilerHost(options);
     const libraryFile = ts.getDefaultLibFilePath(options);
     const libraries = new Set([dirname(dirname(libraryFile))]);
@@ -112,36 +116,41 @@ function buildCompilerHost(
     host.getCurrentDirectory = () => join(root, scopePath);
     host.realpath = (path) => {
         const target = readCanonicalPath?.(path) ?? path;
-        const local = convertToPosixPath(relative(root, path));
         if (
-            (isInside(local) && local.split('/').includes(NODE_MODULES)) ||
-            [...libraries].some((library) => isInside(relative(library, path)))
+            findLocalPath(root, path)?.split('/').includes(NODE_MODULES) === true ||
+            [...libraries].some((library) => findLocalPath(library, path) !== undefined)
         ) {
-            const marker = convertToPosixPath(target).indexOf(`/${NODE_MODULES}/`);
+            const marker = (sep === '/' ? target : target.split(sep).join('/')).indexOf(`/${NODE_MODULES}/`);
             if (marker !== -1) libraries.add(target.slice(0, marker + `/${NODE_MODULES}`.length));
         }
         return target;
     };
     host.readFile = (path) =>
-        [...libraries].some((library) => isInside(relative(library, path)))
+        [...libraries].some((library) => findLocalPath(library, path) !== undefined)
             ? ts.sys.readFile(path)
             : readCompilerFile(root, path, cache);
     return host;
 }
 
+function readCompilerSource(root: string, path: string, cache: RunCache): string | undefined {
+    const nativePath = relative(root, path);
+    const local = sep === '/' ? nativePath : nativePath.split(sep).join('/');
+    const segments = local.split('/');
+    const dependency = segments.indexOf(NODE_MODULES);
+    if (dependency !== -1 && segments[0] !== GSPOT_FOLDER) {
+        if (dependency > 0 && findLocalPath(root, path) !== undefined)
+            readRequiredContainedPath(realpathSync(root), segments.slice(0, dependency).join('/'));
+        return readFileSync(path, 'utf8');
+    }
+    const bytes = findBytes(cache, local, local);
+    return bytes === undefined ? undefined : decodeCachedText(cache, bytes, local);
+}
+
 function readCompilerFile(root: string, path: string, cache: RunCache): string | undefined {
-    const local = convertToPosixPath(relative(root, path));
     try {
-        const segments = local.split('/');
-        const dependency = segments.indexOf(NODE_MODULES);
-        if (dependency !== -1 && segments[0] !== GSPOT_FOLDER) {
-            if (dependency > 0 && isInside(local))
-                readRequiredContainedPath(realpathSync(root), segments.slice(0, dependency).join('/'));
-            return readFileSync(path, 'utf8');
-        }
-        return readText(cache, local);
+        return readCompilerSource(root, path, cache);
     } catch (error) {
-        if (hasErrorCode(error, 'ENOENT')) return undefined;
+        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
         throw error;
     }
 }
@@ -157,7 +166,7 @@ function buildTsconfigError(path: string, error: unknown): GspotError {
 }
 
 export function readTsconfig(root: string, path: string, cache: RunCache): ParsedTsconfig | undefined {
-    const ts = requireTypescript();
+    const ts = requireModule('typescript');
     try {
         return remember(
             cache,
@@ -174,7 +183,8 @@ export function readTsconfig(root: string, path: string, cache: RunCache): Parse
             },
         );
     } catch (error) {
-        throw buildTsconfigError(convertToPosixPath(relative(root, path)), error);
+        const nativePath = relative(root, path);
+        throw buildTsconfigError(sep === '/' ? nativePath : nativePath.split(sep).join('/'), error);
     }
 }
 
@@ -213,9 +223,17 @@ export function readTsconfigProject(
         if (config === undefined) continue;
         const projects = readReferencedProjects(root, path, cache);
         const members = new Set(
-            projects.values().flatMap((project) => project.fileNames.map((file) => convertToPosixPath(file))),
+            projects
+                .values()
+                .flatMap((project) =>
+                    project.fileNames.map((file) => (sep === '/' ? file : file.split(sep).join('/'))),
+                ),
         );
-        return folder !== scopePath && files.some((file) => !members.has(convertToPosixPath(join(root, file))))
+        return folder !== scopePath &&
+            files.some((file) => {
+                const nativePath = join(root, file);
+                return !members.has(sep === '/' ? nativePath : nativePath.split(sep).join('/'));
+            })
             ? undefined
             : { path, config, projects };
     }
@@ -228,7 +246,7 @@ export function listSourceFiles(
     cache: RunCache,
     config: ParsedTsconfig,
 ): ts.SourceFile[] {
-    const ts = requireTypescript();
+    const ts = requireModule('typescript');
     const program = ts.createProgram({
         rootNames: config.fileNames,
         options: config.options,

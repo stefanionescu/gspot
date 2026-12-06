@@ -1,20 +1,17 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
-import { openSession } from '#cli/engine/session.ts';
 import { rename, writeFile } from 'node:fs/promises';
-import { runChecks } from '#cli/engine/run/checks.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
-import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
 import {
     FILE_NAME_CASES,
     NUMBERED_FILE_FINDINGS,
     NUMBERED_PREFIX_OVERRIDE,
-} from '#tests/config/configurations/general/naming/validation.ts';
+} from '#tests/config/configurations/general/naming/allowed-names.ts';
 
 test('[slug] path brackets are allowed in every scope and banned file names are reported', async () => {
     await using sandbox = await createGitSandbox({
@@ -28,7 +25,7 @@ test('[slug] path brackets are allowed in every scope and banned file names are 
         'app/[...slug].ts': 'export function handleClick() {}\n',
     });
 
-    const result = await runChecks(await openSession(sandbox.path), buildRunOptions({ only: ['naming/paths'] }));
+    const result = await runSandboxChecks(sandbox.path, { only: ['naming/paths'] });
 
     expect(listFindingRows(result.report)).toStrictEqual([{ file: 'handler.ts', line: 1, rule: 'banned-word' }]);
 });
@@ -80,7 +77,7 @@ test('a banned folder word such as shared is reported in folder names', async ()
         }),
         ...Object.fromEntries(paths.map((path) => [path, 'export const active = true;\n'])),
     });
-    const result = await runChecks(await openSession(sandbox.path), buildRunOptions({ only: ['naming/paths'] }));
+    const result = await runSandboxChecks(sandbox.path, { only: ['naming/paths'] });
 
     expect(
         result.report.checks.flatMap(({ findings }) => findings.map(({ file }) => file)).toSorted(compareText),

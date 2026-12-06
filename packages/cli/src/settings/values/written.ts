@@ -1,13 +1,11 @@
 import { z } from 'zod';
-import { isInFolder } from '#cli/system/paths.ts';
-import { isTable, findValueAt } from '#cli/system/tables.ts';
+import { findValueAt } from '#cli/system/tables.ts';
 import { compareScopeDepth } from '#cli/repository/scopes.ts';
-import { unwrapSetting, findSettingSchema } from '#cli/settings/lookup.ts';
+import { findSchemaAt, unwrapSetting } from '#cli/settings/lookup.ts';
 import { REMOVED_CONFIGURATIONS } from '#cli/config/settings/validation.ts';
 
 import type {
     Settings,
-    ReasonedValue,
     SettingsTable,
     WrittenSetting,
     AvailableSettings,
@@ -19,13 +17,16 @@ function isKeyGroup(
     key: string,
     value: unknown,
 ): value is Record<string, unknown> {
-    if (availableSettings.settings.has(key) || !isTable(value)) return false;
-    const schema = findSettingSchema(key);
+    if (
+        availableSettings.settings.has(key) ||
+        typeof value !== 'object' ||
+        value === null ||
+        Array.isArray(value) ||
+        value instanceof Date
+    )
+        return false;
+    const schema = findSchemaAt(key.split('.'));
     return schema !== undefined && unwrapSetting(schema) instanceof z.ZodObject;
-}
-
-export function isReasonedValue(value: unknown): value is ReasonedValue<unknown> {
-    return isTable(value) && Object.hasOwn(value, 'value') && Object.hasOwn(value, 'reason');
 }
 
 export function isSettingEmpty(value: unknown): boolean {
@@ -34,36 +35,48 @@ export function isSettingEmpty(value: unknown): boolean {
     return empty.includes(value);
 }
 
-export function listSettingsTables(settings: Settings): WrittenScopeTable[] {
+export function listApplicableTables(settings: Settings, scopePath: string): WrittenScopeTable[] {
     return [
         { table: settings, scopePath: '', path: [] },
         ...[...settings.scopes].map(
             ([scopePath, table], index) => ({ table, scopePath, path: ['scope', index] }) satisfies WrittenScopeTable,
         ),
-    ];
-}
-
-export function listApplicableTables(settings: Settings, scopePath: string): WrittenScopeTable[] {
-    return listSettingsTables(settings)
-        .filter((settingsTable) => isInFolder(scopePath, settingsTable.scopePath))
+    ]
+        .filter(
+            (settingsTable) =>
+                settingsTable.scopePath === '' ||
+                scopePath === settingsTable.scopePath ||
+                scopePath.startsWith(`${settingsTable.scopePath}/`),
+        )
         .toSorted((left, right) => compareScopeDepth(left.scopePath, right.scopePath));
 }
 
-export function findWrittenSetting(settings: Pick<Settings, 'written'>, key: string): WrittenSetting | undefined {
+export function findWrittenSetting(settings: { readonly written: object }, key: string): WrittenSetting | undefined {
     const value: unknown = findValueAt(settings.written, key.split('.'));
     if (value === undefined) return undefined;
-    return isReasonedValue(value)
-        ? {
-              value: value.value,
-              reason: value.reason,
-          }
-        : { value };
+    if (
+        typeof value !== 'object' ||
+        value === null ||
+        Array.isArray(value) ||
+        value instanceof Date ||
+        !Object.hasOwn(value, 'value') ||
+        !Object.hasOwn(value, 'reason')
+    )
+        return { value };
+    return { value: findValueAt(value, ['value']), reason: findValueAt(value, ['reason']) as string | undefined };
 }
 
 export function listWrittenKeys(settings: SettingsTable, availableSettings: AvailableSettings): string[] {
     const keys: string[] = [];
     const pending = Object.entries(settings.written).flatMap(([name, table]) => {
-        const fields = name !== REMOVED_CONFIGURATIONS && isTable(table) ? Object.entries(table) : [];
+        const fields: Array<[string, unknown]> =
+            name !== REMOVED_CONFIGURATIONS &&
+            typeof table === 'object' &&
+            table !== null &&
+            !Array.isArray(table) &&
+            !(table instanceof Date)
+                ? Object.entries(table)
+                : [];
         return availableSettings.settings.has(name)
             ? { key: name, value: table }
             : fields.map(([field, value]) => ({ key: `${name}.${field}`, value }));

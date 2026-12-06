@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noShallowCloneMutation } from '#eslint-plugin/rules/utilities/no-shallow-clone-mutation.ts';
 
-buildRuleTester().run('no-shallow-clone-mutation', noShallowCloneMutation, {
+ruleTester.run('no-shallow-clone-mutation', noShallowCloneMutation, {
     valid: [
         'import _ from "lodash"; function save(settings) { const copy = _.clone(settings); copy.theme = "dark"; }',
         'import _ from "lodash"; function save(settings) { const copy = _.cloneDeep(settings); copy.theme.color = "red"; }',

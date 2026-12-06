@@ -68,6 +68,7 @@ ${CHECKSUM_MISMATCH_LINES}
 mise ERROR Version: 2026.12.0 macos-arm64 (2026-12-01)
 mise ERROR Run with --verbose or MISE_VERBOSE=1 for more information
 `;
+export const PREVIOUS_MISE_LOCKFILE = '[tools]\n';
 
 // npm installer
 export const HELD_PLUGIN_OUTPUT = 'npm error notarget No matching version found for @acme/eslint-plugin@1.2.3.';

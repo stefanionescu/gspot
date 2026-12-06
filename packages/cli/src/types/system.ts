@@ -90,9 +90,7 @@ export type ProcessTreeControl = {
 
 export type RunningProcess = PromiseLike<SpawnCompletion> & { stdout: Readable };
 
-export type OutputOptions = { isJson: boolean; isVerbose: boolean };
-
-export type OutputState = OutputOptions & { notes: string[] };
+export type OutputState = { isJson: boolean; isVerbose: boolean; notes: string[] };
 
 export type CommandResult<Json extends object = Record<string, unknown>> = {
     text: string;

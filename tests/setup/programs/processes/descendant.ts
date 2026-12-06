@@ -1,10 +1,18 @@
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { SPAWN_DESCENDANT_OPTIONS, WAIT_INTERVAL_MILLISECONDS } from '#tests/config/setup/programs.ts';
 
 const { values } = parseArgs({ options: SPAWN_DESCENDANT_OPTIONS });
 const descendant = Bun.spawn(
-    buildProgramCommand('fakes/tool', '--mark', values.marker ?? '', '--line', values.line ?? '', '--wait'),
+    [
+        process.execPath,
+        join(import.meta.dir, '../fakes/tool.ts'),
+        '--mark',
+        values.marker ?? '',
+        '--line',
+        values.line ?? '',
+        '--wait',
+    ],
     { stdout: values.forward === undefined ? 'inherit' : 'pipe', stderr: 'inherit' },
 );
 if (values.forward !== undefined && descendant.stdout instanceof ReadableStream)

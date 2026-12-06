@@ -1,11 +1,10 @@
 import { test, expect } from 'bun:test';
-import type { Finding } from '#cli/types/engine.ts';
 import type { CheckStop } from '#cli/system/errors.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { JSON_PREVIEW_LENGTH } from '#cli/config/engine.ts';
-import { parseOutput } from '#cli/engine/outputs/formats.ts';
 import { parseJsonFindings } from '#cli/engine/outputs/json.ts';
 import { outputSchema } from '#cli/schemas/manifests/checks.ts';
+import { OUTPUT_FORMATS, formatFindings, buildToolOutput } from '#cli/engine/outputs/formats.ts';
 
 import {
     FIX_FIELD_CASES,
@@ -16,37 +15,51 @@ import {
     INVALID_FINDING_REPORTS,
 } from '#tests/config/engine/outputs.ts';
 
-function parseJsonReport(checkId: string, output: unknown, stdout: string): Finding[] {
-    return parseJsonFindings({
-        check: checkId,
-        output: outputSchema.parse(output),
-        stdout,
-        text: stdout,
-        root: process.cwd(),
-        cwd: process.cwd(),
-    });
-}
-
 test('a flat JSON list maps its fields to a finding', () => {
     const stdout = JSON.stringify([{ path: 'nginx.conf', line: 9, plugin: 'ssrf', summary: 'Possible SSRF.' }]);
     const output = {
         format: 'json' as const,
         fields: { file: 'path', line: 'line', rule: 'plugin', message: 'summary' },
     };
-    expect(parseJsonReport('nginx/gixy', output, stdout)).toStrictEqual([...FLAT_JSON_FINDINGS]);
+    expect(
+        parseJsonFindings({
+            check: 'nginx/gixy',
+            output: outputSchema.parse(output),
+            stdout,
+            text: stdout,
+            root: process.cwd(),
+            cwd: process.cwd(),
+        }),
+    ).toStrictEqual([...FLAT_JSON_FINDINGS]);
 });
 
 test('a nested list reads the file from the outer object and the rest from each nested object', () => {
     const stdout = `noise\n${JSON.stringify({
         files: [{ filepath: 'a.sql', violations: [{ start_line_no: 3, code: 'LT01', description: 'Spacing.' }] }],
     })}`;
-    const [finding] = parseJsonReport('sql/sqlfluff', NESTED_LIST_FORMAT, stdout);
+    const [finding] = parseJsonFindings({
+        check: 'sql/sqlfluff',
+        output: outputSchema.parse(NESTED_LIST_FORMAT),
+        stdout,
+        text: stdout,
+        root: process.cwd(),
+        cwd: process.cwd(),
+    });
     expect([finding?.file, finding?.line, finding?.rule]).toStrictEqual(['a.sql', 3, 'LT01']);
 });
 
 test('an outer object without its nested list has no findings, as Trivy reports a clean file', () => {
     const stdout = JSON.stringify({ files: [{ filepath: 'clean.sql' }] });
-    expect(parseJsonReport('sql/sqlfluff', NESTED_LIST_FORMAT, stdout)).toStrictEqual([]);
+    expect(
+        parseJsonFindings({
+            check: 'sql/sqlfluff',
+            output: outputSchema.parse(NESTED_LIST_FORMAT),
+            stdout,
+            text: stdout,
+            root: process.cwd(),
+            cwd: process.cwd(),
+        }),
+    ).toStrictEqual([]);
 });
 
 test.each([
@@ -60,7 +73,11 @@ test.each([
     };
     const stdout = JSON.stringify([{ filename: '/repo/a.py', message: 'A message.', fix: { applicability } }]);
     const check = { runs: 'files' as const, id: 'python/ruff', output, fix: ['ruff'] };
-    expect(parseOutput(check, stdout, '', { root: '/repo', cwd: '/repo' })).toMatchObject([{ fixable: expected }]);
+    const paths = { root: '/repo', cwd: '/repo' };
+    const toolOutput = buildToolOutput(check, stdout, '', paths);
+    expect(formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(toolOutput), paths)).toMatchObject([
+        { fixable: expected },
+    ]);
 });
 
 test.each([...FIX_FIELD_CASES])(
@@ -78,7 +95,9 @@ test.each([...FIX_FIELD_CASES])(
             output,
             fix: ['formatter'],
         };
-        const findings = parseOutput(check, stdout, '', { root: '/repo', cwd: '/repo' });
+        const paths = { root: '/repo', cwd: '/repo' };
+        const toolOutput = buildToolOutput(check, stdout, '', paths);
+        const findings = formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(toolOutput), paths);
         expect(findings).toMatchObject([{ file: 'a.js', fixable: expected }]);
     },
 );
@@ -89,10 +108,16 @@ test('a finding of a check without a fix command is not fixable', () => {
         { filePath: '/repo/a.js', message: 'A message.', fix: { range: [0, 1], text: '' } },
     ]);
     const check = { runs: 'files' as const, id: 'javascript/eslint', output };
-    expect(parseOutput({ ...check, fix: ['formatter'] }, stdout, '', { root: '/repo', cwd: '/repo' })).toMatchObject([
-        { fixable: true },
+    const paths = { root: '/repo', cwd: '/repo' };
+    const fixerCheck = { ...check, fix: ['formatter'] };
+    const fixerOutput = buildToolOutput(fixerCheck, stdout, '', paths);
+    expect(
+        formatFindings(fixerCheck, OUTPUT_FORMATS[fixerCheck.output.format].parse(fixerOutput), paths),
+    ).toMatchObject([{ fixable: true }]);
+    const toolOutput = buildToolOutput(check, stdout, '', paths);
+    expect(formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(toolOutput), paths)).toMatchObject([
+        { fixable: false },
     ]);
-    expect(parseOutput(check, stdout, '', { root: '/repo', cwd: '/repo' })).toMatchObject([{ fixable: false }]);
 });
 
 test('a tool that counts lines from zero names its line base', () => {
@@ -102,13 +127,27 @@ test('a tool that counts lines from zero names its line base', () => {
         line_base: 0 as const,
         fields: { file: 'file', line: 'line', column: 'column', rule: 'rule_name', message: 'message' },
     };
-    const [finding] = parseJsonReport('postgres/squawk', output, stdout);
+    const [finding] = parseJsonFindings({
+        check: 'postgres/squawk',
+        output: outputSchema.parse(output),
+        stdout,
+        text: stdout,
+        root: process.cwd(),
+        cwd: process.cwd(),
+    });
     expect([finding?.line, finding?.column]).toStrictEqual([1, 19]);
 });
 
 test('lists nested two levels down read the file from the top and join several message paths', () => {
     const stdout = JSON.stringify(NESTED_LIST_OUTPUT);
-    const [finding] = parseJsonReport('dependencies/osv-scanner', TWO_LEVEL_FORMAT, stdout);
+    const [finding] = parseJsonFindings({
+        check: 'dependencies/osv-scanner',
+        output: outputSchema.parse(TWO_LEVEL_FORMAT),
+        stdout,
+        text: stdout,
+        root: process.cwd(),
+        cwd: process.cwd(),
+    });
     expect([finding?.file, finding?.rule, finding?.message]).toStrictEqual([
         'bun.lock',
         'GHSA-1',
@@ -117,9 +156,17 @@ test('lists nested two levels down read the file from the top and join several m
 });
 
 test('output that holds no JSON is refused with the shortened start of its first line', () => {
+    const stdout = 'a'.repeat(JSON_PREVIEW_LENGTH + 20);
     let stop: unknown;
     try {
-        parseJsonReport('x/y', { format: 'json', list: 'items' }, 'a'.repeat(JSON_PREVIEW_LENGTH + 20));
+        parseJsonFindings({
+            check: 'x/y',
+            output: outputSchema.parse({ format: 'json', list: 'items' }),
+            stdout,
+            text: stdout,
+            root: process.cwd(),
+            cwd: process.cwd(),
+        });
     } catch (error) {
         stop = error;
     }
@@ -129,7 +176,14 @@ test('output that holds no JSON is refused with the shortened start of its first
 });
 
 test.each([...INVALID_FINDING_REPORTS])('a JSON report with $name is refused', ({ output, stdout }) => {
-    expect(() => parseJsonReport('x/y', output, stdout)).toThrow(
-        matchFields<CheckStop>({ name: 'CheckStop', status: 'error' }),
-    );
+    expect(() =>
+        parseJsonFindings({
+            check: 'x/y',
+            output: outputSchema.parse(output),
+            stdout,
+            text: stdout,
+            root: process.cwd(),
+            cwd: process.cwd(),
+        }),
+    ).toThrow(matchFields<CheckStop>({ name: 'CheckStop', status: 'error' }));
 });

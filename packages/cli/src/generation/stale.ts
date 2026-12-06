@@ -1,8 +1,8 @@
+import { sep } from 'node:path';
 import { createTwoFilesPatch } from 'diff';
 import { OCTAL_RADIX } from '#cli/config/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
 import type { WritePlan } from '#cli/types/repository.ts';
 import type { Session, Generation } from '#cli/types/tools.ts';
 import { convertToGlobs } from '#cli/configurations/ignores.ts';
@@ -21,8 +21,8 @@ function buildPlanDiff({ path, after }: WritePlan, onDisk: FileContents): string
     if (after.bytes.equals(onDisk.bytes))
         return `old mode ${onDisk.mode.toString(OCTAL_RADIX)}\nnew mode ${after.mode.toString(OCTAL_RADIX)}\n`;
     return createTwoFilesPatch(
-        `a/${convertToPosixPath(path)}`,
-        `b/${convertToPosixPath(path)}`,
+        `a/${sep === '/' ? path : path.split(sep).join('/')}`,
+        `b/${sep === '/' ? path : path.split(sep).join('/')}`,
         onDisk.bytes.toString('utf8'),
         after.bytes.toString('utf8'),
         ON_DISK_LABEL,

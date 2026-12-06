@@ -1,7 +1,10 @@
-import { buildRuleTester, buildTypedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import * as parser from '@typescript-eslint/parser';
+import { RuleTester } from '@typescript-eslint/rule-tester';
+import { ruleTester, typedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { preferNativeLodash } from '#eslint-plugin/rules/utilities/prefer-native-lodash.ts';
+import { RULE_TESTER_ROOT, RULE_TESTER_PARSER_OPTIONS } from '#tests/config/setup/sandboxes.ts';
 
-buildRuleTester().run('prefer-native-lodash', preferNativeLodash, {
+ruleTester.run('prefer-native-lodash', preferNativeLodash, {
     valid: [
         'import _ from "./utilities";\n_.isArray(value);',
         'import _ from "lodash";\n_(values).keys();',
@@ -115,12 +118,17 @@ buildRuleTester().run('prefer-native-lodash', preferNativeLodash, {
     ],
 });
 
-buildRuleTester({ languageOptions: { ecmaVersion: 7 } }).run('prefer-native-lodash in ES2016', preferNativeLodash, {
+// The rule reads the ECMAScript version from the language options, and the case type of the RuleTester has no field
+// for it, so this run builds its own tester.
+new RuleTester({
+    languageOptions: { ecmaVersion: 7, parser, parserOptions: RULE_TESTER_PARSER_OPTIONS },
+    settings: { gspot: { root: RULE_TESTER_ROOT } },
+}).run('prefer-native-lodash in ES2016', preferNativeLodash, {
     valid: ['import _ from "lodash";\n_.values(value);'],
     invalid: [],
 });
 
-buildTypedRuleTester().run('prefer-native-lodash with types', preferNativeLodash, {
+typedRuleTester.run('prefer-native-lodash with types', preferNativeLodash, {
     valid: [
         'import _ from "lodash";\ndeclare const value: Record<string, number>;\n_.map(value, (entry) => entry);',
         'import _ from "lodash";\ndeclare const value: string[] | string;\n_.includes(value, "t");',

@@ -1,8 +1,7 @@
 import type { z } from 'zod';
+import { isUtf8 } from 'node:buffer';
 import { GspotError } from '#cli/system/errors.ts';
 import { OCTAL_RADIX } from '#cli/config/system.ts';
-import { decodeUtf8 } from '#cli/system/files/reads.ts';
-import { formatNameState } from '#cli/system/text/messages.ts';
 import type { GitFile, GitStream, GitIndexFile } from '#cli/types/repository.ts';
 
 import {
@@ -84,7 +83,8 @@ Decode one record of a Git listing, which holds its bytes as Latin-1. A record w
 `unreadablePaths` takes its name when the caller passes that list.
 */
 export function decodeGitPath(record: string, unreadablePaths?: string[]): string | undefined {
-    const text = decodeUtf8(Buffer.from(record, 'latin1'));
+    const bytes = Buffer.from(record, 'latin1');
+    const text = isUtf8(bytes) ? bytes.toString('utf8') : undefined;
     if (text === undefined) unreadablePaths?.push(formatUnreadablePath(record));
     return text;
 }
@@ -104,11 +104,13 @@ export function decodeGitPaths(output: Uint8Array, unreadablePaths?: string[]): 
 
 export function stripIndexStages(indexFiles: GitIndexFile[]): GitFile[] {
     const conflicted = [...new Set(indexFiles.filter(({ stage }) => stage !== 0).map(({ path }) => path))];
-    if (conflicted.length > 0)
+    if (conflicted.length > 0) {
+        const conflictedList = new Intl.ListFormat('en', { type: 'conjunction' }).format(conflicted);
         throw new GspotError(
             'git',
-            `${formatNameState(conflicted, 'unresolved merge conflicts', ['has', 'have'])}. Resolve them with git add or git rm, then check again.`,
+            `${conflictedList} ${conflicted.length === 1 ? 'has' : 'have'} unresolved merge conflicts. Resolve them with git add or git rm, then check again.`,
         );
+    }
     return indexFiles.map(({ mode, hash, path }) => ({ mode, hash, path }));
 }
 

@@ -3,15 +3,16 @@ import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { join, parse } from 'node:path';
 import { createFileTree } from 'testdirs';
+import type { Session } from '#cli/types/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { installTools } from '#cli/tools/installers/install.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { getTool, listDistinctTools } from '#cli/manifests/tools.ts';
 import { GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { fakeNpmTool, buildToolLockfiles, fakeToolExecutables } from '#tests/setup/cli/tools.ts';
@@ -22,14 +23,26 @@ async function runBunInstall(root: string, installPackages: () => Promise<void>,
     using _lookup = fakeExecutableLookup((name) => (name === 'node' ? undefined : null));
     let installs = 0;
     using _commands = fakeCommands(undefined, async (command) => {
-        if (parse(command[0] ?? '').name === damagedTool) return buildProcessResult({ code: 1, stderr: 'damaged' });
-        if (!command.includes('install')) return buildProcessResult({ stdout: '1.4.2\n' });
+        if (parse(command[0] ?? '').name === damagedTool)
+            return { code: 1, stdout: '', stderr: 'damaged', end: 'exited', duration: 1 };
+        if (!command.includes('install')) return { code: 0, stdout: '1.4.2\n', stderr: '', end: 'exited', duration: 1 };
         installs += 1;
         if (installs > 1) await installPackages();
-        return buildProcessResult();
+        return { code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 };
     });
     const result = await installTools(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     return { result, installs };
+}
+
+/**
+Write the generated files and the current tool lockfiles into a sandbox, and open a session that reads them.
+*/
+async function prepareLockedSandbox(root: string): Promise<Session> {
+    using generationSession = await openSession(root);
+    await writeEveryGeneratedFile(generationSession, openFiles(root));
+    const session = await openSession(root);
+    await createFileTree(root, buildToolLockfiles(session.toolConfigurations));
+    return session;
 }
 
 const BUN_SANDBOX = {
@@ -71,16 +84,15 @@ test('a tool that cannot start fails its inspection, though its package names th
 
 test('a failed mise install stops the install after the npm tool project, which installs beside it', async () => {
     await using sandbox = await createGitSandbox(BUN_SANDBOX);
-    await applyGeneratedFiles(sandbox.path);
-    const session = await openSession(sandbox.path);
-    await createFileTree(sandbox.path, buildToolLockfiles(session.toolConfigurations));
+    const session = await prepareLockedSandbox(sandbox.path);
     const programs = new Map([['mise', join(tmpdir(), 'test-tools', 'mise')]]);
     using _lookup = fakeExecutableLookup((name) => (name === 'node' ? undefined : (programs.get(name) ?? null)));
     const installs: string[][] = [];
     using _commands = fakeCommands(undefined, (command) => {
-        if (command[1] === 'install') return Promise.resolve(buildProcessResult({ code: 1, stderr: 'mise failed' }));
+        if (command[1] === 'install')
+            return Promise.resolve({ code: 1, stdout: '', stderr: 'mise failed', end: 'exited', duration: 1 });
         if (command.includes('install')) installs.push([...command]);
-        return Promise.resolve(buildProcessResult({ stdout: '1.4.2\n' }));
+        return Promise.resolve({ code: 0, stdout: '1.4.2\n', stderr: '', end: 'exited', duration: 1 });
     });
     const input = { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL };
     const error = await captureRejection(installTools(session, input));
@@ -92,9 +104,7 @@ test('a failed mise install stops the install after the npm tool project, which 
 
 test('a second install with every tool in place runs no package manager', async () => {
     await using sandbox = await createGitSandbox(BUN_SANDBOX);
-    await applyGeneratedFiles(sandbox.path);
-    const session = await openSession(sandbox.path);
-    await createFileTree(sandbox.path, buildToolLockfiles(session.toolConfigurations));
+    const session = await prepareLockedSandbox(sandbox.path);
     const tools = listDistinctTools(session.toolConfigurations);
     const installs: string[][] = [];
     using _commands = fakeCommands('mise', async (command) => {
@@ -103,7 +113,7 @@ test('a second install with every tool in place runs no package manager', async 
             for (const tool of tools)
                 if (tool.installers['npm'] !== undefined) await fakeNpmTool(sandbox.path, tool.name);
         }
-        return buildProcessResult({ stdout: '1.4.2\n' });
+        return { code: 0, stdout: '1.4.2\n', stderr: '', end: 'exited', duration: 1 };
     });
     using _executables = fakeToolExecutables(
         tools.filter((tool) => tool.installers.mise !== undefined).map(({ name }) => name),

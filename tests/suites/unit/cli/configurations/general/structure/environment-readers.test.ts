@@ -1,15 +1,12 @@
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
-import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
-import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { BASH_HEADER } from '#tests/config/setup/languages.ts';
 import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { createSandbox } from '#tests/setup/sandboxes/create.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { BASH_SANDBOX } from '#tests/config/configurations/shared.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { OS_VALUE_SOURCE, PYTHON_ENVIRONMENT_SOURCE } from '#tests/config/configurations/general/structure/files.ts';
 
 test('Swift environment reads outside the env files are reported; comments and strings are not', async () => {
@@ -86,10 +83,7 @@ test('each scope uses its own environment readers', async () => {
         'app/environment.py': 'import os\nVALUE = os.getenv("KEY")\n',
         'app/main.py': 'from os import getenv as read\nVALUE = read("KEY")\n',
     });
-    const result = await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({ only: ['structure/environment-readers'] }),
-    );
+    const result = await runSandboxChecks(sandbox.path, { only: ['structure/environment-readers'] });
     expect(
         result.report.checks.flatMap(({ findings }) => findings).map(({ file, line }) => ({ file, line })),
     ).toStrictEqual([

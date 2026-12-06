@@ -1,17 +1,16 @@
 import { posix } from 'node:path';
 import { parseSyml } from '@yarnpkg/parsers';
-import { isTable } from '#cli/system/tables.ts';
-import { LINE_BREAK } from '#cli/config/system.ts';
 import { GspotError } from '#cli/system/errors.ts';
+import { findValueAt } from '#cli/system/tables.ts';
 import type { RunCache } from '#cli/types/system.ts';
-import { readText } from '#cli/system/files/reads.ts';
-import { escapeRegExp } from '#cli/system/patterns.ts';
 import type { LockfileName } from '#cli/types/parsers.ts';
 import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { parseFileFields } from '#cli/parsers/validation.ts';
 import { parseYamlDocuments } from '#cli/parsers/formats/yaml.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
+import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
+import { LINE_BREAK, REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
 import { listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 
 import {
@@ -40,7 +39,9 @@ import {
 function parseNpmVersions(path: string, text: string, folder: string): Map<string, string> {
     const { packages } = parseJsonFile(path, text, npmLockfileSchema);
     const sections = importerSectionsSchema.parse(packages[folder]);
-    const specifiers = listSpecifiers(listInstalledDependencies(sections));
+    const specifiers = new Map(
+        Object.entries(listInstalledDependencies(sections)).flatMap((dependency) => parseSpecifier(dependency)),
+    );
     return new Map(
         specifiers.keys().flatMap((name): Array<[string, string]> => {
             const version = listEnclosingFolders(folder)
@@ -55,14 +56,16 @@ function parseBunVersions(path: string, text: string, folder: string): Map<strin
     const lockfile = parseJsonFile(path, text, bunLockfileSchema);
     const sections = importerSectionsSchema.parse(lockfile.workspaces[folder]);
     const importer = typeof sections['name'] === 'string' ? sections['name'] : folder;
+    const specifiers = new Map(
+        Object.entries(listInstalledDependencies(sections)).flatMap((dependency) => parseSpecifier(dependency)),
+    );
     return new Map(
-        listSpecifiers(listInstalledDependencies(sections))
-            .keys()
-            .flatMap((name): Array<[string, string]> => {
-                const identity = (lockfile.packages[posix.join(importer, name)] ?? lockfile.packages[name])?.[0];
-                const version = typeof identity === 'string' ? splitIdentity(identity)?.[1] : undefined;
-                return version === undefined ? [] : [[name, version]];
-            }),
+        specifiers.keys().flatMap((name): Array<[string, string]> => {
+            const version = readBunIdentity(
+                lockfile.packages[posix.join(importer, name)] ?? lockfile.packages[name],
+            )?.[1];
+            return version === undefined ? [] : [[name, version]];
+        }),
     );
 }
 
@@ -71,7 +74,7 @@ function parsePnpmVersions(path: string, text: string, folder: string): Map<stri
     const sections = importerSectionsSchema.parse(importers[folder === '' ? PNPM_ROOT_IMPORTER : folder]);
     return new Map(
         Object.entries(listInstalledDependencies(sections)).flatMap(([name, locked]): Array<[string, string]> => {
-            const version = isTable(locked) ? locked['version'] : locked;
+            const version = findValueAt(locked, ['version']) ?? locked;
             return typeof version === 'string' ? [[name, version.split(PNPM_PEER_START, 1).join('')]] : [];
         }),
     );
@@ -107,16 +110,18 @@ function parseLockfileDocument(path: string, text: string): unknown {
 
 function listUrlChildren(value: unknown): Array<[string, unknown]> {
     if (Array.isArray(value)) return (value as unknown[]).map((field) => ['', field]);
-    return isTable(value) ? Object.entries(value) : [];
+    if (typeof value !== 'object' || value === null || value instanceof Date) return [];
+    return Object.entries(value);
 }
 
 function listBunUrls(document: unknown): string[] {
-    const packages = isTable(document) ? document['packages'] : undefined;
-    if (!isTable(packages)) return [];
-    return Object.values(packages).flatMap((record): string[] => {
+    const packages = findValueAt(document, ['packages']);
+    if (typeof packages !== 'object' || packages === null || Array.isArray(packages) || packages instanceof Date)
+        return [];
+    const records: unknown[] = Object.values(packages);
+    return records.flatMap((record): string[] => {
         if (!Array.isArray(record)) return [];
-        const identity = typeof record[0] === 'string' ? splitIdentity(record[0])?.[1] : undefined;
-        return [identity, record[1]].filter(
+        return [readBunIdentity(record)?.[1], record[1]].filter(
             (value): value is string => typeof value === 'string' && URL.canParse(value),
         );
     });
@@ -127,7 +132,9 @@ function listDownloadFields(value: unknown) {
     const children: unknown[] = [];
     for (const [key, field] of listUrlChildren(value)) {
         if (typeof field === 'string' && LOCKFILE_URL_FIELDS.includes(key)) {
-            const identity = splitIdentity(field)?.[1];
+            // The version follows the name, and a scoped name starts with @.
+            const separator = field.indexOf('@', 1);
+            const identity = separator === -1 ? undefined : field.slice(separator + 1);
             urls.push(identity !== undefined && URL.canParse(identity) ? identity : field);
         }
         children.push(field);
@@ -135,9 +142,20 @@ function listDownloadFields(value: unknown) {
     return { urls, children };
 }
 
-function parseSpecifier([name, value]: [string, unknown]): Array<[string, string]> {
+/**
+Read the name and the version of a package of a Bun lockfile from its identity, the first field of its record. The
+version follows the name, and a scoped name starts with @.
+*/
+export function readBunIdentity(record: unknown): [string, string] | undefined {
+    const identity: unknown = Array.isArray(record) ? record[0] : undefined;
+    if (typeof identity !== 'string') return undefined;
+    const separator = identity.indexOf('@', 1);
+    return separator === -1 ? undefined : [identity.slice(0, separator), identity.slice(separator + 1)];
+}
+
+export function parseSpecifier([name, value]: [string, unknown]): Array<[string, string]> {
     if (typeof value === 'string') return [[name, value]];
-    const specifier = isTable(value) ? value['specifier'] : undefined;
+    const specifier = findValueAt(value, ['specifier']);
     return typeof specifier === 'string' ? [[name, specifier]] : [];
 }
 
@@ -148,12 +166,10 @@ package manager itself as a first YAML document, and the project lock after it. 
 export function parsePnpmProjectLock(path: string, text: string): unknown {
     const documents = parseYamlDocuments(path, text);
     return (
-        documents.findLast((document) => isTable(document) && Object.hasOwn(document, 'importers')) ?? documents.at(-1)
+        documents.findLast(
+            (document) => typeof document === 'object' && document !== null && Object.hasOwn(document, 'importers'),
+        ) ?? documents.at(-1)
     );
-}
-
-export function listSpecifiers(dependencies: Readonly<Record<string, unknown>>): Map<string, string> {
-    return new Map(Object.entries(dependencies).flatMap((dependency) => parseSpecifier(dependency)));
 }
 
 export const SPECIFIER_PARSERS: Readonly<
@@ -168,14 +184,6 @@ export const SPECIFIER_PARSERS: Readonly<
         Object.entries(parseFileFields(path, parsePnpmProjectLock(path, text), pnpmLockfileSchema).importers),
 };
 
-/**
-Split a package identity into its name and version. The separator follows the name; a scoped name starts with @.
-*/
-export function splitIdentity(identity: string): [string, string] | undefined {
-    const separator = identity.indexOf('@', 1);
-    return separator === -1 ? undefined : [identity.slice(0, separator), identity.slice(separator + 1)];
-}
-
 export function findNearestLockfile<Name extends string>(
     cache: RunCache,
     folder: string,
@@ -184,7 +192,8 @@ export function findNearestLockfile<Name extends string>(
     for (const base of listEnclosingFolders(folder)) {
         for (const lockfile of lockfiles) {
             const path = posix.join(base, lockfile);
-            const text = readText(cache, path);
+            const bytes = findBytes(cache, path, path);
+            const text = bytes === undefined ? undefined : decodeCachedText(cache, bytes, path);
             if (text !== undefined) return { lockfile, path, base, text };
         }
     }
@@ -199,13 +208,15 @@ export function readLockedVersions(cache: RunCache, folder: string): Map<string,
         'pnpm-lock.yaml': parsePnpmVersions,
         'yarn.lock': (path, text) => {
             const manifest = posix.join(folder, PACKAGE_JSON);
-            const content = readText(cache, manifest);
-            const specifiers =
+            const manifestBytes = findBytes(cache, manifest, manifest);
+            const content = manifestBytes === undefined ? undefined : decodeCachedText(cache, manifestBytes, manifest);
+            const dependencies =
                 content === undefined
-                    ? new Map<string, string>()
-                    : listSpecifiers(
-                          listInstalledDependencies(parseJsonFile(manifest, content, dependencySectionsSchema)),
-                      );
+                    ? {}
+                    : listInstalledDependencies(parseJsonFile(manifest, content, dependencySectionsSchema));
+            const specifiers = new Map(
+                Object.entries(dependencies).flatMap((dependency) => parseSpecifier(dependency)),
+            );
             return parseYarnVersions(path, text, specifiers);
         },
     };
@@ -221,7 +232,7 @@ lockfile and the `node_modules` key of an npm lockfile come first, then a line w
 first line with the name. A lockfile that does not write the name gives line 1.
 */
 export function findLockedPackageLine(text: string, name: string, version: string): number {
-    const escaped = escapeRegExp(name);
+    const escaped = name.replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`);
     const named = new RegExp(String.raw`(?<![\w.-])(?<!@[\w.-]*/)${escaped}(?![\w./-])`, 'iu');
     const entry = new RegExp(String.raw`^\s*(?:name\s*=\s*"${escaped}"|"(?:.*/)?node_modules/${escaped}":)`, 'iu');
     const lines = text.split(LINE_BREAK);

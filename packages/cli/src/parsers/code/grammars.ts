@@ -2,13 +2,13 @@ import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { setFlagsFromString } from 'node:v8';
 import { remember } from '#cli/system/cache.ts';
+import { GspotError } from '#cli/system/errors.ts';
 import { getExtension } from '#cli/system/paths.ts';
 import { setImmediate } from 'node:timers/promises';
-import { blankText } from '#cli/system/text/positions.ts';
+import { NOT_LINE_BREAK } from '#cli/config/system.ts';
 import { readCacheFolder } from '#cli/system/environment.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import { Parser, Language, type Tree } from 'web-tree-sitter';
-import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
 import type { ParseCache, SourceTree, GrammarName, ParserGrammars, GrammarSourceFiles } from '#cli/types/parsers.ts';
 
 import {
@@ -32,9 +32,9 @@ const grammars: ParserGrammars = {
 
 function readGrammar(grammar: GrammarName): Buffer {
     try {
-        return readFileSync(buildGrammarPath(grammar));
+        return readFileSync(join(readCacheFolder(), GRAMMARS_FOLDER, `${grammar}${GRAMMAR_FILE_EXTENSION}`));
     } catch (error) {
-        if (!hasErrorCode(error, 'ENOENT')) throw error;
+        if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
         throw new GspotError('tool', `The ${grammar} grammar is not installed. Run gspot install.`, { cause: error });
     }
 }
@@ -44,11 +44,10 @@ async function readLanguage(grammar: GrammarName): Promise<Language> {
     try {
         return await Language.load(bytes);
     } catch (error) {
-        throw new GspotError(
-            'tool',
-            `The ${grammar} grammar in ${buildGrammarPath(grammar)} is damaged. Run gspot install.`,
-            { cause: error },
-        );
+        const grammarPath = join(readCacheFolder(), GRAMMARS_FOLDER, `${grammar}${GRAMMAR_FILE_EXTENSION}`);
+        throw new GspotError('tool', `The ${grammar} grammar in ${grammarPath} is damaged. Run gspot install.`, {
+            cause: error,
+        });
     }
 }
 
@@ -63,7 +62,7 @@ async function buildParser(grammar: GrammarName): Promise<Parser> {
 }
 
 function getParser(grammar: GrammarName): Promise<Parser> {
-    const path = buildGrammarPath(grammar);
+    const path = join(readCacheFolder(), GRAMMARS_FOLDER, `${grammar}${GRAMMAR_FILE_EXTENSION}`);
     let parser = grammars.parsers.get(path);
     if (parser === undefined) {
         parser = buildParser(grammar);
@@ -72,10 +71,6 @@ function getParser(grammar: GrammarName): Promise<Parser> {
         parser.catch(() => grammars.parsers.delete(path));
     }
     return parser;
-}
-
-export function buildGrammarPath(grammar: GrammarName): string {
-    return join(readCacheFolder(), GRAMMARS_FOLDER, `${grammar}${GRAMMAR_FILE_EXTENSION}`);
 }
 
 /**
@@ -103,7 +98,8 @@ export async function parseSource(grammar: GrammarName, text: string, cache?: Pa
     const source =
         grammar === 'html'
             ? text.replaceAll(HTML_COMMENT, (comment: string, empty: string | undefined) => {
-                  if (empty !== undefined) return blankText(comment);
+                  if (empty !== undefined)
+                      return comment.replaceAll(NOT_LINE_BREAK, (character) => ' '.repeat(character.length));
                   if (!comment.endsWith(HTML_ALTERNATE_COMMENT_END)) return comment;
                   return `${comment.slice(0, -HTML_ALTERNATE_COMMENT_END.length)} -->`;
               })

@@ -1,10 +1,10 @@
 import { join, posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { getTool } from '#cli/manifests/tools.ts';
 import { muteOutput } from '#cli/system/terminal.ts';
-import { readText } from '#cli/system/files/reads.ts';
-import { getParentFolder } from '#cli/system/paths.ts';
-import { getShippedTool } from '#cli/manifests/read.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
+import { selectScopePath } from '#cli/repository/scopes.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { parseYamlFile } from '#cli/parsers/formats/yaml.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
@@ -12,10 +12,10 @@ import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { convertToGlob } from '#cli/repository/files/gitignore.ts';
-import { joinScope, listOwnFiles } from '#cli/repository/scopes.ts';
 import { prettierSettingsSchema } from '#cli/schemas/generation.ts';
 import { FORMAT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
+import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { tryParseFile, parseFileFields } from '#cli/parsers/validation.ts';
 import type { TomlTable, ScopeConfigurations } from '#cli/types/settings.ts';
 import { readEditorconfig } from '#cli/generation/setup/format/editorconfig.ts';
@@ -70,8 +70,9 @@ function listParsedPrettierFiles({ root, scopePath, scripts }: FormatSearch, pre
     return prettierFiles
         .filter((name) => !IGNORE_FILE_NAME.test(name))
         .flatMap((name) => {
-            const path = joinScope(scopePath, name);
-            const text = readText(root, path);
+            const path = scopePath === '' ? name : `${scopePath}/${name}`;
+            const bytes = findBytes(root, path, path);
+            const text = bytes === undefined ? undefined : decodeCachedText(root, bytes, path);
             const options = text === undefined ? undefined : parsePrettierFile(path, text, scripts);
             return options === undefined ? [] : [{ path, options }];
         });
@@ -90,14 +91,21 @@ function readPrettierOptions(
     prettierFiles: readonly string[],
 ): Array<{ path: string; options: PrettierOptions }> {
     const files = listParsedPrettierFiles({ root, scopePath, scripts }, prettierFiles);
-    const packagePath = joinScope(scopePath, PACKAGE_JSON);
+    const packagePath = scopePath === '' ? PACKAGE_JSON : `${scopePath}/${PACKAGE_JSON}`;
     const key = tryParseFile(() => readPackageJson(root, packagePath))?.prettier;
     const parsed = prettierSettingsSchema.safeParse(key).data ?? { dropped: [PRETTIER_PACKAGE_KEY] };
     const editorconfig = readEditorconfig(posix.join(root, scopePath));
     return [
         ...files,
         ...(key === undefined ? [] : [{ path: packagePath, options: parsed }]),
-        ...(editorconfig === null ? [] : [{ path: joinScope(scopePath, EDITORCONFIG_FILE), options: editorconfig }]),
+        ...(editorconfig === null
+            ? []
+            : [
+                  {
+                      path: scopePath === '' ? EDITORCONFIG_FILE : `${scopePath}/${EDITORCONFIG_FILE}`,
+                      options: editorconfig,
+                  },
+              ]),
     ];
 }
 
@@ -109,7 +117,9 @@ function getFormatOptions(scopePath: string, draft: SettingsDraft, repository: R
     const sources = draft.formatSources.prettier.get(scopePath) ?? [];
     const editorconfig = sources.find(({ path }) => posix.basename(path) === EDITORCONFIG_FILE)?.options ?? null;
     const prettier = sources.find(({ path }) => posix.basename(path) !== EDITORCONFIG_FILE)?.options;
-    const dependencyFiles = listOwnFiles(repository.dependencyFiles, draft.scopes, scopePath);
+    const dependencyFiles = repository.dependencyFiles.filter(
+        (file) => selectScopePath(file.path, draft.scopes) === scopePath,
+    );
     if (prettier === undefined && dependencyFiles.every(({ dependencies }) => dependencies['prettier'] === undefined))
         return editorconfig;
     const overrides = [editorconfig, prettier].flatMap((source) => source?.overrides ?? []);
@@ -149,7 +159,7 @@ export function readFormatSources(
     scripts: PrettierScripts,
     conflictingConfigs: readonly ConflictingConfig[],
 ): FormatSources {
-    const prettierFiles = getShippedTool('prettier').replace ?? [];
+    const prettierFiles = getTool(readConfigurations().values(), 'prettier').replace ?? [];
     return {
         prettier: new Map(scopes.map(({ path }) => [path, readPrettierOptions(root, path, scripts, prettierFiles)])),
         ruff: readRuffSource(root, conflictingConfigs),
@@ -197,7 +207,8 @@ ignore file, which holds no settings. A config in another folder is parsed here,
 */
 export function isUnreadablePrettierConfig(path: string, text: string, formatSources: FormatSources): boolean {
     if (IGNORE_FILE_NAME.test(path)) return false;
-    const sources = formatSources.prettier.get(getParentFolder(path));
+    const slash = path.lastIndexOf('/');
+    const sources = formatSources.prettier.get(slash === -1 ? '' : path.slice(0, slash));
     return sources === undefined
         ? parsePrettierFile(path, text, new Map<string, PrettierOptions>()) === undefined
         : sources.every((source) => source.path !== path);

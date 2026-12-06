@@ -6,19 +6,16 @@ import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
-import { buildProgramPin } from '#tests/setup/cli/tools.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
-import { planSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
+import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
-import { runChecks, buildCheckSession } from '#cli/engine/run/checks.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { buildRunOptions, buildFixerSettings } from '#tests/setup/cli/run.ts';
+import { planSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { runCommandCheck, runCommandBatches } from '#cli/engine/run/tool-runs/check.ts';
-import { BATCH_CHECK, BATCH_IGNORE, BATCH_FINDINGS } from '#tests/config/engine/run.ts';
-import { buildProgramCommand, writeProgramCommand } from '#tests/setup/system/programs.ts';
+import { BATCH_CHECK, FIXER_CHECK, BATCH_IGNORE, BATCH_FINDINGS } from '#tests/config/engine/run.ts';
 
 test.skipIf(isWindows)('a command check whose program lost its execute bit errors with exit code 2', async () => {
     await using sandbox = await createGitSandbox({});
@@ -41,8 +38,7 @@ test.skipIf(isWindows)('a command check whose program lost its execute bit error
     });
     await writeProgramCommand(sandbox.path, 'checker', 'fakes/tool');
     await chmod(executable, 0o644);
-    const options = buildRunOptions({ stage: 'commit', only: ['project/checker'] });
-    const unexecutable = await runChecks(await openSession(sandbox.path), options);
+    const unexecutable = await runSandboxChecks(sandbox.path, { stage: 'commit', only: ['project/checker'] });
     expect(unexecutable.report.exitCode).toBe(2);
     expect(unexecutable.report.checks.map(({ status }) => status)).toStrictEqual(['error']);
     expect(unexecutable.report.checks[0]?.note).toContain('checker failed to run');
@@ -62,9 +58,15 @@ test('a fatal command group stops before the next group runs', async () => {
     const commands: string[][] = [];
     using _commands = fakeCommands(process.execPath, (command) => {
         commands.push([...command]);
-        return Promise.resolve(buildProcessResult({ code: 2, stderr: 'Cannot read configuration.' }));
+        return Promise.resolve({
+            code: 2,
+            stdout: '',
+            stderr: 'Cannot read configuration.',
+            end: 'exited',
+            duration: 1,
+        });
     });
-    const result = await runCommandBatches(buildCheckSession(session, CHECK_GENERATION), planned, [
+    const result = await runCommandBatches({ ...session, generation: CHECK_GENERATION }, planned, [
         { files: planned.files, command: [process.execPath, 'first'] },
         { files: planned.files, command: [process.execPath, 'second'] },
     ]);
@@ -73,7 +75,7 @@ test('a fatal command group stops before the next group runs', async () => {
 });
 
 test('a later crash preserves only selected, unignored findings', async () => {
-    const command = buildProgramCommand('fakes/tool', '{file}');
+    const command = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'), '{file}'];
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], { tables: stringify({ command_check: [{ ...BATCH_CHECK, command }] }) }),
         'one.txt': 'one',
@@ -83,15 +85,15 @@ test('a later crash preserves only selected, unignored findings', async () => {
     const failed = { code: 2, stderr: 'Fatal failure.' };
     using _commands = fakeCommands(process.execPath, (command) =>
         Promise.resolve(
-            buildProcessResult(
-                command.at(-1) === 'one.txt' ? { code: 1, stdout: JSON.stringify(BATCH_FINDINGS) } : failed,
-            ),
+            command.at(-1) === 'one.txt'
+                ? { code: 1, stdout: JSON.stringify(BATCH_FINDINGS), stderr: '', end: 'exited', duration: 1 }
+                : { stdout: '', end: 'exited', duration: 1, ...failed },
         ),
     );
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const paths = ['one.txt', 'two.txt'];
-    const options = buildRunOptions({ cwd: sandbox.path, only: ['project/batches'], paths, pathArguments: paths });
-    const result = await runChecks(session, options);
+    const options = { cwd: sandbox.path, only: ['project/batches'], paths, pathArguments: paths };
+    const result = await runSandboxChecks(session, options);
     expect(
         result.report.checks.map(({ status, findings }) => ({
             status,
@@ -99,24 +101,32 @@ test('a later crash preserves only selected, unignored findings', async () => {
         })),
     ).toStrictEqual([{ status: 'error', findings: [BATCH_FINDINGS[0]!] }]);
     session.settings.ignore.push(BATCH_IGNORE);
-    const ignored = await runChecks(session, options);
+    const ignored = await runSandboxChecks(session, options);
     expect(ignored.report.checks.map(({ status, findings }) => ({ status, findings }))).toStrictEqual([
         { status: 'error', findings: [] },
     ]);
 });
 
 test('a tool whose version command fails makes its command check an error', async () => {
-    await using sandbox = await createGitSandbox({ 'gspot.toml': buildFixerSettings(), 'source.txt': 'original' });
+    const tool = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
+    const fixer = { ...FIXER_CHECK, command: tool, fix: [...tool, '--exit', '3'] };
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': stringify({ configurations: [], command_check: [fixer] }),
+        'source.txt': 'original',
+    });
     const session = await openSession(sandbox.path);
     const planned = planChecks(session, { stage: 'all', only: ['sandbox/fixer'] })[0]!;
     planned.tool = {
-        ...buildProgramPin('version-teller', '3.8.1'),
+        name: 'version-teller',
+        kind: 'program',
+        version: '3.8.1',
+        installers: {},
         system: true,
-        version_command: buildProgramCommand('fakes/tool', '--line', '3.8.1', '--exit', '7').slice(1),
+        version_command: [...tool.slice(1), '--line', '3.8.1', '--exit', '7'],
     };
     using _which = fakeExecutableLookup(process.execPath);
 
-    const checked = await runCommandCheck(buildCheckSession(session, CHECK_GENERATION), planned);
+    const checked = await runCommandCheck({ ...session, generation: CHECK_GENERATION }, planned);
     expect(checked.status).toBe('error');
     expect(checked.note).toContain('version-teller');
     expect(checked.note).toContain('3.8.1');
@@ -130,7 +140,7 @@ test('a command check whose generated config is missing stops without starting t
     const session = await openSession(sandbox.path);
     const planned = planSandboxCheck(session, 'markdown/markdownlint');
     using commands = fakeCommands();
-    const result = await runCommandCheck(buildCheckSession(session, CHECK_GENERATION), planned);
+    const result = await runCommandCheck({ ...session, generation: CHECK_GENERATION }, planned);
     expect(result).toMatchObject({
         status: 'error',
         note: expect.stringContaining(getManifestTarget('markdown', 'markdownlint-cli2.mjs')) as string,

@@ -8,11 +8,14 @@ import { chmod, mkdir, writeFile } from 'node:fs/promises';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
+import { HOOKS_SETTINGS } from '#tests/config/setup/sandboxes.ts';
 import { buildHookFiles } from '#cli/generation/builders/hooks.ts';
+import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { START_COMMANDS } from '#tests/config/generation/builders.ts';
 import { selectStartRunner } from '#cli/repository/projects/runner.ts';
+import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { LFS_TRACKED_FILES } from '#tests/config/integration/languages.ts';
 import { readCallRecords, writeProgramCommand } from '#tests/setup/system/programs.ts';
-import { createGitSandbox, createLfsRepository } from '#tests/setup/sandboxes/repositories.ts';
 
 test.each(START_COMMANDS.filter(({ manager }) => manager !== 'yarn'))(
     'a $manager hook names $program and the Git client PATH when $program is missing',
@@ -87,7 +90,10 @@ test("a yarn hook in a Plug'n'Play project starts gspot without node_modules", a
 });
 
 test('with Git LFS, the pre-push hook gives its input to gspot and then to git lfs, and the other LFS hooks run git lfs', async () => {
-    await using sandbox = await createLfsRepository();
+    await using sandbox = await createGitSandbox(
+        { 'gspot.toml': buildSandboxSettings([], { tables: HOOKS_SETTINGS }), ...LFS_TRACKED_FILES },
+        { commit: true },
+    );
     const hooks = buildGeneratedFiles(await openSession(sandbox.path)).files.filter((file) =>
         file.path.startsWith(`${GSPOT_PATHS.hooks}/`),
     );
@@ -137,7 +143,10 @@ test('with Git LFS, the pre-push hook gives its input to gspot and then to git l
 });
 
 test('with Git LFS, a pre-push hook whose checks fail uploads nothing', async () => {
-    await using sandbox = await createLfsRepository();
+    await using sandbox = await createGitSandbox(
+        { 'gspot.toml': buildSandboxSettings([], { tables: HOOKS_SETTINGS }), ...LFS_TRACKED_FILES },
+        { commit: true },
+    );
     const hook = buildGeneratedFiles(await openSession(sandbox.path)).files.find(
         (file) => file.path === `${GSPOT_PATHS.hooks}/pre-push`,
     )!;

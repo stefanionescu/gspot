@@ -1,7 +1,6 @@
 import type { Session } from '#cli/types/tools.ts';
 import type { Level } from '#cli/types/settings.ts';
 import type { RunCache } from '#cli/types/system.ts';
-import { joinScope } from '#cli/repository/scopes.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
@@ -56,7 +55,7 @@ async function groupByDocstringStyle(
 }
 
 function readPydoclintOptions(cache: RunCache, scopePath: string, convention: unknown, level: Level): PydoclintOptions {
-    const path = joinScope(scopePath, PYPROJECT_TOML);
+    const path = scopePath === '' ? PYPROJECT_TOML : `${scopePath}/${PYPROJECT_TOML}`;
     const { tool } = readPyproject(cache, path, docstringStyleSchema) ?? docstringStyleSchema.parse({});
     const inherited = tool.ruff.lint.pydocstyle.convention ?? convention;
     const style = tool.pydoclint.style ?? (inherited === 'google' || inherited === 'numpy' ? inherited : undefined);

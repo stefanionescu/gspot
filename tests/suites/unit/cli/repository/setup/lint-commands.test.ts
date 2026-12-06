@@ -1,7 +1,9 @@
+import { realpathSync } from 'node:fs';
 import { test, spyOn, expect } from 'bun:test';
+import type { RunCache } from '#cli/types/system.ts';
 import type { LintCommand } from '#cli/types/repository.ts';
-import { readTestRepository } from '#tests/setup/cli/repository.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { readRepository, listRepositoryFiles } from '#cli/repository/read.ts';
 import { listLintCommands, listOtherFormatScripts } from '#cli/repository/setup/lint-commands.ts';
 
 import {
@@ -12,7 +14,8 @@ import {
 } from '#tests/config/repository/projects.ts';
 
 async function listRows(root: string): Promise<LintCommand[]> {
-    const { files } = await readTestRepository(root);
+    const cache: RunCache = { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const { files } = await readRepository(cache, await listRepositoryFiles(cache), { generatedPaths: [], scopes: [] });
     const tools = new Set(['eslint', 'prettier', 'ruff', 'basedpyright']);
     return listLintCommands({ root, files, tools, pins: { eslint: '99.0.0' } });
 }
@@ -158,8 +161,10 @@ test('lint commands: the settings of a tool count only while gspot runs the tool
         ['.isort.cfg', 1, '.isort.cfg', 'isort'],
         ['mypy.ini', 1, 'mypy.ini', 'mypy'],
     ]);
-    const { files } = await readTestRepository(sandbox.path);
-    const withoutOwner = listLintCommands({ root: sandbox.path, files, tools: new Set(['ruff']), pins: {} });
+    const root = realpathSync(sandbox.path);
+    const cache: RunCache = { root, sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const { files } = await readRepository(cache, await listRepositoryFiles(cache), { generatedPaths: [], scopes: [] });
+    const withoutOwner = listLintCommands({ root, files, tools: new Set(['ruff']), pins: {} });
     expect(withoutOwner.map(({ tool }) => tool)).toStrictEqual(['black', 'flake8', 'isort']);
 });
 
@@ -268,7 +273,9 @@ test('lint commands: a format script that runs a mise task of a known tool is no
         'mise.toml': '[tasks.format]\nrun = "prettier --write ."\n\n[tasks.tidy]\nrun = "dprint fmt"\n',
         'package.json': JSON.stringify({ scripts: { format: 'mise run format', 'format:all': 'mise run tidy' } }),
     });
-    const { files } = await readTestRepository(sandbox.path);
-    const rows = listOtherFormatScripts({ root: sandbox.path, files, tools: new Set(['prettier']) });
+    const root = realpathSync(sandbox.path);
+    const cache: RunCache = { root, sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const { files } = await readRepository(cache, await listRepositoryFiles(cache), { generatedPaths: [], scopes: [] });
+    const rows = listOtherFormatScripts({ root, files, tools: new Set(['prettier']) });
     expect(rows.map(({ tool }) => tool)).toStrictEqual(['format:all']);
 });

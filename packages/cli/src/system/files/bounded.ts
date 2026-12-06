@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { GspotError } from '#cli/system/errors.ts';
 import { splitSystemPath } from '#cli/system/paths.ts';
 import type { FileContents } from '#cli/types/system.ts';
-import { GspotError, hasErrorCode } from '#cli/system/errors.ts';
 
 import {
     openSync,
@@ -30,17 +30,21 @@ import {
     TEMPORARY_FILE_SUFFIX,
 } from '#cli/config/system.ts';
 
+function createFolder(folder: string): void {
+    try {
+        mkdirSync(folder);
+    } catch (error) {
+        if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) throw error;
+    }
+}
+
 function prepareParentFolder(folder: string): Stats {
     try {
         return lstatSync(folder);
     } catch (error) {
-        if (!hasErrorCode(error, 'ENOENT')) throw error;
+        if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
     }
-    try {
-        mkdirSync(folder);
-    } catch (creationError) {
-        if (!hasErrorCode(creationError, 'EEXIST')) throw creationError;
-    }
+    createFolder(folder);
     return lstatSync(folder);
 }
 
@@ -73,7 +77,7 @@ function writeTemporaryFile(path: string, contents: FileContents): void {
 }
 
 export function buildWriteError(path: string, error: unknown): unknown {
-    if (WRITE_FAILURE_CODES.some((code) => hasErrorCode(error, code)))
+    if (WRITE_FAILURE_CODES.some((code) => error instanceof Error && 'code' in error && error.code === code))
         return new GspotError(
             'filesystem',
             `Cannot write ${path}. Check its permissions and whether the filesystem is read-only, then run the command again.`,
@@ -124,7 +128,7 @@ export function readBoundedFile(root: string, path: string): FileContents | unde
         const target = buildBoundedPath(root, path);
         return readRegularFile(target, lstatSync(target), path);
     } catch (error) {
-        if (hasErrorCode(error, 'ENOENT')) return undefined;
+        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
         throw error;
     }
 }
@@ -137,7 +141,7 @@ export function readBoundedKeepingLinks(root: string, path: string): FileContent
             ? { bytes: Buffer.from(readlinkSync(target)), mode: PERMISSION_BITS, isSymlink: true }
             : readRegularFile(target, stat, path);
     } catch (error) {
-        if (hasErrorCode(error, 'ENOENT')) return undefined;
+        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
         throw error;
     }
 }

@@ -1,8 +1,7 @@
 import type { ESLint } from 'eslint';
-import { relative } from 'node:path';
 import { test, expect } from 'bun:test';
+import { sep, relative } from 'node:path';
 import { testdir, createFileTree } from 'testdirs';
-import { convertToPosixPath } from '#cli/system/paths.ts';
 import { prepareEslint } from '#tests/setup/eslint/lint.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import type { SelectorSample } from '#tests/types/configurations.ts';
@@ -21,7 +20,9 @@ async function listSelectorLines(
             ({ ruleId, message, fatal }) =>
                 fatal === true || (ruleId === 'gspot/restricted-syntax' && message.startsWith(sample.message ?? '')),
         );
-        if (reported.length > 0) lines[convertToPosixPath(relative(root, filePath))] = reported.map(({ line }) => line);
+        if (reported.length === 0) continue;
+        const relativePath = relative(root, filePath);
+        lines[sep === '/' ? relativePath : relativePath.split(sep).join('/')] = reported.map(({ line }) => line);
     }
     return lines;
 }

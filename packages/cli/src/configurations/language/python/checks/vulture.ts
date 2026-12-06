@@ -1,4 +1,4 @@
-import { convertToPosixPath } from '#cli/system/paths.ts';
+import { sep } from 'node:path';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
@@ -14,7 +14,8 @@ import {
 function parseVultureFinding(line: string, selected: ReadonlySet<string>): CheckFinding[] {
     const groups = VULTURE_FINDING.exec(line)?.groups;
     if (groups === undefined) return [];
-    const file = convertToPosixPath(groups['file'] ?? '');
+    const reportedPath = groups['file'] ?? '';
+    const file = sep === '/' ? reportedPath : reportedPath.split(sep).join('/');
     if (!selected.has(file)) return [];
     const at = { file, line: Number(groups['line']) };
     const { kind, name, statement } = groups;

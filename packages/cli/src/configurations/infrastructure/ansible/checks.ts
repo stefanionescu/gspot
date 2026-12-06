@@ -1,12 +1,11 @@
 import { join } from 'node:path';
+import { CheckStop } from '#cli/system/errors.ts';
 import { RAN_STATUSES } from '#cli/config/engine.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
-import { isGspotPath } from '#cli/repository/files/ownership.ts';
+import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { listSourcePaths } from '#cli/repository/files/selection.ts';
-import { isInFolder, isInInstalledFolder } from '#cli/system/paths.ts';
 import { findProjectFolder } from '#cli/repository/detection/scopes.ts';
-import { listNestedScopes, isOutsideChildScopes } from '#cli/repository/scopes.ts';
-import { runCommandCheck, buildFailureStop } from '#cli/engine/run/tool-runs/check.ts';
+import { GSPOT_FOLDER, INSTALLED_DEPENDENCY_FOLDERS } from '#cli/config/system.ts';
 import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 import { ANSIBLE_CONFIG_FILE, ANSIBLE_CONFIG_EXTENSION } from '#cli/config/configurations/infrastructure.ts';
 
@@ -20,17 +19,24 @@ async function lintProject(
     folder: string,
     folders: string[],
 ): Promise<CheckFinding[]> {
-    const children = listNestedScopes(folders, folder);
+    const children = folders.filter(
+        (path) => path !== folder && (folder === '' || path === folder || path.startsWith(`${folder}/`)),
+    );
     const files = planned.files.filter(
         ({ path }) =>
-            isInFolder(path, folder) &&
-            isOutsideChildScopes(path, children) &&
-            !(isGspotPath(path) || isInInstalledFolder(path)) &&
+            (folder === '' || path === folder || path.startsWith(`${folder}/`)) &&
+            children.every((child) => !(child === '' || path === child || path.startsWith(`${child}/`))) &&
+            !(
+                path === GSPOT_FOLDER ||
+                path.startsWith(`${GSPOT_FOLDER}/`) ||
+                path.split('/').some((segment) => INSTALLED_DEPENDENCY_FOLDERS.has(segment))
+            ) &&
             !path.endsWith(ANSIBLE_CONFIG_EXTENSION),
     );
     if (files.length === 0) return [];
     const result = await runCommandCheck(session, planned, { files, cwd: join(session.root, folder) });
-    if (!RAN_STATUSES.has(result.status)) throw buildFailureStop(result);
+    if (!RAN_STATUSES.has(result.status))
+        throw new CheckStop(result.status === 'missing' ? 'missing' : 'error', result.note ?? '');
     const paths = new Set(files.map(({ path }) => path));
     return result.findings.filter(({ file }) => file === '' || paths.has(file));
 }

@@ -7,14 +7,20 @@ import { TABLE_DESCRIPTIONS } from '#cli/config/settings/file.ts';
 import { nonemptyStringSchema } from '#cli/schemas/manifests/fields.ts';
 import { PRINT_WIDTH_MAX, PRINT_WIDTH_MIN } from '#cli/config/settings/fields.ts';
 import { hooksSchema, generalTableSchemas } from '#cli/schemas/settings/general.ts';
-import { FROZEN_ALL, FROZEN_NONE, FROZEN_VERSION } from '#cli/config/settings/tables.ts';
 import { ciSchema, namingSchema, pythonSchema, ruleFilesSchema } from '#cli/schemas/settings/tables.ts';
 import { toolsSchema, javascriptSchema, toolConfigurationSchemas } from '#cli/schemas/settings/tools.ts';
 
 import {
+    FROZEN_ALL,
+    FROZEN_NONE,
+    FROZEN_VERSION,
+    SITE_DEFINITIONS,
+    ZUSTAND_DEFINITIONS,
+} from '#cli/config/settings/tables.ts';
+import {
     formatSchema,
-    allowReasonedValue,
     relativePathSchema,
+    buildReasonedFields,
     destinationPathSchema,
     nonemptyStringsSchema,
 } from '#cli/schemas/settings/fields.ts';
@@ -89,14 +95,7 @@ const configurationTables = {
         })
         .optional(),
     zustand: z
-        .strictObject({
-            store_files: allowReasonedValue(relativePathSchema.array(), {
-                reason_for: 'adding',
-                configurations: ['zustand'],
-                description: 'The files that may create a store.',
-                default: ['**/store.*', '**/stores/*', '**/store/*', '**/*.store.*'],
-            }),
-        })
+        .strictObject(buildReasonedFields({ store_files: relativePathSchema.array() }, ZUSTAND_DEFINITIONS))
         .optional(),
     licenses: generalTableSchemas.licenses,
     openapi: z
@@ -169,19 +168,13 @@ const configurationTables = {
                 configurations: ['site'],
                 description: 'The folder the build writes.',
             }),
-            allowed_classes: allowReasonedValue(nonemptyStringsSchema, {
-                leftOut: 'repository',
-                configurations: ['site'],
-                description: 'Class names that a script adds at run time, which the unused CSS check keeps.',
-                reason_for: 'adding',
-                default: [],
-            }),
-            allowed_unlisted_pages: allowReasonedValue(relativePathSchema.meta({ path_role: 'build' }).array(), {
-                configurations: ['site'],
-                description: 'Built pages the sitemap leaves out on purpose.',
-                reason_for: 'adding',
-                default: ['404.html'],
-            }),
+            ...buildReasonedFields(
+                {
+                    allowed_classes: nonemptyStringsSchema,
+                    allowed_unlisted_pages: relativePathSchema.meta({ path_role: 'build' }).array(),
+                },
+                SITE_DEFINITIONS,
+            ),
         })
         .optional(),
     spelling: generalTableSchemas.spelling,

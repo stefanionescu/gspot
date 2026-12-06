@@ -1,17 +1,13 @@
 import { getTable } from '#cli/settings/tables.ts';
+import type { CheckCode } from '#cli/types/engine.ts';
 import type { SqlToken } from '#cli/types/parsers.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
-import type { CheckCode, PlannedCheck } from '#cli/types/engine.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import type { Migration, Paragraph, SourceLine, CommentLine } from '#cli/types/configurations/postgres.ts';
+import { fixLayoutEdits, reportLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 
-import {
-    fixLayoutEdits,
-    getLayoutFormat,
-    reportLayoutEdits,
-} from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import {
     COMMENT_GAP,
     LIST_MARKER,
@@ -247,14 +243,12 @@ function listCommentEdits(migration: Migration, width: number): LayoutEdit[] {
     ].filter(({ range, form }) => form !== text.slice(range.start, range.end));
 }
 
-function getCommentWidth(planned: PlannedCheck): number {
-    return getTable(planned.scope.settings, 'postgres').comment_width ?? getLayoutFormat(planned).width;
-}
-
 export const POSTGRES_COMMENT_LAYOUT_CHECKS: Readonly<Record<string, CheckCode>> = {
     'postgres/comment-layout': {
         check: (session, planned) =>
-            reportLayoutEdits(session, planned, (migration) => listCommentEdits(migration, getCommentWidth(planned))),
+            reportLayoutEdits(session, planned, (migration, format) =>
+                listCommentEdits(migration, getTable(planned.scope.settings, 'postgres').comment_width ?? format.width),
+            ),
         // The guard compares the bodies of functions and DO blocks without their comments, which are part of their text.
         // The spaces after `--` go in first, in a pass of their own, so that no refill of the same line overlaps them.
         fix: (session, planned) =>
@@ -262,11 +256,16 @@ export const POSTGRES_COMMENT_LAYOUT_CHECKS: Readonly<Record<string, CheckCode>>
                 session,
                 planned,
                 [
-                    (migration) =>
-                        listCommentEdits(migration, getCommentWidth(planned)).filter(
-                            ({ rule }) => rule === COMMENT_LAYOUT_RULES.space,
+                    (migration, format) =>
+                        listCommentEdits(
+                            migration,
+                            getTable(planned.scope.settings, 'postgres').comment_width ?? format.width,
+                        ).filter(({ rule }) => rule === COMMENT_LAYOUT_RULES.space),
+                    (migration, format) =>
+                        listCommentEdits(
+                            migration,
+                            getTable(planned.scope.settings, 'postgres').comment_width ?? format.width,
                         ),
-                    (migration) => listCommentEdits(migration, getCommentWidth(planned)),
                 ],
                 'comments',
             ),

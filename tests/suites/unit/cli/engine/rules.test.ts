@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test';
+import { SHIPPED_RUN } from '#tests/setup/cli/checks.ts';
 import { formatExplainCommand } from '#cli/engine/rules.ts';
 import { getShippedCheck } from '#tests/setup/cli/manifests.ts';
-import { selectCheckCode } from '#cli/configurations/registry.ts';
 
 test.each([
     ['bash/shellcheck', 'SC2086', 'gspot explain bash/shellcheck SC2086'],
@@ -13,6 +13,6 @@ test.each([
     'the explain command of %s for %s names the rule only when the check has it listed',
     (checkId, rule, command) => {
         const check = getShippedCheck(checkId);
-        expect(formatExplainCommand({ rule }, check, selectCheckCode(check))).toBe(command);
+        expect(formatExplainCommand({ rule }, check, SHIPPED_RUN.selectCheckCode(check))).toBe(command);
     },
 );

@@ -1,11 +1,13 @@
+import { sep, isAbsolute } from 'node:path';
 import type { Files } from '#cli/types/system.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
-import { isInside, isInFolder } from '#cli/system/paths.ts';
 import { HEADER_LINES_CHECKED, GENERATED_HEADER_LINE } from '#cli/config/repository/files.ts';
 
-export function isGspotPath(path: string): boolean {
-    return isInFolder(path, GSPOT_FOLDER);
+function hasGeneratedFileHeader(files: Files, path: string): boolean {
+    const file = files.readKeepingLinks(path);
+    if (file === undefined || file.isSymlink === true) return false;
+    return hasGeneratedHeader(file.bytes.toString('utf8'));
 }
 
 export function hasGeneratedHeader(text: string): boolean {
@@ -14,11 +16,9 @@ export function hasGeneratedHeader(text: string): boolean {
 }
 
 export function isGspotOwned(path: string, files: Files, generatedPatterns: string[]): boolean {
-    if (!isInside(path)) return false;
-    if (isGspotPath(path)) return true;
-    const file = files.readKeepingLinks(path);
+    if (path === '..' || isAbsolute(path) || path.startsWith('../') || path.startsWith(`..${sep}`)) return false;
+    if (path === GSPOT_FOLDER || path.startsWith(`${GSPOT_FOLDER}/`)) return true;
     return (
-        (file !== undefined && file.isSymlink !== true && hasGeneratedHeader(file.bytes.toString('utf8'))) ||
-        generatedPatterns.some((pattern) => buildPathMatcher([pattern])(path))
+        hasGeneratedFileHeader(files, path) || generatedPatterns.some((pattern) => buildPathMatcher([pattern])(path))
     );
 }

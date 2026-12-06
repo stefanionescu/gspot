@@ -2,15 +2,18 @@ import { createRule } from '../../rule.ts';
 import { FUNCTION_NODES } from '../../config/plugin.ts';
 import { listChildren } from '../../language/syntax.ts';
 import type { FunctionNode } from '../../types/plugin.ts';
-import { TEST_CALL_FRAMEWORKS } from '../../config/testing.ts';
 import { getLocalFunction } from '../../language/functions.ts';
 import type { TestCall, TitleScan } from '../../types/testing.ts';
+import { getTestCall, selectFramework } from '../../libraries/testing.ts';
 import { ASTUtils, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
-import { getTestCall, selectFramework, isRunningTestCall } from '../../libraries/testing.ts';
+import { TEST_CALL_FRAMEWORKS, RUNNING_TEST_MODIFIERS } from '../../config/testing.ts';
 
 function getRunningCall(call: TestCall | undefined, kind: TestCall['kind']): TestCall | undefined {
     if (call?.kind !== kind) return undefined;
-    return isRunningTestCall(call) && (kind === 'suite' || call.callback !== undefined) ? call : undefined;
+    return call.modifiers.every((modifier) => RUNNING_TEST_MODIFIERS.has(modifier)) &&
+        (kind === 'suite' || call.callback !== undefined)
+        ? call
+        : undefined;
 }
 
 function checkTitle(node: TSESTree.CallExpression, titles: Map<string, TSESTree.Node>, scan: TitleScan): void {

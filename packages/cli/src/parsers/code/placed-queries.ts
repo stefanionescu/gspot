@@ -58,20 +58,17 @@ function listBlankedRanges(text: string, start: number, query: string): TextRang
 }
 
 /**
-Tell whether a word starts or ends at an offset: the characters around it are not both word characters.
-*/
-function isWordEdge(text: string, at: number): boolean {
-    return !(WORD_CHARACTER.test(text[at - 1] ?? '') && WORD_CHARACTER.test(text[at] ?? ''));
-}
-
-/**
 Find the file offset where the body holds the text of a query, from an offset of the body, outside strings and
 comments.
 */
 function findQueryStart({ text, body, masked }: BodyText, from: number, search: string): number | undefined {
     const end = body.start + body.text.length;
     for (let at = from; at < end; at += 1) {
-        if (masked[at - body.start] === TOKEN_INSIDE || !isWordEdge(text, at)) continue;
+        if (
+            masked[at - body.start] === TOKEN_INSIDE ||
+            (WORD_CHARACTER.test(text.charAt(at - 1)) && WORD_CHARACTER.test(text.charAt(at)))
+        )
+            continue;
         if (isQueryAt(text, at, search)) return at;
     }
     return undefined;
@@ -84,7 +81,10 @@ comments where the body holds its text as whole words.
 function findExpressionStart({ text, body, masked }: BodyText, from: number, expression: string): number | undefined {
     const end = body.start + body.text.length;
     for (let at = text.indexOf(expression, from); at !== -1 && at < end; at = text.indexOf(expression, at + 1)) {
-        const isWord = isWordEdge(text, at) && isWordEdge(text, at + expression.length);
+        const expressionEnd = at + expression.length;
+        const isWord =
+            !(WORD_CHARACTER.test(text.charAt(at - 1)) && WORD_CHARACTER.test(text.charAt(at))) &&
+            !(WORD_CHARACTER.test(text.charAt(expressionEnd - 1)) && WORD_CHARACTER.test(text.charAt(expressionEnd)));
         if (isWord && masked[at - body.start] !== TOKEN_INSIDE) return at;
     }
     return undefined;

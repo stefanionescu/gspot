@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noWeakHashing } from '#eslint-plugin/rules/cryptography/no-weak-hashing.ts';
 
-buildRuleTester().run('no-weak-hashing', noWeakHashing, {
+ruleTester.run('no-weak-hashing', noWeakHashing, {
     valid: [
         "import { type createHash } from 'crypto';\ncreateHash('md5');",
         "const createHash = require(name).createHash;\ncreateHash('md5');",

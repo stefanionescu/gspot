@@ -14,27 +14,22 @@ function getCategories(types: TypeReader, type: CheckedType): string[] {
     );
 }
 
-function getRootVariable(node: TSESTree.Node, source: TSESLint.SourceCode): TSESLint.Scope.Variable | null {
-    const value = getMemberRoot(node);
-    return value.type === AST_NODE_TYPES.Identifier ? ASTUtils.findVariable(source.getScope(value), value) : null;
-}
-
 function isStable(
     node: TSESTree.Node,
     types: TypeReader,
     patched: ReadonlySet<TSESLint.Scope.Variable>,
     source: TSESLint.SourceCode,
 ): boolean {
-    const receiver = node.type === AST_NODE_TYPES.CallExpression ? getRootVariable(node.callee, source) : null;
-    const writes = getRootVariable(node, source)?.references.filter((reference) => reference.isWrite()) ?? [];
-    const isPatched = receiver !== null && patched.has(receiver);
-    return (
-        !isPatched &&
-        writes.every(({ writeExpr }) => {
-            const categories = writeExpr ? getCategories(types, types.get(writeExpr)) : ['unknown'];
-            return !categories.includes('unknown');
-        })
-    );
+    const isCall = node.type === AST_NODE_TYPES.CallExpression;
+    const root = getMemberRoot(isCall ? node.callee : node);
+    const variable =
+        root.type === AST_NODE_TYPES.Identifier ? ASTUtils.findVariable(source.getScope(root), root) : null;
+    if (isCall) return variable === null || !patched.has(variable);
+    const writes = variable?.references.filter((reference) => reference.isWrite()) ?? [];
+    return writes.every(({ writeExpr }) => {
+        const categories = writeExpr ? getCategories(types, types.get(writeExpr)) : ['unknown'];
+        return !categories.includes('unknown');
+    });
 }
 
 function getIncompatibility(
@@ -84,7 +79,11 @@ export const noMismatchedAssertionTypes = createRule<[], 'incompatible'>({
         return {
             'AssignmentExpression[operator="="][left.type="MemberExpression"][right.type=/^(?:Arrow)?FunctionExpression$/]':
                 function (node: TSESTree.AssignmentExpression & { left: TSESTree.MemberExpression }) {
-                    const variable = getRootVariable(node.left.object, source);
+                    const root = getMemberRoot(node.left.object);
+                    const variable =
+                        root.type === AST_NODE_TYPES.Identifier
+                            ? ASTUtils.findVariable(source.getScope(root), root)
+                            : null;
                     if (variable !== null) patched.add(variable);
                 },
             CallExpression(node) {

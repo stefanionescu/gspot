@@ -1,17 +1,15 @@
-import { join } from 'node:path';
 import { realpathSync } from 'node:fs';
 import { remember } from '#cli/system/cache.ts';
+import { sep, join, relative } from 'node:path';
 import type { Session } from '#cli/types/tools.ts';
-import { listIgnores } from '#cli/settings/tables.ts';
 import { GSPOT_CHECK } from '#cli/config/manifests.ts';
+import { buildArgumentPath } from '#cli/system/paths.ts';
+import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
+import { buildPathIgnores } from '#cli/settings/tables.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
-import { quoteArgument } from '#cli/system/text/quoting.ts';
-import { buildDashSafePath } from '#cli/engine/run/tool-runs/batches.ts';
 import { listConflictedPaths } from '#cli/repository/files/conflicts.ts';
-import { listCheckedFiles, isIgnoredFinding } from '#cli/engine/plan/files.ts';
 import { listRootPrefixes, stripRootPrefixes } from '#cli/engine/outputs/paths.ts';
 import type { Run, CheckResult, CheckSession, PlannedCheck, RunSelection } from '#cli/types/engine.ts';
-import { isInFolder, buildArgumentPath, buildRelativePath, convertToPosixPath } from '#cli/system/paths.ts';
 
 import {
     FIX_FLAG,
@@ -30,9 +28,19 @@ const WRITTEN_FILES = Symbol('written files');
 
 function listSelectionArguments(selection: RunSelection): string[] {
     const base = selection.content === 'commit' ? selection.base?.slice(0, SHORT_HASH_LENGTH) : selection.base;
-    const words = base === undefined ? [] : [BASE_FLAG, quoteArgument(base)];
+    const words =
+        base === undefined
+            ? []
+            : [BASE_FLAG, UNQUOTED_ARGUMENT.test(base) ? base : `'${base.replaceAll("'", "'\"'\"'")}'`];
     if (selection.messageArgument !== undefined)
-        words.push(HOOK_FLAG, 'commit-msg', '--', quoteArgument(selection.messageArgument));
+        words.push(
+            HOOK_FLAG,
+            'commit-msg',
+            '--',
+            UNQUOTED_ARGUMENT.test(selection.messageArgument)
+                ? selection.messageArgument
+                : `'${selection.messageArgument.replaceAll("'", "'\"'\"'")}'`,
+        );
     if (selection.content === 'index') words.push(STAGED_FLAG);
     return words;
 }
@@ -55,9 +63,15 @@ function buildWrittenPathMatcher(run: Run, planned: PlannedCheck, result: CheckR
 }
 
 function removeIgnoredFindings(run: Run, planned: PlannedCheck, result: CheckResult): CheckResult {
-    const ignores = listIgnores(planned.scope.settings, planned.check);
+    const listIgnores = buildPathIgnores(planned.scope.settings, planned.check);
     const isWritten = buildWrittenPathMatcher(run, planned, result);
-    const kept = result.findings.filter((finding) => !isWritten(finding.file) && !isIgnoredFinding(ignores, finding));
+    const kept = result.findings.filter(
+        (finding) =>
+            !isWritten(finding.file) &&
+            !listIgnores(finding.file).some((record) =>
+                [undefined, finding.rule, finding.fingerprint].includes(record.rule),
+            ),
+    );
     if (!RAN_STATUSES.has(result.status)) return { ...result, findings: kept };
     return { ...result, findings: kept, status: kept.length > 0 ? 'failed' : 'passed' };
 }
@@ -68,16 +82,11 @@ function removeOutsideFindings(result: CheckResult, run: Run): CheckResult {
     const named = options.pathArguments.map((path) => buildArgumentPath(session.toolsRoot, options.cwd, path));
     return {
         ...result,
-        findings: result.findings.filter(({ file }) => file === '' || named.some((path) => isInFolder(file, path))),
+        findings: result.findings.filter(
+            ({ file }) =>
+                file === '' || named.some((path) => path === '' || file === path || file.startsWith(`${path}/`)),
+        ),
     };
-}
-
-/**
-Build the path of a file or folder of the repository from the folder where gspot runs, and `.` for that folder, so a
-command that the user runs there finds it.
-*/
-function buildCwdRelativePath(run: Run, path: string): string {
-    return buildRelativePath(run.options.cwd, join(run.session.toolsRoot, path)) || '.';
 }
 
 function findFixCommand(run: Run, result: CheckResult): Pick<CheckResult, 'fixCommand'> {
@@ -92,11 +101,23 @@ function findFixCommand(run: Run, result: CheckResult): Pick<CheckResult, 'fixCo
     const conflicted = new Set(listConflictedPaths(session.root, fixable));
     const files = new Set(fixable.filter((file) => !conflicted.has(file)));
     if (files.size === 0) return {};
-    const command = [GSPOT_CHECK, FIX_FLAG, ONLY_FLAG, quoteArgument(result.check)];
+    const command = [
+        GSPOT_CHECK,
+        FIX_FLAG,
+        ONLY_FLAG,
+        UNQUOTED_ARGUMENT.test(result.check) ? result.check : `'${result.check.replaceAll("'", "'\"'\"'")}'`,
+    ];
     const isEveryFileChecked = options.paths === undefined && options.selection?.paths === undefined;
     if (isEveryFileChecked && result.findings.every(({ file }) => files.has(file)))
         return { fixCommand: command.join(' ') };
-    const paths = [...files].map((file) => quoteArgument(buildDashSafePath(buildCwdRelativePath(run, file))));
+    const paths = [...files].map((file) => {
+        // The path starts from the folder where gspot runs, and `.` names that folder, so the command finds the file
+        // when the user runs it there.
+        const relativePath = relative(run.options.cwd, join(run.session.toolsRoot, file));
+        const cwdRelativePath = (sep === '/' ? relativePath : relativePath.split(sep).join('/')) || '.';
+        const dashSafePath = cwdRelativePath.startsWith('-') ? `./${cwdRelativePath}` : cwdRelativePath;
+        return UNQUOTED_ARGUMENT.test(dashSafePath) ? dashSafePath : `'${dashSafePath.replaceAll("'", "'\"'\"'")}'`;
+    });
     return { fixCommand: [...command, ...paths].join(' ') };
 }
 
@@ -108,7 +129,13 @@ function normalizeResultPaths(session: Session, result: CheckResult): CheckResul
     }
     const { note } = restored;
     if (note === undefined) return restored;
-    return { ...restored, note: stripRootPrefixes(note, listRootPrefixes(convertToPosixPath(session.toolsRoot))) };
+    return {
+        ...restored,
+        note: stripRootPrefixes(
+            note,
+            listRootPrefixes(sep === '/' ? session.toolsRoot : session.toolsRoot.split(sep).join('/')),
+        ),
+    };
 }
 
 function formatRerunCommand(
@@ -121,23 +148,15 @@ function formatRerunCommand(
     const targets = isScopeTarget ? [scopeArgument] : paths;
     const words = [
         GSPOT_CHECK,
-        ...targets.map((path) => quoteArgument(buildDashSafePath(path))),
+        ...targets.map((path) => {
+            const dashSafePath = path.startsWith('-') ? `./${path}` : path;
+            return UNQUOTED_ARGUMENT.test(dashSafePath) ? dashSafePath : `'${dashSafePath.replaceAll("'", "'\"'\"'")}'`;
+        }),
         ONLY_FLAG,
-        quoteArgument(checkId),
+        UNQUOTED_ARGUMENT.test(checkId) ? checkId : `'${checkId.replaceAll("'", "'\"'\"'")}'`,
         ...listSelectionArguments(selection),
     ];
     return words.join(' ');
-}
-
-export function buildBaseResult(planned: PlannedCheck): CheckResult {
-    return {
-        check: planned.check.id,
-        scope: planned.scope.path,
-        status: 'passed',
-        fileCount: listCheckedFiles(planned).length,
-        duration: 0,
-        findings: [],
-    };
 }
 
 export function measureSpan(start: number | undefined): Pick<CheckResult, 'duration' | 'span'> {
@@ -208,7 +227,13 @@ export function finishResult(run: Run, planned: PlannedCheck, ran: CheckResult):
         removeIgnoredFindings(run, planned, removeOutsideFindings(ran, run)),
     );
     if (!FAILED_STATUSES.has(result.status) || run.session.cancelSignal?.aborted === true) return result;
-    const scopeArgument = result.scope === '' ? undefined : buildCwdRelativePath(run, result.scope);
+    let scopeArgument: string | undefined;
+    if (result.scope !== '') {
+        // The path starts from the folder where gspot runs, and `.` names that folder, so the command finds the scope
+        // when the user runs it there.
+        const relativePath = relative(run.options.cwd, join(run.session.toolsRoot, result.scope));
+        scopeArgument = (sep === '/' ? relativePath : relativePath.split(sep).join('/')) || '.';
+    }
     return {
         ...result,
         ...findFixCommand(run, result),

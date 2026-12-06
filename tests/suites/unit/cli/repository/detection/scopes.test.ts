@@ -1,14 +1,22 @@
 import { join } from 'node:path';
+import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
-import { buildRunCache } from '#cli/system/cache.ts';
+import type { RunCache } from '#cli/types/system.ts';
 import { symlink, writeFile } from 'node:fs/promises';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
-import { readTestRepository } from '#tests/setup/cli/repository.ts';
+import type { ScopeFolder } from '#cli/types/repository.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { PROJECT_FILE_FOLDERS } from '#tests/config/repository/projects.ts';
-import { readDependencyFiles } from '#cli/repository/projects/dependencies.ts';
+import { readRepository, listRepositoryFiles } from '#cli/repository/read.ts';
 import { findProjectFolder, detectScopeFolders } from '#cli/repository/detection/scopes.ts';
+
+async function detectSandboxScopes(root: string): Promise<ScopeFolder[]> {
+    const cache: RunCache = { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const listing = await listRepositoryFiles(cache);
+    const { files, dependencyFiles } = await readRepository(cache, listing, { generatedPaths: [], scopes: [] });
+    return detectScopeFolders(files, dependencyFiles);
+}
 
 test.each(PROJECT_FILE_FOLDERS)('%s with the project file %s marks the folder %j', (path, pattern, folder) => {
     expect(findProjectFolder(path, pattern)).toBe(folder);
@@ -26,12 +34,8 @@ test('scope detection skips .gspot/.venv and its outside interpreter link', asyn
     const root = join(sandbox.path, 'project');
     runGitStep(root, ['init', '-q']);
     await symlink('../../../../outside/python', join(root, `${GSPOT_PATHS.pythonEnvironment}/bin/python`));
-    const repository = await readTestRepository(root);
-    const folders = detectScopeFolders(
-        repository.files,
-        await readDependencyFiles(buildRunCache(root), repository.files),
-    ).map((scope) => scope.path);
-    expect(folders).toStrictEqual(['packages/app']);
+    const folders = await detectSandboxScopes(root);
+    expect(folders.map((scope) => scope.path)).toStrictEqual(['packages/app']);
 });
 
 test('every folder that holds a project file is a scope, the root and lint-only packages aside', async () => {
@@ -48,9 +52,7 @@ test('every folder that holds a project file is a scope, the root and lint-only 
         'apps/web/supabase/config.toml': 'project_id = "web"\n',
     });
 
-    const repository = await readTestRepository(sandbox.path);
-    const dependencyFiles = await readDependencyFiles(buildRunCache(sandbox.path), repository.files);
-    const found = detectScopeFolders(repository.files, dependencyFiles);
+    const found = await detectSandboxScopes(sandbox.path);
     expect(found.map((scope) => [scope.path, scope.origin])).toStrictEqual([
         ['api', 'project'],
         ['apps/web', 'project'],
@@ -67,20 +69,16 @@ test('scope detection leaves out packages that hold only gspot npm tools or a ho
         'packages/next/package.json': '{"devDependencies":{"@next/eslint-plugin-next":"16.0.0"}}',
         'packages/hooks/package.json': '{"devDependencies":{"husky":"9.0.0"}}',
     });
-    const repository = await readTestRepository(sandbox.path);
-    const folders = detectScopeFolders(
-        repository.files,
-        await readDependencyFiles(buildRunCache(sandbox.path), repository.files),
-    ).map((scope) => scope.path);
-    expect(folders).toStrictEqual(['packages/custom', 'packages/process']);
+    const folders = await detectSandboxScopes(sandbox.path);
+    expect(folders.map((scope) => scope.path)).toStrictEqual(['packages/custom', 'packages/process']);
     await writeFile(
         join(sandbox.path, 'packages/next/package.json'),
         '{"dependencies":{"next":"16.0.0"},"devDependencies":{"@next/eslint-plugin-next":"16.0.0"}}',
     );
-    const corrected = await readTestRepository(sandbox.path);
-    const correctedFolders = detectScopeFolders(
-        corrected.files,
-        await readDependencyFiles(buildRunCache(sandbox.path), corrected.files),
-    ).map((scope) => scope.path);
-    expect(correctedFolders).toStrictEqual(['packages/custom', 'packages/next', 'packages/process']);
+    const correctedFolders = await detectSandboxScopes(sandbox.path);
+    expect(correctedFolders.map((scope) => scope.path)).toStrictEqual([
+        'packages/custom',
+        'packages/next',
+        'packages/process',
+    ]);
 });

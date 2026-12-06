@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noAmbiguousAnchors } from '#eslint-plugin/rules/regex/no-ambiguous-anchors.ts';
 
-buildRuleTester().run('no-ambiguous-anchors', noAmbiguousAnchors, {
+ruleTester.run('no-ambiguous-anchors', noAmbiguousAnchors, {
     valid: [String.raw`/^\s+|\s+$/gu;`, '/a|^b|c$/u;'],
     invalid: [
         { code: '/^a|b|c$/u;', errors: [{ messageId: 'anchors' }] },

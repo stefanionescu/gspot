@@ -1,18 +1,16 @@
 import type ts from 'typescript';
 import { join, posix } from 'node:path';
-import { isInFolder } from '#cli/system/paths.ts';
 import { setKey } from '#cli/settings/toml/edit.ts';
 import type { RunCache } from '#cli/types/system.ts';
-import { joinScope } from '#cli/repository/scopes.ts';
 import type { Repository } from '#cli/types/repository.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
+import { requireModule } from '#cli/system/package/typescript.ts';
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
 import { TYPESCRIPT_TAG } from '#cli/config/configurations/shared.ts';
-import { requireTypescript } from '#cli/system/package/typescript.ts';
 import { readLoadableTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import type { DetectedTableBuilder } from '#cli/types/configurations/shared.ts';
-import { listProjectDependencyNames } from '#cli/repository/projects/dependencies.ts';
+import { findNearestPackageJson } from '#cli/repository/projects/dependencies.ts';
 import type { TomlTable, DetectedScopes, ScopeConfigurations, ImportExtensionStyle } from '#cli/types/settings.ts';
 
 import {
@@ -23,7 +21,7 @@ import {
 } from '#cli/config/settings/detected.ts';
 
 function detectCompilerStyle(options: ts.CompilerOptions): ImportExtensionStyle | undefined {
-    const { ModuleKind, ModuleResolutionKind } = requireTypescript();
+    const { ModuleKind, ModuleResolutionKind } = requireModule('typescript');
     if (options.allowImportingTsExtensions === true || options.rewriteRelativeImportExtensions === true) return 'ts';
     if (options.module === ModuleKind.NodeNext || options.moduleResolution === ModuleResolutionKind.NodeNext)
         return 'js';
@@ -35,13 +33,13 @@ function detectImportExtension(
     scopePath: string,
     cache: RunCache,
 ): ImportExtensionStyle | undefined {
-    const path = join(repository.root, joinScope(scopePath, TSCONFIG_FILE));
+    const path = join(repository.root, scopePath === '' ? TSCONFIG_FILE : `${scopePath}/${TSCONFIG_FILE}`);
     const options = readLoadableTsconfig(repository.root, path, cache)?.options;
     const compilerStyle = options === undefined ? undefined : detectCompilerStyle(options);
     if (compilerStyle !== undefined) return compilerStyle;
-    return listProjectDependencyNames(repository.dependencyFiles, scopePath).some((name) => BUNDLER_PACKAGES.has(name))
-        ? 'extensionless'
-        : undefined;
+    const packageJson = findNearestPackageJson(repository.dependencyFiles, scopePath);
+    const dependencyNames = packageJson === undefined ? [] : Object.keys(packageJson.dependencies);
+    return dependencyNames.some((name) => BUNDLER_PACKAGES.has(name)) ? 'extensionless' : undefined;
 }
 
 function hasTsImports(repository: Repository, scopePath: string, cache: RunCache): boolean {
@@ -49,7 +47,7 @@ function hasTsImports(repository: Repository, scopePath: string, cache: RunCache
     return repository.files.some(
         (file) =>
             file.kind === 'source' &&
-            isInFolder(file.path, scopePath) &&
+            (scopePath === '' || file.path === scopePath || file.path.startsWith(`${scopePath}/`)) &&
             extensions.includes(posix.extname(file.path)) &&
             TS_SUFFIX_IMPORT.test(readTrackedText(cache, file.path)),
     );

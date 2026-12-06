@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { preferImmediateReturn } from '#eslint-plugin/rules/variables/prefer-immediate-return.ts';
 
-buildRuleTester().run('prefer-immediate-return', preferImmediateReturn, {
+ruleTester.run('prefer-immediate-return', preferImmediateReturn, {
     valid: [
         'function read() { const result = fetch(); log(result); return result; }',
         'function read() { const result: Response = fetch(); return result; }',

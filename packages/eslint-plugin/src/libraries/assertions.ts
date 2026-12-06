@@ -1,7 +1,7 @@
+import { getMemberRoot } from '../language/syntax.ts';
 import type { FileContext } from '../types/plugin.ts';
 import { getModuleName } from '../language/modules.ts';
-import { isCallOf, getMemberRoot } from '../language/syntax.ts';
-import { isCypressChain, selectFramework, isFrameworkImported } from './testing.ts';
+import { isCypressChain, selectFramework } from './testing.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 import type {
@@ -20,7 +20,6 @@ import {
     RUNNER_ASSERTION,
     PLAYWRIGHT_EXPECT,
     SCRIPT_ASSERTIONS,
-    EVIDENCE_FRAMEWORKS,
     GLOBAL_EXPECT_FRAMEWORKS,
 } from '../config/assertions/evidence.ts';
 import {
@@ -37,23 +36,6 @@ import {
     EXPECT_COMPARISONS,
     NODE_ASSERT_CHECKS,
 } from '../config/assertions/styles.ts';
-
-const styleCache = new WeakMap<TSESLint.SourceCode, AssertionStyles>();
-
-function readAssertionStyles(context: FileContext): AssertionStyles {
-    const cached = styleCache.get(context.sourceCode);
-    if (cached !== undefined) return cached;
-    const expect = selectFramework(context, EXPECT_STYLES.keys().toArray());
-    const styles = {
-        expect: expect === undefined ? undefined : EXPECT_STYLES.get(expect),
-        chai: selectFramework(context, CHAI_FRAMEWORKS) !== undefined,
-        nodeAssert: selectFramework(context, ['nodeAssert']) !== undefined,
-        cypress: selectFramework(context, ['cypress']) !== undefined,
-        globalExpect: selectFramework(context, GLOBAL_EXPECT_FRAMEWORKS) !== undefined,
-    };
-    styleCache.set(context.sourceCode, styles);
-    return styles;
-}
 
 function getExpectAssertion(node: TSESTree.CallExpression, style: AssertionStyles['expect']): Assertion | undefined {
     const callee = node.callee;
@@ -197,6 +179,38 @@ function isRunnerAssertion(
     return isRunner || isCypress || (styles.globalExpect && isGlobalExpect(node, source));
 }
 
+const styleCache = new WeakMap<TSESLint.SourceCode, AssertionStyles>();
+
+export function readAssertionStyles(context: FileContext): AssertionStyles {
+    const cached = styleCache.get(context.sourceCode);
+    if (cached !== undefined) return cached;
+    const expect = selectFramework(context, EXPECT_STYLES.keys().toArray());
+    const styles = {
+        expect: expect === undefined ? undefined : EXPECT_STYLES.get(expect),
+        chai: selectFramework(context, CHAI_FRAMEWORKS) !== undefined,
+        nodeAssert: selectFramework(context, ['nodeAssert']) !== undefined,
+        cypress: selectFramework(context, ['cypress']) !== undefined,
+        globalExpect: selectFramework(context, GLOBAL_EXPECT_FRAMEWORKS) !== undefined,
+    };
+    styleCache.set(context.sourceCode, styles);
+    return styles;
+}
+
+/**
+Get the value that an `expect(value)` call receives. An `expect` call with no value or a spread value receives no value
+that the code can read.
+*/
+export function getReceivedValue(node: TSESTree.Node): TSESTree.Expression | undefined {
+    if (
+        node.type !== AST_NODE_TYPES.CallExpression ||
+        !ASTUtils.isIdentifier(node.callee) ||
+        node.callee.name !== 'expect'
+    )
+        return undefined;
+    const [received] = node.arguments;
+    return received?.type === AST_NODE_TYPES.SpreadElement ? undefined : received;
+}
+
 /**
 Get the value and the words of the chai chain that ends at a node, such as `expect(value).to.not` or
 `value.should.not`. A computed member, or an `expect` call with no value or a spread value, ends no chain, because its
@@ -211,8 +225,8 @@ export function getChaiChain(node: TSESTree.Node): ChaiChain | undefined {
         names.unshift(name);
         value = value.object;
     }
-    const [received] = isCallOf(value, 'expect') ? value.arguments : [];
-    return received === undefined || received.type === AST_NODE_TYPES.SpreadElement ? undefined : { received, names };
+    const received = getReceivedValue(value);
+    return received === undefined ? undefined : { received, names };
 }
 
 /**
@@ -221,16 +235,11 @@ Get the `expect(...)` call at the start of a matcher chain, and whether `.not` f
 export function getExpectCall(node: TSESTree.Node): ExpectCall | undefined {
     const isNegated = node.type === AST_NODE_TYPES.MemberExpression && ASTUtils.getPropertyName(node) === 'not';
     const call = isNegated ? node.object : node;
-    return isCallOf(call, 'expect') ? { call, negated: isNegated } : undefined;
-}
-
-/**
-Check whether a file can assert: it imports a module that asserts, or the `expect` of its framework is a global that
-counts as an assertion. A package.json file that lists only a library, such as Vitest with its globals or chai, does
-not count, because its global `expect` is not known to assert.
-*/
-export function hasAssertionEvidence(context: FileContext): boolean {
-    return isFrameworkImported(context, EVIDENCE_FRAMEWORKS) || readAssertionStyles(context).globalExpect;
+    return call.type === AST_NODE_TYPES.CallExpression &&
+        ASTUtils.isIdentifier(call.callee) &&
+        call.callee.name === 'expect'
+        ? { call, negated: isNegated }
+        : undefined;
 }
 
 export function readAssertion(

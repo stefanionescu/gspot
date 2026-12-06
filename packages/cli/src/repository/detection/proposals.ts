@@ -1,7 +1,6 @@
 import { getRequired } from '#cli/system/maps.ts';
-import { isInFolder } from '#cli/system/paths.ts';
-import { listOwnFiles } from '#cli/repository/scopes.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
+import { selectScopePath } from '#cli/repository/scopes.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { buildFileMatcher } from '#cli/repository/files/selection.ts';
 import { detectConfigurations } from '#cli/repository/detection/configurations.ts';
@@ -68,7 +67,11 @@ function hasSourceOutsideScopes(
     return request.repository.files.some(
         (file) =>
             file.kind === 'source' &&
-            scopeFolders.every((scope) => scope.path === '' || !isInFolder(file.path, scope.path)) &&
+            scopeFolders.every(
+                (scope) =>
+                    scope.path === '' ||
+                    !(scope.path === '' || file.path === scope.path || file.path.startsWith(`${scope.path}/`)),
+            ) &&
             isConfigurationFile(file),
     );
 }
@@ -94,8 +97,10 @@ export function selectProposedConfigurations(request: ConfigurationRequest): Pro
             detectConfigurations(
                 {
                     ...repository,
-                    files: listOwnFiles(repository.files, scopes, path),
-                    dependencyFiles: listOwnFiles(repository.dependencyFiles, scopes, path),
+                    files: repository.files.filter((file) => selectScopePath(file.path, scopes) === path),
+                    dependencyFiles: repository.dependencyFiles.filter(
+                        (file) => selectScopePath(file.path, scopes) === path,
+                    ),
                 },
                 path,
             ),
@@ -156,7 +161,9 @@ export function listDetectedAdditions(
         const removed = new Set([
             ...Object.keys(session.settings.removed_configurations),
             ...[...session.settings.scopes]
-                .filter(([ancestor]) => isInFolder(scopePath, ancestor))
+                .filter(
+                    ([ancestor]) => ancestor === '' || scopePath === ancestor || scopePath.startsWith(`${ancestor}/`),
+                )
                 .flatMap(([, table]) => Object.keys(table.removed_configurations)),
         ]);
         const configurations = names.filter(

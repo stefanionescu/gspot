@@ -3,9 +3,11 @@ import { test, expect } from 'bun:test';
 import { pathToFileURL } from 'node:url';
 import { writeFile } from 'node:fs/promises';
 import { testdir, createFileTree } from 'testdirs';
+import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import type { CommandFailureJson } from '#cli/types/system.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
 import { SHALLOW_CLONE_HELP } from '#cli/config/repository/revisions.ts';
 import { BASH_SYNTAX_CHECK, buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -18,7 +20,8 @@ test('a pre-push check in a shallow clone refuses commits/commitlint-pushed and 
         'source.sh': 'echo base\n',
     });
     runGitStep(source, ['init', '-q']);
-    await applyGeneratedFiles(source);
+    using session = await openSession(source);
+    await writeEveryGeneratedFile(session, openFiles(source));
     runGitStep(source, ['add', '-A']);
     runGitStep(source, ['commit', '-qm', 'chore: initialize']);
     await writeFile(join(source, 'source.sh'), 'echo selected\n');

@@ -1,8 +1,7 @@
 import { patch } from '@decimalturn/toml-patch';
 import { GspotError } from '#cli/system/errors.ts';
-import { detectLineEnd } from '#cli/system/text/positions.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
-import { isTable, findValueAt, normalizeTables } from '#cli/system/tables.ts';
+import { findValueAt, normalizeTables } from '#cli/system/tables.ts';
 import { getTomlRange, parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
 import { EDITED_TOML_FORMAT, TABLE_PROPERTY_FLAGS } from '#cli/config/parsers/formats.ts';
 
@@ -87,7 +86,15 @@ function setTomlValue({
     const table = findTomlTable(document, { keys: parents, create: value !== undefined });
     if (table === undefined) {
         if (value === undefined) return;
-        const field = parents.find((_, index) => !isTable(findValueAt(document, parents.slice(0, index + 1))));
+        const field = parents.find((_, index) => {
+            const parentValue = findValueAt(document, parents.slice(0, index + 1));
+            return (
+                typeof parentValue !== 'object' ||
+                parentValue === null ||
+                Array.isArray(parentValue) ||
+                parentValue instanceof Date
+            );
+        });
         throw new GspotError(
             'parse',
             `${path} has a TOML field that is not a table: ${String(field)}. Fix the field, then run gspot install.`,
@@ -101,11 +108,8 @@ function setTomlValue({
 Find the table that the keys name in a TOML document, and with create, add each missing table to the document. A
 missing table without create, or a value along the keys that is not a table, gives undefined.
 */
-export function findTomlTable(
-    document: Record<string, unknown>,
-    options: TomlTableOptions,
-): Record<string, unknown> | undefined {
-    let table = document;
+export function findTomlTable(document: Record<string, unknown>, options: TomlTableOptions): object | undefined {
+    let table: object = document;
     for (const key of options.keys) {
         if (!Object.hasOwn(table, key)) {
             if (!options.create) return undefined;
@@ -114,8 +118,9 @@ export function findTomlTable(
                 ...TABLE_PROPERTY_FLAGS,
             });
         }
-        const child = table[key];
-        if (!isTable(child)) return undefined;
+        const child: unknown = Reflect.get(table, key);
+        if (typeof child !== 'object' || child === null || Array.isArray(child) || child instanceof Date)
+            return undefined;
         table = child;
     }
     return table;
@@ -128,7 +133,7 @@ export function buildPatchedToml(
 ): string {
     const patched = patch(previous.document.toTomlString, values, format);
     // toml-patch takes the line end of the first line break in the text it edits, so the lines added here take it too.
-    const lineEnd = detectLineEnd(patched);
+    const lineEnd = patched.includes('\r\n') && !patched.replaceAll('\r\n', '').includes('\n') ? '\r\n' : '\n';
     const reparsed = parseTomlSyntax(patched, values);
     const kept = new Set(reparsed.pathNodes.map(({ kind, path }) => JSON.stringify([kind, ...path])));
     const comments: TomlComments = new Map();

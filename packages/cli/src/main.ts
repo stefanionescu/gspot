@@ -14,7 +14,6 @@ import { CHECK_COMMAND } from '#cli/commands/check/check.ts';
 import { UNIGNORE_COMMAND } from '#cli/commands/unignore.ts';
 import { VERSION_FLAG } from '#cli/config/tools/programs.ts';
 import { readRepositoryRoot } from '#cli/repository/read.ts';
-import { formatNameList } from '#cli/system/text/messages.ts';
 import { assertGspotPin } from '#cli/repository/projects/pin.ts';
 import { EXPLAIN_COMMAND } from '#cli/commands/explain/explain.ts';
 import type { CommandHelp, InvalidValue } from '#cli/types/main.ts';
@@ -34,9 +33,9 @@ import {
     print,
     printError,
     printResult,
-    setOutputOptions,
     printUnexpectedError,
     setOutputFromArguments,
+    options as outputOptions,
 } from '#cli/system/terminal.ts';
 import {
     HELP_FLAG,
@@ -80,7 +79,8 @@ function formatInvalidValue(message: string, command: string | undefined): strin
     if (groups === undefined) return undefined;
     const { option, value, detail } = groups;
     const choices = ALLOWED_CHOICES.exec(detail)?.[1]?.split(', ');
-    const fix = choices === undefined ? detail : `Use ${formatNameList(choices, 'disjunction')}.`;
+    const fix =
+        choices === undefined ? detail : `Use ${new Intl.ListFormat('en', { type: 'disjunction' }).format(choices)}.`;
     const subject = option ?? `gspot ${String(command)}`;
     return `The value ${value} is not valid for ${subject}. ${fix}`;
 }
@@ -94,21 +94,20 @@ function formatCommanderSentence(error: CommanderError, command: string | undefi
     return error.code === UNKNOWN_OPTION_ERROR_CODE ? `${sentence} ${DASH_VALUE_HELP}` : sentence;
 }
 
-function formatCorrection(message: string): string {
-    const suggestion = COMMAND_SUGGESTION.exec(message)?.[1];
-    return suggestion === undefined ? '' : ` Did you mean ${suggestion}?`;
-}
-
 function formatArgumentError(error: CommanderError, program: Command, command: string | undefined): string {
     const { message } = error;
     if (error.code === HELP_ERROR_CODE) return formatProgramHelp(program);
     if (error.code === UNKNOWN_COMMAND_ERROR_CODE) {
         const [, name] = UNKNOWN_COMMAND_NAME.exec(message) as RegExpExecArray & { 1: string };
-        return `There is no command called ${name}.${formatCorrection(message)} ${COMMANDS_HELP_MESSAGE}`;
+        const commandSuggestion = COMMAND_SUGGESTION.exec(message)?.[1];
+        const commandCorrection = commandSuggestion === undefined ? '' : ` Did you mean ${commandSuggestion}?`;
+        return `There is no command called ${name}.${commandCorrection} ${COMMANDS_HELP_MESSAGE}`;
     }
     const helpLine =
         command === undefined ? COMMANDS_HELP_MESSAGE : `Run gspot ${command} --help to see its arguments and options.`;
-    return `${formatCommanderSentence(error, command)}${formatCorrection(message)} ${helpLine}`;
+    const suggestion = COMMAND_SUGGESTION.exec(message)?.[1];
+    const correction = suggestion === undefined ? '' : ` Did you mean ${suggestion}?`;
+    return `${formatCommanderSentence(error, command)}${correction} ${helpLine}`;
 }
 
 function printFailure(error: unknown, program: Command, options: string[]): number {
@@ -256,7 +255,11 @@ export async function runProgram(commandArguments: string[], cwd: string): Promi
     let endReport: (() => void) | undefined;
     const program = buildProgram(async (definition, command) => {
         const flags: Record<string, unknown> = command.optsWithGlobals();
-        setOutputOptions({ isJson: flags['json'] === true, isVerbose: flags['verbose'] === true });
+        Object.assign(
+            outputOptions,
+            { isJson: flags['json'] === true, isVerbose: flags['verbose'] === true },
+            { notes: [] },
+        );
         const raw = { arguments: command.processedArgs, flags, cwd };
         const input = definition.parse?.(raw) ?? raw;
         const root = await readRepositoryRoot(cwd);

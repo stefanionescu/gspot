@@ -6,7 +6,6 @@ import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { assertFilesCommitted } from '#cli/generation/setup/conflicts.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -127,7 +126,11 @@ test.each([...STYLELINT_REPLACEMENT_CASES])(
             [authoredConfiguration]: 'export default { rules: { "property-no-unknown": null } };\n',
         });
         await linkInstalledModules(join(sandbox.path, GSPOT_PATHS.nodeModules));
-        const command = buildProgramCommand('checks/stylelint', stylesheet);
+        const command = [
+            process.execPath,
+            join(import.meta.dir, '../../../../../setup/programs/checks/stylelint.ts'),
+            stylesheet,
+        ];
         const before = await spawnCommand(command, { cwd: sandbox.path });
         expect(before, before.stderr).toMatchObject({ code: 0, stdout: '[]' });
         const { plan } = await applySandboxInit(sandbox.path, { configurations: [...configurations] });

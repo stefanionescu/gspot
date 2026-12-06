@@ -1,5 +1,5 @@
 import type { Session } from '#cli/types/tools.ts';
-import { quoteArgument } from '#cli/system/text/quoting.ts';
+import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { stripIgnoredFiles } from '#cli/engine/plan/files.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
@@ -15,7 +15,13 @@ function checkDetectedConfigurations(session: Session, planned: PlannedCheck): C
     const { files } = stripIgnoredFiles(session.repository.files, planned.check, planned.scope);
     const repository = { ...session.repository, files };
     return listDetectedAdditions({ ...session, repository }).flatMap(({ scopePath, evidence }) => {
-        const scopeArgument = scopePath === '' ? '' : ` --scope ${quoteArgument(scopePath)}`;
+        let scopeArgument = '';
+        if (scopePath !== '') {
+            const quotedScope = UNQUOTED_ARGUMENT.test(scopePath)
+                ? scopePath
+                : `'${scopePath.replaceAll("'", "'\"'\"'")}'`;
+            scopeArgument = ` --scope ${quotedScope}`;
+        }
         return evidence.map(({ configuration, evidence: found }) => ({
             file: SETTINGS_FILE,
             line: 1,

@@ -2,12 +2,10 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { mkdir } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
-import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
 test('a folder with no files reports once at its top, and through a folder that holds only empty folders', async () => {
     await using sandbox = await createGitSandbox({
@@ -61,7 +59,7 @@ test('a run of selected files reports a placeholder file only when it selects th
     const session = await openSession(sandbox.path);
     const run = async (paths: string[]) => {
         const selection = { content: 'working-tree', paths } as const;
-        const { report } = await runChecks(session, buildRunOptions({ only: ['structure/empty-folders'], selection }));
+        const { report } = await runSandboxChecks(session, { only: ['structure/empty-folders'], selection });
         return report.checks.flatMap(({ findings }) => findings.map(({ file }) => file));
     };
     expect(await run(['src/index.ts'])).toStrictEqual([]);

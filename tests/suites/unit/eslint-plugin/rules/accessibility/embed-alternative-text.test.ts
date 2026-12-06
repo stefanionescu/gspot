@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { embedAlternativeText } from '#eslint-plugin/rules/accessibility/embed-alternative-text.ts';
 
-buildRuleTester().run('embed-alternative-text', embedAlternativeText, {
+ruleTester.run('embed-alternative-text', embedAlternativeText, {
     valid: [
         'const chart = <object data="chart.svg">Sales by month</object>;',
         'const a = <object data="x"><input type="text" /></object>;',

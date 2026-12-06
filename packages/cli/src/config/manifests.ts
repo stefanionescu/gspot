@@ -144,7 +144,7 @@ export const NAMED_CATEGORIES = [
     'packages',
     'path_parameters',
 ] as const;
-export const ROOT_RUNS = ['once', 'history'] as const;
+export const ROOT_RUNS: ReadonlyArray<(typeof CHECK_RUNS)[number]> = ['once', 'history'];
 export const SETTING_LANGUAGES = ['typescript', 'javascript', 'python', 'bash', 'swift', 'sql', 'css', 'html'] as const;
 export const STAGES = ['commit', 'push', 'manual', 'message'] as const;
 export const TOOL_KINDS = ['program', 'package'] as const;

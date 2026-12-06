@@ -1,16 +1,19 @@
-import { canIgnoreRule } from '#cli/engine/rules.ts';
+import { findRuleNaming } from '#cli/engine/rules.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { formatCount } from '#cli/system/text/messages.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
-import { readShippedChecks } from '#cli/manifests/checks.ts';
-import { readMisePin } from '#cli/repository/projects/pin.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
+import { listDistinctTools } from '#cli/manifests/tools.ts';
+import { MISE_FILES } from '#cli/config/repository/files.ts';
+import { CHECK_CODE } from '#cli/configurations/registry.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
-import type { Finding, RunReport } from '#cli/types/engine.ts';
-import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildInstallCommand } from '#cli/repository/projects/runner.ts';
-import { findToolName, listDistinctTools } from '#cli/manifests/tools.ts';
+import type { Finding, CheckCode, RunReport } from '#cli/types/engine.ts';
 import { MISE_NODE_PIN_COMMAND } from '#cli/config/repository/projects.ts';
+import { checkGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
 import { formatInitPlan, listCarryoverRows } from '#cli/generation/setup/report.ts';
+import { GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
+import { findMiseFilePin, readRootMiseFiles } from '#cli/repository/projects/pin.ts';
+import { listChecksById, shipped as shippedManifests } from '#cli/manifests/checks.ts';
 import { RAN_STATUSES, PATH_PLACEHOLDER, INCOMPLETE_STATUSES } from '#cli/config/engine.ts';
 import type { ScanInput, ScanReport, ScanSection, ScanCategory } from '#cli/types/commands.ts';
 
@@ -74,11 +77,12 @@ function buildCategories(findings: Finding[]): ScanCategory[] {
 }
 
 function buildCost({ session, report, toolBytes }: ScanInput): ScanReport['cost'] {
-    const shipped = readShippedChecks();
+    shippedManifests.checks ??= listChecksById(readConfigurations().values());
+    const shipped = shippedManifests.checks;
     const ran = report.checks.filter(({ duration }) => duration > 0);
     const tools = Map.groupBy(ran, ({ check }) => {
         const found = shipped.get(check);
-        return (found === undefined ? undefined : findToolName(found.check)) ?? SCAN_BUILT_IN_TOOL;
+        return (found === undefined ? undefined : (found.check.tool ?? found.check.command?.[0])) ?? SCAN_BUILT_IN_TOOL;
     });
     const perTool = [...tools].map(([name, checks]) => {
         const milliseconds = checks.reduce((total, { duration }) => total + duration, 0);
@@ -106,7 +110,9 @@ function listNextSteps({ pinPath, session }: ScanInput['planning']): string[] {
     const add = buildInstallCommand(installCommand, cliPackage.name, cliPackage.version);
     // Without a Node.js pin, mise starts gspot with the Node.js of the system, which can be too old to run it.
     const isNodePinMissing =
-        pinPath !== undefined && name === 'mise' && readMisePin(session.root, NODE_PROGRAM) === undefined;
+        pinPath !== undefined &&
+        name === 'mise' &&
+        findMiseFilePin(readRootMiseFiles(session.root, MISE_FILES), [NODE_PROGRAM]) === undefined;
     const pin = pinPath === undefined ? [] : [...(isNodePinMissing ? [MISE_NODE_PIN_COMMAND] : []), add];
     return [...pin, `${command} init`, ...SCAN_NEXT_STEPS];
 }
@@ -118,41 +124,60 @@ function formatExample({ file, line, check, rule, message }: Finding): string {
     return [place, name, text.join(' ')].filter((field) => field !== '').join('  ');
 }
 
+function canIgnoreRule({ check, rule }: ScanCategory['rules'][number]): boolean {
+    shippedManifests.checks ??= listChecksById(readConfigurations().values());
+    const found = rule === '' ? undefined : shippedManifests.checks.get(check)?.check;
+    if (found === undefined) return false;
+    const code: CheckCode | undefined =
+        CHECK_CODE[found.id] ??
+        (found.generator_outputs === undefined
+            ? undefined
+            : { check: checkGeneratorOutputs, explanations: GENERATOR_OUTPUT_EXPLANATIONS });
+    return findRuleNaming(found, code) !== undefined;
+}
+
 function formatRuleRows(rules: ScanCategory['rules']): string[] {
     const [largest] = rules;
     if (largest === undefined) return [];
     const { check, rule } = largest;
-    const found = readShippedChecks().get(check)?.check;
     return [
-        ...rules.map((each) => `${[each.check, each.rule].join(' ').trimEnd()}  ${formatCount(each.count, 'finding')}`),
-        rule !== '' && found !== undefined && canIgnoreRule(found, selectCheckCode(found))
+        ...rules.map((each) => {
+            const findings = `${String(each.count)} finding${each.count === 1 ? '' : 's'}`;
+            return `${[each.check, each.rule].join(' ').trimEnd()}  ${findings}`;
+        }),
+        canIgnoreRule(largest)
             ? `To leave a rule out: ${formatIgnoreCommand('ignore', { check, rule })}`
             : `To leave files out: ${formatIgnoreCommand('ignore', { check, paths: [PATH_PLACEHOLDER] })}`,
     ];
 }
 
 function formatTotals({ totals }: ScanReport): string {
-    const found = `${formatCount(totals.findings, 'finding')} in ${formatCount(totals.filesFlagged, 'file')}`;
-    const read = `${formatCount(totals.files, 'file')} with ${formatCount(totals.checks, 'check')}`;
+    const findings = `${String(totals.findings)} finding${totals.findings === 1 ? '' : 's'}`;
+    const flaggedFiles = `${String(totals.filesFlagged)} file${totals.filesFlagged === 1 ? '' : 's'}`;
+    const found = `${findings} in ${flaggedFiles}`;
+    const files = `${String(totals.files)} file${totals.files === 1 ? '' : 's'}`;
+    const checks = `${String(totals.checks)} check${totals.checks === 1 ? '' : 's'}`;
+    const read = `${files} with ${checks}`;
     return `Checked ${read} in ${totals.seconds.toFixed(1)}s: ${found}.`;
 }
 
 function listSections(report: ScanReport): ScanSection[] {
     const { categories, filesToFormat, notRun, leftOut, cost, plan, settingsText, nextSteps } = report;
     const verb = filesToFormat === 1 ? 'differs' : 'differ';
+    const files = `${String(filesToFormat)} file${filesToFormat === 1 ? '' : 's'}`;
     return [
         ...categories.map(({ name, count, rules, examples }) => ({
-            title: `${name}: ${formatCount(count, 'finding')}`,
+            title: `${name}: ${String(count)} finding${count === 1 ? '' : 's'}`,
             rows: [...formatRuleRows(rules), ...examples.map((finding) => formatExample(finding))],
         })),
         {
             title: SCAN_FORMATTING_TITLE,
-            rows: [`${formatCount(filesToFormat, 'file')} ${verb} from the format that gspot uses.`],
+            rows: [`${files} ${verb} from the format that gspot uses.`],
         },
         ...(notRun.length === 0 ? [] : [{ title: SCAN_NOT_RUN_TITLE, rows: notRun }]),
         ...(leftOut.length === 0 ? [] : [{ title: SCAN_LEFT_OUT_TITLE, rows: leftOut }]),
         {
-            title: `Cost: ${formatCount(cost.tools, 'tool')}, ${String(cost.megabytes)} MB in ${GSPOT_FOLDER}/. Each time adds up the scopes of a tool, which run side by side.`,
+            title: `Cost: ${String(cost.tools)} tool${cost.tools === 1 ? '' : 's'}, ${String(cost.megabytes)} MB in ${GSPOT_FOLDER}/. Each time adds up the scopes of a tool, which run side by side.`,
             rows: cost.perTool.map(({ name, seconds }) => `${name}  ${seconds.toFixed(1)}s`),
         },
         ...(plan.lintCommands.length === 0

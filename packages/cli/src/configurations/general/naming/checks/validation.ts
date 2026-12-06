@@ -1,5 +1,4 @@
 import type { CheckFinding } from '#cli/types/engine.ts';
-import { formatNameList } from '#cli/system/text/messages.ts';
 import { SQL_EXTENSION } from '#cli/config/configurations/shared.ts';
 import { splitWords } from '#cli/configurations/general/naming/words.ts';
 
@@ -99,13 +98,13 @@ function validateCase(checked: CheckedIdentifier, name: string, limits: Category
             text.split('.').every((segment) => CASE_TESTS[caseName](segment)),
         );
     });
-    return isMatched
-        ? undefined
-        : {
-              ...checked.place,
-              rule: NAMING_RULES.case,
-              message: `${checked.prefix}expected ${formatNameList(limits.cases, 'disjunction')} case.`,
-          };
+    if (isMatched) return undefined;
+    const expectedCases = new Intl.ListFormat('en', { type: 'disjunction' }).format(limits.cases);
+    return {
+        ...checked.place,
+        rule: NAMING_RULES.case,
+        message: `${checked.prefix}expected ${expectedCases} case.`,
+    };
 }
 
 function validateDigits(checked: CheckedIdentifier, words: string[], exceptions: CompiledException[]) {
@@ -235,7 +234,7 @@ function buildIdentifierLimits(
         : { ...base, cases: [...new Set([...(caseException?.cases ?? base.cases), ...(identifier.addedCases ?? [])])] };
 }
 
-function validateIdentifier(identifier: Identifier, naming: FileNaming): CheckFinding[] {
+export function validateIdentifier(identifier: Identifier, naming: FileNaming): CheckFinding[] {
     const context: CheckedIdentifier = {
         ...naming,
         identifier,
@@ -265,10 +264,4 @@ function validateIdentifier(identifier: Identifier, naming: FileNaming): CheckFi
         validateBannedWords(context, nameWords),
     ];
     return findings.filter((finding) => finding !== undefined);
-}
-
-export function validateIdentifiers(settings: NamingSettings, identifiers: Identifier[]): CheckFinding[] {
-    return identifiers.flatMap((identifier) =>
-        validateIdentifier(identifier, { settings, isTestFile: settings.isTestFile(identifier.file) }),
-    );
 }

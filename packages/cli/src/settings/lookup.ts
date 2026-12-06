@@ -83,16 +83,8 @@ export function findSchemaAt(segments: KeyPath, root: z.ZodType = settingsSchema
     return schema;
 }
 
-export function findSettingSchema(key: string, root?: z.ZodType): z.ZodType | undefined {
-    return findSchemaAt(key.split('.'), root);
-}
-
-export function isRootOnlySetting(key: string): boolean {
-    return findSettingSchema(key, scopeSchema) === undefined;
-}
-
 export function findNamingParent(key: string): string | undefined {
-    if (!key.startsWith('naming.') || findSettingSchema(key) !== undefined) return undefined;
+    if (!key.startsWith('naming.') || findSchemaAt(key.split('.')) !== undefined) return undefined;
     const [table = '', language = '', category = '', field = ''] = key.split('.', NAMING_KEY_LENGTH);
     const parent = CATEGORY_PARENTS[category];
     return parent === undefined ? `${table}.${language}.cases` : `${table}.${language}.${parent}.${field}`;
@@ -119,11 +111,4 @@ export function getSettingType(schema: z.ZodType): Pick<Setting, 'type' | 'path_
         type: getSettingValueType(inner, { isPath: pathRole !== undefined }),
         ...(pathRole !== undefined && { path_role: pathRole }),
     };
-}
-
-/**
-Get the last segment of a dotted setting key.
-*/
-export function getKeyName(key: string): string {
-    return key.slice(key.lastIndexOf('.') + 1);
 }

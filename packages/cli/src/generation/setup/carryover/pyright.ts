@@ -1,36 +1,41 @@
-import { TRAILING_SLASH } from '#cli/config/system.ts';
+import { isUtf8 } from 'node:buffer';
 import { tryParseFile } from '#cli/parsers/validation.ts';
+import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
-import { readText, findReadableText } from '#cli/system/files/reads.ts';
+import { GLOB_EXCLUSION, TRAILING_SLASH } from '#cli/config/system.ts';
 import { PYRIGHT_CONFIG_FILE } from '#cli/config/generation/builders.ts';
+import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { BASEDPYRIGHT_CHECK } from '#cli/config/configurations/python.ts';
-import { buildPathMatcher, stripGlobExclusion } from '#cli/system/patterns.ts';
 import type { CarryoverInput, CarryoverSection } from '#cli/types/generation.ts';
-import { buildCarriedIgnore } from '#cli/generation/setup/carryover/ignore-files.ts';
 import { pyrightScopeSchema, pyrightProjectSchema } from '#cli/schemas/generation.ts';
 
 import {
     PYRIGHT_TABLES,
     EMPTY_CARRYOVER,
     CARRYOVER_ROW_START,
+    IGNORE_REASON_START,
     PYRIGHT_CHECKED_FILES,
 } from '#cli/config/generation/setup.ts';
 
-function readPyrightOptions(
-    root: string,
-): { path: string; include: string[]; exclude: string[]; typeCheckingMode?: string | undefined } | undefined {
-    const config = readText(root, PYRIGHT_CONFIG_FILE);
-    if (config !== undefined) {
-        const options = tryParseFile(() => parseJsonFile(PYRIGHT_CONFIG_FILE, config, pyrightScopeSchema));
-        return options === undefined ? undefined : { path: PYRIGHT_CONFIG_FILE, ...options };
-    }
-    const project = findReadableText(root, PYPROJECT_TOML);
+function readProjectPyrightOptions(root: string) {
+    const bytes = findBytes(root, PYPROJECT_TOML, PYPROJECT_TOML);
+    const project = bytes !== undefined && isUtf8(bytes) ? bytes.toString('utf8') : undefined;
     if (project === undefined) return undefined;
     const tables = tryParseFile(() => parseTomlFile(PYPROJECT_TOML, project, pyrightProjectSchema))?.tool;
     const options = PYRIGHT_TABLES.map((table) => tables?.[table]).find((table) => table !== undefined);
     return options === undefined ? undefined : { path: PYPROJECT_TOML, ...options };
+}
+
+function readPyrightOptions(
+    root: string,
+): { path: string; include: string[]; exclude: string[]; typeCheckingMode?: string | undefined } | undefined {
+    const configBytes = findBytes(root, PYRIGHT_CONFIG_FILE, PYRIGHT_CONFIG_FILE);
+    const config = configBytes === undefined ? undefined : decodeCachedText(root, configBytes, PYRIGHT_CONFIG_FILE);
+    if (config === undefined) return readProjectPyrightOptions(root);
+    const options = tryParseFile(() => parseJsonFile(PYRIGHT_CONFIG_FILE, config, pyrightScopeSchema));
+    return options === undefined ? undefined : { path: PYRIGHT_CONFIG_FILE, ...options };
 }
 
 function listExcludedPaths(exclude: string[], tracked: string[]): string[] {
@@ -59,14 +64,18 @@ export function readPyrightCarryover({ repository, tools, trackedPaths }: Carryo
                       const base = path.replace(TRAILING_SLASH, '');
                       return [`!${base}`, `!${base}/**`];
                   }),
-              ].filter((selector) => trackedPaths.some(buildPathMatcher([stripGlobExclusion(selector)])));
+              ].filter((selector) => trackedPaths.some(buildPathMatcher([selector.replace(GLOB_EXCLUSION, '')])));
     const excluded = listExcludedPaths(found.exclude, tracked);
     const paths = [...unchecked, ...excluded];
     return {
         tools: {},
         ignore: [unchecked, excluded]
             .filter((list) => list.length > 0)
-            .map((list) => buildCarriedIgnore(found.path, { check: BASEDPYRIGHT_CHECK, paths: list })),
+            .map((list) => ({
+                check: BASEDPYRIGHT_CHECK,
+                paths: list,
+                reason: `${IGNORE_REASON_START} ${found.path}.`,
+            })),
         rows: [
             {
                 ...CARRYOVER_ROW_START,

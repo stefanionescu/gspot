@@ -1,7 +1,7 @@
 import { getTable } from '#cli/settings/tables.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
-import { listDisabledRules, assertRunningRuleOptions } from '#cli/configurations/rule-options.ts';
+import { splitDisabledRules, assertRunningRuleOptions } from '#cli/configurations/rule-options.ts';
 
 import {
     PRETTIER_STYLE,
@@ -35,7 +35,9 @@ function buildMarkdownlintFile(planned: PlannedConfig): string {
     const configurationRules = planned.scope.configurations
         .flatMap(({ markdownlint }) => markdownlint.rules_off)
         .flatMap(({ rules }) => rules);
-    for (const rule of [...listDisabledRules(planned), ...configurationRules]) document[rule] = false;
+    const { ignored, always, levelOff } = splitDisabledRules(planned);
+    const disabled = [...new Set([...ignored, ...always, ...levelOff])];
+    for (const rule of [...disabled, ...configurationRules]) document[rule] = false;
     return JSON.stringify(document, null, JSON_INDENT);
 }
 

@@ -1,11 +1,12 @@
-import { CheckStop } from '#cli/system/errors.ts';
 import type { Tool } from '#cli/types/manifests.ts';
-import { RAN_STATUSES } from '#cli/config/engine.ts';
-import { getSessionTool } from '#cli/manifests/read.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
+import { getTool, findTool } from '#cli/manifests/tools.ts';
+import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { parseGroupedRun } from '#cli/engine/outputs/formats.ts';
+import { RAN_STATUSES, PASSED_RESULT } from '#cli/config/engine.ts';
 import { readToolInspection } from '#cli/tools/programs/inspect.ts';
+import { measureSpan, mergeCheckResults, restoreCommandPaths } from '#cli/engine/results.ts';
 import { addCommandLine, buildCheckResult, parseCommandFindings } from '#cli/engine/run/tool-runs/output.ts';
-import { measureSpan, buildBaseResult, mergeCheckResults, restoreCommandPaths } from '#cli/engine/results.ts';
 import { selectCommandFolder, prepareCommandLaunch, runPooledToolProcess } from '#cli/engine/run/tool-runs/launch.ts';
 
 import type {
@@ -71,13 +72,6 @@ async function runCommands(
 }
 
 /**
-Build the stop of a code check from the failure of a tool that it launched or of a command check that it ran.
-*/
-export function buildFailureStop({ status, note = '' }: Pick<CheckResult, 'status' | 'note'>): CheckStop {
-    return new CheckStop(status === 'missing' ? 'missing' : 'error', note);
-}
-
-/**
 Run the command of a check. A caller that runs it in a copy of its own passes the root of the copy, and the result then
 names the paths under the root of the session.
 */
@@ -92,7 +86,12 @@ export async function runCommandCheck(
     // The plan gives a tool to each check with a command, and a check without one passes the command it builds.
     if (tool === undefined || command === undefined)
         throw new Error(`${planned.check.id} runs a command, but it has no command or no tool.`);
-    const base = buildBaseResult(selected);
+    const base: CheckResult = {
+        check: selected.check.id,
+        scope: selected.scope.path,
+        ...PASSED_RESULT,
+        fileCount: listCheckedFiles(selected).length,
+    };
     const { root, cwd } = options;
     const setup = await prepareCommandLaunch(session, selected, { tool, command, root, cwd });
     if ('status' in setup) return { ...base, ...setup };
@@ -110,7 +109,14 @@ export async function prepareToolInspections(
         checks.flatMap((planned) => {
             if (planned.tool === undefined || codes.get(planned.check.id)?.check !== undefined) return [];
             const cwd = selectCommandFolder(session.cache, session.root, planned);
-            const tools = [planned.tool, ...planned.secondaryTools.map((name) => getSessionTool(session, name))];
+            // The tool configurations of the session hold the pins that the tool project installs.
+            const tools = [
+                planned.tool,
+                ...planned.secondaryTools.map(
+                    (name) =>
+                        findTool(session.toolConfigurations, name) ?? getTool(readConfigurations().values(), name),
+                ),
+            ];
             return tools.map((tool) => readToolInspection(session, tool, cwd));
         }),
     );
@@ -124,7 +130,12 @@ export async function runCommandBatches(
     planned: PlannedCheck,
     batches: CommandBatch[],
 ): Promise<CheckResult> {
-    let merged = buildBaseResult(planned);
+    let merged: CheckResult = {
+        check: planned.check.id,
+        scope: planned.scope.path,
+        ...PASSED_RESULT,
+        fileCount: listCheckedFiles(planned).length,
+    };
     for (const { files, command } of batches) {
         merged = mergeCheckResults(merged, await runCommandCheck(session, planned, { files, command }));
         if (!RAN_STATUSES.has(merged.status)) break;

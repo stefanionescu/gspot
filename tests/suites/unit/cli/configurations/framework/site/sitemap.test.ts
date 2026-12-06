@@ -2,18 +2,21 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { pathToFileURL } from 'node:url';
 import { writeFile } from 'node:fs/promises';
-import { escapeRegExp } from '#cli/system/patterns.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
+import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
-import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { INVALID_SITEMAP_URLS } from '#tests/config/configurations/framework/site.ts';
 
 test('a sitemap index supplies the base path for encoded and CDATA page URLs and Lychee remaps', async () => {
-    const buildCommand = buildProgramCommand('fakes/site-build', '--copy', 'built=dist');
+    const buildCommand = [
+        process.execPath,
+        join(import.meta.dir, '../../../../../../setup/programs/fakes/site-build.ts'),
+        '--copy',
+        'built=dist',
+    ];
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['site'], {
             level: 'all',
@@ -38,10 +41,10 @@ test('a sitemap index supplies the base path for encoded and CDATA page URLs and
             remapped.push('https://example.com/docs/guide/'.replace(new RegExp(pattern!), () => target!));
         }
         remaps.push(remapped);
-        const docsUrl = escapeRegExp(`${buildUrl}docs/`);
+        const docsUrl = `${buildUrl}docs/`.replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`);
         expect(mappings[1]).toBe(`^${docsUrl} ${buildUrl}`);
         expect(remaps.at(-1)?.[0]).toBe(`${buildUrl}guide/`);
-        return Promise.resolve(buildProcessResult());
+        return Promise.resolve({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 });
     });
     expect(await runSandboxCheck(sandbox.path, 'site/lychee')).toStrictEqual([]);
     expect(remaps).toHaveLength(1);
@@ -66,7 +69,12 @@ test('a sitemap index supplies the base path for encoded and CDATA page URLs and
 });
 
 test.each(INVALID_SITEMAP_URLS)('site/sitemap reports %s as an invalid URL', async (url) => {
-    const buildCommand = buildProgramCommand('fakes/site-build', '--copy', 'sitemap.xml=dist/sitemap.xml');
+    const buildCommand = [
+        process.execPath,
+        join(import.meta.dir, '../../../../../../setup/programs/fakes/site-build.ts'),
+        '--copy',
+        'sitemap.xml=dist/sitemap.xml',
+    ];
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['site'], {
             level: 'all',
@@ -86,7 +94,12 @@ test.each(INVALID_SITEMAP_URLS)('site/sitemap reports %s as an invalid URL', asy
 });
 
 test('site/sitemap reports a built page that the sitemap leaves out, unless the setting allows it', async () => {
-    const buildCommand = buildProgramCommand('fakes/site-build', '--copy', 'built=dist');
+    const buildCommand = [
+        process.execPath,
+        join(import.meta.dir, '../../../../../../setup/programs/fakes/site-build.ts'),
+        '--copy',
+        'built=dist',
+    ];
     const tables = `[site]\nbuild_command = ${JSON.stringify(buildCommand)}\n`;
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['site'], { level: 'all', tables }),

@@ -65,8 +65,6 @@ export type SettingsFile = { text: string; table: TomlTable; previous: FileConte
 
 export type EditedSettings = { text: string; settings: Settings; changed: boolean };
 
-export type SettingKey = { path: string[]; name: string };
-
 export type RemovedConfiguration = z.infer<typeof removedConfigurationSchema>;
 
 export type SelectedConfigurations = Pick<ParsedSettings, 'configurations' | 'removed_configurations'> & {
@@ -163,6 +161,8 @@ export type WrittenSettings = z.input<typeof settingsSchema>;
 
 export type IgnoreRecord = NonNullable<ParsedSettings['ignore']>[number];
 
+export type IgnoreSelector = Pick<IgnoreRecord, 'check' | 'rule' | 'paths'>;
+
 export type IgnoreRemoval = {
     deleted: number;
     changedIgnores: number;
@@ -197,7 +197,25 @@ export type ToolTableSchemas = {
 
 type ParsedTools = z.output<typeof toolsSchema>;
 
-export type ReasonedValue<Value> = { value: Value; reason: string };
+type ReasonedValue<Value> = { value: Value; reason: string };
+
+export type ReasonedFieldDefinition<Output = unknown> = z.GlobalMeta & {
+    description: string;
+    default: Readonly<z.util.NoUndefined<Output>>;
+};
+
+export type ReasonedFieldDefinitions = Readonly<Record<string, ReasonedFieldDefinition>>;
+
+export type ReasonedFields<Schemas extends Record<string, z.ZodType>> = {
+    [Name in keyof Schemas]: z.ZodDefault<
+        z.ZodUnion<
+            readonly [
+                z.ZodType<z.output<Schemas[Name]>, z.input<Schemas[Name]>>,
+                z.ZodType<z.output<Schemas[Name]>, ReasonedValue<z.input<Schemas[Name]>>>,
+            ]
+        >
+    >;
+};
 
 export type LanguageLimitField = {
     [Field in keyof typeof limitFields]: z.ZodOptional<(typeof limitFields)[Field]>;

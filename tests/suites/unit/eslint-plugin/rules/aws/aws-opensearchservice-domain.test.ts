@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { awsOpensearchserviceDomain } from '#eslint-plugin/rules/aws/aws-opensearchservice-domain.ts';
 
-buildRuleTester().run('aws-opensearchservice-domain', awsOpensearchserviceDomain, {
+ruleTester.run('aws-opensearchservice-domain', awsOpensearchserviceDomain, {
     valid: [
         "import * as opensearch from 'aws-cdk-lib/aws-opensearchservice';\nnew opensearch.Domain(this, 'Search', { encryptionAtRest: { enabled: true } });",
         "import * as os from 'aws-cdk-lib/aws-opensearchservice';\nnew os.Domain(...args);",

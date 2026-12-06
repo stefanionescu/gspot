@@ -4,14 +4,13 @@ import { selectScope } from '#cli/repository/scopes.ts';
 import { LEADING_DOT_SLASH } from '#cli/config/engine.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { EDGE_SLASHES } from '#cli/config/parsers/formats.ts';
-import { formatNameList } from '#cli/system/text/messages.ts';
 import { DOCKERIGNORE } from '#cli/config/repository/files.ts';
-import type { DockerignorePattern } from '#cli/types/parsers.ts';
-import { readText, readTrackedText } from '#cli/system/files/reads.ts';
 import { WHITESPACE_RUN, FOLDER_CONTENTS } from '#cli/config/system.ts';
-import { listDockerInstructions } from '#cli/parsers/formats/dockerfile.ts';
+import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
+import { readDockerInstructions } from '#cli/parsers/formats/dockerfile.ts';
 import { listDockerignorePatterns } from '#cli/parsers/formats/dockerignore.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
+import type { DockerInstruction, DockerignorePattern } from '#cli/types/parsers.ts';
 import type { DockerIgnoredSource } from '#cli/types/configurations/infrastructure.ts';
 import { readComposeDocuments } from '#cli/configurations/infrastructure/docker/checks/compose.ts';
 
@@ -57,11 +56,11 @@ function listMissingPatterns(required: string[], ignored: DockerignorePattern[])
     return required.filter((_, index) => absent.has(patterns[index] ?? ''));
 }
 
-function listIgnoredSources(text: string, ignored: DockerignorePattern[]): DockerIgnoredSource[] {
-    return listDockerInstructions(text)
-        .filter(({ name, text: body }) => name === 'COPY' && !body.includes(COPY_FROM_FLAG))
-        .flatMap(({ text: body, line }) =>
-            body
+function listIgnoredSources(instructions: DockerInstruction[], ignored: DockerignorePattern[]): DockerIgnoredSource[] {
+    return instructions
+        .filter(({ name, text }) => name === 'COPY' && !text.includes(COPY_FROM_FLAG))
+        .flatMap(({ text, line }) =>
+            text
                 .split(WHITESPACE_RUN)
                 .filter((word) => !word.startsWith('--'))
                 .slice(0, -1)
@@ -69,6 +68,18 @@ function listIgnoredSources(text: string, ignored: DockerignorePattern[]): Docke
                 .filter((source) => source !== '.' && source !== '' && isIgnoredPath(source, ignored))
                 .map((source) => ({ line, source })),
         );
+}
+
+/**
+Find the first of `paths` that holds a file, with its text.
+*/
+function findIgnoreFile(session: Session, paths: string[]): { path: string; text: string } | undefined {
+    for (const path of paths) {
+        const bytes = findBytes(session.cache, path, path);
+        const text = bytes === undefined ? undefined : decodeCachedText(session.cache, bytes, path);
+        if (text !== undefined) return { path, text };
+    }
+    return undefined;
 }
 
 function checkDockerignore(session: Session, planned: PlannedCheck): CheckFinding[] {
@@ -90,19 +101,18 @@ function checkDockerignore(session: Session, planned: PlannedCheck): CheckFindin
                         posix.join(posix.dirname(dockerfile), DOCKERIGNORE),
                     ]),
                 ];
-                const ignore = paths
-                    .values()
-                    .map((path) => ({ path, text: readText(session.cache, path) }))
-                    .find((file): file is typeof file & { text: string } => file.text !== undefined);
-                if (ignore === undefined)
+                const ignore = findIgnoreFile(session, paths);
+                if (ignore === undefined) {
+                    const pathChoices = new Intl.ListFormat('en', { type: 'disjunction' }).format(paths);
                     return [
                         {
                             file: dockerfile,
                             line: 1,
                             rule: DOCKER_RULES.missingFile,
-                            message: `Add an ignore file at ${formatNameList(paths, 'disjunction')} that lists ${required.join(', ')}.`,
+                            message: `Add an ignore file at ${pathChoices} that lists ${required.join(', ')}.`,
                         },
                     ];
+                }
                 const ignored = listDockerignorePatterns(ignore.text);
                 const missing = listMissingPatterns(required, ignored);
                 return [
@@ -116,7 +126,7 @@ function checkDockerignore(session: Session, planned: PlannedCheck): CheckFindin
                                   message: `Add these entries to ${ignore.path}: ${missing.join(', ')}.`,
                               },
                           ]),
-                    ...listIgnoredSources(readTrackedText(session.cache, dockerfile), ignored).map(
+                    ...listIgnoredSources(readDockerInstructions(session.cache, dockerfile), ignored).map(
                         ({ line, source }) => ({
                             file: dockerfile,
                             line,

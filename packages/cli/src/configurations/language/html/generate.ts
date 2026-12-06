@@ -1,5 +1,5 @@
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
-import { listDisabledRules } from '#cli/configurations/rule-options.ts';
+import { splitDisabledRules } from '#cli/configurations/rule-options.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { HTML_VALIDATE_RULES, HTML_VALIDATE_EXTENDS } from '#cli/config/configurations/html.ts';
 
@@ -12,7 +12,9 @@ export function buildHtmlValidateFile(
     rules: Readonly<Record<string, unknown>>,
     offRules: readonly string[],
 ): string {
-    const off = Object.fromEntries([...listDisabledRules(planned), ...offRules].map((rule) => [rule, 'off']));
+    const { ignored, always, levelOff } = splitDisabledRules(planned);
+    const disabled = [...new Set([...ignored, ...always, ...levelOff])];
+    const off = Object.fromEntries([...disabled, ...offRules].map((rule) => [rule, 'off']));
     return JSON.stringify({ extends: HTML_VALIDATE_EXTENDS, rules: { ...rules, ...off } }, null, JSON_INDENT);
 }
 

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { print } from '#cli/system/terminal.ts';
+import { environment } from '#cli/system/environment.ts';
 import type { CheckCommandJson } from '#cli/types/commands.ts';
-import { readEnvironmentVariable } from '#cli/system/environment.ts';
 
 import {
     ANNOTATION_ESCAPES,
@@ -17,7 +17,7 @@ The annotations print after the report, once workflow commands run again. The es
 property or from starting a second command.
 */
 export function formatAnnotations(json: CheckCommandJson): string[] {
-    if (readEnvironmentVariable(GITHUB_ACTIONS_VARIABLE) !== 'true' || 'error' in json) return [];
+    if (environment[GITHUB_ACTIONS_VARIABLE] !== 'true' || 'error' in json) return [];
     const reports = 'revisions' in json ? json.revisions.map(({ report }) => report) : [json];
     const findings = reports.flatMap(({ checks }) => checks.flatMap((check) => check.findings));
     return findings.slice(0, GITHUB_ANNOTATION_LIMIT).map((finding) => {
@@ -46,7 +46,7 @@ export function formatAnnotations(json: CheckCommandJson): string[] {
 Stop GitHub workflow command parsing until the check's output has finished.
 */
 export function beginCheckReport(): (() => void) | undefined {
-    if (readEnvironmentVariable(GITHUB_ACTIONS_VARIABLE) !== 'true') return undefined;
+    if (environment[GITHUB_ACTIONS_VARIABLE] !== 'true') return undefined;
     const token = randomUUID();
     print(`::stop-commands::${token}`);
     return () => {

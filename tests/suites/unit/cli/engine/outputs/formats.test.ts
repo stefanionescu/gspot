@@ -1,16 +1,15 @@
 import { testdir } from 'testdirs';
 import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
-import { join, win32, resolve } from 'node:path';
+import { sep, join, win32, resolve } from 'node:path';
 import type { GspotError } from '#cli/system/errors.ts';
 import { BASE_CHECK } from '#tests/config/engine/run.ts';
 import { MISSING_RULE_HELP } from '#cli/config/engine.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
 import { isLinux } from '#tests/setup/system/platform.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
-import { parseOutput } from '#cli/engine/outputs/formats.ts';
 import { outputSchema } from '#cli/schemas/manifests/checks.ts';
 import { getShippedCheck } from '#tests/setup/cli/manifests.ts';
+import { OUTPUT_FORMATS, formatFindings, buildToolOutput } from '#cli/engine/outputs/formats.ts';
 
 import {
     CHECK_OUTPUTS,
@@ -21,6 +20,8 @@ import {
 
 const ROOT = resolve('/repo');
 
+const ROOT_FOLDERS = { root: ROOT, cwd: ROOT };
+
 test.each([...LINE_ENDING_CASES])(
     'ShellCheck output keeps path, position and rule with %s line endings',
     (_, ending) => {
@@ -28,7 +29,8 @@ test.each([...LINE_ENDING_CASES])(
         const path = join('scripts', 'café build.sh');
 
         const output = `${path}:1:6: note: Double quote to prevent globbing and word splitting. [SC2086]${ending}`;
-        const findings = parseOutput(check, '', output, { root: ROOT, cwd: ROOT });
+        const toolOutput = buildToolOutput(check, '', output, ROOT_FOLDERS);
+        const findings = formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(toolOutput), ROOT_FOLDERS);
         expect(findings).toStrictEqual([
             {
                 check: check.id,
@@ -50,7 +52,8 @@ test.each(['diff', 'log', 'both'])('Taplo reports one finding from %s', (source)
     const log = `ERROR taplo:format_files: the file is not properly formatted path="${path}"\n`;
     const stdout = source === 'log' ? '' : diff;
     const stderr = source === 'diff' ? 'INFO loaded configuration\n' : log;
-    const findings = parseOutput(check, stdout, stderr, { root: ROOT, cwd: ROOT });
+    const toolOutput = buildToolOutput(check, stdout, stderr, ROOT_FOLDERS);
+    const findings = formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(toolOutput), ROOT_FOLDERS);
     expect(findings).toStrictEqual([
         {
             check: check.id,
@@ -65,7 +68,10 @@ test.each([...WINDOWS_ROOT_CASES])(
     'a Taplo syntax error in $root names its file and position and is not fixable',
     ({ root, stdout, stderr, line, column }) => {
         const check = getShippedCheck('toml/taplo');
-        expect(parseOutput(check, stdout, stderr, { root, cwd: root })).toStrictEqual([
+        const toolOutput = buildToolOutput(check, stdout, stderr, { root, cwd: root });
+        expect(
+            formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(toolOutput), { root, cwd: root }),
+        ).toStrictEqual([
             {
                 check: 'toml/taplo',
                 file: 'settings.toml',
@@ -81,7 +87,8 @@ test.each([...WINDOWS_ROOT_CASES])(
 test('EditorConfig output keeps file and line findings', () => {
     const check = getShippedCheck('format/editorconfig-checker');
 
-    const findings = parseOutput(check, EDITORCONFIG_REPORT, '', { root: ROOT, cwd: ROOT });
+    const toolOutput = buildToolOutput(check, EDITORCONFIG_REPORT, '', ROOT_FOLDERS);
+    const findings = formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(toolOutput), ROOT_FOLDERS);
     expect(findings.map(({ file, line, message }) => ({ file, line, message }))).toStrictEqual([
         { file: 'source.js', line: undefined, message: 'Wrong line endings or no final newline' },
         { file: ' notes.txt', line: 1, message: 'Trailing whitespace' },
@@ -97,7 +104,9 @@ test('an ESLint comment for a rule that no plugin holds gets the help that says 
         { file: '/repo/a.ts', rule: 'removed/rule', message: "Definition for rule 'removed/rule' was not found." },
     ]);
     const check = { runs: 'files' as const, id: 'javascript/eslint', output };
-    expect(parseOutput(check, stdout, '', { root: '/repo', cwd: '/repo' })).toMatchObject([
+    const paths = { root: '/repo', cwd: '/repo' };
+    const toolOutput = buildToolOutput(check, stdout, '', paths);
+    expect(formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(toolOutput), paths)).toMatchObject([
         { help: MISSING_RULE_HELP },
     ]);
 });
@@ -106,8 +115,10 @@ test('grouped output drops line endings and makes absolute paths relative', asyn
     await using sandbox = await testdir({ 'settings/café.toml': 'a=1\n' });
 
     const check = { ...BASE_CHECK, output: outputSchema.parse({ format: 'grouped' }) };
+    const paths = { root: sandbox.path, cwd: sandbox.path };
     const output = `${join(sandbox.path, 'settings', 'café.toml')}:\r\n  1: Incorrect spacing\r\n`;
-    const findings = parseOutput(check, output, '', { root: sandbox.path, cwd: sandbox.path });
+    const toolOutput = buildToolOutput(check, output, '', paths);
+    const findings = formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(toolOutput), paths);
     expect(findings).toStrictEqual([
         {
             check: check.id,
@@ -117,17 +128,20 @@ test('grouped output drops line endings and makes absolute paths relative', asyn
             fixable: false,
         },
     ]);
-    expect(
-        parseOutput(check, './src/a.ts:\n  2: Incorrect spacing\n', '', { root: sandbox.path, cwd: sandbox.path }),
-    ).toStrictEqual([{ check: check.id, file: 'src/a.ts', line: 2, message: 'Incorrect spacing', fixable: false }]);
+    const dotted = buildToolOutput(check, './src/a.ts:\n  2: Incorrect spacing\n', '', paths);
+    expect(formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(dotted), paths)).toStrictEqual([
+        { check: check.id, file: 'src/a.ts', line: 2, message: 'Incorrect spacing', fixable: false },
+    ]);
 });
 
 test('a message that names a file by its resolved absolute path names it relative to the root', async () => {
     await using sandbox = await testdir();
     const check = getShippedCheck('docker/compose');
-    const file = `${convertToPosixPath(realpathSync.native(sandbox.path))}/api/compose.yml`;
-    const output = `validating ${file}: services.api.bogus false schema\n`;
-    expect(parseOutput(check, output, '', { root: sandbox.path, cwd: sandbox.path })).toMatchObject([
+    const canonicalRoot = realpathSync.native(sandbox.path);
+    const file = `${sep === '/' ? canonicalRoot : canonicalRoot.split(sep).join('/')}/api/compose.yml`;
+    const paths = { root: sandbox.path, cwd: sandbox.path };
+    const toolOutput = buildToolOutput(check, `validating ${file}: services.api.bogus false schema\n`, '', paths);
+    expect(formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(toolOutput), paths)).toMatchObject([
         { message: 'validating api/compose.yml: services.api.bogus false schema' },
     ]);
 });
@@ -137,7 +151,9 @@ test.skipIf(isLinux)('an absolute path that names the root in another case is st
 
     const check = { ...BASE_CHECK, output: outputSchema.parse({ format: 'grouped' }) };
     const output = `${join(sandbox.path.toUpperCase(), 'example', 'math.py')}:\n  1: Incorrect spacing\n`;
-    expect(parseOutput(check, output, '', { root: sandbox.path, cwd: sandbox.path })).toMatchObject([
+    const paths = { root: sandbox.path, cwd: sandbox.path };
+    const toolOutput = buildToolOutput(check, output, '', paths);
+    expect(formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(toolOutput), paths)).toMatchObject([
         { file: 'example/math.py', line: 1 },
     ]);
 });
@@ -161,9 +177,10 @@ test.each([...ESLINT_PATH_CASES])(
                 messages: [{ ruleId: null, severity: 2, message: 'Invalid syntax.', line: 1, column: 2 }],
             },
         ]);
-        expect(parseOutput(check, stdout, '', { root, cwd: root })).toMatchObject([
-            { file: expected, line: 1, column: 2 },
-        ]);
+        const toolOutput = buildToolOutput(check, stdout, '', { root, cwd: root });
+        expect(
+            formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(toolOutput), { root, cwd: root }),
+        ).toMatchObject([{ file: expected, line: 1, column: 2 }]);
     },
 );
 
@@ -183,7 +200,10 @@ test('a finding in a check copy that names an installed package or a file outsid
         `${installed}:Cannot read ${repository}/package.json`,
         `${join(sandbox.path, 'outside/types.d.ts')}:Outside`,
     ].join('\n');
-    expect(parseOutput(check, stdout, '', { root, cwd: root })).toMatchObject([
+    const toolOutput = buildToolOutput(check, stdout, '', { root, cwd: root });
+    expect(
+        formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(toolOutput), { root, cwd: root }),
+    ).toMatchObject([
         { file: 'node_modules/vite/index.d.ts', message: 'Cannot read package.json' },
         { file: '../../../outside/types.d.ts', message: 'Outside' },
     ]);
@@ -193,10 +213,13 @@ test('a fixed regex message needs an explicit fixable pattern to offer a fix', (
     const output = outputSchema.parse({ format: 'regex', pattern: '^(?<file>.+)$', message: 'Needs attention.' });
     const check = { ...BASE_CHECK, output, fix: ['formatter'] };
     const paths = { root: '/repo', cwd: '/repo' };
-    expect(parseOutput(check, 'source.ts', '', paths)).toStrictEqual([
+    const toolOutput = buildToolOutput(check, 'source.ts', '', paths);
+    expect(formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(toolOutput), paths)).toStrictEqual([
         { check: check.id, file: 'source.ts', message: 'Needs attention.', fixable: false },
     ]);
-    expect(parseOutput({ ...check, output: { ...output, fixable: '^source' } }, 'source.ts', '', paths)).toStrictEqual([
+    const fixable = { ...check, output: { ...output, fixable: '^source' } };
+    const fixableOutput = buildToolOutput(fixable, 'source.ts', '', paths);
+    expect(formatFindings(fixable, OUTPUT_FORMATS[fixable.output.format].parse(fixableOutput), paths)).toStrictEqual([
         { check: check.id, file: 'source.ts', message: 'Needs attention.', fixable: true },
     ]);
 });
@@ -208,7 +231,7 @@ test.each(CHECK_OUTPUTS.flatMap(({ format, inputs }) => inputs.map((input) => ({
         const stdout = input === 'shape' ? '[{"unexpected":true}]' : 'not the output of any tool {\n';
         let stop: unknown;
         try {
-            parseOutput(check, stdout, '', { root: ROOT, cwd: ROOT });
+            OUTPUT_FORMATS[check.output.format].parse(buildToolOutput(check, stdout, '', ROOT_FOLDERS));
         } catch (error) {
             stop = error;
         }

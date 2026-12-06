@@ -3,17 +3,11 @@ import { RECORD_FIELDS } from '#cli/settings/lookup.ts';
 import { joinSettingPaths } from '#cli/settings/values/paths.ts';
 import { isWeakening } from '#cli/settings/validation/reasons.ts';
 import { listConfigurationsOffering } from '#cli/settings/available.ts';
-import { formatUnselectedConfiguration } from '#cli/manifests/select.ts';
 import { findSetting, findSettingDefault } from '#cli/settings/values/inherit.ts';
+import { formatCodeList, selectSimilarNames } from '#cli/system/text/messages.ts';
 import { UNDER_TABLE, AT_TOP_LEVEL, TABLE_KEY_SEGMENTS } from '#cli/config/settings/validation.ts';
-import { formatCodeList, formatNameList, formatSimilarNames, selectSimilarNames } from '#cli/system/text/messages.ts';
+import { listWrittenKeys, findWrittenSetting, listApplicableTables } from '#cli/settings/values/written.ts';
 
-import {
-    listWrittenKeys,
-    findWrittenSetting,
-    listSettingsTables,
-    listApplicableTables,
-} from '#cli/settings/values/written.ts';
 import type {
     Setting,
     Settings,
@@ -22,6 +16,7 @@ import type {
     WrittenSetting,
     WrittenKeyLookup,
     AvailableSettings,
+    WrittenScopeTable,
 } from '#cli/types/settings.ts';
 
 function formatWeakeningError(
@@ -92,7 +87,8 @@ function listUnsettledConflicts(
 
 function formatUnknownLimitSetting(key: string, settings: string[]): string {
     const limits = settings.filter((name) => name.startsWith('limits.'));
-    const correction = formatSimilarNames(key, limits);
+    const near = selectSimilarNames(key, limits);
+    const correction = near.length === 0 ? '' : ` Did you mean ${formatCodeList(near)}?`;
     return correction === ''
         ? `There is no setting called ${key}. The limits that exist are ${formatCodeList(limits.map((name) => name.slice('limits.'.length)))}.`
         : `There is no setting called ${key}.${correction}`;
@@ -107,12 +103,19 @@ function formatUnknownTable(key: string, availableKeys: string[]): string | unde
             .map((name) => name.split('.', TABLE_KEY_SEGMENTS)[1] as string),
     );
     if (tables.size === 0 || tables.has(table)) return undefined;
-    const correction = formatSimilarNames(table, [...tables]);
+    const near = selectSimilarNames(table, [...tables]);
+    const correction = near.length === 0 ? '' : ` Did you mean ${formatCodeList(near)}?`;
     return `There is no ${parent}.${table} table.${correction} The ${parent} tables are ${formatCodeList([...tables])}.`;
 }
 
-function formatTableKeys(prefix: string, names: string[]): string {
-    return formatCodeList(prefix === '' ? names : names.map((name) => `${prefix}.${name}`));
+function formatFieldSuggestions(prefix: string, near: string[], keys: string[]): string {
+    const rest = keys.filter((each) => !near.includes(each));
+    const suggestions = [...near, ...rest];
+    const place = prefix === '' ? AT_TOP_LEVEL : UNDER_TABLE;
+    const suggestionKeys = prefix === '' ? suggestions : suggestions.map((name) => `${prefix}.${name}`);
+    return suggestions.length === 0
+        ? `No setting exists ${place}.`
+        : `The settings that exist ${place} are ${formatCodeList(suggestionKeys)}.`;
 }
 
 function formatUnknownField(key: string, availableKeys: string[]): string {
@@ -130,15 +133,9 @@ function formatUnknownField(key: string, availableKeys: string[]): string {
                   .filter((name) => name.startsWith(`${prefix}.`))
                   .map((name) => name.slice(prefix.length + 1));
     const near = selectSimilarNames(prefix === '' ? key : key.slice(prefix.length + 1), keys);
-    const correction = near.length === 0 ? '' : ` Did you mean ${formatTableKeys(prefix, near)}?`;
-    const rest = keys.filter((each) => !near.includes(each));
-    const suggestions = [...near, ...rest];
-    const place = prefix === '' ? AT_TOP_LEVEL : UNDER_TABLE;
-    return `There is no setting called ${key}.${correction} ${
-        suggestions.length === 0
-            ? `No setting exists ${place}.`
-            : `The settings that exist ${place} are ${formatTableKeys(prefix, suggestions)}.`
-    }`;
+    const nearKeys = prefix === '' ? near : near.map((name) => `${prefix}.${name}`);
+    const correction = near.length === 0 ? '' : ` Did you mean ${formatCodeList(nearKeys)}?`;
+    return `There is no setting called ${key}.${correction} ${formatFieldSuggestions(prefix, near, keys)}`;
 }
 
 export function formatUnknownSetting(
@@ -150,9 +147,14 @@ export function formatUnknownSetting(
         return `${key} is a table. Name one of its settings, such as ${descendants[0] as string}. The settings are ${formatCodeList(descendants)}.`;
     const table = `${key.split('.', 1)[0] as string}.`;
     const owners = offered.values().some((name) => name.startsWith(table)) ? [] : listConfigurationsOffering(key);
-    if (owners.length === 1) return formatUnselectedConfiguration(key, String(owners[0]));
-    if (owners.length > 1)
-        return `${key} belongs to ${formatNameList(owners)}, and no scope selects any of them. Run gspot add with the one that this repository uses.`;
+    if (owners.length === 1) {
+        const owner = String(owners[0]);
+        return `${key} belongs to ${owner}, which no scope selects. Run gspot add ${owner}.`;
+    }
+    if (owners.length > 1) {
+        const ownerList = new Intl.ListFormat('en', { type: 'conjunction' }).format(owners);
+        return `${key} belongs to ${ownerList}, and no scope selects any of them. Run gspot add with the one that this repository uses.`;
+    }
     return key.startsWith('limits.')
         ? formatUnknownLimitSetting(key, availableKeys)
         : formatUnknownField(key, availableKeys);
@@ -172,7 +174,12 @@ export function validateKeys(
         errors: availableSettings.errors,
     };
     const offered = new Set(everywhere.settings.keys());
-    for (const { table, scopePath, path } of listSettingsTables(settings)) {
+    for (const { table, scopePath, path } of [
+        { table: settings, scopePath: '', path: [] },
+        ...[...settings.scopes].map(
+            ([scopePath, table], index) => ({ table, scopePath, path: ['scope', index] }) satisfies WrittenScopeTable,
+        ),
+    ]) {
         const active = scopePath === '' ? everywhere : getRequired(scopeAvailable, scopePath, 'scope settings');
         const selectedAvailable: AvailableSettings = {
             settings: new Map([...alwaysAccepted.settings, ...active.settings]),

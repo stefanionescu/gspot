@@ -1,4 +1,3 @@
-import { isInFolder } from '#cli/system/paths.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
@@ -6,22 +5,20 @@ import type { DependencyFile } from '#cli/types/parsers.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { LINT_FOLDERS } from '#cli/config/repository/setup.ts';
 import type { ScopeFolder, TrackedFile } from '#cli/types/repository.ts';
-
-import {
-    isProjectSource,
-    listToolOnlyPackages,
-    listUnparsedDependencyFiles,
-} from '#cli/repository/projects/dependencies.ts';
+import { GSPOT_FOLDER, INSTALLED_DEPENDENCY_FOLDERS } from '#cli/config/system.ts';
+import { listToolOnlyPackages, listUnparsedDependencyFiles } from '#cli/repository/projects/dependencies.ts';
 
 export function detectScopeFolders(files: TrackedFile[], dependencyFiles: DependencyFile[]): ScopeFolder[] {
     const toolOnlyPackages = listToolOnlyPackages(dependencyFiles);
     const unparsed = new Set(listUnparsedDependencyFiles(files, dependencyFiles));
     const sources = files.filter(
         (file) =>
-            isProjectSource(file) &&
+            file.kind === 'source' &&
+            !(file.path === GSPOT_FOLDER || file.path.startsWith(`${GSPOT_FOLDER}/`)) &&
+            !file.path.split('/').some((segment) => INSTALLED_DEPENDENCY_FOLDERS.has(segment)) &&
             !toolOnlyPackages.has(file.path) &&
             !unparsed.has(file.path) &&
-            LINT_FOLDERS.every((folder) => !isInFolder(file.path, folder)),
+            LINT_FOLDERS.every((folder) => !(file.path === folder || file.path.startsWith(`${folder}/`))),
     );
     const folders = listProjectFolders(
         sources.map((file) => file.path),

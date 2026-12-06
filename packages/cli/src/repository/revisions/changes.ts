@@ -2,7 +2,6 @@ import { GspotError } from '#cli/system/errors.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { HASH_PATTERN } from '#cli/config/repository/git.ts';
 import { decodeGitPath } from '#cli/repository/git/output.ts';
-import { isShallowClone } from '#cli/repository/revisions/files.ts';
 import type { MergeBase, TreeStatus, ChangedPaths } from '#cli/types/repository.ts';
 
 import {
@@ -26,6 +25,7 @@ import {
     STATUS_PATH_START,
     SHALLOW_CLONE_HELP,
     GIT_STATUS_ARGUMENTS,
+    GIT_SHALLOW_ARGUMENTS,
     GIT_NO_OPTIONAL_LOCKS,
     GIT_REF_NAME_ARGUMENTS,
     GIT_UPSTREAM_ARGUMENTS,
@@ -40,7 +40,8 @@ import {
 } from '#cli/config/repository/revisions.ts';
 
 async function readInvalidBase(root: string, compared: string, cancelSignal?: AbortSignal): Promise<MergeBase> {
-    const help = (await isShallowClone(root, cancelSignal)) ? SHALLOW_CLONE_HELP : '';
+    const shallowAnswer = await readGitText(root, GIT_SHALLOW_ARGUMENTS, { cancelSignal });
+    const help = shallowAnswer.trim() === 'true' ? SHALLOW_CLONE_HELP : '';
     if (HASH_PATTERN.test(compared)) {
         const presence = await runGit(root, [...GIT_HASH_EXISTS_ARGUMENTS, compared], { cancelSignal });
         if (presence.code !== 0)
@@ -113,7 +114,8 @@ export async function readMergeBase(
         cancelSignal,
     });
     if (base.code === 0) return { hash: base.stdout.trim() };
-    const help = (await isShallowClone(root, cancelSignal)) ? SHALLOW_CLONE_HELP : '';
+    const shallowAnswer = await readGitText(root, GIT_SHALLOW_ARGUMENTS, { cancelSignal });
+    const help = shallowAnswer.trim() === 'true' ? SHALLOW_CLONE_HELP : '';
     if (base.code === 1 && base.stderr.trim() === '')
         return { note: `Checked every file: ${compared} and ${head} share no commit.${help}` };
     throw new GspotError('git', `Git merge-base failed for ${compared}: ${base.stderr.trim()}.${help}`);

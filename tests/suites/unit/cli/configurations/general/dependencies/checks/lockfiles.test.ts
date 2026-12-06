@@ -1,16 +1,13 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
-import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
-import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { createSandbox } from '#tests/setup/sandboxes/create.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
 import {
     HOST_LOCKFILE,
@@ -43,10 +40,7 @@ test('dependencies/lockfiles reports Git download hosts until they are allowed, 
         'package-lock.json': JSON.stringify(lockfile, null, 2),
     });
 
-    const failed = await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({ only: ['dependencies/lockfiles'] }),
-    );
+    const failed = await runSandboxChecks(sandbox.path, { only: ['dependencies/lockfiles'] });
 
     expect(listFindingRows(failed.report)).toStrictEqual([
         { file: 'package-lock.json', line: 4, rule: 'host' },
@@ -62,10 +56,7 @@ test('dependencies/lockfiles reports Git download hosts until they are allowed, 
         join(sandbox.path, 'gspot.toml'),
         buildSandboxSettings([], { tables: `[dependencies]\n${ALLOWED_GITHUB_REGISTRIES}` }),
     );
-    const insecure = await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({ only: ['dependencies/lockfiles'] }),
-    );
+    const insecure = await runSandboxChecks(sandbox.path, { only: ['dependencies/lockfiles'] });
 
     expect(insecure.report.checks.flatMap(({ findings }) => findings)).toMatchObject([
         {
@@ -100,10 +91,7 @@ test('an allowed registry host in a scope applies only to that scope', async () 
         'app/package-lock.json': lockfile,
         'sibling/package-lock.json': lockfile,
     });
-    const isolated = await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({ only: ['dependencies/lockfiles'] }),
-    );
+    const isolated = await runSandboxChecks(sandbox.path, { only: ['dependencies/lockfiles'] });
     expect(
         isolated.report.checks.map(({ scope, status, findings }) => ({
             scope,

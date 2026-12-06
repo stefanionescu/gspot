@@ -4,14 +4,12 @@ import { createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { readFile, writeFile } from 'node:fs/promises';
+import { runCheckCode } from '#cli/engine/run/checks.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
-import { planSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
-import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { runCheckCode, buildCheckSession } from '#cli/engine/run/checks.ts';
+import { SHIPPED_RUN, planSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { PROJECT_NOTES, GENERATOR_CASES, UNTRACKED_NOTES } from '#tests/config/configurations/shared.ts';
 
 async function prepareGeneratorCheck(root: string, scenario: (typeof GENERATOR_CASES)[number]) {
@@ -32,7 +30,14 @@ async function prepareGeneratorCheck(root: string, scenario: (typeof GENERATOR_C
         session,
         planned: {
             ...input,
-            check: { ...input.check, command: buildProgramCommand('fakes/generator', scenario.output) },
+            check: {
+                ...input.check,
+                command: [
+                    process.execPath,
+                    join(import.meta.dir, '../../../../../setup/programs/fakes/generator.ts'),
+                    scenario.output,
+                ],
+            },
         },
     };
 }
@@ -42,28 +47,18 @@ test.each([...GENERATOR_CASES])(
     async (row) => {
         await using sandbox = await createGitSandbox({});
         const { session, planned } = await prepareGeneratorCheck(sandbox.path, row);
-        const error = await captureRejection(
-            runCheckCode(buildCheckSession(session, CHECK_GENERATION), planned, selectCheckCode(planned.check), {}),
-        );
+        const checkSession = { ...session, generation: CHECK_GENERATION };
+        const code = SHIPPED_RUN.selectCheckCode(planned.check);
+        const error = await captureRejection(runCheckCode(checkSession, planned, code, {}));
         expect(error).toMatchObject({ name: 'CheckStop', status: 'error' });
         expect(error.message).toContain('Generation failed\nfailure');
         await writeFile(join(sandbox.path, 'schema.txt'), 'changed');
-        const stale = await runCheckCode(
-            buildCheckSession(session, CHECK_GENERATION),
-            planned,
-            selectCheckCode(planned.check),
-            {},
-        );
+        const stale = await runCheckCode(checkSession, planned, code, {});
         expect(stale.findings.map(({ check, file, rule }) => ({ check, file, rule }))).toStrictEqual([
             { check: row.check, file: row.output, rule: 'stale' },
         ]);
         await writeFile(join(sandbox.path, 'schema.txt'), 'dirty');
-        const fresh = await runCheckCode(
-            buildCheckSession(session, CHECK_GENERATION),
-            planned,
-            selectCheckCode(planned.check),
-            {},
-        );
+        const fresh = await runCheckCode(checkSession, planned, code, {});
         expect(fresh.findings).toStrictEqual([]);
         expect(await readFile(join(sandbox.path, row.output), 'utf8')).toBe('dirty');
         expect(await readFile(join(sandbox.path, 'notes.txt'), 'utf8')).toBe(PROJECT_NOTES);
@@ -74,12 +69,17 @@ test.each([...GENERATOR_CASES])(
 test('a generator that writes under node_modules reports nothing stale', async () => {
     await using sandbox = await createGitSandbox({});
     const { session, planned } = await prepareGeneratorCheck(sandbox.path, GENERATOR_CASES[0]);
-    const command = buildProgramCommand('fakes/tool', '--write', 'node_modules/.cache/state.txt=state');
+    const command = [
+        process.execPath,
+        join(import.meta.dir, '../../../../../setup/programs/fakes/tool.ts'),
+        '--write',
+        'node_modules/.cache/state.txt=state',
+    ];
     const check = { ...planned, check: { ...planned.check, command } };
     const result = await runCheckCode(
-        buildCheckSession(session, CHECK_GENERATION),
+        { ...session, generation: CHECK_GENERATION },
         check,
-        selectCheckCode(check.check),
+        SHIPPED_RUN.selectCheckCode(check.check),
         {},
     );
     expect(result.findings).toStrictEqual([]);

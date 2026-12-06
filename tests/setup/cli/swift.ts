@@ -1,8 +1,7 @@
-import { spyOn } from 'bun:test';
 import type { Session } from '#cli/types/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
 import type { PlannedCheck } from '#cli/types/engine.ts';
-import * as environment from '#cli/system/environment.ts';
+import { fakeHost } from '#tests/setup/system/platform.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { planSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
@@ -26,7 +25,7 @@ export async function prepareSwiftCheck(
     files: DirectoryJSON = {},
 ): Promise<AsyncDisposable & { session: Session; planned: PlannedCheck }> {
     await using resources = new AsyncDisposableStack();
-    resources.use(spyOn(environment, 'readHost').mockReturnValue({ platform: 'macos', arch: process.arch }));
+    resources.use(fakeHost('darwin'));
     resources.use(
         fakeToolExecutables(
             readConfigurations()

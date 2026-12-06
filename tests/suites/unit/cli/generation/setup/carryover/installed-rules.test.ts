@@ -8,20 +8,31 @@ import { getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { PRINTED_RULE_TOOLS, NOT_COMPARED_MESSAGE } from '#cli/config/generation/setup.ts';
 import { readUserRules, compareInstalledRules } from '#cli/generation/setup/carryover/installed-rules.ts';
 
-async function writePrinter(root: string, rules: unknown): Promise<void> {
-    const printed = Buffer.from(JSON.stringify({ rules })).toString('hex');
-    await writeProgramCommand(root, `${GSPOT_PATHS.nodeModules}/.bin/eslint`, 'fakes/tool', '--stdout-hex', printed);
+/**
+Compare the rules of an ESLint config at eslint.config.js in a sandbox whose ESLint prints the given rules, or prints
+nothing without them.
+*/
+async function compareEslintRules(printed: unknown, config: { text: string; user: RuleTable | undefined }) {
+    await using sandbox = await createGitSandbox({ 'a.js': 'export const a = 1;\n' });
+    if (printed !== undefined) {
+        const printedHex = Buffer.from(JSON.stringify({ rules: printed })).toString('hex');
+        const program = `${GSPOT_PATHS.nodeModules}/.bin/eslint`;
+        await writeProgramCommand(sandbox.path, program, 'fakes/tool', '--stdout-hex', printedHex);
+    }
+    const [definition] = PRINTED_RULE_TOOLS;
+    return await compareInstalledRules(sandbox.path, [
+        { definition, path: 'eslint.config.js', others: [], sample: 'a.js', ...config },
+    ]);
 }
 
 test('scan sorts the ESLint rules of the repository by what gspot runs', async () => {
-    await using sandbox = await createGitSandbox({ 'a.js': 'export const a = 1;\n' });
-    await writePrinter(sandbox.path, {
+    const printed = {
         eqeqeq: [2, 'always'],
         semi: [2, 'always'],
         curly: [2],
         'max-depth': [2, { max: 3 }],
         'no-alert': [0],
-    });
+    };
     const user: RuleTable = new Map([
         ['eqeqeq', { on: true, options: ['always'] }],
         ['semi', { on: true, options: ['never'] }],
@@ -30,12 +41,8 @@ test('scan sorts the ESLint rules of the repository by what gspot runs', async (
         ['no-alert', { on: false, options: [] }],
         ['acme/no-legacy', { on: true, options: [] }],
     ]);
-    const [definition] = PRINTED_RULE_TOOLS;
     const text = `export default [{ rules: ${JSON.stringify(Object.fromEntries(user))} }];\n`;
-    const rows = await compareInstalledRules(sandbox.path, [
-        { definition, path: 'eslint.config.js', others: [], text, sample: 'a.js', user },
-    ]);
-    expect(rows).toStrictEqual([
+    expect(await compareEslintRules(printed, { text, user })).toStrictEqual([
         {
             path: 'eslint.config.js',
             tool: 'eslint',
@@ -54,20 +61,15 @@ test('scan sorts the ESLint rules of the repository by what gspot runs', async (
 });
 
 test('scan offers no plugin record for a rule of a plugin that gspot loads', async () => {
-    await using sandbox = await createGitSandbox({ 'a.js': 'export const a = 1;\n' });
-    await writePrinter(sandbox.path, { curly: [2], 'unicorn/no-null': [2] });
+    const printed = { curly: [2], 'unicorn/no-null': [2] };
     const user: RuleTable = new Map(
         ['unicorn/no-array-reduce', 'acme/no-legacy', 'curl/no-legacy'].map((rule) => [
             rule,
             { on: true, options: [] },
         ]),
     );
-    const [definition] = PRINTED_RULE_TOOLS;
     const text = `export default [{ rules: ${JSON.stringify(Object.fromEntries(user))} }];\n`;
-    const rows = await compareInstalledRules(sandbox.path, [
-        { definition, path: 'eslint.config.js', others: [], text, sample: 'a.js', user },
-    ]);
-    expect(rows).toMatchObject([
+    expect(await compareEslintRules(printed, { text, user })).toMatchObject([
         { plugins: ['acme/no-legacy []', 'curl/no-legacy []'], commandChecks: ['unicorn/no-array-reduce'] },
     ]);
 });
@@ -80,29 +82,20 @@ test.each([
         user: new Map([['semi', { on: true, options: [] }]]),
     },
 ])('scan says so when $name cannot print its rules', async ({ printed, user }) => {
-    await using sandbox = await createGitSandbox({ 'a.js': 'export const a = 1;\n' });
-    if (printed !== undefined) await writePrinter(sandbox.path, printed);
-    const [definition] = PRINTED_RULE_TOOLS;
-    const rows = await compareInstalledRules(sandbox.path, [
-        { definition, path: 'eslint.config.js', others: [], text: '', sample: 'a.js', user },
+    expect(await compareEslintRules(printed, { text: '', user })).toMatchObject([
+        { path: 'eslint.config.js', covered: 0, dropped: [NOT_COMPARED_MESSAGE] },
     ]);
-    expect(rows).toMatchObject([{ path: 'eslint.config.js', covered: 0, dropped: [NOT_COMPARED_MESSAGE] }]);
 });
 
 test('scan compares only the rules that the config file names, not the rules of its shared configs', async () => {
-    await using sandbox = await createGitSandbox({ 'a.js': 'export const a = 1;\n' });
-    await writePrinter(sandbox.path, { 'no-const-assign': [2], 'no-constant-binary-expression': [2, {}], semi: [2] });
+    const printed = { 'no-const-assign': [2], 'no-constant-binary-expression': [2, {}], semi: [2] };
     const user: RuleTable = new Map([
         ['no-const-assign', { on: false, options: [] }],
         ['no-constant-binary-expression', { on: true, options: [] }],
         ['semi', { on: false, options: [] }],
     ]);
-    const [definition] = PRINTED_RULE_TOOLS;
     const text = "import shared from 'shared-config';\nexport default [...shared, { rules: { semi: 'off' } }];\n";
-    const rows = await compareInstalledRules(sandbox.path, [
-        { definition, path: 'eslint.config.js', others: [], text, sample: 'a.js', user },
-    ]);
-    expect(rows).toMatchObject([
+    expect(await compareEslintRules(printed, { text, user })).toMatchObject([
         {
             covered: 0,
             differing: [],

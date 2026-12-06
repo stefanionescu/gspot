@@ -1,14 +1,12 @@
 import { test, expect } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import type { Finding } from '#cli/types/engine.ts';
-import { dirname, resolve, relative } from 'node:path';
 import { fakeNpmTool } from '#tests/setup/cli/tools.ts';
 import { tsconfigSchema } from '#tests/schemas/setup.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
+import { sep, dirname, resolve, relative } from 'node:path';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { matchFields, captureRejection } from '#tests/setup/cli/matchers.ts';
 
@@ -25,7 +23,7 @@ async function runSvelteCheck(stdout: string, options: { scope?: string } = {}):
         [scope === '' ? 'src/Count.svelte' : `${scope}/src/Count.svelte`]: '<p>Count</p>',
     });
     await fakeNpmTool(sandbox.path, 'svelte-check');
-    using _run = fakeCommands().mockResolvedValue(buildProcessResult({ code: 1, stdout }));
+    using _run = fakeCommands().mockResolvedValue({ code: 1, stdout, stderr: '', end: 'exited', duration: 1 });
     return await runSandboxCheck(sandbox.path, 'svelte/svelte-check', { scope });
 }
 
@@ -48,20 +46,22 @@ test.each([...SVELTE_PROJECTS])(
             const extendedPath =
                 config.extends === undefined
                     ? null
-                    : convertToPosixPath(relative(sandbox.path, resolve(runtimeFolder, config.extends)));
+                    : relative(sandbox.path, resolve(runtimeFolder, config.extends)).split(sep).join('/');
 
+            const relativeCwd = relative(sandbox.path, options.cwd);
             seen.push({
-                cwd: convertToPosixPath(relative(sandbox.path, options.cwd)),
+                cwd: sep === '/' ? relativeCwd : relativeCwd.split(sep).join('/'),
                 insideSandbox: runtimePath.startsWith(sandbox.path),
                 extends: extendedPath,
                 include:
                     config.include === undefined
                         ? null
-                        : config.include.map((path) =>
-                              convertToPosixPath(relative(sandbox.path, resolve(runtimeFolder, path))),
-                          ),
+                        : config.include.map((path) => {
+                              const relativePath = relative(sandbox.path, resolve(runtimeFolder, path));
+                              return sep === '/' ? relativePath : relativePath.split(sep).join('/');
+                          }),
             });
-            return Promise.resolve(buildProcessResult());
+            return Promise.resolve({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 });
         });
         expect(await runSandboxCheck(sandbox.path, 'svelte/svelte-check', { scope })).toStrictEqual([]);
         expect(seen).toStrictEqual([

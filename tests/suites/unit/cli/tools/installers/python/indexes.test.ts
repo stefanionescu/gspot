@@ -5,13 +5,12 @@ import { test, expect } from 'bun:test';
 import { parse } from '@decimalturn/toml-patch';
 import { testdir, createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
-import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { GspotError } from '#cli/system/errors.ts';
-import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
+import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
+import { buildToolInstall } from '#cli/tools/installers/install.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildSandboxToolInstall } from '#tests/setup/cli/tools.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
+import { GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { parseUvLockfile } from '#cli/parsers/projects/tool-lockfiles.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { installPythonTools } from '#cli/tools/installers/python/project.ts';
@@ -31,12 +30,11 @@ async function readInstalledSettings(root: string, releaseAgeDays: number): Prom
         const file = command[command.indexOf('--config-file') + 1];
         if (file === undefined) throw new Error('The uv command received no settings file.');
         settings.push(parse(readFileSync(file, 'utf8')));
-        return Promise.resolve(buildProcessResult());
+        return Promise.resolve({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 });
     });
-    await installPythonTools(
-        { ...(await buildSandboxToolInstall(await openSession(root))), releaseAgeDays },
-        'settings-uv',
-    );
+    const session = await openSession(root);
+    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    await installPythonTools({ ...install, releaseAgeDays }, 'settings-uv');
     expect(settings).toHaveLength(1);
     return settings[0];
 }
@@ -46,11 +44,11 @@ test.each(INVALID_UV_SETTINGS)(
     async ({ file, field, text }) => {
         await using sandbox = await testdir({ [file]: text });
         expect(() => readPythonIndexSettings(sandbox.path)).toThrow(
-            matchFields<GspotError>({
+            expect.objectContaining({
                 name: 'GspotError',
                 code: 'parse',
                 message: expect.stringContaining(`${file}: ${field}`) as string,
-            }),
+            }) as GspotError,
         );
     },
 );

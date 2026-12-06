@@ -1,8 +1,7 @@
 import { createRule } from '../../rule.ts';
-import { isCallOf } from '../../language/syntax.ts';
 import type { RuleContext } from '../../types/plugin.ts';
 import type { ImportBlock } from '../../types/structure.ts';
-import { type TSESLint, type TSESTree, AST_NODE_TYPES, AST_TOKEN_TYPES } from '@typescript-eslint/utils';
+import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES, AST_TOKEN_TYPES } from '@typescript-eslint/utils';
 
 import {
     BLANK,
@@ -24,21 +23,24 @@ function isToolDirective(comment: TSESTree.Comment): boolean {
     );
 }
 
+function isRequireStatement(node: TSESTree.Statement): boolean {
+    let value: TSESTree.Expression | null = null;
+    if (node.type === AST_NODE_TYPES.ExpressionStatement) value = node.expression;
+    else if (node.type === AST_NODE_TYPES.VariableDeclaration && node.declarations.length === 1)
+        value = node.declarations[0].init;
+    return (
+        value?.type === AST_NODE_TYPES.CallExpression &&
+        ASTUtils.isIdentifier(value.callee) &&
+        value.callee.name === 'require' &&
+        value.arguments.length === 1
+    );
+}
+
 function isImportLike(node: TSESTree.Statement, sourceType: RuleContext['languageOptions']['sourceType']): boolean {
     if (node.type === AST_NODE_TYPES.ImportDeclaration) return true;
     if (node.type === AST_NODE_TYPES.TSImportEqualsDeclaration)
         return node.moduleReference.type === AST_NODE_TYPES.TSExternalModuleReference;
-    if (sourceType !== 'commonjs') return false;
-    if (node.type === AST_NODE_TYPES.ExpressionStatement) return isRequireCall(node.expression);
-    return (
-        node.type === AST_NODE_TYPES.VariableDeclaration &&
-        node.declarations.length === 1 &&
-        isRequireCall(node.declarations[0].init)
-    );
-}
-
-function isRequireCall(node: TSESTree.Node | null): boolean {
-    return node !== null && isCallOf(node, 'require') && node.arguments.length === 1;
+    return sourceType === 'commonjs' && isRequireStatement(node);
 }
 
 function listImportBlocks(
@@ -60,15 +62,15 @@ function listImportBlocks(
     return blocks;
 }
 
-function isLineStart(text: string, comment: TSESTree.Comment): boolean {
-    return BLANK.test(text.slice(comment.range[0] - comment.loc.start.column, comment.range[0]));
-}
-
 function mergeCommentLines(source: TSESLint.SourceCode, text: string): TSESTree.Comment[] {
     const blocks: TSESTree.Comment[] = [];
     let previous: TSESTree.Comment | undefined;
     for (const comment of source.getAllComments()) {
-        if (comment.type !== AST_TOKEN_TYPES.Line || isToolDirective(comment) || !isLineStart(text, comment)) {
+        if (
+            comment.type !== AST_TOKEN_TYPES.Line ||
+            isToolDirective(comment) ||
+            !BLANK.test(text.slice(comment.range[0] - comment.loc.start.column, comment.range[0]))
+        ) {
             blocks.push(comment);
             previous = undefined;
             continue;
@@ -108,7 +110,11 @@ function isLeading(
     comments: TSESTree.Comment[],
 ): boolean {
     const start = getStatementOffset(node);
-    if (comment.range[1] > start || !isLineStart(text, comment)) return false;
+    if (
+        comment.range[1] > start ||
+        !BLANK.test(text.slice(comment.range[0] - comment.loc.start.column, comment.range[0]))
+    )
+        return false;
     const run = comments.filter((next) => next.range[0] >= comment.range[1] && next.range[1] <= start);
     return [comment, ...run].every((previous, index) => {
         const gap = text.slice(previous.range[1], run[index]?.range[0] ?? start);
@@ -120,7 +126,11 @@ function buildRemovalRange(source: TSESLint.SourceCode, text: string, comment: T
     const lineStart = source.getIndexFromLoc({ line: comment.loc.start.line, column: 0 });
     const newline = text.indexOf('\n', comment.range[1]);
     const end = newline === -1 ? text.length : newline;
-    if (isLineStart(text, comment) && BLANK.test(text.slice(comment.range[1], end))) return [lineStart, end + 1];
+    if (
+        BLANK.test(text.slice(comment.range[0] - comment.loc.start.column, comment.range[0])) &&
+        BLANK.test(text.slice(comment.range[1], end))
+    )
+        return [lineStart, end + 1];
     let start = comment.range[0];
     while (start > 0 && (text[start - 1] === ' ' || text[start - 1] === '\t')) start -= 1;
     return [start, comment.range[1]];

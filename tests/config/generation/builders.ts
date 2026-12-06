@@ -78,7 +78,7 @@ export const PLAYWRIGHT_RULE_CASES = [
 export const POSTGRES_RULE_LIMITS = [
     '20\n  statements, 5 levels of nesting',
     '7 parameters',
-    'Inline a function of 3 code lines',
+    'Inline every function of 2 statements or fewer',
 ];
 export const POSTGRES_RULE_SETTINGS = `[limits]
 max_function_statements = 20

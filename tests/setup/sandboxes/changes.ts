@@ -2,11 +2,9 @@ import { lstatSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { openSession } from '#cli/engine/session.ts';
-import { hasErrorCode } from '#cli/system/errors.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
-import type { GeneratedFilesReport } from '#cli/types/generation.ts';
 import { rm, mkdir, rmdir, unlink, readFile, writeFile } from 'node:fs/promises';
 import type { Sandbox, SandboxWrite, SandboxChanges } from '#tests/types/setup.ts';
 import { runGitStep, markExecutable, readHeadCommit } from '#tests/setup/system/git.ts';
@@ -17,7 +15,8 @@ async function deleteLeftover(root: string, path: string): Promise<void> {
         try {
             await rmdir(join(root, folder));
         } catch (error) {
-            if (hasErrorCode(error, 'ENOTEMPTY') || hasErrorCode(error, 'ENOENT')) return;
+            if (error instanceof Error && 'code' in error && (error.code === 'ENOTEMPTY' || error.code === 'ENOENT'))
+                return;
             throw error;
         }
     }
@@ -88,24 +87,10 @@ export async function changeSandbox(sandbox: Sandbox, changes: SandboxChanges): 
     return { [Symbol.asyncDispose]: restore };
 }
 
-export async function applyGeneratedFiles(root: string): Promise<GeneratedFilesReport> {
-    using session = await openSession(root);
-    return await writeEveryGeneratedFile(session, openFiles(root));
-}
-
 export async function writeSandboxChanges(sandbox: Sandbox, changes: SandboxChanges): Promise<AsyncDisposable> {
     await using resources = new AsyncDisposableStack();
     resources.use(await changeSandbox(sandbox, changes));
-    await applyGeneratedFiles(sandbox.root);
+    using generationSession = await openSession(sandbox.root);
+    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.root));
     return resources.move();
-}
-
-export function buildSandboxChanges(
-    planFiles: Readonly<Record<string, string>>,
-    files: Record<string, string>,
-): SandboxChanges {
-    return {
-        files,
-        removed: Object.keys(planFiles).filter((path) => path !== '.gitignore' && !Object.hasOwn(files, path)),
-    };
 }

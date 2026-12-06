@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noRedundantAssignment } from '#eslint-plugin/rules/variables/no-redundant-assignment.ts';
 
-buildRuleTester().run('no-redundant-assignment', noRedundantAssignment, {
+ruleTester.run('no-redundant-assignment', noRedundantAssignment, {
     valid: [
         'function pick(ready) { let mode = "fast"; if (ready) { mode = "slow"; } mode = "fast"; return mode; }',
         'function pick(ready) { let mode; mode = "fast"; mode = "fast"; return mode; }',

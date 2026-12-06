@@ -1,10 +1,13 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile, writeFile } from 'node:fs/promises';
+import { runReportSchema } from '#cli/schemas/engine.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
+import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { CLI_BIN, listFindingRows } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { LAYOUT_FIXED_SQL, LAYOUT_UNFIXED_SQL } from '#tests/config/integration/general.ts';
-import { spawnGspot, runGspotStep, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 import {
     SQUAWK_SCOPE_SETTINGS,
@@ -20,18 +23,21 @@ test("Squawk uses each scope's assume_in_transaction setting", async () => {
         [SQUAWK_CHILD_MIGRATION_PATH]: UNWRAPPED_MIGRATION_SQL,
     });
 
-    await runGspotStep({ root: sandbox.path, run: spawnGspot }, ['install']);
-    const command = ['check', '--only', 'postgres/squawk', '--json'];
-    const failed = parseCheckReport(await spawnGspot(sandbox.path, command));
+    const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
+    const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], options);
+    expect(installed.code, installed.stdout + installed.stderr).toBe(0);
+    const command = [process.execPath, CLI_BIN, 'check', '--only', 'postgres/squawk', '--json'];
+    const failed = await spawnCommand(command, options);
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
-    expect(listFindingRows(failed.report)).toStrictEqual([
+    const report = runReportSchema.parse(JSON.parse(failed.stdout));
+    expect(listFindingRows(report)).toStrictEqual([
         { file: SQUAWK_ROOT_MIGRATION_PATH, line: 3, rule: 'prefer-robust-stmts' },
     ]);
     await writeFile(
         join(sandbox.path, SQUAWK_ROOT_MIGRATION_PATH),
         UNWRAPPED_MIGRATION_SQL.replace('ADD COLUMN ', 'ADD COLUMN IF NOT EXISTS '),
     );
-    const corrected = await spawnGspot(sandbox.path, command);
+    const corrected = await spawnCommand(command, options);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
 });
 
@@ -43,7 +49,9 @@ test('the migration layout fixes write SQL that SQLFluff accepts', async () => {
         }),
         'migrations/1_layout.sql': LAYOUT_UNFIXED_SQL,
     });
-    await runGspotStep({ root: sandbox.path, run: spawnGspot }, ['install']);
+    const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
+    const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], options);
+    expect(installed.code, installed.stdout + installed.stderr).toBe(0);
     const checks = [
         'postgres/statement-layout',
         'postgres/grant-order',
@@ -52,8 +60,8 @@ test('the migration layout fixes write SQL that SQLFluff accepts', async () => {
         'sql/sqlfluff',
     ];
     const only = ['--only', checks.join(','), '--json'];
-    await spawnGspot(sandbox.path, ['check', '--fix', ...only]);
+    await spawnCommand([process.execPath, CLI_BIN, 'check', '--fix', ...only], options);
     expect(await readFile(join(sandbox.path, 'migrations/1_layout.sql'), 'utf8')).toBe(LAYOUT_FIXED_SQL);
-    const checked = await spawnGspot(sandbox.path, ['check', ...only]);
+    const checked = await spawnCommand([process.execPath, CLI_BIN, 'check', ...only], options);
     expect(checked.code, checked.stdout + checked.stderr).toBe(0);
 });

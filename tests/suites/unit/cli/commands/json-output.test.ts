@@ -7,12 +7,11 @@ import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { settingsEditOutputSchema } from '#tests/schemas/setup.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
+import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { buildReportingCheck, buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 
-function readKeys(stdout: string): string[] {
-    return Object.keys(JSON.parse(stdout) as object).toSorted(compareText);
-}
+const FAKE_TOOL = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
 
 test.each([
     { first: ['add', 'bash'], second: ['add', 'bash'] },
@@ -49,7 +48,9 @@ test('check --staged prints the same keys with nothing staged, with a staged fil
     const staged = await runGspot(sandbox.path, ['check', '--staged', '--only', 'gspot/generated-files', '--json']);
     expect(runReportSchema.parse(JSON.parse(staged.stdout)).comparison?.content).toBe('index');
     const working = await runGspot(sandbox.path, ['check', '--only', 'gspot/generated-files', '--json']);
-    expect(readKeys(working.stdout)).toStrictEqual(readKeys(empty.stdout));
+    expect(Object.keys(JSON.parse(working.stdout) as object).toSorted(compareText)).toStrictEqual(
+        Object.keys(JSON.parse(empty.stdout) as object).toSorted(compareText),
+    );
 });
 
 test.each([
@@ -59,7 +60,15 @@ test.each([
     { first: ['explain', 'yaml/syntax', 'documents'], second: ['explain', 'bash/shellcheck', 'SC2086'] },
 ])('$first and $second print the same keys', async ({ first, second }) => {
     const tables = stringify({
-        command_check: [buildReportingCheck({ id: 'sandbox/own', paths: ['*'], stage: 'commit' })],
+        command_check: [
+            {
+                id: 'sandbox/own',
+                command: [...FAKE_TOOL, '--line', '{file}', '--exit', '1'],
+                paths: ['*'],
+                stage: 'commit',
+                output: { format: 'regex', pattern: '(?<message>.+)' },
+            },
+        ],
     });
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash', 'yaml'], { tables }),
@@ -70,5 +79,7 @@ test.each([
     expect(left.code, left.stdout + left.stderr).toBe(0);
     const right = await runGspot(sandbox.path, [...second, '--json']);
     expect(right.code, right.stdout + right.stderr).toBe(0);
-    expect(readKeys(left.stdout)).toStrictEqual(readKeys(right.stdout));
+    expect(Object.keys(JSON.parse(left.stdout) as object).toSorted(compareText)).toStrictEqual(
+        Object.keys(JSON.parse(right.stdout) as object).toSorted(compareText),
+    );
 });

@@ -1,6 +1,6 @@
 import { getAssignedValue } from './variables.ts';
 import type { ImportSource } from '../types/plugin.ts';
-import { isCallOf, getMemberRoot, isCalleeNamed, unwrapExpression } from './syntax.ts';
+import { getMemberRoot, unwrapExpression } from './syntax.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 import {
@@ -37,7 +37,7 @@ function getCalledModule(
     seen: Set<TSESTree.Node>,
 ): string | undefined {
     const { callee } = node;
-    if (!isCalleeNamed(node, 'require')) return getModuleName(callee, source, seen);
+    if (!(ASTUtils.isIdentifier(callee) && callee.name === 'require')) return getModuleName(callee, source, seen);
     const [argument] = node.arguments;
     return argument?.type === AST_NODE_TYPES.Literal && typeof argument.value === 'string' ? argument.value : undefined;
 }
@@ -139,7 +139,11 @@ export function getQualifiedName(node: TSESTree.Node, source: TSESLint.SourceCod
 
 export function getRequiredModule(node: TSESTree.Node): string | undefined {
     const call = getMemberRoot(node);
-    if (!isCallOf(call, 'require')) return undefined;
+    const isRequireCall =
+        call.type === AST_NODE_TYPES.CallExpression &&
+        ASTUtils.isIdentifier(call.callee) &&
+        call.callee.name === 'require';
+    if (!isRequireCall) return undefined;
     const [module] = call.arguments.map((argument) => ASTUtils.getStringIfConstant(argument));
     return module ?? undefined;
 }

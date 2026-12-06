@@ -1,13 +1,12 @@
 import type { Session } from '#cli/types/tools.ts';
 import type { CreatePolicyStmt } from '@pgsql/types';
 import { listNodeFields } from '#cli/parsers/code/sql.ts';
-import { PUBLIC_ROLE } from '#cli/config/configurations/postgres/schema.ts';
+import { getPosition } from '#cli/system/text/positions.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
-import { getRoleName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import { PUBLIC_ROLE, KEYWORD_ROLES } from '#cli/config/configurations/postgres/schema.ts';
 
 import {
     readParsedMigrations,
-    buildStatementFinding,
     listUnfrozenMigrations,
 } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import {
@@ -25,7 +24,9 @@ List the spellings of the roles that a policy name may start with: each role of 
 or as itself, joined in the order of `TO`. A policy without `TO` applies to PUBLIC.
 */
 function listRoleSpellings(policy: CreatePolicyStmt): string[] {
-    const named = listNodeFields(policy.roles, 'RoleSpec').map((role) => getRoleName(role));
+    const named = listNodeFields(policy.roles, 'RoleSpec').map(
+        (role) => role.rolename ?? KEYWORD_ROLES[role.roletype ?? ''] ?? '',
+    );
     const roles = named.length === 0 ? [PUBLIC_ROLE] : named;
     let spellings = [''];
     for (const role of roles) {
@@ -57,7 +58,14 @@ async function checkPolicyNames(session: Session, planned: PlannedCheck): Promis
             if (statement.kind !== 'CreatePolicyStmt') return [];
             const message = findNameMessage(statement.fields);
             if (message === undefined) return [];
-            return [buildStatementFinding(migration, statement, POLICY_NAME_RULE, message)];
+            return [
+                {
+                    file: migration.path,
+                    ...getPosition(migration.text, statement.start),
+                    rule: POLICY_NAME_RULE,
+                    message,
+                },
+            ];
         }),
     );
 }

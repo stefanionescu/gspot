@@ -1,9 +1,12 @@
+import { join } from 'node:path';
 import { test, expect } from 'bun:test';
+import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
 import type { CheckResult } from '#cli/types/engine.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
-import { buildCheckSession } from '#cli/engine/run/checks.ts';
+import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { mergeCheckResults, keepListedFindings, restoreCommandPaths } from '#cli/engine/results.ts';
 
@@ -52,7 +55,7 @@ test('a finding keeps a name that Git lists, and a decomposed name that Git does
         [paired]: 'notes\n',
         [alone]: 'notes\n',
     });
-    const opened = buildCheckSession(await openSession(sandbox.path), CHECK_GENERATION);
+    const opened = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const tracked = opened.repository.files.find(({ path }) => path === paired)!;
     // Linux lets Git track two names that differ only in Unicode form, which macOS keeps as one file.
     const files = [{ ...tracked, path: paired.normalize('NFD') }, ...opened.repository.files];
@@ -71,5 +74,40 @@ test('a finding keeps a name that Git lists, and a decomposed name that Git does
         paired.normalize('NFD'),
         paired,
         alone,
+    ]);
+});
+
+test('an ignore that names a fingerprint accepts that finding and not a sibling with the same rule and file', async () => {
+    const findings = ['storage.buckets.shows', 'storage.buckets.avatars'].map((fingerprint) => ({
+        file: 'supabase/config.toml',
+        rule: 'bucket-policy',
+        fingerprint,
+        message: 'The bucket has no policy.',
+    }));
+    const check = {
+        id: 'project/buckets',
+        command: [
+            process.execPath,
+            join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
+            '--stdout',
+            JSON.stringify(findings),
+            '--exit',
+            '1',
+        ],
+        paths: ['supabase/config.toml'],
+        stage: 'commit',
+        output: {
+            format: 'json',
+            fields: { file: 'file', rule: 'rule', message: 'message', fingerprint: 'fingerprint' },
+        },
+    };
+    const ignore = [{ check: 'project/buckets', rule: 'storage.buckets.shows', reason: 'Posters are public.' }];
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([], { tables: stringify({ command_check: [check], ignore }) }),
+        'supabase/config.toml': 'project_id = "app"\n',
+    });
+    const { report } = await runSandboxChecks(sandbox.path, { only: ['project/buckets'] });
+    expect(report.checks.flatMap((result) => result.findings.map(({ fingerprint }) => fingerprint))).toStrictEqual([
+        'storage.buckets.avatars',
     ]);
 });

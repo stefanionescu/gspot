@@ -1,37 +1,37 @@
 import { z } from 'zod';
 import { licensesSchema } from '#cli/schemas/settings/tables.ts';
 import { nonemptyStringSchema } from '#cli/schemas/manifests/fields.ts';
-import { ALLOWED_WORD, REEXPORT_MODES, SPELLING_LOCALES } from '#cli/config/settings/tables.ts';
 
 import {
     percentageSchema,
-    allowReasonedValue,
     relativePathSchema,
+    buildReasonedFields,
     nonemptyStringsSchema,
     nonnegativeIntegerSchema,
 } from '#cli/schemas/settings/fields.ts';
+import {
+    ALLOWED_WORD,
+    REEXPORT_MODES,
+    DOCS_DEFINITIONS,
+    SPELLING_LOCALES,
+    PROSE_DEFINITIONS,
+    COVERAGE_DEFINITIONS,
+    STRUCTURE_DEFINITIONS,
+    REPOSITORY_DEFINITIONS,
+    DEPENDENCIES_DEFINITIONS,
+} from '#cli/config/settings/tables.ts';
 
 export const generalTableSchemas = {
     structure: z
         .strictObject({
-            reexports: allowReasonedValue(z.enum(REEXPORT_MODES), {
-                configurations: ['structure'],
-                reason_for: 'adding',
-                description: 'Where re-exports may go: none, or an index file that re-exports other files.',
-                default: 'none',
-            }),
-            min_duplicate_lines: allowReasonedValue(z.int().positive(), {
-                configurations: ['structure'],
-                description: 'The fewest lines a copied block has before it counts.',
-                reason_for: 'raising',
-                default: 8,
-            }),
-            min_duplicate_tokens: allowReasonedValue(z.int().positive(), {
-                configurations: ['structure'],
-                description: 'The fewest tokens a copied block has before it counts.',
-                reason_for: 'raising',
-                default: 40,
-            }),
+            ...buildReasonedFields(
+                {
+                    reexports: z.enum(REEXPORT_MODES),
+                    min_duplicate_lines: z.int().positive(),
+                    min_duplicate_tokens: z.int().positive(),
+                },
+                STRUCTURE_DEFINITIONS,
+            ),
             environment_readers: relativePathSchema
                 .array()
                 .default([])
@@ -44,30 +44,15 @@ export const generalTableSchemas = {
         .optional(),
     coverage: z
         .strictObject({
-            min_line_percent: allowReasonedValue(percentageSchema, {
-                configurations: ['jest', 'pytest', 'vitest', 'swift'],
-                description: 'The minimum percentage of source lines covered by tests.',
-                default_all: 80,
-                default: 0,
-            }),
-            min_branch_percent: allowReasonedValue(percentageSchema, {
-                configurations: ['jest', 'vitest'],
-                description: 'The minimum percentage of source branches covered by tests.',
-                default_all: 80,
-                default: 0,
-            }),
-            min_function_percent: allowReasonedValue(percentageSchema, {
-                configurations: ['jest', 'vitest'],
-                description: 'The minimum percentage of source functions covered by tests.',
-                default_all: 80,
-                default: 0,
-            }),
-            min_statement_percent: allowReasonedValue(percentageSchema, {
-                configurations: ['jest', 'vitest'],
-                description: 'The minimum percentage of source statements covered by tests.',
-                default_all: 80,
-                default: 0,
-            }),
+            ...buildReasonedFields(
+                {
+                    min_line_percent: percentageSchema,
+                    min_branch_percent: percentageSchema,
+                    min_function_percent: percentageSchema,
+                    min_statement_percent: percentageSchema,
+                },
+                COVERAGE_DEFINITIONS,
+            ),
             swift_target: z
                 .strictObject({
                     name: nonemptyStringSchema.meta({
@@ -92,17 +77,10 @@ export const generalTableSchemas = {
         .optional(),
     dependencies: z
         .strictObject({
-            min_release_age_days: allowReasonedValue(nonnegativeIntegerSchema, {
-                configurations: ['dependencies'],
-                description: 'How many days a package waits after its release before gspot installs it.',
-                default: 7,
-            }),
-            allowed_registries: allowReasonedValue(nonemptyStringsSchema, {
-                configurations: ['dependencies'],
-                description: 'The hosts a lockfile may resolve packages from.',
-                reason_for: 'adding',
-                default: ['registry.npmjs.org', 'registry.yarnpkg.com'],
-            }),
+            ...buildReasonedFields(
+                { min_release_age_days: nonnegativeIntegerSchema, allowed_registries: nonemptyStringsSchema },
+                DEPENDENCIES_DEFINITIONS,
+            ),
             bun_scanner: nonemptyStringSchema.optional().meta({
                 leftOut: 'code',
                 configurations: ['dependencies'],
@@ -111,16 +89,7 @@ export const generalTableSchemas = {
             }),
         })
         .optional(),
-    docs: z
-        .strictObject({
-            allowed_urls: allowReasonedValue(z.string().array(), {
-                configurations: ['docs'],
-                description: 'URL patterns that the link check skips; additions need a reason for the whole list.',
-                reason_for: 'adding',
-                default: [],
-            }),
-        })
-        .optional(),
+    docs: z.strictObject(buildReasonedFields({ allowed_urls: z.string().array() }, DOCS_DEFINITIONS)).optional(),
     licenses: licensesSchema.optional(),
     secrets: z
         .strictObject({
@@ -164,14 +133,7 @@ export const generalTableSchemas = {
         })
         .optional(),
     repository: z
-        .strictObject({
-            max_file_kilobytes: allowReasonedValue(nonnegativeIntegerSchema, {
-                configurations: ['repository'],
-                description:
-                    'The largest file, in kilobytes, that Git may track without Git LFS or a linguist-generated or linguist-vendored mark in .gitattributes.',
-                default: 1024,
-            }),
-        })
+        .strictObject(buildReasonedFields({ max_file_kilobytes: nonnegativeIntegerSchema }, REPOSITORY_DEFINITIONS))
         .optional(),
     prose: z
         .strictObject({
@@ -183,21 +145,14 @@ export const generalTableSchemas = {
                     configurations: ['prose'],
                     description: 'Headings this repository bans beyond the shipped list.',
                 }),
-            max_sentence_words: allowReasonedValue(nonnegativeIntegerSchema, {
-                configurations: ['prose'],
-                description: 'The most words one sentence of documentation may have.',
-                default: 30,
-            }),
-            max_list_item_words: allowReasonedValue(nonnegativeIntegerSchema, {
-                configurations: ['prose'],
-                description: 'The most words one list item may have.',
-                default: 45,
-            }),
-            max_paragraph_sentences: allowReasonedValue(nonnegativeIntegerSchema, {
-                configurations: ['prose'],
-                description: 'The most sentences one paragraph may have.',
-                default: 6,
-            }),
+            ...buildReasonedFields(
+                {
+                    max_sentence_words: nonnegativeIntegerSchema,
+                    max_list_item_words: nonnegativeIntegerSchema,
+                    max_paragraph_sentences: nonnegativeIntegerSchema,
+                },
+                PROSE_DEFINITIONS,
+            ),
         })
         .optional(),
 };

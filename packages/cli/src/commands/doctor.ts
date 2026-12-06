@@ -1,28 +1,29 @@
 import { join } from 'node:path';
 import { styleText } from 'node:util';
+import { remember } from '#cli/system/cache.ts';
 import { findMisePin } from '#cli/tools/pins.ts';
+import type { Tool } from '#cli/types/manifests.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { joinScope } from '#cli/repository/scopes.ts';
-import { readHost } from '#cli/system/environment.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { CommandResult } from '#cli/types/system.ts';
-import { isMiseOnPath } from '#cli/tools/programs/mise.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
+import { MISE_PRESENCE } from '#cli/tools/programs/mise.ts';
 import { findMissingBuild } from '#cli/tools/host-builds.ts';
 import { CI_FILES } from '#cli/config/generation/builders.ts';
 import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { INSTALL_REMINDER } from '#cli/config/commands/check.ts';
 import { detectCiProvider } from '#cli/repository/setup/read.ts';
 import { readToolInspection } from '#cli/tools/programs/inspect.ts';
+import { listProgramPaths } from '#cli/system/processes/programs.ts';
+import { listSubmodulePaths } from '#cli/repository/files/tracked.ts';
 import { readHookRunnerStatus } from '#cli/tools/installers/hooks.ts';
 import { readRuleFiles } from '#cli/generation/builders/rule-files.ts';
 import { findMissingEnvironment } from '#cli/engine/run/prerequisites.ts';
 import type { Session, ToolFolders, ToolInspection } from '#cli/types/tools.ts';
-import { EXIT_FINDINGS, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
+import { findTool, listToolNames, listDistinctTools } from '#cli/manifests/tools.ts';
 import { readGspotPin, findGspotPinMismatch } from '#cli/repository/projects/pin.ts';
-import { listTrackedPaths, listSubmodulePaths } from '#cli/repository/files/tracked.ts';
-import { findToolName, listToolNames, getCommandTool, listDistinctTools } from '#cli/manifests/tools.ts';
 import type { CiState, DoctorTool, DoctorReport, DoctorStates, CommandDefinition } from '#cli/types/commands.ts';
+import { MISE_PROGRAM, EXIT_FINDINGS, OPERATING_SYSTEMS, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { MISE_INSTALL_URL, AVAILABLE_TOOL_STATES, PROJECT_ENVIRONMENT_MESSAGE } from '#cli/config/tools/programs.ts';
 
 import {
@@ -57,7 +58,7 @@ function listCommandPrograms(session: Session): ReadonlySet<string> {
     return new Set(
         session.configuredChecks
             .filter(({ configuration }) => configuration === undefined)
-            .flatMap(({ check }) => [findToolName(check), check.fix?.[0]])
+            .flatMap(({ check }) => [check.tool ?? check.command?.[0], check.fix?.[0]])
             .filter((name) => name !== undefined),
     );
 }
@@ -70,7 +71,12 @@ own help.
 async function readCommandTools(session: Session): Promise<Array<[string, DoctorTool]>> {
     return await Promise.all(
         [...listCommandPrograms(session)].map(async (name): Promise<[string, DoctorTool]> => {
-            const tool = getCommandTool(session.toolConfigurations, name);
+            const tool: Tool = findTool(session.toolConfigurations, name) ?? {
+                name,
+                kind: 'program',
+                system: true,
+                installers: {},
+            };
             const inspection = await readToolInspection(session, tool, session.root);
             const note = inspection.note ?? (AVAILABLE_TOOL_STATES.has(inspection.state) ? undefined : inspection.help);
             return [
@@ -86,7 +92,11 @@ Read the state of the tools that gspot install installs here: every npm and PyPI
 have a file to read, as listHostCheckTools selects them.
 */
 async function readScopeTools(session: Session): Promise<DoctorTool[]> {
-    const host = readHost();
+    const host = {
+        platform:
+            OPERATING_SYSTEMS.find((platform) => platform.nodeName === process.platform)?.name ?? process.platform,
+        arch: process.arch,
+    };
     const checkTools = listHostCheckTools(session);
     const pins = listDistinctTools(session.toolConfigurations).filter(
         (tool) =>
@@ -127,12 +137,17 @@ async function readCiState(session: Session): Promise<CiState & { text: string }
 function listMissingEnvironments(session: Session): string[] {
     const scopes = session.configuredChecks
         .filter((planned) => findMissingEnvironment(session, planned) !== undefined)
-        .map((planned) => joinScope(planned.scope.path, PYTHON_ENVIRONMENT_FOLDER));
+        .map((planned) =>
+            planned.scope.path === ''
+                ? PYTHON_ENVIRONMENT_FOLDER
+                : `${planned.scope.path}/${PYTHON_ENVIRONMENT_FOLDER}`,
+        );
     return [...new Set(scopes)].toSorted((left, right) => compareText(left, right));
 }
 
 function listToolsWithoutMise(session: Session): ReadonlySet<string> {
-    if (isMiseOnPath(session.toolCache)) return new Set();
+    if (remember(session.toolCache, MISE_PRESENCE, MISE_PROGRAM, () => listProgramPaths(MISE_PROGRAM)[0] !== undefined))
+        return new Set();
     const tools = listDistinctTools(session.toolConfigurations);
     return new Set(tools.filter((tool) => findMisePin(tool) !== undefined).map(({ name }) => name));
 }
@@ -194,9 +209,13 @@ async function runDoctorCommand({ root }: ToolFolders): Promise<CommandResult> {
         ruleFileCount: readRuleFiles(session).length,
         pin: readGspotPin(root) ?? null,
     };
-    const notes = [await findGspotPinMismatch(root, () => listTrackedPaths(session.repository))].filter(
-        (note) => note !== undefined,
-    );
+    const notes = [
+        await findGspotPinMismatch(root, () =>
+            (session.repository.index.length === 0 ? session.repository.files : session.repository.index).map(
+                ({ path }) => path,
+            ),
+        ),
+    ].filter((note) => note !== undefined);
     const broken = report.tools.filter((tool) => !AVAILABLE_TOOL_STATES.has(tool.state) || tool.path === undefined);
     const hasFindings = !hooks.ready || report.environments.length > 0 || broken.length > 0 || notes.length > 0;
     return {

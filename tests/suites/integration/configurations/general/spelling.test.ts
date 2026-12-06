@@ -1,12 +1,15 @@
 import { test, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
+import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { compareText } from '#cli/system/text/order.ts';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { TYPO } from '#tests/config/setup/configurations.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
+import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
-import { spawnCheck, spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
-import { changeSandbox, buildSandboxChanges, writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
+import { changeSandbox, writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 
 import {
     SPELLING_SANDBOX,
@@ -18,8 +21,17 @@ const installedSandbox = createSharedSandbox(SPELLING_SANDBOX);
 
 async function runTyposCheck(files: Record<string, string>) {
     const sandbox = installedSandbox();
-    await using _sourceChange = await writeSandboxChanges(sandbox, buildSandboxChanges(SPELLING_SANDBOX.files, files));
-    const checked = await spawnCheck(sandbox.root, ['spelling/typos']);
+    await using _sourceChange = await writeSandboxChanges(sandbox, {
+        files,
+        removed: Object.keys(SPELLING_SANDBOX.files).filter(
+            (path) => path !== '.gitignore' && !Object.hasOwn(files, path),
+        ),
+    });
+    const checkedOutput = await spawnCommand(
+        [process.execPath, CLI_BIN, 'check', '--only', 'spelling/typos', '--json'],
+        { cwd: sandbox.root, env: { ...GSPOT_ENVIRONMENT } },
+    );
+    const checked = { ...checkedOutput, report: runReportSchema.parse(JSON.parse(checkedOutput.stdout)) };
     return {
         ...checked,
         files: checked.report.checks
@@ -131,9 +143,11 @@ test('typos keeps its excluded paths for a file named on the command line', asyn
         files: { 'assets/mark.svg': `<svg><title>${TYPO.the}</title></svg>\n` },
     });
 
-    const excluded = parseCheckReport(
-        await spawnGspot(root, ['check', '--only', 'spelling/typos', '--json', '--', 'assets/mark.svg']),
+    const excludedOutput = await spawnCommand(
+        [process.execPath, CLI_BIN, 'check', '--only', 'spelling/typos', '--json', '--', 'assets/mark.svg'],
+        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
     );
+    const excluded = { ...excludedOutput, report: runReportSchema.parse(JSON.parse(excludedOutput.stdout)) };
     expect(excluded.code, excluded.stdout + excluded.stderr).toBe(0);
     expect(excluded.report.checks).toMatchObject([{ check: 'spelling/typos', status: 'passed', fileCount: 1 }]);
 });

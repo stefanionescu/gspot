@@ -1,13 +1,12 @@
-import { join } from 'node:path';
+import { sep, join } from 'node:path';
 import type { RunCache } from '#cli/types/system.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import type { ToolFolders } from '#cli/types/tools.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
 import { osvScannerReportSchema } from '#cli/schemas/engine.ts';
 import { buildRootRelativePath } from '#cli/engine/outputs/paths.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
+import { PYTHON_NAME_SEPARATORS } from '#cli/config/parsers/projects.ts';
+import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { findLockedPackageLine } from '#cli/parsers/projects/lockfiles.ts';
-import { normalizePythonName } from '#cli/parsers/projects/dependencies.ts';
 import type { Finding, OsvPackage, ToolOutput } from '#cli/types/engine.ts';
 
 /**
@@ -30,7 +29,11 @@ function formatVulnerability(reported: OsvPackage, [rule, ...aliases]: [string, 
     const fixed = new Set(
         advisories
             .flatMap(({ affected }) => affected)
-            .filter((affected) => normalizePythonName(affected.package?.name ?? '') === normalizePythonName(name))
+            .filter(
+                (affected) =>
+                    (affected.package?.name ?? '').toLowerCase().replaceAll(PYTHON_NAME_SEPARATORS, '-') ===
+                    name.toLowerCase().replaceAll(PYTHON_NAME_SEPARATORS, '-'),
+            )
             .flatMap(({ ranges }) => ranges.flatMap(({ events }) => events.flatMap((event) => event.fixed ?? []))),
     );
     return [
@@ -46,10 +49,11 @@ lockfile. A lockfile is read through the source, and may link to any file inside
 */
 export function parseOsvScannerPackages(stdout: string, source: string | RunCache, paths: ToolFolders): OsvPackage[] {
     const { results } = parseToolOutput('OSV-Scanner', stdout, osvScannerReportSchema);
-    const posixRoot = convertToPosixPath(paths.root);
+    const posixRoot = sep === '/' ? paths.root : paths.root.split(sep).join('/');
     return results.flatMap(({ source: lockfile, packages }) => {
         const file = buildRootRelativePath(lockfile.path, paths.cwd, posixRoot);
-        const text = readText(source, file) ?? '';
+        const bytes = findBytes(source, file, file);
+        const text = bytes === undefined ? '' : decodeCachedText(source, bytes, file);
         return packages.map((reported) => ({
             ...reported,
             file,
@@ -60,8 +64,8 @@ export function parseOsvScannerPackages(stdout: string, source: string | RunCach
 
 /**
 One vulnerability is one finding, whose rule is the first advisory ID of its group, on the line of the package in its
-lockfile. A finding names the lockfile by its full path, because parseOutput reads a relative path from the folder that
-the tool ran in.
+lockfile. A finding names the lockfile by its full path, because formatFindings reads a relative path from the folder
+that the tool ran in.
 */
 export function parseOsvScannerFindings(output: ToolOutput): Finding[] {
     return parseOsvScannerPackages(output.stdout, output.root, output).flatMap((reported) =>

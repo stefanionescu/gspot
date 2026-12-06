@@ -1,5 +1,7 @@
 import { join } from 'node:path';
 import { test, expect, describe } from 'bun:test';
+import { runGspot } from '#tests/setup/cli/commands.ts';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { isMacos } from '#tests/setup/system/platform.ts';
 import { readCacheFolder } from '#cli/system/environment.ts';
 import { stat, readFile, writeFile } from 'node:fs/promises';
@@ -8,7 +10,6 @@ import { redirectCacheFolder } from '#tests/setup/cli/swift.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { SWIFT_LANGUAGE_PACKAGE } from '#tests/config/setup/languages.ts';
-import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { XCODE_TOOL_PROJECT, SWIFT_PACKAGE_CASES, SWIFT_PACKAGE_SANDBOX } from '#tests/config/integration/swift.ts';
 
@@ -30,13 +31,18 @@ test.skipIf(!isMacos)('swift/build reuses its compiled objects and still reports
     expect(again.code, again.stdout + again.stderr).toBe(0);
     expect(await stat(compiledFile)).toMatchObject({ mtimeMs: modified });
     await writeFile(join(sandbox.path, 'Sources/Example/Value.swift'), 'public let value: Int = "wrong"\n');
-    const failedBuild = parseCheckReport(await runGspot(sandbox.path, command));
+    const failedBuildOutput = await runGspot(sandbox.path, command);
+    const failedBuild = { ...failedBuildOutput, report: runReportSchema.parse(JSON.parse(failedBuildOutput.stdout)) };
     expect(failedBuild.code, failedBuild.stdout + failedBuild.stderr).toBe(1);
     expect(failedBuild.report.checks.flatMap(({ findings }) => findings)).toMatchObject([
         { file: 'Sources/Example/Value.swift', line: 1, rule: 'compiler' },
     ]);
     await writeFile(join(sandbox.path, 'Sources/Example/Value.swift'), 'public let value: Int = 2\n');
-    const repairedBuild = parseCheckReport(await runGspot(sandbox.path, command));
+    const repairedBuildOutput = await runGspot(sandbox.path, command);
+    const repairedBuild = {
+        ...repairedBuildOutput,
+        report: runReportSchema.parse(JSON.parse(repairedBuildOutput.stdout)),
+    };
     expect(repairedBuild.code, repairedBuild.stdout + repairedBuild.stderr).toBe(0);
     expect(repairedBuild.report.checks.flatMap(({ findings }) => findings)).toStrictEqual([]);
 });
@@ -62,20 +68,32 @@ xcode_destination = "platform=macOS"
         const command = ['check', '--only', 'swift/build', '--json'];
         const first = await runGspot(sandbox.path, command);
         expect(first.code, first.stdout + first.stderr).toBe(0);
-        const unchangedBuild = parseCheckReport(await runGspot(sandbox.path, command));
+        const unchangedBuildOutput = await runGspot(sandbox.path, command);
+        const unchangedBuild = {
+            ...unchangedBuildOutput,
+            report: runReportSchema.parse(JSON.parse(unchangedBuildOutput.stdout)),
+        };
         expect(unchangedBuild.code, unchangedBuild.stdout + unchangedBuild.stderr).toBe(0);
         expect(unchangedBuild.report.checks.flatMap(({ findings }) => findings)).toStrictEqual([]);
         expect(await readFile(join(sandbox.path, 'Example.xcodeproj/project.pbxproj'), 'utf8')).toBe(
             XCODE_TOOL_PROJECT,
         );
         await writeFile(join(sandbox.path, 'main.swift'), 'let value: Int = "wrong"\nprint(value)\n');
-        const changedBuild = parseCheckReport(await runGspot(sandbox.path, command));
+        const changedBuildOutput = await runGspot(sandbox.path, command);
+        const changedBuild = {
+            ...changedBuildOutput,
+            report: runReportSchema.parse(JSON.parse(changedBuildOutput.stdout)),
+        };
         expect(changedBuild.code, changedBuild.stdout + changedBuild.stderr).toBe(1);
         expect(changedBuild.report.checks.flatMap(({ findings }) => findings)).toMatchObject([
             { file: 'main.swift', line: 1, column: 18, rule: 'compiler' },
         ]);
         await writeFile(join(sandbox.path, 'main.swift'), source);
-        const restoredBuild = parseCheckReport(await runGspot(sandbox.path, command));
+        const restoredBuildOutput = await runGspot(sandbox.path, command);
+        const restoredBuild = {
+            ...restoredBuildOutput,
+            report: runReportSchema.parse(JSON.parse(restoredBuildOutput.stdout)),
+        };
         expect(restoredBuild.code, restoredBuild.stdout + restoredBuild.stderr).toBe(0);
         expect(restoredBuild.report.checks.flatMap(({ findings }) => findings)).toStrictEqual([]);
     },

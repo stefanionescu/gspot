@@ -1,20 +1,21 @@
 import picomatch from 'picomatch';
+import { isUtf8 } from 'node:buffer';
 import { posix, extname } from 'node:path';
-import { isTable } from '#cli/system/tables.ts';
+import { findBytes } from '#cli/system/files/reads.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
+import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
-import { findReadableText } from '#cli/system/files/reads.ts';
 import { INI_EXTENSIONS } from '#cli/config/parsers/formats.ts';
-import { isGspotPath } from '#cli/repository/files/ownership.ts';
 import { parseSharedFile } from '#cli/parsers/formats/shared-files.ts';
 import { listProjectFolders } from '#cli/repository/detection/scopes.ts';
-import { escapeRegExp, buildPathMatcher } from '#cli/system/patterns.ts';
+import { GSPOT_FOLDER, REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
 import type { TrackedFile, ConflictingConfig } from '#cli/types/repository.ts';
 
 function listReplacementConflicts(root: string, paths: string[], replacement: ConflictingConfig): ConflictingConfig[] {
     return paths
         .filter((path) => {
-            const source = findReadableText(root, path);
+            const bytes = findBytes(root, path, path);
+            const source = bytes === undefined || !isUtf8(bytes) ? undefined : bytes.toString('utf8');
             if (source === undefined) return false;
             return (
                 (replacement.table === undefined && replacement.key === undefined) ||
@@ -52,12 +53,28 @@ function listConfigurationConflicts(
         const paths = [...files.inventory].filter(
             (path) => isReplacedPath(path) && (isCascading || files.projectFolders.has(posix.dirname(path))),
         );
-        const isRootOnly =
-            !picomatch.scan(replacement.path).isGlob &&
-            !files.inventory.has(replacement.path) &&
-            findReadableText(root, replacement.path) !== undefined;
+        const isUnlistedLiteralPath =
+            !picomatch.scan(replacement.path).isGlob && !files.inventory.has(replacement.path);
+        const bytes = isUnlistedLiteralPath ? findBytes(root, replacement.path, replacement.path) : undefined;
+        const isRootOnly = bytes !== undefined && isUtf8(bytes);
         return listReplacementConflicts(root, [...paths, ...(isRootOnly ? [replacement.path] : [])], replacement);
     });
+}
+
+function hasTablePath(value: unknown, segments: readonly string[]): boolean {
+    let node = value;
+    for (const segment of segments) {
+        if (
+            typeof node !== 'object' ||
+            node === null ||
+            Array.isArray(node) ||
+            node instanceof Date ||
+            !Object.hasOwn(node, segment)
+        )
+            return false;
+        node = Reflect.get(node, segment);
+    }
+    return true;
 }
 
 export function hasToolSection(
@@ -67,16 +84,15 @@ export function hasToolSection(
 ): boolean {
     const extension = extname(path);
     if (selector.table !== undefined && INI_EXTENSIONS.has(extension)) {
-        const header = new RegExp(String.raw`^\s*\[${escapeRegExp(selector.table)}(?::[^\]]+)?\]\s*(?:[#;].*)?$`, 'mu');
+        const escapedTable = selector.table.replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`);
+        const header = new RegExp(String.raw`^\s*\[${escapedTable}(?::[^\]]+)?\]\s*(?:[#;].*)?$`, 'mu');
         return header.test(text);
     }
     const segments = selector.key === undefined ? (selector.table as string).split('.') : [selector.key];
-    let value = tryParseFile(() => parseSharedFile(path, text, extension));
-    for (const segment of segments) {
-        if (!isTable(value) || !Object.hasOwn(value, segment)) return false;
-        value = value[segment];
-    }
-    return true;
+    return hasTablePath(
+        tryParseFile(() => parseSharedFile(path, text, extension)),
+        segments,
+    );
 }
 
 /**
@@ -88,17 +104,14 @@ export function listConflictingConfigs(
     configurations: Iterable<Configuration>,
 ): ConflictingConfig[] {
     const inventory = new Set(
-        files.filter((file) => file.kind === 'source' && !isGspotPath(file.path)).map((file) => file.path),
+        files
+            .filter(
+                (file) =>
+                    file.kind === 'source' && !(file.path === GSPOT_FOLDER || file.path.startsWith(`${GSPOT_FOLDER}/`)),
+            )
+            .map((file) => file.path),
     );
     const selected = [...configurations];
     const located = { inventory, projectFolders: new Set(['.', ...listProjectFolders(inventory, selected)]) };
     return selected.flatMap((configuration) => listConfigurationConflicts(root, configuration, located));
-}
-
-/**
-Find the config of a tool in the root folder that the tool reads first. The conflicting configs follow the order of the
-`replace` list of the tool, which is the order in which the tool picks a file, and then its `replace_key` files.
-*/
-export function findRootConfig(configs: readonly ConflictingConfig[], tool: string): ConflictingConfig | undefined {
-    return configs.find((config) => config.tool === tool && !config.path.includes('/'));
 }

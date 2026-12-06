@@ -16,12 +16,18 @@ export function hasLinuxDocker(): boolean {
     return daemon.code === 0 && daemon.stdout.trim() === 'linux';
 }
 
-export function fakePlatform(platform: NodeJS.Platform): Disposable {
-    const descriptor = Object.getOwnPropertyDescriptor(process, 'platform')!;
-    Object.defineProperty(process, 'platform', { value: platform });
+/**
+Set the platform and the architecture that the code under test reads from process, and restore both on dispose.
+*/
+export function fakeHost(platform: NodeJS.Platform, arch: NodeJS.Architecture = process.arch): Disposable {
+    const host = {
+        platform: Object.getOwnPropertyDescriptor(process, 'platform')!,
+        arch: Object.getOwnPropertyDescriptor(process, 'arch')!,
+    };
+    Object.defineProperties(process, { platform: { value: platform }, arch: { value: arch } });
     return {
         [Symbol.dispose]: () => {
-            Object.defineProperty(process, 'platform', descriptor);
+            Object.defineProperties(process, host);
         },
     };
 }

@@ -1,10 +1,10 @@
 import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
+import { runCheckCode } from '#cli/engine/run/checks.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { planSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { runCheckCode, buildCheckSession } from '#cli/engine/run/checks.ts';
 
 test('the built-in dispatcher attaches the check ID and fixability to sparse findings, and keeps the help of a finding', async () => {
     await using sandbox = await createGitSandbox({
@@ -14,7 +14,7 @@ test('the built-in dispatcher attaches the check ID and fixability to sparse fin
     const session = await openSession(sandbox.path);
     const planned = planSandboxCheck(session, 'naming/identifiers');
     const result = await runCheckCode(
-        buildCheckSession(session, CHECK_GENERATION),
+        { ...session, generation: CHECK_GENERATION },
         planned,
         {
             check: () => [

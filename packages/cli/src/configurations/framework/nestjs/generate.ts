@@ -1,4 +1,4 @@
-import { joinScopeGlob } from '#cli/repository/scopes.ts';
+import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import type { EslintBlockBuilder } from '#cli/types/configurations/javascript.ts';
 
 import {
@@ -11,6 +11,8 @@ import {
 export const NESTJS_BLOCK_BUILDERS: Readonly<Record<string, EslintBlockBuilder>> = {
     nestjs: (scope) => {
         const { eslintFiles, path: scopePath, dependencies: scopeDependencies } = scope;
+        const folder = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+        const scopeTsPattern = scopePath === '' ? TS_PATTERN : `${folder}/${TS_PATTERN}`;
         return [
             {
                 fields: {
@@ -25,7 +27,7 @@ export const NESTJS_BLOCK_BUILDERS: Readonly<Record<string, EslintBlockBuilder>>
                         '@darraghor/nestjs-typed/injectable-should-be-provided': [
                             'error',
                             {
-                                src: [joinScopeGlob(scopePath, TS_PATTERN)],
+                                src: [scopeTsPattern],
                                 filterFromPaths: NESTJS_INJECTABLE_FILTER_PATHS,
                             },
                         ],

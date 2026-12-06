@@ -1,8 +1,8 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import type { MagicNumbersOptions } from '#eslint-plugin/types/variables.ts';
 import { noMagicNumbers } from '#eslint-plugin/rules/variables/no-magic-numbers.ts';
 
-buildRuleTester().run<keyof (typeof noMagicNumbers)['meta']['messages'], MagicNumbersOptions>(
+ruleTester.run<keyof (typeof noMagicNumbers)['meta']['messages'], MagicNumbersOptions>(
     'no-magic-numbers',
     noMagicNumbers,
     {

@@ -1,14 +1,13 @@
 import { join, posix } from 'node:path';
 import type { Node } from 'web-tree-sitter';
 import type { Session } from '#cli/types/tools.ts';
-import { readText } from '#cli/system/files/reads.ts';
-import { WHITESPACE_RUN } from '#cli/config/system.ts';
-import { getParentFolder } from '#cli/system/paths.ts';
+import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
 import type { ComponentBlock } from '#cli/types/parsers.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { readTsconfig } from '#cli/parsers/projects/tsconfig.ts';
-import { escapeRegExp, buildPathMatcher } from '#cli/system/patterns.ts';
+import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
+import { WHITESPACE_RUN, REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { readScopeAliases } from '#cli/configurations/language/javascript/aliases.ts';
 import { getStringLiteral, listJavascriptSources } from '#cli/parsers/code/javascript.ts';
@@ -60,9 +59,12 @@ function buildAssetPattern(pattern: string, importer: string, scopePath: string)
     // Vite reads every leading ! of an import.meta.glob pattern as a negation, !( included.
     const isNegative = pattern.startsWith('!');
     const bare = isNegative ? pattern.slice(1) : pattern;
-    const target = bare.startsWith('/')
-        ? posix.join(scopePath, bare.slice(1))
-        : posix.join(getParentFolder(importer), bare);
+    let target: string;
+    if (bare.startsWith('/')) target = posix.join(scopePath, bare.slice(1));
+    else {
+        const slash = importer.lastIndexOf('/');
+        target = posix.join(slash === -1 ? '' : importer.slice(0, slash), bare);
+    }
     return isNegative ? `!${target}` : target;
 }
 
@@ -102,7 +104,9 @@ async function checkSiteUnusedAssets(session: Session, planned: PlannedCheck): P
     const aliases = readScopeAliases(session.root, planned.scope.path, session.cache);
     const texts: AssetSource[] = [];
     for (const path of paths) {
-        const text = TEXT_EXTENSIONS.has(posix.extname(path)) ? readText(session.cache, path) : undefined;
+        if (!TEXT_EXTENSIONS.has(posix.extname(path))) continue;
+        const bytes = findBytes(session.cache, path, path);
+        const text = bytes === undefined ? undefined : decodeCachedText(session.cache, bytes, path);
         if (text !== undefined) texts.push(await readAssetSource(path, text, session, planned.scope.path));
     }
     return planned.files
@@ -116,15 +120,16 @@ async function checkSiteUnusedAssets(session: Session, planned: PlannedCheck): P
         .filter((file) => {
             const folder = ASSET_FOLDER.exec(file.path) as RegExpExecArray;
             const belowAssets = file.path.slice(folder.index + folder[0].length);
-            const names = [`${ASSET_REFERENCE_PREFIX}/?${escapeRegExp(belowAssets)}`];
-            for (const specifier of listAliasSpecifiers(file.path, aliases)) names.push(escapeRegExp(specifier));
+            const assetPath = belowAssets.replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`);
+            const names = [`${ASSET_REFERENCE_PREFIX}/?${assetPath}`];
+            for (const specifier of listAliasSpecifiers(file.path, aliases))
+                names.push(specifier.replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`));
             const reference = new RegExp(`(?:${names.join('|')})${ASSET_REFERENCE_SUFFIX}`, 'u');
-            return texts.every(
-                ({ path, text, matches }) =>
-                    !matches(file.path) &&
-                    !reference.test(text) &&
-                    !text.includes(posix.relative(getParentFolder(path), file.path)),
-            );
+            return texts.every(({ path, text, matches }) => {
+                if (matches(file.path) || reference.test(text)) return false;
+                const slash = path.lastIndexOf('/');
+                return !text.includes(posix.relative(slash === -1 ? '' : path.slice(0, slash), file.path));
+            });
         })
         .map((file) => ({
             file: file.path,

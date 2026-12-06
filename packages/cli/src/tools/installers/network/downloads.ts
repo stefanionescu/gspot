@@ -1,8 +1,8 @@
 import http from 'node:http';
 import { createHash } from 'node:crypto';
 import { GspotError } from '#cli/system/errors.ts';
+import { environment } from '#cli/system/environment.ts';
 import { MILLISECONDS_PER_SECOND } from '#cli/config/system.ts';
-import { readEnvironmentVariable } from '#cli/system/environment.ts';
 import type { ArchiveDownload, DownloadSession } from '#cli/types/tools.ts';
 import { NETWORK_ADVICE, PROXY_VARIABLES, NODE_PROXY_ADVICE } from '#cli/config/tools/installers.ts';
 
@@ -31,12 +31,12 @@ async function readBoundedBody(
 }
 
 function readNetworkAdvice(): string {
-    const isProxySet = PROXY_VARIABLES.some((name) => readEnvironmentVariable(name) !== undefined);
+    const isProxySet = PROXY_VARIABLES.some((name) => environment[name] !== undefined);
     return isProxySet && !('setGlobalProxyFromEnv' in http) ? NODE_PROXY_ADVICE : NETWORK_ADVICE;
 }
 
 export function prepareProxy(): void {
-    if (PROXY_VARIABLES.every((name) => readEnvironmentVariable(name) === undefined)) return;
+    if (PROXY_VARIABLES.every((name) => environment[name] === undefined)) return;
     if ('setGlobalProxyFromEnv' in http) http.setGlobalProxyFromEnv();
 }
 

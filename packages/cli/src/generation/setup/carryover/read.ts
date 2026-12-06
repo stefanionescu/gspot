@@ -1,5 +1,5 @@
 import { posix } from 'node:path';
-import { readText } from '#cli/system/files/reads.ts';
+import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { buildRuffCarryover } from '#cli/generation/setup/carryover/ruff.ts';
 import { listUnparsedCiFiles } from '#cli/repository/setup/lint-commands.ts';
 import { readIgnoreFiles } from '#cli/generation/setup/carryover/ignore-files.ts';
@@ -39,9 +39,12 @@ function listUnreadRows(input: CarryoverInput, rows: CarryoverRow[]): CarryoverR
         ({ path, tool }) => CARRIED_TOOLS.has(tool) && tools.has(tool) && !read.has(path),
     );
     return [...new Map(unread.map(({ path, tool }) => [path, tool]))].map(([path, tool]) => {
-        const isUnreadable =
-            tool === 'prettier' &&
-            parsePrettierFile(path, readText(repository.root, path) ?? '', prettierScripts) === undefined;
+        let isUnreadable = false;
+        if (tool === 'prettier') {
+            const bytes = findBytes(repository.root, path, path);
+            const text = bytes === undefined ? '' : decodeCachedText(repository.root, bytes, path);
+            isUnreadable = parsePrettierFile(path, text, prettierScripts) === undefined;
+        }
         let dropped = UNREAD_CONFIG_MESSAGE;
         if (isUnreadable) dropped = UNREADABLE_CONFIG_MESSAGE;
         else if (tool === 'typos') dropped = UNREAD_TYPOS_MESSAGE;

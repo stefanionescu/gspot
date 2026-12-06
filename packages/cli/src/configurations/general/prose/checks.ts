@@ -8,7 +8,6 @@ import { CONFIG_FLAG } from '#cli/config/tools/programs.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { SCRIPT_TAG } from '#cli/config/repository/files.ts';
-import { parseOutput } from '#cli/engine/outputs/formats.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import { parseComments } from '#cli/parsers/code/comments.ts';
 import { hasValePackages } from '#cli/tools/installers/vale.ts';
@@ -19,6 +18,7 @@ import { VALE_TOOL, VALE_PACKAGES_MESSAGE } from '#cli/config/tools/vale.ts';
 import { readCommitMessage } from '#cli/configurations/general/commits/checks.ts';
 import type { ProseRoute, ProseRouteBatch } from '#cli/types/configurations/general.ts';
 import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
+import { OUTPUT_FORMATS, formatFindings, buildToolOutput } from '#cli/engine/outputs/formats.ts';
 
 import {
     DATE_RULE,
@@ -46,7 +46,9 @@ async function runVale(
 ): Promise<CheckFinding[]> {
     const result = await runCheckTool(session, planned, args, run);
     assertValeRan(result);
-    return parseOutput(planned.check, result.stdout, result.stderr, { root: session.root, cwd: run.cwd });
+    const valeFolders = { root: session.root, cwd: run.cwd };
+    const output = buildToolOutput(planned.check, result.stdout, result.stderr, valeFolders);
+    return formatFindings(planned.check, OUTPUT_FORMATS[planned.check.output.format].parse(output), valeFolders);
 }
 
 async function runValeOnPaths(

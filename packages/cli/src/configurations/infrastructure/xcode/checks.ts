@@ -2,20 +2,19 @@ import { posix } from 'node:path';
 import { camelCase } from 'scule';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { getParentFolder } from '#cli/system/paths.ts';
-import { escapeRegExp } from '#cli/system/patterns.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import { SWIFT_EXTENSION } from '#cli/config/parsers/code.ts';
+import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
 import { parseCheckedFile } from '#cli/configurations/syntax.ts';
 import { listSourcePaths } from '#cli/repository/files/selection.ts';
 import { parseBuildTargets } from '#cli/parsers/projects/xcode/targets.ts';
+import { parseProjectSources } from '#cli/parsers/projects/xcode/sources.ts';
 import { PACKAGE_SWIFT, PBXPROJ_SUFFIX } from '#cli/config/parsers/projects.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { stringsFileSchema, assetContentsSchema } from '#cli/schemas/configurations.ts';
-import { isInTargetFolder, parseProjectSources } from '#cli/parsers/projects/xcode/sources.ts';
 
 import {
     IMAGE_SET,
@@ -38,7 +37,8 @@ import {
 } from '#cli/config/configurations/xcode.ts';
 
 function getAssetSetName(path: string): string {
-    const folder = getParentFolder(path);
+    const slash = path.lastIndexOf('/');
+    const folder = slash === -1 ? '' : path.slice(0, slash);
     const name = posix.basename(folder);
     return name.slice(0, name.lastIndexOf('.'));
 }
@@ -55,7 +55,11 @@ function checkFilesWithoutTarget(session: Session, planned: PlannedCheck): Check
         (file) => posix.basename(file) !== PACKAGE_SWIFT,
     );
     return swiftFiles
-        .filter((file) => !referenced.has(file) && !isInTargetFolder(file, folders))
+        .filter(
+            (file) =>
+                !referenced.has(file) &&
+                !folders.some(({ path, excluded }) => file.startsWith(path) && !excluded.has(file)),
+        )
         .map((file) => ({
             file,
             line: 1,
@@ -83,7 +87,8 @@ function checkAssets(session: Session, planned: PlannedCheck): CheckFinding[] {
                     message: EMPTY_SET_MESSAGE,
                 },
             ];
-        const folder = getParentFolder(path);
+        const slash = path.lastIndexOf('/');
+        const folder = slash === -1 ? '' : path.slice(0, slash);
         return names
             .filter((name) => !repositoryPaths.has(posix.join(folder, name)))
             .map((name) => ({
@@ -103,7 +108,8 @@ function checkXcodeUnusedAssets(session: Session, planned: PlannedCheck): CheckF
         .filter((path) => NAMED_SETS.some((ending) => path.endsWith(ending)))
         .filter((path) => {
             const name = getAssetSetName(path);
-            const assignment = new RegExp(String.raw`=\s*${escapeRegExp(name)}\s*(?:;|$)`, 'mu');
+            const escapedName = name.replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`);
+            const assignment = new RegExp(String.raw`=\s*${escapedName}\s*(?:;|$)`, 'mu');
             return sourceTexts.every(
                 (text) =>
                     !(

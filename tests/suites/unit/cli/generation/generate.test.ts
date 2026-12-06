@@ -8,17 +8,18 @@ import { test, spyOn, expect } from 'bun:test';
 import { join, extname, basename } from 'node:path';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { rm, readFile, writeFile } from 'node:fs/promises';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { LEVELS, GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { type ParseError, parse as parseJsonc } from 'jsonc-parser';
 import { SWIFT_VALUE_SOURCE } from '#tests/config/setup/languages.ts';
 import { stringify, parse as parseToml } from '@decimalturn/toml-patch';
 import { hasGeneratedHeader } from '#cli/repository/files/ownership.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
@@ -109,7 +110,8 @@ test('generated attributes keep LF through an autocrlf checkout', async () => {
         '.gitattributes': '*.txt text\n',
     });
 
-    await applyGeneratedFiles(sandbox.path);
+    using generationSession = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
     const path = getRuleFilePath('agents', 'WORKING.md');
     const bytes = await readFile(join(sandbox.path, path));
     runGitStep(sandbox.path, ['add', '--', '.gitattributes', path]);

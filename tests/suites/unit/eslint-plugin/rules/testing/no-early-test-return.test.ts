@@ -1,14 +1,14 @@
 import { join } from 'node:path';
+import { createPackageRoot } from '#tests/setup/eslint/rule-tester.ts';
 import { noEarlyTestReturn } from '#eslint-plugin/rules/testing/no-early-test-return.ts';
-import { buildRuleTester, writePackageFolders } from '#tests/setup/eslint/rule-tester.ts';
 
-const root = writePackageFolders({
+const { root, ruleTester } = createPackageRoot({
     jestMocha: { devDependencies: { jest: '30.0.0', mocha: '11.0.0' } },
     vitest: { devDependencies: { vitest: '4.0.0' } },
     plain: {},
 });
 
-buildRuleTester({ root }).run('no-early-test-return', noEarlyTestReturn, {
+ruleTester.run('no-early-test-return', noEarlyTestReturn, {
     valid: [
         { code: 'it("pays", () => { if (!ready) return; pay(); });', filename: join(root, 'jestMocha/a.test.ts') },
         { code: 'it("pays", () => { if (!ready) return; pay(); });', filename: join(root, 'plain/a.test.ts') },

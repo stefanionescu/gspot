@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noElementOverwrite } from '#eslint-plugin/rules/collections/no-element-overwrite.ts';
 
-buildRuleTester().run('no-element-overwrite', noElementOverwrite, {
+ruleTester.run('no-element-overwrite', noElementOverwrite, {
     valid: [
         'map.set(load(), 1);\nmap.set(load(), 2);',
 

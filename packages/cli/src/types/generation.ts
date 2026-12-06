@@ -42,7 +42,7 @@ export type PlannedPointerField = {
     consumed: boolean;
     paths: ReadonlySet<string>;
     configs: ConfigTargets;
-    scopePaths: string[];
+    scopes: Scope[];
 };
 
 export type OwnedSourceFile = OwnedConfig & { config: SourcedConfig };

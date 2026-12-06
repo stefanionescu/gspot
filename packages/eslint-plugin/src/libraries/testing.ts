@@ -1,7 +1,7 @@
+import type { FileContext } from '../types/plugin.ts';
+import { findFunction } from '../language/functions.ts';
 import { isGlobalName } from '../language/variables.ts';
 import { readPackageFacts } from '../language/packages.ts';
-import type { MemberCall, FileContext } from '../types/plugin.ts';
-import { findFunction, findEnclosingFunction } from '../language/functions.ts';
 import { getModuleName, getRequiredModule, listImportedModules } from '../language/modules.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 import type { TestCall, TableCall, TestCallee, TestOrigin, CalleeChain, TestFramework } from '../types/testing.ts';
@@ -14,7 +14,6 @@ import {
     TABLE_FRAMEWORKS,
     TABLE_TEST_NAMES,
     TEST_FILE_MARKERS,
-    PLAYWRIGHT_LOCATOR,
     TEST_FILE_EXTENSIONS,
     TEST_CALL_FRAMEWORKS,
     MARKED_TEST_MODIFIERS,
@@ -141,19 +140,6 @@ export function getMarkedTestCall(node: TSESTree.Node, source: TSESLint.SourceCo
     return call?.modifiers.every((modifier) => MARKED_TEST_MODIFIERS.has(modifier)) === true ? call : undefined;
 }
 
-export function isRunningTestCall(call: TestCall): boolean {
-    return call.modifiers.every((modifier) => RUNNING_TEST_MODIFIERS.has(modifier));
-}
-
-export function listEnclosingTestCalls(node: TSESTree.Node, source: TSESLint.SourceCode): TestCall[] {
-    return source.getAncestors(node).flatMap((ancestor) => getMarkedTestCall(ancestor, source) ?? []);
-}
-
-export function getEnclosingTestCall(node: TSESTree.Node, source: TSESLint.SourceCode): TestCall | undefined {
-    const parent = findEnclosingFunction(node, source)?.parent;
-    return parent?.type === AST_NODE_TYPES.CallExpression ? getTestCall(parent, source) : undefined;
-}
-
 export function readTestTable(node: TableCall, context: FileContext): TSESTree.Node | undefined {
     const [table] = node.callee.arguments;
     const callback = findFunction(node.arguments[1], context.sourceCode);
@@ -184,20 +170,6 @@ export function selectFramework<Framework extends TestFramework>(
     );
 }
 
-/**
-Select the test framework of a file among `frameworks`: the first, in the order of `frameworks`, whose modules the file
-imports or, without one, the framework that `selectFramework` selects.
-*/
-export function selectFrameworkInOrder<Framework extends TestFramework>(
-    context: FileContext,
-    frameworks: readonly Framework[],
-): Framework | undefined {
-    return (
-        frameworks.find((framework) => isFrameworkImported(context, [framework])) ??
-        selectFramework(context, frameworks)
-    );
-}
-
 export function isFrameworkImported(context: FileContext, frameworks: readonly TestFramework[]): boolean {
     const imported = listImportedModules(context.sourceCode);
     return TEST_FRAMEWORKS.some(
@@ -224,18 +196,6 @@ export function isLibraryName(node: TSESTree.Node, name: string, source: TSESLin
     return TESTING_LIBRARY_MODULES.some(
         (module) =>
             qualified === `${module}.${name}` || (qualified.startsWith(`${module}/`) && qualified.endsWith(`.${name}`)),
-    );
-}
-
-/**
-Check whether a node calls a Playwright locator query: `locator`, `frameLocator`, or a `getBy` method of a page, a
-frame, or a locator.
-*/
-export function isLocatorQuery(node: TSESTree.Node): node is MemberCall {
-    return (
-        node.type === AST_NODE_TYPES.CallExpression &&
-        node.callee.type === AST_NODE_TYPES.MemberExpression &&
-        PLAYWRIGHT_LOCATOR.test(ASTUtils.getPropertyName(node.callee) ?? '')
     );
 }
 

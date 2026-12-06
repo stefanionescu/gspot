@@ -1,7 +1,7 @@
-import { buildRuleTester, buildTypedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester, typedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { validThrowAssertions } from '#eslint-plugin/rules/assertions/valid-throw-assertions.ts';
 
-buildTypedRuleTester().run('valid-throw-assertions', validThrowAssertions, {
+typedRuleTester.run('valid-throw-assertions', validThrowAssertions, {
     valid: [
         'import { expect } from "vitest";\ndeclare function parse(): number;\nexpect(() => parse()).toThrow();',
         'import { expect } from "vitest";\ndeclare const value: any;\nexpect(value).toThrow();',
@@ -68,7 +68,7 @@ buildTypedRuleTester().run('valid-throw-assertions', validThrowAssertions, {
     ],
 });
 
-buildRuleTester().run('valid-throw-assertions without types', validThrowAssertions, {
+ruleTester.run('valid-throw-assertions without types', validThrowAssertions, {
     valid: ['import { expect } from "vitest";\nexpect(parse()).toThrow();'],
     invalid: [
         {

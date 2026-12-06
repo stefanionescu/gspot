@@ -2,7 +2,6 @@ import { visit } from 'unist-util-visit';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { fromMarkdown } from 'mdast-util-from-markdown';
-import { formatNameList } from '#cli/system/text/messages.ts';
 import { FIRST_READ } from '#cli/config/settings/validation.ts';
 import type { RuleFile, AgentsBlockContent } from '#cli/types/generation.ts';
 
@@ -39,7 +38,7 @@ function listIndexLines(files: RuleFile[]): string[] {
 function formatRulesIndex(files: RuleFile[]): string[] {
     const firstRead = FIRST_READ.map((path) => `\`${GSPOT_PATHS.rules}/${path}\``);
     return [
-        `Read ${formatNameList(firstRead)} first.`,
+        `Read ${new Intl.ListFormat('en', { type: 'conjunction' }).format(firstRead)} first.`,
         RULE_FIT_LINE,
         ...(files.some(({ scopes }) => !scopes.includes('')) ? [FOLDER_RULE_LINE] : []),
         RULE_PRECEDENCE_LINE,

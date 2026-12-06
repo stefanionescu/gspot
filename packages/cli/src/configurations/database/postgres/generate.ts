@@ -2,7 +2,7 @@ import { getTable } from '#cli/settings/tables.ts';
 import { stringify } from '@decimalturn/toml-patch';
 import { CONFIG_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
 import { SQL_EXTENSION } from '#cli/config/configurations/shared.ts';
-import { listDisabledRules } from '#cli/configurations/rule-options.ts';
+import { splitDisabledRules } from '#cli/configurations/rule-options.ts';
 import { SQUAWK_ALL_LEVEL_ON } from '#cli/config/configurations/postgres/migrations.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { selectFrozenMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
@@ -11,7 +11,8 @@ function buildSquawkFile(planned: PlannedConfig): string {
     const { files } = planned.session.repository;
 
     const isAll = planned.level === 'all';
-    const off = listDisabledRules(planned);
+    const { ignored, always, levelOff } = splitDisabledRules(planned);
+    const off = [...new Set([...ignored, ...always, ...levelOff])];
     const migrations = files.flatMap((file) =>
         file.path.endsWith(SQL_EXTENSION) && file.kind === 'source' ? file.path : [],
     );

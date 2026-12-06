@@ -17,14 +17,19 @@ test('a check that needs the dependencies of its scope is missing until its fold
     });
     const session = await openSession(sandbox.path);
     const planned = session.configuredChecks.find(({ check }) => check.id === 'typescript/tsc')!;
-    const planIn = (path: string) => ({ check: planned.check, scope: { ...planned.scope, path } });
     expect(findMissingDependencies(session, planned)).toStrictEqual({
         status: 'missing',
         note: 'Install the project dependencies first: node_modules is missing in the repository root.',
     });
-    expect(findMissingDependencies(session, planIn('app'))).toMatchObject({ status: 'missing' });
-    expect(findMissingDependencies(session, planIn('tools'))).toBeUndefined();
+    expect(
+        findMissingDependencies(session, { check: planned.check, scope: { ...planned.scope, path: 'app' } }),
+    ).toMatchObject({ status: 'missing' });
+    expect(
+        findMissingDependencies(session, { check: planned.check, scope: { ...planned.scope, path: 'tools' } }),
+    ).toBeUndefined();
     await mkdir(join(sandbox.path, 'node_modules'));
     expect(findMissingDependencies(session, planned)).toBeUndefined();
-    expect(findMissingDependencies(session, planIn('app'))).toBeUndefined();
+    expect(
+        findMissingDependencies(session, { check: planned.check, scope: { ...planned.scope, path: 'app' } }),
+    ).toBeUndefined();
 });

@@ -4,24 +4,26 @@ import type { Session } from '#cli/types/tools.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_SCAN } from '#cli/config/manifests.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
-import { readText } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
+import { runCheckPlan } from '#cli/engine/run/checks.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { printProgress } from '#cli/engine/run/progress.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
+import { CHECK_CODE } from '#cli/configurations/registry.ts';
 import { measureFolder } from '#cli/system/files/folders.ts';
 import { copyRevision } from '#cli/engine/copies/revision.ts';
 import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { installTools } from '#cli/tools/installers/install.ts';
-import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { prepareScanCopy } from '#cli/repository/revisions/copy.ts';
 import { linkEnvironments } from '#cli/engine/copies/dependencies.ts';
 import { runCancelableCommand } from '#cli/system/processes/signals.ts';
+import { findBytes, decodeCachedText } from '#cli/system/files/reads.ts';
 import { planInit, writeInitFiles } from '#cli/generation/setup/planner.ts';
 import type { ScanReport, CommandDefinition } from '#cli/types/commands.ts';
 import { formatScanText, buildScanReport } from '#cli/commands/scan/report.ts';
+import { checkGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
+import { GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
 import { readUserRules, compareInstalledRules } from '#cli/generation/setup/carryover/installed-rules.ts';
 
 import {
@@ -38,7 +40,9 @@ function listCodeRunners(session: Session): string[] {
 }
 
 async function runScanCommand(root: string, cancelSignal: AbortSignal): Promise<CommandResult<ScanReport>> {
-    if (readText(root, SETTINGS_FILE) !== undefined) throw new GspotError('arguments', SCAN_SETTINGS_MESSAGE);
+    const bytes = findBytes(root, SETTINGS_FILE, SETTINGS_FILE);
+    if ((bytes === undefined ? undefined : decodeCachedText(root, bytes, SETTINGS_FILE)) !== undefined)
+        throw new GspotError('arguments', SCAN_SETTINGS_MESSAGE);
     using copy = await copyRevision(root, { kind: 'index' }, cancelSignal);
     await prepareScanCopy(root, copy.path, cancelSignal);
     const planning = await planInit(copy.path, {}, GSPOT_SCAN);
@@ -57,8 +61,12 @@ async function runScanCommand(root: string, cancelSignal: AbortSignal): Promise<
         rerun: GSPOT_SCAN,
     });
     const leftOut = listCodeRunners(session);
-    const { report } = await runChecks(session, {
-        selectCheckCode,
+    const { report } = await runCheckPlan(session, {
+        selectCheckCode: (check) =>
+            CHECK_CODE[check.id] ??
+            (check.generator_outputs === undefined
+                ? undefined
+                : { check: checkGeneratorOutputs, explanations: GENERATOR_OUTPUT_EXPLANATIONS }),
         generation: CHECK_GENERATION,
         skip: leftOut,
         onProgress: printProgress,

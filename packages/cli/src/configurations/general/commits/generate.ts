@@ -1,7 +1,7 @@
 import { getTable } from '#cli/settings/tables.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
-import { listDisabledRules, assertRunningRuleOptions } from '#cli/configurations/rule-options.ts';
+import { splitDisabledRules, assertRunningRuleOptions } from '#cli/configurations/rule-options.ts';
 import { COMMITLINT_PARSER_PRESET, COMMITLINT_ERROR_SEVERITY } from '#cli/config/configurations/general.ts';
 
 function buildCommitlintFile(planned: PlannedConfig): string {
@@ -34,7 +34,9 @@ function buildCommitlintFile(planned: PlannedConfig): string {
         level: planned.level,
     });
     for (const [name, value] of Object.entries(options)) rules[name] = [COMMITLINT_ERROR_SEVERITY, ...value];
-    for (const name of listDisabledRules(planned)) rules[name] = [0];
+    const { ignored, always, levelOff } = splitDisabledRules(planned);
+    const disabled = new Set([...ignored, ...always, ...levelOff]);
+    for (const name of disabled) rules[name] = [0];
     return JSON.stringify({ parserPreset: COMMITLINT_PARSER_PRESET, rules }, null, JSON_INDENT);
 }
 

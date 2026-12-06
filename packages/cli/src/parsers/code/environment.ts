@@ -279,7 +279,7 @@ function listPythonEnvironmentReferences(
         });
 }
 
-const ENVIRONMENT_REFERENCE_LISTERS: Record<
+export const ENVIRONMENT_REFERENCE_LISTERS: Record<
     ParsedLanguage,
     (syntaxRoot: Node, names: ReaderNames) => EnvironmentReference[]
 > = {
@@ -302,15 +302,4 @@ export async function listJavascriptEnvironmentReferences(
         references.push(...listTreeReferences(tree.rootNode, getters));
     }
     return references;
-}
-
-/**
-List the environment references of one parsed Python, Bash, or Swift source.
-*/
-export function listEnvironmentReferences(
-    language: ParsedLanguage,
-    syntaxRoot: Node,
-    names: ReaderNames,
-): EnvironmentReference[] {
-    return ENVIRONMENT_REFERENCE_LISTERS[language](syntaxRoot, names);
 }

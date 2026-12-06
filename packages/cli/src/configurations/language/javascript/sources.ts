@@ -1,10 +1,9 @@
 import { getExtension } from '#cli/system/paths.ts';
 import type { Scope } from '#cli/types/settings.ts';
-import { joinScopeGlob } from '#cli/repository/scopes.ts';
 import { EXTENSION_PATTERN } from '#cli/config/manifests.ts';
+import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { ASTRO_TAG } from '#cli/config/configurations/shared.ts';
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
-import { JAVASCRIPT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 
 import {
     CODE_LANGUAGES,
@@ -12,12 +11,12 @@ import {
     COMPONENT_CONFIGURATIONS,
 } from '#cli/config/configurations/javascript/projects.ts';
 
-export function listJavascriptScopes(scopes: Scope[]): Scope[] {
-    return scopes.filter(({ settings }) => settings.configurations.includes(JAVASCRIPT_CONFIGURATION));
-}
-
 export function listScriptPatterns(scope: Pick<Scope, 'path' | 'settings'>): string[] {
-    return [...(scope.settings.tables.javascript?.script_files ?? []), joinScopeGlob(scope.path, MISE_TASKS_GLOB)];
+    const folder = scope.path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+    return [
+        ...(scope.settings.tables.javascript?.script_files ?? []),
+        scope.path === '' ? MISE_TASKS_GLOB : `${folder}/${MISE_TASKS_GLOB}`,
+    ];
 }
 
 export function listCodePatterns(patterns: string[]): string[] {
@@ -26,8 +25,4 @@ export function listCodePatterns(patterns: string[]): string[] {
         const extension = getExtension(pattern);
         return extension === '' || !EXTENSION_PATTERN.test(extension) || extensions.includes(extension);
     });
-}
-
-export function listExternals(scopes: Scope[]): string[] {
-    return [...new Set(scopes.flatMap(({ settings }) => settings.tables.javascript?.externals ?? []))];
 }

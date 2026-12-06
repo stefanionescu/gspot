@@ -1,8 +1,8 @@
 import type { Node } from 'web-tree-sitter';
 import type { Session } from '#cli/types/tools.ts';
 import { visitParsedSources } from '#cli/parsers/code/grammars.ts';
+import { listSwiftCallArguments } from '#cli/parsers/code/swift.ts';
 import type { CheckCode, CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
-import { listSwiftSources, listSwiftCallArguments } from '#cli/parsers/code/swift.ts';
 
 import {
     LOG_METHODS,
@@ -22,10 +22,6 @@ import {
     SWIFT_SECURITY_EXPLANATIONS,
 } from '#cli/config/configurations/swift/security.ts';
 
-function listCallValues(call: Node): Node[] {
-    return listSwiftCallArguments(call).flatMap((node) => node.childForFieldName('value') ?? []);
-}
-
 function getMethodCall(call: Node): { receiver: string; name: string } | undefined {
     const callee = call.firstNamedChild;
     if (callee?.type !== 'navigation_expression') return undefined;
@@ -44,20 +40,22 @@ function isExposed(interpolation: Node): boolean {
 function isSecretLog(call: Node): boolean {
     const callee = call.firstNamedChild?.text ?? '';
     if (!LOG_FUNCTIONS.has(callee) && !LOG_METHODS.has(getMethodCall(call)?.name ?? '')) return false;
-    return listCallValues(call).some((value) =>
-        value.type.endsWith('string_literal')
-            ? value.namedChildren.some((child) => child.type === 'interpolated_expression' && isExposed(child))
-            : SECRET_VALUE.test(value.text),
-    );
+    return listSwiftCallArguments(call)
+        .flatMap((node) => node.childForFieldName('value') ?? [])
+        .some((value) =>
+            value.type.endsWith('string_literal')
+                ? value.namedChildren.some((child) => child.type === 'interpolated_expression' && isExposed(child))
+                : SECRET_VALUE.test(value.text),
+        );
 }
 
 function isSecretDefault(call: Node, defaults: Set<string>): boolean {
     const method = getMethodCall(call);
     if (method?.name !== 'set' || !(USER_DEFAULTS_RECEIVER.test(method.receiver) || defaults.has(method.receiver)))
         return false;
-    return listCallValues(call).some(
-        (value) => value.parent?.childForFieldName('name')?.text === 'forKey' && SECRET_WORD.test(value.text),
-    );
+    return listSwiftCallArguments(call)
+        .flatMap((node) => node.childForFieldName('value') ?? [])
+        .some((value) => value.parent?.childForFieldName('name')?.text === 'forKey' && SECRET_WORD.test(value.text));
 }
 
 function listSecretNodes(
@@ -71,29 +69,32 @@ function listSecretNodes(
             if (isSecretLog(call)) return [[call, SWIFT_SECRET_FINDINGS.log] as const];
             if (isSecretDefault(call, defaults)) return [[call, SWIFT_SECRET_FINDINGS.defaults] as const];
             const isPlistRead = PLIST_READ_EXPRESSION.test(call.firstNamedChild?.text ?? '');
-            return isPlistRead && listCallValues(call).some((value) => SECRET_PLIST_KEY.test(value.text))
+            return isPlistRead &&
+                listSwiftCallArguments(call)
+                    .flatMap((node) => node.childForFieldName('value') ?? [])
+                    .some((value) => SECRET_PLIST_KEY.test(value.text))
                 ? [[call, SWIFT_SECRET_FINDINGS.plist] as const]
                 : [];
         });
 }
 
 function listInterpolatedQueries(syntaxRoot: Node): Array<readonly [Node, Pick<CheckFinding, 'rule' | 'message'>]> {
-    return syntaxRoot
-        .descendantsOfType('call_expression')
-        .flatMap((call) =>
-            SQLITE_FUNCTIONS.has(call.firstNamedChild?.text ?? '') &&
-            listCallValues(call).some(
+    return syntaxRoot.descendantsOfType('call_expression').flatMap((call) =>
+        SQLITE_FUNCTIONS.has(call.firstNamedChild?.text ?? '') &&
+        listSwiftCallArguments(call)
+            .flatMap((node) => node.childForFieldName('value') ?? [])
+            .some(
                 (value) =>
                     value.type.endsWith('string_literal') &&
                     value.namedChildren.some((child) => child.type === 'interpolated_expression'),
             )
-                ? [[call, SQL_INTERPOLATION_FINDING] as const]
-                : [],
-        );
+            ? [[call, SQL_INTERPOLATION_FINDING] as const]
+            : [],
+    );
 }
 
 async function checkSwiftSecurity(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const files = listSwiftSources(planned.files);
+    const files = planned.files.map(({ path }) => ({ path, grammar: 'swift' as const }));
     const findings: CheckFinding[] = [];
     await visitParsedSources({ cache: session.cache, resources: session.resources, files }, (source) => {
         const names = source.rootNode

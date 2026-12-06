@@ -1,35 +1,45 @@
 import type { Node, Constraint } from '@pgsql/types';
-import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
+import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SchemaState, StatementApplier, UnwrappedExpression } from '#cli/types/configurations/postgres.ts';
 
 import {
-    INDEX_SUFFIX,
-    CASE_COLUMN_NAME,
-    EXPRESSION_KEYWORDS,
-    EXPRESSION_COLUMN_NAME,
-} from '#cli/config/configurations/postgres/schema.ts';
-import {
-    splitName,
-    qualifyName,
-    getColumnName,
     qualifyNameList,
     qualifyRelation,
     buildDefaultName,
 } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import {
+    INDEX_SUFFIX,
+    PUBLIC_SCHEMA,
+    CASE_COLUMN_NAME,
+    EXPRESSION_KEYWORDS,
+    EXPRESSION_COLUMN_NAME,
+} from '#cli/config/configurations/postgres/schema.ts';
+
+/**
+Get the name of the keyword that an expression stands for: the name of its node, or of the operation of a node that
+stands for several keywords.
+*/
+function getKeywordName(expression: Node): string | undefined {
+    // A node holds one entry: its kind, with its fields.
+    const [[kind] = ['']] = Object.entries(expression);
+    if ('A_Expr' in expression) return EXPRESSION_KEYWORDS[expression.A_Expr.kind ?? kind];
+    if ('MinMaxExpr' in expression) return EXPRESSION_KEYWORDS[expression.MinMaxExpr.op ?? kind];
+    return EXPRESSION_KEYWORDS[kind];
+}
 
 /**
 Get the name that an expression gives an index column by itself: the name of a column, of a called function, or of a
-keyword. A keyword expression takes the name of its node, or of the operation of a node that stands for several
-keywords.
+keyword.
 */
 function getOwnName(expression: Node): string | undefined {
-    const call = findNodeFields(expression, 'FuncCall');
-    if (call !== undefined) return splitName(qualifyNameList(call.funcname))[1];
-    // A node holds one entry: its kind, with its fields.
-    const [[kind] = ['']] = Object.entries(expression);
-    const operation =
-        findNodeFields(expression, 'A_Expr')?.kind ?? findNodeFields(expression, 'MinMaxExpr')?.op ?? kind;
-    return getColumnName(expression) ?? EXPRESSION_KEYWORDS[operation];
+    if ('FuncCall' in expression) {
+        const callName = qualifyNameList(expression.FuncCall.funcname);
+        return callName.slice(callName.indexOf('.') + 1);
+    }
+    // A column reference ends with the column, after any table, schema, and database that it names.
+    const column =
+        'ColumnRef' in expression ? listNodeFields(expression.ColumnRef.fields, 'String').at(-1)?.sval : undefined;
+    return column ?? getKeywordName(expression);
 }
 
 /**
@@ -37,12 +47,13 @@ Unwrap a COLLATE, a cast, or a CASE around an index expression. The expression i
 column when it names anything. Otherwise a cast names the column after its type, and a CASE names it `case`.
 */
 function unwrapExpression(expression: Node | undefined): UnwrappedExpression | undefined {
-    const collated = findNodeFields(expression, 'CollateClause');
-    if (collated !== undefined) return { inner: collated.arg, name: undefined };
-    const cast = findNodeFields(expression, 'TypeCast');
-    if (cast !== undefined) return { inner: cast.arg, name: splitName(qualifyNameList(cast.typeName?.names))[1] };
-    const choice = findNodeFields(expression, 'CaseExpr');
-    return choice === undefined ? undefined : { inner: choice.defresult, name: CASE_COLUMN_NAME };
+    if (expression === undefined) return undefined;
+    if ('CollateClause' in expression) return { inner: expression.CollateClause.arg, name: undefined };
+    if ('TypeCast' in expression) {
+        const typeName = qualifyNameList(expression.TypeCast.typeName?.names);
+        return { inner: expression.TypeCast.arg, name: typeName.slice(typeName.indexOf('.') + 1) };
+    }
+    return 'CaseExpr' in expression ? { inner: expression.CaseExpr.defresult, name: CASE_COLUMN_NAME } : undefined;
 }
 
 /**
@@ -62,28 +73,34 @@ function getExpressionName(expression: Node | undefined): string {
     return ownName ?? enclosingName ?? EXPRESSION_COLUMN_NAME;
 }
 
-// An index lives in the schema of its table.
-export function addIndex(state: SchemaState, index: Omit<SchemaState['indexes'][number], 'schema'>): void {
-    state.indexes.push({ ...index, schema: splitName(index.table)[0] });
-}
-
 export const applyCreateIndex: StatementApplier<'IndexStmt'> = (statement, state) => {
     if (statement.fields.whereClause !== undefined) return;
     const elements = listNodeFields(statement.fields.indexParams, 'IndexElem');
     if (elements.length === 0) return;
     const table = qualifyRelation(statement.fields.relation);
+    const dot = table.indexOf('.');
     // Postgres adds a digit to a column name that the index repeats, so `(a + 1), (b + 1)` gives `t_expr_expr1_idx`
     // where the replay gives `t_expr_expr_idx`. The name also holds the INCLUDE columns, which serve no foreign key.
     const names = [...elements, ...listNodeFields(statement.fields.indexIncludingParams, 'IndexElem')].map(
         ({ name, expr }) => name ?? getExpressionName(expr),
     );
-    addIndex(state, {
+    state.indexes.push({
         table,
-        name: statement.fields.idxname ?? buildDefaultName(splitName(table)[1], names, INDEX_SUFFIX),
+        name: statement.fields.idxname ?? buildDefaultName(table.slice(dot + 1), names, INDEX_SUFFIX),
         // Postgres indexes `((column))` as the column itself.
-        columns: elements.map(({ name, expr }) => name ?? getColumnName(expr) ?? ''),
+        columns: elements.map(
+            ({ name, expr }) =>
+                name ??
+                listNodeFields(
+                    expr !== undefined && 'ColumnRef' in expr ? expr.ColumnRef.fields : undefined,
+                    'String',
+                ).at(-1)?.sval ??
+                '',
+        ),
         unique: statement.fields.unique === true,
         constraint: '',
+        // An index lives in the schema of its table.
+        schema: table.slice(0, dot),
     });
 };
 
@@ -96,12 +113,11 @@ export function adoptIndex(state: SchemaState, table: string, node: Constraint):
     index.constraint = index.name;
 }
 
-export function dropIndexes(state: SchemaState, isDropped: (index: SchemaState['indexes'][number]) => boolean): void {
-    state.indexes = state.indexes.filter((index) => !isDropped(index));
-}
-
 export function renameIndex(state: SchemaState, previous: string, name: string): void {
-    const index = state.indexes.find((otherIndex) => qualifyName(otherIndex.schema, otherIndex.name) === previous);
+    const index = state.indexes.find(
+        (otherIndex) =>
+            `${otherIndex.schema === '' ? PUBLIC_SCHEMA : otherIndex.schema}.${otherIndex.name}` === previous,
+    );
     if (index === undefined) return;
     index.name = name;
     // Postgres renames the key that owns the index with it.

@@ -1,13 +1,12 @@
-import { listIgnores } from '#cli/settings/tables.ts';
 import { CONFIG_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
 import { stringify as stringifyToml } from '@decimalturn/toml-patch';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { OSV_SCANNER_CHECK, OSV_SCANNER_NOTES } from '#cli/config/configurations/dependencies.ts';
 
 function buildOsvScannerFile(planned: PlannedConfig): string {
-    const ignores = listIgnores(planned.scope.settings, { id: OSV_SCANNER_CHECK }).filter(
-        (ignore) => ignore.rule !== undefined && ignore.paths === undefined,
-    );
+    const ignores = planned.scope.settings.ignores
+        .filter((ignore) => ignore.check === OSV_SCANNER_CHECK || ignore.check === undefined)
+        .filter((ignore) => ignore.rule !== undefined && ignore.paths === undefined);
     const vulnerabilities = ignores.map((ignore) => ({
         id: ignore.rule,
         reason: ignore.reason,

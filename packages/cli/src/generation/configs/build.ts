@@ -1,16 +1,17 @@
+import { readFileSync } from 'node:fs';
 import { remember } from '#cli/system/cache.ts';
 import { join, dirname } from 'node:path/posix';
 import { GspotError } from '#cli/system/errors.ts';
+import type { Session } from '#cli/types/tools.ts';
 import type { Config } from '#cli/types/manifests.ts';
-import { buildRelativePath } from '#cli/system/paths.ts';
 import { getConfigTarget } from '#cli/manifests/configs.ts';
 import type { ConfigGeneration } from '#cli/types/engine.ts';
-import { readAssetText } from '#cli/system/package/assets.ts';
+import { packageFolder } from '#cli/system/package/assets.ts';
 import { CONFIG_BUILDERS } from '#cli/configurations/registry.ts';
 import { formatHeader } from '#cli/generation/builders/header.ts';
-import type { Session, GeneratedFile } from '#cli/types/tools.ts';
+import { requireModule } from '#cli/system/package/typescript.ts';
+import { sep, relative, join as joinSystemPath } from 'node:path';
 import { listOwnedConfigs } from '#cli/generation/configs/owned.ts';
-import { requireTypescript } from '#cli/system/package/typescript.ts';
 import { buildIgnoreSections } from '#cli/generation/configs/ignores.ts';
 import { TS_EXTENSION, CONFIG_SCOPES_FOLDER } from '#cli/config/generation/files.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
@@ -29,7 +30,10 @@ function replaceReferences(
     for (const reference of config.references) {
         const mapped = targets?.get(join(dirname(config.path), reference));
         if (mapped !== undefined)
-            text = text.replaceAll(`'${reference}'`, () => `'${buildRelativePath(dirname(targetPath), mapped)}'`);
+            text = text.replaceAll(`'${reference}'`, () => {
+                const relativePath = relative(dirname(targetPath), mapped);
+                return `'${sep === '/' ? relativePath : relativePath.split(sep).join('/')}'`;
+            });
     }
     return text;
 }
@@ -163,10 +167,6 @@ function buildScopeConfigs(session: Session): ConfigGeneration {
     return { files: state.files.values().toArray(), targets: state.targets, failures: state.failures };
 }
 
-function prependHeader({ path, content }: GeneratedFile): GeneratedFile {
-    return { path, content: `${formatHeader(path)}${content.trimEnd()}\n` };
-}
-
 function buildConfigFile(
     owned: OwnedSourceFile,
     targetPath: string,
@@ -184,8 +184,11 @@ function buildConfigFile(
     let built: ReturnType<ConfigBuilder>;
     if (builder === undefined) {
         const source = config.source;
-        const shipped = readAssetText(`${planned.configuration.folder}/${source}`);
-        const ts = source.endsWith(TS_EXTENSION) ? requireTypescript() : undefined;
+        const shipped = readFileSync(
+            joinSystemPath(packageFolder, `${planned.configuration.folder}/${source}`),
+            'utf8',
+        );
+        const ts = source.endsWith(TS_EXTENSION) ? requireModule('typescript') : undefined;
         built =
             ts === undefined
                 ? shipped
@@ -196,8 +199,11 @@ function buildConfigFile(
     const { content, companions } = typeof built === 'string' ? { content: built, companions: [] } : built;
     const source = replaceReferences(content, config, targetPath, generated.targets.get(planned.scope.path));
     return {
-        file: prependHeader({ path: targetPath, content: source }),
-        companions: companions.map((companion) => prependHeader(companion)),
+        file: { path: targetPath, content: `${formatHeader(targetPath)}${source.trimEnd()}\n` },
+        companions: companions.map((companion) => ({
+            path: companion.path,
+            content: `${formatHeader(companion.path)}${companion.content.trimEnd()}\n`,
+        })),
     };
 }
 

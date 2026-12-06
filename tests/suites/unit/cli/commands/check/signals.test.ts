@@ -2,10 +2,10 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { stringify } from '@decimalturn/toml-patch';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
-import { parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProgramCommand } from '#tests/setup/system/programs.ts';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { CANCELLATION_REPORT_CASES } from '#tests/config/commands/check.ts';
 import { spawnChild, waitForExit, waitForFile } from '#tests/setup/system/processes.ts';
@@ -14,7 +14,13 @@ import { GSPOT_ENVIRONMENT, CHILD_TIMEOUT_SECONDS } from '#tests/config/setup/pr
 test.skipIf(isWindows).each(CANCELLATION_REPORT_CASES)(
     'check passes $signal to a running tool and reports the run as canceled in $format',
     async ({ signal, format }) => {
-        const command = buildProgramCommand('fakes/tool', '--mark', 'started.pid', '--wait');
+        const command = [
+            process.execPath,
+            join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
+            '--mark',
+            'started.pid',
+            '--wait',
+        ];
         await using sandbox = await createGitSandbox({
             'gspot.toml': buildSandboxSettings([], {
                 tables: stringify({
@@ -32,13 +38,14 @@ test.skipIf(isWindows).each(CANCELLATION_REPORT_CASES)(
         });
 
         await using capture = spawnChild(
-            buildProgramCommand(
-                'processes/cli',
+            [
+                process.execPath,
+                join(REPOSITORY_ROOT, 'tests/setup/programs/processes/cli.ts'),
                 'check',
                 '--only',
                 'project/slow',
                 ...(format === 'json' ? ['--json'] : []),
-            ),
+            ],
             {
                 cwd: sandbox.path,
                 timeoutSeconds: CHILD_TIMEOUT_SECONDS,
@@ -53,11 +60,7 @@ test.skipIf(isWindows).each(CANCELLATION_REPORT_CASES)(
         const exitCode = signal === 'SIGINT' ? 130 : 143;
         expect(await child.exited, await capture.stderr).toBe(exitCode);
         if (format === 'json') {
-            const report = parseCheckReport({
-                code: await child.exited,
-                stdout: await capture.stdout,
-                stderr: await capture.stderr,
-            }).report;
+            const report = runReportSchema.parse(JSON.parse(await capture.stdout));
             expect(report.exitCode).toBe(exitCode);
             expect(report.checks).toMatchObject([{ check: 'project/slow', status: 'canceled' }]);
         } else {

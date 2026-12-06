@@ -3,25 +3,34 @@ import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, spyOn, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
+import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { readdir, writeFile } from 'node:fs/promises';
+import { runGspot } from '#tests/setup/cli/commands.ts';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import type { CommandFailureJson } from '#cli/types/system.ts';
 import { fakeTerminals } from '#tests/setup/system/terminal.ts';
 import { PUSH_STDIN_MESSAGE } from '#cli/config/commands/check.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { CLEAN_BASH_SCRIPT } from '#tests/config/setup/languages.ts';
 import { PUSH_INPUT_REFUSALS } from '#tests/config/commands/check.ts';
-import { buildProgramCommand } from '#tests/setup/system/programs.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
-import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { commitAll, runGitStep, stageQuotedPath } from '#tests/setup/system/git.ts';
+import { commitAll, runGitStep, writeIndexEntries } from '#tests/setup/system/git.ts';
 
 async function createFixableSandbox(): Promise<Awaited<ReturnType<typeof testdir>>> {
-    const fix = buildProgramCommand('fakes/tool', '--text', 'fixed\n', 'source.txt');
+    const fix = [
+        process.execPath,
+        join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
+        '--text',
+        'fixed\n',
+        'source.txt',
+    ];
     const check = {
         id: 'sandbox/fixable',
-        command: buildProgramCommand('fakes/tool'),
+        command: [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')],
         fix,
         paths: ['source.txt'],
         stage: 'commit',
@@ -101,7 +110,8 @@ test('a staged check after a write of the generated files names the setup files 
         'gspot.toml': buildSandboxSettings(['bash']),
         'source.sh': CLEAN_BASH_SCRIPT,
     });
-    await applyGeneratedFiles(sandbox.path);
+    using session = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
     runGitStep(sandbox.path, ['add', '--', 'source.sh', 'gspot.toml']);
     const refused = await runGspot(sandbox.path, ['check', '--staged', '--json']);
     expect(refused.code, refused.stdout + refused.stderr).toBe(2);
@@ -133,12 +143,12 @@ test('a staged check during a merge conflict exits 2, names the conflict, and le
 
 test('a staged check reports a file name that is not UTF-8 and leaves no copy behind', async () => {
     await using sandbox = await createFixableSandbox();
-    stageQuotedPath(sandbox.path, 'source.txt', String.raw`"bad-\377.txt"`);
+    writeIndexEntries(sandbox.path, 'source.txt', String.raw`"bad-\377.txt"`, [0]);
     await using temporary = await testdir();
     using _temporaryFolder = spyOn(os, 'tmpdir').mockReturnValue(temporary.path);
     const refused = await runGspot(sandbox.path, ['check', '--staged', '--only', 'repository/encoding', '--json']);
     expect(refused.code, refused.stdout + refused.stderr).toBe(1);
-    const { report } = parseCheckReport(refused);
+    const report = runReportSchema.parse(JSON.parse(refused.stdout));
     const encoding = report.checks.find(({ check }) => check === 'repository/encoding');
     expect(encoding?.findings).toStrictEqual([
         {

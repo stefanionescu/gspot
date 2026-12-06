@@ -2,15 +2,13 @@ import { GspotError } from '#cli/system/errors.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
 import type { ToolFolders } from '#cli/types/tools.ts';
 import { readGitText } from '#cli/repository/git/run.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
 import type { CommandResult } from '#cli/types/system.ts';
-import { resolve, relative, isAbsolute } from 'node:path';
 import { runPushCheck } from '#cli/commands/check/push.ts';
 import { runTreeCheck } from '#cli/commands/check/tree.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { HOOK_CHECKS } from '#cli/config/tools/installers.ts';
-import { formatNameList } from '#cli/system/text/messages.ts';
 import { runStagedCheck } from '#cli/commands/check/staged.ts';
+import { sep, resolve, relative, isAbsolute } from 'node:path';
 import { readPushInput } from '#cli/repository/revisions/push.ts';
 import { runCancelableCommand } from '#cli/system/processes/signals.ts';
 import { FIX_FLAG, BASE_FLAG, STAGED_FLAG } from '#cli/config/engine.ts';
@@ -58,11 +56,12 @@ function assertCheckSelection(options: CheckOptions, flags: CheckFlags): void {
     const { only, skip } = options;
     if (flags.hook !== undefined) assertHookFlags(flags, flags.hook);
     assertStagedFlags(options, flags);
-    if (only?.every((id) => skip?.includes(id) === true) === true)
-        throw new GspotError(
-            'arguments',
-            `--skip leaves out every check that --only names: ${formatNameList(only)}. Change --only or --skip.`,
-        );
+    if (only?.every((id) => skip?.includes(id) === true) !== true) return;
+    const names = new Intl.ListFormat('en', { type: 'conjunction' }).format(only);
+    throw new GspotError(
+        'arguments',
+        `--skip leaves out every check that --only names: ${names}. Change --only or --skip.`,
+    );
 }
 
 function assertMessageSelection(options: CheckOptions, paths: string[]): void {
@@ -105,7 +104,8 @@ function selectOnlyStage({ only, hook }: CheckFlags): CheckOptions['stage'] {
 // The commit-msg hook passes an absolute path, and its `$PWD` may reach the repository through a symlink.
 function formatMessageArgument(typed: string, cwd: string): string {
     if (!isAbsolute(typed) || !existsSync(typed)) return typed;
-    return convertToPosixPath(relative(realpathSync(cwd), realpathSync(typed)));
+    const relativePath = relative(realpathSync(cwd), realpathSync(typed));
+    return sep === '/' ? relativePath : relativePath.split(sep).join('/');
 }
 
 async function runCheckSelection(

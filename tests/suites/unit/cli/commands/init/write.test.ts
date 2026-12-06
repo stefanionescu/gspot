@@ -11,7 +11,6 @@ import cliPackage from '#cli-package' with { type: 'json' };
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import * as installers from '#cli/tools/installers/install.ts';
 import { EMPTY_TOOL_INSTALL } from '#tests/config/setup/sandboxes.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { GENERATED_WRITE_MESSAGE } from '#tests/config/commands/setup.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -57,7 +56,7 @@ test('init writes the generated files, then installs the tools of the plan', asy
     await using sandbox = await createGitSandbox({ 'entry.sh': 'echo example\n' });
     using _commands = fakeCommands(undefined, (command) => {
         if (command[1] === 'lock') throw new GspotError('install', 'The test stops at the first tool.');
-        return Promise.resolve(buildProcessResult({ stdout: '11.19.0\n' }));
+        return Promise.resolve({ code: 0, stdout: '11.19.0\n', stderr: '', end: 'exited', duration: 1 });
     });
     const result = await runGspot(sandbox.path, ['init', '--configurations', 'bash', '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(2);
@@ -102,7 +101,9 @@ test('init stopped by SIGINT while it installs tools names what it wrote and the
 
 test('init stopped by SIGTERM while it writes finishes the write and names gspot install', async () => {
     await using sandbox = await createGitSandbox({ 'entry.sh': 'echo example\n' });
-    using _commands = fakeCommands(undefined, () => Promise.resolve(buildProcessResult({ stdout: '11.19.0\n' })));
+    using _commands = fakeCommands(undefined, () =>
+        Promise.resolve({ code: 0, stdout: '11.19.0\n', stderr: '', end: 'exited', duration: 1 }),
+    );
     const rename = fs.renameSync;
     using _publication = spyOn(fs, 'renameSync').mockImplementation((source, target) => {
         if (String(target) === join(sandbox.path, 'gspot.toml')) process.emit('SIGTERM');

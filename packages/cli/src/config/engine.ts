@@ -1,8 +1,8 @@
-import { escapeRegExp } from '#cli/system/patterns.ts';
-import type { CheckStatus } from '#cli/types/engine.ts';
 import type { CheckOutput } from '#cli/types/manifests.ts';
 import { COPIES_FOLDER } from '#cli/config/repository/git.ts';
 import { STAGES, GSPOT_PATHS } from '#cli/config/manifests.ts';
+import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
+import type { CheckResult, CheckStatus } from '#cli/types/engine.ts';
 import { SETTINGS_FILE, SETTING_PLACEHOLDER } from '#cli/config/repository/files.ts';
 import { PACKAGE_JSON, TSCONFIG_FILE, PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 
@@ -43,6 +43,12 @@ export const CHECK_STATUSES = ['passed', 'failed', 'missing', 'skipped', 'error'
 export const FAILED_STATUSES = new Set<CheckStatus>(['failed', 'error']);
 export const GSPOT_CHECK_PREFIX = 'gspot/';
 export const INCOMPLETE_STATUSES = new Set<CheckStatus>(['missing', 'error', 'canceled']);
+export const PASSED_RESULT: Pick<CheckResult, 'status' | 'fileCount' | 'duration' | 'findings'> = {
+    status: 'passed',
+    fileCount: 0,
+    duration: 0,
+    findings: [],
+};
 export const RAN_STATUSES = new Set<CheckStatus>(['passed', 'failed']);
 export const REPORTED_SKIP_CAUSES = [...SKIP_CAUSES, 'no-files'] as const;
 export const SHORT_HASH_LENGTH = 7;
@@ -61,7 +67,8 @@ export const WINDOWS_QUOTES_LENGTH = 3;
 export const COPY_FOLDER_NAME = /^(?<pid>[1-9]\d{0,8})-[a-zA-Z0-9]+$/u;
 export const COPY_FOLDER_TRIES = 5;
 export const COPY_IGNORE_TEXT = '*\n';
-export const COPY_ROOT = new RegExp(`^(?<repository>.*)/${escapeRegExp(COPIES_FOLDER)}/[^/]+(?<folder>/.*)?$`, 'u');
+const ESCAPED_COPIES_FOLDER = COPIES_FOLDER.replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`);
+export const COPY_ROOT = new RegExp(`^(?<repository>.*)/${ESCAPED_COPIES_FOLDER}/[^/]+(?<folder>/.*)?$`, 'u');
 export const COPY_ROOT_FILES = [SETTINGS_FILE, PACKAGE_JSON, TSCONFIG_FILE, PYPROJECT_TOML] as const;
 export const DECLARATION_CONFIG_EXTENSIONS = new Set(['.json', '.jsonc']);
 export const DEPENDENCY_FILES: ReadonlySet<string> = new Set([PACKAGE_JSON, PYPROJECT_TOML]);

@@ -1,5 +1,4 @@
 import { stat } from 'node:fs/promises';
-import { hasErrorCode } from '#cli/system/errors.ts';
 import { spawnProcess } from '#cli/system/processes/run.ts';
 import { MILLISECONDS_PER_SECOND } from '#cli/config/system.ts';
 import { buildSpawnEnvironment } from '#cli/system/environment.ts';
@@ -18,26 +17,42 @@ function readCommandResult(result: SpawnResult, limited: ReturnType<typeof limit
     throw new Error(message);
 }
 
-function buildSpawnOptions(options: CancelableSpawnOptions & { timeoutSeconds: number }) {
-    return {
-        cwd: options.cwd,
-        env: buildSpawnEnvironment(options.env),
-        ...(options.stdin !== undefined && { stdin: Buffer.from(options.stdin) }),
-        timeout: Math.ceil(options.timeoutSeconds * MILLISECONDS_PER_SECOND),
-        killSignal: 'SIGKILL' as const,
-    };
+/**
+Tell whether a process, or with a negative pid a process group, still runs. macOS refuses to signal a group whose
+leader exited, so that refusal counts as an exit.
+*/
+function isRunning(pid: number): boolean {
+    try {
+        process.kill(pid, 0);
+        return true;
+    } catch (error) {
+        const code = error instanceof Error && 'code' in error ? error.code : undefined;
+        if (code === 'ESRCH' || (pid < 0 && code === 'EPERM')) return false;
+        throw error;
+    }
 }
 
 export function limitCommand(
     command: readonly string[],
     options: CancelableSpawnOptions,
-): { options: CancelableSpawnOptions & { timeoutSeconds: number }; context: string } {
+): {
+    options: CancelableSpawnOptions & { timeoutSeconds: number };
+    context: string;
+    spawnOptions: { cwd: string; env: Record<string, string>; stdin?: Buffer; timeout: number; killSignal: 'SIGKILL' };
+} {
     const context = `Command: ${command.join(' ')}\nWorking directory: ${options.cwd}`;
     const timeoutSeconds = Math.min(
         options.timeoutSeconds ?? Infinity,
         TEST_TIMEOUT_MILLISECONDS / MILLISECONDS_PER_SECOND,
     );
-    return { options: { ...options, timeoutSeconds }, context };
+    const spawnOptions = {
+        cwd: options.cwd,
+        env: buildSpawnEnvironment(options.env),
+        ...(options.stdin !== undefined && { stdin: Buffer.from(options.stdin) }),
+        timeout: Math.ceil(timeoutSeconds * MILLISECONDS_PER_SECOND),
+        killSignal: 'SIGKILL' as const,
+    };
+    return { options: { ...options, timeoutSeconds }, context, spawnOptions };
 }
 
 export async function spawnCommand(command: readonly string[], options: CancelableSpawnOptions): Promise<SpawnResult> {
@@ -48,32 +63,26 @@ export async function spawnCommand(command: readonly string[], options: Cancelab
 
 export function spawnBlockingCommand(command: readonly string[], options: CancelableSpawnOptions): SpawnResult {
     const limited = limitCommand(command, options);
-    const child = Bun.spawnSync([...command], buildSpawnOptions(limited.options));
-    const result = buildProcessResult({
+    const child = Bun.spawnSync([...command], limited.spawnOptions);
+    const result: SpawnResult = {
         code: child.exitCode,
         stdout: child.stdout.toString(),
         stderr: child.stderr.toString(),
         end: child.exitedDueToTimeout === true ? 'timed-out' : 'exited',
-    });
+        duration: 1,
+    };
     return readCommandResult(result, limited);
 }
 
 /**
 Wait within the command timeout, then kill a child that remains alive. A negative pid names a process group, as in
-process.kill, and the wait lasts until no process of the group runs. macOS refuses to signal a group whose leader
-exited, so that refusal counts as an exit.
+process.kill, and the wait lasts until no process of the group runs.
 */
 export async function waitForExit(pid: number): Promise<void> {
     if (pid === 0 || !Number.isSafeInteger(pid)) throw new Error(`Invalid child PID: ${String(pid)}.`);
     const deadline = performance.now() + CHILD_WAIT_MILLISECONDS - MILLISECONDS_PER_SECOND;
     while (performance.now() < deadline) {
-        try {
-            process.kill(pid, 0);
-        } catch (error) {
-            if (hasErrorCode(error, 'ESRCH')) return;
-            if (pid < 0 && hasErrorCode(error, 'EPERM')) return;
-            throw error;
-        }
+        if (!isRunning(pid)) return;
         await Bun.sleep(POLL_INTERVAL_MILLISECONDS);
     }
     process.kill(pid, 'SIGKILL');
@@ -91,7 +100,7 @@ export async function waitForFile(path: string): Promise<boolean> {
             const file = await stat(path);
             if (file.size > 0) return true;
         } catch (error) {
-            if (!hasErrorCode(error, 'ENOENT')) throw error;
+            if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
         }
         await Bun.sleep(POLL_INTERVAL_MILLISECONDS);
     }
@@ -103,19 +112,8 @@ export function spawnChild(
     options: CancelableSpawnOptions,
 ): ChildCapture & { child: ProcessCapture & Pick<Bun.Subprocess, 'pid'> } {
     const limited = limitCommand(command, options);
-    const child = Bun.spawn([...command], { ...buildSpawnOptions(limited.options), stdout: 'pipe', stderr: 'pipe' });
+    const child = Bun.spawn([...command], { ...limited.spawnOptions, stdout: 'pipe', stderr: 'pipe' });
     return { child, ...captureChild(child) };
-}
-
-export function buildProcessResult(overrides: Partial<SpawnResult> = {}): SpawnResult {
-    return {
-        code: 0,
-        stdout: '',
-        stderr: '',
-        end: 'exited',
-        duration: 1,
-        ...overrides,
-    };
 }
 
 export function captureChild(child: ProcessCapture): ChildCapture {

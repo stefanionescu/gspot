@@ -1,15 +1,19 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
+import type { Sandbox } from '#tests/types/setup.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { compareText } from '#cli/system/text/order.ts';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { hasToolBuild } from '#tests/setup/cli/tools.ts';
 import { runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { runGspotInit } from '#tests/setup/sandboxes/create.ts';
+import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { hasLinuxDocker } from '#tests/setup/system/platform.ts';
+import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { CLI_BIN, listFindingRows } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { spawnGspot, listFindingRows, parseCheckReport } from '#tests/setup/cli/commands.ts';
 import { NGINX_SERVER, NGINX_SCOPE_TABLES, NGINX_INCLUDE_FILES } from '#tests/config/integration/infrastructure.ts';
 
 test.skipIf(!hasLinuxDocker())(
@@ -22,10 +26,14 @@ test.skipIf(!hasLinuxDocker())(
         });
 
         commitAll(sandbox.path);
-        const command = ['check', '--only', 'nginx/syntax', '--json', '--verbose'];
-        const failed = parseCheckReport(await spawnGspot(sandbox.path, command));
+        const command = [process.execPath, CLI_BIN, 'check', '--only', 'nginx/syntax', '--json', '--verbose'];
+        const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
+        const failed = await spawnCommand(command, options);
         expect(failed.code, failed.stdout + failed.stderr).toBe(1);
-        expect(failed.report.checks.flatMap((check) => check.findings)).toMatchObject([
+        const failedFindings = runReportSchema
+            .parse(JSON.parse(failed.stdout))
+            .checks.flatMap((check) => check.findings);
+        expect(failedFindings).toMatchObject([
             {
                 file: 'proxy/conf.d/server.conf',
                 line: 2,
@@ -34,9 +42,9 @@ test.skipIf(!hasLinuxDocker())(
             },
         ]);
         await writeFile(join(sandbox.path, 'proxy/conf.d/server.conf'), NGINX_SERVER);
-        const corrected = parseCheckReport(await spawnGspot(sandbox.path, command));
+        const corrected = await spawnCommand(command, options);
         expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
-        const report = corrected.report;
+        const report = runReportSchema.parse(JSON.parse(corrected.stdout));
         expect(report.checks).toMatchObject([
             { check: 'nginx/syntax', scope: '', status: 'skipped', fileCount: 0 },
             { check: 'nginx/syntax', scope: 'proxy', status: 'passed', fileCount: 3 },
@@ -53,9 +61,9 @@ test.skipIf(!hasLinuxDocker())(
                 '1.29.3-alpine@"',
             ),
         );
-        const unavailable = parseCheckReport(await spawnGspot(sandbox.path, command));
+        const unavailable = await spawnCommand(command, options);
         expect(unavailable.code, unavailable.stdout + unavailable.stderr).toBe(2);
-        expect(unavailable.report.checks).toMatchObject([
+        expect(runReportSchema.parse(JSON.parse(unavailable.stdout)).checks).toMatchObject([
             { check: 'nginx/syntax', scope: '', status: 'skipped', fileCount: 0 },
             { check: 'nginx/syntax', scope: 'proxy', status: 'error' },
         ]);
@@ -63,7 +71,7 @@ test.skipIf(!hasLinuxDocker())(
             join(sandbox.path, 'gspot.toml'),
             buildSandboxSettings(['nginx'], { tables: NGINX_SCOPE_TABLES, level: 'all' }),
         );
-        const recovered = await spawnGspot(sandbox.path, command);
+        const recovered = await spawnCommand(command, options);
         expect(recovered.code, recovered.stdout + recovered.stderr).toBe(0);
     },
 );
@@ -86,14 +94,19 @@ http {
         });
 
         commitAll(sandbox.path);
-        await runGspotInit({ root: sandbox.path, run: spawnGspot }, { configurations: ['nginx'], level: 'all' });
-        const result = parseCheckReport(
-            await runCheckOnChanges(
-                { root: sandbox.path, run: spawnGspot },
-                {
-                    check: 'nginx/gixy',
-                    files: {
-                        'proxy/nginx.conf': `events {}
+        const gspot: Sandbox = {
+            root: sandbox.path,
+            run: async (cwd, commandArguments) =>
+                await spawnCommand([process.execPath, CLI_BIN, ...commandArguments], {
+                    cwd,
+                    env: { ...GSPOT_ENVIRONMENT },
+                }),
+        };
+        await runGspotInit(gspot, { configurations: ['nginx'], level: 'all' });
+        const result = await runCheckOnChanges(gspot, {
+            check: 'nginx/gixy',
+            files: {
+                'proxy/nginx.conf': `events {}
 http {
     server_tokens off;
     server {
@@ -104,14 +117,14 @@ http {
     }
 }
 `,
-                    },
-                },
-            ),
-        );
+            },
+        });
         expect(result.code, result.stdout + result.stderr).toBe(1);
-        expect(listFindingRows(result.report)).toStrictEqual([{ file: 'proxy/nginx.conf', line: 7, rule: 'ssrf' }]);
-        const corrected = parseCheckReport(await spawnGspot(sandbox.path, ['check', '--only', 'nginx/gixy', '--json']));
+        const resultRows = listFindingRows(runReportSchema.parse(JSON.parse(result.stdout)));
+        expect(resultRows).toStrictEqual([{ file: 'proxy/nginx.conf', line: 7, rule: 'ssrf' }]);
+        const corrected = await gspot.run(sandbox.path, ['check', '--only', 'nginx/gixy', '--json']);
         expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
-        expect(corrected.report.checks).toMatchObject([{ check: 'nginx/gixy', status: 'passed', findings: [] }]);
+        const correctedChecks = runReportSchema.parse(JSON.parse(corrected.stdout)).checks;
+        expect(correctedChecks).toMatchObject([{ check: 'nginx/gixy', status: 'passed', findings: [] }]);
     },
 );

@@ -1,17 +1,14 @@
-import { isTable } from '#cli/system/tables.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
+import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlNodeFields } from '#cli/types/parsers.ts';
-import { findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
+import { getPosition } from '#cli/system/text/positions.ts';
 import type { DatabasePolicy } from '#cli/types/configurations/postgres.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
+import { qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
-import { splitName, qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
-import {
-    readParsedMigrations,
-    buildStatementFinding,
-} from '#cli/configurations/database/postgres/checks/migrations.ts';
 import {
     SQL_COMMENT,
     POLICY_RULES,
@@ -26,8 +23,8 @@ import {
 
 function listIdentityCalls(node: unknown): string[] {
     if (Array.isArray(node)) return node.flatMap((child) => listIdentityCalls(child));
-    if (!isTable(node) || 'SubLink' in node) return [];
-    const call = node['FuncCall'] as SqlNodeFields['FuncCall'] | undefined;
+    if (typeof node !== 'object' || node === null || 'SubLink' in node) return [];
+    const call = ('FuncCall' in node ? node.FuncCall : undefined) as SqlNodeFields['FuncCall'] | undefined;
     const name = qualifyNameList(call?.funcname);
     return [
         ...(IDENTITY_FUNCTIONS.has(name) ? [name] : []),
@@ -36,7 +33,8 @@ function listIdentityCalls(node: unknown): string[] {
 }
 
 function isUnexplainedOpenPolicy({ qual, sources }: DatabasePolicy): boolean {
-    if (findNodeFields(qual, 'A_Const')?.boolval?.boolval !== true) return false;
+    const constant = qual !== undefined && 'A_Const' in qual ? qual.A_Const : undefined;
+    if (constant?.boolval?.boolval !== true) return false;
     const { migration, statement } = sources.qual;
     const { text } = migration;
     const lineStart = text.lastIndexOf('\n', text.lastIndexOf('\n', statement.start - 1) - 1) + 1;
@@ -58,25 +56,28 @@ function listPolicyFindings(policy: DatabasePolicy): CheckFinding[] {
     return [
         ...(role?.location === -1
             ? [
-                  buildStatementFinding(
-                      rolesSource.migration,
-                      rolesSource.statement,
-                      POLICY_RULES.roles,
-                      POLICY_ROLES_MESSAGE,
-                  ),
+                  {
+                      file: rolesSource.migration.path,
+                      ...getPosition(rolesSource.migration.text, rolesSource.statement.start),
+                      rule: POLICY_RULES.roles,
+                      message: POLICY_ROLES_MESSAGE,
+                  },
               ]
             : []),
-        ...identityCalls.map(({ migration, statement }) =>
-            buildStatementFinding(migration, statement, POLICY_RULES.identityCall, IDENTITY_CALL_MESSAGE),
-        ),
+        ...identityCalls.map(({ migration, statement }) => ({
+            file: migration.path,
+            ...getPosition(migration.text, statement.start),
+            rule: POLICY_RULES.identityCall,
+            message: IDENTITY_CALL_MESSAGE,
+        })),
         ...(isUnexplainedOpenPolicy(policy)
             ? [
-                  buildStatementFinding(
-                      qualSource.migration,
-                      qualSource.statement,
-                      POLICY_RULES.open,
-                      OPEN_POLICY_MESSAGE,
-                  ),
+                  {
+                      file: qualSource.migration.path,
+                      ...getPosition(qualSource.migration.text, qualSource.statement.start),
+                      rule: POLICY_RULES.open,
+                      message: OPEN_POLICY_MESSAGE,
+                  },
               ]
             : []),
     ];
@@ -89,21 +90,22 @@ async function checkRowLevelSecurity(session: Session, planned: PlannedCheck): P
     return [
         ...schema.tables
             .entries()
-            .filter(([table]) => schemas.has(splitName(table)[0]) && !schema.secured.has(table))
-            .map(([table, { migration, statement }]) =>
-                buildStatementFinding(
-                    migration,
-                    statement,
-                    ROW_SECURITY_RULE,
-                    `${table} does not have row level security enabled.`,
-                ),
-            ),
+            .filter(([table]) => schemas.has(table.slice(0, table.indexOf('.'))) && !schema.secured.has(table))
+            .map(([table, { migration, statement }]) => ({
+                file: migration.path,
+                ...getPosition(migration.text, statement.start),
+                rule: ROW_SECURITY_RULE,
+                message: `${table} does not have row level security enabled.`,
+            })),
         ...schema.unprotectedViews
             .entries()
-            .filter(([view]) => schemas.has(splitName(view)[0]))
-            .map(([, { migration, statement }]) =>
-                buildStatementFinding(migration, statement, POLICY_RULES.view, SECURITY_INVOKER_MESSAGE),
-            ),
+            .filter(([view]) => schemas.has(view.slice(0, view.indexOf('.'))))
+            .map(([, { migration, statement }]) => ({
+                file: migration.path,
+                ...getPosition(migration.text, statement.start),
+                rule: POLICY_RULES.view,
+                message: SECURITY_INVOKER_MESSAGE,
+            })),
         ...schema.policies
             .values()
             .flatMap((policies) => policies.values())

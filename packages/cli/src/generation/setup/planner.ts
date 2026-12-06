@@ -1,4 +1,5 @@
-import { buildRunCache } from '#cli/system/cache.ts';
+import { realpathSync } from 'node:fs';
+import type { RunCache } from '#cli/types/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
 import { listToolNames } from '#cli/manifests/tools.ts';
@@ -16,7 +17,6 @@ import { listReplacedTools } from '#cli/tools/replaced-tools.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { planInitFiles } from '#cli/generation/setup/file-plan.ts';
 import { rootSettingSchemas } from '#cli/schemas/settings/file.ts';
-import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
 import { readRepositorySetup } from '#cli/repository/setup/read.ts';
 import { listSelectedConfigurations } from '#cli/settings/scopes.ts';
 import { buildStartRunner } from '#cli/repository/projects/runner.ts';
@@ -59,7 +59,13 @@ function selectPin(
         manifest !== undefined &&
         (Object.keys(listInstalledDependencies(manifest)).length > 0 ||
             repository.files.some(({ tags }) => CODE_LANGUAGES.some((tag) => tags.includes(tag))));
-    const runner = hasManifest ? detectPackageManager(root, listTrackedPaths(repository), []).name : 'mise';
+    const runner = hasManifest
+        ? detectPackageManager(
+              root,
+              (repository.index.length === 0 ? repository.files : repository.index).map(({ path }) => path),
+              [],
+          ).name
+        : 'mise';
     return { startRunner: buildStartRunner(runner, root), pinPath: hasManifest ? PACKAGE_JSON : MISE_CONFIG_FILE };
 }
 
@@ -93,7 +99,7 @@ Read the repository and work out what init writes, replaces, and leaves. It chan
 the Swift grammar names `rerun`, the command of the caller that downloads it again.
 */
 export async function planInit(root: string, options: InitOptions, rerun: string): Promise<InitPlanning> {
-    const cache = buildRunCache(root);
+    const cache: RunCache = { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() };
     const defaults = { tool_timeout_seconds: rootSettingSchemas.tool_timeout_seconds.parse(undefined) };
     const listing = await listVerifiedFiles(cache, { settings: defaults }, rerun);
     const repository = await readRepository(cache, listing, { generatedPaths: [], scopes: [] });

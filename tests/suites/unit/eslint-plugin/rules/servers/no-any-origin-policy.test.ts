@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noAnyOriginPolicy } from '#eslint-plugin/rules/servers/no-any-origin-policy.ts';
 
-buildRuleTester().run('no-any-origin-policy', noAnyOriginPolicy, {
+ruleTester.run('no-any-origin-policy', noAnyOriginPolicy, {
     valid: [
         "import cors from 'cors';\nimport express from 'express';\nconst app = express();\napp.use(cors({ origin: ['https://app.example.com'] }));",
         "import express from 'express';\nconst app = express();\napp.get('/v', function (req, res) {\n  const origin = req.header('Origin');\n  if (origin === 'https://trusted.example.com') res.setHeader('Access-Control-Allow-Origin', origin);\n});",

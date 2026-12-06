@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noEmptyTestFile } from '#eslint-plugin/rules/testing/no-empty-test-file.ts';
 
-buildRuleTester().run('no-empty-test-file', noEmptyTestFile, {
+ruleTester.run('no-empty-test-file', noEmptyTestFile, {
     valid: [
         { code: 'export const value = 1;', filename: 'cart.ts' },
         { code: 'test("adds", run);', filename: 'cart.test.ts' },

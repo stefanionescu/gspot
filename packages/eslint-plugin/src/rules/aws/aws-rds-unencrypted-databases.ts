@@ -2,7 +2,14 @@ import { createRule } from '../../rule.ts';
 import type { StorageIssue, CdkLiteralTarget } from '../../types/aws.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 import { KMS_KEYS, RDS_STORAGES, CDK_PROPS_POSITION, RDS_KEYED_STORAGES } from '../../config/aws.ts';
-import { getCdkName, getCdkResult, listCdkLiterals, getCdkPropertyTarget } from '../../libraries/aws.ts';
+
+import {
+    getCdkName,
+    getCdkResult,
+    isUnresolved,
+    listLiteralTargets,
+    getCdkPropertyTarget,
+} from '../../libraries/aws.ts';
 
 function hasKmsKey(source: Readonly<TSESLint.SourceCode>, props: CdkLiteralTarget): boolean {
     const key = getCdkPropertyTarget(source, props, 'storageEncryptionKey');
@@ -25,7 +32,10 @@ function findUnencryptedStorage(
 function isUnreadable(source: Readonly<TSESLint.SourceCode>, value: TSESTree.Node): boolean {
     const props = getCdkResult(source, value);
     const isBareName = props.status === 'found' && ASTUtils.isIdentifier(props.node);
-    return !isBareName && listCdkLiterals(source, { value, report: value }).length === 0;
+    return (
+        !isBareName &&
+        (isUnresolved(source, value) || listLiteralTargets(source, { value, report: value }).length === 0)
+    );
 }
 
 /**
@@ -44,7 +54,10 @@ function listStorageIssues(source: Readonly<TSESLint.SourceCode>, node: TSESTree
     const omitted: StorageIssue[] = branches.some((branch) => isUnreadable(source, branch))
         ? [{ node: node.callee, messageId: 'omitted' }]
         : [];
-    const issues = listCdkLiterals(source, { value: argument, report: argument }).flatMap((literal) => {
+    const literals = isUnresolved(source, argument)
+        ? []
+        : listLiteralTargets(source, { value: argument, report: argument });
+    const issues = literals.flatMap((literal) => {
         const isKeyEncrypted = RDS_KEYED_STORAGES.has(name) && hasKmsKey(source, literal);
         const issue = isKeyEncrypted ? undefined : findUnencryptedStorage(source, literal);
         return issue === undefined ? [] : [issue];

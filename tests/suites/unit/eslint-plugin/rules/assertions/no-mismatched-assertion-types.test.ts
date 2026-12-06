@@ -1,7 +1,7 @@
-import { buildTypedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { typedRuleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noMismatchedAssertionTypes } from '#eslint-plugin/rules/assertions/no-mismatched-assertion-types.ts';
 
-buildTypedRuleTester().run('no-mismatched-assertion-types', noMismatchedAssertionTypes, {
+typedRuleTester.run('no-mismatched-assertion-types', noMismatchedAssertionTypes, {
     valid: [
         'import { expect } from "vitest";\ndeclare const count: number;\nexpect(count).toBe(3);',
         'import { expect } from "vitest";\ndeclare const count: number | string;\nexpect(count).toBe("3");',

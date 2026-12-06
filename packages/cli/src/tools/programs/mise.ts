@@ -1,20 +1,20 @@
 import { realpathSync } from 'node:fs';
+import { join, dirname } from 'node:path';
 import { runTool } from '#cli/tools/run.ts';
 import { remember } from '#cli/system/cache.ts';
-import { isInside } from '#cli/system/paths.ts';
 import { listMisePins } from '#cli/tools/pins.ts';
-import { join, dirname, relative } from 'node:path';
+import { findLocalPath } from '#cli/system/paths.ts';
 import { openFiles } from '#cli/system/files/open.ts';
+import type { SpawnResult } from '#cli/types/system.ts';
 import { miseToolSourcesSchema } from '#cli/schemas/tools.ts';
 import { buildMiseProject } from '#cli/tools/project-files.ts';
-import { findProgram } from '#cli/system/processes/programs.ts';
+import { formatOutputTail } from '#cli/system/processes/run.ts';
 import { PYTHON_EXECUTABLE } from '#cli/config/tools/programs.ts';
-import type { RunCache, SpawnResult } from '#cli/types/system.ts';
+import { listProgramPaths } from '#cli/system/processes/programs.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { GSPOT_PATHS, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
-import { formatExit, formatOutputTail } from '#cli/system/processes/run.ts';
 import { LINE_BREAK, GSPOT_FOLDER, MISE_PROGRAM } from '#cli/config/system.ts';
-import type { MiseTrust, MiseBinList, ToolLookupSession } from '#cli/types/tools.ts';
+import type { MiseTrust, MiseBinList, ToolRunOptions, ToolLookupSession } from '#cli/types/tools.ts';
 
 import {
     MISE_WHICH,
@@ -30,15 +30,18 @@ import {
 } from '#cli/config/tools/mise.ts';
 
 const MISE_FOLDERS = Symbol('mise folders');
-const MISE_PRESENCE = Symbol('mise presence');
+export const MISE_PRESENCE = Symbol('mise presence');
 
-export function isMiseOnPath(cache: RunCache): boolean {
-    return remember(cache, MISE_PRESENCE, MISE_PROGRAM, () => findProgram(MISE_PROGRAM) !== undefined);
+async function findPythonSource(spawn: ToolRunOptions): Promise<string | undefined> {
+    const listed = await runTool([MISE_PROGRAM, ...MISE_TOOL_SOURCE_ARGUMENTS, PYTHON_EXECUTABLE], spawn);
+    if (listed.code !== 0) return undefined;
+    return parseToolOutput(MISE_PROGRAM, listed.stdout, miseToolSourcesSchema)[0]?.source?.path;
 }
 
 export function formatMiseFailure(subcommand: string, result: SpawnResult): string {
     const detail = formatOutputTail({ stdout: '', stderr: result.stderr }, '');
-    const failure = `mise ${subcommand} failed (${formatExit(result)})`;
+    const exitStatus = result.signal === undefined ? `exit ${String(result.code)}` : `stopped by ${result.signal}`;
+    const failure = `mise ${subcommand} failed (${exitStatus})`;
     return detail === '' ? `${failure}.` : `${failure}: ${detail}`;
 }
 
@@ -93,10 +96,9 @@ export async function findRepositoryPython(
     options: { timeoutSeconds: number; cancelSignal?: AbortSignal | undefined },
 ): Promise<string | undefined> {
     const spawn = { cwd, ...options };
-    const listed = await runTool([MISE_PROGRAM, ...MISE_TOOL_SOURCE_ARGUMENTS, PYTHON_EXECUTABLE], spawn);
-    if (listed.code !== 0) return undefined;
-    const source = parseToolOutput(MISE_PROGRAM, listed.stdout, miseToolSourcesSchema)[0]?.source?.path;
-    if (source === undefined || !isInside(relative(root, source))) return undefined;
+    const source = await findPythonSource(spawn);
+    if (source === undefined) return undefined;
+    if (findLocalPath(root, source) === undefined) return undefined;
     const found = await runTool([MISE_PROGRAM, MISE_WHICH, PYTHON_EXECUTABLE], spawn);
     const python = found.stdout.trim();
     return found.code === 0 && python !== '' ? python : undefined;
@@ -104,7 +106,15 @@ export async function findRepositoryPython(
 
 export function readToolBinList(session: ToolLookupSession): Promise<MiseBinList> {
     return remember(session.toolCache, MISE_FOLDERS, session.toolsRoot, async () => {
-        if (!isMiseOnPath(session.toolCache)) return { folders: [] };
+        if (
+            !remember(
+                session.toolCache,
+                MISE_PRESENCE,
+                MISE_PROGRAM,
+                () => listProgramPaths(MISE_PROGRAM)[0] !== undefined,
+            )
+        )
+            return { folders: [] };
         const pins = listMisePins(session.toolConfigurations);
         return readMiseBinList(session.toolsRoot, [...new Set(pins.map((pin) => pin.name))], {
             timeoutSeconds: session.settings.tool_timeout_seconds,

@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { testingLibraryQueries } from '#eslint-plugin/rules/testing/testing-library-queries.ts';
 
-buildRuleTester().run('testing-library-queries', testingLibraryQueries, {
+ruleTester.run('testing-library-queries', testingLibraryQueries, {
     valid: [
         'import { screen } from "@testing-library/react";\nexpect(screen.getByText("Saved")).toBeInTheDocument();',
         'import { screen } from "@testing-library/react";\nexpect(screen.queryByText("Saved")).not.toBeInTheDocument();',

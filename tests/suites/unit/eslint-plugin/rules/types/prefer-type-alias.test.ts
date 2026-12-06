@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { preferTypeAlias } from '#eslint-plugin/rules/types/prefer-type-alias.ts';
 
-buildRuleTester().run('prefer-type-alias', preferTypeAlias, {
+ruleTester.run('prefer-type-alias', preferTypeAlias, {
     valid: [
         'function resize(first: "s" | "m" | "l", second: "s" | "m" | "l") {}',
         'type Size = "s" | "m" | "l"; function resize(first: "s" | "m" | "l", second: "s" | "m" | "l") {}',

@@ -1,13 +1,15 @@
 import { test, expect } from 'bun:test';
 import { dirname, delimiter } from 'node:path';
+import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { doctorOutputSchema } from '#tests/schemas/setup.ts';
 import { HOOKS_SETTINGS } from '#tests/config/setup/sandboxes.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
@@ -31,7 +33,8 @@ test.each([false, true])(
                 '--line',
                 cliPackage.version,
             );
-        await applyGeneratedFiles(sandbox.path);
+        using session = await openSession(sandbox.path);
+        await writeEveryGeneratedFile(session, openFiles(sandbox.path));
         runGitStep(sandbox.path, ['config', 'core.hooksPath', '.gspot/hooks']);
         const folders = [process.execPath, Bun.which('git') ?? ''].map((path) => dirname(path));
         using _environment = overrideEnvironment({ PATH: folders.join(delimiter) });
@@ -59,7 +62,8 @@ test('doctor reports a ready hook when the package manager cannot start gspot, b
         }),
     });
     await writeProgramCommand(sandbox.path, 'node_modules/.bin/gspot', 'fakes/tool', '--line', cliPackage.version);
-    await applyGeneratedFiles(sandbox.path);
+    using session = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
     runGitStep(sandbox.path, ['config', 'core.hooksPath', '.gspot/hooks']);
     const bin = await writeProgramCommand(sandbox.path, 'bin/pnpm', 'fakes/tool', '--exit', '2');
     const folders = [bin, ...[process.execPath, Bun.which('git') ?? ''].map((path) => dirname(path))];

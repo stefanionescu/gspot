@@ -1,16 +1,14 @@
 import { remember } from '#cli/system/cache.ts';
+import { sep, join, relative } from 'node:path';
 import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
-import { join, relative, normalize } from 'node:path';
+import { findLocalPath } from '#cli/system/paths.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { convertToPosixPath } from '#cli/system/paths.ts';
-import { quoteCommand } from '#cli/system/text/quoting.ts';
+import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
 import { statSync, lstatSync, realpathSync } from 'node:fs';
 import { createCheckCopy } from '#cli/engine/copies/files.ts';
-import { readContainedPath } from '#cli/system/files/reads.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { openFiles, walkFiles } from '#cli/system/files/open.ts';
-import { listTrackedPaths } from '#cli/repository/files/tracked.ts';
 import type { SiteBuild } from '#cli/types/configurations/framework.ts';
 import { formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
 import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
@@ -21,24 +19,37 @@ const SITE_BUILDS = Symbol('site builds');
 
 const BUILT_FILES = Symbol('built files');
 
+/**
+Tell whether the build wrote its output folder. An output folder that is a link stops the check.
+*/
+function hasBuildFolder(copyRoot: string, folder: string): boolean {
+    const built = lstatSync(folder, { throwIfNoEntry: false });
+    if (built?.isSymbolicLink() === true) {
+        const linkPath = relative(copyRoot, folder);
+        throw new CheckStop(
+            'error',
+            `The build output folder is a link: ${sep === '/' ? linkPath : linkPath.split(sep).join('/')}`,
+        );
+    }
+    return built?.isDirectory() === true;
+}
+
 async function runSiteBuild(session: CheckSession, planned: PlannedCheck, copyRoot: string): Promise<SiteBuild> {
     const site = getTable(planned.scope.settings, 'site');
     const folderPath = site.build_folder;
     const cwd = join(copyRoot, planned.scope.path);
     const { repository } = session;
     const command = site.build_command ?? [
-        detectPackageManager(repository.root, listTrackedPaths(repository), repository.files).name,
+        detectPackageManager(
+            repository.root,
+            (repository.index.length === 0 ? repository.files : repository.index).map(({ path }) => path),
+            repository.files,
+        ).name,
         ...BUILD_SCRIPT,
     ];
     const result = await runCheckTool(session, planned, command, { cwd });
     const folder = join(copyRoot, folderPath);
-    const built = result.code === 0 ? lstatSync(folder, { throwIfNoEntry: false }) : undefined;
-    if (built?.isSymbolicLink() === true)
-        throw new CheckStop(
-            'error',
-            `The build output folder is a link: ${convertToPosixPath(relative(copyRoot, folder))}`,
-        );
-    const isBuilt = built?.isDirectory() === true;
+    const isBuilt = result.code === 0 && hasBuildFolder(copyRoot, folder);
     const failure = result.code === 0 ? `It wrote no ${folderPath} folder.` : formatToolOutput(result);
     return { root: copyRoot, cwd, command, folder, built: isBuilt, failure };
 }
@@ -58,12 +69,15 @@ function readSiteBuild(session: CheckSession, planned: PlannedCheck): Promise<Si
 async function checkSiteBuild(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
     const build = await readSiteBuild(session, planned);
     if (build.built) return [];
+    const quotedCommand = build.command
+        .map((argument) => (UNQUOTED_ARGUMENT.test(argument) ? argument : `'${argument.replaceAll("'", "'\"'\"'")}'`))
+        .join(' ');
     return [
         {
             file: '',
             line: 1,
             rule: BUILD_RULE,
-            message: `${quoteCommand(build.command)} did not build the site.\n${build.failure}`,
+            message: `${quotedCommand} did not build the site.\n${build.failure}`,
         },
     ];
 }
@@ -75,7 +89,8 @@ function listBuiltFiles(folder: string): string[] {
     walkFiles(files, '', (path) => {
         const absolute = join(root, path);
         if (lstatSync(absolute).isDirectory()) return true;
-        if (readContainedPath(root, path) === undefined)
+        const target = realpathSync.native(absolute);
+        if (findLocalPath(realpathSync.native(root), target) === undefined)
             throw new CheckStop('error', `The build output links outside the build folder: ${path}`);
         const stat = statSync(absolute);
         if (stat.isDirectory()) throw new CheckStop('error', `The build output entry is a directory link: ${path}`);
@@ -83,10 +98,6 @@ function listBuiltFiles(folder: string): string[] {
         return false;
     });
     return found.toSorted((left, right) => compareText(left, right));
-}
-
-export function convertToBuildPath(planned: PlannedCheck, file: string): string {
-    return `${getTable(planned.scope.settings, 'site').build_folder}/${convertToPosixPath(normalize(file))}`;
 }
 
 /**

@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noDetachedCall } from '#eslint-plugin/rules/layout/no-detached-call.ts';
 
-buildRuleTester().run('no-detached-call', noDetachedCall, {
+ruleTester.run('no-detached-call', noDetachedCall, {
     valid: ['read(value);', 'read\n();', 'tag`text`;', 'read\n(a, b);', 'make()\n(value);', '(read\n)(value);'],
     invalid: [
         ...['read\n(value);', 'read<Type>\n(value);'].map((code) => ({

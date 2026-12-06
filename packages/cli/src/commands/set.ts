@@ -1,22 +1,24 @@
-import { isTable } from '#cli/system/tables.ts';
 import { getRequired } from '#cli/system/maps.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import type { Check } from '#cli/types/manifests.ts';
+import type { CheckCode } from '#cli/types/engine.ts';
 import { setSetting } from '#cli/settings/toml/edit.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { findNamingParent } from '#cli/settings/lookup.ts';
 import { parseSettingValue } from '#cli/settings/parse.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
 import { RULE_TABLES } from '#cli/config/settings/tables.ts';
+import { CHECK_CODE } from '#cli/configurations/registry.ts';
 import { formatUnreadNote } from '#cli/engine/plan/skips.ts';
-import { readShippedChecks } from '#cli/manifests/checks.ts';
-import { formatNameList } from '#cli/system/text/messages.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { WEAKENINGS_CHECK } from '#cli/config/settings/file.ts';
 import { readListedRuleExplanation } from '#cli/engine/rules.ts';
 import { joinSettingPaths } from '#cli/settings/values/paths.ts';
 import { isSettingEmpty } from '#cli/settings/values/written.ts';
-import { selectCheckCode } from '#cli/configurations/registry.ts';
+import { shipped, listChecksById } from '#cli/manifests/checks.ts';
+import { checkGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
 import { isWeakening, validateReason } from '#cli/settings/validation/reasons.ts';
+import { GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
 import type { Setting, TomlTable, InheritedSetting, ParsedSettingValue } from '#cli/types/settings.ts';
 import { writeSettingsEdit, selectSettingToEdit, readSettingsEditContext } from '#cli/commands/edits.ts';
 import { getSettingValue, findSettingDefault, formatSettingSource } from '#cli/settings/values/inherit.ts';
@@ -73,8 +75,10 @@ function formatSettingChange(
     const displayKey = options.key;
     const where = scopePath === '' ? '' : ` in scope ${scopePath}`;
     const was = formatPreviousValue(previous);
-    if (setting.reason_values === true)
-        return `Added ${formatNameList(options.values)} to ${displayKey}${where}.${was}`;
+    if (setting.reason_values === true) {
+        const names = new Intl.ListFormat('en', { type: 'conjunction' }).format(options.values);
+        return `Added ${names} to ${displayKey}${where}.${was}`;
+    }
     const reason = options.reason === undefined ? '' : `  # ${options.reason}`;
     return `Set ${displayKey} to ${JSON.stringify(change.value)}${where}.${reason}${was}`;
 }
@@ -113,18 +117,30 @@ function buildSettingChange(
 
 function findToolRulesCheck(edit: SettingsEditContext, key: string, change: ParsedSettingValue): Check | undefined {
     const ruleTable = Object.entries(RULE_TABLES).find(([tool]) => key === `tools.${tool}.rules`);
-    if (ruleTable === undefined || !isTable(change.value)) return undefined;
+    if (
+        ruleTable === undefined ||
+        typeof change.value !== 'object' ||
+        change.value === null ||
+        Array.isArray(change.value) ||
+        change.value instanceof Date
+    )
+        return undefined;
     const [tool, { check }] = ruleTable;
     const plugins = `tools.${tool}.plugins`;
     if (edit.session.scopes.some(({ settings }) => !isSettingEmpty(settings.valuesByKey[plugins]))) return undefined;
-    return getRequired(readShippedChecks(), check, 'check').check;
+    shipped.checks ??= listChecksById(readConfigurations().values());
+    return getRequired(shipped.checks, check, 'check').check;
 }
 
 async function assertLintRules(edit: SettingsEditContext, key: string, change: ParsedSettingValue): Promise<void> {
     const check = findToolRulesCheck(edit, key, change);
     if (check === undefined) return;
     const { session } = edit;
-    const code = selectCheckCode(check);
+    const code: CheckCode | undefined =
+        CHECK_CODE[check.id] ??
+        (check.generator_outputs === undefined
+            ? undefined
+            : { check: checkGeneratorOutputs, explanations: GENERATOR_OUTPUT_EXPLANATIONS });
     for (const rule of Object.keys(change.value as TomlTable))
         await readListedRuleExplanation(session.root, { check, code }, rule, session);
 }

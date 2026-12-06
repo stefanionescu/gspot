@@ -2,12 +2,12 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { pathToFileURL } from 'node:url';
 import { writeFile } from 'node:fs/promises';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { buildJsonSchema } from '#cli/settings/reference.ts';
 import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
-import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
 
 const installedSandbox = createSharedSandbox({
     configurations: ['toml'],
@@ -24,7 +24,7 @@ test('toml/taplo reports a TOML file outside the taplo layout and passes after t
 });
 
 test('Taplo never downloads a schema named in a #:schema comment', async () => {
-    const { root } = installedSandbox();
+    const { root, run } = installedSandbox();
     let requests = 0;
     using server = Bun.serve({
         hostname: '127.0.0.1',
@@ -40,15 +40,16 @@ test('Taplo never downloads a schema named in a #:schema comment', async () => {
         files: { 'settings/schema.toml': `${directive}value =\n` },
     });
     const command = ['check', 'settings/schema.toml', '--only', 'toml/taplo', '--json'];
-    const failed = parseCheckReport(await spawnGspot(root, command));
+    const failed = await run(root, command);
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
-    expect(failed.report.checks).toMatchObject([
+    expect(runReportSchema.parse(JSON.parse(failed.stdout)).checks).toMatchObject([
         { check: 'toml/taplo', status: 'failed', findings: [{ file: 'settings/schema.toml', line: 2 }] },
     ]);
     await writeFile(join(root, 'settings/schema.toml'), `${directive}value = 1\n`);
-    const corrected = parseCheckReport(await spawnGspot(root, command));
+    const corrected = await run(root, command);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
-    expect(corrected.report.checks).toMatchObject([{ check: 'toml/taplo', status: 'passed', findings: [] }]);
+    const correctedChecks = runReportSchema.parse(JSON.parse(corrected.stdout)).checks;
+    expect(correctedChecks).toMatchObject([{ check: 'toml/taplo', status: 'passed', findings: [] }]);
     expect(requests).toBe(0);
 });
 

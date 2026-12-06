@@ -1,10 +1,12 @@
 import { test, expect } from 'bun:test';
 import { join, dirname } from 'node:path';
+import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { toolModules } from '#tests/setup/sandboxes/node-modules.ts';
-import { applyGeneratedFiles } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { cp, chmod, mkdir, copyFile, realpath, writeFile } from 'node:fs/promises';
 
@@ -34,7 +36,8 @@ test('javascript/biome checks shebang scripts, TypeScript, and component files i
     await copyFile(join(modules, '@biomejs/biome/bin/biome'), launcher);
     await chmod(launcher, 0o755);
     if (isWindows) await writeFile(`${launcher}.cmd`, `@"${process.execPath}" "%~dp0biome" %*\r\n`);
-    await applyGeneratedFiles(sandbox.path);
+    using generationSession = await openSession(sandbox.path);
+    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
     const findings = await runSandboxCheck(sandbox.path, 'javascript/biome');
     const nestedFindings = await runSandboxCheck(sandbox.path, 'javascript/biome', { scope: 'app' });
     expect([...findings, ...nestedFindings].map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual(

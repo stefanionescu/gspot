@@ -1,22 +1,22 @@
 import { testdir } from 'testdirs';
-import { isInside } from '#cli/system/paths.ts';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { findLocalPath } from '#cli/system/paths.ts';
+import { join, resolve, delimiter } from 'node:path';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import type { GspotProject } from '#tests/types/setup.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
-import { join, resolve, relative, delimiter } from 'node:path';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
+import { environment } from '#tests/setup/system/environment.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
-import { readEnvironmentVariable } from '#cli/system/environment.ts';
 import { NPM_INSTALL_FLAGS } from '#tests/config/setup/sandboxes.ts';
 import { GSPOT_ENVIRONMENT, OFFLINE_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 
 export const isolatedEnvironment: Record<string, string | undefined> = {
     NODE_PATH: undefined,
     NODE_OPTIONS: undefined,
-    PATH: (readEnvironmentVariable('PATH') ?? '')
+    PATH: (environment['PATH'] ?? '')
         .split(delimiter)
-        .filter((folder) => !isInside(relative(REPOSITORY_ROOT, resolve(folder))))
+        .filter((folder) => findLocalPath(REPOSITORY_ROOT, resolve(folder)) === undefined)
         .join(delimiter),
 };
 

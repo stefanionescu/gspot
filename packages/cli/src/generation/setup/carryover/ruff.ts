@@ -1,7 +1,7 @@
 import { RUFF_CHECK } from '#cli/config/configurations/python.ts';
 import { convertToGlob } from '#cli/repository/files/gitignore.ts';
+import { convertIgnorePattern } from '#cli/generation/setup/carryover/ignore-files.ts';
 import { RUFF_SELECTOR, RUFF_IMPORT_ORDER_SELECTOR } from '#cli/config/settings/tables.ts';
-import { buildCarriedIgnore, convertIgnorePattern } from '#cli/generation/setup/carryover/ignore-files.ts';
 
 import type {
     RuffRules,
@@ -18,6 +18,7 @@ import {
     RUFF_FORMAT_KEYS,
     RUFF_ALL_SELECTOR,
     CARRYOVER_ROW_START,
+    IGNORE_REASON_START,
 } from '#cli/config/generation/setup.ts';
 
 /**
@@ -85,10 +86,15 @@ export function buildRuffCarryover(input: CarryoverInput): CarryoverSection {
     return {
         tools: rules.length === 0 ? {} : { ruff: { rules } },
         ignore: [
-            ...(paths.length === 0 ? [] : RUFF_CHECK_IDS.map((check) => buildCarriedIgnore(path, { check, paths }))),
-            ...ignores.map(({ rule, file }) =>
-                buildCarriedIgnore(path, { check: RUFF_CHECK, rule, ...(file !== undefined && { paths: [file] }) }),
-            ),
+            ...(paths.length === 0
+                ? []
+                : RUFF_CHECK_IDS.map((check) => ({ check, paths, reason: `${IGNORE_REASON_START} ${path}.` }))),
+            ...ignores.map(({ rule, file }) => ({
+                check: RUFF_CHECK,
+                rule,
+                ...(file !== undefined && { paths: [file] }),
+                reason: `${IGNORE_REASON_START} ${path}.`,
+            })),
         ],
         rows: [{ ...row, carried: [...row.carried, ...format, ...paths] }],
     };

@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { maxRequestSize } from '#eslint-plugin/rules/servers/max-request-size.ts';
 
-buildRuleTester().run('max-request-size', maxRequestSize, {
+ruleTester.run('max-request-size', maxRequestSize, {
     valid: [
         "import multer from 'multer';\nmulter({ limits: { fileSize: 4000000 } });",
         "import formidable from 'formidable';\nformidable({ maxFileSize: 1000000 });",

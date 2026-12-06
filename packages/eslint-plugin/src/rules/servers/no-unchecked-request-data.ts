@@ -19,16 +19,13 @@ import {
     COMMAND_INTERPRETERS,
 } from '../../config/servers.ts';
 
-function isRequestName(node: TSESTree.Node): boolean {
-    return node.type === AST_NODE_TYPES.Identifier && REQUEST_NAMES.has(node.name);
-}
-
 function isRequestRead(node: TSESTree.Node): boolean {
-    if (node.type === AST_NODE_TYPES.MemberExpression)
-        return isRequestName(node.object) && REQUEST_FIELDS.has(ASTUtils.getPropertyName(node) ?? '');
-    if (node.type !== AST_NODE_TYPES.CallExpression || node.callee.type !== AST_NODE_TYPES.MemberExpression)
+    const isCall = node.type === AST_NODE_TYPES.CallExpression;
+    const member = isCall ? node.callee : node;
+    if (member.type !== AST_NODE_TYPES.MemberExpression || member.object.type !== AST_NODE_TYPES.Identifier)
         return false;
-    return isRequestName(node.callee.object) && REQUEST_READERS.has(ASTUtils.getPropertyName(node.callee) ?? '');
+    const property = ASTUtils.getPropertyName(member) ?? '';
+    return REQUEST_NAMES.has(member.object.name) && (isCall ? REQUEST_READERS : REQUEST_FIELDS).has(property);
 }
 
 /**

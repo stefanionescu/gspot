@@ -1,7 +1,7 @@
-import { buildRuleTester } from '#tests/setup/eslint/rule-tester.ts';
+import { ruleTester } from '#tests/setup/eslint/rule-tester.ts';
 import { noConstantAssertions } from '#eslint-plugin/rules/assertions/no-constant-assertions.ts';
 
-buildRuleTester().run('no-constant-assertions', noConstantAssertions, {
+ruleTester.run('no-constant-assertions', noConstantAssertions, {
     valid: [
         'expect(true).toBe(true);',
         `import { expect } from "vitest";\nexpect(isReady()).toBe(true);`,

@@ -1,10 +1,10 @@
-import { listPathTags } from '#cli/repository/files/tags.ts';
+import { getExtension } from '#cli/system/paths.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
-import { isInFolder, getExtension } from '#cli/system/paths.ts';
+import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { listSourceConfigurations } from '#cli/manifests/select.ts';
 import { SETTING_PLACEHOLDER } from '#cli/config/repository/files.ts';
 import type { TrackedFile, SelectionScope } from '#cli/types/repository.ts';
-import { escapeGlob, buildPathMatcher, buildFilenameMatcher } from '#cli/system/patterns.ts';
+import { buildPathMatcher, buildFilenameMatcher } from '#cli/system/patterns.ts';
 
 function buildSelectionMatcher(
     table: Configuration['files'],
@@ -57,7 +57,9 @@ export function fillSettingGlobs(glob: string, valuesByKey: Readonly<Record<stri
     if (Array.isArray(list)) return list.filter((value): value is string => typeof value === 'string');
     if (values.some((value) => typeof value !== 'string')) return [];
     return [
-        glob.replaceAll(SETTING_PLACEHOLDER, (_placeholder, name: string) => escapeGlob(valuesByKey[name] as string)),
+        glob.replaceAll(SETTING_PLACEHOLDER, (_placeholder, name: string) =>
+            (valuesByKey[name] as string).replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`),
+        ),
     ];
 }
 
@@ -93,7 +95,10 @@ export function buildSelectedFileMatcher(
     scope: SelectionScope,
 ): (file: Pick<TrackedFile, 'path' | 'tags' | 'kind'>) => boolean {
     const isSelected = buildSelectionMatcher(table, scope);
-    return (file) => isInFolder(file.path, scope.path) && table.kinds.includes(file.kind) && isSelected(file);
+    return (file) =>
+        (scope.path === '' || file.path === scope.path || file.path.startsWith(`${scope.path}/`)) &&
+        table.kinds.includes(file.kind) &&
+        isSelected(file);
 }
 
 export function listSelectedFiles(
@@ -103,14 +108,6 @@ export function listSelectedFiles(
 ): TrackedFile[] {
     const isSelected = buildSelectedFileMatcher(table, scope);
     return files.filter((file) => isSelected(file));
-}
-
-/**
-Build the file record of a path that the working tree may not hold, such as a path that the change deletes or a path of
-the base revision. It counts as a source file, a kind that every files table lists, with the tags of its name.
-*/
-export function buildFileFromPath(path: string): Pick<TrackedFile, 'path' | 'tags' | 'kind'> {
-    return { path, tags: listPathTags(path), kind: 'source' };
 }
 
 export function listSourcePaths(files: TrackedFile[], endings: readonly string[]): string[] {

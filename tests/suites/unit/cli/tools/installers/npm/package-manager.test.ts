@@ -3,11 +3,12 @@ import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { MISSING_CODE } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
+import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
+import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
+import { buildToolInstall } from '#cli/tools/installers/install.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildSandboxToolInstall } from '#tests/setup/cli/tools.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { RELEASE_AGE_VERSIONS } from '#cli/config/tools/installers.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
@@ -45,9 +46,12 @@ test('npm in place of Yarn 1 below the release age floor names its upgrade comma
         'gspot.toml': buildSandboxSettings([]),
         'package.json': '{"private":true,"packageManager":"yarn@1.22.22"}',
     });
-    using _manager = fakeCommands('npm', () => Promise.resolve(buildProcessResult({ stdout: '11.18.0\n' })));
+    using _manager = fakeCommands('npm', () =>
+        Promise.resolve({ code: 0, stdout: '11.18.0\n', stderr: '', end: 'exited', duration: 1 }),
+    );
     const session = await openSession(sandbox.path);
-    const versionError = await captureRejection(assertPackageManagerVersion(await buildSandboxToolInstall(session)));
+    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const versionError = await captureRejection(assertPackageManagerVersion(install));
     expect(versionError).toMatchObject({ name: 'GspotError', code: 'install' });
     expect(versionError.message).toContain('Found 11.18.0.');
     expect(versionError.message).toEndWith('Run npm install --global npm@latest.');
@@ -57,9 +61,9 @@ test('an install with an unpinned package manager runs its version command once 
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
     const session = await openSession(sandbox.path);
     using run = fakeCommands('npm', () =>
-        Promise.resolve(buildProcessResult({ stdout: `${RELEASE_AGE_VERSIONS.npm}\n` })),
+        Promise.resolve({ code: 0, stdout: `${RELEASE_AGE_VERSIONS.npm}\n`, stderr: '', end: 'exited', duration: 1 }),
     );
-    const install = await buildSandboxToolInstall(session);
+    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     await assertPackageManagerVersion(install);
     expect(run.mock.calls.map(([command]) => command)).toStrictEqual([['npm', '--version']]);
     expect(install.steps).toStrictEqual([['npm', '--version']]);
@@ -70,8 +74,11 @@ test.each(PNPM_AGE_CASES)('a pinned pnpm $name', async ({ version, outcome }) =>
         'gspot.toml': buildSandboxSettings([]),
         'package.json': JSON.stringify({ private: true, packageManager: `pnpm@${version}` }),
     });
-    using _manager = fakeCommands('mise', () => Promise.resolve(buildProcessResult({ stdout: `${version}\n` })));
-    const install = await buildSandboxToolInstall(await openSession(sandbox.path));
+    using _manager = fakeCommands('mise', () =>
+        Promise.resolve({ code: 0, stdout: `${version}\n`, stderr: '', end: 'exited', duration: 1 }),
+    );
+    const session = await openSession(sandbox.path);
+    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     const [checked] = await Promise.allSettled([assertPackageManagerVersion(install)]);
     expect(checked).toMatchObject(outcome);
 });
@@ -81,8 +88,11 @@ test('a pinned pnpm that runs another major names both versions', async () => {
         'gspot.toml': buildSandboxSettings([]),
         'package.json': '{"private":true,"packageManager":"pnpm@10.16.0"}',
     });
-    using _manager = fakeCommands('mise', () => Promise.resolve(buildProcessResult({ stdout: '9.15.0\n' })));
-    const install = await buildSandboxToolInstall(await openSession(sandbox.path));
+    using _manager = fakeCommands('mise', () =>
+        Promise.resolve({ code: 0, stdout: '9.15.0\n', stderr: '', end: 'exited', duration: 1 }),
+    );
+    const session = await openSession(sandbox.path);
+    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     const error = await captureRejection(assertPackageManagerVersion(install));
     expect(error).toMatchObject({ name: 'GspotError', code: 'tool' });
     expect(error.message).toContain('pnpm@10.x');
@@ -95,9 +105,10 @@ test('a pinned pnpm without mise names mise, which starts the pin, as missing', 
         'package.json': '{"private":true,"packageManager":"pnpm@10.16.0"}',
     });
     using _mise = fakeCommands('mise', () =>
-        Promise.resolve(buildProcessResult({ code: MISSING_CODE, end: 'missing' })),
+        Promise.resolve({ code: MISSING_CODE, stdout: '', stderr: '', end: 'missing', duration: 1 }),
     );
-    const install = await buildSandboxToolInstall(await openSession(sandbox.path));
+    const session = await openSession(sandbox.path);
+    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
     const error = await captureRejection(assertPackageManagerVersion(install));
     expect(error).toMatchObject({
         name: 'GspotError',
@@ -125,7 +136,9 @@ test('Yarn uses npm without querying Yarn', async () => {
         'package.json': '{"private":true,"packageManager":"yarn@1.22.22"}',
     });
     const session = await openSession(sandbox.path);
-    using run = fakeCommands(undefined, () => Promise.resolve(buildProcessResult({ stdout: '11.19.0\n' })));
+    using run = fakeCommands(undefined, () =>
+        Promise.resolve({ code: 0, stdout: '11.19.0\n', stderr: '', end: 'exited', duration: 1 }),
+    );
     expect(await readToolPackageManager(session, [])).toStrictEqual({
         name: 'npm',
         version: '11.19.0',
@@ -137,7 +150,9 @@ test('Yarn uses npm without querying Yarn', async () => {
 test('the package manager version read runs npm with the tool environment', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
     const session = await openSession(sandbox.path);
-    using run = fakeCommands('npm', () => Promise.resolve(buildProcessResult({ stdout: '11.19.0\n' })));
+    using run = fakeCommands('npm', () =>
+        Promise.resolve({ code: 0, stdout: '11.19.0\n', stderr: '', end: 'exited', duration: 1 }),
+    );
     await readToolPackageManager(session, []);
     expect(run.mock.calls.map(([command, options]) => ({ command, env: options.env }))).toMatchObject([
         { command: ['npm', '--version'], env: TOOL_ENVIRONMENT },
@@ -171,7 +186,9 @@ test.each([
 ])('the version read fails with an install error: $name', async ({ files, program, run, message }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]), ...files });
     const session = await openSession(sandbox.path);
-    using _manager = fakeCommands(program, () => Promise.resolve(buildProcessResult(run)));
+    using _manager = fakeCommands(program, () =>
+        Promise.resolve({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1, ...run }),
+    );
     const error = await captureRejection(readToolPackageManager(session, []));
     expect(error).toMatchObject({ name: 'GspotError', code: 'install', message });
 });

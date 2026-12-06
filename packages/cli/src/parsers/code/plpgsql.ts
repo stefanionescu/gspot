@@ -1,13 +1,12 @@
 import { remember } from '#cli/system/cache.ts';
-import { isTable } from '#cli/system/tables.ts';
+import { findValueAt } from '#cli/system/tables.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { plpgsqlResultSchema } from '#cli/schemas/parsers.ts';
-import { listSqlTokens, findNodeFields, listNodeFields } from '#cli/parsers/code/sql.ts';
+import { listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
 
 import type {
     CodeBlock,
     PlpgsqlCatch,
-    SqlNodeFields,
     BodyStatement,
     StatementNode,
     PlpgsqlFunction,
@@ -28,67 +27,68 @@ import {
 const PARSED_PLPGSQL = Symbol('parsed plpgsql functions');
 
 function getExpression(value: unknown): { text: string; mode: number } | undefined {
-    const expression = isTable(value) ? value['PLpgSQL_expr'] : undefined;
-    if (!isTable(expression) || typeof expression['query'] !== 'string') return undefined;
-    return {
-        text: expression['query'],
-        mode: typeof expression['parseMode'] === 'number' ? expression['parseMode'] : 0,
-    };
+    const query = findValueAt(value, ['PLpgSQL_expr', 'query']);
+    if (typeof query !== 'string') return undefined;
+    const mode = findValueAt(value, ['PLpgSQL_expr', 'parseMode']);
+    return { text: query, mode: typeof mode === 'number' ? mode : 0 };
 }
 
-function getExpressionText(value: unknown): string | undefined {
-    return getExpression(value)?.text;
+/**
+Read the kind and the fields of a node of the parse tree, a table with one key.
+*/
+function getNodeEntry(value: unknown): [string, unknown] | undefined {
+    if (typeof value !== 'object' || value === null || Array.isArray(value) || value instanceof Date) return undefined;
+    const [entry, ...rest]: Array<[string, unknown]> = Object.entries(value);
+    return rest.length === 0 ? entry : undefined;
 }
 
 function getStatementNode(value: unknown): StatementNode | undefined {
-    if (!isTable(value)) return undefined;
-    const [entry, ...rest] = Object.entries(value);
-    if (entry === undefined || rest.length > 0) return undefined;
+    const entry = getNodeEntry(value);
+    if (entry?.[0].startsWith(PLPGSQL_STATEMENT_PREFIX) !== true) return undefined;
     const [key, fields] = entry;
-    return key.startsWith(PLPGSQL_STATEMENT_PREFIX) && isTable(fields)
-        ? { kind: key.slice(PLPGSQL_STATEMENT_PREFIX.length), fields }
-        : undefined;
+    if (typeof fields !== 'object' || fields === null || Array.isArray(fields) || fields instanceof Date)
+        return undefined;
+    return { kind: key.slice(PLPGSQL_STATEMENT_PREFIX.length), fields };
 }
 
 function listDatumNames(value: unknown): string[] {
-    if (!isTable(value)) return [];
-    return Object.values(value).flatMap((datum) => {
-        if (!isTable(datum)) return [];
-        const fields = datum['fields'];
+    if (typeof value !== 'object' || value === null || Array.isArray(value) || value instanceof Date) return [];
+    const datums: unknown[] = Object.values(value);
+    return datums.flatMap((datum) => {
+        const fields = findValueAt(datum, ['fields']);
         if (Array.isArray(fields))
-            return fields.flatMap((field) =>
-                isTable(field) && typeof field['name'] === 'string' ? [field['name']] : [],
-            );
-        return typeof datum['refname'] === 'string' ? [datum['refname']] : [];
+            return fields.flatMap((field) => {
+                const name = findValueAt(field, ['name']);
+                return typeof name === 'string' ? [name] : [];
+            });
+        const name = findValueAt(datum, ['refname']);
+        return typeof name === 'string' ? [name] : [];
     });
-}
-
-function getNumber(value: unknown): number | undefined {
-    return typeof value === 'number' ? value : undefined;
 }
 
 function listChildNodes(value: unknown): unknown[] {
     if (Array.isArray(value)) return value;
-    return isTable(value) ? Object.values(value) : [];
+    if (typeof value !== 'object' || value === null || value instanceof Date) return [];
+    return Object.values(value);
 }
 
 /**
 List the variables that GET DIAGNOSTICS fills, which its status fields name by number.
 */
-function listStatusTargets(fields: Record<string, unknown>, names: readonly string[]): string[] {
-    return listChildNodes(fields['diag_items']).flatMap((field) => {
-        const status = isTable(field) ? field['PLpgSQL_diag_item'] : undefined;
-        const target = isTable(status) ? getNumber(status['target']) : undefined;
-        return target === undefined ? [] : [names[target] ?? ''];
+function listStatusTargets(fields: object, names: readonly string[]): string[] {
+    return listChildNodes(findValueAt(fields, ['diag_items'])).flatMap((field) => {
+        const target = findValueAt(field, ['PLpgSQL_diag_item', 'target']);
+        return typeof target === 'number' ? [names[target] ?? ''] : [];
     });
 }
 
-function listTargets(kind: string, fields: Record<string, unknown>, names: readonly string[]): string[] {
-    const varno = getNumber(fields['varno']);
-    const numbered = (kind === 'assign' || kind === 'foreach_a') && varno !== undefined ? [names[varno] ?? ''] : [];
+function listTargets(kind: string, fields: object, names: readonly string[]): string[] {
+    const varno = findValueAt(fields, ['varno']);
+    const numbered =
+        (kind === 'assign' || kind === 'foreach_a') && typeof varno === 'number' ? [names[varno] ?? ''] : [];
     return [
-        ...listDatumNames(fields['target']),
-        ...listDatumNames(fields['var']),
+        ...listDatumNames(findValueAt(fields, ['target'])),
+        ...listDatumNames(findValueAt(fields, ['var'])),
         ...numbered,
         ...listStatusTargets(fields, names),
     ].filter((target) => target !== '');
@@ -98,10 +98,10 @@ function listTargets(kind: string, fields: Record<string, unknown>, names: reado
 List the variables that a cursor statement or a RETURN of one variable reads: they name it by number, outside any
 expression.
 */
-function listNumberedReads(fields: Record<string, unknown>, names: readonly string[]): string[] {
+function listNumberedReads(fields: object, names: readonly string[]): string[] {
     return PLPGSQL_NUMBERED_READS.flatMap((field) => {
-        const read = getNumber(fields[field]);
-        return read === undefined ? [] : [names[read] ?? ''];
+        const read = findValueAt(fields, [field]);
+        return typeof read === 'number' ? [names[read] ?? ''] : [];
     });
 }
 
@@ -114,18 +114,18 @@ function listStatements(value: unknown, names: readonly string[]): PlpgsqlStatem
 }
 
 function listCatches(value: unknown, names: readonly string[]): PlpgsqlCatch[] {
-    const block = isTable(value) ? value['PLpgSQL_exception_block'] : undefined;
-    const catches = isTable(block) && Array.isArray(block['exc_list']) ? block['exc_list'] : [];
+    const exceptions = findValueAt(value, ['PLpgSQL_exception_block', 'exc_list']);
+    const catches = Array.isArray(exceptions) ? exceptions : [];
     return catches.flatMap((entry) => {
-        const clause = isTable(entry) ? entry['PLpgSQL_exception'] : undefined;
-        if (!isTable(clause)) return [];
-        const conditions = Array.isArray(clause['conditions']) ? clause['conditions'] : [];
-        const statements = listStatements(clause['action'], names);
+        const clause = findValueAt(entry, ['PLpgSQL_exception']);
+        if (typeof clause !== 'object' || clause === null || Array.isArray(clause) || clause instanceof Date) return [];
+        const conditions = findValueAt(clause, ['conditions']);
+        const statements = listStatements(findValueAt(clause, ['action']), names);
         return [
             {
-                conditions: conditions.flatMap((condition) => {
-                    const fields = isTable(condition) ? condition['PLpgSQL_condition'] : undefined;
-                    return isTable(fields) && typeof fields['condname'] === 'string' ? [fields['condname']] : [];
+                conditions: (Array.isArray(conditions) ? conditions : []).flatMap((condition) => {
+                    const name = findValueAt(condition, ['PLpgSQL_condition', 'condname']);
+                    return typeof name === 'string' ? [name] : [];
                 }),
                 line: statements[0]?.line ?? 0,
                 statements,
@@ -157,26 +157,37 @@ function visitFields(value: unknown, statement: PlpgsqlStatement, names: readonl
         statement.children.push(...block);
         return;
     }
-    const inner = isTable(value) && typeof value['lineno'] === 'number' ? value['lineno'] : line;
+    const lineNumber = findValueAt(value, ['lineno']);
+    const inner = typeof lineNumber === 'number' ? lineNumber : line;
     for (const node of listChildNodes(value)) visitFields(node, statement, names, inner);
 }
 
-function buildStatement({ kind, fields }: StatementNode, names: readonly string[]): PlpgsqlStatement {
-    const statement: PlpgsqlStatement = {
+/**
+Read the fields of a statement that hold one value: its line, the variables it fills, its query, and its RAISE level.
+*/
+function createStatement(kind: string, fields: object, names: readonly string[]): PlpgsqlStatement {
+    const line = findValueAt(fields, ['lineno']);
+    const raiseLevel = findValueAt(fields, ['elog_level']);
+    return {
         kind,
-        line: getNumber(fields['lineno']) ?? 0,
+        line: typeof line === 'number' ? line : 0,
         expressions: [],
         sources: [],
         targets: listTargets(kind, fields, names),
-        query: getExpressionText(fields[PLPGSQL_QUERY_FIELDS[kind] ?? '']),
-        dynamic: getExpressionText(fields[PLPGSQL_DYNAMIC_FIELDS[kind] ?? '']),
-        raiseLevel: kind === 'raise' ? getNumber(fields['elog_level']) : undefined,
-        stacked: fields['is_stacked'] === true,
+        query: getExpression(findValueAt(fields, [PLPGSQL_QUERY_FIELDS[kind] ?? '']))?.text,
+        dynamic: getExpression(findValueAt(fields, [PLPGSQL_DYNAMIC_FIELDS[kind] ?? '']))?.text,
+        raiseLevel: kind === 'raise' && typeof raiseLevel === 'number' ? raiseLevel : undefined,
+        stacked: findValueAt(fields, ['is_stacked']) === true,
         children: [],
         blocks: [],
         catches: [],
     };
-    for (const [key, value] of Object.entries(fields)) {
+}
+
+function buildStatement({ kind, fields }: StatementNode, names: readonly string[]): PlpgsqlStatement {
+    const statement = createStatement(kind, fields, names);
+    const entries: Array<[string, unknown]> = Object.entries(fields);
+    for (const [key, value] of entries) {
         if (key === 'exceptions') statement.catches.push(...listCatches(value, names));
         else visitFields(value, statement, names, statement.line);
     }
@@ -187,6 +198,25 @@ function buildStatement({ kind, fields }: StatementNode, names: readonly string[
     return statement;
 }
 
+/**
+Read a variable that the function declares, or nothing for another datum, such as a row or an implicit variable.
+*/
+function readVariable(datum: Record<string, unknown>): PlpgsqlVariable | undefined {
+    const [entry] = Object.entries(datum);
+    if (entry === undefined || !PLPGSQL_VARIABLE_KINDS.has(entry[0])) return undefined;
+    const [, variable] = entry;
+    const name = findValueAt(variable, ['refname']);
+    const line = findValueAt(variable, ['lineno']);
+    if (typeof name !== 'string' || typeof line !== 'number' || PLPGSQL_IMPLICIT_VARIABLES.has(name)) return undefined;
+    return {
+        name,
+        line,
+        constant: findValueAt(variable, ['isconst']) === true,
+        initial: getExpression(findValueAt(variable, ['default_val']))?.text,
+        cursor: getExpression(findValueAt(variable, ['cursor_explicit_expr']))?.text,
+    };
+}
+
 function listVariables(datums: ReadonlyArray<Record<string, unknown>>, body: PlpgsqlStatement[]): PlpgsqlVariable[] {
     const loopVariables = new Set(
         walkStatements(body)
@@ -194,28 +224,10 @@ function listVariables(datums: ReadonlyArray<Record<string, unknown>>, body: Plp
             .flatMap(({ targets, line }) => targets.map((target) => JSON.stringify([target, line]))),
     );
     return datums.flatMap((datum) => {
-        const [entry] = Object.entries(datum);
-        if (entry === undefined || !PLPGSQL_VARIABLE_KINDS.has(entry[0]) || !isTable(entry[1])) return [];
-        const { refname: name, lineno: line, isconst, default_val: initial, cursor_explicit_expr: cursor } = entry[1];
-        if (typeof name !== 'string' || typeof line !== 'number' || PLPGSQL_IMPLICIT_VARIABLES.has(name)) return [];
-        if (loopVariables.has(JSON.stringify([name, line]))) return [];
-        return [
-            {
-                name,
-                line,
-                constant: isconst === true,
-                initial: getExpressionText(initial),
-                cursor: getExpressionText(cursor),
-            },
-        ];
+        const variable = readVariable(datum);
+        if (variable === undefined || loopVariables.has(JSON.stringify([variable.name, variable.line]))) return [];
+        return [variable];
     });
-}
-
-/**
-List the options of a function or of a DO block, which name its language and hold its body.
-*/
-function listBodyOptions(statement: CodeBlock): Array<SqlNodeFields['DefElem']> {
-    return listNodeFields(statement.kind === 'DoStmt' ? statement.fields.args : statement.fields.options, 'DefElem');
 }
 
 /**
@@ -223,9 +235,13 @@ Get the body of a function or of a DO block as its parse tree holds it. A functi
 as one string.
 */
 function getBodySource(statement: CodeBlock): string | undefined {
-    const body = listBodyOptions(statement).find(({ defname }) => defname === 'as')?.arg;
-    const [listed] = listNodeFields(findNodeFields(body, 'List')?.items, 'String');
-    return findNodeFields(body, 'String')?.sval ?? listed?.sval;
+    const body = listNodeFields(
+        statement.kind === 'DoStmt' ? statement.fields.args : statement.fields.options,
+        'DefElem',
+    ).find(({ defname }) => defname === 'as')?.arg;
+    if (body === undefined) return undefined;
+    const [listed] = listNodeFields('List' in body ? body.List.items : undefined, 'String');
+    return ('String' in body ? body.String.sval : undefined) ?? listed?.sval;
 }
 
 /**
@@ -243,8 +259,11 @@ export function* walkStatements(statements: readonly PlpgsqlStatement[]): Genera
 Get the language of a function or of a DO block. A DO block without one is PL/pgSQL.
 */
 export function getFunctionLanguage(statement: CodeBlock): string | undefined {
-    const option = listBodyOptions(statement).find(({ defname }) => defname === 'language');
-    const language = findNodeFields(option?.arg, 'String')?.sval?.toLowerCase();
+    const argument = listNodeFields(
+        statement.kind === 'DoStmt' ? statement.fields.args : statement.fields.options,
+        'DefElem',
+    ).find(({ defname }) => defname === 'language')?.arg;
+    const language = argument !== undefined && 'String' in argument ? argument.String.sval?.toLowerCase() : undefined;
     return language ?? (statement.kind === 'DoStmt' ? 'plpgsql' : undefined);
 }
 
@@ -287,11 +306,9 @@ export function parsePlpgsql(text: string, cache: RunCache): Promise<PlpgsqlFunc
             body,
             names: datums.flatMap((datum) => listDatumNames(datum)),
             records: datums.flatMap((datum) => {
-                const record = datum['PLpgSQL_rec'];
-                const type =
-                    isTable(record) && isTable(record['datatype']) ? record['datatype']['PLpgSQL_type'] : undefined;
-                const isRecord = isTable(type) && type['typname'] === RECORD_TYPE_NAME;
-                return isRecord && isTable(record) && typeof record['refname'] === 'string' ? [record['refname']] : [];
+                const typeName = findValueAt(datum, ['PLpgSQL_rec', 'datatype', 'PLpgSQL_type', 'typname']);
+                const name = findValueAt(datum, ['PLpgSQL_rec', 'refname']);
+                return typeName === RECORD_TYPE_NAME && typeof name === 'string' ? [name] : [];
             }),
         };
     });

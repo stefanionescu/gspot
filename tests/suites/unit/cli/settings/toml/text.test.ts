@@ -1,6 +1,7 @@
+import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
-import { buildRunCache } from '#cli/system/cache.ts';
+import type { RunCache } from '#cli/types/system.ts';
 import { readSettingsFile } from '#cli/settings/toml/file.ts';
 import { buildSettingsText } from '#cli/settings/toml/text.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
@@ -45,11 +46,10 @@ test('a key set in a later scope writes a table that an earlier scope extends wi
 
 test('setting level keeps the opening init comments first', async () => {
     await using sandbox = await createGitSandbox({});
-    const cache = buildRunCache(sandbox.path);
-    const repository = await readRepository(cache, await listRepositoryFiles(cache), {
-        generatedPaths: [],
-        scopes: [],
-    });
+    const root = realpathSync(sandbox.path);
+    const cache: RunCache = { root, sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const listing = await listRepositoryFiles(cache);
+    const repository = await readRepository(cache, listing, { generatedPaths: [], scopes: [] });
     const text = buildInitSettings(
         {
             configurations: [],

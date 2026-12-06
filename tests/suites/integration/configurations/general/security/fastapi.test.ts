@@ -1,14 +1,14 @@
 import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { test, expect, describe } from 'bun:test';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { hasToolBuild } from '#tests/setup/cli/tools.ts';
 import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { SEMGREP_SANDBOX } from '#tests/config/integration/general.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
-import { spawnGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
-import { buildSandboxChanges, writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
+import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
+import { SEMGREP_SANDBOX, BASE_INSTALLED_PATHS } from '#tests/config/integration/general.ts';
 
 import {
     FASTAPI_SOURCE,
@@ -28,10 +28,7 @@ describe.skipIf(!hasToolBuild('semgrep'))('semgrep', () => {
                 'from fastapi import HTTPException\nraise HTTPException(status_code=404, detail="User not found")\n',
         };
         const unsafe = FASTAPI_CONFIGURATION_CASES.map(({ rule, source }): [string, string] => [`${rule}.py`, source]);
-        const fixed = FASTAPI_CONFIGURATION_CASES.map(({ rule, fixed: source }): [string, string] => [
-            `${rule}.py`,
-            source,
-        ]);
+        const repaired = FASTAPI_CONFIGURATION_CASES.map(({ rule, fixed }): [string, string] => [`${rule}.py`, fixed]);
         const files = { ...sourceFiles, ...Object.fromEntries(unsafe) };
         const findings = [
             ...FASTAPI_CONFIGURATION_CASES.map(({ rule }) => ({
@@ -42,7 +39,8 @@ describe.skipIf(!hasToolBuild('semgrep'))('semgrep', () => {
             { file: 'service.py', line: 7, rule: 'gspot.fastapi.exception-text-in-response' },
         ];
         await assertCheckSample(installedSandbox(), {
-            ...buildSandboxChanges(SEMGREP_SANDBOX.files, files),
+            files,
+            removed: BASE_INSTALLED_PATHS.filter((path) => !Object.hasOwn(files, path)),
             check: 'security/semgrep',
             apply: true,
             expected: findings[0]!,
@@ -50,7 +48,7 @@ describe.skipIf(!hasToolBuild('semgrep'))('semgrep', () => {
             corrected: {
                 files: {
                     ...files,
-                    ...Object.fromEntries(fixed),
+                    ...Object.fromEntries(repaired),
                     'service.py': FASTAPI_SOURCE.replace('detail=str(error)', 'detail="Unable to load user"'),
                 },
             },
@@ -58,7 +56,7 @@ describe.skipIf(!hasToolBuild('semgrep'))('semgrep', () => {
     });
 
     test('a broken rule file is an error in the scopes that read it', async () => {
-        const { root } = installedSandbox();
+        const { root, run } = installedSandbox();
         const sourceFiles = {
             'gspot.toml': buildSandboxSettings(['python', 'security'], { tables: FASTAPI_SCOPE_SETTINGS }),
             'app/pyproject.toml': FASTAPI_PROJECT,
@@ -66,15 +64,15 @@ describe.skipIf(!hasToolBuild('semgrep'))('semgrep', () => {
             'app/child/service.py': FASTAPI_SOURCE,
             'sibling/service.py': 'PORT = 8080\n',
         };
-        await using _sourceChange = await writeSandboxChanges(
-            installedSandbox(),
-            buildSandboxChanges(SEMGREP_SANDBOX.files, sourceFiles),
-        );
+        await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
+            files: sourceFiles,
+            removed: BASE_INSTALLED_PATHS.filter((path) => !Object.hasOwn(sourceFiles, path)),
+        });
         await writeFile(join(root, getManifestTarget('fastapi', 'semgrep.yml')), 'rules: [');
-        const invalid = parseCheckReport(await spawnGspot(root, ['check', '--only', 'security/semgrep', '--json']));
+        const invalid = await run(root, ['check', '--only', 'security/semgrep', '--json']);
         expect(invalid.code, invalid.stdout + invalid.stderr).toBe(2);
-        expect(
-            invalid.report.checks.filter(({ status }) => status === 'error').map(({ scope }) => scope),
-        ).toStrictEqual(['app', 'app/child']);
+        const { checks } = runReportSchema.parse(JSON.parse(invalid.stdout));
+        const errorScopes = checks.filter(({ status }) => status === 'error').map(({ scope }) => scope);
+        expect(errorScopes).toStrictEqual(['app', 'app/child']);
     });
 });

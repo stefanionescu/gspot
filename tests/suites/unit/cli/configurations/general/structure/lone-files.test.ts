@@ -1,12 +1,9 @@
 import { test, expect } from 'bun:test';
-import { openSession } from '#cli/engine/session.ts';
-import { runChecks } from '#cli/engine/run/checks.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { buildRunOptions } from '#tests/setup/cli/run.ts';
-import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { LINGUIST_GENERATED_PATTERN } from '#tests/config/configurations/shared.ts';
 import { ROUTE_FILE_CASES } from '#tests/config/configurations/general/structure/files.ts';
 
@@ -29,10 +26,10 @@ test('lone-files and shared-prefixes check build, dist and coverage folders and 
         'emitted/cards/asset-two.ts': '',
     });
     commitAll(sandbox.path);
-    const result = await runChecks(
-        await openSession(sandbox.path),
-        buildRunOptions({ stage: 'commit', only: ['structure/lone-files', 'structure/shared-prefixes'] }),
-    );
+    const result = await runSandboxChecks(sandbox.path, {
+        stage: 'commit',
+        only: ['structure/lone-files', 'structure/shared-prefixes'],
+    });
     const findings = result.report.checks.flatMap((check) => check.findings);
     expect(findings.map(({ file }) => file).toSorted(compareText)).toStrictEqual(
         ['build', 'dist', 'coverage']

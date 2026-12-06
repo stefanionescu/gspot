@@ -1,17 +1,7 @@
 import { join, dirname } from 'node:path';
-import { EXECUTABLE_FILE } from '#cli/config/system.ts';
-import { quoteArgument } from '#cli/system/text/quoting.ts';
 import type { CallRecord, ProgramName } from '#tests/types/setup.ts';
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises';
-
-export function buildProgramCommand(program: ProgramName, ...programArguments: string[]): string[] {
-    return [process.execPath, join(import.meta.dir, '..', 'programs', `${program}.ts`), ...programArguments];
-}
-
-export function splitAssignment(pair: string): [string, string] {
-    const separator = pair.indexOf('=');
-    return [pair.slice(0, separator), pair.slice(separator + 1)];
-}
+import { EXECUTABLE_FILE, UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
 
 export async function readCallRecords(log: string): Promise<CallRecord[]> {
     const text = await readFile(log, 'utf8');
@@ -29,7 +19,10 @@ export function splitProgramArguments(): { own: string[]; call: string[] } {
 
 export async function writeLauncher(target: string, command: readonly string[]): Promise<void> {
     await mkdir(dirname(target), { recursive: true });
-    await writeFile(target, `#!/bin/sh\nexec ${command.map((word) => quoteArgument(word)).join(' ')} "$@"\n`);
+    const posixCommand = command.map((word) =>
+        UNQUOTED_ARGUMENT.test(word) ? word : `'${word.replaceAll("'", "'\"'\"'")}'`,
+    );
+    await writeFile(target, `#!/bin/sh\nexec ${posixCommand.join(' ')} "$@"\n`);
     const windowsCommand = command.map((word) => `"${word.replaceAll('"', '""').replaceAll('%', '%%')}"`);
     await writeFile(`${target}.cmd`, `@echo off\r\n${windowsCommand.join(' ')} %*\r\n`);
     await chmod(target, EXECUTABLE_FILE);
@@ -42,6 +35,10 @@ export async function writeProgramCommand(
     ...programArguments: string[]
 ): Promise<string> {
     const target = join(folder, path);
-    await writeLauncher(target, buildProgramCommand(program, ...programArguments));
+    await writeLauncher(target, [
+        process.execPath,
+        join(import.meta.dir, '..', 'programs', `${program}.ts`),
+        ...programArguments,
+    ]);
     return dirname(target);
 }

@@ -2,21 +2,21 @@ import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { pathToFileURL } from 'node:url';
 import { join, resolve } from 'node:path';
+import { getTool } from '#cli/manifests/tools.ts';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
+import type { SpawnResult } from '#cli/types/system.ts';
 import { listChecksById } from '#cli/manifests/checks.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
-import { buildCheckSession } from '#cli/engine/run/checks.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
 import { getShippedCheck } from '#tests/setup/cli/manifests.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { SWIFT_VALUE_SOURCE } from '#tests/config/setup/languages.ts';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
-import { buildProgramCommand } from '#tests/setup/system/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { getShippedTool, readConfigurations } from '#cli/manifests/read.ts';
 import { buildCheckResult, parseCommandFindings } from '#cli/engine/run/tool-runs/output.ts';
 
 import {
@@ -29,15 +29,18 @@ import {
     REGEX_OUTPUT_CASES,
 } from '#tests/config/engine/run.ts';
 
-function buildLinkReport(line: string): string[] {
-    return buildProgramCommand('fakes/tool', '--line', 'Errors in guide.md', '--line', line, '--exit', '2', '{files}');
-}
+const FAKE_TOOL = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
 
 test.each([...REGEX_OUTPUT_CASES])('$title', async ({ check, result, expected }) => {
     await using sandbox = await testdir({ 'source.txt': 'source' });
     const planned = { check, tool: { name: 'tool', installers: {}, kind: 'program' as const } };
     expect(
-        parseCommandFindings(planned, buildProcessResult(result), { cwd: sandbox.path, root: sandbox.path }, {}),
+        parseCommandFindings(
+            planned,
+            { stdout: '', stderr: '', end: 'exited', duration: 1, ...result },
+            { cwd: sandbox.path, root: sandbox.path },
+            {},
+        ),
     ).toStrictEqual(expected);
 });
 
@@ -46,7 +49,7 @@ test('the javascript crash pattern does not match a module error word inside a f
     await using sandbox = await testdir({ [path]: 'const message = "ERR_MODULE_NOT_FOUND";\n' });
     const planned = {
         check: getShippedCheck('javascript/eslint'),
-        tool: getShippedTool('eslint'),
+        tool: getTool(readConfigurations().values(), 'eslint'),
     };
     const stdout = JSON.stringify([
         {
@@ -55,7 +58,7 @@ test('the javascript crash pattern does not match a module error word inside a f
             messages: [{ ruleId: 'no-unused-vars', severity: 2, message: 'Unused message.', line: 1, column: 7 }],
         },
     ]);
-    const result = buildProcessResult({ stdout, code: 1 });
+    const result: SpawnResult = { code: 1, stdout, stderr: '', end: 'exited', duration: 1 };
     expect(parseCommandFindings(planned, result, { cwd: sandbox.path, root: sandbox.path }, {}).findings).toMatchObject(
         [{ file: path, rule: 'no-unused-vars', line: 1, column: 7 }],
     );
@@ -68,7 +71,7 @@ test('declared exit codes tell partial findings from a fatal {file} run', async 
         command_check: [
             {
                 id: 'project/exit-contract',
-                command: buildProgramCommand('fakes/tool', '--line', located, '--exit', '1', '{file}'),
+                command: [...FAKE_TOOL, '--line', located, '--exit', '1', '{file}'],
                 paths: [source],
                 stage: 'commit',
                 exit_codes: [1],
@@ -80,17 +83,17 @@ test('declared exit codes tell partial findings from a fatal {file} run', async 
         'gspot.toml': buildSandboxSettings([], { rules: true, tables }),
         [source]: 'input\n',
     });
-    const session = await openSession(sandbox.path);
+    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const plans = planChecks(session, { stage: 'all', only: ['project/exit-contract'] });
     const planned = plans[0]!;
     planned.tool = { name: process.execPath, installers: {}, kind: 'program' };
-    const finding = await runCommandCheck(buildCheckSession(session, CHECK_GENERATION), planned);
+    const finding = await runCommandCheck(session, planned);
     expect(finding.status).toBe('failed');
     expect(finding.findings).toStrictEqual([
         matchFields({ file: source, line: 1, message: 'Located defect before exit' }),
     ]);
-    const fatal = await runCommandCheck(buildCheckSession(session, CHECK_GENERATION), planned, {
-        command: buildProgramCommand('fakes/tool', '--line', located, '--exit', '7', '{file}'),
+    const fatal = await runCommandCheck(session, planned, {
+        command: [...FAKE_TOOL, '--line', located, '--exit', '7', '{file}'],
     });
     expect(fatal.status).toBe('error');
     expect(fatal.findings).toStrictEqual([]);
@@ -99,11 +102,12 @@ test('declared exit codes tell partial findings from a fatal {file} run', async 
 
 test('a run that exits nonzero only on file links that leave the root passes, and another failure stays an error', async () => {
     const link = pathToFileURL(resolve('/v0.1.0/README.md')).href;
+    const report = [...FAKE_TOOL, '--line', 'Errors in guide.md', '--line'];
     const tables = stringify({
         command_check: [
             {
                 id: 'project/links',
-                command: buildLinkReport(`[ERROR] ${link} | File not found`),
+                command: [...report, `[ERROR] ${link} | File not found`, '--exit', '2', '{files}'],
                 paths: ['guide.md'],
                 stage: 'commit',
                 output: {
@@ -118,26 +122,19 @@ test('a run that exits nonzero only on file links that leave the root passes, an
         'gspot.toml': buildSandboxSettings([], { rules: true, tables }),
         'guide.md': '# Guide\n',
     });
-    const session = await openSession(sandbox.path);
+    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const planned = planChecks(session, { stage: 'all', only: ['project/links'] })[0]!;
     planned.tool = { name: process.execPath, installers: {}, kind: 'program' };
-    const passed = await runCommandCheck(buildCheckSession(session, CHECK_GENERATION), planned);
+    const passed = await runCommandCheck(session, planned);
     expect(passed).toMatchObject({ status: 'passed', findings: [] });
-    const crashed = await runCommandCheck(buildCheckSession(session, CHECK_GENERATION), planned, {
-        command: buildLinkReport('The config file cannot load'),
+    const crashed = await runCommandCheck(session, planned, {
+        command: [...report, 'The config file cannot load', '--exit', '2', '{files}'],
     });
     expect(crashed.status).toBe('error');
 });
 
 test('per-file failures drop only the header lines the tool declares', async () => {
-    const command = buildProgramCommand(
-        'fakes/tool',
-        '--stderr',
-        'Banner: scanner 1\nNative input failed.\n',
-        '--exit',
-        '1',
-        '{file}',
-    );
+    const command = [...FAKE_TOOL, '--stderr', 'Banner: scanner 1\nNative input failed.\n', '--exit', '1', '{file}'];
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], {
             tables: stringify({
@@ -147,12 +144,12 @@ test('per-file failures drop only the header lines the tool declares', async () 
         'source.txt': 'source\n',
     });
 
-    const session = await openSession(sandbox.path);
+    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const planned = planChecks(session, { stage: 'commit', only: ['project/native'] })[0]!;
-    const unfiltered = await runCommandCheck(buildCheckSession(session, CHECK_GENERATION), planned);
+    const unfiltered = await runCommandCheck(session, planned);
     expect(unfiltered.status).toBe('failed');
     expect(unfiltered.findings).toMatchObject([{ file: 'source.txt', message: 'Banner: scanner 1' }]);
-    const filtered = await runCommandCheck(buildCheckSession(session, CHECK_GENERATION), {
+    const filtered = await runCommandCheck(session, {
         ...planned,
         tool: { ...planned.tool!, finding_header_pattern: '^Banner:' },
     });
@@ -166,7 +163,7 @@ test('a finding in a folder outside the scope keeps its repository path when the
         'app/src/a.swift': SWIFT_VALUE_SOURCE,
         'lib/x.ts': 'export const value = 1;\n',
     });
-    const session = await openSession(sandbox.path);
+    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const planned = planChecks(session, { stage: 'commit', only: ['swift/swiftlint'] }).find(
         (check) => check.scope.path === 'app',
     )!;
@@ -179,14 +176,8 @@ test('a finding in a folder outside the scope keeps its repository path when the
         },
     };
 
-    const checked = await runCommandCheck(buildCheckSession(session, CHECK_GENERATION), planned, {
-        command: buildProgramCommand(
-            'fakes/tool',
-            '--line',
-            '../lib/x.ts:1: outside',
-            '--line',
-            'src/a.swift:2: inside',
-        ),
+    const checked = await runCommandCheck(session, planned, {
+        command: [...FAKE_TOOL, '--line', '../lib/x.ts:1: outside', '--line', 'src/a.swift:2: inside'],
     });
 
     expect(checked.findings.map(({ file }) => file)).toStrictEqual(['lib/x.ts', 'app/src/a.swift']);

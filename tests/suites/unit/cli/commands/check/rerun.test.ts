@@ -2,11 +2,12 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { stringify } from '@decimalturn/toml-patch';
+import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { parseBashScript } from '#cli/parsers/code/bash/script.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { buildProgramCommand } from '#tests/setup/system/programs.ts';
-import { runGspot, parseCheckReport } from '#tests/setup/cli/commands.ts';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { FIXED_TEXT, UNREPORTED_TEXT } from '#tests/config/commands/check.ts';
 
@@ -16,8 +17,21 @@ const FIXABLE_CHECK = stringify({
             id: 'project/fixable',
             stage: 'commit',
             paths: ['*.txt'],
-            command: buildProgramCommand('fakes/tool', '--line', 'broken.txt', '--exit', '1'),
-            fix: buildProgramCommand('fakes/tool', '--text', FIXED_TEXT, '{files}'),
+            command: [
+                process.execPath,
+                join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
+                '--line',
+                'broken.txt',
+                '--exit',
+                '1',
+            ],
+            fix: [
+                process.execPath,
+                join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
+                '--text',
+                FIXED_TEXT,
+                '{files}',
+            ],
             output: { format: 'regex', pattern: '(?<file>.+)', fixable: 'broken' },
         },
     ],
@@ -30,7 +44,15 @@ test('a rerun line quotes a check name and protects a path beginning with a dash
                 id: 'project/check$literal',
                 stage: 'commit',
                 paths: ['*.txt'],
-                command: buildProgramCommand('fakes/tool', '--line', 'A finding.', '--exit', '1', '{file}'),
+                command: [
+                    process.execPath,
+                    join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
+                    '--line',
+                    'A finding.',
+                    '--exit',
+                    '1',
+                    '{file}',
+                ],
                 output: { format: 'regex', pattern: '(?<message>.+)' },
             },
         ],
@@ -39,9 +61,15 @@ test('a rerun line quotes a check name and protects a path beginning with a dash
         'gspot.toml': buildSandboxSettings([], { tables }),
         '-entry.txt': 'input',
     });
-    const checked = parseCheckReport(
-        await runGspot(sandbox.path, ['check', '--only', 'project/check$literal', '--json', '--', '-entry.txt']),
-    );
+    const output = await runGspot(sandbox.path, [
+        'check',
+        '--only',
+        'project/check$literal',
+        '--json',
+        '--',
+        '-entry.txt',
+    ]);
+    const checked = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
     expect(checked.code, checked.stdout + checked.stderr).toBe(1);
     expect(checked.report.checks[0]?.rerun).toBe("gspot check ./-entry.txt --only 'project/check$literal'");
 });
@@ -67,7 +95,8 @@ test('a fixable finding in a file with merge-conflict markers prints no fix comm
         'gspot.toml': buildSandboxSettings([], { tables: FIXABLE_CHECK }),
         'broken.txt': 'one\n<<<<<<< HEAD\ntwo\n=======\nthree\n>>>>>>> branch\n',
     });
-    const checked = parseCheckReport(await runGspot(sandbox.path, ['check', '--only', 'project/fixable', '--json']));
+    const output = await runGspot(sandbox.path, ['check', '--only', 'project/fixable', '--json']);
+    const checked = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
     expect(checked.code, checked.stdout + checked.stderr).toBe(1);
     expect(checked.report.checks[0]).not.toHaveProperty('fixCommand');
 });

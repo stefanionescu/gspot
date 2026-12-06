@@ -2,12 +2,8 @@ import { createRule } from '../../rule.ts';
 import { listBodyNodes } from '../../language/syntax.ts';
 import { MOCHA_CONSTRUCTS } from '../../config/testing.ts';
 import { getChaiChain } from '../../libraries/assertions.ts';
-import { listEnclosingTestCalls } from '../../libraries/testing.ts';
-import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
-
-function isInsideTest(node: TSESTree.Node, source: TSESLint.SourceCode): boolean {
-    return listEnclosingTestCalls(node, source).some(({ name }) => MOCHA_CONSTRUCTS.has(name));
-}
+import { getMarkedTestCall } from '../../libraries/testing.ts';
+import { ASTUtils, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 export const requireErrorChecks = createRule<[], 'errorType' | 'ignoredError'>({
     name: 'require-error-checks',
@@ -40,7 +36,14 @@ export const requireErrorChecks = createRule<[], 'errorType' | 'ignoredError'>({
                     first === undefined ||
                     (rest.length === 0 && ASTUtils.isIdentifier(first) && first.name === 'Error');
                 const isPositive = getChaiChain(node.callee.object)?.names.includes('not') === false;
-                if (isVague && isPositive && isInsideTest(node, source))
+                if (
+                    isVague &&
+                    isPositive &&
+                    source
+                        .getAncestors(node)
+                        .flatMap((ancestor) => getMarkedTestCall(ancestor, source) ?? [])
+                        .some(({ name }) => MOCHA_CONSTRUCTS.has(name))
+                )
                     context.report({ node: node.callee.property, messageId: 'errorType' });
             },
             'CatchClause[param.type="Identifier"]': function (
@@ -53,7 +56,14 @@ export const requireErrorChecks = createRule<[], 'errorType' | 'ignoredError'>({
                         each.callee.name === 'done',
                 );
                 const error = ASTUtils.findVariable(source.getScope(node.body), node.param);
-                if (isDoneCalled && error?.references.length === 0 && isInsideTest(node, source))
+                if (
+                    isDoneCalled &&
+                    error?.references.length === 0 &&
+                    source
+                        .getAncestors(node)
+                        .flatMap((ancestor) => getMarkedTestCall(ancestor, source) ?? [])
+                        .some(({ name }) => MOCHA_CONSTRUCTS.has(name))
+                )
                     context.report({ node: node.param, messageId: 'ignoredError' });
             },
         };

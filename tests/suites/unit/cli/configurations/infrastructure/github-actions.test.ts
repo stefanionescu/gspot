@@ -2,20 +2,19 @@ import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
+import { getTool } from '#cli/manifests/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
-import { getShippedTool } from '#cli/manifests/read.ts';
+import { runCheckCode } from '#cli/engine/run/checks.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
-import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
-import { selectCheckCode } from '#cli/configurations/registry.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { stat, chmod, readFile, writeFile } from 'node:fs/promises';
-import { buildProcessResult } from '#tests/setup/system/processes.ts';
 import { CALLER_WORKFLOW } from '#tests/config/setup/configurations.ts';
+import { SHIPPED_RUN, runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { runCheckCode, buildCheckSession } from '#cli/engine/run/checks.ts';
 import { readCallRecords, writeProgramCommand } from '#tests/setup/system/programs.ts';
 
 import {
@@ -38,7 +37,7 @@ test('actionlint copies root actions and unchanged actions outside .github with 
     using boundary = fakeCommands().mockImplementation(async (_command, options) => {
         expect(await readFile(join(options.cwd, 'action.yml'), 'utf8')).toContain('uses: ./actions/setup');
         expect(await readFile(join(options.cwd, 'actions/setup/action.yml'), 'utf8')).toBe(setupAction);
-        return buildProcessResult();
+        return { code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 };
     });
     expect(await runSandboxCheck(sandbox.path, 'github-actions/actionlint')).toStrictEqual([]);
     expect(boundary).toHaveBeenCalledTimes(1);
@@ -57,7 +56,7 @@ test.each([...WORKFLOW_TEXT_CASES])(
         using run = fakeCommands().mockImplementation(async (_command, options) => {
             const written = await readFile(join(options.cwd, path), 'utf8');
             expect(written).toBe(expected);
-            return buildProcessResult();
+            return { code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 };
         });
         expect(await runSandboxCheck(sandbox.path, 'github-actions/actionlint')).toStrictEqual([]);
         expect(run).toHaveBeenCalledTimes(1);
@@ -72,7 +71,7 @@ test.each([...ACTIONLINT_EXITS])(
         const record = join(sandbox.path, 'workspace.txt');
         const executable = join(sandbox.path, 'actionlint');
         const workflow = CALLER_WORKFLOW;
-        const { version } = getShippedTool('actionlint');
+        const { version } = getTool(readConfigurations().values(), 'actionlint');
         await createFileTree(sandbox.path, {
             'gspot.toml': buildSandboxSettings(['github-actions']),
             '.github/workflows/caller.yml': workflow,
@@ -96,9 +95,9 @@ test.each([...ACTIONLINT_EXITS])(
         const planned = plans[0]!;
         planned.tool = { ...planned.tool!, name: executable };
         const result = await runCheckCode(
-            buildCheckSession(session, CHECK_GENERATION),
+            { ...session, generation: CHECK_GENERATION },
             planned,
-            selectCheckCode(planned.check),
+            SHIPPED_RUN.selectCheckCode(planned.check),
             {},
         );
         expect(result.status, JSON.stringify(result)).toBe(status);

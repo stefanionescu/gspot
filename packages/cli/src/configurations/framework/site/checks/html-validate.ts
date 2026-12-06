@@ -1,7 +1,6 @@
 import { join } from 'node:path';
 import { readBytes } from '#cli/system/files/reads.ts';
 import { CONFIG_FLAG } from '#cli/config/tools/programs.ts';
-import { parseOutput } from '#cli/engine/outputs/formats.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
@@ -9,6 +8,7 @@ import { splitFileArguments } from '#cli/engine/run/tool-runs/batches.ts';
 import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
 import { readSuccessfulBuild } from '#cli/configurations/framework/site/checks/build.ts';
 import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
+import { OUTPUT_FORMATS, formatFindings, buildToolOutput } from '#cli/engine/outputs/formats.ts';
 
 import {
     HTML_EXTENSION,
@@ -36,10 +36,18 @@ async function checkHtmlValidate(session: CheckSession, planned: PlannedCheck): 
             cwd: build.cwd,
             exitCodes: [1],
         });
-        const parsed = parseOutput(planned.check, readBytes(reports.path, HTML_VALIDATE_OUTPUT).toString('utf8'), '', {
-            root: build.root,
-            cwd: build.folder,
-        });
+        const reportFolders = { root: build.root, cwd: build.folder };
+        const output = buildToolOutput(
+            planned.check,
+            readBytes(reports.path, HTML_VALIDATE_OUTPUT).toString('utf8'),
+            '',
+            reportFolders,
+        );
+        const parsed = formatFindings(
+            planned.check,
+            OUTPUT_FORMATS[planned.check.output.format].parse(output),
+            reportFolders,
+        );
         findings.push(...assertToolFindings(result, parsed, HTML_VALIDATE_TOOL));
     }
     return findings;

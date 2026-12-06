@@ -18,9 +18,13 @@ test('periphery.yml names the Xcode project and scheme of its scope', async () =
     });
     const session = await openSession(sandbox.path);
     const outputs = buildGeneratedFiles(session).files;
-    const readPeriphery = (scope: string): unknown =>
-        parse(outputs.find((file) => file.path === getSandboxConfigPath(session, 'periphery', scope))?.content ?? '');
-    expect(readPeriphery('app')).toMatchObject({ project: 'app/App.xcodeproj', schemes: ['App'] });
-    expect(readPeriphery('')).not.toHaveProperty('project');
-    expect(readPeriphery('')).not.toHaveProperty('schemes');
+    expect(
+        parse(outputs.find((file) => file.path === getSandboxConfigPath(session, 'periphery', 'app'))?.content ?? ''),
+    ).toMatchObject({ project: 'app/App.xcodeproj', schemes: ['App'] });
+    expect(
+        parse(outputs.find((file) => file.path === getSandboxConfigPath(session, 'periphery', ''))?.content ?? ''),
+    ).not.toHaveProperty('project');
+    expect(
+        parse(outputs.find((file) => file.path === getSandboxConfigPath(session, 'periphery', ''))?.content ?? ''),
+    ).not.toHaveProperty('schemes');
 });

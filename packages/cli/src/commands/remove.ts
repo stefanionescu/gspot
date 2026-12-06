@@ -1,14 +1,12 @@
-import { isTable } from '#cli/system/tables.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { GSPOT_REMOVE } from '#cli/config/manifests.ts';
 import type { CommandResult } from '#cli/types/system.ts';
-import { formatNameState } from '#cli/system/text/messages.ts';
+import { findRequirementChain } from '#cli/manifests/select.ts';
 import { validateReason } from '#cli/settings/validation/reasons.ts';
 import { REMOVED_CONFIGURATIONS } from '#cli/config/settings/validation.ts';
 import { listDetectedAdditions } from '#cli/repository/detection/proposals.ts';
 import { REMOVED_ACTION, UNSELECTED_STATE } from '#cli/config/commands/edits.ts';
 import { removeFromList, removeUnreadSettings } from '#cli/settings/toml/edit.ts';
-import { findRequirementChain, formatRequiredRemoval } from '#cli/manifests/select.ts';
 import type { ScopeFlags, RemoveOptions, CommandDefinition } from '#cli/types/commands.ts';
 import { SCOPE_OPTION, REASON_OPTION, CONFIGURATIONS_ARGUMENT } from '#cli/config/commands/help.ts';
 
@@ -24,7 +22,11 @@ function assertRemovable(names: string[], kept: string[]): void {
         const chain = kept
             .map((name) => findRequirementChain(configuration, name, new Set()))
             .find((found) => found !== undefined);
-        if (chain) throw new GspotError('arguments', formatRequiredRemoval(configuration, chain));
+        if (chain)
+            throw new GspotError(
+                'arguments',
+                `Cannot remove ${configuration}: ${chain.join(' requires ')}. Remove ${chain[0] as string} first, or keep ${configuration}.`,
+            );
     }
 }
 
@@ -38,13 +40,20 @@ async function runRemoveCommand(options: RemoveOptions): Promise<CommandResult> 
     const kept = selected.filter((name) => !options.configurations.includes(name));
     assertRemovable(options.configurations, kept);
     if (options.configurations.every((name) => !selected.includes(name))) {
-        return buildUnchangedResult(`No change: ${formatNameState(options.configurations, UNSELECTED_STATE)}.`);
+        const names = new Intl.ListFormat('en', { type: 'conjunction' }).format(options.configurations);
+        return buildUnchangedResult(
+            `No change: ${names} ${options.configurations.length === 1 ? 'is' : 'are'} ${UNSELECTED_STATE}.`,
+        );
     }
     const previous = scopeTable[REMOVED_CONFIGURATIONS];
     const removed = options.configurations.filter((name) => selected.includes(name));
     removeFromList(scopeTable, 'configurations', removed);
     scopeTable[REMOVED_CONFIGURATIONS] = {
-        ...(isTable(previous) && previous),
+        ...(typeof previous === 'object' &&
+            previous !== null &&
+            !Array.isArray(previous) &&
+            !(previous instanceof Date) &&
+            previous),
         ...Object.fromEntries(removed.map((name) => [name, options.reason])),
     };
     const where = scopePath === '' ? '' : ` from scope ${scopePath}`;

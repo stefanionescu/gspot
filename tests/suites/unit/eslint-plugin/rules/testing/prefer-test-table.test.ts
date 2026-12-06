@@ -1,14 +1,14 @@
 import { join } from 'node:path';
+import { createPackageRoot } from '#tests/setup/eslint/rule-tester.ts';
 import { preferTestTable } from '#eslint-plugin/rules/testing/prefer-test-table.ts';
-import { buildRuleTester, writePackageFolders } from '#tests/setup/eslint/rule-tester.ts';
 
-const root = writePackageFolders({
+const { root, ruleTester } = createPackageRoot({
     jest: { devDependencies: { jest: '30.0.0' } },
     mocha: { devDependencies: { mocha: '11.0.0' } },
     plain: {},
 });
 const filename = join(root, 'jest/a.test.ts');
-buildRuleTester({ root }).run('prefer-test-table', preferTestTable, {
+ruleTester.run('prefer-test-table', preferTestTable, {
     valid: [
         {
             code: 'test("adds", () => { const total = double(1); expect(total).toBeGreaterThan(0); });\ntest("adds more", () => { const total = double(2); expect(total).toBeGreaterThan(0); });\ntest("adds again", () => { const total = double(3); expect(total).toBeGreaterThan(0); });',

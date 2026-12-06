@@ -1,15 +1,14 @@
-import { join, dirname } from 'node:path';
 import { getTable } from '#cli/settings/tables.ts';
+import { getExtension } from '#cli/system/paths.ts';
 import { findValueAt } from '#cli/system/tables.ts';
-import { listOwnFiles } from '#cli/repository/scopes.ts';
-import { isGlobExclusion } from '#cli/system/patterns.ts';
+import { sep, join, dirname, relative } from 'node:path';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
+import { selectScopePath } from '#cli/repository/scopes.ts';
 import type { ParsedTsconfig } from '#cli/types/parsers.ts';
-import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
-import { getExtension, buildRelativePath } from '#cli/system/paths.ts';
+import { convertToGlobs } from '#cli/configurations/ignores.ts';
 import { JSCONFIG_FILE, TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
+import { GLOB_EXCLUSION, DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
 import { readTsconfig, readLoadableTsconfig } from '#cli/parsers/projects/tsconfig.ts';
-import { convertToGlobs, removeExclusionIgnores } from '#cli/configurations/ignores.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { JAVASCRIPT_TAG, STANDALONE_OPTIONS } from '#cli/config/configurations/shared.ts';
 
@@ -45,7 +44,8 @@ function buildExtendedExclude(
               const excludedPath = CONFIG_FOLDER_TEMPLATE.test(text)
                   ? join(dirname(paths.owner), text.replace(CONFIG_FOLDER_TEMPLATE, ''))
                   : join(dirname(declaring.file), text);
-              return buildRelativePath(generatedFolder, excludedPath);
+              const relativePath = relative(generatedFolder, excludedPath);
+              return sep === '/' ? relativePath : relativePath.split(sep).join('/');
           })
         : [];
     return [...paths.ignoredGlobs, ...inherited];
@@ -56,19 +56,24 @@ function listTrackedDeclarationFiles(planned: PlannedConfig, authored: ParsedTsc
     const tracked = new Set(planned.session.repository.files.map((file) => file.path));
     const generatedFolder = join(root, dirname(planned.targetPath));
     return authored.fileNames
-        .filter(
-            (path) => DECLARATION_EXTENSIONS.includes(getExtension(path)) && tracked.has(buildRelativePath(root, path)),
-        )
-        .map((path) => buildRelativePath(generatedFolder, path));
+        .filter((path) => {
+            if (!DECLARATION_EXTENSIONS.includes(getExtension(path))) return false;
+            const repositoryPath = relative(root, path);
+            return tracked.has(sep === '/' ? repositoryPath : repositoryPath.split(sep).join('/'));
+        })
+        .map((path) => {
+            const relativePath = relative(generatedFolder, path);
+            return sep === '/' ? relativePath : relativePath.split(sep).join('/');
+        });
 }
 
 function hasExtensionlessSources(planned: PlannedConfig, importStyle: string): boolean {
     const { repository, scopes } = planned.session;
     return (
         importStyle === 'extensionless' &&
-        listOwnFiles(repository.files, scopes, planned.scope.path).some(
-            (file) => file.kind === 'source' && file.tags.includes(JAVASCRIPT_TAG),
-        )
+        repository.files
+            .filter((file) => selectScopePath(file.path, scopes) === planned.scope.path)
+            .some((file) => file.kind === 'source' && file.tags.includes(JAVASCRIPT_TAG))
     );
 }
 
@@ -81,20 +86,35 @@ function isAuthoredSelection(authored: ParsedTsconfig | undefined, jsconfig: Par
     );
 }
 
+/**
+Find the paths from the folder of the generated jsconfig to the root of the repository and to the scope folder, each
+with a trailing slash.
+*/
+function findGeneratedPrefixes(target: string, scopePath: string): { rootPrefix: string; scopePrefix: string } {
+    const rootRelativePath = relative(dirname(target), '.');
+    const scopeRelativePath = relative(dirname(target), scopePath);
+    return {
+        rootPrefix: `${sep === '/' ? rootRelativePath : rootRelativePath.split(sep).join('/')}/`,
+        scopePrefix: `${sep === '/' ? scopeRelativePath : scopeRelativePath.split(sep).join('/')}/`,
+    };
+}
+
 function buildJsconfigFile(planned: PlannedConfig): string {
     const { root, cache } = planned.session;
-    const { targetPath: target } = planned;
     const scopePath = planned.scope.path;
     const importStyle = getTable(planned.scope.settings, 'javascript').import_extension;
     const ignoredGlobs = convertToGlobs(
-        removeExclusionIgnores(planned.ignoreSections).filter(
-            (section) => planned.level !== 'all' || section.key !== 'build',
-        ),
+        planned.ignoreSections
+            // tsc cannot state an exception, so a section of an [[ignore]] record with an exclusion path stays out. tsc
+            // then reads the files of the record, and gspot's matcher drops their findings after the run.
+            .filter(
+                (section) => section.key !== 'settings' || !section.patterns.some((path) => GLOB_EXCLUSION.test(path)),
+            )
+            .filter((section) => planned.level !== 'all' || section.key !== 'build'),
     );
-    const rootPrefix = `${buildRelativePath(dirname(target), '.')}/`;
-    const scopePrefix = `${buildRelativePath(dirname(target), scopePath)}/`;
+    const { rootPrefix, scopePrefix } = findGeneratedPrefixes(planned.targetPath, scopePath);
     const excluded = [...new Set([...ignoredGlobs, ...JAVASCRIPT_IGNORED_GLOBS])]
-        .filter((path) => !isGlobExclusion(path))
+        .filter((path) => !GLOB_EXCLUSION.test(path))
         .flatMap((path) => {
             if (path.startsWith('**/')) return [`${scopePrefix}${path}`];
             return scopePath === '' || path.startsWith(`${scopePath}/`) ? [`${rootPrefix}${path}`] : [];

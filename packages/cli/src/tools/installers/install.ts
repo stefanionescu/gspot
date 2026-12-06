@@ -1,8 +1,8 @@
 import { getTable } from '#cli/settings/tables.ts';
 import type { Tool } from '#cli/types/manifests.ts';
-import { readHost } from '#cli/system/environment.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { getRootScope } from '#cli/settings/scopes.ts';
+import { OPERATING_SYSTEMS } from '#cli/config/system.ts';
 import { listDistinctTools } from '#cli/manifests/tools.ts';
 import { findMissingBuild } from '#cli/tools/host-builds.ts';
 import { readToolBinList } from '#cli/tools/programs/mise.ts';
@@ -16,13 +16,8 @@ import { readPythonIndexSettings } from '#cli/tools/installers/python/indexes.ts
 import { installMiseTools, reinstallMiseTools } from '#cli/tools/installers/mise.ts';
 import type { Session, BrokenTool, ToolInstall, InstallResult } from '#cli/types/tools.ts';
 import { readToolPackageManager, assertPackageManagerVersion } from '#cli/tools/installers/npm/package-manager.ts';
+import { readToolInspection, buildToolAvailability, readUncachedToolInspection } from '#cli/tools/programs/inspect.ts';
 
-import {
-    formatToolName,
-    readToolInspection,
-    buildToolAvailability,
-    readUncachedToolInspection,
-} from '#cli/tools/programs/inspect.ts';
 import {
     repairToolProjects,
     isEveryLockfileFresh,
@@ -33,7 +28,11 @@ import {
 
 async function listBrokenTools(install: ToolInstall, tools: Tool[], miseBinPaths: string[]): Promise<BrokenTool[]> {
     const { session } = install;
-    const host = readHost();
+    const host = {
+        platform:
+            OPERATING_SYSTEMS.find((platform) => platform.nodeName === process.platform)?.name ?? process.platform,
+        arch: process.arch,
+    };
     const inspected = await Promise.all(
         tools
             .filter((tool) => findMissingBuild(tool, host) === undefined)
@@ -65,7 +64,8 @@ async function repairTools(install: ToolInstall, tools: Tool[], miseBinPaths: st
     const failed = await listBrokenTools(install, tools, miseBinPaths);
     return failed.map(({ tool, inspection }) => {
         const reason = inspection.note ?? `gspot found ${inspection.found ?? 'no program'}`;
-        return `${formatToolName(tool)} still fails after a forced install. ${reason}`;
+        const toolName = tool.version === undefined ? tool.name : `${tool.name} ${tool.version}`;
+        return `${toolName} still fails after a forced install. ${reason}`;
     });
 }
 
@@ -73,7 +73,11 @@ async function isEveryToolInstalled(install: ToolInstall): Promise<boolean> {
     const { session, checkTools } = install;
     const hooks = await readHookStatus(session, session.repository);
     if (!hooks.ready || !isEveryLockfileFresh(install)) return false;
-    const host = readHost();
+    const host = {
+        platform:
+            OPERATING_SYSTEMS.find((platform) => platform.nodeName === process.platform)?.name ?? process.platform,
+        arch: process.arch,
+    };
     const search = { ...session, runsVersionCommand: true };
     const availabilities = await Promise.all(
         install.tools
