@@ -136,8 +136,8 @@ function getFormatOptions(scopePath: string, draft: SettingsDraft, repository: R
 }
 
 /**
-Build the format overrides of a Prettier config. A glob that matches no tracked file stays out, because
-`gspot/unmatched-paths` reports such a glob.
+Build the format overrides of a Prettier config. A glob that matches no tracked file and no folder of one stays out,
+because `gspot/unmatched-paths` reports such a glob.
 */
 export function buildPrettierOverrides(
     options: PrettierStyle | null,
