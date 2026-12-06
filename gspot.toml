@@ -332,3 +332,14 @@ reason = "As checked on 2026-12-03, only minimatch 11.0.8 fixes minimatch.escape
 check = "gspot/weakenings"
 rule = "import-rule"
 reason = "The plugin's types import their config values, as the CLI's types do."
+
+[[ignore]]
+check = "javascript/eslint"
+rule = "gspot/no-trivial-functions"
+paths = ["docs/src/pages/llms.txt.ts", "docs/src/pages/manifest.webmanifest.ts", "docs/src/pages/gspot.schema.json.ts"]
+reason = "Astro serves this route by calling the exported GET."
+
+[[ignore]]
+check = "dependencies/osv-scanner"
+rule = "GHSA-c6wh-w8c3-cv3g"
+reason = "As checked on 2026-12-06, only glob 14.0.6 fixes this, and @npmcli/map-workspaces and @npmcli/package-json require glob ^13. map-workspaces passes only relative ignore patterns."

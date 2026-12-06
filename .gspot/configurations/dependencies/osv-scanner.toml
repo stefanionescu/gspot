@@ -15,3 +15,7 @@ reason = "As checked on 2026-12-03, only glob 14.0.6 adds the braceExpandMax lim
 [[IgnoredVulns]]
 id = "GHSA-c859-jr93-m5j4"
 reason = "As checked on 2026-12-03, only minimatch 11.0.8 fixes minimatch.escape, and ESLint, typescript-estree, and @npmcli/map-workspaces require minimatch ^10. None of the packages in the lockfile calls minimatch.escape."
+
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+reason = "As checked on 2026-12-06, only glob 14.0.6 fixes this, and @npmcli/map-workspaces and @npmcli/package-json require glob ^13. map-workspaces passes only relative ignore patterns."
