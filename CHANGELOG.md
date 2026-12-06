@@ -7,7 +7,8 @@ JavaScript test files and the files under a folder path, and `postgres/edited-mi
 migration. One ignore can name one storage bucket or one foreign key by its fingerprint. The generated CI runs each test
 suite in full and pins mise 2026.12.0, and the settings `ci.operating_systems` and `ci.linux_runner` are gone. SQLFluff
 runs on up to four processes, and the line counts leave out docstrings and the comments of components and SQL function
-bodies. `@gspothq/eslint-plugin` is 0.3.3.
+bodies. The Postgres checks lay out function headers, tables, and the lists in function bodies, and name constraints
+and indexes. `@gspothq/eslint-plugin` is 0.3.3.
 
 ### Breaking changes
 
@@ -28,6 +29,8 @@ Upgrade steps:
 
 Settings and ignores:
 
+- The search path finding of `postgres/definer-search-path` is named `search-path`. Rewrite an `[[ignore]]` or a script
+  that names its old rule `definer-search-path`. (fafef76)
 - `ci.operating_systems` and `ci.linux_runner` are gone. A `gspot.toml` that sets either one fails with
   `There is no setting called ci.operating_systems.`, so delete the line. To run the checks on more systems or another
   runner, run gspot in your own pipeline. (08651f5)
@@ -66,6 +69,16 @@ JSON output:
   reported `passed`. (37be697)
 
 Checks that newly fail at every level:
+
+- `sql/sqlfluff` asks for `<>` as not-equal, rule CV01, and for column names in `GROUP BY` and `ORDER BY`, rule AM06.
+  Run `gspot check --fix --only sql/sqlfluff` for `<>`, and name each column by hand. (ad5f987)
+- `postgres/edited-migrations` reports `CREATE OR REPLACE` of a function or a procedure that no earlier migration
+  creates, under rule `drift-guard`, as it reports `IF NOT EXISTS`. Drop `OR REPLACE`. (aaf6418)
+- `postgres/definer-search-path` reports the new rule `definer-reason` for a `SECURITY DEFINER` function with no comment
+  on the line directly above its `CREATE`. Write there why the function runs as its owner. (fafef76)
+- `postgres/definer-search-path` and `postgres/row-level-security` read the comment above a statement by token. A block
+  comment over several lines counts, and a `--` inside a string or the trailing comment of the statement above no
+  longer counts. (fafef76)
 
 - JavaScript and TypeScript test files now belong to the first import rule whose paths match them, as Python and Swift
   files do. `javascript/eslint` reports a test that imports outside its rule. Widen the rule's `can_import`, or add a
@@ -128,6 +141,28 @@ Checks that newly fail at every level:
   shebang names `ksh93`, `mksh`, or `oksh`, as they skip `ksh`. (ad869bd)
 
 Checks that newly fail at level `all`:
+
+- `postgres/statement-layout` lays out the header of a function or a procedure under the new rule `function-layout`.
+  Each clause stands on its own line, flush left, in the order of `CREATE FUNCTION`, and `SECURITY` is always written.
+  Run `gspot check --fix --only postgres/statement-layout`, which sorts the clauses and writes `SECURITY INVOKER` where
+  `SECURITY` is missing. A comment in the header outside the parameters and the `RETURNS TABLE` columns reports
+  `statement-comment`, so move it above the statement. (486d455)
+- `postgres/statement-layout` reports the new rules `table-layout` and `foreign-key-actions`. (bf8e4ac)
+    - `table-layout` reports a table constraint above a column, `created_at` and `updated_at` that are not the last
+      columns, a key or a check inside a column definition, and table constraints out of the order `PRIMARY KEY`,
+      `UNIQUE`, `EXCLUDE`, `FOREIGN KEY`, `CHECK`. Move them in a new migration. `--fix` puts the `REFERENCES` of a
+      foreign key on its own line.
+    - `foreign-key-actions` reports a `REFERENCES` that does not state both `ON UPDATE` and `ON DELETE`. Write both.
+- The new check `postgres/constraint-names` asks for a primary key named `<table>_pkey`, another constraint named
+  `<table>_<subject>_key`, `_excl`, `_fkey`, or `_check`, and an index named `<table>_<subject>_index`, or `_key` when
+  it is unique. Rename them in a new migration, or set `postgres.frozen_through`. A name that Postgres cuts to 63 bytes
+  fits when the name as written fits. (06ac677)
+- `postgres/list-layout` lays out the column lists of the statements in SQL and PL/pgSQL function bodies and DO blocks,
+  and the key and value pairs of `json_build_object` and `jsonb_build_object`: on one line when they fit the print
+  width, and one pair per line when they do not. Run `gspot check --fix --only postgres/list-layout`, which settles
+  nested calls in one run. (95ffceb, a334351)
+- `sql/sqlfluff` asks for `::` casts in a Postgres dialect, rule CV11. Run `gspot check --fix --only sql/sqlfluff`.
+  (ad5f987)
 
 - `gspot/no-trivial-functions`, `structure/trivial-functions`, and `postgres/trivial-functions` report every named
   function of `limits.trivial_function_statements` statements or fewer, 2 by default, whatever calls it. Inline each
@@ -226,6 +261,8 @@ Checks that newly fail at level `all`:
   longer runs them. A `.down.sql` file stays out. (6fbdee7)
 - `--fix` of a Postgres statement run keeps a trailing comment with its statement. (ba91240)
 - The example of `supabase/stale-types` applies the migrations with `supabase migration up` first. (3014b24)
+- The replay reads an argument type in `public` as the same type written without its schema, so `postgres/grants`,
+  `postgres/edited-migrations`, and the function checks match `app.f(status)` with `app.f(public.status)`. (aaf6418)
 
 #### Generated CI and the CI page
 
@@ -320,6 +357,9 @@ Checks that newly fail at level `all`:
     - An override for one folder, such as `src/**`, still leaves the tool configs alone.
 - A file that a fixer broke and that is deleted before gspot restores it stays deleted, where gspot wrote it back
   without its file mode. (6adba24)
+- `--fix` of `postgres/comment-layout` writes a function body only when its strings, quoted names, dollar quotes, and
+  other tokens stay as written. It used to read a body with each run of white space as one space, so a fix could change
+  the white space inside a string. (6ae8d34)
 
 #### Settings
 
