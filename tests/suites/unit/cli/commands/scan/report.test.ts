@@ -51,10 +51,10 @@ test('scan prints the commands that would break and what init carries once, befo
 
 test('scan prints no carryover heading when the configs that init replaces hold nothing to carry or drop', async () => {
     await using sandbox = await createGitSandbox({ '.prettierrc.json': '{}', 'src/a.js': 'export const a = 1;\n' });
-    const planning = await planInit(sandbox.path, {}, GSPOT_SCAN);
+    const planned = await planInit(sandbox.path, {}, GSPOT_SCAN);
     const report = buildScanReport({
-        planning,
-        session: planning.session,
+        planned,
+        session: planned.session,
         report: SCAN_RUN_REPORT,
         toolBytes: 0,
         ruleRows: [],
