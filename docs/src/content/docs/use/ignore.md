@@ -72,7 +72,8 @@ the ignore to one scope.
 ## Choose the paths
 
 `--paths` takes a file, a folder, or a glob pattern, relative to your current folder, and gspot saves it relative to the
-root folder of the repository. Each path must match at least one file. To give more paths, repeat the option, as in
+root folder of the repository. Each path must match at least one file. A path that matches a folder covers the files
+below it, so `fixtures/*` covers every file below `fixtures`. To give more paths, repeat the option, as in
 `--paths "scripts/**" --paths "fixtures/**"`, because a comma stays part of the path.
 
 ## Ignore a dependency advisory

@@ -29,7 +29,7 @@ export const NESTED_DOCSTRING_FUNCTION = `def outer():
 
 // ignores of every check
 export const EVERY_CHECK_IGNORE_TABLES = `[[ignore]]
-paths = ["legacy/"]
+paths = ["legacy/**", "legacy.md"]
 reason = "The legacy code stays as it is."
 `;
 

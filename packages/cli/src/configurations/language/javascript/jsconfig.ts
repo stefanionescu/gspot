@@ -5,9 +5,9 @@ import { sep, join, dirname, relative } from 'node:path';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import type { ParsedTsconfig } from '#cli/types/parsers.ts';
-import { convertToGlobs } from '#cli/configurations/ignores.ts';
+import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
+import { convertIgnoreSections } from '#cli/configurations/ignores.ts';
 import { JSCONFIG_FILE, TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
-import { GLOB_EXCLUSION, DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
 import { readTsconfig, readLoadableTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { JAVASCRIPT_TAG, STANDALONE_OPTIONS } from '#cli/config/configurations/shared.ts';
@@ -104,22 +104,15 @@ function buildJsconfigFile(planned: PlannedConfig): string {
     const { root, cache } = planned.session;
     const scopePath = planned.scope.path;
     const importStyle = getTable(planned.scope.settings, 'javascript').import_extension;
-    const ignoredGlobs = convertToGlobs(
-        planned.ignoreSections
-            // tsc cannot state an exception, so a section of an [[ignore]] record with an exclusion path stays out. tsc
-            // then reads the files of the record, and gspot's matcher drops their findings after the run.
-            .filter(
-                (section) => section.key !== 'settings' || !section.patterns.some((path) => GLOB_EXCLUSION.test(path)),
-            )
-            .filter((section) => planned.level !== 'all' || section.key !== 'build'),
-    );
+    const ignoredGlobs = convertIgnoreSections(
+        planned.ignoreSections.filter((section) => planned.level !== 'all' || section.key !== 'build'),
+        'exclude-glob',
+    ).flatMap(({ patterns }) => patterns);
     const { rootPrefix, scopePrefix } = findGeneratedPrefixes(planned.targetPath, scopePath);
-    const excluded = [...new Set([...ignoredGlobs, ...JAVASCRIPT_IGNORED_GLOBS])]
-        .filter((path) => !GLOB_EXCLUSION.test(path))
-        .flatMap((path) => {
-            if (path.startsWith('**/')) return [`${scopePrefix}${path}`];
-            return scopePath === '' || path.startsWith(`${scopePath}/`) ? [`${rootPrefix}${path}`] : [];
-        });
+    const excluded = [...new Set([...ignoredGlobs, ...JAVASCRIPT_IGNORED_GLOBS])].flatMap((path) => {
+        if (path.startsWith('**/')) return [`${scopePrefix}${path}`];
+        return scopePath === '' || path.startsWith(`${scopePath}/`) ? [`${rootPrefix}${path}`] : [];
+    });
     // No check reports a jsconfig.json that fails to load, so this read stops the command with the error.
     const jsconfigOwner = readTsconfig(root, join(root, scopePath, JSCONFIG_FILE), cache);
     const owner = jsconfigOwner === undefined ? TSCONFIG_FILE : JSCONFIG_FILE;

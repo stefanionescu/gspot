@@ -6,7 +6,7 @@ import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { assertRunningRuleOptions } from '#cli/configurations/rule-options.ts';
-import { convertToGlobs, listCheckIgnoreSections } from '#cli/configurations/ignores.ts';
+import { convertIgnoreSections, listCheckIgnoreSections } from '#cli/configurations/ignores.ts';
 import { buildPlannedEslintFile } from '#cli/configurations/language/javascript/eslint/plan.ts';
 import { convertToMinimatchGlob } from '#cli/configurations/language/javascript/eslint/files.ts';
 import type { ConfigText, ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
@@ -118,10 +118,10 @@ function buildEslintFile(planned: PlannedConfig): ConfigText {
         constants: new Map<string, string>(),
     };
     const boundaryBlocks = buildBoundaryBlocks(eslintFile);
-    const ignoredGlobs = convertToGlobs([
-        ...planned.ignoreSections,
-        ...listCheckIgnoreSections(planned.scope.settings, ESLINT_CHECK),
-    ]);
+    const ignoredGlobs = convertIgnoreSections(
+        [...planned.ignoreSections, ...listCheckIgnoreSections(planned.scope.settings, ESLINT_CHECK)],
+        'glob',
+    ).flatMap(({ patterns }) => patterns);
     const configurationFiles = buildConfigurationFiles(planned, listConfigurationBlocks(eslintFile), blockWriter);
     const plugins = [
         ...ESLINT_PLUGIN_PACKAGES,

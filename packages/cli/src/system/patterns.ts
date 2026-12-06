@@ -1,5 +1,6 @@
 import { posix } from 'node:path';
 import picomatch from 'picomatch';
+import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { GLOB_EXCLUSION, TRAILING_SLASH, FOLDER_CONTENTS } from '#cli/config/system.ts';
 
 const matcherCache = new Map<string, (path: string) => boolean>();
@@ -22,6 +23,23 @@ export function buildPathMatcher(
         includes.some((pattern) => pattern.test(path)) && excludes.every((pattern) => !pattern.test(path));
     matcherCache.set(key, isMatch);
     return isMatch;
+}
+
+/**
+Return a function that tells whether the paths of one ignore cover a file. A path covers the file when it matches the
+file or a folder above it, so a path that matches a folder covers the files below it. A path that starts with `!` puts
+back the files that it covers, also when another path of the ignore matches a folder above them.
+*/
+export function buildIgnoreMatcher(paths: string[]): (path: string) => boolean {
+    const isIncluded = buildPathMatcher(paths.filter((path) => !GLOB_EXCLUSION.test(path)));
+    const isExcluded = buildPathMatcher(
+        paths.filter((path) => GLOB_EXCLUSION.test(path)).map((path) => path.replace(GLOB_EXCLUSION, '')),
+    );
+    return (path) => {
+        // The last enclosing folder is the root, which no path names.
+        const covered = listEnclosingFolders(path).slice(0, -1);
+        return covered.some((folder) => isIncluded(folder)) && !covered.some((folder) => isExcluded(folder));
+    };
 }
 
 export function includeFolderContents(patterns: string[]): string[] {

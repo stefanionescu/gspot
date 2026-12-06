@@ -2,8 +2,8 @@ import type { Substitutions } from '#cli/types/engine.ts';
 import type { RunCache, TextRange } from '#cli/types/system.ts';
 import type { Session, GeneratedFile } from '#cli/types/tools.ts';
 import type { Check, Config, Configuration } from '#cli/types/manifests.ts';
-import type { IGNORE_SECTION_TITLES } from '#cli/config/configurations/shared.ts';
 import type { SqlStatement, SqlNodeFields, ParsedTsconfig } from '#cli/types/parsers.ts';
+import type { IGNORE_SYNTAXES, IGNORE_SECTION_TITLES } from '#cli/config/configurations/shared.ts';
 import type { Level, Scope, TomlTable, DetectedScopes, ScopeConfigurations } from '#cli/types/settings.ts';
 
 export type ConfigOwner = { session: Session; scope: Scope; configuration: Configuration };
@@ -50,6 +50,8 @@ export type DetectedTableBuilder = (
 ) => TomlTable;
 
 export type IgnoreSection = { key: keyof typeof IGNORE_SECTION_TITLES | 'settings'; title: string; patterns: string[] };
+
+export type IgnoreSyntax = keyof typeof IGNORE_SYNTAXES;
 
 export type SourcedConfig = Extract<Config, { source: string }>;
 

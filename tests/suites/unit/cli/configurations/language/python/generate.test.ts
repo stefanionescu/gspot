@@ -80,7 +80,7 @@ test('an ignore with a ! path stays out of the Ruff per-file-ignores and exclude
     expect(written.filter((path) => path.includes('exclusions'))).toStrictEqual([]);
 });
 
-test('Ruff excludes the path of an ignore that names no check once', async () => {
+test('Ruff excludes the folder path of an ignore that names no check once, and no path of other files', async () => {
     const ruff = parse(
         await readGeneratedFile(
             buildSandboxSettings(['python'], { tables: EVERY_CHECK_IGNORE_TABLES }),
@@ -88,7 +88,7 @@ test('Ruff excludes the path of an ignore that names no check once', async () =>
             { 'example.py': 'value = 1\n', 'legacy/old.py': 'VALUE = 1\n' },
         ),
     ) as RuffConfig;
-    expect(ruff['extend-exclude'].filter((path) => path.includes('legacy'))).toStrictEqual(['../../../**/legacy/**']);
+    expect(ruff['extend-exclude'].filter((path) => path.includes('legacy'))).toStrictEqual(['../../../legacy/**']);
 });
 
 test('tools.ruff.rules turns on a rule that gspot leaves off, and an ignore of it still wins', async () => {

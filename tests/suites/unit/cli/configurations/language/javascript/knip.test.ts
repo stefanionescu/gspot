@@ -175,7 +175,11 @@ test('Knip writes only the ignores of code files and the tool binaries that a sc
     expect(knip.ignoreBinaries).toStrictEqual(['eslint']);
     expect(knip.ignore).toContain('**/node_modules/**');
     expect(knip.ignore).not.toContain('**/.env');
-    expect(knip.ignore.filter((glob) => glob.startsWith('vendor/'))).toStrictEqual(['vendor/**/*.js']);
+    expect(knip.ignore.filter((glob) => glob.startsWith('vendor/'))).toStrictEqual([
+        'vendor/**/*.js',
+        'vendor/**/*.js/**',
+        'vendor/**/*.md/**',
+    ]);
 });
 
 test('Knip keeps a declared package that a mise file task runs through a package runner', async () => {

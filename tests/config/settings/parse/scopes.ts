@@ -11,6 +11,7 @@ reason = "Another field of the API schema."
 } as const;
 
 // ignores
+export const FOLDER_GLOB_IGNORE = { paths: ['fixtures/*'], reason: 'The fixtures hold sample files.' };
 export const PATH_ONLY_IGNORE = { paths: ['generated/**'], reason: 'The generator owns these files.' };
 export const SECRET_SCAN_IGNORE = {
     check: 'secrets/gitleaks-staged',

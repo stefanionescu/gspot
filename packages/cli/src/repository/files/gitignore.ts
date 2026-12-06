@@ -1,4 +1,5 @@
 import ignore from 'ignore';
+import picomatch from 'picomatch';
 import { sep, posix, isAbsolute } from 'node:path';
 import type { RunCache } from '#cli/types/system.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
@@ -67,6 +68,18 @@ export function convertToGlob(pattern: string, folder: string): string {
     const glob = path.slice(0, -1).includes('/') ? `${body}${contents}` : `${ANY_FOLDER_PREFIX}${body}${contents}`;
     const globInFolder = folder === '' ? glob : `${folder}/${glob}`;
     return `${exclusion}${globInFolder}`;
+}
+
+/**
+Convert a glob from the repository root into a pattern of a .gitignore file at the root, the inverse of `convertToGlob`.
+A pattern without a slash before its end matches in every folder, so the pattern of such a glob starts with a slash.
+
+@returns undefined for a glob with an extglob or braces, which a .gitignore pattern cannot state.
+*/
+export function convertToIgnorePattern(glob: string): string | undefined {
+    const { isBrace, isExtglob } = picomatch.scan(glob);
+    if (isBrace || isExtglob) return undefined;
+    return glob.slice(0, -1).includes('/') ? glob : `/${glob}`;
 }
 
 /**

@@ -9,6 +9,7 @@ import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { parse, stringify } from '@decimalturn/toml-patch';
+import { prepareEslint } from '#tests/setup/eslint/lint.ts';
 import { writeGeneratedFiles } from '#cli/generation/write.ts';
 import { buildConfigs } from '#cli/generation/configs/build.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
@@ -27,7 +28,7 @@ import {
     PRETTIER_IGNORE_SETTINGS,
 } from '#tests/config/generation/configs.ts';
 
-test('negative ignores follow positives for ordered tools, and their ignore stays out of tools without negation', async () => {
+test('an ignore with a ! path stays out of every generated ignore list, so each tool reads the file it puts back', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript', 'typescript', 'format', 'spelling'], {
             level: 'all',
@@ -44,18 +45,18 @@ test('negative ignores follow positives for ordered tools, and their ignore stay
         resolveConfig: false,
     });
     expect(ignored.ignored).toBe(false);
-    const eslint = output.files.find(
+    const eslint = await prepareEslint(sandbox.path);
+    expect(await eslint.isPathIgnored('src/keep.ts')).toBe(false);
+    const eslintConfig = output.files.find(
         ({ path }) => path === getManifestTarget('javascript', 'eslint/eslint.mjs'),
     )!.content;
-    expect(eslint.indexOf('"src/**"')).toBeLessThan(eslint.indexOf('"!src/keep.ts"'));
+    expect(eslintConfig).not.toContain('"src/**"');
     const typos: unknown = parse(output.files.find(({ path }) => path.endsWith('/typos.toml'))!.content);
-    const paths = findValueAt(typos, ['files', 'extend-exclude']) as string[];
-    expect(paths.indexOf('src/**')).toBeLessThan(paths.indexOf('!src/keep.ts'));
+    expect(findValueAt(typos, ['files', 'extend-exclude'])).not.toContain('src/**');
     const knip = JSON.parse(output.files.find(({ path }) => path.endsWith('/knip.json'))!.content) as {
         ignore: string[];
     };
-    expect(knip.ignore).toContain('src/**');
-    expect(knip.ignore).toContain('!src/keep.ts');
+    expect(knip.ignore).not.toContain('src/**');
     const jsconfig = JSON.parse(output.files.find(({ path }) => path.endsWith('/jsconfig.json'))!.content) as {
         exclude: string[];
     };
@@ -136,7 +137,7 @@ test.each([...PRETTIER_IGNORE_CASES])(
         const ignorePath = join(sandbox.path, generated.path);
         await writeFile(ignorePath, generated.content);
         const result = await prettier.getFileInfo(join(sandbox.path, file), { ignorePath, resolveConfig: false });
-        expect(result).toStrictEqual({ ignored, inferredParser: ignored ? null : 'typescript' });
+        expect(result.ignored).toBe(ignored);
     },
 );
 
@@ -284,7 +285,7 @@ test('root paths in the generated-files section are anchored, so an authored too
 test('the generated tool configs leave out what the tracked .gitignore files ignore', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['python', 'spelling']),
-        '.gitignore': 'other/\n',
+        '.gitignore': 'other/\n/build\n',
         'main.py': 'VALUE = 1\n',
     });
     runGitStep(sandbox.path, ['add', '--', 'gspot.toml', '.gitignore', 'main.py']);
@@ -294,5 +295,5 @@ test('the generated tool configs leave out what the tracked .gitignore files ign
     };
     expect(pyright.exclude).toContain('../../../**/other/**');
     const typos: unknown = parse(files.find(({ path }) => path.endsWith('/typos.toml'))!.content);
-    expect(findValueAt(typos, ['files', 'extend-exclude'])).toContain('**/other/**');
+    expect(findValueAt(typos, ['files', 'extend-exclude'])).toEqual(expect.arrayContaining(['other/', '/build']));
 });

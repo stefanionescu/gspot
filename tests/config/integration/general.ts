@@ -324,7 +324,7 @@ export const SPELLING_IGNORE_CASES = [
         patterns: ['nested/src/**'],
         expected: ['nested/bad.txt', 'nested/child/bad.txt', 'nested/child/src/bad.txt', 'nested/trc/bad.txt'],
     },
-    { patterns: ['*.txt', '!**/keep.txt'], expected: ['nested/src/keep.txt'] },
+    { patterns: ['**/*.txt', '!**/keep.txt'], expected: ['nested/src/keep.txt'] },
 ] as const;
 export const SPELLING_LOCALE_SETTINGS = {
     level: 'all',

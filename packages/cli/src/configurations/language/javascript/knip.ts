@@ -17,8 +17,8 @@ import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
 import { listCodePatterns } from '#cli/configurations/language/javascript/sources.ts';
 import { MISE_TASK_FOLDERS, COMMAND_SEPARATORS } from '#cli/config/repository/setup.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
-import { convertToGlobs, listCheckIgnoreSections } from '#cli/configurations/ignores.ts';
 import { GLOB_EXCLUDE, GLOB_EXCLUSION, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
+import { convertIgnoreSections, listCheckIgnoreSections } from '#cli/configurations/ignores.ts';
 
 import {
     KNIP_CHECK,
@@ -114,10 +114,10 @@ function buildKnipFile(planned: PlannedConfig): string {
     const { settings, cache, startRunner } = planned.session;
     const options = getTable(scope.settings, 'javascript');
     const scanner = getTable(scope.settings, 'dependencies').bun_scanner;
-    const ignoredGlobs = convertToGlobs([
-        ...planned.ignoreSections,
-        ...listCheckIgnoreSections(planned.scope.settings, KNIP_CHECK),
-    ]);
+    const ignoredGlobs = convertIgnoreSections(
+        [...planned.ignoreSections, ...listCheckIgnoreSections(planned.scope.settings, KNIP_CHECK)],
+        'file-glob',
+    ).flatMap(({ patterns }) => patterns);
     const { dependencyFiles } = planned.session.repository;
     const dependencyNames = new Set(dependencyFiles.flatMap((file) => Object.keys(file.dependencies)));
     const scriptWords = new Set(

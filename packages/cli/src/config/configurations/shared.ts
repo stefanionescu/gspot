@@ -1,7 +1,7 @@
 import type { GrammarName } from '#cli/types/parsers.ts';
 import type { RuleExplanations } from '#cli/types/tools.ts';
 import { GSPOT_PATHS, SHEBANG_TAG } from '#cli/config/manifests.ts';
-import { NODE_MODULES, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
+import { NODE_MODULES, GLOB_EXCLUSION, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 
 // bash scripts
 export const BASH_SOURCE_COMMANDS = new Set(['source', '.']);
@@ -76,6 +76,17 @@ export const IGNORE_SECTION_TITLES = {
     lockfiles: 'Lockfiles',
     submodules: 'Git submodules',
     gitignore: 'Paths that the tracked .gitignore files leave out',
+} as const;
+
+// ignore syntaxes
+// Each syntax names the form of its patterns, the leading `!` that its tools read as a negation, and whether a pattern
+// that matches a folder covers the files below it. gspot writes each ESLint glob through convertToMinimatchGlob, so
+// ESLint reads only an exclusion as a negation.
+export const IGNORE_SYNTAXES = {
+    'exclude-glob': { form: 'glob', negation: undefined, coversFolders: true },
+    'file-glob': { form: 'glob', negation: /^!/u, coversFolders: false },
+    gitignore: { form: 'gitignore', negation: /^!/u, coversFolders: true },
+    glob: { form: 'glob', negation: GLOB_EXCLUSION, coversFolders: true },
 } as const;
 
 // import rule messages

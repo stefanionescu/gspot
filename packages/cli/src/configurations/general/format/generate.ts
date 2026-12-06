@@ -13,8 +13,8 @@ import { BASH_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import type { Settings, WrittenScopeTable } from '#cli/types/settings.ts';
 import { GLOB_EXCLUSION, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
+import { convertIgnoreSections, listCheckIgnoreSections } from '#cli/configurations/ignores.ts';
 import type { ScopeFormat, WrittenFormat, FormatOverride } from '#cli/types/configurations/general.ts';
-import { keepFirstPatterns, orderIgnorePatterns, listCheckIgnoreSections } from '#cli/configurations/ignores.ts';
 
 import {
     PRETTIER_CHECK,
@@ -183,14 +183,10 @@ function buildPrettierFile(planned: PlannedConfig): string {
 }
 
 function buildPrettierignoreFile(planned: PlannedConfig): string {
-    const ordered = [...planned.ignoreSections, ...listCheckIgnoreSections(planned.scope.settings, PRETTIER_CHECK)].map(
-        (section) => ({
-            ...section,
-            // Prettier reads every leading ! of .prettierignore as a negation, !( included.
-            patterns: orderIgnorePatterns(section.patterns.toSorted(compareText), (pattern) => pattern.startsWith('!')),
-        }),
+    const sorted = [...planned.ignoreSections, ...listCheckIgnoreSections(planned.scope.settings, PRETTIER_CHECK)].map(
+        (section) => ({ ...section, patterns: section.patterns.toSorted(compareText) }),
     );
-    const lines = keepFirstPatterns(ordered).flatMap(({ title, patterns }) =>
+    const lines = convertIgnoreSections(sorted, 'gitignore').flatMap(({ title, patterns }) =>
         patterns.length === 0
             ? []
             : [

@@ -3,8 +3,8 @@ import type { Session } from '#cli/types/tools.ts';
 import { selectScope } from '#cli/repository/scopes.ts';
 import { buildArgumentPath } from '#cli/system/paths.ts';
 import type { PlannedCheck } from '#cli/types/engine.ts';
-import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
+import { buildIgnoreMatcher } from '#cli/system/patterns.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { EVERY_CHECK } from '#cli/config/configurations/gspot.ts';
 import { ROOT_SCOPE_MARK } from '#cli/config/repository/setup.ts';
@@ -44,7 +44,7 @@ function formatRemedy(session: Session, file: TrackedFile, plannedChecks: Planne
                 ignore.paths !== undefined &&
                 ignore.rule === undefined &&
                 file.path !== '' &&
-                buildPathMatcher(ignore.paths)(file.path) &&
+                buildIgnoreMatcher(ignore.paths)(file.path) &&
                 (ignore.check === undefined || readers.has(ignore.check)),
         )
         .map((ignore) => formatIgnoreCommand('unignore', ignore, { root: session.root, cwd }));
@@ -79,7 +79,7 @@ function buildPathFacts(session: Session, file: TrackedFile, cwd: string): PathE
             ...(check.configuration !== undefined && { configuration: check.configuration.name }),
         })),
         ignores: session.settings.ignore
-            .filter((ignore) => ignore.paths === undefined || buildPathMatcher(ignore.paths)(path))
+            .filter((ignore) => ignore.paths === undefined || buildIgnoreMatcher(ignore.paths)(path))
             .map((ignore) => ({
                 ...(ignore.check !== undefined && { check: ignore.check }),
                 ...(ignore.rule !== undefined && { rule: ignore.rule }),

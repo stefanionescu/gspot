@@ -12,8 +12,8 @@ import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
 import { PYTHON_NAME_SEPARATORS } from '#cli/config/parsers/projects.ts';
 import { parseOsvScannerPackages } from '#cli/engine/outputs/osv-scanner.ts';
-import { buildPathMatcher, buildFilenameMatcher } from '#cli/system/patterns.ts';
 import type { LockedPackage, AllowedPackage } from '#cli/types/configurations/general.ts';
+import { buildPathMatcher, buildIgnoreMatcher, buildFilenameMatcher } from '#cli/system/patterns.ts';
 import type { CheckCode, PlannedCheck, CheckFinding, CheckSession, ShippedPlannedCheck } from '#cli/types/engine.ts';
 
 import {
@@ -75,7 +75,7 @@ function listUnmatchedIgnoreFindings(
     ];
     return session.settings.ignore.flatMap((ignore, index) => {
         if (ignore.check !== planned.check.id || ignore.paths === undefined) return [];
-        const isIgnored = buildPathMatcher(ignore.paths);
+        const isIgnored = buildIgnoreMatcher(ignore.paths);
         if (reported.some((path) => isIgnored(path))) return [];
         return [
             {

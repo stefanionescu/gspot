@@ -60,7 +60,7 @@ export const ignoreSchema = z
         }),
         paths: nonemptyPathsSchema.optional().meta({
             description:
-                'Where the ignore applies. A path that starts with `!` puts files back. A tool whose config cannot state that, such as Ruff, then reads every path of the ignore. gspot drops its findings in the ignored files, but an editor still shows them, and `gspot check --fix` may apply its fixes there. ESLint puts files back only when the path before the `!` ends in `/**/*`, such as `src/**/*`.',
+                'Where the ignore applies. A path that matches a folder covers the files below it. A path that starts with `!` puts files back, and every tool then reads every path of the ignore. gspot drops their findings in the ignored files, but an editor still shows them, and `gspot check --fix` may apply their fixes there.',
         }),
         reason: z.string({ error: MISSING_REASON_MESSAGE }).meta({
             description: 'Why you ignore the findings.',

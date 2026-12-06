@@ -37,5 +37,5 @@ test('typos.toml excludes *.lock once and no named lockfile', async () => {
         await readGeneratedFile(buildSandboxSettings(['spelling']), getManifestTarget('spelling', 'typos.toml'), {}),
     ) as { files: { 'extend-exclude': string[] } };
     const lockPatterns = parsed.files['extend-exclude'].filter((pattern) => pattern.endsWith('.lock'));
-    expect(lockPatterns).toStrictEqual(['**/*.lock']);
+    expect(lockPatterns).toStrictEqual(['*.lock']);
 });

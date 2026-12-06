@@ -1,12 +1,12 @@
 import { findValueAt } from '#cli/system/tables.ts';
 import { findSchemaAt } from '#cli/settings/lookup.ts';
 import { isScopeCovered } from '#cli/repository/scopes.ts';
-import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { findTomlTable } from '#cli/parsers/formats/toml/edit.ts';
 import { rootSettingSchemas } from '#cli/schemas/settings/file.ts';
 import type { Check, Configuration } from '#cli/types/manifests.ts';
 import { namingCategorySchema } from '#cli/schemas/settings/fields.ts';
 import { tableValuesSchema } from '#cli/schemas/settings/configurations.ts';
+import { buildPathMatcher, buildIgnoreMatcher } from '#cli/system/patterns.ts';
 import { getSettingValue, listInheritedSettings } from '#cli/settings/values/inherit.ts';
 import { NAMING_LANGUAGES, NAMING_LANGUAGE_CATEGORIES } from '#cli/config/settings/tables.ts';
 
@@ -151,7 +151,7 @@ export function buildPathIgnores(
         (ignore) => ignore.check === check.id || (ignore.check === undefined && check.secret_scan !== true),
     );
     return (path) =>
-        ignores.filter(({ paths }) => paths === undefined || (path !== '' && buildPathMatcher(paths)(path)));
+        ignores.filter(({ paths }) => paths === undefined || (path !== '' && buildIgnoreMatcher(paths)(path)));
 }
 
 export function listIgnoredRules(scope: Scope, checkId: string): string[] {

@@ -1,4 +1,5 @@
 import { CLEAN_BASH_SCRIPT } from '#tests/config/setup/languages.ts';
+import type { IgnoreSection } from '#cli/types/configurations/shared.ts';
 
 // bash sandbox
 export const BASH_SANDBOX = {
@@ -57,6 +58,52 @@ export const UNTRACKED_NOTES = 'Keep untracked notes\n';
 
 // gitattributes
 export const LINGUIST_GENERATED_PATTERN = 'emitted/** linguist-generated\n';
+
+// ignore syntaxes
+export const IGNORE_SYNTAX_CASES = [
+    {
+        syntax: 'gitignore',
+        patterns: [
+            ['/build', 'other/'],
+            ['locales/**/*.json', '!locales/en.json'],
+            ['/*.gen.js', '/docs', 'fixtures/*'],
+        ],
+    },
+    {
+        syntax: 'glob',
+        patterns: [
+            ['build', '**/other/**'],
+            ['locales/**/*.json', '!locales/en.json'],
+            ['*.gen.js', 'docs', 'fixtures/*', '!(generated)/**', 'src/{a,b}/**'],
+        ],
+    },
+    {
+        syntax: 'exclude-glob',
+        patterns: [
+            ['build', '**/other/**'],
+            ['locales/**/*.json'],
+            ['*.gen.js', 'docs', 'fixtures/*', '!(generated)/**', 'src/{a,b}/**'],
+        ],
+    },
+    {
+        syntax: 'file-glob',
+        patterns: [
+            ['build', 'build/**', '**/other/**'],
+            ['locales/**/*.json', 'locales/**/*.json/**', '!locales/en.json', '!locales/en.json/**'],
+            ['*.gen.js', '*.gen.js/**', 'docs', 'docs/**', 'fixtures/*', 'fixtures/*/**', 'src/{a,b}/**'],
+        ],
+    },
+] as const;
+export const IGNORE_SYNTAX_SECTIONS: IgnoreSection[] = [
+    { key: 'gitignore', title: 'Paths that the tracked .gitignore files leave out', patterns: ['/build', 'other/'] },
+    { key: 'configurations', title: 'Message files', patterns: ['!locales/en.json', 'locales/**/*.json'] },
+    {
+        key: 'settings',
+        title: 'The generator owns these files.',
+        patterns: ['*.gen.js', 'docs', 'fixtures/*', '!(generated)/**', 'src/{a,b}/**'],
+    },
+    { key: 'settings', title: 'Keep one authored file among generated sources.', patterns: ['src/**', '!src/keep.ts'] },
+];
 
 // syntax positions
 const BROKEN_ASSET_CONTENTS = 'App/Assets.xcassets/Logo.imageset/Contents.json';

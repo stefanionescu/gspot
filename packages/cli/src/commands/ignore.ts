@@ -5,10 +5,10 @@ import type { Check } from '#cli/types/manifests.ts';
 import type { CheckCode } from '#cli/types/engine.ts';
 import { mergeIgnore } from '#cli/settings/ignores.ts';
 import type { CommandResult } from '#cli/types/system.ts';
-import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { CHECK_CODE } from '#cli/configurations/registry.ts';
 import { ignoreSchema } from '#cli/schemas/settings/file.ts';
+import { buildIgnoreMatcher } from '#cli/system/patterns.ts';
 import { assertCheckSelected } from '#cli/settings/scopes.ts';
 import { EVERY_CHECK } from '#cli/config/configurations/gspot.ts';
 import { RUFF_RULE_PREFIX } from '#cli/config/settings/tables.ts';
@@ -83,13 +83,8 @@ function assertNoCheckPaths(context: EditContext, paths: string[]): void {
 function assertSelectorsMatch(context: EditContext, selectors: string[]): void {
     for (const selector of selectors) {
         const path = selector.replace(GLOB_EXCLUSION, '');
-        const isMatched = buildPathMatcher([path]);
-        if (
-            context.listing.files.every(
-                (file) =>
-                    path !== '' && file.path !== path && !file.path.startsWith(`${path}/`) && !isMatched(file.path),
-            )
-        ) {
+        const isMatched = buildIgnoreMatcher([path]);
+        if (context.listing.files.every((file) => path !== '' && !isMatched(file.path))) {
             const quotedSelector = UNQUOTED_ARGUMENT.test(selector)
                 ? selector
                 : `'${selector.replaceAll("'", "'\"'\"'")}'`;

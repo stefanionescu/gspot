@@ -10,6 +10,7 @@ import {
     PATH_ONLY_IGNORE,
     SECRET_SCAN_IGNORE,
     VALUE_REASON_WORDS,
+    FOLDER_GLOB_IGNORE,
     FORMAT_SCOPE_SETTINGS,
     NESTED_SCOPE_SETTINGS,
     POSTGRES_SCOPE_SETTINGS,
@@ -138,6 +139,13 @@ test('an ignore without a check applies to every check but a secret scan', async
     expect(paths.flatMap((path) => ruff(path))).toStrictEqual([PATH_ONLY_IGNORE]);
     expect(paths.flatMap((path) => pushedScan(path))).toStrictEqual([]);
     expect(paths.flatMap((path) => stagedScan(path))).toStrictEqual([SECRET_SCAN_IGNORE]);
+});
+
+test('an ignore of fixtures/* reaches a file in a folder below fixtures', async () => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': stringify({ ignore: [FOLDER_GLOB_IGNORE] }) });
+    const { scopes } = await openSession(sandbox.path);
+    const listIgnores = buildPathIgnores(scopes[0]!.settings, { id: 'python/ruff' });
+    expect(listIgnores('fixtures/sub/kept.ts')).toStrictEqual([FOLDER_GLOB_IGNORE]);
 });
 
 test('a table rule option keeps its value and reason fields', async () => {

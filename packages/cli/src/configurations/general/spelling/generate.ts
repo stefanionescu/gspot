@@ -3,9 +3,9 @@ import { stringify } from '@decimalturn/toml-patch';
 import { compareText } from '#cli/system/text/order.ts';
 import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { CONFIG_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
+import { convertIgnoreSections, listCheckIgnoreSections } from '#cli/configurations/ignores.ts';
 import { MESSAGE_FILE_SUFFIX, TRANSLATIONS_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import type { ConfigBuilder, IgnoreSection, PlannedConfig } from '#cli/types/configurations/shared.ts';
-import { convertToGlobs, keepFirstPatterns, listCheckIgnoreSections } from '#cli/configurations/ignores.ts';
 
 import {
     TYPOS_CHECK,
@@ -54,12 +54,7 @@ function buildTyposSections(planned: PlannedConfig): IgnoreSection[] {
             ? { ...section, patterns: [...section.patterns, ...TYPOS_FORMAT_GLOBS] }
             : section;
     });
-    return keepFirstPatterns(
-        sections.map((section) => ({
-            ...section,
-            patterns: convertToGlobs([section]),
-        })),
-    );
+    return convertIgnoreSections(sections, 'gitignore');
 }
 
 function serializeIgnoredGlobs(sections: IgnoreSection[]): string {

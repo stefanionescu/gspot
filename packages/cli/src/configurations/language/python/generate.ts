@@ -13,8 +13,8 @@ import { splitDisabledRules } from '#cli/configurations/rule-options.ts';
 import { UV_LOCKFILE, PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { GLOB_EXCLUSION, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
-import { convertToGlobs, listCheckIgnoreSections } from '#cli/configurations/ignores.ts';
 import { getLimit, getTable, selectFormat, listIgnoredRules } from '#cli/settings/tables.ts';
+import { convertIgnoreSections, listCheckIgnoreSections } from '#cli/configurations/ignores.ts';
 
 import {
     RUFF_CHECK,
@@ -35,23 +35,19 @@ import {
 } from '#cli/config/configurations/python.ts';
 
 /**
-List the ignored paths of a check from the folder of the generated config. Ruff and basedpyright cannot state an
-exception, so each section of an [[ignore]] record with an exclusion path stays out. The tool then reads the files of
-the record, and gspot's matcher drops their findings after the run.
+List the ignored paths of a check from the folder of the generated config.
 */
 function listIgnoredGlobs(planned: PlannedConfig, checkId: string, root: string): string[] {
-    const shared = convertToGlobs(
-        planned.ignoreSections.filter(
-            (section) => section.key !== 'settings' || !section.patterns.some((path) => GLOB_EXCLUSION.test(path)),
-        ),
-    ).filter(
-        (pattern) =>
-            pattern.endsWith('/**') ||
-            planned.configuration.files.extensions.some((extension) => pattern.endsWith(extension)),
+    const shared = convertIgnoreSections(planned.ignoreSections, 'exclude-glob')
+        .flatMap(({ patterns }) => patterns)
+        .filter(
+            (pattern) =>
+                pattern.endsWith('/**') ||
+                planned.configuration.files.extensions.some((extension) => pattern.endsWith(extension)),
+        );
+    const own = convertIgnoreSections(listCheckIgnoreSections(planned.scope.settings, checkId), 'exclude-glob').flatMap(
+        ({ patterns }) => patterns,
     );
-    const own = listCheckIgnoreSections(planned.scope.settings, checkId)
-        .filter((section) => section.key !== 'settings' || !section.patterns.some((path) => GLOB_EXCLUSION.test(path)))
-        .flatMap(({ patterns }) => patterns);
     return [...shared, ...own].map((path) => `${root}/${path}`);
 }
 

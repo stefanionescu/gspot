@@ -5,10 +5,10 @@ import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { WritePlan } from '#cli/types/repository.ts';
 import type { Session, Generation } from '#cli/types/tools.ts';
-import { convertToGlobs } from '#cli/configurations/ignores.ts';
 import { buildConfigs } from '#cli/generation/configs/build.ts';
 import type { Files, FileContents } from '#cli/types/system.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
+import { convertIgnoreSections } from '#cli/configurations/ignores.ts';
 import { buildGspotSection } from '#cli/generation/configs/ignores.ts';
 import { findBlockSpan } from '#cli/parsers/formats/managed-blocks.ts';
 import { listStaleLockfiles } from '#cli/tools/installers/projects.ts';
@@ -75,7 +75,10 @@ function listStaleFiles(
 export const CHECK_GENERATION: CheckGeneration = {
     buildConfigs,
     listStaleFiles: (session, flags) => listStaleFiles(session, buildGeneratedFiles(session), flags),
-    listWrittenGlobs: (session) => convertToGlobs([buildGspotSection(session, buildConfigs(session))]),
+    listWrittenGlobs: (session) =>
+        convertIgnoreSections([buildGspotSection(session, buildConfigs(session))], 'glob').flatMap(
+            ({ patterns }) => patterns,
+        ),
     writeStaleFiles: async (session) => {
         const { written, updated, deleted } = await writeEveryGeneratedFile(session, openFiles(session.root));
         return [...written, ...updated, ...deleted];

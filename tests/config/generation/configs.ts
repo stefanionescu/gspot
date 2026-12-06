@@ -99,6 +99,8 @@ export const PATH_IGNORE_CASES = [
     },
 ] as const;
 export const PRETTIER_IGNORE_CASES = [
+    { file: 'a.gen.js', ignored: true },
+    { file: 'src/a.gen.js', ignored: false },
     { file: 'src/dist/source.ts', ignored: true },
     { file: 'generated/source.ts', ignored: true },
     { file: 'vendored/source.ts', ignored: true },
@@ -113,6 +115,11 @@ export const PRETTIER_IGNORE_SETTINGS = {
             check: 'format/prettier',
             paths: ['authored/omitted.ts'],
             reason: 'This output retains its authored layout.',
+        },
+        {
+            check: 'format/prettier',
+            paths: ['*.gen.js'],
+            reason: 'The generator formats the root output files.',
         },
     ],
 } as const;
