@@ -3,6 +3,7 @@ import type { Session } from '#cli/types/tools.ts';
 import { basename, relative } from 'node:path/posix';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
+import { detectGrammar } from '#cli/parsers/code/grammars.ts';
 import { compareScopeDepth } from '#cli/repository/scopes.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
@@ -11,6 +12,7 @@ import { NODE_SHEBANG_TAG } from '#cli/config/configurations/shared.ts';
 import { readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
 import type { PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { BASE_RULES } from '#cli/config/configurations/javascript/rules.ts';
+import { TYPESCRIPT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import type { Scope, Settings, WrittenScopeTable } from '#cli/types/settings.ts';
 import { CODE_LANGUAGES } from '#cli/config/configurations/javascript/projects.ts';
 import { listScriptPatterns } from '#cli/configurations/language/javascript/sources.ts';
@@ -98,13 +100,17 @@ export function buildPlannedEslintFile(planned: PlannedConfig): PlannedEslintFil
     const repositorySettings = session.settings;
     const { level } = repositorySettings;
     const isRecognized = buildPathMatcher([buildExtensionGlob(...CODE_LANGUAGES)]);
-    const nodeFiles = session.repository.files
-        .filter((file) => !isRecognized(file.path) && file.kind === 'source' && file.tags.includes(NODE_SHEBANG_TAG))
-        .map((file) => file.path);
+    const nodeScripts = session.repository.files.filter(
+        (file) => !isRecognized(file.path) && file.kind === 'source' && file.tags.includes(NODE_SHEBANG_TAG),
+    );
+    const nodeFiles = nodeScripts.map((file) => file.path);
     const configurations = listContributingConfigurations(scopes, scope, config);
     const eslintFiles = buildFilePatterns({
         components: configurations,
         nodeFiles,
+        typescriptNodeFiles: configurations.some(({ name }) => name === TYPESCRIPT_CONFIGURATION)
+            ? nodeScripts.filter((file) => detectGrammar(file) === 'typescript').map((file) => file.path)
+            : [],
         scopes: scopes.map((each) => ({
             scopePath: each.path,
             tests: each.settings.test_files,

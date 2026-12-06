@@ -1,4 +1,5 @@
 import type { BashForm } from '#cli/types/parsers.ts';
+import { RUNTIME_TAG } from '#cli/config/parsers/projects.ts';
 
 // bash
 export const ALL_POSITIONAL_PARAMETERS = new Set(['@', '*', '#']);
@@ -183,9 +184,13 @@ export const GRAMMAR_NAMES = ['typescript', 'tsx', 'javascript', 'bash', 'python
 export const PARSES_BETWEEN_TURNS = 50;
 // V8's optimizing tier needs gigabytes of memory to compile the Swift grammar.
 export const SWIFT_WASM_FLAGS = ['--no-wasm-tier-up', '--no-wasm-dynamic-tiering'] as const;
+// Bun and Deno run a script as TypeScript. A file takes the grammar of the first tag here that it carries, so their
+// runtime tags come before node, which a Bun or Deno script also carries.
 export const TAG_GRAMMARS: Readonly<Record<string, (typeof GRAMMAR_NAMES)[number]>> = {
     shell: 'bash',
     python: 'python',
+    [`${RUNTIME_TAG}bun`]: 'typescript',
+    [`${RUNTIME_TAG}deno`]: 'typescript',
     node: 'javascript',
 };
 

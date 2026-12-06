@@ -5,12 +5,12 @@ import { findBytes } from '#cli/system/files/reads.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { DependencyFile } from '#cli/types/parsers.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
-import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { findProjectFolder } from '#cli/repository/detection/scopes.ts';
+import { RUNTIME_TAG, PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
+import { EVERY_REPOSITORY_EVIDENCE } from '#cli/config/repository/files.ts';
 import { GSPOT_FOLDER, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { listToolOnlyPackages } from '#cli/repository/projects/dependencies.ts';
 import { buildPathMatcher, buildFilenameMatcher } from '#cli/system/patterns.ts';
-import { RUNTIME_TAG, EVERY_REPOSITORY_EVIDENCE } from '#cli/config/repository/files.ts';
 
 import type {
     Repository,

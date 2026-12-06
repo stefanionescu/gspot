@@ -195,7 +195,6 @@ export const LICENSE_FILE = /^(?:LICEN[CS]E|COPYING)(?:$|[.-])/iu;
 export const LICENSE_TAGS = new Set(['text', 'markdown']);
 export const MARKDOWN_EXTENSION = '.md';
 export const NOTICE_FILE = /^NOTICE(?:$|[.-])/iu;
-export const RUNTIME_TAG = 'runtime:';
 export const SCRIPT_TAG = 'shell';
 export const SHEBANG_INTERPRETERS: ReadonlyMap<string, string> = new Map<string, string>([
     ['bash', 'shell'],

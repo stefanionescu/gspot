@@ -2,11 +2,11 @@ import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
-import { parseSource } from '#cli/parsers/code/grammars.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { parseSource, detectGrammar } from '#cli/parsers/code/grammars.ts';
 
 test('parsed source copies remain usable after the session releases its resources', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
@@ -40,4 +40,13 @@ test('a damaged grammar names its file and the command that restores it', async 
     expect(error).toMatchObject({ name: 'GspotError', code: 'tool' });
     expect(error.message).toContain(join(cache.path, 'gspot/grammars/python.wasm'));
     expect(error.message).toContain('gspot install');
+});
+
+test.each([
+    ['runtime:bun', 'typescript'],
+    ['runtime:deno', 'typescript'],
+    ['runtime:node', 'javascript'],
+] as const)('a Node script without an extension tagged %s reads with the %s grammar', (runtime, grammar) => {
+    const tags = ['javascript', 'node', 'executable', 'text', 'shebang:node', runtime];
+    expect(detectGrammar({ path: 'scripts/build', tags })).toBe(grammar);
 });

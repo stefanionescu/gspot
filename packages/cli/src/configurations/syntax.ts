@@ -22,8 +22,13 @@ export function parseCheckedFile<Value>(path: string, parse: () => Value): Parse
     }
 }
 
+/**
+Select the grammar that a language configuration reads a file with. The configuration takes the grammar of the file when
+that grammar has the name of the configuration, or when the file carries that name as a tag. So `typescript` reads a
+`.tsx` file, and `javascript` reads a Bun script with the TypeScript grammar.
+*/
 export function selectGrammar(file: Pick<TrackedFile, 'path' | 'tags'>, language: string): GrammarName | undefined {
     if (!GRAMMAR_CONFIGURATIONS.has(language)) return undefined;
     const found = detectGrammar(file);
-    return found === language || (language === 'typescript' && found === 'tsx') ? found : undefined;
+    return found === language || file.tags.includes(language) ? found : undefined;
 }

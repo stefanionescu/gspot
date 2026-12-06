@@ -3,14 +3,13 @@ import { getExtension } from '#cli/system/paths.ts';
 import { SHEBANG_TAG } from '#cli/config/manifests.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import type { FileTags, RepositoryListing } from '#cli/types/repository.ts';
-import { LOCKFILES, JAVASCRIPT_RUNTIMES } from '#cli/config/parsers/projects.ts';
+import { LOCKFILES, RUNTIME_TAG, JAVASCRIPT_RUNTIMES } from '#cli/config/parsers/projects.ts';
 
 import {
     TEXT_TAG,
     BINARY_TAG,
     SCRIPT_TAG,
     SYMLINK_TAG,
-    RUNTIME_TAG,
     SHEBANG_TAGS,
     DOCKERIGNORE,
     DOTENV_PREFIX,

@@ -10,6 +10,7 @@ export const PYTHON_NAME_SEPARATORS = /[._-]+/gu;
 export const REQUIREMENT_NAME = /^[A-Za-z0-9](?:[\w.-]*[A-Za-z0-9])?$/u;
 export const REQUIREMENT_NAME_END = /[\s<>=!~;[@]/u;
 export const RUNTIME_COMMAND = new RegExp(String.raw`^\s*(${JAVASCRIPT_RUNTIMES.join('|')})(?:\s|$)`, 'u');
+export const RUNTIME_TAG = 'runtime:';
 
 // lockfiles
 export const BUN_LOCKFILE = 'bun.lock';

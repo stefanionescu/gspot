@@ -14,6 +14,12 @@ export const EXTENSIONLESS_SCRIPT_CASES = [
         everyLevel: [{ ruleId: 'no-undef', line: 2 }],
     },
     {
+        file: 'scripts/typed',
+        source: '#!/usr/bin/env bun\nconst title: string = document.title;\n',
+        corrected: '#!/usr/bin/env bun\nconst title: string = process.cwd();\n',
+        everyLevel: [{ ruleId: 'no-undef', line: 2 }],
+    },
+    {
         file: 'child/scripts/engine',
         source: '#!/usr/bin/env node\nconsole.log(Object.groupBy([1], String));\n',
         corrected: '#!/usr/bin/env node\nconsole.log(Object.fromEntries([["group", [1]]]));\n',

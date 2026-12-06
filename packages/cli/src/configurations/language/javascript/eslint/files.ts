@@ -24,7 +24,7 @@ export function buildExtensionGlob(...languages: string[]): string {
 }
 
 export function buildFilePatterns(groups: EslintFileGroups): EslintFiles {
-    const { scopes, nodeFiles } = groups;
+    const { scopes, nodeFiles, typescriptNodeFiles } = groups;
     const source = buildExtensionGlob(...CODE_LANGUAGES);
     const codeExtensions = listTaggedExtensions(...CODE_LANGUAGES);
     const selected = groups.components.flatMap(({ name, tools }) =>
@@ -38,12 +38,17 @@ export function buildFilePatterns(groups: EslintFileGroups): EslintFiles {
     const node = nodeFiles
         .filter((path) => !isCovered(path))
         .map((path) => path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`));
+    // A Node script that reads as TypeScript takes the parser of typescript-eslint, but stays out of the typed blocks,
+    // because tsc refuses a file without an extension.
+    const typescriptNode = new Set(
+        typescriptNodeFiles.map((path) => path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`)),
+    );
     const code = [source, ...components, ...node];
     const typescript = buildExtensionGlob(TYPESCRIPT_TAG);
     const javascript = buildExtensionGlob(JAVASCRIPT_TAG);
     return {
         code,
-        typescript: [typescript],
+        typescript: [typescript, ...node.filter((pattern) => typescriptNode.has(pattern))],
         typed: [
             typescript,
             ...selected.map(({ pattern, configuration }): EslintFiles['typed'][number] =>
@@ -52,7 +57,7 @@ export function buildFilePatterns(groups: EslintFileGroups): EslintFiles {
                     : pattern,
             ),
         ],
-        javascript: [javascript, ...node],
+        javascript: [javascript, ...node.filter((pattern) => !typescriptNode.has(pattern))],
         tests: scopes.flatMap(({ scopePath, tests }) => {
             const folder = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
             const scopeFiles = scopePath === '' ? '**/*' : `${folder}/**/*`;

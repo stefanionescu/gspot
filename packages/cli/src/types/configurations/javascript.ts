@@ -123,6 +123,7 @@ export type EslintFileGroups = {
     components: Configuration[];
     scopes: Array<{ scopePath: string; tests: string[]; scripts: string[] }>;
     nodeFiles: string[];
+    typescriptNodeFiles: string[];
 };
 
 export type EslintFiles = {
