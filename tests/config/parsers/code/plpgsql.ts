@@ -91,6 +91,22 @@ export const PLPGSQL_TOP_STATEMENTS = ['execsql', 'execsql', 'perform', 'fors', 
 export const UNDECLARED_LOOP_SQL =
     'CREATE FUNCTION app.broken() RETURNS void LANGUAGE plpgsql AS $$ BEGIN FOR r IN SELECT 1 LOOP END LOOP; END $$;\n';
 export const SQL_LANGUAGE_FUNCTION = 'CREATE FUNCTION app.one() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;\n';
+// The statements of each body, each at its first word. A PERFORM, which the body places as a SELECT one character into
+// its keyword, and an expression, such as the initial value of a variable, list no statement.
+export const BODY_STATEMENT_CASES = [
+    {
+        name: 'a PL/pgSQL body',
+        sql: PLPGSQL_FUNCTION_SQL,
+        statements: [
+            { kind: 'SelectStmt', line: 13, column: 5 },
+            { kind: 'InsertStmt', line: 17, column: 5 },
+            { kind: 'SelectStmt', line: 22, column: 9 },
+            { kind: 'SelectStmt', line: 28, column: 18 },
+            { kind: 'UpdateStmt', line: 31, column: 9 },
+        ],
+    },
+    { name: 'a SQL body', sql: SQL_LANGUAGE_FUNCTION, statements: [{ kind: 'SelectStmt', line: 1, column: 62 }] },
+] as const;
 
 // sql masks
 export const MASKED_SQL = "SELECT 'a (b' AS t -- c (d\nFROM f($$ (e $$);";

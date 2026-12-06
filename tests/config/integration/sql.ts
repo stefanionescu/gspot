@@ -181,25 +181,6 @@ path = "warehouse/child"
 } as const;
 export const WILDCARD_SELECT_SQL = 'SELECT * FROM orders;\n';
 
-// squawk migrations
-export const SQUAWK_CHILD_MIGRATION_PATH = 'transactional/child/supabase/migrations/0001_initial.sql';
-export const SQUAWK_ROOT_MIGRATION_PATH = 'supabase/migrations/0001_initial.sql';
-export const SQUAWK_SCOPE_SETTINGS = `[postgres]
-assume_in_transaction = false
-[[scope]]
-path = "transactional"
-
-[scope.postgres]
-assume_in_transaction = true
-[[scope]]
-path = "transactional/child"
-
-`;
-export const UNWRAPPED_MIGRATION_SQL = `SET lock_timeout = '5s';
-SET statement_timeout = '30s';
-ALTER TABLE public.teams ADD COLUMN size BIGINT;
-`;
-
 // supabase
 export const SUPABASE_CASES = [
     {

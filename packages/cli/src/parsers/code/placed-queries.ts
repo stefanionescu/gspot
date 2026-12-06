@@ -1,6 +1,6 @@
-import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { RunCache, TextRange } from '#cli/types/system.ts';
+import { parseSqlFile, listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { parsePlpgsql, walkStatements, findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 
 import type {
@@ -8,6 +8,7 @@ import type {
     CodeBlock,
     BodySource,
     PlacedQuery,
+    SqlStatement,
     BodyStatement,
     PlpgsqlFunction,
 } from '#cli/types/parsers.ts';
@@ -211,4 +212,23 @@ export async function listPlacedQueries(text: string, statement: CodeBlock, cach
     const insides = listSqlTokens(body.text).map(({ start, end }) => ({ start: start + 1, end }));
     const masked = replaceRanges(body.text, TOKEN_INSIDE.repeat(body.text.length), insides.toArray());
     return placeSources({ text, body, masked }, parsed);
+}
+
+/**
+List the SQL statements of the body of a function, a procedure, or a DO block at their file offsets: the statements of a
+SQL body, and the queries of a PL/pgSQL body. A placed query counts only where the body holds its text as written. A
+PL/pgSQL expression is placed behind a SELECT that the body does not hold, and a PERFORM as a SELECT one character into
+its keyword, so neither counts.
+*/
+export async function listBodyStatements(text: string, statement: CodeBlock, cache: RunCache): Promise<SqlStatement[]> {
+    const queries = await listPlacedQueries(text, statement, cache);
+    const parsed = await Promise.all(
+        queries
+            .filter(({ start, text: query, source }) => isQueryAt(text, start, query.slice(0, source.end - start)))
+            .map(async ({ start, text: query }) => {
+                const { statements } = await parseSqlFile(query, cache);
+                return statements.map((each) => ({ ...each, start: start + each.start, end: start + each.end }));
+            }),
+    );
+    return parsed.flat();
 }

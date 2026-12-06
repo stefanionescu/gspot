@@ -1,5 +1,6 @@
 import { BANNER_LINE } from '#tests/config/setup/languages.ts';
 
+// layout fixes
 export const LAYOUT_FIXED_SQL = `${BANNER_LINE}
 -- Tables
 ${BANNER_LINE}
@@ -19,6 +20,20 @@ CREATE TABLE app.orders (
     CONSTRAINT orders_item_id_fkey FOREIGN KEY (item_id)
     REFERENCES app.items (id) ON UPDATE CASCADE ON DELETE RESTRICT
 );
+
+${BANNER_LINE}
+-- Internal functions
+${BANNER_LINE}
+
+CREATE FUNCTION app.add_item(p_id BIGINT, p_title TEXT)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY INVOKER
+AS $$
+BEGIN
+    INSERT INTO app.items (id, title, price, description) VALUES (p_id, p_title, 10, 'new');
+END;
+$$;
 
 ${BANNER_LINE}
 -- Trigger functions
@@ -100,6 +115,22 @@ CREATE TABLE app.orders (
 );
 
 ${BANNER_LINE}
+-- Internal functions
+${BANNER_LINE}
+
+CREATE FUNCTION app.add_item(p_id BIGINT, p_title TEXT)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY INVOKER
+AS $$
+BEGIN
+    INSERT INTO app.items (
+        id, title, price, description
+    ) VALUES (p_id, p_title, 10, 'new');
+END;
+$$;
+
+${BANNER_LINE}
 -- Trigger functions
 ${BANNER_LINE}
 
@@ -137,4 +168,23 @@ ${BANNER_LINE}
 
 -- These rows seed the items that the tests read, and this comment runs past the comment width of one hundred and twenty.
 INSERT INTO app.items (id, title, price) VALUES (1, 'one', 10), (2, 'two', 20);
+`;
+
+// squawk migrations
+export const SQUAWK_CHILD_MIGRATION_PATH = 'transactional/child/supabase/migrations/0001_initial.sql';
+export const SQUAWK_ROOT_MIGRATION_PATH = 'supabase/migrations/0001_initial.sql';
+export const SQUAWK_SCOPE_SETTINGS = `[postgres]
+assume_in_transaction = false
+[[scope]]
+path = "transactional"
+
+[scope.postgres]
+assume_in_transaction = true
+[[scope]]
+path = "transactional/child"
+
+`;
+export const UNWRAPPED_MIGRATION_SQL = `SET lock_timeout = '5s';
+SET statement_timeout = '30s';
+ALTER TABLE public.teams ADD COLUMN size BIGINT;
 `;

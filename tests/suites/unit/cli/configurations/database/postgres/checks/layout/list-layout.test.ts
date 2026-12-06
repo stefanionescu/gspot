@@ -4,7 +4,12 @@ import { readFile } from 'node:fs/promises';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
-import { LIST_LAYOUT_CASES, LIST_LAYOUT_PASSES } from '#tests/config/configurations/database/postgres/lists.ts';
+
+import {
+    LIST_LAYOUT_CASES,
+    LIST_LAYOUT_PASSES,
+    LIST_LAYOUT_KEPT_SQL,
+} from '#tests/config/configurations/database/postgres/lists.ts';
 
 const SETTINGS = buildSandboxSettings(['postgres'], {
     level: 'all',
@@ -22,6 +27,8 @@ test.each([...LIST_LAYOUT_CASES])('list-layout reports and fixes $name', async (
     expect(run.fixes?.results).toMatchObject([{ status: 'changed', changed: [MIGRATION] }]);
     expect(await readFile(join(sandbox.path, MIGRATION), 'utf8')).toBe(fixed);
     expect(await runSandboxCheck(sandbox.path, 'postgres/list-layout')).toStrictEqual([]);
+    const rerun = await runSandboxChecks(sandbox.path, { only: ['postgres/list-layout'], fix: true });
+    expect(rerun.fixes?.results).toMatchObject([{ status: 'unchanged' }]);
 });
 
 test.each([...LIST_LAYOUT_PASSES])('list-layout passes $name', async ({ sql }) => {
@@ -45,18 +52,18 @@ test.each([
         reported: 0,
     },
     {
-        // The check reports the list, and the run drops the finding by the ignore record.
+        // The check reports both lists, and the run drops the findings by the ignore record.
         name: 'a migration that an ignore record exempts from its rule',
-        reported: 1,
+        reported: 2,
         tables: `[format]\nprint_width = 60\n\n[[ignore]]\ncheck = "postgres/list-layout"\nrule = "list-layout"\npaths = ["${MIGRATION}"]\nreason = "Hand laid out."\n`,
     },
 ])('list-layout leaves $name as it is', async ({ tables, reported }) => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres'], { level: 'all', tables }),
-        [MIGRATION]: LIST_LAYOUT_CASES[0].sql,
+        [MIGRATION]: LIST_LAYOUT_KEPT_SQL,
     });
     expect(await runSandboxCheck(sandbox.path, 'postgres/list-layout')).toHaveLength(reported);
     const run = await runSandboxChecks(sandbox.path, { only: ['postgres/list-layout'], fix: true });
     expect(run.fixes?.results).toMatchObject([{ status: 'unchanged' }]);
-    expect(await readFile(join(sandbox.path, MIGRATION), 'utf8')).toBe(LIST_LAYOUT_CASES[0].sql);
+    expect(await readFile(join(sandbox.path, MIGRATION), 'utf8')).toBe(LIST_LAYOUT_KEPT_SQL);
 });

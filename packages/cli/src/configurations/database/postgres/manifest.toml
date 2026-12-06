@@ -221,7 +221,7 @@ level = "all"
 name = "list-layout"
 runs = "scope"
 stage = "commit"
-summary = "Checks that each list of columns, parameters, or argument types in the migrations after the frozen ones stands on one line when it fits the print width, and holds one item per line otherwise."
+summary = "Checks the layout of each list of columns, parameters, or argument types in the migrations after the frozen ones, function bodies and DO blocks included. A list stands on one line when it fits the print width, and holds one item per line otherwise."
 why = "One form for each length keeps the migrations alike: a short list reads at a glance, and a long one shows each item on its own line, where a change touches one line."
 
 [[check]]

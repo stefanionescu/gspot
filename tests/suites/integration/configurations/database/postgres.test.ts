@@ -7,14 +7,15 @@ import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { CLI_BIN, listFindingRows } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { LAYOUT_FIXED_SQL, LAYOUT_UNFIXED_SQL } from '#tests/config/integration/postgres.ts';
 
 import {
+    LAYOUT_FIXED_SQL,
+    LAYOUT_UNFIXED_SQL,
     SQUAWK_SCOPE_SETTINGS,
     UNWRAPPED_MIGRATION_SQL,
     SQUAWK_ROOT_MIGRATION_PATH,
     SQUAWK_CHILD_MIGRATION_PATH,
-} from '#tests/config/integration/sql.ts';
+} from '#tests/config/integration/postgres.ts';
 
 test("Squawk uses each scope's assume_in_transaction setting", async () => {
     await using sandbox = await createGitSandbox({

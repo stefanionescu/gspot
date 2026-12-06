@@ -156,6 +156,101 @@ export const LIST_LAYOUT_CASES = [
 `,
     },
     {
+        name: 'inserted columns of a PL/pgSQL body on a line past the print width',
+        sql: `CREATE FUNCTION app.add_item(p_id bigint) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+    INSERT INTO app.items (id, name, price, created_at) VALUES (p_id, 'new', 0, now());
+END $$;
+`,
+        lines: [3],
+        fixed: `CREATE FUNCTION app.add_item(p_id bigint) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+    INSERT INTO app.items (
+        id,
+        name,
+        price,
+        created_at
+    ) VALUES (p_id, 'new', 0, now());
+END $$;
+`,
+    },
+    {
+        name: 'inserted columns of a SQL function body that fit on one line',
+        sql: `CREATE FUNCTION app.add_item(p_id bigint) RETURNS void LANGUAGE sql AS $$
+    INSERT INTO app.items (
+        id, name
+    ) VALUES (p_id, 'new');
+$$;
+`,
+        lines: [2],
+        fixed: `CREATE FUNCTION app.add_item(p_id bigint) RETURNS void LANGUAGE sql AS $$
+    INSERT INTO app.items (id, name) VALUES (p_id, 'new');
+$$;
+`,
+    },
+    {
+        // The fix keeps the CRLF line ends of the file.
+        name: 'inserted columns of a DO block in a file with CRLF line ends',
+        sql: `DO $$
+BEGIN
+    INSERT INTO app.items (id, name, price, created_at) VALUES (1, 'one', 10, now());
+END $$;
+`.replaceAll('\n', '\r\n'),
+        lines: [3],
+        fixed: `DO $$
+BEGIN
+    INSERT INTO app.items (
+        id,
+        name,
+        price,
+        created_at
+    ) VALUES (1, 'one', 10, now());
+END $$;
+`.replaceAll('\n', '\r\n'),
+    },
+    {
+        // The parenthesis of the WITH query holds no list, and the column list follows the alias of the table.
+        name: 'inserted columns after a WITH query that fit on one line',
+        sql: `WITH moved AS (
+    DELETE FROM app.old_items RETURNING id, name
+)
+INSERT INTO app.items AS i (
+    id,
+    name
+) SELECT * FROM moved;
+`,
+        lines: [4],
+        fixed: `WITH moved AS (
+    DELETE FROM app.old_items RETURNING id, name
+)
+INSERT INTO app.items AS i (id, name) SELECT * FROM moved;
+`,
+    },
+    {
+        name: 'inserted columns after a WITH query of a PL/pgSQL body on a line past the print width',
+        sql: `CREATE FUNCTION app.move_items() RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+    WITH moved AS (
+        DELETE FROM app.old_items RETURNING id, name
+    )
+    INSERT INTO app.items (id, name, price) SELECT id, name, 0 FROM moved;
+END $$;
+`,
+        lines: [6],
+        fixed: `CREATE FUNCTION app.move_items() RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+    WITH moved AS (
+        DELETE FROM app.old_items RETURNING id, name
+    )
+    INSERT INTO app.items (
+        id,
+        name,
+        price
+    ) SELECT id, name, 0 FROM moved;
+END $$;
+`,
+    },
+    {
         // Postgres reads the no-break space as part of the name, so the list keeps it.
         name: 'a granted column whose name starts with a no-break space',
         sql: `GRANT SELECT (
@@ -166,6 +261,8 @@ export const LIST_LAYOUT_CASES = [
         fixed: `GRANT SELECT (${NO_BREAK_SPACE}id, name) ON TABLE app.items TO reader;\n`,
     },
 ] as const;
+// A grant and a function body, so that a frozen or exempt migration keeps the lists of both.
+export const LIST_LAYOUT_KEPT_SQL = `${LIST_LAYOUT_CASES[0].sql}${LIST_LAYOUT_CASES[10].sql}`;
 export const LIST_LAYOUT_PASSES = [
     { name: 'a short list on one line', sql: 'GRANT SELECT (id, name) ON TABLE app.items TO reader;\n' },
     {
@@ -182,6 +279,16 @@ export const LIST_LAYOUT_PASSES = [
     id, -- The key.
     name, price
 ) ON TABLE app.items TO editor;
+`,
+    },
+    {
+        name: 'a list in a function body that ends in a comment',
+        sql: `CREATE FUNCTION app.add_item(p_id bigint) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+    INSERT INTO app.items (
+        id, name, price -- The columns of a new item.
+    ) VALUES (p_id, 'new', 0);
+END $$;
 `,
     },
     {

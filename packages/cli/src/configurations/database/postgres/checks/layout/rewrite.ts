@@ -169,7 +169,7 @@ without their positions, stay the same: in the same order for `same` and `bodies
 async function rewriteMigration(
     session: CheckSession,
     migration: Migration,
-    edit: (written: Migration) => string,
+    edit: (written: Migration) => Promise<string>,
     compare: RewriteCompare,
 ): Promise<boolean> {
     const files = openFiles(session.root);
@@ -179,7 +179,7 @@ async function rewriteMigration(
     const forward = getForwardText(source);
     const { text, lineEnd, parsed: before } = await parseLayoutText(forward, session.cache);
     if (before.error !== undefined) return false;
-    const rewritten = edit({ ...migration, text, source: before.source, statements: before.statements });
+    const rewritten = await edit({ ...migration, text, source: before.source, statements: before.statements });
     if (rewritten === text || !hasSameStatements(before, await parseSqlFile(rewritten, session.cache), compare))
         return false;
     const written = rewritten.split('\n').join(lineEnd);
@@ -194,16 +194,20 @@ fixable finding, and a finding without a form has no fix.
 export async function reportLayoutEdits(
     session: Session,
     planned: PlannedCheck,
-    listFindings: (migration: Migration, format: LayoutFormat) => PostgresLayoutFinding[],
+    listFindings: (
+        migration: Migration,
+        format: LayoutFormat,
+    ) => PostgresLayoutFinding[] | Promise<PostgresLayoutFinding[]>,
 ): Promise<CheckFinding[]> {
     const { migrations, format } = await readLayoutInput(session, planned);
     const findings = await Promise.all(
         migrations.map(async (migration) => {
             const { text, parsed } = await parseLayoutText(migration.text, session.cache);
-            return listFindings(
+            const listed = await listFindings(
                 { ...migration, text, source: parsed.source, statements: parsed.statements },
                 format,
-            ).map(({ range, rule, message, form }) => ({
+            );
+            return listed.map(({ range, rule, message, form }) => ({
                 file: migration.path,
                 ...getPosition(text, range.start),
                 rule,
@@ -223,7 +227,7 @@ where an ignore record accepts its rule.
 export async function fixLayoutEdits(
     session: CheckSession,
     planned: PlannedCheck,
-    passes: ReadonlyArray<(migration: Migration, format: LayoutFormat) => LayoutEdit[]>,
+    passes: ReadonlyArray<(migration: Migration, format: LayoutFormat) => LayoutEdit[] | Promise<LayoutEdit[]>>,
     compare: RewriteCompare,
 ): Promise<string[]> {
     const { migrations, format } = await readLayoutInput(session, planned);
@@ -237,13 +241,13 @@ export async function fixLayoutEdits(
                 const isWritten = await rewriteMigration(
                     session,
                     migration,
-                    (read) =>
-                        applyLayoutEdits(
+                    async (read) => {
+                        const edits = await listEdits(read, format);
+                        return applyLayoutEdits(
                             read.text,
-                            listEdits(read, format).filter(
-                                ({ rule }) => !ignoredRules.has(undefined) && !ignoredRules.has(rule),
-                            ),
-                        ),
+                            edits.filter(({ rule }) => !ignoredRules.has(undefined) && !ignoredRules.has(rule)),
+                        );
+                    },
                     compare,
                 );
                 isChanged ||= isWritten;
