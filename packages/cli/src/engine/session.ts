@@ -61,6 +61,12 @@ function buildScopes(settings: Settings, repository: Repository): Scope[] {
     });
 }
 
+/**
+Read the repository for a session, from the listing of the caller or a new one. A read of the repository parses each
+Swift file, so a listing with a Swift file downloads the Swift grammar when the shared folder lacks it. Install, init,
+and scan test the SHA-256 value of a grammar that the folder holds through `listVerifiedFiles`, so this read does not
+test it.
+*/
 async function readSessionRepository({
     settings,
     cache,
@@ -76,7 +82,12 @@ async function readSessionRepository({
     unreadablePaths: string[] | undefined;
     cancelSignal: AbortSignal | undefined;
 }): Promise<Repository> {
-    const listed = listing ?? (await listSessionFiles(cache, { untracked, settings, cancelSignal }));
+    const listed = listing ?? (await listRepositoryFiles(cache, untracked));
+    if (
+        listed.files.some(({ path }) => detectGrammar({ path, tags: [] }) === 'swift') &&
+        !existsSync(join(readCacheFolder(), GRAMMARS_FOLDER, `swift${GRAMMAR_FILE_EXTENSION}`))
+    )
+        await downloadGrammar('swift', { settings, cancelSignal }, GSPOT_INSTALL);
     const selected = new Map(
         ['', ...settings.scopes.keys()]
             .map((scopePath) => ({ scopePath, configurations: selectConfigurationsForScope(settings, scopePath) }))
@@ -144,24 +155,6 @@ function selectPackageManagers(
     );
     // gspot holds back new releases only through npm, pnpm, and Bun, so a Yarn repository installs its tools with npm.
     return { packageManager, toolPackageManager: packageManager.name === 'yarn' ? NPM_PROGRAM : packageManager.name };
-}
-
-/**
-List the files of the repository for a session. A read of the repository parses each Swift file, so a listing with a
-Swift file downloads the Swift grammar when the shared folder lacks it. Install, init, and scan test the SHA-256 value
-of a grammar that the folder holds through `listVerifiedFiles`, so this listing does not read it.
-*/
-async function listSessionFiles(
-    cache: RunCache,
-    { untracked, ...session }: Pick<SessionOptions, 'untracked'> & DownloadSession,
-): Promise<RepositoryListing> {
-    const listing = await listRepositoryFiles(cache, untracked);
-    if (
-        listing.files.some(({ path }) => detectGrammar({ path, tags: [] }) === 'swift') &&
-        !existsSync(join(readCacheFolder(), GRAMMARS_FOLDER, `swift${GRAMMAR_FILE_EXTENSION}`))
-    )
-        await downloadGrammar('swift', session, GSPOT_INSTALL);
-    return listing;
 }
 
 /**

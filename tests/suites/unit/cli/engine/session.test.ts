@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { testdir } from 'testdirs';
+import { realpathSync } from 'node:fs';
 import { test, spyOn, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
@@ -9,6 +10,8 @@ import { runCheckPlan } from '#cli/engine/run/checks.ts';
 import { FIXER_CHECK } from '#tests/config/engine/run.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { listAlwaysSelected } from '#cli/manifests/select.ts';
+import { listRepositoryFiles } from '#cli/repository/read.ts';
+import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
@@ -45,6 +48,25 @@ test('a session lists a Swift file without reading the Swift grammar that the sh
     );
     await openSession(sandbox.path);
     expect(request).not.toHaveBeenCalled();
+});
+
+test('a session downloads the missing Swift grammar for a listing that its caller passes', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([]),
+        'App.swift': 'import Foo\n',
+    });
+    await using cache = await testdir();
+    using _environment = overrideEnvironment({ XDG_CACHE_HOME: cache.path });
+    using request = spyOn(globalThis, 'fetch').mockImplementation(
+        Object.assign(() => Promise.reject(new Error('The test serves no download.')), {
+            preconnect: fetch.preconnect,
+        }),
+    );
+    const root = realpathSync(sandbox.path);
+    const listing = await listRepositoryFiles({ root, sources: new Map(), texts: new WeakMap(), values: new Map() });
+    const refusal = await captureRejection(openSession(sandbox.path, { listing }));
+    expect(request).toHaveBeenCalled();
+    expect(refusal).toMatchObject({ name: 'GspotError' });
 });
 
 test('a resource that a check pushes after the fixes is released once, by the session that the run started from', async () => {
