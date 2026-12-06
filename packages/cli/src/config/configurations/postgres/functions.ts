@@ -1,6 +1,6 @@
+import type { SIZE_LIMITS } from '#cli/config/configurations/shared.ts';
 import type { RuleExplanation, RuleExplanations } from '#cli/types/tools.ts';
 import { PUBLIC_SCHEMA } from '#cli/config/configurations/postgres/schema.ts';
-import type { FUNCTION_SIZE_LIMITS } from '#cli/config/configurations/shared.ts';
 
 // definer-search-path check
 export const COPIED_PATH_MESSAGE =
@@ -178,7 +178,7 @@ export const POSTGRES_FUNCTION_SIZE_EXPLANATIONS = {
 } as const satisfies Readonly<
     Record<
         Extract<
-            (typeof FUNCTION_SIZE_LIMITS)[number],
+            (typeof SIZE_LIMITS)[number],
             {
                 limit:
                     'max_function_lines' | 'max_function_statements' | 'max_block_nesting' | 'max_function_parameters';

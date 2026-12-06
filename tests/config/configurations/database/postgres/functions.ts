@@ -183,10 +183,26 @@ max_block_nesting = 1
 max_function_parameters = 2
 `;
 export const FUNCTION_SIZE_FINDINGS = [
-    { line: 1, rule: 'function-lines', message: 'app.settle has 11 code lines, over the limit of 7.' },
-    { line: 1, rule: 'function-statements', message: 'app.settle has 5 statements, over the limit of 4.' },
-    { line: 1, rule: 'block-nesting', message: 'app.settle has 2 levels of nesting, over the limit of 1.' },
-    { line: 1, rule: 'function-parameters', message: 'app.settle has 3 parameters, over the limit of 2.' },
+    {
+        line: 1,
+        rule: 'function-lines',
+        message: 'app.settle has 11 code lines, over the limit of 7 in limits.sql.max_function_lines.',
+    },
+    {
+        line: 1,
+        rule: 'function-statements',
+        message: 'app.settle has 5 statements, over the limit of 4 in limits.sql.max_function_statements.',
+    },
+    {
+        line: 1,
+        rule: 'block-nesting',
+        message: 'app.settle has 2 levels of nesting, over the limit of 1 in limits.sql.max_block_nesting.',
+    },
+    {
+        line: 1,
+        rule: 'function-parameters',
+        message: 'app.settle has 3 parameters, over the limit of 2 in limits.sql.max_function_parameters.',
+    },
 ] as const;
 export const FUNCTION_SIZE_SQL = `CREATE FUNCTION app.settle(p_one int, p_two int, p_three int) RETURNS int LANGUAGE plpgsql AS $$
 DECLARE

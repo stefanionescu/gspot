@@ -1,5 +1,5 @@
+import type { SIZE_LIMITS } from '#cli/config/configurations/shared.ts';
 import type { RuleExplanation, RuleExplanations } from '#cli/types/tools.ts';
-import type { FUNCTION_SIZE_LIMITS } from '#cli/config/configurations/shared.ts';
 
 // function-size check
 export const FUNCTION_SIZE_EXPLANATIONS = {
@@ -30,7 +30,7 @@ export const FUNCTION_SIZE_EXPLANATIONS = {
 } as const satisfies Readonly<
     Record<
         Extract<
-            (typeof FUNCTION_SIZE_LIMITS)[number],
+            (typeof SIZE_LIMITS)[number],
             { limit: 'max_function_lines' | 'max_function_branches' | 'max_block_nesting' | 'max_function_assignments' }
         >['rule'],
         RuleExplanation

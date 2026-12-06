@@ -107,7 +107,7 @@ export const OUTPUT_FLAG = '--output';
 export const LONE_FILE_RULE = 'lone-file';
 
 // long-files check
-export const FILE_LINES_RULE = 'file-lines';
+export const FILE_LIMIT_NAME = 'This file';
 
 // parsed-sources check
 export const SOURCE_QUERIES = {
