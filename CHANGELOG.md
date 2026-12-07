@@ -126,8 +126,8 @@ Checks that newly fail at every level:
 - `dependencies/package-manager-pin` reads the mise pins of every root mise file, and of `.mise/conf.d` in its scope
   folder and each folder above it. It takes each tool from the first file that names it, and its message names that
   file. (e7cf62c, b30f542)
-- When a declaration file of a scope sits outside its parent tsconfig, the tsc checks and `svelte/svelte-check` check
-  the whole parent project, where the scope checked only its own files and each sibling scope went unchecked.
+- When a declaration file of a scope sits outside its parent tsconfig, the tsc checks cover the whole parent project,
+  where the scope checked only its own files and each sibling scope went unchecked.
   `vue/vue-tsc` finds the tsconfig of a scope from its TypeScript files, so sibling scopes under a parent tsconfig that
   leaves them out no longer skip as replaced. (ade0744, 6948dc0)
 - `docs/missing-paths` reads the `.gitignore` files from the root down, as Git does, so it checks a path that a deeper
@@ -547,7 +547,7 @@ Checks that newly fail at level `all`:
     - A canceled check reads `The check was canceled.`, and a fix canceled before or while its command runs reads
       `The fix was canceled.` (9842aa9)
 - A message about a failed tool opens with the tool and how it ended, such as `trivy failed (exit 1)`. A fixer that
-  fails without output names its tool. (09c6607)
+  fails without output names its tool. (09c6607, cc87dcc)
     - A failed `nginx/syntax` names `docker`, which runs nginx, and a failed `docker/trivy-image` no longer names the
       image.
     - A failed `next typegen` or `svelte/svelte-check` shows the end of its output.
