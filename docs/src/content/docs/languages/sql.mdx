@@ -74,8 +74,8 @@ reports a `SECURITY DEFINER` function that `PUBLIC` can run and an `EXECUTE` gra
 from `PUBLIC`.
 
 At every level, `postgres/definer-search-path` reports a `SECURITY DEFINER` function whose `search_path` is missing, or
-names `public` or `"$user"`. When the last `CREATE` of such a function comes after `postgres.frozen_through`, a comment
-directly above that `CREATE` says why the function runs as its owner.
+names `public` or `"$user"`. In a migration after `postgres.frozen_through`, the last `CREATE` of a `SECURITY DEFINER`
+function needs a comment directly above it that says why the function runs as its owner.
 
 A procedure that commits or rolls back, and a SQL function that the planner inlines, take no `SET` clause, so qualify
 every name in them.
@@ -105,8 +105,8 @@ checks skip them.
 
 The other checks read every migration, because a new migration fixes what they report, such as with `ALTER FUNCTION`,
 `REVOKE`, `CREATE OR REPLACE FUNCTION`, or `ALTER POLICY`. In a migration after `postgres.frozen_through`,
-`postgres/edited-migrations` reports `CREATE OR REPLACE` of a function that no earlier migration creates, because it
-replaces a function of another shape without an error.
+`postgres/edited-migrations` reports `CREATE OR REPLACE` of a function that no earlier migration creates. A plain
+`CREATE` fails when the database already holds that function, and `OR REPLACE` overwrites it.
 
 ## Migration layout
 
@@ -139,22 +139,22 @@ grants. It also checks privileges in the order `SELECT`, `INSERT`, `UPDATE`, `DE
 their table, and each run of revokes or grants by length, shortest first. A blank line or a comment ends a run.
 
 `postgres/statement-layout` puts each clause of a trigger, a policy, or a function on its own line, flush left. A
-function writes its clauses in the order of `CREATE FUNCTION` and states `SECURITY`. A table lists its columns first,
+function lists its clauses in the order of `CREATE FUNCTION` and always states `SECURITY`. A table lists its columns,
 with `created_at` and `updated_at` last, then its constraints in the order `PRIMARY KEY`, `UNIQUE`, `EXCLUDE`,
-`FOREIGN KEY`, and `CHECK`, and no column holds a key, a reference, or a check. Each foreign key states `ON UPDATE` and
-`ON DELETE`.
+`FOREIGN KEY`, and `CHECK`. A column definition holds no key, reference, or check. Each foreign key states `ON UPDATE`
+and `ON DELETE`.
 
 `postgres/list-layout` joins a list of columns, parameters, or argument types onto one line when that line fits
-`format.print_width`, and puts each item on its own line otherwise. The key-value pairs of a `json_build_object` or
-`jsonb_build_object` call form such a list too, and so do the lists in function bodies and DO blocks.
+`format.print_width`, and puts each item on its own line otherwise. It lays out the key-value pairs of a
+`json_build_object` or `jsonb_build_object` call the same way, and the lists inside function bodies and `DO` blocks.
 
 `postgres/policy-names` reads each policy name as `<role>_can_<action>_<subject>`, such as `shopper_can_read_orders`.
 The action is `read`, `insert`, `update`, `delete`, or `manage` for `FOR ALL`, and `user` may stand for the
 `authenticated` role.
 
 `postgres/constraint-names` reads each constraint and index name as its table, what it covers, and the suffix of its
-kind, such as `orders_customer_id_fkey`. A primary key is `<table>_pkey`, and an index ends in `_index`, or in `_key`
-when it is unique.
+kind, such as `orders_customer_id_fkey`. The name of a primary key is `<table>_pkey`, and the name of an index ends in
+`_index`, or in `_key` for a unique index.
 
 `gspot check --fix` sorts the runs of revokes, grants, and the `ALTER TABLE` lines of row level security, lays out the
 lists, statements, and comments, and splits a grant on several objects. It writes a migration only when its statements
