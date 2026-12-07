@@ -1,4 +1,4 @@
-import { stripRuntimeGlobals, mergePresetRules, addPlugins, setRootFolder, setImportLookup } from "../javascript/eslint/functions.mjs";
+import { stripRuntimeGlobals, mergePresetRules, setRootFolder, setImportLookup } from "../javascript/eslint/functions.mjs";
 import typescriptEslint from "typescript-eslint";
 import globals from "globals";
 import { createTypeScriptImportResolver } from "eslint-import-resolver-typescript";
@@ -108,54 +108,96 @@ const typescriptEslintParserList = [
     ".mts",
     ".cts"
 ];
+const block = {"rules": {
+    "no-const-assign": "error",
+    "@typescript-eslint/no-misused-spread": typescriptEslintNoMisusedSpreadList,
+    "@typescript-eslint/no-unnecessary-condition": typescriptEslintNoUnnecessaryConditionList,
+    "jsdoc/require-param-type": "off",
+    "jsdoc/require-returns-type": "off",
+    "jsdoc/check-types": "off",
+    "jsdoc/no-undefined-types": "off",
+    "jsdoc/valid-types": "off",
+    "jsdoc/no-types": "error",
+    "jsdoc/check-tag-names": jsdocCheckTagNamesList,
+    "@typescript-eslint/consistent-type-definitions": typescriptEslintConsistentTypeDefinitionsList,
+    "@typescript-eslint/consistent-type-imports": "error",
+    "@typescript-eslint/no-import-type-side-effects": "error",
+    "@typescript-eslint/dot-notation": "error",
+    "import-x/no-duplicates": importXNoDuplicatesList,
+    "@typescript-eslint/consistent-type-exports": "error",
+    "@typescript-eslint/switch-exhaustiveness-check": typescriptEslintSwitchExhaustivenessCheckList,
+    "@typescript-eslint/prefer-readonly": "error",
+    "@typescript-eslint/require-array-sort-compare": "error",
+    "unicorn/require-array-sort-compare": "off",
+    "unicorn/no-useless-coercion": "off",
+    "@typescript-eslint/no-floating-promises": typescriptEslintNoFloatingPromisesList,
+    "@typescript-eslint/no-unused-vars": typescriptEslintNoUnusedVarsList,
+    "@typescript-eslint/no-require-imports": "off",
+    "@typescript-eslint/strict-boolean-expressions": "error",
+    "@typescript-eslint/restrict-template-expressions": typescriptEslintRestrictTemplateExpressionsList,
+    "@typescript-eslint/explicit-module-boundary-types": "error",
+    "@typescript-eslint/prefer-optional-chain": "error",
+    "@typescript-eslint/array-type": typescriptEslintArrayTypeList,
+    "@typescript-eslint/consistent-type-assertions": typescriptEslintConsistentTypeAssertionsList,
+    "@typescript-eslint/prefer-nullish-coalescing": "error",
+    "gspot/no-magic-numbers": gspotNoMagicNumbersList,
+    "@typescript-eslint/ban-ts-comment": typescriptEslintBanTsCommentList
+},
+"settings": {
+    "import-x/parsers": {
+        "@typescript-eslint/parser": typescriptEslintParserList
+    }
+},
+"ignores": ignoresList,
+"files": [["**/*.{ts,mts,cts,tsx}", "**/*"], ["**/*.astro", "**/*"]]};
+const block2 = {"rules": {
+    "no-const-assign": "error",
+    "@typescript-eslint/no-misused-spread": typescriptEslintNoMisusedSpreadList,
+    "@typescript-eslint/no-unnecessary-condition": typescriptEslintNoUnnecessaryConditionList,
+    "jsdoc/require-param-type": "off",
+    "jsdoc/require-returns-type": "off",
+    "jsdoc/check-types": "off",
+    "jsdoc/no-undefined-types": "off",
+    "jsdoc/valid-types": "off",
+    "jsdoc/no-types": "error",
+    "jsdoc/check-tag-names": jsdocCheckTagNamesList,
+    "@typescript-eslint/consistent-type-definitions": typescriptEslintConsistentTypeDefinitionsList,
+    "@typescript-eslint/consistent-type-imports": "error",
+    "@typescript-eslint/no-import-type-side-effects": "error",
+    "@typescript-eslint/dot-notation": "error",
+    "import-x/no-duplicates": importXNoDuplicatesList,
+    "@typescript-eslint/consistent-type-exports": "error",
+    "@typescript-eslint/switch-exhaustiveness-check": typescriptEslintSwitchExhaustivenessCheckList,
+    "@typescript-eslint/prefer-readonly": "error",
+    "@typescript-eslint/require-array-sort-compare": "error",
+    "unicorn/require-array-sort-compare": "off",
+    "unicorn/no-useless-coercion": "off",
+    "@typescript-eslint/no-floating-promises": typescriptEslintNoFloatingPromisesList,
+    "@typescript-eslint/no-unused-vars": typescriptEslintNoUnusedVarsList,
+    "@typescript-eslint/no-require-imports": "off",
+    "@typescript-eslint/strict-boolean-expressions": "error",
+    "@typescript-eslint/restrict-template-expressions": typescriptEslintRestrictTemplateExpressionsList,
+    "@typescript-eslint/explicit-module-boundary-types": "error",
+    "@typescript-eslint/prefer-optional-chain": "error",
+    "@typescript-eslint/array-type": typescriptEslintArrayTypeList,
+    "@typescript-eslint/consistent-type-assertions": typescriptEslintConsistentTypeAssertionsList,
+    "@typescript-eslint/prefer-nullish-coalescing": "error",
+    "gspot/no-magic-numbers": gspotNoMagicNumbersList,
+    "@typescript-eslint/ban-ts-comment": typescriptEslintBanTsCommentList
+},
+"settings": {
+    "import-x/parsers": {
+        "@typescript-eslint/parser": typescriptEslintParserList
+    }
+},
+"files": [["**/*.{ts,mts,cts,tsx}", "docs/**/*"], ["**/*.astro", "docs/**/*"]]};
 export default [
     {"ignores": ignoresList,
     "extends": [stripRuntimeGlobals(typescriptEslint["configs"]["base"], globals)],
     "files": [["**/*.{ts,mts,cts,tsx}", "**/*"]]},
     mergePresetRules({"ignores": ignoresList,
     "files": [["**/*.{ts,mts,cts,tsx}", "**/*"], ["**/*.astro", "**/*"]]}, typescriptEslint["configs"]["strictTypeChecked"]),
-    setImportLookup(setRootFolder(addPlugins({"rules": {
-        "no-const-assign": "error",
-        "@typescript-eslint/no-misused-spread": typescriptEslintNoMisusedSpreadList,
-        "@typescript-eslint/no-unnecessary-condition": typescriptEslintNoUnnecessaryConditionList,
-        "jsdoc/require-param-type": "off",
-        "jsdoc/require-returns-type": "off",
-        "jsdoc/check-types": "off",
-        "jsdoc/no-undefined-types": "off",
-        "jsdoc/valid-types": "off",
-        "jsdoc/no-types": "error",
-        "jsdoc/check-tag-names": jsdocCheckTagNamesList,
-        "@typescript-eslint/consistent-type-definitions": typescriptEslintConsistentTypeDefinitionsList,
-        "@typescript-eslint/consistent-type-imports": "error",
-        "@typescript-eslint/no-import-type-side-effects": "error",
-        "@typescript-eslint/dot-notation": "error",
-        "import-x/no-duplicates": importXNoDuplicatesList,
-        "@typescript-eslint/consistent-type-exports": "error",
-        "@typescript-eslint/switch-exhaustiveness-check": typescriptEslintSwitchExhaustivenessCheckList,
-        "@typescript-eslint/prefer-readonly": "error",
-        "@typescript-eslint/require-array-sort-compare": "error",
-        "unicorn/require-array-sort-compare": "off",
-        "unicorn/no-useless-coercion": "off",
-        "@typescript-eslint/no-floating-promises": typescriptEslintNoFloatingPromisesList,
-        "@typescript-eslint/no-unused-vars": typescriptEslintNoUnusedVarsList,
-        "@typescript-eslint/no-require-imports": "off",
-        "@typescript-eslint/strict-boolean-expressions": "error",
-        "@typescript-eslint/restrict-template-expressions": typescriptEslintRestrictTemplateExpressionsList,
-        "@typescript-eslint/explicit-module-boundary-types": "error",
-        "@typescript-eslint/prefer-optional-chain": "error",
-        "@typescript-eslint/array-type": typescriptEslintArrayTypeList,
-        "@typescript-eslint/consistent-type-assertions": typescriptEslintConsistentTypeAssertionsList,
-        "@typescript-eslint/prefer-nullish-coalescing": "error",
-        "gspot/no-magic-numbers": gspotNoMagicNumbersList,
-        "@typescript-eslint/ban-ts-comment": typescriptEslintBanTsCommentList
-    },
-    "settings": {
-        "import-x/parsers": {
-            "@typescript-eslint/parser": typescriptEslintParserList
-        }
-    },
-    "ignores": ignoresList,
-    "files": [["**/*.{ts,mts,cts,tsx}", "**/*"], ["**/*.astro", "**/*"]]}, { "@typescript-eslint": typescriptEslint["plugin"] }), [
+    setImportLookup(setRootFolder({ ...block, plugins: { ...block.plugins, ...{ "@typescript-eslint": typescriptEslint["plugin"] } } }, [
         [
             "languageOptions",
             "parserOptions",
@@ -186,47 +228,7 @@ export default [
     {"extends": [stripRuntimeGlobals(typescriptEslint["configs"]["base"], globals)],
     "files": [["**/*.{ts,mts,cts,tsx}", "docs/**/*"]]},
     mergePresetRules({"files": [["**/*.{ts,mts,cts,tsx}", "docs/**/*"], ["**/*.astro", "docs/**/*"]]}, typescriptEslint["configs"]["strictTypeChecked"]),
-    setImportLookup(setRootFolder(addPlugins({"rules": {
-        "no-const-assign": "error",
-        "@typescript-eslint/no-misused-spread": typescriptEslintNoMisusedSpreadList,
-        "@typescript-eslint/no-unnecessary-condition": typescriptEslintNoUnnecessaryConditionList,
-        "jsdoc/require-param-type": "off",
-        "jsdoc/require-returns-type": "off",
-        "jsdoc/check-types": "off",
-        "jsdoc/no-undefined-types": "off",
-        "jsdoc/valid-types": "off",
-        "jsdoc/no-types": "error",
-        "jsdoc/check-tag-names": jsdocCheckTagNamesList,
-        "@typescript-eslint/consistent-type-definitions": typescriptEslintConsistentTypeDefinitionsList,
-        "@typescript-eslint/consistent-type-imports": "error",
-        "@typescript-eslint/no-import-type-side-effects": "error",
-        "@typescript-eslint/dot-notation": "error",
-        "import-x/no-duplicates": importXNoDuplicatesList,
-        "@typescript-eslint/consistent-type-exports": "error",
-        "@typescript-eslint/switch-exhaustiveness-check": typescriptEslintSwitchExhaustivenessCheckList,
-        "@typescript-eslint/prefer-readonly": "error",
-        "@typescript-eslint/require-array-sort-compare": "error",
-        "unicorn/require-array-sort-compare": "off",
-        "unicorn/no-useless-coercion": "off",
-        "@typescript-eslint/no-floating-promises": typescriptEslintNoFloatingPromisesList,
-        "@typescript-eslint/no-unused-vars": typescriptEslintNoUnusedVarsList,
-        "@typescript-eslint/no-require-imports": "off",
-        "@typescript-eslint/strict-boolean-expressions": "error",
-        "@typescript-eslint/restrict-template-expressions": typescriptEslintRestrictTemplateExpressionsList,
-        "@typescript-eslint/explicit-module-boundary-types": "error",
-        "@typescript-eslint/prefer-optional-chain": "error",
-        "@typescript-eslint/array-type": typescriptEslintArrayTypeList,
-        "@typescript-eslint/consistent-type-assertions": typescriptEslintConsistentTypeAssertionsList,
-        "@typescript-eslint/prefer-nullish-coalescing": "error",
-        "gspot/no-magic-numbers": gspotNoMagicNumbersList,
-        "@typescript-eslint/ban-ts-comment": typescriptEslintBanTsCommentList
-    },
-    "settings": {
-        "import-x/parsers": {
-            "@typescript-eslint/parser": typescriptEslintParserList
-        }
-    },
-    "files": [["**/*.{ts,mts,cts,tsx}", "docs/**/*"], ["**/*.astro", "docs/**/*"]]}, { "@typescript-eslint": typescriptEslint["plugin"] }), [
+    setImportLookup(setRootFolder({ ...block2, plugins: { ...block2.plugins, ...{ "@typescript-eslint": typescriptEslint["plugin"] } } }, [
         [
             "languageOptions",
             "parserOptions",

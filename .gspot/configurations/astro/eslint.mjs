@@ -1,6 +1,20 @@
-import { importAstroPlugin, stripRuntimeGlobals, mergePresetRules, mergeRuleOptions, setRootFolder, setScriptParser } from "../javascript/eslint/functions.mjs";
+import { importAstroPlugin, stripRuntimeGlobals, mergePresetRules, mergeRuleOptions, setRootFolder } from "../javascript/eslint/functions.mjs";
 import globals from "globals";
 import typescriptEslint from "typescript-eslint";
+const block = {"rules": {
+    "@typescript-eslint/no-unsafe-return": "off"
+},
+"processor": "astro/client-side-ts",
+"languageOptions": {
+    "parserOptions": {
+        "project": true,
+        "projectService": false,
+        "extraFileExtensions": [
+            ".astro"
+        ]
+    }
+},
+"files": [["**/*.astro", "docs/**/*"]]};
 export default [
     {"extends": [stripRuntimeGlobals(importAstroPlugin()["configs"]["flat/recommended"], globals)],
     "files": [["**/*.astro", "docs/**/*"], ["**/*.astro/*.ts", "docs/**/*"], ["**/*.astro/*.js", "docs/**/*"]]},
@@ -27,20 +41,7 @@ export default [
             "tsconfigRootDir"
         ]
     ]),
-    setScriptParser({"rules": {
-        "@typescript-eslint/no-unsafe-return": "off"
-    },
-    "processor": "astro/client-side-ts",
-    "languageOptions": {
-        "parserOptions": {
-            "project": true,
-            "projectService": false,
-            "extraFileExtensions": [
-                ".astro"
-            ]
-        }
-    },
-    "files": [["**/*.astro", "docs/**/*"]]}, typescriptEslint["parser"]),
+    { ...block, languageOptions: { ...block.languageOptions, parserOptions: { ...block.languageOptions?.parserOptions, parser: typescriptEslint["parser"] } } },
     {"extends": [stripRuntimeGlobals(typescriptEslint["configs"]["disableTypeChecked"], globals)],
     "files": [["**/*.astro/*.ts", "docs/**/*"], ["**/*.astro/*.js", "docs/**/*"]]},
 ];

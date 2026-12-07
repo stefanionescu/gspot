@@ -5,7 +5,7 @@ import { sep, join, dirname, relative } from 'node:path';
 export const root = fileURLToPath(new URL('../../../..', import.meta.url)).replace(/[\\/]$/u, '');
 const importLookups = new WeakMap();
 const componentParserOptions = { tsconfigRootDir: root, ecmaVersion: 'latest', sourceType: 'module' };
-function pickRuleOptions(block, options) {
+function buildRuleOptionBlocks(block, options) {
     const rules = block.rules === undefined ? [] : Object.entries(block.rules);
     const picked = rules.flatMap(([name, value]) => {
         const override = options.rules[name];
@@ -164,13 +164,13 @@ options for a rule that no block turns on.
 export function setRuleOptions(blocks, ruleOptions, level) {
     const pairs = blocks.map((block) => ({
         block,
-        picked: ruleOptions.flatMap((options) => pickRuleOptions(block, options)),
+        optionBlocks: ruleOptions.flatMap((options) => buildRuleOptionBlocks(block, options)),
     }));
-    const applied = new Set(pairs.flatMap(({ picked }) => picked.flatMap((option) => Object.keys(option.rules))));
+    const applied = new Set(pairs.flatMap(({ optionBlocks }) => optionBlocks.flatMap((option) => Object.keys(option.rules))));
     const refused = new Set(ruleOptions.flatMap((options) => Object.keys(options.rules))).difference(applied);
     if (refused.size > 0)
         throw new Error(Array.from(refused, (name) => `gspot does not run ${name} at level ${level}, so it takes no options. For a rule of your own, add a [[tools.eslint.plugins]] record.`).join('\n'));
-    return pairs.flatMap(({ block, picked }) => [block, ...picked]);
+    return pairs.flatMap(({ block, optionBlocks }) => [block, ...optionBlocks]);
 }
 export function setLevelRules(block, plugin, config) {
     const rulePairs = block.rules === undefined ? [] : Object.entries(block.rules);
@@ -182,9 +182,6 @@ export function setLevelRules(block, plugin, config) {
         rules[name] = setRuleLevel(value, level);
     }
     return { ...block, rules };
-}
-export function addPlugins(block, plugins) {
-    return { ...block, plugins: { ...block.plugins, ...plugins } };
 }
 export function setRootFolder(block, keys, scopePath = '') {
     const result = { ...block };
@@ -206,50 +203,11 @@ export function setImportLookup(block, createImportLookup, projects) {
     importLookups.set(createImportLookup, importLookup);
     return { ...block, settings: { ...block.settings, 'import-x/resolver-next': [importLookup] } };
 }
-export function setBoundaryLookup(block, projects) {
-    return {
-        ...block,
-        settings: {
-            ...block.settings,
-            'import/resolver': {
-                typescript: { project: projects.map((project) => join(root, project)), noWarnOnMultipleProjects: true },
-            },
-        },
-    };
-}
 export function setRuntime(block, globals, names, sourceType) {
     const selected = globals[names];
     if (selected === undefined)
         throw new Error(`The globals package has no runtime named ${names}. Set tools.eslint.override.runtime to one of: ${Object.keys(globals).join(', ')}.`);
     return { ...block, languageOptions: { ...block.languageOptions, sourceType, globals: selected } };
-}
-export function setComponentParser(block, parser, typescriptParser) {
-    const options = block.languageOptions?.['parserOptions'];
-    return {
-        ...block,
-        languageOptions: {
-            ...block.languageOptions,
-            parser,
-            parserOptions: {
-                ...options,
-                ...(typescriptParser !== undefined && {
-                    parser: { ts: typescriptParser, typescript: typescriptParser },
-                }),
-            },
-        },
-    };
-}
-export function setScriptParser(block, parser) {
-    return {
-        ...block,
-        languageOptions: {
-            ...block.languageOptions,
-            parserOptions: { ...block.languageOptions?.['parserOptions'], parser },
-        },
-    };
-}
-export function setJestGlobals(block, plugin) {
-    return { ...block, languageOptions: { ...block.languageOptions, globals: plugin.environments.globals.globals } };
 }
 /**
 Keep the parts of a block that import-x/no-cycle reads: its files, parser, processor, plugins, and import-x settings.

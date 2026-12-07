@@ -1,4 +1,4 @@
-import { setLevelRules, mergePresetRules, addPlugins, setRuntime, setRootFolder, setBoundaryLookup, buildRuntimeMatcher, setRuleOptions } from "./functions.mjs";
+import { setLevelRules, mergePresetRules, setRuntime, setRootFolder, root, buildRuntimeMatcher, setRuleOptions } from "./functions.mjs";
 import eslintJs from "@eslint/js";
 import gspothqEslintPlugin from "@gspothq/eslint-plugin";
 import { limitUnicornFixes } from "./fixes.mjs";
@@ -14,6 +14,7 @@ import globals from "globals";
 import eslintPluginPackageJson from "eslint-plugin-package-json";
 import eslintConfigPrettier from "eslint-config-prettier";
 import { defineConfig } from "eslint/config";
+import { join } from "node:path";
 import typescriptBlocks from "../../typescript/eslint.mjs";
 import astroBlocks from "../../astro/eslint.mjs";
 import zodBlocks from "../../zod/eslint.mjs";
@@ -88,6 +89,262 @@ const gspotImportBoundariesList = [
         }
     }
 ];
+const block = setLevelRules(mergePresetRules({"linterOptions": {
+    "reportUnusedDisableDirectives": "error"
+},
+"languageOptions": {
+    "ecmaVersion": "latest"
+},
+"settings": {
+    "import-x/ignore": [
+        "[/\\\\]build[/\\\\]",
+        "[/\\\\]\\.gspot[/\\\\]",
+        "[/\\\\]\\.gspot-copies[/\\\\]",
+        "[/\\\\]node_modules[/\\\\]",
+        "[/\\\\]bower_components[/\\\\]",
+        "[/\\\\]coverage[/\\\\]",
+        "[/\\\\]\\.wrangler[/\\\\]",
+        "[/\\\\]docs[/\\\\]\\.astro[/\\\\]",
+        "[/\\\\]docs[/\\\\]\\.wrangler[/\\\\]",
+        "[/\\\\]docs[/\\\\]dist[/\\\\]"
+    ]
+},
+"rules": {
+    "array-callback-return": "error",
+    "block-scoped-var": "error",
+    "no-const-assign": "error",
+    "no-loop-func": "error",
+    "no-labels": "error",
+    "no-new": "error",
+    "no-nested-ternary": "error",
+    "default-case-last": "error",
+    "no-void": "error",
+    "no-constructor-return": "error",
+    "no-new-func": "error",
+    "no-promise-executor-return": "error",
+    "no-return-assign": "error",
+    "no-self-compare": "error",
+    "no-template-curly-in-string": "error",
+    "no-unmodified-loop-condition": "error",
+    "no-unreachable-loop": "error",
+    "no-var": "error",
+    "no-empty-character-class": "off",
+    "no-useless-constructor": "error",
+    "no-useless-return": "error",
+    "no-useless-call": "error",
+    "no-useless-rename": "error",
+    "no-duplicate-imports": "off",
+    "eqeqeq": "error",
+    "prefer-const": "error",
+    "no-param-reassign": "error",
+    "no-implicit-coercion": "error",
+    "no-lonely-if": "error",
+    "object-shorthand": [
+        "error",
+        "always",
+        {
+            "avoidQuotes": true
+        }
+    ],
+    "operator-assignment": "error",
+    "prefer-object-has-own": "error",
+    "prefer-template": "error",
+    "radix": "error",
+    "no-warning-comments": [
+        "error",
+        {
+            "terms": [
+                "todo",
+                "fixme",
+                "xxx",
+                "hack"
+            ],
+            "location": "anywhere"
+        }
+    ],
+    "perfectionist/sort-imports": [
+        "error",
+        {
+            "type": "line-length",
+            "ignoreCase": false,
+            "groups": [
+                "singleline-import",
+                "multiline-import"
+            ],
+            "fallbackSort": {
+                "type": "alphabetical",
+                "order": "asc"
+            },
+            "useExperimentalDependencyDetection": false
+        }
+    ],
+    "perfectionist/sort-named-imports": perfectionistSortNamedImportsList,
+    "perfectionist/sort-exports": [
+        "error",
+        {
+            "type": "line-length",
+            "groups": [
+                "singleline-export",
+                "multiline-export"
+            ],
+            "newlinesBetween": 1,
+            "ignoreCase": false
+        }
+    ],
+    "perfectionist/sort-named-exports": perfectionistSortNamedImportsList,
+    "unicorn/name-replacements": "off",
+    "unicorn/filename-case": "off",
+    "unicorn/no-null": "off",
+    "unicorn/no-useless-undefined": "off",
+    "unicorn/import-style": "off",
+    "unicorn/prefer-export-from": "off",
+    "unicorn/no-unnecessary-array-flat-map": "off",
+    "unicorn/no-abusive-eslint-disable": "off",
+    "unicorn/prefer-ternary": "off",
+    "unicorn/prefer-await": "off",
+    "unicorn/no-negated-array-predicate": "off",
+    "unicorn/prefer-simple-condition-first": "off",
+    "unicorn/prefer-combined-guards": "off",
+    "unicorn/expiring-todo-comments": "off",
+    "unicorn/consistent-destructuring": "error",
+    "unicorn/no-repeated-call-wrappers": "error",
+    "unicorn/no-unused-properties": "error",
+    "unicorn/no-useless-coercion": "error",
+    "unicorn/consistent-boolean-name": [
+        "error",
+        {
+            "checkFunctions": "never",
+            "ignore": [
+                "^_",
+                "^(?:enabled|active|retryable)$"
+            ],
+            "prefixes": {
+                "are": false,
+                "have": false,
+                "should": false,
+                "was": false,
+                "were": false,
+                "does": false,
+                "did": false,
+                "will": false,
+                "requires": false
+            }
+        }
+    ],
+    "security/detect-disable-mustache-escape": "error",
+    "import-x/no-dynamic-require": "error",
+    "security/detect-child-process": "error",
+    "security/detect-possible-timing-attacks": "error",
+    "jsdoc/require-param-name": "error",
+    "jsdoc/check-param-names": [
+        "error",
+        {
+            "checkDestructured": false,
+            "disableMissingParamChecks": true
+        }
+    ],
+    "jsdoc/check-tag-names": "error",
+    "jsdoc/no-types": "off",
+    "jsdoc/match-name": [
+        "error",
+        {
+            "match": [
+                {
+                    "tags": [
+                        "param"
+                    ],
+                    "disallowName": "/^root\\d+$/",
+                    "message": "Name the parameter for its role, such as options."
+                }
+            ]
+        }
+    ],
+    "jsdoc/informative-docs": "error",
+    "jsdoc/tag-lines": [
+        "error",
+        "any",
+        {
+            "startLines": 1
+        }
+    ],
+    "regexp/no-super-linear-backtracking": "error",
+    "regexp/no-empty-alternative": "error",
+    "regexp/no-empty-capturing-group": "error",
+    "regexp/no-empty-character-class": "error",
+    "regexp/no-empty-group": "error",
+    "regexp/no-empty-lookarounds-assertion": "error",
+    "regexp/no-useless-assertions": "error",
+    "regexp/no-useless-backreference": "error",
+    "regexp/no-useless-character-class": "error",
+    "regexp/no-useless-dollar-replacements": "error",
+    "regexp/no-useless-lazy": "error",
+    "regexp/no-useless-quantifier": "error",
+    "regexp/no-useless-range": "error",
+    "regexp/no-lazy-ends": [
+        "error",
+        {
+            "ignorePartial": false
+        }
+    ],
+    "regexp/no-optional-assertion": "error",
+    "regexp/no-invalid-regexp": "error",
+    "regexp/no-misleading-capturing-group": "error",
+    "regexp/no-contradiction-with-assertion": "error",
+    "regexp/strict": "error",
+    "regexp/no-super-linear-move": "error",
+    "regexp/no-dupe-characters-character-class": "error",
+    "regexp/prefer-character-class": [
+        "error",
+        {
+            "minAlternatives": 2
+        }
+    ],
+    "regexp/prefer-d": "error",
+    "regexp/prefer-w": "error",
+    "regexp/prefer-question-quantifier": "error",
+    "regexp/prefer-star-quantifier": "error",
+    "regexp/prefer-plus-quantifier": "error",
+    "regexp/no-useless-two-nums-quantifier": "error",
+    "regexp/no-zero-quantifier": "error",
+    "regexp/match-any": "error",
+    "regexp/prefer-result-array-groups": "error",
+    "regexp/prefer-named-replacement": "error",
+    "regexp/prefer-named-backreference": "error",
+    "regexp/no-unused-capturing-group": "error",
+    "import-x/export": "error",
+    "import-x/no-self-import": "error",
+    "import-x/no-useless-path-segments": "error",
+    "import-x/no-empty-named-blocks": "error",
+    "import-x/no-duplicates": "error",
+    "import-x/no-mutable-exports": "error",
+    "import-x/no-relative-packages": "error",
+    "import-x/no-default-export": "error",
+    "max-lines": maxLinesList,
+    "max-lines-per-function": maxLinesPerFunctionList,
+    "max-params": maxParamsList,
+    "max-depth": maxDepthList,
+    "max-statements": maxStatementsList,
+    "max-nested-callbacks": maxDepthList,
+    "complexity": complexityList,
+    "gspot/no-identical-functions": [
+        "error",
+        {
+            "minLines": 8
+        }
+    ],
+    "gspot/no-switch-case-labels": "off",
+    "gspot/no-unthrown-error": "off",
+    "gspot/import-boundaries": gspotImportBoundariesList,
+    "import-x/first": "error",
+    "import-x/newline-after-import": [
+        "error",
+        {
+            "count": 1,
+            "considerComments": true
+        }
+    ]
+},
+"files": ["**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}", "**/*.astro"]}, gspothqEslintPlugin["configs"]["all"]), gspothqEslintPlugin, "all");
 const tryExtensionsList = [
     ".js",
     ".ts",
@@ -117,38 +374,6 @@ const ignoresList = [
     "packages/eslint-plugin/**",
     "tests/**"
 ];
-const patternList = [
-    "**/test/**",
-    "**/tests/**",
-    "**/__tests__/**",
-    "**/*.test.*",
-    "**/*.spec.*",
-    "**/Tests/**",
-    "docs/**/test/**",
-    "docs/**/tests/**",
-    "docs/**/__tests__/**",
-    "docs/**/*.test.*",
-    "docs/**/*.spec.*",
-    "docs/**/Tests/**",
-    "packages/cli/**/test/**",
-    "packages/cli/**/tests/**",
-    "packages/cli/**/__tests__/**",
-    "packages/cli/**/*.test.*",
-    "packages/cli/**/*.spec.*",
-    "packages/cli/**/Tests/**",
-    "packages/eslint-plugin/**/test/**",
-    "packages/eslint-plugin/**/tests/**",
-    "packages/eslint-plugin/**/__tests__/**",
-    "packages/eslint-plugin/**/*.test.*",
-    "packages/eslint-plugin/**/*.spec.*",
-    "packages/eslint-plugin/**/Tests/**",
-    "tests/**/test/**",
-    "tests/**/tests/**",
-    "tests/**/__tests__/**",
-    "tests/**/*.test.*",
-    "tests/**/*.spec.*",
-    "tests/**/Tests/**"
-];
 const noneOfList = [
     "rule \"cli-types",
     "rule \"system",
@@ -175,6 +400,1361 @@ const noneOfList = [
     "rule \"tests-setup",
     "rule \"tests"
 ];
+const block2 = setLevelRules({"settings": {
+    "boundaries/files": [
+        {
+            "category": "tests",
+            "pattern": [
+                "**/test/**",
+                "**/tests/**",
+                "**/__tests__/**",
+                "**/*.test.*",
+                "**/*.spec.*",
+                "**/Tests/**",
+                "docs/**/test/**",
+                "docs/**/tests/**",
+                "docs/**/__tests__/**",
+                "docs/**/*.test.*",
+                "docs/**/*.spec.*",
+                "docs/**/Tests/**",
+                "packages/cli/**/test/**",
+                "packages/cli/**/tests/**",
+                "packages/cli/**/__tests__/**",
+                "packages/cli/**/*.test.*",
+                "packages/cli/**/*.spec.*",
+                "packages/cli/**/Tests/**",
+                "packages/eslint-plugin/**/test/**",
+                "packages/eslint-plugin/**/tests/**",
+                "packages/eslint-plugin/**/__tests__/**",
+                "packages/eslint-plugin/**/*.test.*",
+                "packages/eslint-plugin/**/*.spec.*",
+                "packages/eslint-plugin/**/Tests/**",
+                "tests/**/test/**",
+                "tests/**/tests/**",
+                "tests/**/__tests__/**",
+                "tests/**/*.test.*",
+                "tests/**/*.spec.*",
+                "tests/**/Tests/**"
+            ]
+        },
+        {
+            "category": "rule \"cli-types",
+            "pattern": [
+                "packages/cli/src/types/*.d.ts"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "rule \"system",
+            "pattern": [
+                "packages/cli/src/system/**",
+                "packages/cli/src/config/system.ts",
+                "packages/cli/src/config/system.ts/**",
+                "packages/cli/src/types/system.ts",
+                "packages/cli/src/types/system.ts/**"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "rule \"parsers",
+            "pattern": [
+                "packages/cli/src/parsers/**",
+                "packages/cli/src/config/parsers/**",
+                "packages/cli/src/types/parsers.ts",
+                "packages/cli/src/types/parsers.ts/**",
+                "packages/cli/src/schemas/parsers.ts",
+                "packages/cli/src/schemas/parsers.ts/**"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "rule \"manifests",
+            "pattern": [
+                "packages/cli/src/manifests/**",
+                "packages/cli/src/config/manifests.ts",
+                "packages/cli/src/config/manifests.ts/**",
+                "packages/cli/src/types/manifests.ts",
+                "packages/cli/src/types/manifests.ts/**",
+                "packages/cli/src/schemas/manifests/**"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "rule \"repository",
+            "pattern": [
+                "packages/cli/src/repository/**",
+                "packages/cli/src/config/repository/**",
+                "packages/cli/src/types/repository.ts",
+                "packages/cli/src/types/repository.ts/**",
+                "packages/cli/src/schemas/repository.ts",
+                "packages/cli/src/schemas/repository.ts/**"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "rule \"settings",
+            "pattern": [
+                "packages/cli/src/settings/**",
+                "packages/cli/src/config/settings/**",
+                "packages/cli/src/types/settings.ts",
+                "packages/cli/src/types/settings.ts/**",
+                "packages/cli/src/schemas/settings/**"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "rule \"tools",
+            "pattern": [
+                "packages/cli/src/tools/**",
+                "packages/cli/src/config/tools/**",
+                "packages/cli/src/types/tools.ts",
+                "packages/cli/src/types/tools.ts/**",
+                "packages/cli/src/schemas/tools.ts",
+                "packages/cli/src/schemas/tools.ts/**"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "rule \"engine",
+            "pattern": [
+                "packages/cli/src/engine/**",
+                "packages/cli/src/config/engine.ts",
+                "packages/cli/src/config/engine.ts/**",
+                "packages/cli/src/types/engine.ts",
+                "packages/cli/src/types/engine.ts/**",
+                "packages/cli/src/schemas/engine.ts",
+                "packages/cli/src/schemas/engine.ts/**"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "rule \"shipped-config",
+            "pattern": [
+                "packages/cli/src/configurations/*/*/files/**"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "rule \"configurations",
+            "pattern": [
+                "packages/cli/src/configurations/**",
+                "packages/cli/src/config/configurations/**",
+                "packages/cli/src/types/configurations/**",
+                "packages/cli/src/schemas/configurations.ts",
+                "packages/cli/src/schemas/configurations.ts/**"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "rule \"generation",
+            "pattern": [
+                "packages/cli/src/generation/**",
+                "packages/cli/src/config/generation/**",
+                "packages/cli/src/types/generation.ts",
+                "packages/cli/src/types/generation.ts/**",
+                "packages/cli/src/schemas/generation.ts",
+                "packages/cli/src/schemas/generation.ts/**"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "rule \"commands",
+            "pattern": [
+                "packages/cli/src/commands/**",
+                "packages/cli/src/config/commands/**",
+                "packages/cli/src/types/commands.ts",
+                "packages/cli/src/types/commands.ts/**",
+                "packages/cli/src/schemas/commands/**"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "rule \"main",
+            "pattern": [
+                "packages/cli/src/main.ts",
+                "packages/cli/src/main.ts/**",
+                "packages/cli/src/bin.ts",
+                "packages/cli/src/bin.ts/**",
+                "packages/cli/src/reference.ts",
+                "packages/cli/src/reference.ts/**",
+                "packages/cli/src/config/main.ts",
+                "packages/cli/src/config/main.ts/**",
+                "packages/cli/src/types/main.ts",
+                "packages/cli/src/types/main.ts/**"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "rule \"cli-scripts",
+            "pattern": [
+                "packages/cli/scripts/**"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "rule \"plugin-config",
+            "pattern": [
+                "packages/eslint-plugin/src/config/**"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "rule \"plugin-types",
+            "pattern": [
+                "packages/eslint-plugin/src/types/**"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "rule \"plugin",
+            "pattern": [
+                "packages/eslint-plugin/src/*.ts",
+                "packages/eslint-plugin/src/language/**",
+                "packages/eslint-plugin/src/libraries/**",
+                "packages/eslint-plugin/src/registry/**",
+                "packages/eslint-plugin/src/rules/**",
+                "packages/eslint-plugin/plugin.d.ts",
+                "packages/eslint-plugin/plugin.d.ts/**"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "rule \"docs-config",
+            "pattern": [
+                "docs/src/config/**"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "rule \"docs-types",
+            "pattern": [
+                "docs/src/types/**"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "rule \"docs",
+            "pattern": [
+                "docs/src/*.*",
+                "docs/src/!(config|types)/**"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "rule \"tests-config",
+            "pattern": [
+                "tests/config/**",
+                "tests/schemas/**"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "rule \"tests-types",
+            "pattern": [
+                "tests/types/**"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "rule \"tests-setup",
+            "pattern": [
+                "tests/setup/**"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "rule \"tests",
+            "pattern": [
+                "tests/suites/**"
+            ],
+            "stopMatching": true
+        },
+        {
+            "category": "other",
+            "pattern": [
+                "**/*"
+            ]
+        }
+    ],
+    "boundaries/elements": [
+        {
+            "type": "other",
+            "pattern": "**",
+            "partialMatch": false
+        }
+    ],
+    "boundaries/dependency-nodes": [
+        "require",
+        "dynamic-import"
+    ],
+    "boundaries/additional-dependency-nodes": [
+        {
+            "selector": "ImportDeclaration:not([importKind=type]):matches([specifiers.length=0], :has(ImportSpecifier:not([importKind=type]), ImportDefaultSpecifier, ImportNamespaceSpecifier)) > Literal",
+            "kind": "value",
+            "name": "import"
+        },
+        {
+            "selector": "ImportDeclaration:matches([importKind=type], [specifiers.length>0]:not(:has(ImportSpecifier:not([importKind=type]), ImportDefaultSpecifier, ImportNamespaceSpecifier))) > Literal",
+            "kind": "type",
+            "name": "import"
+        },
+        {
+            "selector": ":matches(ExportAllDeclaration:not([exportKind=type]), ExportNamedDeclaration:not([exportKind=type]):matches([specifiers.length=0], :has(ExportSpecifier:not([exportKind=type])))) > Literal",
+            "kind": "value",
+            "name": "export"
+        },
+        {
+            "selector": ":matches(ExportAllDeclaration[exportKind=type], ExportNamedDeclaration:matches([exportKind=type], [specifiers.length>0]:not(:has(ExportSpecifier:not([exportKind=type]))))) > Literal",
+            "kind": "type",
+            "name": "export"
+        }
+    ]
+},
+"rules": {
+    "boundaries/dependencies": [
+        "error",
+        {
+            "default": "disallow",
+            "policies": [
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"cli-types"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"cli-types\" may import its own files, \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"configurations\", \"generation\", \"commands\", and \"main\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"cli-types"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"cli-types",
+                                        "rule \"system",
+                                        "rule \"parsers",
+                                        "rule \"manifests",
+                                        "rule \"repository",
+                                        "rule \"settings",
+                                        "rule \"tools",
+                                        "rule \"engine",
+                                        "rule \"configurations",
+                                        "rule \"generation",
+                                        "rule \"commands",
+                                        "rule \"main"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"system"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"system\" may import its own files and \"cli-types\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"system"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"system",
+                                        "rule \"cli-types"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"parsers"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"parsers\" may import its own files, \"cli-types\", and \"system\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"parsers"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"parsers",
+                                        "rule \"cli-types",
+                                        "rule \"system"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"manifests"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"manifests\" may import its own files, \"cli-types\", \"system\", and \"parsers\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"manifests"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"manifests",
+                                        "rule \"cli-types",
+                                        "rule \"system",
+                                        "rule \"parsers"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"repository"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"repository\" may import its own files, \"cli-types\", \"system\", \"parsers\", and \"manifests\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"repository"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"repository",
+                                        "rule \"cli-types",
+                                        "rule \"system",
+                                        "rule \"parsers",
+                                        "rule \"manifests"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"settings"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"settings\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", and \"repository\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"settings"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"settings",
+                                        "rule \"cli-types",
+                                        "rule \"system",
+                                        "rule \"parsers",
+                                        "rule \"manifests",
+                                        "rule \"repository"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"tools"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"tools\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", and \"settings\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"tools"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"tools",
+                                        "rule \"cli-types",
+                                        "rule \"system",
+                                        "rule \"parsers",
+                                        "rule \"manifests",
+                                        "rule \"repository",
+                                        "rule \"settings"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"engine"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"engine\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", and \"tools\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"engine"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"engine",
+                                        "rule \"cli-types",
+                                        "rule \"system",
+                                        "rule \"parsers",
+                                        "rule \"manifests",
+                                        "rule \"repository",
+                                        "rule \"settings",
+                                        "rule \"tools"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"shipped-config"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"shipped-config\" may import its own files and \"configurations\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"shipped-config"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"shipped-config",
+                                        "rule \"configurations"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"configurations"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"configurations\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", and \"shipped-config\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"configurations"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"configurations",
+                                        "rule \"cli-types",
+                                        "rule \"system",
+                                        "rule \"parsers",
+                                        "rule \"manifests",
+                                        "rule \"repository",
+                                        "rule \"settings",
+                                        "rule \"tools",
+                                        "rule \"engine",
+                                        "rule \"shipped-config"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"generation"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"generation\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"shipped-config\", and \"configurations\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"generation"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"generation",
+                                        "rule \"cli-types",
+                                        "rule \"system",
+                                        "rule \"parsers",
+                                        "rule \"manifests",
+                                        "rule \"repository",
+                                        "rule \"settings",
+                                        "rule \"tools",
+                                        "rule \"engine",
+                                        "rule \"shipped-config",
+                                        "rule \"configurations"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"commands"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"commands\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"shipped-config\", \"configurations\", and \"generation\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"commands"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"commands",
+                                        "rule \"cli-types",
+                                        "rule \"system",
+                                        "rule \"parsers",
+                                        "rule \"manifests",
+                                        "rule \"repository",
+                                        "rule \"settings",
+                                        "rule \"tools",
+                                        "rule \"engine",
+                                        "rule \"shipped-config",
+                                        "rule \"configurations",
+                                        "rule \"generation"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"main"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"main\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"shipped-config\", \"configurations\", \"generation\", and \"commands\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"main"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"main",
+                                        "rule \"cli-types",
+                                        "rule \"system",
+                                        "rule \"parsers",
+                                        "rule \"manifests",
+                                        "rule \"repository",
+                                        "rule \"settings",
+                                        "rule \"tools",
+                                        "rule \"engine",
+                                        "rule \"shipped-config",
+                                        "rule \"configurations",
+                                        "rule \"generation",
+                                        "rule \"commands"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"cli-scripts"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"cli-scripts\" may import its own files, \"system\", \"manifests\", \"repository\", \"settings\", and \"tools\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"cli-scripts"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"cli-scripts",
+                                        "rule \"system",
+                                        "rule \"manifests",
+                                        "rule \"repository",
+                                        "rule \"settings",
+                                        "rule \"tools"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"plugin-config"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"plugin-config\" may import only its own files, not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"plugin-config"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"plugin-config"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"plugin-types"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"plugin-types\" may import its own files and \"plugin-config\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"plugin-types"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"plugin-types",
+                                        "rule \"plugin-config"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"plugin"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"plugin\" may import its own files, \"plugin-config\", and \"plugin-types\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"plugin"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"plugin",
+                                        "rule \"plugin-config",
+                                        "rule \"plugin-types"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"docs-config"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"docs-config\" may import its own files, \"main\", and \"docs-types\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"docs-config"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"docs-config",
+                                        "rule \"main",
+                                        "rule \"docs-types"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"docs-types"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"docs-types\" may import its own files, \"main\", and \"docs-config\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"docs-types"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"docs-types",
+                                        "rule \"main",
+                                        "rule \"docs-config"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"docs"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"docs\" may import its own files, \"main\", \"plugin-config\", \"plugin-types\", \"plugin\", \"docs-config\", and \"docs-types\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"docs"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"docs",
+                                        "rule \"main",
+                                        "rule \"plugin-config",
+                                        "rule \"plugin-types",
+                                        "rule \"plugin",
+                                        "rule \"docs-config",
+                                        "rule \"docs-types"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"tests-config"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"tests-config\" may import its own files, \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"configurations\", \"generation\", \"commands\", \"main\", \"cli-types\", and \"tests-setup\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"tests-config"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"tests-config",
+                                        "rule \"system",
+                                        "rule \"parsers",
+                                        "rule \"manifests",
+                                        "rule \"repository",
+                                        "rule \"settings",
+                                        "rule \"tools",
+                                        "rule \"engine",
+                                        "rule \"configurations",
+                                        "rule \"generation",
+                                        "rule \"commands",
+                                        "rule \"main",
+                                        "rule \"cli-types",
+                                        "rule \"tests-setup"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"tests-types"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"tests-types\" may import its own files, \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"configurations\", \"generation\", \"commands\", \"main\", \"cli-types\", \"plugin-types\", and \"tests-config\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"tests-types"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"tests-types",
+                                        "rule \"system",
+                                        "rule \"parsers",
+                                        "rule \"manifests",
+                                        "rule \"repository",
+                                        "rule \"settings",
+                                        "rule \"tools",
+                                        "rule \"engine",
+                                        "rule \"configurations",
+                                        "rule \"generation",
+                                        "rule \"commands",
+                                        "rule \"main",
+                                        "rule \"cli-types",
+                                        "rule \"plugin-types",
+                                        "rule \"tests-config"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"tests-setup"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"tests-setup\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"shipped-config\", \"configurations\", \"generation\", \"commands\", \"main\", \"cli-scripts\", \"plugin-config\", \"plugin-types\", \"plugin\", \"docs-config\", \"docs-types\", \"docs\", \"tests-config\", and \"tests-types\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"tests-setup"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"tests-setup",
+                                        "rule \"cli-types",
+                                        "rule \"system",
+                                        "rule \"parsers",
+                                        "rule \"manifests",
+                                        "rule \"repository",
+                                        "rule \"settings",
+                                        "rule \"tools",
+                                        "rule \"engine",
+                                        "rule \"shipped-config",
+                                        "rule \"configurations",
+                                        "rule \"generation",
+                                        "rule \"commands",
+                                        "rule \"main",
+                                        "rule \"cli-scripts",
+                                        "rule \"plugin-config",
+                                        "rule \"plugin-types",
+                                        "rule \"plugin",
+                                        "rule \"docs-config",
+                                        "rule \"docs-types",
+                                        "rule \"docs",
+                                        "rule \"tests-config",
+                                        "rule \"tests-types"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"tests"
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    },
+                    "message": "Import rule \"tests\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"shipped-config\", \"configurations\", \"generation\", \"commands\", \"main\", \"cli-scripts\", \"plugin-config\", \"plugin-types\", \"plugin\", \"docs-config\", \"docs-types\", \"docs\", \"tests-config\", \"tests-types\", and \"tests-setup\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": "rule \"tests"
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "anyOf": [
+                                        "rule \"tests",
+                                        "rule \"cli-types",
+                                        "rule \"system",
+                                        "rule \"parsers",
+                                        "rule \"manifests",
+                                        "rule \"repository",
+                                        "rule \"settings",
+                                        "rule \"tools",
+                                        "rule \"engine",
+                                        "rule \"shipped-config",
+                                        "rule \"configurations",
+                                        "rule \"generation",
+                                        "rule \"commands",
+                                        "rule \"main",
+                                        "rule \"cli-scripts",
+                                        "rule \"plugin-config",
+                                        "rule \"plugin-types",
+                                        "rule \"plugin",
+                                        "rule \"docs-config",
+                                        "rule \"docs-types",
+                                        "rule \"docs",
+                                        "rule \"tests-config",
+                                        "rule \"tests-types",
+                                        "rule \"tests-setup"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "isUnknown": true
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    }
+                },
+                {
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "isUnknown": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": {
+                                "noneOf": noneOfList
+                            }
+                        }
+                    },
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "path": "**/*"
+                            }
+                        }
+                    }
+                },
+                {
+                    "allow": {
+                        "to": {
+                            "file": {
+                                "categories": {
+                                    "noneOf": noneOfList
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "from": {
+                        "file": {
+                            "categories": {
+                                "noneOf": [
+                                    "tests"
+                                ]
+                            }
+                        }
+                    },
+                    "disallow": {
+                        "to": {
+                            "file": {
+                                "categories": "tests"
+                            }
+                        }
+                    },
+                    "message": "Only a test file may import {{dependency.source}}, which is a test file. Move the code that both need out of the test file."
+                }
+            ],
+            "checkInternals": true
+        }
+    ]
+},
+"files": ["**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}", "**/*.astro"]}, gspothqEslintPlugin, "all");
 const runtimeDeclarations = [
     {
         "scopePath": "",
@@ -392,268 +1972,7 @@ export default setRuleOptions(defineConfig([
     "files": ["**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}", "**/*.astro"]}, gspothqEslintPlugin, "all"),
     setLevelRules({"extends": [eslintPluginUnicorn["configs"]["recommended"]],
     "files": ["**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}", "**/*.astro"]}, gspothqEslintPlugin, "all"),
-    setRootFolder(setRuntime(addPlugins(setLevelRules(mergePresetRules({"linterOptions": {
-        "reportUnusedDisableDirectives": "error"
-    },
-    "languageOptions": {
-        "ecmaVersion": "latest"
-    },
-    "settings": {
-        "import-x/ignore": [
-            "[/\\\\]build[/\\\\]",
-            "[/\\\\]\\.gspot[/\\\\]",
-            "[/\\\\]\\.gspot-copies[/\\\\]",
-            "[/\\\\]node_modules[/\\\\]",
-            "[/\\\\]bower_components[/\\\\]",
-            "[/\\\\]coverage[/\\\\]",
-            "[/\\\\]\\.wrangler[/\\\\]",
-            "[/\\\\]docs[/\\\\]\\.astro[/\\\\]",
-            "[/\\\\]docs[/\\\\]\\.wrangler[/\\\\]",
-            "[/\\\\]docs[/\\\\]dist[/\\\\]"
-        ]
-    },
-    "rules": {
-        "array-callback-return": "error",
-        "block-scoped-var": "error",
-        "no-const-assign": "error",
-        "no-loop-func": "error",
-        "no-labels": "error",
-        "no-new": "error",
-        "no-nested-ternary": "error",
-        "default-case-last": "error",
-        "no-void": "error",
-        "no-constructor-return": "error",
-        "no-new-func": "error",
-        "no-promise-executor-return": "error",
-        "no-return-assign": "error",
-        "no-self-compare": "error",
-        "no-template-curly-in-string": "error",
-        "no-unmodified-loop-condition": "error",
-        "no-unreachable-loop": "error",
-        "no-var": "error",
-        "no-empty-character-class": "off",
-        "no-useless-constructor": "error",
-        "no-useless-return": "error",
-        "no-useless-call": "error",
-        "no-useless-rename": "error",
-        "no-duplicate-imports": "off",
-        "eqeqeq": "error",
-        "prefer-const": "error",
-        "no-param-reassign": "error",
-        "no-implicit-coercion": "error",
-        "no-lonely-if": "error",
-        "object-shorthand": [
-            "error",
-            "always",
-            {
-                "avoidQuotes": true
-            }
-        ],
-        "operator-assignment": "error",
-        "prefer-object-has-own": "error",
-        "prefer-template": "error",
-        "radix": "error",
-        "no-warning-comments": [
-            "error",
-            {
-                "terms": [
-                    "todo",
-                    "fixme",
-                    "xxx",
-                    "hack"
-                ],
-                "location": "anywhere"
-            }
-        ],
-        "perfectionist/sort-imports": [
-            "error",
-            {
-                "type": "line-length",
-                "ignoreCase": false,
-                "groups": [
-                    "singleline-import",
-                    "multiline-import"
-                ],
-                "fallbackSort": {
-                    "type": "alphabetical",
-                    "order": "asc"
-                },
-                "useExperimentalDependencyDetection": false
-            }
-        ],
-        "perfectionist/sort-named-imports": perfectionistSortNamedImportsList,
-        "perfectionist/sort-exports": [
-            "error",
-            {
-                "type": "line-length",
-                "groups": [
-                    "singleline-export",
-                    "multiline-export"
-                ],
-                "newlinesBetween": 1,
-                "ignoreCase": false
-            }
-        ],
-        "perfectionist/sort-named-exports": perfectionistSortNamedImportsList,
-        "unicorn/name-replacements": "off",
-        "unicorn/filename-case": "off",
-        "unicorn/no-null": "off",
-        "unicorn/no-useless-undefined": "off",
-        "unicorn/import-style": "off",
-        "unicorn/prefer-export-from": "off",
-        "unicorn/no-unnecessary-array-flat-map": "off",
-        "unicorn/no-abusive-eslint-disable": "off",
-        "unicorn/prefer-ternary": "off",
-        "unicorn/prefer-await": "off",
-        "unicorn/no-negated-array-predicate": "off",
-        "unicorn/prefer-simple-condition-first": "off",
-        "unicorn/prefer-combined-guards": "off",
-        "unicorn/expiring-todo-comments": "off",
-        "unicorn/consistent-destructuring": "error",
-        "unicorn/no-repeated-call-wrappers": "error",
-        "unicorn/no-unused-properties": "error",
-        "unicorn/no-useless-coercion": "error",
-        "unicorn/consistent-boolean-name": [
-            "error",
-            {
-                "checkFunctions": "never",
-                "ignore": [
-                    "^_",
-                    "^(?:enabled|active|retryable)$"
-                ],
-                "prefixes": {
-                    "are": false,
-                    "have": false,
-                    "should": false,
-                    "was": false,
-                    "were": false,
-                    "does": false,
-                    "did": false,
-                    "will": false,
-                    "requires": false
-                }
-            }
-        ],
-        "security/detect-disable-mustache-escape": "error",
-        "security/detect-eval-with-expression": "off",
-        "security/detect-new-buffer": "off",
-        "security/detect-non-literal-regexp": "off",
-        "security/detect-non-literal-require": "off",
-        "security/detect-pseudoRandomBytes": "off",
-        "import-x/no-dynamic-require": "error",
-        "security/detect-unsafe-regex": "off",
-        "security/detect-object-injection": "off",
-        "security/detect-non-literal-fs-filename": "off",
-        "security/detect-child-process": "error",
-        "security/detect-possible-timing-attacks": "error",
-        "jsdoc/require-param-name": "error",
-        "jsdoc/check-param-names": [
-            "error",
-            {
-                "checkDestructured": false,
-                "disableMissingParamChecks": true
-            }
-        ],
-        "jsdoc/check-tag-names": "error",
-        "jsdoc/no-types": "off",
-        "jsdoc/match-name": [
-            "error",
-            {
-                "match": [
-                    {
-                        "tags": [
-                            "param"
-                        ],
-                        "disallowName": "/^root\\d+$/",
-                        "message": "Name the parameter for its role, such as options."
-                    }
-                ]
-            }
-        ],
-        "jsdoc/informative-docs": "error",
-        "jsdoc/tag-lines": [
-            "error",
-            "any",
-            {
-                "startLines": 1
-            }
-        ],
-        "regexp/no-super-linear-backtracking": "error",
-        "regexp/no-empty-alternative": "error",
-        "regexp/no-empty-capturing-group": "error",
-        "regexp/no-empty-character-class": "error",
-        "regexp/no-empty-group": "error",
-        "regexp/no-empty-lookarounds-assertion": "error",
-        "regexp/no-useless-assertions": "error",
-        "regexp/no-useless-backreference": "error",
-        "regexp/no-useless-character-class": "error",
-        "regexp/no-useless-dollar-replacements": "error",
-        "regexp/no-useless-lazy": "error",
-        "regexp/no-useless-quantifier": "error",
-        "regexp/no-useless-range": "error",
-        "regexp/no-lazy-ends": [
-            "error",
-            {
-                "ignorePartial": false
-            }
-        ],
-        "regexp/no-optional-assertion": "error",
-        "regexp/no-invalid-regexp": "error",
-        "regexp/no-misleading-capturing-group": "error",
-        "regexp/no-contradiction-with-assertion": "error",
-        "regexp/strict": "error",
-        "regexp/no-super-linear-move": "error",
-        "regexp/no-dupe-characters-character-class": "error",
-        "regexp/prefer-character-class": [
-            "error",
-            {
-                "minAlternatives": 2
-            }
-        ],
-        "regexp/prefer-d": "error",
-        "regexp/prefer-w": "error",
-        "regexp/prefer-question-quantifier": "error",
-        "regexp/prefer-star-quantifier": "error",
-        "regexp/prefer-plus-quantifier": "error",
-        "regexp/no-useless-two-nums-quantifier": "error",
-        "regexp/no-zero-quantifier": "error",
-        "regexp/match-any": "error",
-        "regexp/prefer-result-array-groups": "error",
-        "regexp/prefer-named-replacement": "error",
-        "regexp/prefer-named-backreference": "error",
-        "regexp/no-unused-capturing-group": "error",
-        "import-x/export": "error",
-        "import-x/no-self-import": "error",
-        "import-x/no-useless-path-segments": "error",
-        "import-x/no-empty-named-blocks": "error",
-        "import-x/no-duplicates": "error",
-        "import-x/no-mutable-exports": "error",
-        "import-x/no-relative-packages": "error",
-        "import-x/no-default-export": "error",
-        "max-lines": maxLinesList,
-        "max-lines-per-function": maxLinesPerFunctionList,
-        "max-params": maxParamsList,
-        "max-depth": maxDepthList,
-        "max-statements": maxStatementsList,
-        "max-nested-callbacks": maxDepthList,
-        "complexity": complexityList,
-        "gspot/no-identical-functions": [
-            "error",
-            {
-                "minLines": 8
-            }
-        ],
-        "gspot/import-boundaries": gspotImportBoundariesList,
-        "import-x/first": "error",
-        "import-x/newline-after-import": [
-            "error",
-            {
-                "count": 1,
-                "considerComments": true
-            }
-        ]
-    },
-    "files": ["**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}", "**/*.astro"]}, gspothqEslintPlugin["configs"]["all"]), gspothqEslintPlugin, "all"), { "gspot": gspothqEslintPlugin, "import-x": eslintPluginImportX, "jsdoc": eslintPluginJsdoc, "n": eslintPluginN, "regexp": eslintPluginRegexp, "security": eslintPluginSecurity, "perfectionist": eslintPluginPerfectionist, "boundaries": eslintPluginBoundaries }), globals, "es2024", "module"), [
+    setRootFolder(setRuntime({ ...block, plugins: { ...block.plugins, ...{ "gspot": gspothqEslintPlugin, "import-x": eslintPluginImportX, "jsdoc": eslintPluginJsdoc, "n": eslintPluginN, "regexp": eslintPluginRegexp, "security": eslintPluginSecurity, "perfectionist": eslintPluginPerfectionist, "boundaries": eslintPluginBoundaries } } }, globals, "es2024", "module"), [
         [
             "settings",
             "gspot",
@@ -725,1335 +2044,12 @@ export default setRuleOptions(defineConfig([
         "gspot/import-boundaries": gspotImportBoundariesList2
     },
     "files": ["docs/**/*.mjs", "docs/**/*.cjs", "packages/cli/**/*.mjs", "packages/cli/**/*.cjs", "packages/eslint-plugin/**/*.mjs", "packages/eslint-plugin/**/*.cjs", "tests/**/*.mjs", "tests/**/*.cjs"]}, gspothqEslintPlugin, "all"),
-    setBoundaryLookup(setLevelRules({"settings": {
-        "boundaries/files": [
-            {
-                "category": "tests",
-                "pattern": patternList,
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"cli-types",
-                "pattern": [
-                    "packages/cli/src/types/*.d.ts"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"system",
-                "pattern": [
-                    "packages/cli/src/system/**",
-                    "packages/cli/src/config/system.ts",
-                    "packages/cli/src/types/system.ts"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"parsers",
-                "pattern": [
-                    "packages/cli/src/parsers/**",
-                    "packages/cli/src/config/parsers/**",
-                    "packages/cli/src/types/parsers.ts",
-                    "packages/cli/src/schemas/parsers.ts"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"manifests",
-                "pattern": [
-                    "packages/cli/src/manifests/**",
-                    "packages/cli/src/config/manifests.ts",
-                    "packages/cli/src/types/manifests.ts",
-                    "packages/cli/src/schemas/manifests/**"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"repository",
-                "pattern": [
-                    "packages/cli/src/repository/**",
-                    "packages/cli/src/config/repository/**",
-                    "packages/cli/src/types/repository.ts",
-                    "packages/cli/src/schemas/repository.ts"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"settings",
-                "pattern": [
-                    "packages/cli/src/settings/**",
-                    "packages/cli/src/config/settings/**",
-                    "packages/cli/src/types/settings.ts",
-                    "packages/cli/src/schemas/settings/**"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"tools",
-                "pattern": [
-                    "packages/cli/src/tools/**",
-                    "packages/cli/src/config/tools/**",
-                    "packages/cli/src/types/tools.ts",
-                    "packages/cli/src/schemas/tools.ts"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"engine",
-                "pattern": [
-                    "packages/cli/src/engine/**",
-                    "packages/cli/src/config/engine.ts",
-                    "packages/cli/src/types/engine.ts",
-                    "packages/cli/src/schemas/engine.ts"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"shipped-config",
-                "pattern": [
-                    "packages/cli/src/configurations/*/*/files/**"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"configurations",
-                "pattern": [
-                    "packages/cli/src/configurations/**",
-                    "packages/cli/src/config/configurations/**",
-                    "packages/cli/src/types/configurations/**",
-                    "packages/cli/src/schemas/configurations.ts"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"generation",
-                "pattern": [
-                    "packages/cli/src/generation/**",
-                    "packages/cli/src/config/generation/**",
-                    "packages/cli/src/types/generation.ts",
-                    "packages/cli/src/schemas/generation.ts"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"commands",
-                "pattern": [
-                    "packages/cli/src/commands/**",
-                    "packages/cli/src/config/commands/**",
-                    "packages/cli/src/types/commands.ts",
-                    "packages/cli/src/schemas/commands/**"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"main",
-                "pattern": [
-                    "packages/cli/src/main.ts",
-                    "packages/cli/src/bin.ts",
-                    "packages/cli/src/reference.ts",
-                    "packages/cli/src/config/main.ts",
-                    "packages/cli/src/types/main.ts"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"cli-scripts",
-                "pattern": [
-                    "packages/cli/scripts/**"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"plugin-config",
-                "pattern": [
-                    "packages/eslint-plugin/src/config/**"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"plugin-types",
-                "pattern": [
-                    "packages/eslint-plugin/src/types/**"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"plugin",
-                "pattern": [
-                    "packages/eslint-plugin/src/*.ts",
-                    "packages/eslint-plugin/src/language/**",
-                    "packages/eslint-plugin/src/libraries/**",
-                    "packages/eslint-plugin/src/registry/**",
-                    "packages/eslint-plugin/src/rules/**",
-                    "packages/eslint-plugin/plugin.d.ts"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"docs-config",
-                "pattern": [
-                    "docs/src/config/**"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"docs-types",
-                "pattern": [
-                    "docs/src/types/**"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"docs",
-                "pattern": [
-                    "docs/src/*.*",
-                    "docs/src/!(config|types)/**"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"tests-config",
-                "pattern": [
-                    "tests/config/**",
-                    "tests/schemas/**"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"tests-types",
-                "pattern": [
-                    "tests/types/**"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"tests-setup",
-                "pattern": [
-                    "tests/setup/**"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "rule \"tests",
-                "pattern": [
-                    "tests/suites/**"
-                ],
-                "stopMatching": true
-            },
-            {
-                "category": "other",
-                "pattern": [
-                    "**/*"
-                ]
-            }
-        ],
-        "boundaries/ignore": [],
-        "boundaries/elements": [
-            {
-                "type": "other",
-                "pattern": "**",
-                "partialMatch": false
-            }
-        ],
-        "boundaries/dependency-nodes": [
-            "require",
-            "dynamic-import"
-        ],
-        "boundaries/additional-dependency-nodes": [
-            {
-                "selector": "ImportDeclaration:not([importKind=type]):matches([specifiers.length=0], :has(ImportSpecifier:not([importKind=type]), ImportDefaultSpecifier, ImportNamespaceSpecifier)) > Literal",
-                "kind": "value",
-                "name": "import"
-            },
-            {
-                "selector": "ImportDeclaration:matches([importKind=type], [specifiers.length>0]:not(:has(ImportSpecifier:not([importKind=type]), ImportDefaultSpecifier, ImportNamespaceSpecifier))) > Literal",
-                "kind": "type",
-                "name": "import"
-            },
-            {
-                "selector": ":matches(ExportAllDeclaration:not([exportKind=type]), ExportNamedDeclaration:not([exportKind=type]):matches([specifiers.length=0], :has(ExportSpecifier:not([exportKind=type])))) > Literal",
-                "kind": "value",
-                "name": "export"
-            },
-            {
-                "selector": ":matches(ExportAllDeclaration[exportKind=type], ExportNamedDeclaration:matches([exportKind=type], [specifiers.length>0]:not(:has(ExportSpecifier:not([exportKind=type]))))) > Literal",
-                "kind": "type",
-                "name": "export"
-            }
-        ]
-    },
-    "rules": {
-        "boundaries/dependencies": [
-            "error",
-            {
-                "default": "disallow",
-                "policies": [
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"cli-types"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"cli-types\" may import its own files and \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"configurations\", \"generation\", \"commands\", \"main\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"cli-types"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"cli-types",
-                                            "rule \"system",
-                                            "rule \"parsers",
-                                            "rule \"manifests",
-                                            "rule \"repository",
-                                            "rule \"settings",
-                                            "rule \"tools",
-                                            "rule \"engine",
-                                            "rule \"configurations",
-                                            "rule \"generation",
-                                            "rule \"commands",
-                                            "rule \"main"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"system"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"system\" may import its own files and \"cli-types\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"system"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"system",
-                                            "rule \"cli-types"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"parsers"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"parsers\" may import its own files and \"cli-types\", \"system\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"parsers"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"parsers",
-                                            "rule \"cli-types",
-                                            "rule \"system"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"manifests"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"manifests\" may import its own files and \"cli-types\", \"system\", \"parsers\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"manifests"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"manifests",
-                                            "rule \"cli-types",
-                                            "rule \"system",
-                                            "rule \"parsers"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"repository"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"repository\" may import its own files and \"cli-types\", \"system\", \"parsers\", \"manifests\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"repository"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"repository",
-                                            "rule \"cli-types",
-                                            "rule \"system",
-                                            "rule \"parsers",
-                                            "rule \"manifests"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"settings"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"settings\" may import its own files and \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"settings"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"settings",
-                                            "rule \"cli-types",
-                                            "rule \"system",
-                                            "rule \"parsers",
-                                            "rule \"manifests",
-                                            "rule \"repository"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"tools"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"tools\" may import its own files and \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"tools"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"tools",
-                                            "rule \"cli-types",
-                                            "rule \"system",
-                                            "rule \"parsers",
-                                            "rule \"manifests",
-                                            "rule \"repository",
-                                            "rule \"settings"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"engine"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"engine\" may import its own files and \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"engine"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"engine",
-                                            "rule \"cli-types",
-                                            "rule \"system",
-                                            "rule \"parsers",
-                                            "rule \"manifests",
-                                            "rule \"repository",
-                                            "rule \"settings",
-                                            "rule \"tools"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"shipped-config"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"shipped-config\" may import its own files and \"configurations\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"shipped-config"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"shipped-config",
-                                            "rule \"configurations"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"configurations"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"configurations\" may import its own files and \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"shipped-config\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"configurations"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"configurations",
-                                            "rule \"cli-types",
-                                            "rule \"system",
-                                            "rule \"parsers",
-                                            "rule \"manifests",
-                                            "rule \"repository",
-                                            "rule \"settings",
-                                            "rule \"tools",
-                                            "rule \"engine",
-                                            "rule \"shipped-config"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"generation"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"generation\" may import its own files and \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"shipped-config\", \"configurations\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"generation"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"generation",
-                                            "rule \"cli-types",
-                                            "rule \"system",
-                                            "rule \"parsers",
-                                            "rule \"manifests",
-                                            "rule \"repository",
-                                            "rule \"settings",
-                                            "rule \"tools",
-                                            "rule \"engine",
-                                            "rule \"shipped-config",
-                                            "rule \"configurations"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"commands"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"commands\" may import its own files and \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"shipped-config\", \"configurations\", \"generation\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"commands"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"commands",
-                                            "rule \"cli-types",
-                                            "rule \"system",
-                                            "rule \"parsers",
-                                            "rule \"manifests",
-                                            "rule \"repository",
-                                            "rule \"settings",
-                                            "rule \"tools",
-                                            "rule \"engine",
-                                            "rule \"shipped-config",
-                                            "rule \"configurations",
-                                            "rule \"generation"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"main"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"main\" may import its own files and \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"shipped-config\", \"configurations\", \"generation\", \"commands\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"main"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"main",
-                                            "rule \"cli-types",
-                                            "rule \"system",
-                                            "rule \"parsers",
-                                            "rule \"manifests",
-                                            "rule \"repository",
-                                            "rule \"settings",
-                                            "rule \"tools",
-                                            "rule \"engine",
-                                            "rule \"shipped-config",
-                                            "rule \"configurations",
-                                            "rule \"generation",
-                                            "rule \"commands"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"cli-scripts"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"cli-scripts\" may import its own files and \"system\", \"manifests\", \"repository\", \"settings\", \"tools\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"cli-scripts"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"cli-scripts",
-                                            "rule \"system",
-                                            "rule \"manifests",
-                                            "rule \"repository",
-                                            "rule \"settings",
-                                            "rule \"tools"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"plugin-config"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"plugin-config\" may import only its own files, not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"plugin-config"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"plugin-config"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"plugin-types"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"plugin-types\" may import its own files and \"plugin-config\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"plugin-types"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"plugin-types",
-                                            "rule \"plugin-config"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"plugin"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"plugin\" may import its own files and \"plugin-config\", \"plugin-types\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"plugin"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"plugin",
-                                            "rule \"plugin-config",
-                                            "rule \"plugin-types"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"docs-config"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"docs-config\" may import its own files and \"main\", \"docs-types\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"docs-config"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"docs-config",
-                                            "rule \"main",
-                                            "rule \"docs-types"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"docs-types"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"docs-types\" may import its own files and \"main\", \"docs-config\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"docs-types"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"docs-types",
-                                            "rule \"main",
-                                            "rule \"docs-config"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"docs"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"docs\" may import its own files and \"main\", \"plugin-config\", \"plugin-types\", \"plugin\", \"docs-config\", \"docs-types\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"docs"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"docs",
-                                            "rule \"main",
-                                            "rule \"plugin-config",
-                                            "rule \"plugin-types",
-                                            "rule \"plugin",
-                                            "rule \"docs-config",
-                                            "rule \"docs-types"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"tests-config"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"tests-config\" may import its own files and \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"configurations\", \"generation\", \"commands\", \"main\", \"cli-types\", \"tests-setup\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"tests-config"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"tests-config",
-                                            "rule \"system",
-                                            "rule \"parsers",
-                                            "rule \"manifests",
-                                            "rule \"repository",
-                                            "rule \"settings",
-                                            "rule \"tools",
-                                            "rule \"engine",
-                                            "rule \"configurations",
-                                            "rule \"generation",
-                                            "rule \"commands",
-                                            "rule \"main",
-                                            "rule \"cli-types",
-                                            "rule \"tests-setup"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"tests-types"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"tests-types\" may import its own files and \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"configurations\", \"generation\", \"commands\", \"main\", \"cli-types\", \"plugin-types\", \"tests-config\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"tests-types"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"tests-types",
-                                            "rule \"system",
-                                            "rule \"parsers",
-                                            "rule \"manifests",
-                                            "rule \"repository",
-                                            "rule \"settings",
-                                            "rule \"tools",
-                                            "rule \"engine",
-                                            "rule \"configurations",
-                                            "rule \"generation",
-                                            "rule \"commands",
-                                            "rule \"main",
-                                            "rule \"cli-types",
-                                            "rule \"plugin-types",
-                                            "rule \"tests-config"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"tests-setup"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"tests-setup\" may import its own files and \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"shipped-config\", \"configurations\", \"generation\", \"commands\", \"main\", \"cli-scripts\", \"plugin-config\", \"plugin-types\", \"plugin\", \"docs-config\", \"docs-types\", \"docs\", \"tests-config\", \"tests-types\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"tests-setup"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"tests-setup",
-                                            "rule \"cli-types",
-                                            "rule \"system",
-                                            "rule \"parsers",
-                                            "rule \"manifests",
-                                            "rule \"repository",
-                                            "rule \"settings",
-                                            "rule \"tools",
-                                            "rule \"engine",
-                                            "rule \"shipped-config",
-                                            "rule \"configurations",
-                                            "rule \"generation",
-                                            "rule \"commands",
-                                            "rule \"main",
-                                            "rule \"cli-scripts",
-                                            "rule \"plugin-config",
-                                            "rule \"plugin-types",
-                                            "rule \"plugin",
-                                            "rule \"docs-config",
-                                            "rule \"docs-types",
-                                            "rule \"docs",
-                                            "rule \"tests-config",
-                                            "rule \"tests-types"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"tests"
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        },
-                        "message": "Import rule \"tests\" may import its own files and \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"shipped-config\", \"configurations\", \"generation\", \"commands\", \"main\", \"cli-scripts\", \"plugin-config\", \"plugin-types\", \"plugin\", \"docs-config\", \"docs-types\", \"docs\", \"tests-config\", \"tests-types\", \"tests-setup\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": "rule \"tests"
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "anyOf": [
-                                            "rule \"tests",
-                                            "rule \"cli-types",
-                                            "rule \"system",
-                                            "rule \"parsers",
-                                            "rule \"manifests",
-                                            "rule \"repository",
-                                            "rule \"settings",
-                                            "rule \"tools",
-                                            "rule \"engine",
-                                            "rule \"shipped-config",
-                                            "rule \"configurations",
-                                            "rule \"generation",
-                                            "rule \"commands",
-                                            "rule \"main",
-                                            "rule \"cli-scripts",
-                                            "rule \"plugin-config",
-                                            "rule \"plugin-types",
-                                            "rule \"plugin",
-                                            "rule \"docs-config",
-                                            "rule \"docs-types",
-                                            "rule \"docs",
-                                            "rule \"tests-config",
-                                            "rule \"tests-types",
-                                            "rule \"tests-setup"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "isUnknown": true
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "isUnknown": true
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "path": patternList
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "path": patternList
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": {
-                                    "noneOf": noneOfList
-                                }
-                            }
-                        },
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "path": "**/*"
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "allow": {
-                            "to": {
-                                "file": {
-                                    "categories": {
-                                        "noneOf": noneOfList
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        "from": {
-                            "file": {
-                                "categories": {
-                                    "noneOf": [
-                                        "tests"
-                                    ]
-                                }
-                            }
-                        },
-                        "disallow": {
-                            "to": {
-                                "file": {
-                                    "categories": "tests"
-                                }
-                            }
-                        }
-                    }
-                ],
-                "checkInternals": true
-            }
-        ]
-    },
-    "files": ["**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}", "**/*.astro"]}, gspothqEslintPlugin, "all"), [
+    { ...block2, settings: { ...block2.settings, "import/resolver": { typescript: { project: [
         "docs/tsconfig.json",
         "packages/cli/tsconfig.json",
         "packages/eslint-plugin/tsconfig.json",
         "tsconfig.json"
-    ]),
+    ].map((project) => join(root, project)), noWarnOnMultipleProjects: true } } } },
     ...typescriptBlocks,
     ...astroBlocks,
     ...zodBlocks,
@@ -2367,6 +2363,10 @@ export default setRuleOptions(defineConfig([
         "complexity": complexityList
     },
     "files": ["**/*.{js,mjs,cjs,jsx}"]}, gspothqEslintPlugin, "all"),
+    setLevelRules({"rules": {
+        "max-lines": "off"
+    },
+    "files": [["**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}", "**/*", "**/*.astro"], ["**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}", "**/*", "**/*.astro/*.ts"], ["**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}", "**/*", "**/*.astro/*.js"], ["**/*.astro", "**/*", "**/*.astro"], ["**/*.astro", "**/*", "**/*.astro/*.ts"], ["**/*.astro", "**/*", "**/*.astro/*.js"]]}, gspothqEslintPlugin, "all"),
     setLevelRules({"rules": {
         "n/no-process-env": [
             "error",

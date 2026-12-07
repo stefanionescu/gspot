@@ -7,14 +7,14 @@ Read a rule below when its sentence fits your task.
 A rule marked `in <folder>/` applies only to files in that folder.
 A more specific rule wins over a general one.
 
-- `.gspot/rules/ACCESSIBILITY.md`: when you change a user interface.
+- `.gspot/rules/ACCESSIBILITY.md` in `docs/`: when you change a user interface.
 - `.gspot/rules/ASTRO.md` in `docs/`: when you change Astro components, pages, or content collections.
 - `.gspot/rules/BASH.md`: when you write or change a shell script.
 - `.gspot/rules/CI.md`: when you change a CI pipeline or make one faster.
 - `.gspot/rules/CLI.md`: when you change a command-line program that the project ships.
 - `.gspot/rules/CLOUDFLARE.md` in `docs/`: when code runs on Cloudflare Workers or Pages, or when you change a Wrangler file, `_headers`, or `_redirects`.
 - `.gspot/rules/COMMENTS.md`: when you write or change a comment.
-- `.gspot/rules/COMPONENTS.md`: when you change an Astro, Svelte, Vue, or React component.
+- `.gspot/rules/COMPONENTS.md` in `docs/`: when you change an Astro, Svelte, Vue, or React component.
 - `.gspot/rules/CSS.md` in `docs/`: when you change a stylesheet or the style block of a component.
 - `.gspot/rules/DEPENDENCIES.md`: before you add, upgrade, or remove a dependency.
 - `.gspot/rules/DOCS.md`: when you write or change documentation.

@@ -1,5 +1,5 @@
 # This file stops OSV-Scanner from reading an osv-scanner.toml next to a lockfile.
-# Accept a vulnerability with gspot ignore dependencies/osv-scanner --rule <ID> and a reason.
+# Accept a vulnerability with gspot ignore dependencies/osv-scanner --rule '<advisory-id>' --reason "<why>".
 [[IgnoredVulns]]
 id = "GHSA-3g3m-2fjr-6pw4"
 reason = "As checked on 2026-10-31, only glob 14.0.2 fixes the AbortSignal bypass, and @npmcli/map-workspaces and @npmcli/package-json require glob ^13. Neither passes an AbortSignal to glob, so the bypass does not apply."
