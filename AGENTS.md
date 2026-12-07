@@ -58,21 +58,24 @@ Do not edit the files that gspot writes. `gspot/generated-files` reports an edit
 - In a new clone, run `mise install`, `mise run setup`, and `mise exec -- gspot install`.
 - Commit straight to `main`. Do not open branches or pull requests.
 - Run the integration file of a changed configuration, when it has one, before you push it.
-- A check runs at commit unless it builds, uses the network or Docker, runs tests, analyzes a whole program (tsc,
-  knip, basedpyright, deptry, vulture, jscpd, Semgrep), or reads pushed commits. A few others also run at push, such as
-  `dependencies/syncpack` and `secrets/environment-examples`.
+- A check runs at commit unless it builds, uses the network or Docker, runs tests, reads pushed commits, or analyzes a
+  whole program. The tools that analyze a whole program are tsc, knip, basedpyright, deptry, vulture, jscpd, and
+  Semgrep.
+- A few other checks run at push instead of at commit, such as `dependencies/syncpack` and
+  `secrets/environment-examples`.
 - A check that runs a linter takes the linter's name. A check that runs a project command takes the name of what it
   checks.
 - A unit test runs the source in process. It may run Git, `mkfifo`, the test programs in `tests/setup/programs/`, and
-  the npm tools that `mise run setup` installs from the manifests into `node_modules/.test-tools/`, but makes no
-  network call.
+  the npm tools that `mise run setup` installs from the manifests into `node_modules/.test-tools/`. It makes no network
+  call.
 - A test that installs tools, runs the packed packages, or contacts a registry belongs in `tests/suites/integration/`.
   It runs a real tool to prove what only the tool can show: a config it accepts, output gspot parses, or an install
   that works.
 - Each check that parses a tool's output has an integration test. The test runs the shipped check through
   `gspot check --only <check>` against the real tool and asserts the parsed findings. An integration test passes
   `runCheckOnChanges` to `assertCheckSample`, which runs a sample and its fix that way.
-- When that tool needs Docker or an account, a unit test feeds the check output recorded from the real tool.
+- When the tool of such a check needs Docker or an account, a unit test feeds the check output recorded from the real
+  tool.
 - `tests/suites/e2e/` installs the packed packages into a fresh project.
 - In unit check tests, choose the entrypoint for the assertion:
     - Use `runSandboxCheck` for one check's findings or error.
@@ -108,7 +111,7 @@ Do not edit the files that gspot writes. `gspot/generated-files` reports an edit
 ## Folders
 
 These rules apply to `packages/cli/src/`, `packages/eslint-plugin/src/`, `docs/src/`, and `tests/`. Here they override
-six shipped rules:
+these shipped rules:
 
 - NAMING.md says "Prefer feature folders to top-level type buckets."
 - ZOD.md says "Put a runtime schema with the feature that owns the contract."
@@ -164,17 +167,17 @@ six shipped rules:
 - Infer each type that a schema describes from that schema: `z.infer<typeof schema>`, or `z.input` for the value before
   its defaults and transforms. `types/` may import the schema file of any layer. Write a type in plain TypeScript only
   when no schema describes it.
-- When two or more modules read a list of allowed names, declare it as an `as const` array in `config/`, its type as
-  `(typeof LIST)[number]` in `types/`, and its schema as `z.enum(LIST)` in `schemas/`. A list whose values each carry a
-  description keeps its schema literals as the one list.
+- When two or more modules read a list of allowed names, declare it as an `as const` array in `config/`. Declare its
+  type as `(typeof LIST)[number]` in `types/`, and its schema as `z.enum(LIST)` in `schemas/`. A list whose values each
+  carry a description keeps its schema literals as the one list.
 - When only types read a list of names, write it as a union type in `types/`, with no array.
 
 ### Configurations
 
 - `packages/cli/src/configurations/<group>/<configuration>/` holds one configuration: `manifest.toml`, its rule files
   in `rules/`, the files that gspot ships in `files/`, its checks in `checks.ts`, and its generator.
-- When the checks of a configuration pass the file length limit, `checks.ts` becomes a folder `checks/` with one file
-  per check, named after it, or per input that several checks read.
+- When the checks of a configuration pass the file length limit, `checks.ts` becomes a folder `checks/`. It holds one
+  file per check, named after it, or per input that several checks read.
 - A configuration keeps its generators in `generate.ts`, or in one file for each file it writes, named for that file,
   such as `knip.ts` and `swiftlint.ts`.
 - `files/` holds the files that gspot copies or transpiles into `.gspot/configurations/<configuration>/`. A
