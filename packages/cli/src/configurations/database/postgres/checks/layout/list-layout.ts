@@ -123,9 +123,9 @@ async function listBodyLists(text: string, statement: CodeBlock, cache: RunCache
 
 /**
 Leave out each list with an item that spans lines outside the lists inside it, and return the others in the order of
-their text. The lists are read from the innermost out, so that a list whose inner lists break stays whole: this check
-lays those out too. Only the outermost of the kept lists inside a list blank out, in the order of their text, so that
-the blanked ranges stand apart.
+their text. The check reads the lists from the innermost out, so that a list whose inner lists break stays whole: this
+check lays those out too. Only the outermost of the kept lists inside a list blank out, in the order of their text, so
+that the blanked ranges stand apart.
 */
 function dropSplitLists(text: string, found: readonly SqlList[]): SqlList[] {
     const unsplit: SqlList[] = [];

@@ -40,8 +40,7 @@ function listSplitEdits(migration: Migration): LayoutEdit[] {
 
 /**
 List the edits that lay out the statements of a migration. A statement that holds a comment, or a string that spans
-lines, keeps the layout of its clauses, and a CHECK and the header of a function keep their own layout on the same
-terms.
+lines, keeps the layout of its clauses. A CHECK or a function header that holds either keeps its own layout too.
 */
 function listLayoutEdits(migration: Migration, format: LayoutFormat): LayoutEdit[] {
     const { text } = migration;
@@ -62,9 +61,9 @@ function listLayoutEdits(migration: Migration, format: LayoutFormat): LayoutEdit
 
 /**
 Report each comment inside a trigger, a policy, a grant, or the header of a function, which keeps the statement out of
-the layout fix. A statement with a string that spans lines stays out of the fix without its comments too, so it draws
-no finding. The layout keeps the text inside the brackets of a function header and its body as written, so they count
-for neither.
+the layout fix. A statement with a string that spans lines stays out of the fix anyway, so the check skips its comments.
+The layout keeps the text inside the brackets of a function header and its body as written, so the check skips a comment
+there.
 */
 function listCommentFindings(migration: Migration): PostgresLayoutFinding[] {
     return migration.statements.flatMap((statement) => {

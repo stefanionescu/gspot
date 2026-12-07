@@ -70,14 +70,14 @@ export const CONSTRAINT_NAME_RULE = 'constraint-name';
 export const INDEX_NAME_RULE = 'index-name';
 export const CONSTRAINT_NAME_EXPLANATIONS = {
     [CONSTRAINT_NAME_RULE]: {
-        description: `A constraint carries a name made of its table without the schema, what it covers, and the suffix of its kind: \`<table>_<subject>_<suffix>\`. The suffix is \`key\` for \`UNIQUE\`, \`excl\` for \`EXCLUDE\`, \`fkey\` for \`FOREIGN KEY\`, and \`check\` for \`CHECK\`. A primary key is \`<table>_pkey\`. A key that \`USING INDEX\` adds without a name takes the name of its index. Postgres cuts a name longer than ${MAX_NAME_BYTES} bytes, so a name written longer fits when what Postgres keeps starts with \`<table>_\`, or for a primary key, is \`<table>_pkey\` cut the same way.`,
+        description: `A constraint carries a name made of its table without the schema, what it covers, and the suffix of its kind: \`<table>_<subject>_<suffix>\`. The suffix is \`key\` for \`UNIQUE\`, \`excl\` for \`EXCLUDE\`, \`fkey\` for \`FOREIGN KEY\`, and \`check\` for \`CHECK\`. The name of a primary key is \`<table>_pkey\`. A key that \`USING INDEX\` adds without a name takes the name of its index. Postgres cuts a name to ${MAX_NAME_BYTES} bytes, and a longer name fits when the part that Postgres keeps starts with \`<table>_\`, or for a primary key, equals \`<table>_pkey\` cut the same way.`,
         why: 'Postgres names the broken constraint in the error of a write, and a migration drops a constraint by its name. A name built from the table, what it covers, and its kind tells a reader which rule a row broke.',
         fix: 'Name the constraint with `CONSTRAINT <name>` in the statement that creates it.',
         example:
             '`CONSTRAINT orders_customer_fk FOREIGN KEY (customer_id) REFERENCES app.customers (id)` in `CREATE TABLE app.orders` reports `constraint-name`. Name it `orders_customer_id_fkey`.',
     },
     [INDEX_NAME_RULE]: {
-        description: `An index carries a name made of its table without the schema, what it covers, and \`index\`: \`<table>_<subject>_index\`. A unique index ends in \`key\`, as a unique constraint does: \`<table>_<subject>_key\`. Postgres cuts a name longer than ${MAX_NAME_BYTES} bytes, so a name written longer fits when what Postgres keeps starts with \`<table>_\`.`,
+        description: `An index carries a name made of its table without the schema, what it covers, and \`index\`: \`<table>_<subject>_index\`. A unique index ends in \`key\`, as a unique constraint does: \`<table>_<subject>_key\`. Postgres cuts a name to ${MAX_NAME_BYTES} bytes, and a longer name fits when the part that Postgres keeps starts with \`<table>_\`.`,
         why: 'A migration drops or rebuilds an index by its name, and a query plan names each index it reads. A name built from the table and what it covers tells a reader which index a plan uses, and `key` marks an index that refuses duplicates.',
         fix: 'Name the index in the `CREATE INDEX` statement that creates it.',
         example:

@@ -220,9 +220,9 @@ export async function listPlacedQueries(
 
 /**
 List the SQL statements of the body of a function, a procedure, or a DO block at their file offsets: the statements of a
-SQL body, and the queries of a PL/pgSQL body. A placed query counts only where the body holds its text as written. A
-PL/pgSQL expression is placed behind a SELECT that the body does not hold, and a PERFORM as a SELECT one character into
-its keyword, so neither counts.
+SQL body, and the queries of a PL/pgSQL body. A placed query counts only where the body holds its text as written. The
+parser places a PL/pgSQL expression behind a SELECT that the body does not hold, and a PERFORM as a SELECT one character
+into its keyword, so neither counts.
 */
 export async function listBodyStatements(
     text: string,

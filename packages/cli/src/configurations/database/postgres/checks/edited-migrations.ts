@@ -32,7 +32,8 @@ function hasDriftGuard(statement: SqlStatement): boolean {
 
 async function checkEditedMigrations(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
     const migrations = await readParsedMigrations(session, planned);
-    // Two migrations with the same text share their parsed statements, so a replacement is known by its migration.
+    // Two migrations with the same text share their parsed statements, so the key of a replacement holds its migration
+    // path.
     const replacements = new Set(
         buildDatabaseSchema(migrations).newReplacements.map(
             ({ migration, statement }) => `${migration.path}:${statement.start}`,

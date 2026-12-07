@@ -21,7 +21,7 @@ export const EDITED_MIGRATION_EXPLANATIONS = {
     [DRIFT_GUARD_RULE]: {
         description:
             'No migration after `postgres.frozen_through` uses `IF NOT EXISTS`, except `CREATE INDEX CONCURRENTLY`. None uses `OR REPLACE` on a function or procedure that no earlier migration creates.',
-        why: 'The guard skips the statement, or replaces the function, when the object exists in another shape, so the schema drifts unnoticed.',
+        why: 'The guard skips the statement, or replaces the function, when the object already exists, so a database whose schema drifted from the migrations shows no error.',
         fix: 'Remove `IF NOT EXISTS` or `OR REPLACE`, so that the migration fails when the object already exists.',
         example:
             '`CREATE TABLE IF NOT EXISTS orders (id bigint)` reports `drift-guard`, and so does `CREATE OR REPLACE FUNCTION` of a new function.',

@@ -70,8 +70,8 @@ const CHECKED_NAME_LISTERS: SqlStatementVisitors<CheckedName[]> = {
 };
 
 /**
-Find a name as the text from where its constraint or index starts writes it: the first identifier that Postgres cuts to
-the name, or the name itself when none does.
+Find a name as the statement writes it, from where its constraint or index starts: the first identifier that Postgres
+cuts to the name, or the name itself when none does.
 */
 async function findWrittenName(name: string, text: string): Promise<string> {
     if (name === '') return name;
@@ -81,9 +81,8 @@ async function findWrittenName(name: string, text: string): Promise<string> {
 
 /**
 Tell whether a name fits its template. A name fits a template of two pieces when it starts with the first, ends with the
-second, and holds a subject between them. Postgres cuts a name that the statement writes longer than it keeps, so such
-a name fits when what Postgres keeps starts with the first piece, cut the same way, or, for a primary key, equals its
-template cut the same way.
+second, and holds a subject between them. Postgres cuts a long name, so a cut name fits when the part that Postgres
+keeps starts with the first piece cut the same way, or, for a primary key, equals its template cut the same way.
 */
 function isFittingName({ name, template }: CheckedName, written: string): boolean {
     const [head, tail] = template;

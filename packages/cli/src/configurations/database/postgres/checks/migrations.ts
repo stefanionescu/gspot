@@ -143,7 +143,7 @@ const COMMENTED_LINES = Symbol('commented lines');
 /**
 Tell whether a comment sits directly above the line of an offset. The line above holds only comments and white space,
 and no code stands before the first comment that reaches it, so a comment after the statement above does not count. The
-tokens leave out a `--` inside a string or a dollar body. The lines of a text are read once for each run.
+tokens leave out a `--` inside a string or a dollar body. The check reads the lines of a text once for each run.
 */
 export function hasCommentAbove(text: string, start: number, cache: RunCache): boolean {
     const lineStart = text.lastIndexOf('\n', start - 1) + 1;

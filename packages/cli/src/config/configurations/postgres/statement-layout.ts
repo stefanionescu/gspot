@@ -98,7 +98,7 @@ export const STATEMENT_LAYOUT_EXPLANATIONS = {
     },
     [STATEMENT_LAYOUT_RULES.comment]: {
         description:
-            'A trigger, a policy, a grant, or the header of a function holds no comment between its first and its last word. A comment in the parameters, the `RETURNS TABLE` columns, or the body of a function stays. A statement with a string that spans lines elsewhere keeps its layout and draws no finding.',
+            'A trigger, a policy, a grant, or the header of a function holds no comment between its first and its last word. A comment in the parameters, the `RETURNS TABLE` columns, or the body of a function stays. A statement that holds a string over several lines elsewhere keeps its layout, and the rule reports no comment in it.',
         why: 'The fix moves the clauses of a statement and cannot tell which clause a comment belongs to, so it leaves a statement with a comment as it is.',
         fix: 'Move the comment above the statement, then run `gspot check --fix` to lay the statement out.',
         example:

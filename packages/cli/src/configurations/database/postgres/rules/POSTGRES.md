@@ -147,9 +147,9 @@ three comment lines:
   start each privilege on its own line, flush left, with `ON` and the roles on the last line.
 - Put a comment about a trigger, a policy, a grant, or the header of a function above the statement, not inside it. A
   comment on a parameter or a `RETURNS TABLE` column stays in its list.
-- List the columns of a table first, `created_at` and `updated_at` last, then the constraints in order: `PRIMARY KEY`,
-  `UNIQUE`, `EXCLUDE`, `FOREIGN KEY`, `CHECK`. Keep keys, references, and checks out of column definitions, and start
-  `REFERENCES` on its own line at the indent of its constraint.
+- List the columns of a table first, with `created_at` and `updated_at` last among them, then the constraints in order:
+  `PRIMARY KEY`, `UNIQUE`, `EXCLUDE`, `FOREIGN KEY`, `CHECK`. Keep keys, references, and checks out of column
+  definitions, and start `REFERENCES` on its own line at the indent of its constraint.
 - Write `ON UPDATE` and `ON DELETE` on each foreign key, also when the action is `NO ACTION`.
 - Write a `CHECK` on one line when it fits the print width. Otherwise, end the line with `CHECK (`, put each condition
   on its own line one step deeper with `AND` or `OR` first, and close with `)` at the indent of the opening line.

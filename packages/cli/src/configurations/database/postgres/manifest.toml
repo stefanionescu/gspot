@@ -188,7 +188,7 @@ level = "all"
 name = "constraint-names"
 runs = "scope"
 stage = "commit"
-summary = "Checks that each constraint and index that a migration after the frozen ones creates is named for its table, what it covers, and its kind."
+summary = "Checks the names of the constraints and indexes that the migrations after the frozen ones create. Each name joins its table, what it covers, and the suffix of its kind."
 why = "Postgres names the broken constraint in the error of a write, and a migration drops a constraint or an index by its name. A name built from the table, what it covers, and the kind tells a reader what each one is."
 
 [[check]]

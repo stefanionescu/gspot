@@ -65,7 +65,8 @@ function listTableFaults(migration: Migration, statement: SqlStatement): Postgre
     );
     const lastColumn = columns.at(-1)?.range.start ?? -1;
     const names = columns.map(({ name }) => name);
-    // A timestamp column stands out of place when a column after it is no timestamp column that follows it.
+    // A timestamp column is out of place when a later column is not a timestamp column that TIMESTAMP_COLUMNS lists
+    // after it.
     const timestamps = columns.filter(({ name }, index) => {
         const rank = TIMESTAMP_COLUMNS.indexOf(name);
         return rank !== -1 && names.slice(index + 1).some((later) => TIMESTAMP_COLUMNS.indexOf(later) <= rank);
