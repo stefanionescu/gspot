@@ -1,6 +1,5 @@
 import { findPackagePin } from '#cli/tools/pins.ts';
 import type { Scope } from '#cli/types/settings.ts';
-import { OPERATING_SYSTEMS } from '#cli/config/system.ts';
 import { findSystemSkip } from '#cli/engine/plan/skips.ts';
 import type { PrettierPlugin } from '#cli/types/engine.ts';
 import { hasFilesToCheck } from '#cli/engine/plan/files.ts';
@@ -83,15 +82,9 @@ export function listHostCheckTools({
     configuredChecks,
     repository,
 }: Pick<SessionBase, 'configuredChecks' | 'repository'>): Set<string> {
-    const host = {
-        platform:
-            OPERATING_SYSTEMS.find((platform) => platform.nodeName === process.platform)?.name ?? process.platform,
-        arch: process.arch,
-    };
     const runnable = configuredChecks.filter(
         (planned) =>
-            findSystemSkip(planned.check, planned.tool, host) === undefined &&
-            hasFilesToCheck(repository.files, planned),
+            findSystemSkip(planned.check, planned.tool) === undefined && hasFilesToCheck(repository.files, planned),
     );
     return new Set(runnable.flatMap((planned) => listCheckTools(planned)));
 }

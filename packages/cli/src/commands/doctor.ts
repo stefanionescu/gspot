@@ -8,11 +8,11 @@ import { compareText } from '#cli/system/text/order.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { MISE_PRESENCE } from '#cli/tools/programs/mise.ts';
-import { findMissingBuild } from '#cli/tools/host-builds.ts';
 import { CI_FILES } from '#cli/config/generation/builders.ts';
 import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { INSTALL_REMINDER } from '#cli/config/commands/check.ts';
 import { detectCiProvider } from '#cli/repository/setup/read.ts';
+import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
 import { readToolInspection } from '#cli/tools/programs/inspect.ts';
 import { listProgramPaths } from '#cli/system/processes/programs.ts';
 import { listSubmodulePaths } from '#cli/repository/files/tracked.ts';
@@ -22,8 +22,8 @@ import { findMissingEnvironment } from '#cli/engine/run/prerequisites.ts';
 import type { Session, ToolFolders, ToolInspection } from '#cli/types/tools.ts';
 import { findTool, listToolNames, listDistinctTools } from '#cli/manifests/tools.ts';
 import { readGspotPin, findGspotPinMismatch } from '#cli/repository/projects/pin.ts';
+import { MISE_PROGRAM, EXIT_FINDINGS, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import type { CiState, DoctorTool, DoctorReport, DoctorStates, CommandDefinition } from '#cli/types/commands.ts';
-import { MISE_PROGRAM, EXIT_FINDINGS, OPERATING_SYSTEMS, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { MISE_INSTALL_URL, AVAILABLE_TOOL_STATES, PROJECT_ENVIRONMENT_MESSAGE } from '#cli/config/tools/programs.ts';
 
 import {
@@ -92,11 +92,6 @@ Read the state of the tools that gspot install installs here: every npm and PyPI
 have a file to read, as listHostCheckTools selects them.
 */
 async function readScopeTools(session: Session): Promise<DoctorTool[]> {
-    const host = {
-        platform:
-            OPERATING_SYSTEMS.find((platform) => platform.nodeName === process.platform)?.name ?? process.platform,
-        arch: process.arch,
-    };
     const checkTools = listHostCheckTools(session);
     const pins = listDistinctTools(session.toolConfigurations).filter(
         (tool) =>

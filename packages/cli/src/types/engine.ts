@@ -13,7 +13,6 @@ import type {
     TemporaryFolder,
 } from '#cli/types/system.ts';
 import type {
-    Host,
     Session,
     ScopeCheck,
     SessionBase,
@@ -65,7 +64,6 @@ export type ScopePlanContext = {
     session: SessionBase & Pick<Session, 'toolConfigurations'>;
     scope: Scope;
     options: PlanOptions;
-    host: Host;
     narrowedPaths: Set<string> | undefined;
     children: string[];
     inventory: PlanInventory;

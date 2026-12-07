@@ -15,19 +15,3 @@ export function hasLinuxDocker(): boolean {
     const daemon = spawnBlockingCommand(['docker', 'info', '--format', '{{.OSType}}'], { cwd: process.cwd() });
     return daemon.code === 0 && daemon.stdout.trim() === 'linux';
 }
-
-/**
-Set the platform and the architecture that the code under test reads from process, and restore both on dispose.
-*/
-export function fakeHost(platform: NodeJS.Platform, arch: NodeJS.Architecture = process.arch): Disposable {
-    const host = {
-        platform: Object.getOwnPropertyDescriptor(process, 'platform')!,
-        arch: Object.getOwnPropertyDescriptor(process, 'arch')!,
-    };
-    Object.defineProperties(process, { platform: { value: platform }, arch: { value: arch } });
-    return {
-        [Symbol.dispose]: () => {
-            Object.defineProperties(process, host);
-        },
-    };
-}

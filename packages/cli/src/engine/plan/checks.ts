@@ -3,7 +3,6 @@ import { ROOT_RUNS } from '#cli/config/manifests.ts';
 import type { Check } from '#cli/types/manifests.ts';
 import { getRootScope } from '#cli/settings/scopes.ts';
 import { findCheckTool } from '#cli/manifests/tools.ts';
-import { OPERATING_SYSTEMS } from '#cli/config/system.ts';
 import { isRootOnlyCheck } from '#cli/manifests/checks.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { Scope, Settings } from '#cli/types/settings.ts';
@@ -105,11 +104,6 @@ function listKeptScopeChecks(
 
 function planScopes(session: Session, options: PlanOptions): PlannedCheck[][] {
     const { settings, scopes } = session;
-    const host = {
-        platform:
-            OPERATING_SYSTEMS.find((platform) => platform.nodeName === process.platform)?.name ?? process.platform,
-        arch: process.arch,
-    };
     const narrowedPaths = buildNarrowedPaths(options);
     const inventory = buildPlanInventory(session.repository.files, narrowedPaths, options.selection);
     const enumerated = Map.groupBy(
@@ -123,7 +117,6 @@ function planScopes(session: Session, options: PlanOptions): PlannedCheck[][] {
             session,
             scope,
             options,
-            host,
             narrowedPaths,
             children: listNestedScopePaths(scopes, scope.path),
             inventory,

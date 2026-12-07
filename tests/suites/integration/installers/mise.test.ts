@@ -1,16 +1,14 @@
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { join, dirname } from 'node:path';
+import { host } from '#cli/tools/host-builds.ts';
 import { stringify } from '@decimalturn/toml-patch';
-import { OPERATING_SYSTEMS } from '#cli/config/system.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { MISE_CHECKSUM_MISMATCH } from '#cli/config/tools/mise.ts';
 
 test('a locked mise install of a download with another checksum prints the mismatch lines that gspot repeats', async () => {
     using server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response('teller archive') });
-    const platform =
-        OPERATING_SYSTEMS.find((platform) => platform.nodeName === process.platform)?.name ?? process.platform;
-    const arch = process.arch;
+    const { platform, arch } = host;
     const locked = {
         url: `http://127.0.0.1:${String(server.port)}/teller.tar.gz`,
         checksum: `sha256:${'0'.repeat(64)}`,

@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { sep, join } from 'node:path';
 import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
@@ -40,9 +40,11 @@ test('the jest pattern of the root scope leaves out the check copies, and a copy
     const rootPattern = new RegExp(run.mock.calls.at(-1)?.[0].at(-1) ?? '', 'u');
     await runSandboxCheck(copy, 'jest/tests', { scope: '' });
     const copyPattern = new RegExp(run.mock.calls.at(-1)?.[0].at(-1) ?? '', 'u');
-    expect(rootPattern.test(`${realpathSync(sandbox.path)}/${COPIES_FOLDER}/1-x/a.test.js`)).toBe(false);
+    // Jest turns each / of a pattern into the separator of the system, so the test matches paths written with /.
+    const root = realpathSync(sandbox.path).split(sep).join('/');
+    expect(rootPattern.test(`${root}/${COPIES_FOLDER}/1-x/a.test.js`)).toBe(false);
     expect(rootPattern.test(`${COPIES_FOLDER}/1-x/a.test.js`)).toBe(false);
-    expect(copyPattern.test(`${realpathSync(copy)}/src/a.test.js`)).toBe(true);
+    expect(copyPattern.test(`${realpathSync(copy).split(sep).join('/')}/src/a.test.js`)).toBe(true);
 });
 
 test('a nested scope with a jest config that does not select Jest leaves its tests and their count to the root', async () => {

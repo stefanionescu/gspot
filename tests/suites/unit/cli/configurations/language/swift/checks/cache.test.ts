@@ -4,7 +4,6 @@ import { createFileTree } from 'testdirs';
 import { test, spyOn, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
 import * as processes from '#cli/system/processes/stop.ts';
-import { fakeHost } from '#tests/setup/system/platform.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
@@ -12,6 +11,7 @@ import { readCacheFolder } from '#cli/system/environment.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { isMacos, isWindows } from '#tests/setup/system/platform.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { rm, open, mkdir, symlink, readFile, writeFile } from 'node:fs/promises';
 import { prepareSwiftCheck, redirectCacheFolder } from '#tests/setup/cli/swift.ts';
@@ -49,42 +49,44 @@ test.each([...SWIFT_PROJECT_SELECTION_CASES])(
     },
 );
 
-test('Swift skips without swift.xcode_project or Package.swift, then builds the package once Package.swift exists', async () => {
-    using _host = fakeHost('darwin');
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['swift']),
-        'App.xcodeproj/project.pbxproj': '',
-        'ExampleTests/Example.swift': XCTEST_SOURCE,
-    });
+test.skipIf(!isMacos)(
+    'Swift skips without swift.xcode_project or Package.swift, then builds the package once Package.swift exists',
+    async () => {
+        await using sandbox = await createGitSandbox({
+            'gspot.toml': buildSandboxSettings(['swift']),
+            'App.xcodeproj/project.pbxproj': '',
+            'ExampleTests/Example.swift': XCTEST_SOURCE,
+        });
 
-    const session = await openSession(sandbox.path);
-    using _executables = fakeToolExecutables(
-        readConfigurations()
-            .values()
-            .flatMap((configuration) => configuration.tools.map(({ name }) => name))
-            .toArray(),
-    );
-    const run = await runSandboxChecks(session, { only: ['swift/build'] });
+        const session = await openSession(sandbox.path);
+        using _executables = fakeToolExecutables(
+            readConfigurations()
+                .values()
+                .flatMap((configuration) => configuration.tools.map(({ name }) => name))
+                .toArray(),
+        );
+        const run = await runSandboxChecks(session, { only: ['swift/build'] });
 
-    expect(run.report.checks).toMatchObject([
-        {
-            check: 'swift/build',
-            status: 'skipped',
-            findings: [],
-            note: expect.stringContaining('swift.xcode_project') as string,
-        },
-    ]);
-    await createFileTree(sandbox.path, {
-        'Package.swift': SWIFT_PACKAGE_HEADER,
-    });
-    const checkedSession = await openSession(sandbox.path);
-    const packageInput = planSandboxCheck(checkedSession, 'swift/build');
-    const plan = planSwiftBuild(checkedSession, packageInput);
-    expect(existsSync(plan.folder)).toBe(false);
-    expect(plan.kind).toBe('package');
-});
+        expect(run.report.checks).toMatchObject([
+            {
+                check: 'swift/build',
+                status: 'skipped',
+                findings: [],
+                note: expect.stringContaining('swift.xcode_project') as string,
+            },
+        ]);
+        await createFileTree(sandbox.path, {
+            'Package.swift': SWIFT_PACKAGE_HEADER,
+        });
+        const checkedSession = await openSession(sandbox.path);
+        const packageInput = planSandboxCheck(checkedSession, 'swift/build');
+        const plan = planSwiftBuild(checkedSession, packageInput);
+        expect(existsSync(plan.folder)).toBe(false);
+        expect(plan.kind).toBe('package');
+    },
+);
 
-test('an Xcode project without a scheme is a settings error', async () => {
+test.skipIf(!isMacos)('an Xcode project without a scheme is a settings error', async () => {
     await using sandbox = await createGitSandbox({});
     await using _prepared = await prepareSwiftCheck(sandbox, 'swift/build', {
         'gspot.toml': buildSandboxSettings(['swift'], { tables: '[swift]\nxcode_project = "App.xcodeproj"\n' }),
@@ -174,7 +176,7 @@ test('a build waits for the lock of a running process until the run stops', asyn
     expect(await readFile(join(folder, 'build.lock'), 'utf8')).toBe('1');
 });
 
-test('Swift build side effects stay in the source copy and do not reach later runs', async () => {
+test.skipIf(isWindows)('Swift build side effects stay in the source copy and do not reach later runs', async () => {
     using resources = new DisposableStack();
 
     await using sandbox = await createGitSandbox({});
@@ -214,41 +216,44 @@ test('Swift build side effects stay in the source copy and do not reach later ru
     expect(existsSync(join(sandbox.path, 'Generated'))).toBe(false);
 });
 
-test('Periphery build side effects stay in its source copy and findings name the repository source paths', async () => {
-    using resources = new DisposableStack();
+test.skipIf(!isMacos)(
+    'Periphery build side effects stay in its source copy and findings name the repository source paths',
+    async () => {
+        using resources = new DisposableStack();
 
-    await using sandbox = await createGitSandbox({});
+        await using sandbox = await createGitSandbox({});
 
-    await using prepared = await prepareSwiftCheck(sandbox, 'swift/periphery', {
-        'Main.swift': UNUSED_PROPERTY_SOURCE,
-    });
+        await using prepared = await prepareSwiftCheck(sandbox, 'swift/periphery', {
+            'Main.swift': UNUSED_PROPERTY_SOURCE,
+        });
 
-    const input = prepared.planned;
-    const sources: string[] = [];
-    resources.use(
-        fakeCommands().mockImplementation(async (argv, options) => {
-            const { cwd } = options;
-            sources.push(await readFile(join(cwd, 'Main.swift'), 'utf8'));
-            await writeFile(join(cwd, 'Package.resolved'), 'generated by the build');
-            return argv.includes('scan')
-                ? {
-                      code: 1,
-                      stdout: `${cwd}/Main.swift:1:5: warning: Property unused is unused`,
-                      stderr: '',
-                      end: 'exited',
-                      duration: 1,
-                  }
-                : { code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 };
-        }),
-    );
-    expect(await getBuiltInCheck('swift/periphery')(prepared.session, input)).toMatchObject([
-        { file: 'Main.swift', line: 1, column: 5, rule: 'unused' },
-    ]);
-    expect(sources).toStrictEqual([UNUSED_PROPERTY_SOURCE, UNUSED_PROPERTY_SOURCE]);
-    expect(existsSync(join(sandbox.path, 'Package.resolved'))).toBe(false);
-});
+        const input = prepared.planned;
+        const sources: string[] = [];
+        resources.use(
+            fakeCommands().mockImplementation(async (argv, options) => {
+                const { cwd } = options;
+                sources.push(await readFile(join(cwd, 'Main.swift'), 'utf8'));
+                await writeFile(join(cwd, 'Package.resolved'), 'generated by the build');
+                return argv.includes('scan')
+                    ? {
+                          code: 1,
+                          stdout: `${cwd}/Main.swift:1:5: warning: Property unused is unused`,
+                          stderr: '',
+                          end: 'exited',
+                          duration: 1,
+                      }
+                    : { code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 };
+            }),
+        );
+        expect(await getBuiltInCheck('swift/periphery')(prepared.session, input)).toMatchObject([
+            { file: 'Main.swift', line: 1, column: 5, rule: 'unused' },
+        ]);
+        expect(sources).toStrictEqual([UNUSED_PROPERTY_SOURCE, UNUSED_PROPERTY_SOURCE]);
+        expect(existsSync(join(sandbox.path, 'Package.resolved'))).toBe(false);
+    },
+);
 
-test('two runs of one scope build in turn under its lock', async () => {
+test.skipIf(!isMacos)('two runs of one scope build in turn under its lock', async () => {
     using resources = new DisposableStack();
 
     await using sandbox = await createGitSandbox({});
@@ -277,7 +282,7 @@ test('two runs of one scope build in turn under its lock', async () => {
     expect(running.most).toBe(1);
 });
 
-test('one run builds a scope once for its build and Periphery checks', async () => {
+test.skipIf(!isMacos)('one run builds a scope once for its build and Periphery checks', async () => {
     using resources = new DisposableStack();
 
     await using sandbox = await createGitSandbox({});

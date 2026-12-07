@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
+import { isMacos } from '#tests/setup/system/platform.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { getBuiltInCheck } from '#tests/setup/cli/checks.ts';
 import { prepareSwiftCheck } from '#tests/setup/cli/swift.ts';
@@ -10,7 +11,7 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { planSwiftBuild } from '#cli/configurations/language/swift/checks/cache.ts';
 import { ANALYZER_EXIT_CASES } from '#tests/config/configurations/language/swift.ts';
 
-test.each([...ANALYZER_EXIT_CASES])(
+test.skipIf(!isMacos).each([...ANALYZER_EXIT_CASES])(
     'analyzer: build exit $buildCode and analyzer exit $analyzerCode report the failed stage',
     async ({ buildCode, analyzerCode, stage }) => {
         await using sandbox = await createGitSandbox({});
@@ -29,26 +30,35 @@ test.each([...ANALYZER_EXIT_CASES])(
     },
 );
 
-test('analyzer: swift/swiftlint-analyze removes the old compiler files, so its compiler log lists every file', async () => {
-    using resources = new DisposableStack();
+test.skipIf(!isMacos)(
+    'analyzer: swift/swiftlint-analyze removes the old compiler files, so its compiler log lists every file',
+    async () => {
+        using resources = new DisposableStack();
 
-    await using sandbox = await createGitSandbox({});
+        await using sandbox = await createGitSandbox({});
 
-    await using prepared = await prepareSwiftCheck(sandbox, 'swift/swiftlint-analyze');
+        await using prepared = await prepareSwiftCheck(sandbox, 'swift/swiftlint-analyze');
 
-    const input = prepared.planned;
-    const plan = planSwiftBuild(prepared.session, input);
-    if (plan.kind !== 'package') throw new Error('Expected a Swift package build.');
-    const compilerState = join(plan.scratch, 'state');
-    await mkdir(plan.scratch, { recursive: true });
-    await writeFile(compilerState, 'incremental');
-    resources.use(
-        fakeCommands()
-            .mockResolvedValueOnce({ code: 0, stdout: 'complete compiler log', stderr: '', end: 'exited', duration: 1 })
-            .mockResolvedValue({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 }),
-    );
+        const input = prepared.planned;
+        const plan = planSwiftBuild(prepared.session, input);
+        if (plan.kind !== 'package') throw new Error('Expected a Swift package build.');
+        const compilerState = join(plan.scratch, 'state');
+        await mkdir(plan.scratch, { recursive: true });
+        await writeFile(compilerState, 'incremental');
+        resources.use(
+            fakeCommands()
+                .mockResolvedValueOnce({
+                    code: 0,
+                    stdout: 'complete compiler log',
+                    stderr: '',
+                    end: 'exited',
+                    duration: 1,
+                })
+                .mockResolvedValue({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 }),
+        );
 
-    expect(await getBuiltInCheck('swift/swiftlint-analyze')(prepared.session, input)).toStrictEqual([]);
-    expect(existsSync(compilerState)).toBe(false);
-    expect(await readFile(plan.log, 'utf8')).toBe('complete compiler log\n');
-});
+        expect(await getBuiltInCheck('swift/swiftlint-analyze')(prepared.session, input)).toStrictEqual([]);
+        expect(existsSync(compilerState)).toBe(false);
+        expect(await readFile(plan.log, 'utf8')).toBe('complete compiler log\n');
+    },
+);

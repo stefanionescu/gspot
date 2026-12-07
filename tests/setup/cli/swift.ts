@@ -1,7 +1,6 @@
 import type { Session } from '#cli/types/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
 import type { PlannedCheck } from '#cli/types/engine.ts';
-import { fakeHost } from '#tests/setup/system/platform.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { planSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
@@ -25,7 +24,6 @@ export async function prepareSwiftCheck(
     files: DirectoryJSON = {},
 ): Promise<AsyncDisposable & { session: Session; planned: PlannedCheck }> {
     await using resources = new AsyncDisposableStack();
-    resources.use(fakeHost('darwin'));
     resources.use(
         fakeToolExecutables(
             readConfigurations()

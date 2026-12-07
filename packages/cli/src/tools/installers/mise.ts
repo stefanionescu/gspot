@@ -8,9 +8,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { miseLockfileSchema } from '#cli/schemas/parsers.ts';
-import { findMissingBuild } from '#cli/tools/host-builds.ts';
 import { NETWORK_ADVICE } from '#cli/config/tools/installers.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
+import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
 import { listProgramPaths } from '#cli/system/processes/programs.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { redactInstallOutput } from '#cli/tools/installers/credentials.ts';
@@ -20,7 +20,7 @@ import { GSPOT_PATHS, MISE_LOCKFILE, MISE_CONFIG_FILE } from '#cli/config/manife
 import { runInstallStep, runRequiredInstallStep } from '#cli/tools/installers/steps.ts';
 import { MISE_PRESENCE, buildMiseTrust, readMiseBinPaths } from '#cli/tools/programs/mise.ts';
 import type { MiseInstall, MiseToolPin, ToolInstall, GeneratedFile } from '#cli/types/tools.ts';
-import { UV_PROGRAM, GSPOT_FOLDER, MISE_PROGRAM, OPERATING_SYSTEMS, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
+import { UV_PROGRAM, GSPOT_FOLDER, MISE_PROGRAM, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 
 import {
     MISE_TOOL_NOUN,
@@ -45,11 +45,6 @@ import {
 function selectMiseTools(install: ToolInstall) {
     const { session, tools, checkTools } = install;
     const configurations = session.toolConfigurations;
-    const host = {
-        platform:
-            OPERATING_SYSTEMS.find((platform) => platform.nodeName === process.platform)?.name ?? process.platform,
-        arch: process.arch,
-    };
     const hookTools = tools.filter(
         (tool) =>
             checkTools.has(tool.name) && findMissingBuild(tool, host) === undefined && findMisePin(tool) !== undefined,

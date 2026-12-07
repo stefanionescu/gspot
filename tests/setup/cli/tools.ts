@@ -4,11 +4,12 @@ import { join, basename } from 'node:path';
 import { getTool } from '#cli/manifests/tools.ts';
 import { stringify } from '@decimalturn/toml-patch';
 import * as mise from '#cli/tools/programs/mise.ts';
+import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { findMissingBuild } from '#cli/tools/host-builds.ts';
 import type { ToolProjectFiles } from '#tests/types/setup.ts';
 import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
 import { listMisePins, listPackagePins } from '#cli/tools/pins.ts';
 import type { Tool, Configuration } from '#cli/types/manifests.ts';
 import { buildToolInstall } from '#cli/tools/installers/install.ts';
@@ -18,7 +19,6 @@ import { GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { PYTHON_TOOL_PROJECT } from '#cli/config/tools/installers.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { UNPINNED_NPM_MESSAGE } from '#tests/config/setup/programs.ts';
-import { GSPOT_FOLDER, OPERATING_SYSTEMS } from '#cli/config/system.ts';
 import { listExecutableNames } from '#cli/system/processes/programs.ts';
 import { selectLockfileName } from '#cli/tools/installers/npm/lockfiles.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
@@ -176,10 +176,8 @@ export async function fakeNpmPackage(
 }
 
 export function hasToolBuild(name: string): boolean {
-    const operatingSystem =
-        OPERATING_SYSTEMS.find((platform) => platform.nodeName === process.platform)?.name ?? process.platform;
     const pin = getTool(readConfigurations().values(), name);
-    return findMissingBuild(pin, { platform: operatingSystem, arch: process.arch }) === undefined;
+    return findMissingBuild(pin, host) === undefined;
 }
 
 /**

@@ -2,12 +2,11 @@ import { getTable } from '#cli/settings/tables.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { getRootScope } from '#cli/settings/scopes.ts';
-import { OPERATING_SYSTEMS } from '#cli/config/system.ts';
 import { listDistinctTools } from '#cli/manifests/tools.ts';
-import { findMissingBuild } from '#cli/tools/host-builds.ts';
 import { readToolBinPaths } from '#cli/tools/programs/mise.ts';
 import { buildToolProjects } from '#cli/tools/project-files.ts';
 import { findMisePin, findPackagePin } from '#cli/tools/pins.ts';
+import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
 import { installGrammars } from '#cli/tools/installers/grammars.ts';
 import { installValePackages } from '#cli/tools/installers/vale.ts';
 import { installHooks, readHookStatus } from '#cli/tools/installers/hooks.ts';
@@ -28,11 +27,6 @@ import {
 
 async function listBrokenTools(install: ToolInstall, tools: Tool[], miseBinPaths: string[]): Promise<BrokenTool[]> {
     const { session } = install;
-    const host = {
-        platform:
-            OPERATING_SYSTEMS.find((platform) => platform.nodeName === process.platform)?.name ?? process.platform,
-        arch: process.arch,
-    };
     const inspected = await Promise.all(
         tools
             .filter((tool) => findMissingBuild(tool, host) === undefined)
@@ -73,11 +67,6 @@ async function isEveryToolInstalled(install: ToolInstall): Promise<boolean> {
     const { session, checkTools } = install;
     const hooks = await readHookStatus(session, session.repository);
     if (!hooks.ready || !isEveryLockfileFresh(install)) return false;
-    const host = {
-        platform:
-            OPERATING_SYSTEMS.find((platform) => platform.nodeName === process.platform)?.name ?? process.platform,
-        arch: process.arch,
-    };
     const search = { ...session, runsVersionCommand: true };
     const availabilities = await Promise.all(
         install.tools

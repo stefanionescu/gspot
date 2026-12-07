@@ -1,11 +1,10 @@
-import type { Host } from '#cli/types/tools.ts';
 import { findValueAt } from '#cli/system/tables.ts';
 import { ROOT_RUNS } from '#cli/config/manifests.ts';
 import { LIMIT_CHECKS } from '#cli/manifests/limits.ts';
 import { isScopeCovered } from '#cli/repository/scopes.ts';
-import { findMissingBuild } from '#cli/tools/host-builds.ts';
 import { buildFilenameMatcher } from '#cli/system/patterns.ts';
 import { isSettingEmpty } from '#cli/settings/values/written.ts';
+import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
 import type { Tool, Check, Config } from '#cli/types/manifests.ts';
 import type { Level, Scope, Settings } from '#cli/types/settings.ts';
 import type { Repository, TrackedFile } from '#cli/types/repository.ts';
@@ -152,7 +151,7 @@ export function listLocalRuleConfigs(scope: Scope, level: Level, tool: string): 
     );
 }
 
-export function findSystemSkip(check: Check, tool: Tool | undefined, host: Host): Skip | undefined {
+export function findSystemSkip(check: Check, tool: Tool | undefined): Skip | undefined {
     const operatingSystems: readonly string[] | undefined = check.operating_systems;
     if (operatingSystems !== undefined && !operatingSystems.includes(host.platform)) {
         const systemList = new Intl.ListFormat('en', { type: 'conjunction' }).format(operatingSystems);
@@ -180,7 +179,7 @@ export function findSettingsSkip(settings: Settings, scope: Scope, check: Check)
 }
 
 export function findFirstSkip(check: PlannedCheck, context: ScopePlanContext): Skip | undefined {
-    const { session, host } = context;
+    const { session } = context;
     const settings = session.settings;
     const selectedCheck =
         context.options.only?.includes(check.check.id) === true
@@ -189,7 +188,7 @@ export function findFirstSkip(check: PlannedCheck, context: ScopePlanContext): S
     return (
         findSettingsSkip(settings, check.scope, selectedCheck) ??
         findConditionSkip(check, session.repository) ??
-        findSystemSkip(check.check, check.tool, host)
+        findSystemSkip(check.check, check.tool)
     );
 }
 

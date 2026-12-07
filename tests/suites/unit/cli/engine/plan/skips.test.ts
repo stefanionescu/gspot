@@ -1,4 +1,5 @@
 import { test, expect } from 'bun:test';
+import { host } from '#cli/tools/host-builds.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { listPackagePins } from '#cli/tools/pins.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
@@ -6,7 +7,7 @@ import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { listSettingReaders } from '#cli/engine/plan/skips.ts';
 import { NEXT_INTL_PROJECTS } from '#tests/config/engine/plan.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { fakeHost, isWindows } from '#tests/setup/system/platform.ts';
+import { isMacos, isWindows } from '#tests/setup/system/platform.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test('a check whose required setting is missing is skipped with a note naming the setting', async () => {
@@ -77,32 +78,33 @@ test.skipIf(!isWindows)('a check whose tool has no Windows build is skipped on W
     ]);
 });
 
-test.each([false, true])('Semgrep tools follow local rules at plan time (custom rules: %p)', async (hasRuleFiles) => {
-    using _host = fakeHost('linux');
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['python'], {
-            tables: hasRuleFiles ? '[security]\nsemgrep_rules = ["rules.yml"]\n' : '',
-        }),
-        'rules.yml': 'rules: []\n',
-        'source.py': 'PORT = 8080\n',
-    });
-    const session = await openSession(sandbox.path);
-    const plannedChecks = planChecks(session, { stage: 'push', only: ['security/semgrep'] });
-    expect(plannedChecks[0]?.skip).toStrictEqual(
-        hasRuleFiles
-            ? undefined
-            : {
-                  cause: 'setting',
-                  note: expect.stringContaining('security.semgrep_rules') as string,
-              },
-    );
-    expect(listPackagePins(session.toolConfigurations).python.some((pin) => pin.startsWith('semgrep=='))).toBe(
-        hasRuleFiles,
-    );
-});
+test.skipIf(isWindows).each([false, true])(
+    'Semgrep tools follow local rules at plan time (custom rules: %p)',
+    async (hasRuleFiles) => {
+        await using sandbox = await createGitSandbox({
+            'gspot.toml': buildSandboxSettings(['python'], {
+                tables: hasRuleFiles ? '[security]\nsemgrep_rules = ["rules.yml"]\n' : '',
+            }),
+            'rules.yml': 'rules: []\n',
+            'source.py': 'PORT = 8080\n',
+        });
+        const session = await openSession(sandbox.path);
+        const plannedChecks = planChecks(session, { stage: 'push', only: ['security/semgrep'] });
+        expect(plannedChecks[0]?.skip).toStrictEqual(
+            hasRuleFiles
+                ? undefined
+                : {
+                      cause: 'setting',
+                      note: expect.stringContaining('security.semgrep_rules') as string,
+                  },
+        );
+        expect(listPackagePins(session.toolConfigurations).python.some((pin) => pin.startsWith('semgrep=='))).toBe(
+            hasRuleFiles,
+        );
+    },
+);
 
-test('shipped Semgrep rules select its tool', async () => {
-    using _host = fakeHost('linux');
+test.skipIf(isWindows)('shipped Semgrep rules select its tool', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['fastapi']),
         'pyproject.toml': '[project]\nname = "example"\nversion = "1.0.0"\ndependencies = ["fastapi"]\n',
@@ -153,18 +155,17 @@ test('pytest/tests skips a scope that holds no test file', async () => {
     ]);
 });
 
-test('a check for other systems names the host in its skip note', async () => {
+test.skipIf(isMacos)('a check for other systems names the host in its skip note', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['swift'], { level: 'all' }),
         'main.swift': 'let value = 1\n',
     });
-    using _host = fakeHost('linux');
     const plannedChecks = planChecks(await openSession(sandbox.path), {
         stage: 'all',
         only: ['swift/swiftlint-analyze'],
     });
     expect(plannedChecks.map(({ skip }) => skip)).toStrictEqual([
-        { cause: 'system', note: expect.stringMatching(/\bmacos\b.+\blinux\b/u) as string },
+        { cause: 'system', note: `Runs on macos only, and this machine runs ${host.platform}.` },
     ]);
 });
 
