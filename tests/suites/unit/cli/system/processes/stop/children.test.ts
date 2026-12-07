@@ -3,9 +3,9 @@ import { testdir } from 'testdirs';
 import { readFile } from 'node:fs/promises';
 import { test, spyOn, expect } from 'bun:test';
 import * as childProcess from 'node:child_process';
-import { isWindows } from '#tests/setup/system/platform.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
+import { isMacos, isWindows } from '#tests/setup/system/platform.ts';
 import { CHILD_TIMEOUT_SECONDS } from '#tests/config/setup/programs.ts';
 import { spawnProcess, streamProcess } from '#cli/system/processes/run.ts';
 import { STREAM_FAILURE, STOPPED_CAPTURES } from '#tests/config/system.ts';
@@ -147,7 +147,7 @@ test.each(['text', 'bytes'] as const)(
     },
 );
 
-test.skipIf(isWindows)('the stop after a normal exit accepts the macOS refusal to signal an exited group', async () => {
+test.skipIf(!isMacos)('the stop after a normal exit accepts the macOS refusal to signal an exited group', async () => {
     using resources = new DisposableStack();
 
     await using sandbox = await testdir();
