@@ -1,8 +1,10 @@
 import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
+import { getTool } from '#cli/manifests/tools.ts';
 import { test, expect, describe } from 'bun:test';
 import { runReportSchema } from '#cli/schemas/engine.ts';
-import { hasToolBuild } from '#tests/setup/cli/tools.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
+import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
@@ -17,7 +19,9 @@ import {
     FASTAPI_CONFIGURATION_CASES,
 } from '#tests/config/integration/security.ts';
 
-describe.skipIf(!hasToolBuild('semgrep'))('semgrep', () => {
+const hasSemgrepBuild = findMissingBuild(getTool(readConfigurations().values(), 'semgrep'), host) === undefined;
+
+describe.skipIf(!hasSemgrepBuild)('semgrep', () => {
     const installedSandbox = createSharedSandbox(SEMGREP_SANDBOX);
     test('the FastAPI rules report exception text, a CORS wildcard with credentials, and debug mode, and accept their fixes', async () => {
         const sourceFiles = {

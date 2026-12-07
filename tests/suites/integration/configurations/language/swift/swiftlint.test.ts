@@ -3,14 +3,16 @@ import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { parse } from '@decimalturn/toml-patch';
+import { getTool } from '#cli/manifests/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runReportSchema } from '#cli/schemas/engine.ts';
-import { hasToolBuild } from '#tests/setup/cli/tools.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
 import { CLEAN_SWIFT } from '#tests/config/setup/languages.ts';
 import { runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
+import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import type { LinterJsonFinding } from '#tests/types/integration.ts';
@@ -35,6 +37,8 @@ import {
     SWIFTLINT_PARAMETER_LIMIT_CASE,
 } from '#tests/config/integration/swift.ts';
 
+const hasSwiftlintBuild = findMissingBuild(getTool(readConfigurations().values(), 'swiftlint'), host) === undefined;
+
 const installedSandbox = createSharedSandbox(SWIFT_SANDBOX);
 
 async function prepareSwiftScope(scopePath: string) {
@@ -57,7 +61,7 @@ async function prepareSwiftScope(scopePath: string) {
     return { root, prefix, [Symbol.asyncDispose]: lifetime[Symbol.asyncDispose].bind(lifetime) };
 }
 
-test.skipIf(!hasToolBuild('swiftlint')).each([...XCTEST_SCOPES])(
+test.skipIf(!hasSwiftlintBuild).each([...XCTEST_SCOPES])(
     'SwiftLint $name reports the source lint rules and passes after the fix',
     async ({ scope }) => {
         await using sandbox = await prepareSwiftScope(scope);
@@ -78,7 +82,7 @@ test.skipIf(!hasToolBuild('swiftlint')).each([...XCTEST_SCOPES])(
     },
 );
 
-test.skipIf(!hasToolBuild('swiftlint'))('SwiftLint at the root fixes a negated flag with --fix', async () => {
+test.skipIf(!hasSwiftlintBuild)('SwiftLint at the root fixes a negated flag with --fix', async () => {
     await using sandbox = await prepareSwiftScope('');
     const { root, prefix } = sandbox;
     const source = `/// Inverts a sample flag.
@@ -99,7 +103,7 @@ public func inverted(_ value: Bool) -> Bool {
     );
 });
 
-test.skipIf(!hasToolBuild('swiftlint')).each(['AppTests', 'AppTests/Helpers'])(
+test.skipIf(!hasSwiftlintBuild).each(['AppTests', 'AppTests/Helpers'])(
     'a Swift test scope %s gets one complete SwiftLint config file',
     async (scope) => {
         await using sandbox = await createGitSandbox({
@@ -127,7 +131,7 @@ test.skipIf(!hasToolBuild('swiftlint')).each(['AppTests', 'AppTests/Helpers'])(
     },
 );
 
-test.skipIf(!hasToolBuild('swiftlint'))(
+test.skipIf(!hasSwiftlintBuild)(
     'SwiftLint and SwiftFormat read the configuration of their scope, and the findings keep the scope path',
     async () => {
         const { root } = installedSandbox();
@@ -175,7 +179,7 @@ test.skipIf(!hasToolBuild('swiftlint'))(
     },
 );
 
-test.skipIf(!hasToolBuild('swiftlint')).each([...PARAMETER_LIMITS])(
+test.skipIf(!hasSwiftlintBuild).each([...PARAMETER_LIMITS])(
     'SwiftLint with max_function_parameters $limit reports a function of eight parameters only past the limit',
     async ({ limit, code, findings: expected }) => {
         const scenario = SWIFTLINT_PARAMETER_LIMIT_CASE;
@@ -210,7 +214,7 @@ test.skipIf(!hasToolBuild('swiftlint')).each([...PARAMETER_LIMITS])(
     },
 );
 
-test.skipIf(!hasToolBuild('swiftlint')).each([...SWIFTLINT_FILE_LENGTH_CASE.limits])(
+test.skipIf(!hasSwiftlintBuild).each([...SWIFTLINT_FILE_LENGTH_CASE.limits])(
     'SwiftLint with max_file_lines $limit counts three code lines, without blank and comment-only lines',
     async ({ limit, code, findings }) => {
         await using sandbox = await createGitSandbox({
@@ -232,7 +236,7 @@ test.skipIf(!hasToolBuild('swiftlint')).each([...SWIFTLINT_FILE_LENGTH_CASE.limi
     },
 );
 
-test.skipIf(!hasToolBuild('swiftlint')).each([...COMPLEXITY_LEVELS])(
+test.skipIf(!hasSwiftlintBuild).each([...COMPLEXITY_LEVELS])(
     'SwiftLint at level $level takes every generated rule name, and level all applies the complexity limit',
     async ({ level, findings: expected }) => {
         await using sandbox = await createGitSandbox({
@@ -254,58 +258,46 @@ test.skipIf(!hasToolBuild('swiftlint')).each([...COMPLEXITY_LEVELS])(
     },
 );
 
-test.skipIf(!hasToolBuild('swiftlint'))(
-    'gspot explain and ignore read a rule from the installed SwiftLint',
-    async () => {
-        await using sandbox = await prepareSwiftScope('');
-        const { root } = sandbox;
-        const explained = await spawnCommand(
-            [process.execPath, CLI_BIN, 'explain', 'swift/swiftlint', 'line_length', '--json'],
-            { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
-        );
-        expect(explained.code, explained.stdout + explained.stderr).toBe(0);
-        expect(JSON.parse(explained.stdout)).toMatchObject({
-            description: expect.stringContaining('(line_length)') as string,
-        });
-        const unknown = await spawnCommand(
-            [process.execPath, CLI_BIN, 'explain', 'swift/swiftlint', 'no_such_rule', '--json'],
-            { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
-        );
-        expect(unknown.code).toBe(2);
-        expect(JSON.parse(unknown.stdout)).toMatchObject({ error: 'arguments' });
-        const refused = await spawnCommand(
-            [
-                process.execPath,
-                CLI_BIN,
-                'ignore',
-                'swift/swiftlint',
-                '--rule',
-                'no_such_rule',
-                '--reason',
-                LONG_LINE_REASON,
-                '--json',
-            ],
-            { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
-        );
-        expect(refused.code).toBe(2);
-        expect(JSON.parse(refused.stdout)).toMatchObject({ error: 'arguments' });
-        const ignored = await spawnCommand(
-            [
-                process.execPath,
-                CLI_BIN,
-                'ignore',
-                'swift/swiftlint',
-                '--rule',
-                'line_length',
-                '--reason',
-                LONG_LINE_REASON,
-            ],
-            { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
-        );
-        expect(ignored.code, ignored.stdout + ignored.stderr).toBe(0);
-        const settings = parse(await readFile(join(root, 'gspot.toml'), 'utf8')) as { ignore?: unknown };
-        expect(settings.ignore).toStrictEqual([
-            { check: 'swift/swiftlint', rule: 'line_length', reason: LONG_LINE_REASON },
-        ]);
-    },
-);
+test.skipIf(!hasSwiftlintBuild)('gspot explain and ignore read a rule from the installed SwiftLint', async () => {
+    await using sandbox = await prepareSwiftScope('');
+    const { root } = sandbox;
+    const explained = await spawnCommand(
+        [process.execPath, CLI_BIN, 'explain', 'swift/swiftlint', 'line_length', '--json'],
+        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+    );
+    expect(explained.code, explained.stdout + explained.stderr).toBe(0);
+    expect(JSON.parse(explained.stdout)).toMatchObject({
+        description: expect.stringContaining('(line_length)') as string,
+    });
+    const unknown = await spawnCommand(
+        [process.execPath, CLI_BIN, 'explain', 'swift/swiftlint', 'no_such_rule', '--json'],
+        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+    );
+    expect(unknown.code).toBe(2);
+    expect(JSON.parse(unknown.stdout)).toMatchObject({ error: 'arguments' });
+    const refused = await spawnCommand(
+        [
+            process.execPath,
+            CLI_BIN,
+            'ignore',
+            'swift/swiftlint',
+            '--rule',
+            'no_such_rule',
+            '--reason',
+            LONG_LINE_REASON,
+            '--json',
+        ],
+        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+    );
+    expect(refused.code).toBe(2);
+    expect(JSON.parse(refused.stdout)).toMatchObject({ error: 'arguments' });
+    const ignored = await spawnCommand(
+        [process.execPath, CLI_BIN, 'ignore', 'swift/swiftlint', '--rule', 'line_length', '--reason', LONG_LINE_REASON],
+        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+    );
+    expect(ignored.code, ignored.stdout + ignored.stderr).toBe(0);
+    const settings = parse(await readFile(join(root, 'gspot.toml'), 'utf8')) as { ignore?: unknown };
+    expect(settings.ignore).toStrictEqual([
+        { check: 'swift/swiftlint', rule: 'line_length', reason: LONG_LINE_REASON },
+    ]);
+});

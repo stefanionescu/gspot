@@ -9,7 +9,6 @@ import { readConfigurations } from '#cli/manifests/read.ts';
 import type { ToolProjectFiles } from '#tests/types/setup.ts';
 import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
 import { listMisePins, listPackagePins } from '#cli/tools/pins.ts';
 import type { Tool, Configuration } from '#cli/types/manifests.ts';
 import { buildToolInstall } from '#cli/tools/installers/install.ts';
@@ -173,11 +172,6 @@ export async function fakeNpmPackage(
     await mkdir(path, { recursive: true });
     await writeFile(join(path, 'package.json'), JSON.stringify({ name, version }));
     await writeProgramCommand(root, `${GSPOT_PATHS.nodeModules}/.bin/${bin}`, 'fakes/tool', ...toolArguments);
-}
-
-export function hasToolBuild(name: string): boolean {
-    const pin = getTool(readConfigurations().values(), name);
-    return findMissingBuild(pin, host) === undefined;
 }
 
 /**

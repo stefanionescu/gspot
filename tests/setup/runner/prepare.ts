@@ -1,7 +1,6 @@
 import { join } from 'node:path';
 import { findMisePin } from '#cli/tools/pins.ts';
 import { LINE_BREAK } from '#cli/config/system.ts';
-import { hasToolBuild } from '#tests/setup/cli/tools.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
@@ -12,6 +11,7 @@ import { buildMiseProject } from '#cli/tools/project-files.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { writeLauncher } from '#tests/setup/system/programs.ts';
 import { runNpmPack } from '#tests/setup/runner/npm-registry.ts';
+import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
 import { toolModules } from '#tests/setup/sandboxes/node-modules.ts';
 import eslintPluginPackage from '#eslint-plugin-package' with { type: 'json' };
 import { REPOSITORY_ROOT, TEST_RUN_FOLDER } from '#tests/setup/runner/run-folder.ts';
@@ -47,7 +47,7 @@ async function installTestTools(): Promise<string[]> {
     const env = { MISE_STATE_DIR: join(TEST_RUN_FOLDER, MISE_STATE_FOLDER) };
     const configurations = readConfigurations().values().toArray();
     const names = listDistinctTools(configurations)
-        .filter((tool) => tool.system !== true && hasToolBuild(tool.name))
+        .filter((tool) => tool.system !== true && findMissingBuild(tool, host) === undefined)
         .flatMap((tool) => findMisePin(tool)?.name ?? []);
     // The npm installer tests pin the pnpm of the test tools, and gspot runs that pin through mise exec.
     const pnpm = JSON.parse(await readFile(join(toolModules, 'pnpm', PACKAGE_JSON), 'utf8')) as { version: string };

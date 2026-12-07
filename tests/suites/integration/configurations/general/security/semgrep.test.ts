@@ -1,15 +1,17 @@
 import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
+import { getTool } from '#cli/manifests/tools.ts';
 import { test, expect, describe } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
 import type { Sandbox } from '#tests/types/setup.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
-import { hasToolBuild } from '#tests/setup/cli/tools.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
 import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
+import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
 import { BROKEN_IF_SCRIPT } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
@@ -21,6 +23,8 @@ import {
     MALFORMED_SEMGREP_RESULTS,
 } from '#tests/config/integration/security.ts';
 
+const hasSemgrepBuild = findMissingBuild(getTool(readConfigurations().values(), 'semgrep'), host) === undefined;
+
 async function applyStagedSandboxChanges(sandbox: Sandbox, files: Record<string, string>): Promise<AsyncDisposable> {
     await using resources = new AsyncDisposableStack();
     const removed = BASE_INSTALLED_PATHS.filter((path) => !Object.hasOwn(files, path));
@@ -31,7 +35,7 @@ async function applyStagedSandboxChanges(sandbox: Sandbox, files: Record<string,
     return resources.move();
 }
 
-describe.skipIf(!hasToolBuild('semgrep'))('semgrep', () => {
+describe.skipIf(!hasSemgrepBuild)('semgrep', () => {
     const installedSandbox = createSharedSandbox(SEMGREP_SANDBOX);
 
     test('Semgrep reports a Bash file it cannot parse as a finding at its position', async () => {

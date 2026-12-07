@@ -1,20 +1,24 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
+import { getTool } from '#cli/manifests/tools.ts';
 import type { Sandbox } from '#tests/types/setup.ts';
 import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
-import { hasToolBuild } from '#tests/setup/cli/tools.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
 import { runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { runGspotInit } from '#tests/setup/sandboxes/create.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { hasLinuxDocker } from '#tests/setup/system/platform.ts';
+import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { NGINX_SERVER, NGINX_SCOPE_TABLES, NGINX_INCLUDE_FILES } from '#tests/config/integration/infrastructure.ts';
+
+const hasGixyBuild = findMissingBuild(getTool(readConfigurations().values(), 'gixy'), host) === undefined;
 
 test.skipIf(!hasLinuxDocker())(
     'nginx/syntax follows include globs to the source line and tells invalid configuration from an unavailable image',
@@ -76,7 +80,7 @@ test.skipIf(!hasLinuxDocker())(
     },
 );
 
-test.skipIf(!hasToolBuild('gixy'))(
+test.skipIf(!hasGixyBuild)(
     'gixy reports a proxy_pass that a request can redirect (ssrf), and passes after the fix',
     async () => {
         await using sandbox = await createGitSandbox({

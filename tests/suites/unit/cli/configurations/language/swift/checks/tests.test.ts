@@ -2,7 +2,6 @@ import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
-import type { RunResult } from '#cli/types/engine.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { isMacos, isWindows } from '#tests/setup/system/platform.ts';
@@ -21,14 +20,6 @@ import {
     SWIFT_PACKAGE_COVERAGE_FILES,
     SWIFT_PACKAGE_COVERAGE_TARGETS,
 } from '#tests/config/configurations/language/swift.ts';
-
-async function runXcodeCoverage(
-    sandbox: TestdirResult,
-    options: { tables: string; xcodebuild: string[]; xcrun: string[] },
-): Promise<RunResult> {
-    await writeXcodeProject(sandbox, options);
-    return await runSandboxChecks(sandbox.path, { stage: 'push', only: ['swift/tests'] });
-}
 
 async function writeXcodeProject(
     sandbox: TestdirResult,
@@ -73,7 +64,8 @@ test.skipIf(!isMacos).each([
 test.skipIf(!isMacos)('xccov output without targets stops swift/tests with an error', async () => {
     await using sandbox = await createGitSandbox({});
     await using _cache = await redirectCacheFolder();
-    const result = await runXcodeCoverage(sandbox, { tables: XCTEST_TABLES, xcodebuild: [], xcrun: ['--line', '{}'] });
+    await writeXcodeProject(sandbox, { tables: XCTEST_TABLES, xcodebuild: [], xcrun: ['--line', '{}'] });
+    const result = await runSandboxChecks(sandbox.path, { stage: 'push', only: ['swift/tests'] });
     expect(result.report.checks).toMatchObject([
         { check: 'swift/tests', status: 'error', note: expect.any(String) as string },
     ]);
@@ -101,7 +93,8 @@ test.skipIf(!isMacos)(
         await mkdir(cache, { recursive: true });
         const bundle = join(cache, 'coverage.xcresult');
         await symlink(outside.path, bundle, 'dir');
-        const refused = await runXcodeCoverage(sandbox, files);
+        await writeXcodeProject(sandbox, files);
+        const refused = await runSandboxChecks(sandbox.path, { stage: 'push', only: ['swift/tests'] });
         expect(refused.report.exitCode).toBe(2);
         expect(refused.report.checks[0]?.note).toContain('coverage.xcresult');
         expect(await readFile(join(outside.path, 'authored.txt'), 'utf8')).toBe('preserved');
@@ -109,7 +102,8 @@ test.skipIf(!isMacos)(
         await rm(bundle);
         await mkdir(join(bundle, 'data'), { recursive: true });
         await writeFile(join(bundle, 'data/previous'), 'old result', { mode: 0o444 });
-        const corrected = await runXcodeCoverage(sandbox, files);
+        await writeXcodeProject(sandbox, files);
+        const corrected = await runSandboxChecks(sandbox.path, { stage: 'push', only: ['swift/tests'] });
         expect(corrected.report.exitCode, JSON.stringify(corrected.report)).toBe(0);
         expect(existsSync(bundle)).toBe(false);
         expect(await readFile(join(cache, 'source/tested.txt'), 'utf8')).toBe('tested');

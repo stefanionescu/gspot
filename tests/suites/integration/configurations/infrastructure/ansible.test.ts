@@ -1,20 +1,25 @@
 import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
+import { getTool } from '#cli/manifests/tools.ts';
 import { test, expect, describe } from 'bun:test';
 import { runReportSchema } from '#cli/schemas/engine.ts';
-import { hasToolBuild } from '#tests/setup/cli/tools.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
 import { listFindingRows } from '#tests/setup/cli/commands.ts';
+import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { COMMAND_PLAYBOOK } from '#tests/config/setup/configurations.ts';
 import { ANSIBLE_CONFIG, ANSIBLE_SANDBOX, ANSIBLE_PLAYBOOK } from '#tests/config/integration/infrastructure.ts';
 
+const hasAnsibleLintBuild =
+    findMissingBuild(getTool(readConfigurations().values(), 'ansible-lint'), host) === undefined;
+
 const ANSIBLE_LINT_CHECK = ['check', '--only', 'ansible/ansible-lint', '--json'] as const;
 
 const SHORT_ACTION_PLAYBOOK = ANSIBLE_PLAYBOOK.replace('ansible.builtin.systemd:', 'systemd:');
 
-describe.skipIf(!hasToolBuild('ansible-lint'))('ansible-lint', () => {
+describe.skipIf(!hasAnsibleLintBuild)('ansible-lint', () => {
     const installedSandbox = createSharedSandbox(ANSIBLE_SANDBOX);
 
     test('reports command-instead-of-module in the root and in a scope without ansible.cfg, and passes after the fix', async () => {

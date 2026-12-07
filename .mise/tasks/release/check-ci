@@ -3,7 +3,6 @@
 #MISE hide=true
 #USAGE arg "<commit>" help="The commit hash to check"
 set -euo pipefail
-: "${usage_commit:?mise must provide the commit}"
 
 # assert_run_passed: Refuses a commit whose latest run of a workflow did not pass.
 # Arguments:
@@ -27,6 +26,7 @@ assert_run_passed() {
 }
 
 main() {
+    : "${usage_commit:?mise must provide the commit}"
     assert_run_passed tests.yml "${usage_commit}" ' A push tests Ubuntu only. Run gh workflow run tests.yml --ref main to test all three systems.' --event workflow_dispatch
     assert_run_passed gspot.yml "${usage_commit}" ''
 }
