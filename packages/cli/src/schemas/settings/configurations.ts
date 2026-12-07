@@ -127,7 +127,7 @@ const configurationTables = {
                     leftOut: 'repository',
                     configurations: ['postgres'],
                     description:
-                        "The last migration version that has run on every database (none, all, or a version). Squawk and the checks of a migration's text skip those migrations. The function size, shape, and trivial checks skip a function whose last definition is in one of them. The checks of the schema they build, and of edits and order, read every migration.",
+                        "The last migration version that has run on every database (none, all, or a version). Squawk and the checks of a migration's text skip those migrations. The function size, shape, and trivial checks, and the definer reason rule, skip a function whose last definition is in one of them. The checks of the schema they build, and of edits and order, read every migration.",
                 }),
             assume_in_transaction: z
                 .boolean()

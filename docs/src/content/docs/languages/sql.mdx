@@ -73,6 +73,10 @@ reports a `SECURITY DEFINER` function that `PUBLIC` can run and an `EXECUTE` gra
 `all`, `postgres/grants` also reports every other function that `PUBLIC` can run, so each function revokes `EXECUTE`
 from `PUBLIC`.
 
+At every level, `postgres/definer-search-path` reports a `SECURITY DEFINER` function whose `search_path` is missing, or
+names `public` or `"$user"`. When the last `CREATE` of such a function comes after `postgres.frozen_through`, a comment
+directly above that `CREATE` says why the function runs as its owner.
+
 A procedure that commits or rolls back, and a SQL function that the planner inlines, take no `SET` clause, so qualify
 every name in them.
 
@@ -134,6 +138,12 @@ every table before the first policy.
 grants. It also checks privileges in the order `SELECT`, `INSERT`, `UPDATE`, `DELETE`, granted columns in the order of
 their table, and each run of revokes or grants by length, shortest first. A blank line or a comment ends a run.
 
+`postgres/statement-layout` puts each clause of a trigger, a policy, or a function on its own line, flush left. A
+function writes its clauses in the order of `CREATE FUNCTION` and states `SECURITY`. A table lists its columns first,
+with `created_at` and `updated_at` last, then its constraints in the order `PRIMARY KEY`, `UNIQUE`, `EXCLUDE`,
+`FOREIGN KEY`, and `CHECK`, and no column holds a key, a reference, or a check. Each foreign key states `ON UPDATE` and
+`ON DELETE`.
+
 `postgres/list-layout` joins a list of columns, parameters, or argument types onto one line when that line fits
 `format.print_width`, and puts each item on its own line otherwise. The key-value pairs of a `json_build_object` or
 `jsonb_build_object` call form such a list too, and so do the lists in function bodies and DO blocks.
@@ -143,7 +153,8 @@ The action is `read`, `insert`, `update`, `delete`, or `manage` for `FOR ALL`, a
 `authenticated` role.
 
 `postgres/constraint-names` reads each constraint and index name as its table, what it covers, and the suffix of its
-kind, such as `orders_customer_id_fkey`.
+kind, such as `orders_customer_id_fkey`. A primary key is `<table>_pkey`, and an index ends in `_index`, or in `_key`
+when it is unique.
 
 `gspot check --fix` sorts the runs of revokes, grants, and the `ALTER TABLE` lines of row level security, lays out the
 lists, statements, and comments, and splits a grant on several objects. It writes a migration only when its statements
