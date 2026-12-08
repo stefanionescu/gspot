@@ -1,0 +1,175 @@
+---
+import Chip from '#docs/components/Chip.astro';
+import Icon from '#docs/components/Icon.astro';
+import Pill from '#docs/components/Pill.astro';
+import Window from '#docs/components/mocks/Window.astro';
+import type { AgentStep, PillState } from '#docs/types/mocks.ts';
+
+type Props = {
+    /**
+    The name of the coding agent, which the window bar shows.
+    */
+    app: string;
+    /**
+    The request that the user typed.
+    */
+    request: string;
+    steps: readonly AgentStep[];
+    /**
+    The result of the last step, such as `passed` and `41 checks`.
+    */
+    result: { state: PillState; text: string };
+    /**
+    The placeholder of the empty prompt box.
+    */
+    prompt: string;
+};
+const { app, request, steps, result, prompt } = Astro.props;
+---
+
+<Window title={app}>
+    <div class="session">
+        <p class="session-request">{request}</p>
+        <ol class="session-steps" data-rows>
+            {
+                steps.map(({ verb, target, change }) => (
+                    <li class="session-step" data-row>
+                        <span class="session-verb">{verb}</span>
+                        <Chip text={target} />
+                        {change !== undefined && (
+                            <span class="session-change">
+                                <span class="session-added">+{change.added}</span>
+                                <span class="session-removed">−{change.removed}</span>
+                            </span>
+                        )}
+                    </li>
+                ))
+            }
+            <li class="session-result" data-row>
+                <Pill state={result.state} />
+                {result.text}
+            </li>
+        </ol>
+        <p class="session-prompt">
+            {prompt}
+            <span class="session-send" aria-hidden="true">
+                <Icon name="arrowUp" size={16} />
+            </span>
+        </p>
+    </div>
+</Window>
+
+<style>
+    /* In a window that a grid stretches, the session fills the window and its prompt box keeps to the bottom. */
+    .session {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        padding: 20px 24px;
+        font-size: var(--font-size-small);
+    }
+
+    .session-request {
+        margin: 0 0 14px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: var(--color-fill);
+        color: var(--color-text);
+        line-height: var(--line-height-small);
+    }
+
+    .session-steps {
+        margin: 0 0 24px;
+        padding: 0;
+        list-style: none;
+    }
+
+    .session-step {
+        position: relative;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        align-items: center;
+        min-block-size: 36px;
+        padding-inline-start: 16px;
+        color: var(--color-text-secondary);
+    }
+
+    .session-step::before {
+        position: absolute;
+        inset-block-start: 15px;
+        inset-inline-start: 0;
+        inline-size: 6px;
+        block-size: 6px;
+        border-radius: 50%;
+        background: var(--color-text-muted);
+        content: '';
+    }
+
+    .session-verb {
+        color: var(--color-text);
+        font-weight: 500;
+    }
+
+    .session-change {
+        display: inline-flex;
+        gap: 6px;
+        font: 400 var(--font-size-small) / 1 var(--font-mono);
+    }
+
+    .session-added {
+        color: var(--color-passed);
+    }
+
+    .session-removed {
+        color: var(--color-blocked);
+    }
+
+    /* The result hangs under the step that produced it. */
+    .session-result {
+        position: relative;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        min-block-size: 32px;
+        padding-inline-start: 32px;
+        color: var(--color-text-secondary);
+    }
+
+    .session-result::before {
+        position: absolute;
+        inset-block-start: 2px;
+        inset-inline-start: 16px;
+        inline-size: 10px;
+        block-size: 14px;
+        border-block-end: 1px solid var(--color-hairline-strong);
+        border-inline-start: 1px solid var(--color-hairline-strong);
+        border-end-start-radius: 4px;
+        content: '';
+    }
+
+    .session-prompt {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+        min-block-size: 52px;
+        margin: auto -4px 0;
+        padding-inline: 16px 8px;
+        border: 1px solid var(--color-hairline);
+        border-radius: 14px;
+        background: var(--color-raised);
+        color: var(--color-text-muted);
+        font: 400 var(--font-size-small) / 1 var(--font-mono);
+    }
+
+    .session-send {
+        display: grid;
+        place-items: center;
+        inline-size: 34px;
+        block-size: 34px;
+        border-radius: var(--radius-control);
+        background: var(--color-fill-strong);
+        color: var(--color-text-secondary);
+    }
+</style>

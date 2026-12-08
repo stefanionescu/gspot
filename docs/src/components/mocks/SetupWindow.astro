@@ -1,0 +1,182 @@
+---
+import { CLI_REFERENCE } from '@gspothq/cli/reference';
+import PageLink from '#docs/components/PageLink.astro';
+import { formatSettingsFile } from '#docs/mock-text.ts';
+import Window from '#docs/components/mocks/Window.astro';
+import StackLogo from '#docs/components/StackLogo.astro';
+import type { SetupLanguage } from '#docs/types/mocks.ts';
+import FileView from '#docs/components/mocks/FileView.astro';
+import type { PageLink as Link } from '#docs/types/sections.ts';
+
+type Props = {
+    languages: readonly SetupLanguage[];
+    /**
+    The accessible name of the list of language tiles.
+    */
+    languagesLabel: string;
+    copyLabel: string;
+    /**
+    The links of the window footer.
+    */
+    links: readonly Link[];
+};
+const { languages, languagesLabel, copyLabel, links } = Astro.props;
+// Each file names configurations and settings as the CLI ships them, so a renamed one fails the build.
+const configurations = new Set(CLI_REFERENCE.configurations.map(({ name }) => name));
+const settings = new Set(CLI_REFERENCE.settings.flatMap(({ children }) => children.map(({ key }) => key)));
+const unknown = languages
+    .flatMap(({ frameworks }) => frameworks)
+    .flatMap(({ settings: { configurations: names, tables = {} } }) => [
+        ...names.filter((name) => !configurations.has(name)),
+        ...Object.entries(tables)
+            .flatMap(([table, values]) => Object.keys(values).map((key) => `${table}.${key}`))
+            .filter((key) => !settings.has(key)),
+    ]);
+if (unknown.length > 0) throw new Error(`The setup window names ${unknown.join(', ')}, which the CLI does not ship.`);
+const stacks = languages.map((language) => ({
+    ...language,
+    frameworks: language.frameworks.map((framework) => ({ ...framework, code: formatSettingsFile(framework.settings) })),
+}));
+---
+
+<div class="setup">
+    <div class="setup-languages" role="tablist" aria-label={languagesLabel} data-tabs>
+        {
+            stacks.map(({ key, name, logo }, index) => (
+                <button
+                    class="setup-language"
+                    type="button"
+                    role="tab"
+                    id={`setup-${key}`}
+                    aria-controls={`setup-${key}-panel`}
+                    aria-selected={index === 0 ? 'true' : 'false'}
+                    tabindex={index === 0 ? 0 : -1}
+                >
+                    <span class="setup-glyph">
+                        <StackLogo name={logo} size={24} />
+                    </span>
+                    {name}
+                </button>
+            ))
+        }
+    </div>
+    {
+        stacks.map(({ key, name, frameworks }, index) => (
+            <div
+                class="setup-panel"
+                role="tabpanel"
+                id={`setup-${key}-panel`}
+                aria-labelledby={`setup-${key}`}
+                hidden={index !== 0}
+            >
+                <Window copy={{ label: copyLabel }}>
+                    <div slot="tabs" role="tablist" aria-label={name} data-tabs>
+                        {frameworks.map((framework, frameworkIndex) => (
+                            <button
+                                type="button"
+                                role="tab"
+                                id={`setup-${key}-${framework.key}`}
+                                aria-controls={`setup-${key}-${framework.key}-panel`}
+                                aria-selected={frameworkIndex === 0 ? 'true' : 'false'}
+                                tabindex={frameworkIndex === 0 ? 0 : -1}
+                            >
+                                {framework.name}
+                            </button>
+                        ))}
+                    </div>
+                    {frameworks.map((framework, frameworkIndex) => (
+                        <div
+                            class="setup-file"
+                            role="tabpanel"
+                            id={`setup-${key}-${framework.key}-panel`}
+                            aria-labelledby={`setup-${key}-${framework.key}`}
+                            hidden={frameworkIndex !== 0}
+                        >
+                            <FileView code={framework.code} lang="toml" label={`gspot.toml for ${framework.name}`} />
+                        </div>
+                    ))}
+                    <Fragment slot="footer">
+                        {links.map(({ label, href }) => (
+                            <PageLink href={href}>{label}</PageLink>
+                        ))}
+                    </Fragment>
+                </Window>
+            </div>
+        ))
+    }
+</div>
+
+<style>
+    .setup-languages {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        justify-content: center;
+    }
+
+    .setup-language {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        align-items: center;
+        inline-size: 72px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--color-text-muted);
+        font: 400 var(--font-size-small) / 26px var(--font-sans);
+        cursor: pointer;
+        transition: color var(--duration-hover) ease;
+    }
+
+    .setup-glyph {
+        display: grid;
+        place-items: center;
+        inline-size: 56px;
+        block-size: 56px;
+        border: 1px solid var(--color-hairline);
+        border-radius: var(--radius-button);
+        transition:
+            border-color var(--duration-hover) ease,
+            background-color var(--duration-hover) ease;
+    }
+
+    .setup-language:hover,
+    .setup-language[aria-selected='true'] {
+        color: var(--color-text);
+    }
+
+    .setup-language[aria-selected='true'] .setup-glyph {
+        border-color: rgb(255 255 255 / 28%);
+        background: linear-gradient(to bottom, var(--color-fill), transparent);
+    }
+
+    .setup-panel {
+        max-inline-size: 1000px;
+        margin: 48px auto 0;
+    }
+
+    .setup-file {
+        min-block-size: 300px;
+    }
+
+    @media (width < 64rem) {
+        .setup-file {
+            min-block-size: 0;
+        }
+    }
+
+    @media (width < 40rem) {
+        .setup-languages {
+            gap: 12px 8px;
+        }
+
+        .setup-language {
+            inline-size: 76px;
+        }
+
+        .setup-panel {
+            margin-block-start: 32px;
+        }
+    }
+</style>

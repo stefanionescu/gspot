@@ -1,0 +1,22 @@
+---
+type Props = {
+    /**
+    The id of the heading that names the section.
+    */
+    labelledby: string;
+};
+const { labelledby } = Astro.props;
+---
+
+<section class="home-section reveal" aria-labelledby={labelledby}>
+    <slot />
+</section>
+
+<style>
+    .home-section {
+        inline-size: 100%;
+        max-inline-size: calc(var(--width-content) + 2 * var(--space-gutter));
+        margin-inline: auto;
+        padding-inline: var(--space-gutter);
+    }
+</style>

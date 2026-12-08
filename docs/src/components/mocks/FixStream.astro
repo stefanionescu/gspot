@@ -1,0 +1,125 @@
+---
+import type { FixLine } from '#docs/types/mocks.ts';
+import PathText from '#docs/components/PathText.astro';
+
+type Props = {
+    /**
+    The command line that a bar shows above the lines.
+    */
+    command: string;
+    /**
+    The label of the button beside the command.
+    */
+    run: string;
+    /**
+    The word at the start of each line, such as `fixed`.
+    */
+    state: string;
+    /**
+    The accessible name of the list of lines.
+    */
+    label: string;
+    lines: readonly FixLine[];
+};
+const { command, run, state, label, lines } = Astro.props;
+---
+
+<div class="fix-stream">
+    <p class="fix-command">
+        <span class="fix-prompt" aria-hidden="true">$</span>
+        <code>{command}</code>
+        <span class="fix-run" aria-hidden="true">{run}</span>
+    </p>
+    <ol class="fix-lines" aria-label={label} data-rows>
+        {
+            lines.map(({ file, tool }) => (
+                <li class="fix-line" data-row>
+                    <span class="fix-state">{state}</span>
+                    <span class="fix-file">
+                        <PathText text={file} />
+                    </span>
+                    <span class="fix-tool">{tool}</span>
+                </li>
+            ))
+        }
+    </ol>
+</div>
+
+<style>
+    .fix-stream {
+        container: fix-stream / inline-size;
+    }
+
+    .fix-command {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        inline-size: calc(100% - 32px);
+        max-inline-size: 420px;
+        min-block-size: 44px;
+        margin: 0 auto;
+        padding-inline: 8px 6px;
+        border: 1px solid var(--color-hairline);
+        border-radius: 12px;
+        background: var(--color-raised);
+        color: var(--color-text);
+        font: 400 var(--font-size-small) / 1 var(--font-mono);
+    }
+
+    .fix-prompt {
+        color: var(--color-text-muted);
+    }
+
+    .fix-command code {
+        flex: 1;
+        min-inline-size: 0;
+        font: inherit;
+    }
+
+    .fix-run {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 30px;
+        padding-inline: 12px;
+        border: 1px solid var(--color-hairline);
+        border-radius: var(--radius-chip);
+        color: var(--color-text-secondary);
+        font: 500 var(--font-size-small) / 1 var(--font-sans);
+    }
+
+    /* The lines fade into the canvas from the first to the last. */
+    .fix-lines {
+        margin: 36px 0 0;
+        padding: 0;
+        list-style: none;
+        font: 400 var(--font-size-small) / 32px var(--font-mono);
+        mask-image: linear-gradient(to bottom, #000 16px, rgb(0 0 0 / 10%));
+    }
+
+    .fix-line {
+        display: grid;
+        grid-template-columns: 54px minmax(0, 1fr) auto;
+        gap: 12px;
+    }
+
+    .fix-state {
+        color: var(--color-fixed);
+    }
+
+    .fix-file {
+        color: var(--color-text);
+    }
+
+    .fix-tool {
+        color: var(--color-text-muted);
+    }
+
+    @container fix-stream (width < 24rem) {
+        .fix-line {
+            grid-template-columns: 48px minmax(0, 1fr) auto;
+            gap: 8px;
+            line-height: 24px;
+            padding-block: 4px;
+        }
+    }
+</style>

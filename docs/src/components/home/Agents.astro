@@ -1,0 +1,88 @@
+---
+import { wrapMarkdown } from '#docs/mock-text.ts';
+import Button from '#docs/components/Button.astro';
+import Intro from '#docs/components/home/Intro.astro';
+import Window from '#docs/components/mocks/Window.astro';
+import Section from '#docs/components/home/Section.astro';
+import CopyButton from '#docs/components/CopyButton.astro';
+import FileView from '#docs/components/mocks/FileView.astro';
+import { AGENTS_SECTION } from '#docs/config/home/sections.ts';
+import { buildRuleIndex } from '#docs/reference/rule-files.ts';
+import AgentSession from '#docs/components/mocks/AgentSession.astro';
+import { AGENTS_FILE, AGENT_SESSION } from '#docs/config/home/mocks.ts';
+
+// AGENTS.md shows its opening and the sentence of each rule file, broken to fit the window. The copy keeps the lines.
+const agentsText = [...AGENTS_FILE.opening, ...buildRuleIndex(AGENTS_FILE.rules)].join('\n');
+const agentsView = wrapMarkdown(agentsText, AGENTS_FILE.width).split('\n').slice(0, AGENTS_FILE.lines).join('\n');
+---
+
+<Section labelledby="agents-title">
+    <Intro id="agents-title" lines={AGENTS_SECTION.title} lead={AGENTS_SECTION.lead} align="center">
+        <div class="agents-actions">
+            <Button kind="primary" href={AGENTS_SECTION.rules.href} chevron>{AGENTS_SECTION.rules.label}</Button>
+            <p class="setup-url">
+                <code>{AGENTS_SECTION.setupUrlText}</code>
+                <CopyButton label={AGENTS_SECTION.setupUrlLabel} text={AGENTS_SECTION.setupUrl} />
+            </p>
+        </div>
+    </Intro>
+    <div class="agents-windows">
+        <AgentSession {...AGENT_SESSION} />
+        <Window file={AGENTS_FILE.name} copy={{ label: AGENTS_FILE.copyLabel, text: agentsText }}>
+            <div class="agents-file">
+                <FileView code={agentsView} lang="markdown" label={AGENTS_FILE.label} />
+            </div>
+        </Window>
+    </div>
+</Section>
+
+<style>
+    .agents-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: center;
+        margin-block-start: 32px;
+    }
+
+    .setup-url {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        min-block-size: 44px;
+        padding-inline: 16px 6px;
+        border: 1px solid var(--color-hairline);
+        border-radius: var(--radius-button);
+        color: var(--color-text-secondary);
+        font: 400 var(--font-size-small) / 1 var(--font-mono);
+    }
+
+    .setup-url code {
+        font: inherit;
+    }
+
+    /* The two windows share one height, and the session keeps its prompt box at the bottom. */
+    .agents-windows {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 32px;
+        margin-block-start: 64px;
+    }
+
+    .agents-windows > :global(.window) {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .agents-file {
+        mask-image: linear-gradient(to bottom, #000 70%, transparent);
+    }
+
+    @media (width < 64rem) {
+        .agents-windows {
+            grid-template-columns: minmax(0, 1fr);
+            margin-block-start: 48px;
+        }
+    }
+</style>

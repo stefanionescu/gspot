@@ -1,0 +1,29 @@
+---
+import Window from '#docs/components/mocks/Window.astro';
+import FileView from '#docs/components/mocks/FileView.astro';
+
+type Props = {
+    /**
+    The file name beside the three circles of the bar.
+    */
+    name: string;
+    code: string;
+    /**
+    The accessible name of the file view.
+    */
+    label: string;
+    copyLabel: string;
+    /**
+    The keys whose lines carry a highlight, such as `reason`.
+    */
+    markedKeys: readonly string[];
+};
+const { name, code, label, copyLabel, markedKeys } = Astro.props;
+const marks = code
+    .split('\n')
+    .flatMap((line, index) => (markedKeys.some((key) => line.startsWith(`${key} =`)) ? [index + 1] : []));
+---
+
+<Window title={name} copy={{ label: copyLabel, text: code }}>
+    <FileView code={code} lang="toml" label={label} marks={marks} />
+</Window>

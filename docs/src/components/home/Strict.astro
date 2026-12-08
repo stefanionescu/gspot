@@ -1,0 +1,125 @@
+---
+import Icon from '#docs/components/Icon.astro';
+import Intro from '#docs/components/home/Intro.astro';
+import Section from '#docs/components/home/Section.astro';
+import InlineText from '#docs/components/InlineText.astro';
+import { STRICT_SECTION } from '#docs/config/home/sections.ts';
+---
+
+<Section labelledby="strict-title">
+    <Intro id="strict-title" lines={STRICT_SECTION.title} align="center" />
+    <ul class="strict-grid">
+        {
+            STRICT_SECTION.cells.map(({ icon, title, text }) => (
+                <li class="strict-cell">
+                    <Icon name={icon} size={20} class="strict-icon" />
+                    <h3 class="strict-title">{title}</h3>
+                    <p class="strict-text">
+                        <InlineText text={text} />
+                    </p>
+                </li>
+            ))
+        }
+    </ul>
+</Section>
+
+<style>
+    .strict-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-block-start: 72px;
+    }
+
+    .strict-cell {
+        padding: 40px 44px 44px;
+    }
+
+    .strict-cell :global(.strict-icon) {
+        color: var(--color-text-secondary);
+    }
+
+    .strict-title {
+        margin-block-start: 20px;
+        color: var(--color-text);
+        font-size: var(--font-size-h3);
+        font-weight: 500;
+        line-height: var(--line-height-h3);
+        letter-spacing: var(--tracking-h3);
+    }
+
+    .strict-text {
+        margin-block-start: 8px;
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-small);
+        line-height: var(--line-height-small);
+    }
+
+    .strict-text :global(code) {
+        color: var(--color-text);
+        font-size: inherit;
+    }
+
+    /* Hairlines run between the cells of the grid, and no box surrounds a cell. */
+    @media (width >= 64rem) {
+        .strict-cell:not(:nth-child(3n + 1)) {
+            border-inline-start: 1px solid var(--color-hairline);
+        }
+
+        .strict-cell:nth-child(n + 4) {
+            border-block-start: 1px solid var(--color-hairline);
+        }
+    }
+
+    @media (40rem <= width < 64rem) {
+        .strict-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            margin-block-start: 48px;
+        }
+
+        .strict-cell {
+            padding: 32px;
+        }
+
+        .strict-cell:nth-child(even) {
+            border-inline-start: 1px solid var(--color-hairline);
+        }
+
+        .strict-cell:nth-child(n + 3) {
+            border-block-start: 1px solid var(--color-hairline);
+        }
+
+        /* A cell left alone on the last row spans both columns. */
+        .strict-cell:last-child:nth-child(odd) {
+            grid-column: 1 / -1;
+        }
+    }
+
+    /* On a phone the grid becomes a list: the icon sits beside the title, and the sentence below it. */
+    @media (width < 40rem) {
+        .strict-grid {
+            grid-template-columns: minmax(0, 1fr);
+            margin-block-start: 40px;
+        }
+
+        .strict-cell {
+            display: grid;
+            grid-template-columns: 20px minmax(0, 1fr);
+            gap: 4px 14px;
+            align-items: center;
+            padding: 20px 0;
+        }
+
+        .strict-cell + .strict-cell {
+            border-block-start: 1px solid var(--color-hairline);
+        }
+
+        .strict-title {
+            margin: 0;
+        }
+
+        .strict-text {
+            grid-column: 2;
+            margin: 0;
+        }
+    }
+</style>

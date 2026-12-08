@@ -1,0 +1,123 @@
+---
+import Icon from '#docs/components/Icon.astro';
+import Intro from '#docs/components/home/Intro.astro';
+import PageLink from '#docs/components/PageLink.astro';
+import Section from '#docs/components/home/Section.astro';
+import InlineText from '#docs/components/InlineText.astro';
+import Timeline from '#docs/components/mocks/Timeline.astro';
+import FixStream from '#docs/components/mocks/FixStream.astro';
+import { CHECKS_SECTION } from '#docs/config/home/sections.ts';
+import { FIX_STREAM, COMMIT_TIMELINE } from '#docs/config/home/mocks.ts';
+
+const { commits, fixes } = CHECKS_SECTION;
+---
+
+<Section labelledby="checks-title">
+    <Intro id="checks-title" lines={CHECKS_SECTION.title} lead={CHECKS_SECTION.lead} align="start" />
+    <div class="cards">
+        <article class="card" aria-labelledby="commits-title">
+            <div class="card-mock commits">
+                <Timeline rows={COMMIT_TIMELINE} />
+            </div>
+            <div class="card-caption">
+                <Icon name={commits.icon} size={20} class="card-icon" />
+                <h3 class="card-title" id="commits-title">{commits.title}</h3>
+                <p class="card-text"><InlineText text={commits.text} /></p>
+                <PageLink href={commits.link.href}>{commits.link.label}</PageLink>
+            </div>
+        </article>
+        <article class="card" aria-labelledby="fixes-title">
+            <div class="card-mock fixes">
+                <FixStream {...FIX_STREAM} />
+            </div>
+            <div class="card-caption">
+                <Icon name={fixes.icon} size={20} class="card-icon" />
+                <h3 class="card-title" id="fixes-title">{fixes.title}</h3>
+                <p class="card-text"><InlineText text={fixes.text} /></p>
+                <PageLink href={fixes.link.href}>{fixes.link.label}</PageLink>
+            </div>
+        </article>
+    </div>
+</Section>
+
+<style>
+    .cards {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 32px;
+        margin-block-start: 56px;
+    }
+
+    .card {
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--color-hairline);
+        border-radius: var(--radius-panel);
+        background: var(--color-window);
+    }
+
+    /* The mock fills the card above its caption and fades into the card over its bottom 30%. */
+    .card-mock {
+        flex: 1;
+        mask-image: linear-gradient(to bottom, #000 70%, transparent);
+    }
+
+    .commits {
+        padding: 36px 32px 0;
+    }
+
+    .fixes {
+        padding: 40px 32px 0;
+    }
+
+    .card-caption {
+        max-inline-size: 460px;
+        padding: 8px 40px 40px;
+    }
+
+    .card-caption :global(.card-icon) {
+        color: var(--color-text-secondary);
+    }
+
+    .card-title {
+        margin-block-start: 16px;
+        color: var(--color-text);
+        font-size: var(--font-size-h3);
+        font-weight: 500;
+        line-height: var(--line-height-h3);
+        letter-spacing: var(--tracking-h3);
+    }
+
+    .card-text {
+        margin-block: 10px 18px;
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-small);
+        line-height: var(--line-height-small);
+    }
+
+    .card-text :global(code) {
+        color: var(--color-text);
+        font-size: inherit;
+    }
+
+    @media (width < 64rem) {
+        .cards {
+            grid-template-columns: minmax(0, 1fr);
+            margin-block-start: 40px;
+        }
+    }
+
+    @media (width < 40rem) {
+        .commits {
+            padding: 28px 20px 0;
+        }
+
+        .fixes {
+            padding: 32px 20px 0;
+        }
+
+        .card-caption {
+            padding: 8px 24px 32px;
+        }
+    }
+</style>

@@ -1,0 +1,94 @@
+---
+import Button from '#docs/components/Button.astro';
+import StackLogo from '#docs/components/StackLogo.astro';
+import Section from '#docs/components/home/Section.astro';
+import { TOOLS_SECTION } from '#docs/config/home/sections.ts';
+---
+
+<Section labelledby="tools-line">
+    <p class="tools-line" id="tools-line">{TOOLS_SECTION.line}</p>
+    <ul class="tools-grid">
+        {
+            TOOLS_SECTION.tools.map((tool) => (
+                <li class="tool">
+                    {'logo' in tool && <StackLogo name={tool.logo} size={24} />}
+                    {tool.name}
+                </li>
+            ))
+        }
+    </ul>
+    <div class="tools-more">
+        <Button kind="ghost" href={TOOLS_SECTION.more.href} chevron>{TOOLS_SECTION.more.label}</Button>
+    </div>
+</Section>
+
+<style>
+    .tools-line {
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-ui);
+        line-height: 22px;
+        text-align: center;
+    }
+
+    /* Each tool shows its logo in its official color beside its name, or its name alone. */
+    .tools-grid {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        row-gap: 48px;
+        max-inline-size: 1000px;
+        margin: 64px auto 0;
+    }
+
+    .tool {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        justify-content: center;
+        block-size: 26px;
+        color: var(--color-text-muted);
+        font-size: 1.4375rem;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+    }
+
+    .tools-more {
+        display: flex;
+        justify-content: center;
+        margin-block-start: 64px;
+    }
+
+    @media (width < 64rem) {
+        .tools-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            row-gap: 32px;
+            margin-block-start: 40px;
+        }
+
+        .tool {
+            font-size: 1.25rem;
+        }
+
+        .tools-more {
+            margin-block-start: 40px;
+        }
+    }
+
+    @media (width < 40rem) {
+        .tools-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            row-gap: 28px;
+        }
+
+        .tool {
+            gap: 6px;
+            font-size: var(--font-size-ui);
+        }
+
+        .tool :global(svg) {
+            inline-size: 18px;
+            block-size: 18px;
+        }
+    }
+</style>

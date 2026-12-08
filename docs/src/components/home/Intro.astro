@@ -1,0 +1,74 @@
+---
+import Tile from '#docs/components/Tile.astro';
+import type { ArtFile } from '#docs/types/frame.ts';
+
+type Props = {
+    /**
+    The id of the heading, which names the section.
+    */
+    id: string;
+    /**
+    The lines of the H2.
+    */
+    lines: readonly string[];
+    lead?: string;
+    /**
+    The 120 px tile above a centered heading.
+    */
+    art?: ArtFile;
+    align: 'center' | 'start';
+};
+const { id, lines, lead, art, align } = Astro.props;
+---
+
+<div class:list={['intro', align]}>
+    {art !== undefined && <Tile art={art} size={120} />}
+    <h2 class:list={['intro-title', { 'under-tile': art !== undefined }]} id={id}>
+        {lines.map((line, index) => [index > 0 && <br />, line])}
+    </h2>
+    {lead !== undefined && <p class="intro-lead">{lead}</p>}
+    <slot />
+</div>
+
+<style>
+    .intro-title {
+        margin-block-end: -0.1em;
+        padding-block-end: 0.1em;
+        background: linear-gradient(to bottom, var(--color-heading-start), var(--color-heading-end));
+        background-clip: text;
+        color: transparent;
+        font-size: var(--font-size-h2);
+        font-weight: 500;
+        line-height: var(--line-height-h2);
+        letter-spacing: var(--tracking-h2);
+        text-wrap: balance;
+    }
+
+    .under-tile {
+        margin-block-start: 40px;
+    }
+
+    .intro-lead {
+        margin-block-start: 20px;
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-lead);
+        line-height: var(--line-height-lead);
+    }
+
+    .start {
+        max-inline-size: 720px;
+    }
+
+    .center {
+        text-align: center;
+    }
+
+    .center :global(.icon-tile) {
+        margin-inline: auto;
+    }
+
+    .center .intro-lead {
+        max-inline-size: var(--width-text);
+        margin-inline: auto;
+    }
+</style>

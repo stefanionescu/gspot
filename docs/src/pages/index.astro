@@ -1,194 +1,70 @@
 ---
-import { Picture } from 'astro:assets';
-import hero from '#docs/assets/art/hero.jpg';
-import Orbit from '#docs/components/Orbit.astro';
-import Button from '#docs/components/Button.astro';
-import { DOCS_HOME_URL } from '#docs/config/frame.ts';
+import Hero from '#docs/components/home/Hero.astro';
+import Intro from '#docs/components/home/Intro.astro';
+import Tools from '#docs/components/home/Tools.astro';
+import Agents from '#docs/components/home/Agents.astro';
+import Checks from '#docs/components/home/Checks.astro';
+import Strict from '#docs/components/home/Strict.astro';
 import Layout from '#docs/components/frame/Layout.astro';
+import Section from '#docs/components/home/Section.astro';
+import Split from '#docs/components/sections/Split.astro';
 import cliPackage from '#cli-package' with { type: 'json' };
-import SetupPromptButton from '#docs/components/SetupPromptButton.astro';
-import { HERO, HOME_PAGE_TITLE, HERO_ART_WIDTHS } from '#docs/config/home.ts';
-
-const [firstLine, secondLine] = HERO.title;
+import Closing from '#docs/components/sections/Closing.astro';
+import Divider from '#docs/components/sections/Divider.astro';
+import TomlEditor from '#docs/components/mocks/TomlEditor.astro';
+import SetupWindow from '#docs/components/mocks/SetupWindow.astro';
+import { IGNORE_FILE, SETUP_LANGUAGES } from '#docs/config/home/mocks.ts';
+import { SETUP_SECTION, RECORD_SECTION, HOME_PAGE_TITLE } from '#docs/config/home/sections.ts';
 ---
 
 <Layout title={HOME_PAGE_TITLE} description={cliPackage.description}>
-    <section class="hero" aria-labelledby="hero-title">
-        <div class="hero-grid">
-            <div class="hero-text">
-                <h1 class="hero-title" id="hero-title">{firstLine}<br />{secondLine}</h1>
-                <p class="hero-lead">{HERO.lead}</p>
-                <div class="hero-actions">
-                    <Button kind="primary" href={DOCS_HOME_URL} chevron>{HERO.docs}</Button>
-                    <SetupPromptButton />
-                </div>
-            </div>
-            <div class="hero-visual" data-hero-art>
-                <span class="hero-pool" aria-hidden="true"></span>
-                <Orbit />
-                <Picture
-                    class="hero-art"
-                    src={hero}
-                    widths={HERO_ART_WIDTHS}
-                    sizes="(width < 40rem) 652px, (width < 64rem) 839px, 1258px"
-                    formats={['avif', 'webp']}
-                    alt=""
-                    loading="eager"
-                    fetchpriority="high"
-                />
-            </div>
+    <Hero />
+    <div class="home">
+        <div class="home-divider">
+            <Divider />
         </div>
-    </section>
+        <Tools />
+        <Section labelledby="setup-title">
+            <Intro
+                id="setup-title"
+                lines={SETUP_SECTION.title}
+                lead={SETUP_SECTION.lead}
+                art="mark-tile.png"
+                align="center"
+            />
+            <SetupWindow
+                languages={SETUP_LANGUAGES}
+                languagesLabel={SETUP_SECTION.languagesLabel}
+                copyLabel={SETUP_SECTION.copyLabel}
+                links={SETUP_SECTION.links}
+            />
+        </Section>
+        <Checks />
+        <Agents />
+        <Split title={RECORD_SECTION.title} text={RECORD_SECTION.lead}>
+            <TomlEditor {...IGNORE_FILE} />
+        </Split>
+        <Strict />
+        <Closing />
+    </div>
 </Layout>
 
 <style>
-    .hero {
-        --hero-object: clamp(420px, 37.5vw, 540px);
-
-        display: flex;
-        align-items: center;
-        min-block-size: calc(100svh - var(--header-height));
-        max-block-size: 900px;
-        overflow-x: clip;
+    /* The sections follow the hero 160 px apart, and the divider halves the first gap. */
+    .home {
+        padding-block-end: var(--space-section);
     }
 
-    .hero-grid {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) var(--hero-object);
-        gap: 40px;
-        align-items: center;
-        inline-size: 100%;
-        max-inline-size: calc(var(--width-content) + 2 * var(--space-gutter));
-        margin: -32px auto 0;
-        padding-inline: var(--space-gutter);
+    .home > :global(*) + :global(*) {
+        margin-block-start: var(--space-section);
     }
 
-    .hero-text {
-        max-inline-size: 600px;
-        padding-inline-start: 48px;
+    .home-divider,
+    .home-divider + :global(*) {
+        margin-block-start: calc(var(--space-section) / 2);
     }
 
-    .hero-title {
-        padding-block-end: 0.1em;
-        margin-block-end: -0.1em;
-        background: linear-gradient(to bottom, var(--color-heading-start), var(--color-heading-end));
-        background-clip: text;
-        color: transparent;
-        font-size: var(--font-size-h1-home);
-        font-weight: 500;
-        line-height: var(--line-height-h1-home);
-        letter-spacing: var(--tracking-h1-home);
-    }
-
-    .hero-lead {
-        max-inline-size: 520px;
-        margin-block-start: 28px;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-lead);
-        line-height: var(--line-height-lead);
-    }
-
-    .hero-actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-        align-items: center;
-        margin-block-start: 40px;
-    }
-
-    .hero-visual {
-        --orbit-size: var(--hero-object);
-
-        position: relative;
-        display: grid;
-        place-items: center;
-        block-size: var(--hero-object);
-    }
-
-    /* A soft pool of the mark's blue and orange lies on the floor under the orbit. The render brings its own. */
-    .hero-pool {
-        position: absolute;
-        inset: auto 10% 0 6%;
-        block-size: 20%;
-        background: radial-gradient(
-            50% 50% at 50% 50%,
-            rgb(36 87 255 / 30%),
-            rgb(36 87 255 / 10%) 40%,
-            rgb(255 122 26 / 6%) 55%,
-            transparent 75%
-        );
-        filter: blur(20px);
-        pointer-events: none;
-    }
-
-    /*
-    The render is wider than the object, with the object near its middle. An ellipse fades its studio floor at the
-    sides, and lighten drops its black onto the canvas.
-    */
-    .hero-visual :global(.hero-art) {
-        position: absolute;
-        inset-block-start: 50%;
-        inset-inline-start: 50%;
-        inline-size: calc(var(--hero-object) * 2.33);
-        max-inline-size: none;
-        block-size: auto;
-        translate: -50% -48%;
-        opacity: 0;
-        mix-blend-mode: lighten;
-        mask-image: radial-gradient(ellipse 26% 46% at 50% 48%, #000 68%, transparent 100%);
-        pointer-events: none;
-        transition: opacity 400ms ease;
-    }
-
-    /* The orbit script marks the hero once the render loads. Without scripts, the render shows at once. */
-    .hero-visual:global(.has-art) :global(.hero-art) {
-        opacity: 1;
-    }
-
-    .hero-visual:global(.has-art) :global(.orbit),
-    .hero-visual:global(.has-art) .hero-pool {
-        display: none;
-    }
-
-    @media (scripting: none) {
-        .hero-visual :global(.hero-art) {
-            opacity: 1;
-        }
-
-        .hero-visual :global(.orbit),
-        .hero-pool {
-            display: none;
-        }
-    }
-
-    @media (width < 64rem) {
-        .hero {
-            --hero-object: 360px;
-
-            min-block-size: 0;
-            max-block-size: none;
-            padding-block: 48px 24px;
-        }
-
-        .hero-grid {
-            grid-template-columns: minmax(0, 1fr);
-            gap: 24px;
-            margin-block-start: 0;
-        }
-
-        .hero-text {
-            max-inline-size: none;
-            padding-inline-start: 0;
-        }
-
-        .hero-actions {
-            margin-block-start: 32px;
-        }
-    }
-
-    @media (width < 40rem) {
-        .hero {
-            --hero-object: 280px;
-        }
+    .home :global(.setup) {
+        margin-block-start: 48px;
     }
 </style>
