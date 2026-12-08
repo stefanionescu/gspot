@@ -1,4 +1,5 @@
 @import '@fontsource-variable/schibsted-grotesk/wght.css';
+@import '@fontsource-variable/spline-sans-mono/wght.css';
 
 /* The first layer has the lowest priority, so component styles and Starlight's own layers override this reset. */
 @layer reset {

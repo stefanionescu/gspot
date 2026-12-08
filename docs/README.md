@@ -20,5 +20,6 @@ Keep the required notices with every distributed copy of the assets.
 
 - Stack and tool logos come from the `simple-icons` package under CC0-1.0. The owners hold the trademarks for these
   names and logos.
-- The site self-hosts Schibsted Grotesk from a pinned Fontsource package, under the Open Font License:
-  [Schibsted Grotesk license](public/licenses/schibsted-grotesk.txt).
+- The site self-hosts Schibsted Grotesk and Spline Sans Mono from pinned Fontsource packages, under the Open Font
+  License: [Schibsted Grotesk license](public/licenses/schibsted-grotesk.txt) and
+  [Spline Sans Mono license](public/licenses/spline-sans-mono.txt).
