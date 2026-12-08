@@ -51,9 +51,9 @@ Messages:
 - `/setup.md` is a runbook that a coding agent follows to set up gspot in a repository. Each step gives its command,
   the exit codes, what success prints, and what to do on a failure. The setup prompt on the site asks the agent to
   fetch it. (4fcbd2e, 42c27c3)
-- Each page has a Markdown copy at its path with `.md`, such as `/typescript.md`, which the page links.
-  `/llms.txt` says when to use gspot, then lists every docs page in sidebar order with a link to its copy. (9939afa,
-  57d8abc, d61f2fe)
+- Each page has a Markdown copy at `index.md` in its folder, such as `/typescript/index.md`, which the page links. A
+  request for `text/markdown` at the page's own URL gets the copy. `/llms.txt` says when to use gspot, then lists every
+  docs page in sidebar order with a link to its copy. (9939afa, 57d8abc, d61f2fe)
 - `/docs/compare/` compares gspot with Husky and lint-staged, Lefthook, pre-commit, MegaLinter, and Trunk Code Quality.
   (2f25000)
 - The sitemap dates each page by the last commit that changed its sources. (e2d7f0b)

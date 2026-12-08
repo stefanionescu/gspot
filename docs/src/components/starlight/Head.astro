@@ -2,8 +2,8 @@
 import { DOCS_ROUTES } from '@gspothq/cli/reference';
 import Head from '@astrojs/starlight/components/Head.astro';
 import { buildSocialImageUrl } from '#docs/social-image.ts';
+import { MARKDOWN_FILE } from '#docs/config/markdown-copies.ts';
 import { OPEN_GRAPH, CANVAS_COLOR } from '#docs/config/site.ts';
-import { MARKDOWN_EXTENSION } from '#docs/config/markdown-copies.ts';
 import RuleRedirect from '#docs/components/starlight/RuleRedirect.astro';
 import monoFont from '@fontsource-variable/spline-sans-mono/files/spline-sans-mono-latin-wght-normal.woff2?url';
 import sansFont from '@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url';
@@ -12,7 +12,7 @@ const { title } = Astro.locals.starlightRoute.entry.data;
 ---
 
 <Head />
-<link rel="alternate" type="text/markdown" href={`${Astro.url.pathname.slice(0, -1)}${MARKDOWN_EXTENSION}`} />
+<link rel="alternate" type="text/markdown" href={`${Astro.url.pathname}${MARKDOWN_FILE}`} />
 <meta name="theme-color" content={CANVAS_COLOR} />
 <meta property="og:image" content={buildSocialImageUrl(Astro.url.pathname, Astro.site)} />
 <meta property="og:image:width" content={String(OPEN_GRAPH.width)} />

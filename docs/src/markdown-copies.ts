@@ -11,11 +11,10 @@ import { toMdast, type Handle, defaultHandlers } from 'hast-util-to-mdast';
 
 import {
     PAGE_FILE,
-    MARKDOWN_HOME,
+    MARKDOWN_FILE,
     MARKDOWN_OPTIONS,
     MARKDOWN_SKIPPED,
     MARKDOWN_HEADINGS,
-    MARKDOWN_EXTENSION,
     MARKDOWN_CODE_FRAME,
     MARKDOWN_CODE_TITLE,
     MARKDOWN_ASIDE_CLASS,
@@ -119,7 +118,7 @@ function convertPage(html: string, url: URL): string {
 
 /**
 Write a Markdown copy of each built page beside it, from the built HTML, so the copy holds what the page shows. A page
-at `<route>/` gets `<route>.md`, and the home page gets `index.md`.
+at `<route>/` gets `<route>/index.md`, which Cloudflare serves at the page's own URL to a request for text/markdown.
 */
 function writeMarkdownCopies({ dir }: { dir: URL }): void {
     const pages = readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter(
@@ -127,7 +126,7 @@ function writeMarkdownCopies({ dir }: { dir: URL }): void {
     );
     for (const file of pages) {
         const route = file.slice(0, -PAGE_FILE.length);
-        const copy = route === '' ? MARKDOWN_HOME : `${route.slice(0, -1)}${MARKDOWN_EXTENSION}`;
+        const copy = `${route}${MARKDOWN_FILE}`;
         const html = readFileSync(new URL(file, dir), 'utf8');
         writeFileSync(new URL(copy, dir), convertPage(html, new URL(`/${route}`, cliPackage.homepage)));
     }
