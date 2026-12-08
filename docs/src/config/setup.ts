@@ -1,9 +1,36 @@
 import { SITE_TITLE } from '#docs/config/site.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { LEVEL_SUGGESTION } from '#docs/config/reference.ts';
+import eslintPluginPackage from '#eslint-plugin-package' with { type: 'json' };
 import { DOCS_PATHS, CLI_REFERENCE, MISE_RELEASE_HOSTS } from '@gspothq/cli/reference';
 
 // setup runbook
+const GSPOT_PACKAGES = [cliPackage.name, eslintPluginPackage.name];
+const CLI_SPECIFIER = `${cliPackage.name}@${cliPackage.version}`;
+const ADD_COMMANDS = CLI_REFERENCE.setup
+    .map(({ label, add, prerequisites }) =>
+        [
+            `   - ${label}:`,
+            ...prerequisites.map(
+                (command) => `first \`${command}\`, unless a mise file of the repository pins Node.js, then`,
+            ),
+            `\`${add}@${cliPackage.version}\``,
+        ].join(' '),
+    )
+    .join('\n');
+const BEFORE_YOU_START = `## Before you start
+
+Check the programs that gspot needs, and compare each version with its minimum:
+
+- Git: \`git rev-parse --show-toplevel\` prints the root folder of the user's repository.
+- Node.js ${CLI_REFERENCE.runtimeMinimums.node} or newer: \`node --version\`.
+- npm ${CLI_REFERENCE.packageManagerMinimums.npm} or newer: \`npm --version\`. Instead of npm, a repository that uses pnpm needs
+  pnpm ${CLI_REFERENCE.packageManagerMinimums.pnpm} or newer, and one that uses Bun needs Bun ${CLI_REFERENCE.packageManagerMinimums.bun} or newer. A Yarn project needs npm.
+- mise ${CLI_REFERENCE.installerMinimums.mise} or newer: \`mise --version\`. mise installs uv and the tools that do not come from npm or PyPI.
+
+When a program is missing or older, tell the user which one, and wait until they install it. Node.js 22 comes with an
+older npm, which \`npm install --global npm@latest\` replaces. [The mise docs](https://mise.jdx.dev/installing-mise.html)
+show how to install mise, and [What you need](${DOCS_PATHS.install}#what-you-need) covers a setup without it.`;
 const DOCUMENTATION = `## Documentation
 
 - [Troubleshooting](${DOCS_PATHS.troubleshooting})
@@ -12,26 +39,27 @@ const DOCUMENTATION = `## Documentation
 - [JSON output](${DOCS_PATHS.jsonOutput})
 - [Uninstall](${DOCS_PATHS.install}#uninstall)`;
 const EVALUATION_HEADING = 'Try gspot';
-const SCAN_COMMAND = `npx --yes ${cliPackage.name}@${cliPackage.version} scan`;
-const EVALUATION = `## ${EVALUATION_HEADING}
+const EVALUATION_START = `## ${EVALUATION_HEADING}
 
-Follow these steps when the user wants to see what gspot finds before setting it up. The scan runs on a temporary
-copy of the user's repository and changes no file in it.
+\`gspot scan\` sets gspot up in a temporary copy of the committed and staged files, runs the checks there, and changes
+no file in the user's repository.
 
-1. Tell the user that the scan downloads linters with npm, uv, and mise, and that mise installs them for the whole
-   machine. The first scan downloads every tool, so it is slower than later scans.
-2. Tell the user that the scan reads the files in the Git index, which are the committed files and the staged changes,
-   and the Git hooks that the repository runs. It leaves out other untracked files and unstaged edits, and it needs a
-   Git repository.
-3. Install the dependencies of the user's project first, so that the type checks can find its types.
-4. From the root folder of the user's repository, run \`${SCAN_COMMAND} --json > "\${TMPDIR:-/tmp}/gspot-scan.json"\`.
-5. Read \`.totals\`, \`.categories\`, \`.filesToFormat\`, \`.notRun\`, \`.leftOut\`, \`.cost\`, and \`.plan.deleted\` with
-   \`jq\`. \`.plan.deleted\` lists the tool configs that \`gspot init\` deletes. Read \`.checks\` only to look at single
-   findings.
-6. Sort the example findings of each category into real problems, false positives, and style choices.
-7. Tell the user the numbers: the findings of each kind, the files that need formatting, the number of tools, the
-   megabytes, and the seconds that each tool took. Name the tool configs that \`gspot init\` deletes.
-   Then recommend ${LEVEL_SUGGESTION}.`;
+1. Install the dependencies of the user's project, such as with \`npm ci\` or \`uv sync --locked\`, so that the type checks
+   find its types.
+2. Tell the user that the scan downloads linters with npm, uv, and mise, and that mise installs them for the whole
+   machine. Run \`npx --yes ${CLI_SPECIFIER} scan\`, or \`bun x ${CLI_SPECIFIER} scan\` without npx. Allow the first scan
+   several minutes to download every tool.`;
+const EVALUATION = `${EVALUATION_START}
+   - Exit code 0: stdout holds the report, with or without findings, and stderr holds the progress.
+   - Another exit code: the scan stopped, and stderr says why. When the repository tracks no files, ask the user to
+     commit them, then scan again. When it has a \`gspot.toml\`, gspot is set up already: tell the user, and stop.
+3. Sort the example findings of each category in the report into real problems, false positives, and style choices.
+4. Tell the user the findings of each category, the files to format, the tools with their megabytes and seconds, and
+   the tool configs that \`gspot init\` deletes. Then ask which level they want, and wait for the answer:
+   - ${CLI_REFERENCE.levelSummaries.basic} It is the default.
+   - ${CLI_REFERENCE.levelSummaries.all} It also installs a few more tools.
+
+   Recommend ${LEVEL_SUGGESTION}. The level also decides which of the existing tool configs gspot replaces.`;
 export const EVALUATION_PROMPT = `Show me what gspot would find in my repository. Fetch ${DOCS_PATHS.setup}, follow "${EVALUATION_HEADING}", and change nothing until I answer.`;
 const LANGUAGE_CONFIGURATIONS = CLI_REFERENCE.configurations.filter(({ group }) => group === 'language');
 export const LANGUAGE_LIST = new Intl.ListFormat('en', { type: 'conjunction' }).format(
@@ -55,64 +83,121 @@ tool that it installs. It writes the config files of those tools from one settin
 tools before each commit and push, through Git hooks, and in CI. It also writes \`AGENTS.md\` and rule files that tell
 coding agents how to write code that passes the checks.
 
-These steps cover ${cliPackage.name} ${cliPackage.version}. gspot needs Git, Node.js ${CLI_REFERENCE.runtimeMinimums.node} or newer,
-npm ${CLI_REFERENCE.packageManagerMinimums.npm}, pnpm ${CLI_REFERENCE.packageManagerMinimums.pnpm}, or Bun ${CLI_REFERENCE.packageManagerMinimums.bun} or newer, and mise. Node.js 22 comes with an older npm,
-so run \`npm install --global npm@latest\` there.`;
+This runbook sets up ${cliPackage.name} ${cliPackage.version} in the user's repository. Follow its steps in order, and run every command from the
+root folder of that repository. When a command fails in a way that its step does not cover, stop, and show the user the
+command, its exit code, and its output.`;
+const RELEASE_AGE_HEADING = 'If the package manager refuses the version';
+// Each package manager names its refusal of a version younger than its minimum release age in its own words.
 export const RELEASE_AGE_EXCLUSIONS = [
-    { label: 'pnpm', key: 'minimumReleaseAgeExclude', file: 'pnpm-workspace.yaml' },
-    { label: 'Bun', key: 'install.minimumReleaseAgeExcludes', file: 'bunfig.toml' },
-    { label: 'npm', key: 'min-release-age-exclude', file: '.npmrc' },
-    { label: 'Yarn', key: 'npmPreapprovedPackages', file: '.yarnrc.yml' },
+    {
+        label: 'pnpm',
+        key: 'minimumReleaseAgeExclude',
+        file: 'pnpm-workspace.yaml',
+        refusal: 'ERR_PNPM_NO_MATURE_MATCHING_VERSION',
+        lang: 'yaml',
+        lines: ['minimumReleaseAgeExclude:', ...GSPOT_PACKAGES.map((name) => `  - '${name}'`)],
+    },
+    {
+        label: 'Bun',
+        key: 'install.minimumReleaseAgeExcludes',
+        file: 'bunfig.toml',
+        refusal: 'blocked by minimum-release-age',
+        lang: 'toml',
+        lines: [
+            '[install]',
+            `minimumReleaseAgeExcludes = [${GSPOT_PACKAGES.map((name) => JSON.stringify(name)).join(', ')}]`,
+        ],
+    },
+    {
+        label: 'npm',
+        key: 'min-release-age-exclude',
+        file: '.npmrc',
+        refusal: `No matching version found for ${CLI_SPECIFIER} with a date before`,
+        lang: 'ini',
+        lines: GSPOT_PACKAGES.map((name) => `min-release-age-exclude[]=${name}`),
+    },
+    {
+        label: 'Yarn',
+        key: 'npmPreapprovedPackages',
+        file: '.yarnrc.yml',
+        refusal: 'are quarantined',
+        lang: 'yaml',
+        lines: ['npmPreapprovedPackages:', ...GSPOT_PACKAGES.map((name) => `  - '${name}'`)],
+    },
 ] as const;
+const RELEASE_AGE_REFUSALS = RELEASE_AGE_EXCLUSIONS.map(({ label, refusal }) => `- ${label}: \`${refusal}\``).join(
+    '\n',
+);
+const RELEASE_AGE_SNIPPETS = RELEASE_AGE_EXCLUSIONS.map(({ label, file, lang, lines }) =>
+    [`- ${label}, in \`${file}\`:`, '', `  \`\`\`${lang}`, ...lines.map((line) => `  ${line}`), '  ```'].join('\n'),
+).join('\n\n');
+const RELEASE_AGE = `## ${RELEASE_AGE_HEADING}
+
+Some package managers refuse a version until it is a set age, and the add command of "Set up gspot" fails with:
+
+${RELEASE_AGE_REFUSALS}
+
+Ask the user whether the gspot packages may skip that wait. With their consent, add them to the setting of the package
+manager, then run the add command again:
+
+${RELEASE_AGE_SNIPPETS}`;
+const START_COMMANDS = new Intl.ListFormat('en', { type: 'disjunction' }).format(
+    CLI_REFERENCE.setup.map(({ start }) => `\`${start}\``),
+);
 const SETUP = `## Set up gspot
 
-Run every command from the root folder of the user's repository. Without mise, the user installs each tool that
-\`gspot init\` names, because a missing tool stops every commit. A \`packageManager\` field in \`package.json\` needs
-mise, because gspot runs that version through it.
+Follow "${EVALUATION_HEADING}" first, unless you already did, so that you have the scan report and the level that the user
+chose.
 
-Some package managers refuse a version until it is a set age, as pnpm 11 does for one day by default. In that case,
-let gspot's two packages, @gspothq/cli and @gspothq/eslint-plugin, install right away by adding them to
-${new Intl.ListFormat('en', { type: 'conjunction' }).format(
-    RELEASE_AGE_EXCLUSIONS.map(({ label, key, file }) => `${key} in ${file} for ${label}`),
-)}.
+1. When \`git status --porcelain\` prints anything, ask the user to commit or stash their work, and wait until it prints
+   nothing. \`gspot init\` deletes the tool configs that it replaces, and runs only when Git holds each one unchanged at
+   \`HEAD\`.
+2. Add gspot ${cliPackage.version} with the package manager of the repository, or with mise when the repository has no
+   \`package.json\`. The lines under "Next steps" in the scan report, up to the \`gspot init\` line, are the commands for
+   this repository:
+${ADD_COMMANDS}
 
-1. Add gspot to the repository, pinned to one exact version. Use the package manager of the repository, or mise when
-   the repository has no \`package.json\`:
-${CLI_REFERENCE.setup.map(({ label, add }) => `   - ${label}: \`${add}\``).join('\n')}
+   In a pnpm workspace, which has \`pnpm-workspace.yaml\` in the root folder, put \`--workspace-root\` after \`pnpm add\`.
+   When the package manager refuses the version as too new, follow "${RELEASE_AGE_HEADING}" below.
 
-${CLI_REFERENCE.setup.flatMap(({ label, prerequisites }) => prerequisites.map((command) => `   With ${label}, run \`${command}\` first, so that gspot runs on a supported Node.js version.`)).join('\n')}
-   Start every gspot command after this one with ${new Intl.ListFormat('en', { type: 'disjunction' }).format(
-       CLI_REFERENCE.setup.map(({ start }) => `\`${start}\``),
-   )}.
-2. Skip this step when you followed "${EVALUATION_HEADING}". Otherwise run \`gspot scan\`. It changes nothing in the
-   repository. Show the user what it found, and what \`gspot init\` will do at the default level.
-3. Ask the user which level they want, and wait for the answer.
-   - ${CLI_REFERENCE.levelSummaries.basic} It is the default.
-   - ${CLI_REFERENCE.levelSummaries.all} It also installs a few more tools.
+   Start each later gspot command with the prefix of the package manager: ${START_COMMANDS}. This runbook writes \`gspot\` for short. Then \`gspot --version\` prints \`${cliPackage.version}\`.
+3. Run \`gspot init --level <level>\`, and allow it several minutes. Without asking, it writes \`gspot.toml\` and the
+   generated files, deletes the tool configs that it replaces, installs the tools, and turns on the Git hooks.
+   - Exit code 0: every tool is installed, and the last line starts with \`Next:\`.
+   - Exit code 1: a tool is missing, and the lines before \`Next:\` name it and the reason. Show the user, fix the cause
+     with them, then run \`gspot install\`, which exits with 0 once every tool is installed.
+   - Another exit code: init stopped, and stderr says why. When it names a config that Git does not hold unchanged at
+     \`HEAD\`, go back to step 1. When \`gspot.toml\` exists, fix the cause, then run \`gspot install\` instead of
+     \`gspot init\`.
 
-   Suggest ${LEVEL_SUGGESTION}.
-   The level also decides which of the existing tool config files in the repository gspot replaces.
-4. Run \`gspot init --level <level>\`. It deletes the tool configs that it replaces, and refuses to run until Git holds
-   each one unchanged at \`HEAD\`, so ask the user to commit their work first. It prints what it will do, then writes
-   \`gspot.toml\`, the generated files, and the Git hooks without asking. Then it installs the tools and turns on the
-   hooks. If it names a program that it cannot install, tell the user. \`gspot doctor\` lists what is missing. CI stays
-   off: the user calls gspot from their own pipeline, as ${DOCS_PATHS.ci} shows, or runs
-   \`gspot set ci.enabled true\` to let gspot write one.
-   Later, \`gspot add <configuration>\` turns on the checks of another language or framework, and
-   \`gspot remove <configuration> --reason "<why>"\` turns them off.
-5. Delete the old tool settings that gspot reports as conflicts: each line under \`lint commands\` in the output of
-   \`gspot init\` says what to do. After you edit \`package.json\`, run the install command of the package manager and
-   \`gspot install\`. Do not run \`gspot check --fix\` on the whole repository, because it rewrites many files, and each
-   then fails on its old lint findings.
-6. Commit the setup files with the hooks on, then fix each file as you touch it. The setup commit passes once you delete
-   what \`gspot/conflicting-configs\` reports and fix or ignore the findings of the files that it stages, such as
-   \`package.json\`. Fix what the hook reports, and commit again.
-7. Run \`gspot check\`, and show the user the summary line, which holds \`Passed:\`. Each old finding fails the
-   commit that touches its file, and the first push fails until the checks that read the whole project pass, which
-   \`gspot check --only push\` shows. For each of these, ask the user whether to fix it or ignore it with
-   \`gspot ignore '<check>' --rule '<rule>' --paths '<path>' --reason "<why>"\`. An ignore also hides new findings of that
-   rule in those paths.
-8. Tell the user what gspot added, which level is set, which checks run, which findings are left, and what you ignored.`;
+   Then \`gspot doctor\` exits with 0 when the tools and the Git hooks are ready. With exit code 1, it names each
+   missing tool or hook: run \`gspot install\`, and show the user what \`gspot doctor\` still reports.
+4. Clear the old tool setup that the \`keep\`, \`lint folders\`, and \`lint commands\` sections of the \`gspot init\`
+   output list. Each line there names a file and what to do with it, and \`gspot/conflicting-configs\` fails the setup
+   commit on each line that remains.
+   - After you edit \`package.json\`, run the install command of the package manager, then \`gspot install\`.
+   - Do not run \`gspot check --fix\` on the whole repository, because it rewrites many files, and each then fails on
+     its old findings.
+5. Commit the setup. Check that \`git status --short\` lists only the files that steps 2 to 4 changed, then run
+   \`git add -A\` and \`git commit -m "chore: set up gspot"\`.
+   - Leave AI session links, such as a \`Claude-Session:\` trailer, out of the message, because \`commits/references\`
+     fails the commit on them at every level. At level \`all\`, \`commits/commitlint\` also requires a
+     \`<type>: <subject>\` first line.
+   - Exit code 0: \`git log -1 --oneline\` shows the commit.
+   - Exit code 1: the Git hook printed findings, each with a \`help:\` line, and a \`fix:\` line when a fixer can change
+     the file. Fix or ignore each one as step 6 shows, then run \`git add -A\` and commit again, without \`--no-verify\`.
+6. Run \`gspot check\`. It checks every file, and ends with a summary line such as
+   \`Failed: 4 checks with 8 findings. Passed: 28 checks. Skipped: 9 checks.\` Exit code 0 means that every check
+   passed, and 1 means that findings remain.
+   - Each old finding fails the next commit that touches its file. \`gspot check --only push\` lists the findings that
+     fail every push until they are fixed or ignored, such as those of \`typescript/tsc\` and the tests.
+   - Show the user the findings by check and rule, and ask which to fix and which to ignore.
+   - Ignore one with \`gspot ignore '<check>' --rule '<rule>' --paths '<path>' --reason "<why>"\`, and leave out
+     \`--rule\` for a check without lint rules. An ignore also hides new findings of that rule in those paths.
+7. Do not push: the user pushes. Tell the user:
+   - the level, the configurations in \`gspot.toml\`, and the summary line of \`gspot check\`
+   - the findings that block a push, each ignore with its reason, and any tool that is still missing
+   - that CI stays off, and that [CI](${DOCS_PATHS.ci}) shows how to run gspot in their pipeline`;
 const SUPPORT = `## Supported languages and frameworks
 
 - Languages: ${LANGUAGE_LIST}. Files in other
@@ -126,7 +211,7 @@ const SUPPORT = `## Supported languages and frameworks
 - The tools that gspot runs for each language:
 ${LANGUAGE_PROGRAMS.map(({ title, programs }) => `  - ${title}: ${programs.join(', ')}`).join('\n')}
 - gspot does not detect or replace other linters and formatters, such as oxlint and oxfmt. Those keep running as before.`;
-export const SETUP_RUNBOOK = `${[OVERVIEW, SUPPORT, EVALUATION, SETUP, DOCUMENTATION].join('\n\n')}\n`;
+export const SETUP_RUNBOOK = `${[OVERVIEW, BEFORE_YOU_START, EVALUATION, SETUP, RELEASE_AGE, SUPPORT, DOCUMENTATION].join('\n\n')}\n`;
 
 // llms.txt
 // llms.txt names the site, sends an agent that sets gspot up to the runbook, then lists the docs pages.

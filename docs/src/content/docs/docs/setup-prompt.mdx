@@ -10,9 +10,10 @@ Paste this prompt into a coding agent that can run commands in your repository, 
 
 <Code code={SETUP_PROMPT} lang="text" />
 
-The prompt points the agent to [`setup.md`](/setup.md), the setup steps written for coding agents. The agent runs
-`gspot scan`, asks you which level to use, and waits for your answer. Then it runs `gspot init`, deletes the old tool
-settings that gspot reports, commits the setup, and lists the findings that remain and what it ignored.
+The prompt points the agent to [`setup.md`](/setup.md), the setup steps written for coding agents. The agent checks the
+programs that gspot needs, runs `gspot scan`, asks you which level to use, and waits for your answer. Then it adds gspot
+to the repository, runs `gspot init`, deletes the old tool settings that gspot reports, and commits the setup. It ends
+with the findings that remain and what it ignored, and it does not push.
 
 ## Before you paste it
 
@@ -24,3 +25,6 @@ settings that gspot reports, commits the setup, and lists the findings that rema
 
 Read the commit that the agent made, and each ignore that it added to `gspot.toml`. An ignore names a rule, the paths it
 covers, and a reason. Remove one with `gspot unignore` once you fix the code. [Ignore findings](/docs/ignore/) shows how.
+
+Push when you are ready. The first push fails until you fix or ignore the findings of the checks that read the whole
+project, which `gspot check --only push` lists.
