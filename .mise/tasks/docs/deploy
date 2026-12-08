@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
-#MISE description="Deploy the built documentation site to generativespotting.com."
+#MISE description="Deploy the built documentation site to generativespotting.com, then ping IndexNow with the pages of its sitemap."
 #MISE depends=["docs:build"]
 #MISE dir="{{config_root}}/docs"
 set -euo pipefail
 
 wrangler deploy
+
+# A failed ping leaves the deployed site as it is, so the task reports it and still succeeds.
+if ! bun scripts/indexnow.ts; then
+    printf 'warning: the IndexNow ping failed, and the deploy stands. To send it again, run bun scripts/indexnow.ts in docs/.\n' >&2
+fi
