@@ -223,6 +223,5 @@ export const LLMS_OPENING = `# ${SITE_TITLE}
 gspot sets up linters, formatters, and type checkers for the languages and frameworks in a repository, runs them before
 each commit and push, and writes rules that coding agents follow. To set up gspot in a repository, fetch
 [setup.md](${DOCS_PATHS.setup}) and follow its steps.`;
-export const LLMS_SECTIONS = { guides: 'Docs', reference: 'Reference' } as const;
 // A page under the folder of one reference page, such as the page of one configuration, is listed by that page.
 export const REFERENCE_INDEX = /\/index$/u;

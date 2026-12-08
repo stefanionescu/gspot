@@ -164,12 +164,8 @@ const shownDate =
         background: var(--color-fill);
         color: var(--color-text);
         font-size: 0.86em;
-        overflow-wrap: anywhere;
+        overflow-wrap: break-word;
         box-decoration-break: clone;
-    }
-
-    .entry-notes :global(.code-segment) {
-        white-space: nowrap;
     }
 
     .entry-notes :global(strong) {
@@ -196,7 +192,7 @@ const shownDate =
     }
 
     /* Tables look as they do in the docs, and a wide table scrolls inside its box. */
-    .entry-notes :global(.notes-table) {
+    .entry-notes :global(.table-scroll) {
         margin-block: 28px;
         overflow-x: auto;
     }

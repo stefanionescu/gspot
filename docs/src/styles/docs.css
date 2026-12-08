@@ -567,10 +567,6 @@ breaks only when it fills a line alone. */
     box-decoration-break: clone;
 }
 
-.code-segment {
-    white-space: nowrap;
-}
-
 .sl-markdown-content :is(h2, h3, h4) code {
     font-size: 0.875em;
 }

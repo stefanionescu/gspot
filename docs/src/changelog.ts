@@ -7,20 +7,14 @@ import type { Release } from '#docs/types/pages.ts';
 import { REPOSITORY_URL } from '#docs/config/site.ts';
 
 import {
-    AFTER_DOT,
-    CODE_SPAN,
     TAG_PREFIX,
-    AFTER_SLASH,
     COMMIT_HASH,
     COMMIT_LIST,
-    HTML_ENTITY,
-    NOTES_TABLE,
     SENTENCE_END,
     NOTES_HEADING,
     RELEASE_TITLES,
     RELEASE_HEADING,
     SUMMARY_SENTENCES,
-    CODE_SEGMENT_LIMIT,
     CHANGELOG_LOADER_NAME,
 } from '#docs/config/changelog.ts';
 
@@ -50,35 +44,6 @@ function splitReleases(text: string): Release[] {
                 ),
         };
     });
-}
-
-/**
-Let the inline code of rendered notes wrap at its spaces and after its slashes, so no name breaks at a hyphen. A piece
-that fits a phone line keeps to one line. A longer piece may also break after a dot, and one longer still keeps the
-breaks of the browser. Each table sits in a box that scrolls.
-*/
-function setNotesBreaks(html: string): string {
-    return html
-        .replaceAll(CODE_SPAN, (_, code: string) => {
-            const words = code.split(' ').map((word) => {
-                const pieces = word
-                    .split(AFTER_SLASH)
-                    .flatMap((segment) =>
-                        segment.replaceAll(HTML_ENTITY, ' ').length > CODE_SEGMENT_LIMIT
-                            ? segment.split(AFTER_DOT)
-                            : [segment],
-                    );
-                return pieces
-                    .map((piece) =>
-                        piece.replaceAll(HTML_ENTITY, ' ').length > CODE_SEGMENT_LIMIT
-                            ? piece
-                            : `<span class="code-segment">${piece}</span>`,
-                    )
-                    .join('<wbr>');
-            });
-            return `<code>${words.join(' ')}</code>`;
-        })
-        .replaceAll(NOTES_TABLE, (table) => `<div class="notes-table scroll-fade">${table}</div>`);
 }
 
 /**
@@ -121,10 +86,7 @@ export const changelogLoader: Loader = {
                     id: version,
                     data,
                     body: notes,
-                    rendered: await context.renderMarkdown(notes).then((content) => ({
-                        ...content,
-                        html: setNotesBreaks(content.html),
-                    })),
+                    rendered: await context.renderMarkdown(notes),
                     digest: context.generateDigest({ data, notes }),
                 });
             }),

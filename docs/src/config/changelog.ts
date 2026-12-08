@@ -15,22 +15,12 @@ export const CHANGELOG_PAGES = {
 } as const;
 
 // changelog source
-// Inline code may break after a slash, and a long name after a dot inside it.
-export const AFTER_DOT = /(?<=\.)(?=[^.])/u;
-export const AFTER_SLASH = /(?<=\/)/u;
 export const CHANGELOG_LOADER_NAME = 'gspot-changelog';
-// A piece of inline code this long or shorter keeps to one line, which fits a phone.
-export const CODE_SEGMENT_LIMIT = 32;
-// Inline code of the rendered notes holds no markup, while a code block holds the spans of its highlight.
-export const CODE_SPAN = /<code>(?<code>[^<]*)<\/code>/gu;
 export const COMMIT_HASH = /\b[\da-f]{7,40}\b/gu;
 // The notes cite commits by hash, in parentheses at the end of an entry.
 export const COMMIT_LIST = /\((?:[\da-f]{7,40},\s+)*[\da-f]{7,40}\)/gu;
-export const HTML_ENTITY = /&[#\w]+;/gu;
 // The notes start below the H1 of the version, so each of their headings moves up one level.
 export const NOTES_HEADING = /^#(?<level>#{2,5}) /gmu;
-// A table of the notes scrolls inside its own box when it is wider than the column.
-export const NOTES_TABLE = /<table>[\s\S]*?<\/table>/gu;
 // Each release opens with a heading that holds its version alone.
 export const RELEASE_HEADING = /^## (?<version>\d+\.\d+\.\d+)[ \t]*$/gmu;
 // A sentence ends at a stop and a space. The next sentence can start with a lowercase name, such as gspot.

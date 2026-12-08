@@ -141,3 +141,8 @@ html {
         animation-iteration-count: 1 !important;
     }
 }
+
+/* The Markdown step marks each part of inline code that keeps to one line, such as a flag with a hyphen. */
+.code-segment {
+    white-space: nowrap;
+}
