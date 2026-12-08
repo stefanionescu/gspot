@@ -1,5 +1,80 @@
 # Changelog
 
+## 0.4.9
+
+gspot 0.4.9 moves the docs under `/docs/` on a new site, which adds a page for each stack, a page for each release, and a
+setup runbook for coding agents at `/setup.md`. `postgres/function-size` again leaves the block lines of a PL/pgSQL
+function out of its count. An ignore can name one Postgres function by its fingerprint, and a run of every file reports
+an ignore whose fingerprint hides no finding. `structure/trivial-functions` keeps the Bash `main` that
+`bash/script-layout` asks for. `@gspothq/eslint-plugin` is 0.3.4.
+
+### Breaking changes
+
+Upgrade steps:
+
+- Run `gspot install`, and commit what it writes: the new text of `.gspot/rules/BASH.md`, and the ESLint plugin pinned
+  at 0.3.4. (89c6fbf, 30ba049)
+
+Docs URLs:
+
+- The docs pages moved under `/docs/` with flat paths. A page under `/start/`, `/use/`, `/configure/`, `/languages/`,
+  `/frameworks/`, or `/topics/` is now at `/docs/<page>/`, such as `/docs/quickstart/`, and `/reference/<path>` is now
+  `/docs/reference/<path>`. Old docs URLs return 404, so update your links. The rule links of the ESLint plugin 0.3.4
+  point at the new paths. (85a2367)
+
+Settings and ignores:
+
+- A run of every file reports each `[[ignore]]` whose fingerprint hides no finding, as rule `stale-ignore` of its check,
+  at the record in `gspot.toml`. This covers the Postgres function checks, `postgres/foreign-key-indexes`, and
+  `supabase/storage-policies`. Remove the record with `gspot unignore <check> --rule '<fingerprint>'`. (6952945)
+- `gspot ignore --rule` refuses a value for such a check that is neither a rule of the check nor a fingerprint of its
+  form, where it took any value. Correct the misspelled rule or fingerprint. (6952945)
+
+Messages:
+
+- The findings of `postgres/trivial-functions`, `function-size`, `function-shape`, `function-declarations`,
+  `dynamic-sql`, `definer-search-path`, and the function findings of `postgres/grants` start with the function key, as
+  in `app.settle(int4,int4,int4) has 8 code lines, over the limit of 7 in limits.sql.max_function_lines.` Update a
+  script that matches the old message. (6952945)
+
+### Highlights
+
+#### The site
+
+- The site has a new design, with a page for each of the 15 stacks, such as `/typescript/` and `/postgres/`, and pages
+  for hooks, coding agents, checks, and CI. Each page reads its checks, tools, and settings from the CLI. (e950feb,
+  eb23d4e, 306e848)
+- `/changelog/` lists the releases, with a page for each. (a785ebc)
+- `/setup.md` is a runbook that a coding agent follows to set up gspot in a repository, and `/llms.txt` lists the docs
+  and points to it. The setup prompt on the site asks the agent to fetch it. (4fcbd2e)
+- The docs have a sidebar tree with a logo for each stack, and on phones and tablets a menu with search and the site
+  links. (6e25e3c)
+
+#### Postgres
+
+- `postgres/function-size` leaves out each PL/pgSQL line that holds only `DECLARE`, `BEGIN`, `EXCEPTION`, `END` with
+  its label, or a `<<label>>`, in every nested block, as 0.4.7 did. `END IF`, `END LOOP`, and `END CASE` still count,
+  and a `LANGUAGE sql` body keeps the plain count. Functions that 0.4.8 reported over the limit without a change pass
+  again. (8576eea)
+- An `[[ignore]]` can name one function of a Postgres function check by its key, `<schema>.<function>(<argument types>)`,
+  as in `gspot ignore postgres/function-size --rule 'app.settle(int4,int4,int4)' --reason "<why>"`. A function that
+  `CREATE OR REPLACE` creates again keeps its key. (6952945)
+
+#### Bash
+
+- `structure/trivial-functions` skips the `main` of a Bash file that defines another function, as
+  `bash/script-layout` asks such a script to end with `main "$@"`. A file whose only function is `main` still reports
+  it. (177f9b9)
+- The Bash rule asks for `main "$@"` only in a script that defines functions, as `bash/script-layout` does. (89c6fbf)
+
+### Development
+
+This repository runs gspot 0.4.8, and inlines the helpers that it reports as trivial. (6ed845d, a2abf8d)
+
+`mise run docs:audit` builds the site, opens every page at 390, 768, 1024, and 1440 px, and fails on overflow, clipped
+text, overlap, small targets, small text, broken images, and console errors. It writes a screenshot of each page and
+width to `docs/.audit/`. (fc68e5d)
+
 ## 0.4.8
 
 gspot 0.4.8 accepts a found secret only through an `[[ignore]]` that names the secret scan. Import rules now bind

@@ -25,6 +25,7 @@ export const TAG_PREFIX = 'v';
 // release titles
 // The changelog index names each release with one of these titles. A release without a title fails the build.
 export const RELEASE_TITLES: Readonly<Record<string, string>> = {
+    '0.4.9': 'A new site, docs under /docs/, and ignores of one SQL function',
     '0.4.8': 'Secret ignores, import rules for tests, and Postgres layout',
     '0.4.7': 'Fewer SQLFluff false positives and a PL/pgSQL keyword check',
     '0.4.6': 'Checks for Postgres functions',
