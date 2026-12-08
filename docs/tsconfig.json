@@ -1,4 +1,10 @@
 {
     "extends": ["../tsconfig.json", "astro/tsconfigs/strict"],
-    "include": [".astro/types.d.ts", "src/**/*", "astro.config.ts", "../packages/cli/src/types/**/*.d.ts"]
+    "include": [
+        ".astro/types.d.ts",
+        "src/**/*",
+        "scripts/**/*",
+        "astro.config.ts",
+        "../packages/cli/src/types/**/*.d.ts"
+    ]
 }

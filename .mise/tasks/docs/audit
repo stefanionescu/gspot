@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+#MISE description="Build the docs site, serve it with wrangler, and check each page at phone, tablet, and desktop widths. It writes screenshots and report.md to docs/.audit/ and fails on any finding."
+#MISE depends=["docs:build"]
+#MISE dir="{{config_root}}/docs"
+#USAGE flag "--pages <pages>" help="Check only these routes, as a comma list such as /,/docs/setup/"
+#USAGE flag "--widths <widths>" help="Check only these widths, as a comma list of 390, 768, 1024, and 1440"
+#USAGE flag "--base <url>" help="Check the server at this origin instead of starting wrangler"
+set -euo pipefail
+
+bun scripts/audit.ts "$@"

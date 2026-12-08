@@ -105,6 +105,7 @@ const block = setLevelRules(mergePresetRules({"linterOptions": {
         "[/\\\\]coverage[/\\\\]",
         "[/\\\\]\\.wrangler[/\\\\]",
         "[/\\\\]docs[/\\\\]\\.astro[/\\\\]",
+        "[/\\\\]docs[/\\\\]\\.audit[/\\\\]",
         "[/\\\\]docs[/\\\\]\\.wrangler[/\\\\]",
         "[/\\\\]docs[/\\\\]dist[/\\\\]"
     ]
@@ -1962,6 +1963,7 @@ export default setRuleOptions(defineConfig([
         "**/.wrangler/**",
         "**/bun.lock",
         "docs/.astro/**",
+        "docs/.audit/**",
         "docs/.wrangler/**",
         "docs/dist/**",
         "packages/*/dist/**",

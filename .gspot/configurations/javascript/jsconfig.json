@@ -38,6 +38,7 @@
         "../../../**/.wrangler/**",
         "../../../**/bun.lock",
         "../../../docs/.astro/**",
+        "../../../docs/.audit/**",
         "../../../docs/.wrangler/**",
         "../../../docs/dist/**",
         "../../../packages/*/dist/**",
