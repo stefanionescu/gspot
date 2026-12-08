@@ -1,10 +1,10 @@
 ---
 import { Code } from 'astro:components';
 import { CODE_THEME } from '#docs/config/site.ts';
-import { SETUP_PROMPT } from '#docs/config/frame.ts';
 import Window from '#docs/components/mocks/Window.astro';
 import FileView from '#docs/components/mocks/FileView.astro';
 import { wrapWords, wrapMarkdown } from '#docs/mock-text.ts';
+import { FILE_GAP, SETUP_PROMPT } from '#docs/config/frame.ts';
 
 type Props = {
     /**
@@ -19,7 +19,7 @@ type Props = {
     file: string;
     label: string;
     /**
-    The first lines of the runbook, in Markdown.
+    The first lines of the runbook, in Markdown. A last line of the gap mark alone stands for the rest of it.
     */
     excerpt: string;
     /**
@@ -30,6 +30,9 @@ type Props = {
 };
 const { promptTitle, promptLabel, copyLabel, file, label, excerpt, promptWidth, excerptWidth } = Astro.props;
 const prompt = wrapWords(SETUP_PROMPT, promptWidth).join('\n');
+const runbook = wrapMarkdown(excerpt, excerptWidth);
+// A line that holds only the gap mark stands for the rest of the runbook, so it shows no number.
+const numbers = runbook.split('\n').map((line, index) => (line === FILE_GAP ? undefined : index + 1));
 ---
 
 <div class="runbook">
@@ -39,7 +42,7 @@ const prompt = wrapWords(SETUP_PROMPT, promptWidth).join('\n');
         </section>
     </Window>
     <Window file={file}>
-        <FileView code={wrapMarkdown(excerpt, excerptWidth)} lang="markdown" label={label} />
+        <FileView code={runbook} numbers={numbers} lang="markdown" label={label} />
     </Window>
 </div>
 
